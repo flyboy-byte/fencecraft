@@ -1,5 +1,7 @@
 # Regulatory scope (2026-11-26)
 
+> **Status (2026-11-26, owner decision): PARKED.** Personal use and friends only for now; target region Texas and New Mexico. Revisit this doc only before selling beyond that circle.
+
 Not legal advice. This is the map of what applies, what is unknown, and who to ask. Patents and licensing stay in regulatory-and-ip.md.
 
 ## Summary table

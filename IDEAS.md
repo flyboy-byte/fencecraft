@@ -73,3 +73,4 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-26 [regs] Customer guide: neighbor fencing agreements, keep fence along roads
 - 2026-11-26 [regs] Voluntary welfare standard modeled on Australian state rules (user training, min animal age, collar weight)
 - 2026-11-26 [regs] Source UN 38.3-tested cells; ship as UN3481
+- 2026-11-26 [regs] Owner: keep regs minimal; TX/NM only; revisit only if selling beyond personal and friends
