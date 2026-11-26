@@ -26,7 +26,7 @@ Mark a stage done only when its exit condition is true. Strike through, don't de
 - None yet. Topology idea (SCR capacitor discharge, fence-charger style, dialed back) is the owner's proposal, **not locked** (`docs/decisions.md` #43 OPEN). Don't treat it as decided.
 
 ## Open questions (with Claude's proposed default)
-- Stage 0 perfboard first? Default: yes (cheap, iron-only, settles the transformer before PCB money).
+- Stage 0 perfboard first? Owner leaning yes ("perf first is not a bad idea", 2026-11-26), not locked. Default: yes.
 - Pulse transformer source? Default: try a small stock pulse/ignition transformer on the perfboard first (`SCOPE.md` §4.1).
 - Scope + HV probe for T10: buy, borrow or lab? No default; owner's call before animal use.
 - Board size and location in the collar? Default: ~30 × 40 mm (1.2 × 1.6 in, inferred) in the top box.

@@ -107,3 +107,4 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-26 [stimulus] Owner: SCR fence-charger topology, dialed back; control and trigger must be perfect (#43). Claude's proposed control design: docs/stimulus-scope.md §8
 - 2026-11-26 [correction] SCR topology is the owner's proposal, NOT locked (owner: "I'm not locking that in. Just proposing"). #43 set to OPEN
 - 2026-11-26 [stimulus] Research notes on SCR chargers, gate triggering, HV interference and open collars: docs/stimulus-scope.md §9. No open dog-collar output stage exists; current-controlled (TENS-style) stimulators are an open-design alternative to compare
+- 2026-11-26 [stimulus] Owner on SCR topology after research: "Open, but good". Perfboard first: "not a bad idea" (leaning, not locked)
