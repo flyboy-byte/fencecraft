@@ -11,6 +11,7 @@ A fully free and open-source (FOSS) virtual-fencing collar and platform for **sh
 | File | Contents |
 |---|---|
 | [SCOPE.md](SCOPE.md) | Problem, users, product scope, phases, business model, risks |
+| [docs/features.md](docs/features.md) | Full feature scope: fencing, movement, grazing, welfare, device health, platform |
 | [docs/architecture.md](docs/architecture.md) | Collar, gateway, app, power, firmware state machine |
 | [docs/research.md](docs/research.md) | Commercial systems, open-source prior art, regulatory and patent notes |
 | [IDEAS.md](IDEAS.md) | Running idea log. Append new ideas at the bottom with a date |

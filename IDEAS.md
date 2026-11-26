@@ -66,3 +66,4 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-26 [sheep] Wool vs electrode contact: longer contact points or a shorn patch; daily skin checks
 - 2026-11-26 [stimulus] Owner: do not trigger dog collars over 433 MHz. Hardwire a hacked receiver through an optocoupler as a proof of concept, then build our own energy-capped pulse stage
 - 2026-11-26 [stimulus] Owner: build a control system designed for agriculture and large animals (sheep and cattle), not a repurposed dog collar. Dog-collar hack is optional bench PoC only
+- 2026-11-26 [scope] Owner: match commercial feature set — fencing, welfare, grazing history and intensity, movement/distance, battery and device logging. See docs/features.md
