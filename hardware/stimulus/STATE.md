@@ -25,6 +25,8 @@ Mark a stage done only when its exit condition is true. Strike through, don't de
 ## Decisions already made (do not re-ask)
 - None yet. Topology idea (SCR capacitor discharge, fence-charger style, dialed back) is the owner's proposal, **not locked** (`docs/decisions.md` #43 OPEN). Don't treat it as decided.
 
+- 2026-11-26 Owner leans hard toward SCR + storage cap with the §8 trigger, and delegated the detailed design to Claude ("keep deciding best design"). Claude's choices: `DESIGN.md` (PROPOSED, not owner locks).
+
 ## Open questions (with Claude's proposed default)
 - Stage 0 perfboard first? Owner leaning yes ("perf first is not a bad idea", 2026-11-26), not locked. Default: yes.
 - Pulse transformer source? Default: try a small stock pulse/ignition transformer on the perfboard first (`SCOPE.md` §4.1).

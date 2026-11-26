@@ -1,0 +1,131 @@
+# Pulse board: proposed design v0 (2026-11-26)
+
+> **Provenance.** The owner leans hard toward an **SCR + storage cap stage with the trigger rules in
+> `../../docs/stimulus-scope.md` §8** ("lean hard scr and cap with the discussed trigger", 2026-11-26), and asked Claude to
+> "keep deciding best design for all of that". So the choices below are **Claude's, delegated, PROPOSED**. They are not
+> owner locks and can be changed freely. Tags: **DOC** datasheet/catalogue, **REP** reported, **INF** Claude's estimate
+> or arithmetic. Part numbers are JLC/LCSC snapshot 2026-11-26 (pcbparts): re-check stock and datasheets at the parts stage.
+
+## 1. Block diagram
+```
+                      ┌──────────── ARM charge pump ───────────┐
+ARM (square wave) ──C─┤ 2×Schottky doubler → CHG node (1 µF ∥ 100k)│──► LT3750 CHARGE   (no wave → CHG low in ~0.1 s)
+                      └───────┬───────────────────────────────────┘
+                              │ powers OV comparator + interlock
+VBAT 3.0-4.2 V ──► LT3750 + logic-level NMOS + 1:10 flyback ──► D ──► C_STORE (variant) ──┬── divider A → LT3750 RVOUT/FB (sets V_MAX)
+                                                                                          ├── divider B → OV comparator (kills CHG at V_OV)
+                                                                                          │             └► VCAP_SENSE to collar ADC
+                                                                                          ├── active dump (on whenever CHG low)
+                                                                                          ├── reverse clamp diode (electrolytic)
+                                                                                          └── TVS (last backup, above ceiling)
+C_STORE+ ──► L_series ──► pulse transformer primary ──► SCR anode;  SCR cathode → GND (low side)
+FIRE (edge) ──C──► one-shot gate drive (≥ 50 mA, ~20-50 µs) ──► SCR gate   [blocked while CHG high: interlock]
+pulse transformer secondary (floating, HV wire) ──► 2 electrodes
+```
+
+## 2. Decisions (Claude, delegated) with the reasoning
+| # | Choice | Why | Alternatives kept |
+|---|---|---|---|
+| D1 | **V_MAX = 250 V nominal, independent OV cut at 265 V** | Low enough for 400 V-rated parts at ~62% derating and modest creepage; high enough that a 1:10-1:20 pulse transformer gives kV out | 300 V (flash-standard, needs smaller C, tighter derating) |
+| D2 | **Energy set by C per variant, worst case inside the ceiling** | The ceiling must hold at +20% cap tolerance *and* the OV voltage, not just nominal (§3) | Film caps (±5-10%, bigger) |
+| D3 | **Storage cap: SMD aluminium electrolytic, 400 V, -40 °C, JLC-placed** | 10 × 12.5 mm vs ~32 × 13 × 22 mm for film: big weight and size win on a collar. 20 pulses/day is a very light duty for an electrolytic (INF) | Film PP 500 V (C47279143 6.8 µF / C55250713 10 µF, P=27.5 mm) if electrolytics show trouble |
+| D4 | **Charger: LT3750 capacitor-charger controller** (ADI, MSOP-10, 3-24 V in, -40..85 °C) | Purpose-built: target set by the transformer ratio + 2 resistors with no HV on the control side, DONE flag, CHARGE pin as the enable, runs from one Li-ion (**DOC**: ADI article, JLC listing). "Control has to be perfect" favours the part made for this job | **TPS61170** (TI, 40 V switch, $0.80, 44k stock) as a flyback: cheaper, but no reference design for this and the switch margin is thin. Evaluate on the bench only |
+| D5 | **SCR: BT151 family, DPAK, standard gate** (pick: FUXINSEMI BT151D C967628: 600 V, 12 A, I_TSM 95 A, I_GT 10 mA, I_H 40 mA, -40..125 °C, $0.20, 23k stock) | Standard gate = noise immunity (§9.2). 600 V is 2.4× the working voltage. High I_H makes turn-off easy: charger output current (mA) is far below 40 mA | WeEn BT151S-500R C909686 (genuine WeEn, I_GT 15 mA, $1) |
+| D6 | **SCR low side** (cathode to GND) | Gate drive referenced to logic ground; no isolated gate transformer needed | High side with gate transformer (no benefit here) |
+| D7 | **Hardware interlock: FIRE path blocked while CHG is high** | Enforces Rule 4 (charger off before fire) in hardware, not only firmware | Firmware-only ordering (kept as well) |
+| D8 | **Active dump** (NMOS + pulse-rated resistor, self-biased from C, held off by CHG) | Rule 1: energy exists only while armed. Dump time 250→50 V ≈ 0.35 s (§3). Works with the cell disconnected | Passive bleed only (τ ≈ 40 s: too slow) |
+| D9 | **Two independent dividers**: A for LT3750 regulation, B for OV cut + VCAP sense | One failed resistor can't defeat both the regulation and the OV cut | One shared divider |
+| D10 | **OV comparator powered from the CHG node** | Zero idle current. It's alive whenever the charger can run, because both hang off the same pump | Always-on comparator (~60 µA idle: too much) |
+| D11 | **Reverse clamp diode across the electrolytic** | The SCR discharge rings. An electrolytic can't take reverse voltage | Not needed if film |
+| D12 | **Series L on the primary** (value from sim/bench, 10-50 µH INF) | Limits dI/dt for the SCR and slows the edge (less RFI, §9.3), as fence chargers do | Rely on the transformer's leakage only |
+| D13 | **Pulse transformer: bench = small-engine CDI ignition coil; collar = custom small ferrite part sized from bench data** | A CDI coil is made exactly for "a few hundred volts on a cap dumped by an SCR" and is cheap (INF ~$8). It's far too heavy for a collar, but it gives real numbers to spec the small one | Teardown of a 0.04-0.15 J solar fence charger (real but $170-200 each, REP); hand-wound EE core |
+
+## 3. Numbers (INF, arithmetic; to be confirmed by sim and bench)
+**Energy ceiling.** E = ½CV². Worst case = C at +20% and V at the 265 V OV cut.
+
+| Variant | C_STORE (±20%) | E nominal @ 250 V | E worst (+20% C, 265 V) | Ceiling | Candidate (LCSC, -40 °C, 400 V) |
+|---|---|---|---|---|---|
+| Cattle | 10 µF | 0.313 J | 0.421 J | 0.45 J | C88686 Honor UV2G100M1012 (10×12.5 mm, -45..105 °C) or C487596 Ymin VKME 500 V (10×16.5 mm, 10k h) |
+| Sheep | 6.8 µF | 0.213 J | 0.287 J | 0.34 J | C88687 Honor UD2G6R8M1012 (10×12.5 mm, -45..105 °C, 6k h) |
+
+**Levels** (firmware stops ARM when VCAP reaches the target; the LT3750 can't go past V_MAX, and the OV cut past 265 V):
+
+| Level | Cattle (10 µF) | Sheep (6.8 µF) |
+|---|---|---|
+| 1 (default, ~0.1 J) | 141 V | 171 V |
+| 2 (~0.2 J) | 200 V | 242 V |
+| max | 250 V (0.31 J) | 250 V (0.21 J) |
+
+Level accuracy follows the ±20% cap tolerance. Better: measure each board's C at provisioning (meter capacitance
+mode) and store it, so firmware computes V for the energy asked for.
+
+**Charge time.** ADI's reference design charges 400 µF to 300 V from 12 V in ~1.04 s (**DOC**, ADI article): ~17 W.
+From one Li-ion at a lower current limit, even ~1 W charges 0.31 J in ~0.3 s (INF). So the ~2 s ARM window in the
+firmware sequence is plenty. Bench-measure it.
+
+**Dump and bleed.** Dividers A + B ≈ 20 MΩ ∥ 5 MΩ = 4 MΩ → passive τ ≈ 40 s (cattle). Active dump through ~22 kΩ:
+τ = 0.22 s, 250 → 50 V in ~0.35 s; the dump resistor takes the whole 0.31 J in a 2.8 W initial pulse, so use a
+pulse/anti-surge 2512 (or two in series for voltage). INF; check the part's pulse curve.
+
+**HV resistors.** 1206 parts are ~200 V working each (INF, check the series). Make every divider top leg 4 resistors in
+series (e.g. 4 × 5.1 MΩ).
+
+**Gate drive.** BT151D I_GT 10 mA max (**DOC**, JLC listing). Drive ≥ 50 mA for ~20-50 µs from VBAT through a
+transistor (e.g. 47 Ω from 3.0 V gives ~30 mA after V_GT; size for the 3.0 V cell minimum). One-shot from an AC-coupled
+FIRE edge: FIRE held high = one pulse. Gate-cathode 1 kΩ. A 10-100 nF gate cap only if bench noise tests need it
+(standard gate gains little from it, §9.2).
+
+**ARM charge pump.** ARM 10 kHz → 100 nF → BAT54S doubler → CHG node 1 µF ∥ 100 kΩ (τ 0.1 s). DC (high, low,
+floating) → no output. Watch the LT3750 CHARGE threshold and its rising-edge-to-start behaviour (verify in the
+datasheet).
+
+**Spacing.** 250-265 V nodes: ≥ 2 mm copper-to-copper, then conformal coat or pot (IPC-2221B external figures are about
+1.25 mm uncoated for 151-300 V: from memory, INF, check). The kV secondary never touches this PCB: transformer leads go
+straight to HV wire.
+
+## 4. How each safety rule is enforced (map to §8 of stimulus-scope.md)
+| Rule | Hardware | Firmware |
+|---|---|---|
+| 1 Energy only before a pulse | Charger runs only with the ARM wave; active dump whenever CHG is low; passive bleed backup | ARM starts in the last ~2 s of audio, only while heading out |
+| 2 ARM is dynamic | AC-coupled charge pump: DC/float → CHG low in ~0.1 s | Hardware timer PWM, stopped on any fault |
+| 3 One pulse per FIRE | AC-coupled one-shot; standard-gate SCR, gate R; snubber | One edge per event |
+| 4 SCR turns off | Interlock blocks FIRE while CHG is high; charger output current ≪ I_H (40 mA) | Stop ARM, confirm VCAP stable, then FIRE |
+| 5 Ceiling in hardware | C per variant + LT3750 V_MAX + independent OV cut (divider B) + TVS last backup | Levels only below V_MAX |
+| 6 MCU checks | VCAP_SENSE from divider B | Before/after checks; uncommanded drop → FAULT latch |
+
+## 5. Bench (perfboard) version: iron-only parts
+The owner solders through-hole and 0805+ only (owner profile), so the LT3750 (MSOP) isn't on the perfboard.
+
+| Function | Bench part | Note |
+|---|---|---|
+| Charger | Flyback board from a disposable camera's flash (storage cap **removed**), switched by our ARM pump through a small NMOS | Free/cheap, 1.5 V input. Stock flash caps hold several joules: take it out first. Bench only |
+| Storage cap | 10 µF / 6.8 µF 400 V radial electrolytic, -40 °C | Same values as the PCB |
+| SCR | BT151-500R TO-220 | Same family as the PCB |
+| Pulse transformer | 50 cc scooter CDI ignition coil | HV lead to the load, not to a plug |
+| Trigger / pump / OV / dump | Through-hole BJTs/MOSFETs, BAT85 diodes, LM2903 (DIP), TL431 (TO-92) | Same circuit as §1 |
+| Load | 500 Ω from 5 × 100 Ω 2 W metal-film in series | Non-inductive; ~250 V per resistor at ~1.2 kV peak (INF) |
+| Power | 18650 + holder, 10 Ω series resistor or USB meter for first power | Skill's first-power-up routine |
+| Measure | CAT-rated meter (600 V+ DC), capacitance mode | Energy bound E = ½CV² from measured C and V |
+
+Bench tests: `SCOPE.md` §6 (T1-T9). The CDI coil's measured output into 500 Ω (T10, needs a scope) is what sizes the
+collar transformer.
+
+## 6. Open items and risks (with the default Claude would take)
+1. **Collar pulse transformer**: the biggest unknown. Default: bench the CDI coil, then spec turns ratio, volt-seconds
+   (~250 V × 50-100 µs) and insulation (≥ 6 kV) for a small ferrite part (custom from a winding house, or hand-wound EE
+   core).
+2. **LT3750 stock at JLC is thin** (15-18 units, $8-11, snapshot). Default: check JLC global sourcing at the order; else
+   buy from DigiKey/Mouser and consign it. Flyback transformer: Würth lists 1:10, 10 µH, 300 V parts for the LT375x
+   family (**REP**); pick at the parts stage.
+3. **Electrolytic in a ringing discharge**: reverse clamp diode (D11), and the peak current through it. Default: size
+   after an ngspice run of the discharge with the CDI coil's measured inductance.
+4. **Scope access for T10**: owner's call (buy cheap, borrow or lab).
+5. **Sim before layout** (skill rule): charge, discharge ring, SCR turn-off and interlock timing in ngspice, with each
+   run proving it finished.
+
+## Sources
+- LT3750 and the ADI capacitor-charger article: https://www.analog.com/en/resources/technical-articles/tiny-controller-makes-it-easy-to-charge-large-capacitors.html ; datasheet https://www.mouser.com/datasheet/2/609/lt3750a-2489181.pdf ; Würth LT3750A flyback: https://www.we-online.com/en/components/icref/analog-devices/LT3750A-Flyback
+- TPS61170: https://www.ti.com/product/TPS61170
+- Small solar fence chargers (0.04-0.15 J, $170-200): https://www.tractorsupply.com/tsc/product/power-wizard-pw50s-electric-fence-controller-1059144 ; https://www.tractorsupply.com/tsc/product/obriens-015-joule-solar-fence-energizer-electric-fence-charger-for-up-to-10-miles-or-30-ac-6086245
+- SCR gate/snubber notes and HV/EMI research: `../../docs/stimulus-scope.md` §9
+- Part data: JLC/LCSC catalogue via pcbparts, snapshot 2026-11-26 (LCSC numbers in the tables)
