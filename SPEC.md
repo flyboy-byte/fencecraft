@@ -25,6 +25,7 @@ A fully open-source virtual fencing and herd management system for **sheep and c
 | Base station | Raspberry Pi 4/5 + base-radio LoRa board over USB, internet via home, Starlink or LTE, store-and-forward when offline |
 | Backend | Self-hostable open-source stack; also offered as a paid hosted service |
 | Business | Sell hardware kits + hosted service |
+| Reuse first | Check existing open projects before building any part; build our own only where nothing fits |
 | Regulations | Minimal effort while personal/friends only. Basic safety and welfare limits stay in the design |
 | Phase 1 budget | Under $500; target kit ~$210 |
 

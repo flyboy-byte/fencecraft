@@ -32,3 +32,4 @@ Status values: LOCKED, OPEN, PARKED. Update as we decide. Include date and who d
 | 26 | Base radio | DEFAULT (2026-11-26, proposed): LoRa board in base mode on USB serial to the Pi | SPI HAT optional later |
 | 27 | Backend stack | DEFAULT (2026-11-26, proposed): Postgres + PostGIS + TimescaleDB, FastAPI, Python ingest, PWA, Docker Compose | data-model.md |
 | 28 | Repo layout | LOCKED (2026-11-26): firmware/, base/, server/, app/, hardware/, tools/, docs/ | |
+| 29 | Reuse first | LOCKED (2026-11-26, flyboy-byte): don't reinvent the wheel | Before building any part, check docs/prior-art-github.md and reuse or integrate existing open projects where licenses allow. Build our own only where nothing fits (e.g. collar firmware, stimulus stage) |
