@@ -91,6 +91,10 @@ the collar in the server. Done once per collar, at the bench.
 | B. Pi as relay + cloud server | Access from anywhere, closer to the hosted product | Monthly cost; map and alerts depend on the internet; two places to run |
 | C. Both: Pi runs the stack, syncs to a hosted copy | Best of both | Sync is the hard part; later work |
 
+**Owner (2026-11-26): "Either pi or server. It don't matter."** So the stack must run unchanged on either: same
+Docker Compose, no Pi-only or cloud-only dependencies (a requirement that follows from the owner's answer). Claude's
+default for the first deployment: the Pi 4 on hand (no hosting cost).
+
 **Recommendation: A now, C later.** The same Compose stack runs on the Pi for personal use. The hosted service
 (decision #8) is the same stack on a server, with Pi-to-cloud sync added when there are paying users. Remote access
 for A: a tunnel (e.g. Tailscale or Cloudflare Tunnel, INF) instead of opening ports. Alerts still need the internet to
@@ -109,6 +113,6 @@ reach a phone that's off the ranch Wi-Fi.
 | Fence never reached a collar | Old fence stays active | "Behind" in the app | Warning before active_from |
 
 ## 7. Open questions for the owner (only the ones that change the build)
-1. Where the server runs first: on the Pi (recommended) or in the cloud.
+1. ~~Where the server runs first~~: owner doesn't mind (2026-11-26). Design for both; first deployment on the Pi.
 2. Report interval to design around: 10 min (current default) or something else. It drives battery, airtime and how
    fresh the map is.

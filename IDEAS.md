@@ -111,3 +111,4 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-26 [stimulus] Owner: lean hard SCR + cap with the discussed trigger; delegated design. Claude's proposed design v0: hardware/stimulus/DESIGN.md (250 V max, LT3750 charger, BT151 SCR, SMD electrolytic per variant, interlock, active dump, CDI coil on the bench)
 - 2026-11-26 [cost] Owner target ~$100 per collar. Claude estimate: ~$102 at batch 5, ~$74 at ~50 (docs/hardware-options.md)
 - 2026-11-26 [system] Proposed system integration doc: docs/system-integration.md (collar interfaces, timing priorities, end-to-end flows, server-on-Pi recommendation, failure table)
+- 2026-11-26 [system] Owner: server on Pi or cloud, doesn't matter (#44). Stack must run on both; Pi first by default
