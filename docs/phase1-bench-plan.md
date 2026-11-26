@@ -9,20 +9,29 @@ Revision 2026-11-26: owner said the first kit (~$407) was too expensive and aske
 |---|---|---|---|---|
 | 3 | Heltec Wireless Tracker V1.1 (915 MHz) | ESP32-S3 + SX1262 LoRa + UC6580 multi-band GNSS, ships with Meshtastic. ~$33 at Rokland. Two collars + one router/base node | $33 | $99 |
 | 1 | Petrainer PET998DBB1 (or similar 433 MHz) dog training collar | Real pulse unit with beep, vibrate and 0-100 static levels and a test bulb. ~$30 used/new on eBay | $30 | $30 |
-| 1-2 | 433 MHz ASK transmitter module (STX882 or FS1000A) | Lets the collar board trigger the Petrainer receiver locally, as Shockies does | $3 | $5 |
+| 2 | Optocoupler (PC817 or similar) + resistors | Isolated GPIO trigger into the hacked receiver's pulse stage | $1 | $2 |
 | 3 | 3.7 V LiPo pack (1000-2000 mAh, JST 1.25 to match board) | Collar power | $6 | $18 |
 | 2 | Small 5-6 V solar panel (~1 W) + TP4056-class charger if needed | Solar test | $8 | $16 |
 | 2 | Piezo buzzer | Audio cue (the Petrainer beep is a backup) | $2 | $4 |
 | 2 | Waterproof box or 3D-printed case + strap | Mounting | $12 | $24 |
 | - | Wire, zip ties, tape, heat shrink | Misc | - | $15 |
-| | **Total** | | | **~$211** |
+| | **Total** | | | **~$208** |
 
 Cheaper still: drop to 2 trackers (one collar + one base) for ~$180.
 
 ## Pulse module approach (Phase 1)
-- Use the Petrainer receiver as the stimulus unit. It is a finished, waterproof, battery-powered receiver with electrodes, so no high-voltage circuit is hand-built in Phase 1.
-- The Heltec board decides when to cue (geofence logic) and sends the 433 MHz command to the Petrainer receiver strapped on the same animal.
-- Reference code: Aerizeon/Shockies (ESP32 + STX882 for PET998DR/FunniPets, with configurable max intensity, default 30%) and the PET998 protocol write-ups in docs/research.md.
+Revision 2026-11-26: owner does not want to trigger a dog collar over its 433 MHz radio. New approach, in two steps:
+
+**Step A: hardwired proof of concept (hack).**
+- Open a cheap dog training collar receiver and trace where its MCU drives the pulse (output) stage.
+- Bypass its radio: drive that trigger point from a Heltec GPIO through an optocoupler, so the collar board and the high-voltage side stay electrically isolated.
+- Keep the receiver's own battery and output stage, which are proven in a shipped product. Pick the lowest output level it supports and fix it there.
+- Goal: prove the full loop on the bench (GPS fix, geofence, audio escalation, pulse, escape state) with no RF trigger.
+
+**Step B: our own pulse stage.**
+- Once Step A works, design an energy-capped stage for our board: low-voltage boost, small storage capacitor, step-up output, plus a hardware limit on energy and pulse width that firmware cannot exceed.
+- Target energy below commercial references (Nofence up to 0.7 J cattle, 0.34 J sheep) and confirm with real measurement (HV probe + scope, or a test lab) before any animal use.
+- This becomes the Phase 3 custom PCB stimulus design, pulled forward.
 
 ### Safety rules for the pulse (non-negotiable)
 1. Firmware hard cap on intensity, starting at the lowest levels. The cap lives in a constant, not a setting the app can raise.
@@ -31,7 +40,7 @@ Cheaper still: drop to 2 trackers (one collar + one base) for ~$180.
 4. The Petrainer's real output energy is unknown and dog collars are not calibrated for sheep or cattle. Commercial livestock references: Nofence up to 0.7 J cattle and 0.34 J sheep. Do not assume the dog collar matches; treat its output as uncharacterized until measured (later: HV probe + scope or a lab).
 5. Wool blocks electrode contact on sheep. Expect longer contact points or a shorn patch; check skin daily for irritation.
 6. Animal trials: inside a physical fence, owner present, short sessions, stop on distress. Audio-only sessions first so animals learn the tone before any pulse.
-7. Keep the 433 MHz remote away from the trial so nobody triggers it by hand by accident.
+7. Remove or disable the dog collar's original radio and remote so nothing else can trigger it.
 8. Do not test the pulse on people with pacemakers or ICDs (Nofence warning applies here too).
 
 Phase 3 still replaces the dog collar with a purpose-built, energy-capped stimulus stage on the custom PCB.
@@ -45,7 +54,7 @@ Phase 3 still replaces the dog collar with a purpose-built, energy-capped stimul
    - Lights the "pulse" LED and logs an event if the scale completes and the animal keeps going
    - Enters "escaped" state after 3 zones and goes silent until back inside
    - Sends a priority mesh alert on escape, low battery and long GPS loss
-   - Sends the 433 MHz pulse command to the Petrainer receiver with the intensity cap applied
+   - Fires the pulse through the optocoupler-isolated GPIO, with the per-event and per-day caps applied
 3. Log every fix, cue, pulse and battery reading to flash for later analysis.
 
 ## Tests and exit criteria
@@ -73,7 +82,6 @@ T8 and T9: inside a physical fence, owner present, stop immediately on any distr
 ## Sources
 - Heltec Wireless Tracker V1.1 listing (Rokland)
 - Petrainer PET998DBB1 listing (eBay)
-- Shockies: github.com/Aerizeon/Shockies
 - Nofence safety instructions (pulse energy)
 - Earlier option (rejected on cost): LILYGO T-Beam Supreme + SenseCAP Solar Node P1, ~$407
 - RAK WisBlock Meshtastic starter kit: store.rakwireless.com

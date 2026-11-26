@@ -16,6 +16,6 @@ Status values: LOCKED, OPEN, PARKED. Update as we decide. Include date and who d
 | 10 | Product name | OPEN | "Open Pasture" is a working name |
 | 11 | Budget, time commitment, test animals access | PARTLY LOCKED (2026-11-26, flyboy-byte) | Phase 1 prototype budget under $500. Can test on both sheep and cattle at any time. Time commitment OPEN (owner unsure) |
 | 13 | Phase 1 kit | LOCKED (2026-11-26, flyboy-byte): cheapest viable kit | ~$407 T-Beam kit rejected as too expensive. Heltec Wireless Tracker based kit, ~$215 |
-| 14 | Real pulse in Phase 1 | LOCKED (2026-11-26, flyboy-byte): yes | Off-the-shelf dog training collar receiver as stimulus, triggered locally over 433 MHz, firmware-capped. Custom stimulus stage moves to Phase 3 |
+| 14 | Real pulse in Phase 1 | LOCKED (2026-11-26, flyboy-byte): yes | No 433 MHz triggering (owner, 2026-11-26). Step A: hardwire a hacked dog-collar receiver via optocoupler as a proof of concept. Step B: our own energy-capped pulse stage |
 | 15 | Firmware author | LOCKED (2026-11-26, flyboy-byte): Logan with Claude's help | |
 | 12 | Role of collaborator sidewinderzz | OPEN (owner unsure, 2026-11-26) | GitHub invite pending, to be sent by owner |
