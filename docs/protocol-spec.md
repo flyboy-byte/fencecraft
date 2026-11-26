@@ -18,6 +18,7 @@ Own protocol over LoRa (replaces Meshtastic). Goals: tiny packets, predictable a
 - Jitter ±200 ms inside the slot.
 - Alerts (escape, pulse fired, fault) send immediately with random backoff and up to 3 retries until acked.
 - Base sends downlinks right after receiving a collar's uplink (receive window opens 1 s after each uplink, open 500 ms). Collars don't listen continuously.
+- A downlink with the `more` flag set keeps the collar's receive window open for the next frame (burst), so a whole fence goes in one window (#40).
 
 ## 4. Frame format
 All little-endian. Max frame 64 bytes for routine traffic.
@@ -27,46 +28,47 @@ byte 1      : message type
 bytes 2-3   : network ID
 bytes 4-7   : source ID (collar / base / repeater)
 bytes 8-11  : destination ID (0xFFFFFFFF = broadcast)
-bytes 12-13 : sequence number
+bytes 12-13 : low 16 bits of the sender's 32-bit frame counter (receiver reconstructs the high bits)
 bytes 14..  : payload (encrypted)
 last 4      : auth tag (truncated MAC)
 ```
 Header is 14 bytes + 4-byte tag = 18 bytes overhead.
 
 ## 5. Security [default]
-- Per-ranch 128-bit key set at provisioning.
+- Per-ranch 128-bit master key, held only by the server and the base radio. Each collar gets `K_collar = AES-128(K_ranch, collar_id padded)` at provisioning, so a lost collar exposes only itself (#38). TIME_BEACON uses a separate beacon key and carries nothing that affects cues.
 - AES-128-CCM (hardware AES on nRF52840 and ESP32-S3): payload encrypted, header authenticated, 4-byte tag.
-- Nonce = source ID + sequence + timestamp minute.
-- Replay protection: base and collars reject sequence numbers not newer than the last seen per source (with a window).
+- Nonce (13 B) = network ID (2) + source ID (4) + 32-bit frame counter (4) + direction (1) + 2 zero bytes. The counter never repeats: persisted in flash every 16 frames, +16 jump at boot (#38).
+- Replay protection: reject counters not newer than the last seen per source (with a window).
 - Pulse is never commanded over the air. The collar only fires based on its own fence. The air interface can only change fences and settings within hard limits.
 
 ## 6. Message types (payload sizes)
 | Type | Name | Dir | Payload | Notes |
 |---|---|---|---|---|
-| 0x01 | STATUS | up | 24 B | lat/lon (int32 1e-7), HDOP, sats, battery %, solar mV, temp, state, fence version, cue counters (today), uptime flags |
+| 0x01 | STATUS | up | 28 B | fix time (uint32 GPS s), lat/lon (int32 1e-7), HDOP, sats, battery %, solar mV, temp, state, fence version, cue counters (today), uptime flags |
 | 0x02 | ACTIVITY | up | 8 B | rest/graze/walk minutes in last window, steps/motion index |
-| 0x03 | EVENT | up | 12 B | event code (ESCAPE, RETURN, PULSE, WARN, FAULT, LOW_BATT, COLLAR_OFF, GPS_LOST), position, value |
+| 0x03 | EVENT | up | 16 B | time (uint32 GPS s), event code (ESCAPE, RETURN, PULSE, WARN, FAULT, LOW_BATT, COLLAR_OFF, GPS_LOST, OUTSIDE_ON_ACTIVATION, OVERTEMP), position, value. Queued in flash until acked (#39) |
 | 0x04 | ACK | both | 4 B | acked sequence |
-| 0x10 | FENCE_CHUNK | down | up to 44 B | fence version, chunk index/total, vertex data (delta-encoded int16) |
+| 0x10 | FENCE_CHUNK | down | up to 44 B | fence version, active_from (first chunk), chunk index/total, vertex data (delta-encoded int16) |
 | 0x11 | FENCE_COMMIT | down | 8 B | version + CRC32; collar switches and acks |
-| 0x12 | CONFIG | down | up to 32 B | profile values within hard limits |
+| 0x12 | CONFIG | down | up to 32 B | config version + values within hard limits (no species; rejected whole if out of limits) |
 | 0x13 | TIME_BEACON | down | 8 B | network time, base status (also used when GPS is weak) |
 | 0x14 | LOG_REQUEST | down | 8 B | ask collar to send a log range (only when link is strong) |
 | 0x15 | LOG_CHUNK | up | up to 44 B | bulk log records |
 
-STATUS frame = 18 + 24 = 42 bytes.
+STATUS frame = 18 + 28 = 46 bytes.
 
-## 7. Airtime check (STATUS, 42 B)
-SF8 / BW250 is about 77 ms per frame (computed, preamble 8). 100 collars every 10 min = 600 frames/hour ≈ 46 s/hour ≈ 1.3% channel use, ~2.6% with one repeater hop. Plenty of room for events and fence downloads.
+## 7. Airtime check (STATUS, 46 B)
+SF8 / BW250 is about 82 ms per frame (computed, preamble 8, explicit header, CR 4/5; was 77 ms at 42 B). 100 collars every 10 min = 600 frames/hour ≈ 49 s/hour ≈ 1.4% channel use, ~2.8% with one repeater hop. SF9 / BW500 has the same symbol time and airtime; test both in T5 (it is also the cleaner FCC Part 15 path). Plenty of room for events and fence downloads.
 
 ## 8. Fence download
-- Server splits a fence into chunks; base sends them in the downlink windows after a collar's uplinks.
+- Server splits a fence into chunks; base sends them as a burst (`more` flag) in the downlink window after a collar's uplink. A 64-vertex fence is ~7 chunks, ~0.6 s.
+- Fences carry `active_from`; scheduled moves are preloaded and switched by the collar's own clock, not by the radio.
 - Collar collects chunks into the pending slot, verifies CRC on FENCE_COMMIT, swaps, acks.
 - Until the new fence is committed the old fence stays active. Server tracks every collar's fence version.
 
 ## 9. Base station side
 - Base radio = a LoRa board running the same firmware in **base mode**, connected to the Pi over USB serial (simple, no SPI HAT driver work). [default]
-- Serial link to the Pi: framed messages (COBS + CRC16), the Pi does decrypt/encrypt and all logic.
+- Serial link to the Pi: framed messages (COBS + CRC16). The base radio holds the ranch key, derives collar keys, does encrypt/decrypt, sends ACKs and holds per-collar downlink queues, so it can answer inside the 1 s window without a USB round trip. The Pi queues plaintext payloads and does all logic (#41).
 - A SPI HAT on the Pi is an alternative later.
 
 ## 10. Versioning

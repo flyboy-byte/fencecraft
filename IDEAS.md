@@ -92,3 +92,17 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-26 [ml] Train activity classifier on public cattle IMU datasets before own data
 - 2026-11-26 [gap] No open-source livestock stimulus design exists; publishing one is a differentiator
 - 2026-11-26 [sim] Test fence logic with herd simulations before animals
+
+## 2026-11-26 (gap audit)
+- 2026-11-26 [audit] Gap audit of v0.1 specs: docs/gap-audit-2026-11-26.md. 22 gaps, defaults in decisions #30-#42
+- 2026-11-26 [safety] Species not OTA-settable; floors on audio scale and zone width; max 2 pulses per event
+- 2026-11-26 [safety] Never pulse a standing animal; filtered heading-outward with hysteresis
+- 2026-11-26 [fence] Collars preload scheduled fences and switch on their own clock; OUTSIDE_ON_ACTIVATION state
+- 2026-11-26 [security] 32-bit persisted frame counter; per-collar keys derived from the ranch key
+- 2026-11-26 [alerts] ntfy for escape alerts (FOSS, self-hostable)
+- 2026-11-26 [test] Replay harness with recorded GPS tracks is Phase 1 test zero
+- 2026-11-26 [correction] Owner never chose the Heltec; earlier "Use Heltec" lines were Claude's pick. Board is OPEN (docs/hardware-options.md)
+- 2026-11-26 [base] Owner has a Pi 4 on hand; base uses it. Antenna-site power still open
+- 2026-11-26 [stimulus] Scoped the pulse stage: docs/stimulus-scope.md. Halter ~0.1 J typical / 0.45 J max; low-voltage capacitor-discharge topology as a starting point (proposal)
+- 2026-11-26 [stimulus] Owner: SCR fence-charger topology, dialed back; control and trigger must be perfect (#43). Claude's proposed control design: docs/stimulus-scope.md §8
+- 2026-11-26 [correction] SCR topology is the owner's proposal, NOT locked (owner: "I'm not locking that in. Just proposing"). #43 set to OPEN

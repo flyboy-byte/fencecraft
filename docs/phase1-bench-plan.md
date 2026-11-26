@@ -2,7 +2,9 @@
 
 Goal: prove GPS accuracy, power, mesh behavior, on-collar geofence logic **and a real pulse cue**, as cheaply as possible.
 
-Revision 2026-11-26: owner said the first kit (~$407) was too expensive and asked for a real pulse module now. Plan changed to Heltec boards plus an off-the-shelf dog training collar as the stimulus unit.
+> **Correction 2026-11-26 (owner):** the owner never chose the Heltec. The kit below is Claude's pick, kept as one option. Board is OPEN: see docs/hardware-options.md.
+
+Revision 2026-11-26: owner said the first kit (~$407) was too expensive and asked for a real pulse module now. Claude's revised plan used Heltec boards plus an off-the-shelf dog training collar as the stimulus unit.
 
 ## Budget kit (~$215; prices checked 2026-11-26, verify before ordering)
 | Qty | Item | Why | Est. each | Est. total |
@@ -57,6 +59,9 @@ Phase 3 still replaces the dog collar with a purpose-built, energy-capped stimul
    - Fires the pulse through the optocoupler-isolated GPIO, with the per-event and per-day caps applied
 3. Log every fix, cue, pulse and battery reading to flash for later analysis.
 
+## Test zero: replay harness (no hardware) [default, audit G22]
+Native tests feed recorded NMEA/GPX tracks (from T1/T2) and synthetic herd tracks through the geofence engine + cue state machine. Properties that must always hold: no pulse without a complete audio cycle, never over the per-event/per-day caps, never while stationary, never in SAFE/ESCAPED/OUTSIDE_ON_ACTIVATION, caps survive a simulated reboot.
+
 ## Tests and exit criteria
 | # | Test | Method | Pass looks like |
 |---|---|---|---|
@@ -64,7 +69,7 @@ Phase 3 still replaces the dog collar with a purpose-built, energy-capped stimul
 | T2 | Moving GPS accuracy | Walk a known line at walking pace | Track error stays inside the planned boundary zone |
 | T3 | Power budget | INA219 logging at 1, 5 and 15 minute fix intervals | Measured mWh/day; days of runtime with no sun |
 | T4 | Solar | Small panel outdoors on a collar for 1 week (incl. cloudy days) | Net-positive or known deficit per day |
-| T5 | Mesh range and delivery | Router on high ground, collars across the pasture | Alert delivery rate and latency at real distances |
+| T5 | Radio range and delivery | Repeater/base on high ground, collars across the pasture; run SF8/BW250 and SF9/BW500 | Alert delivery rate and latency at real distances |
 | T6 | Geofence logic | Person walks in and out of a drawn fence | Cue starts, escalates, stops on turn-back, escape state works |
 | T7 | Pulse bench test | Test bulb, scripted boundary crossings | Pulse fires only after full audio scale; caps and escape state hold |
 | T8 | Audio-only animal sessions (sheep, then cattle) | Inside a physical fence | Animals notice the tone; no fit problems |
@@ -74,7 +79,8 @@ T8 and T9: inside a physical fence, owner present, stop immediately on any distr
 
 ## Phase 1 outputs
 - Measured numbers for GPS error, power and mesh
-- Decision on the firmware base (stock, fork, or custom layer)
+- ~~Decision on the firmware base~~ — decided: own firmware (#22)
+- Radio profile: SF8/BW250 vs SF9/BW500 from T5
 - Decision on the MCU platform for the custom PCB (nRF52840 vs ESP32-S3)
 - Collar mass and fit notes for sheep and cattle
 - Updated architecture.md

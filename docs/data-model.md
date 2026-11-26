@@ -17,6 +17,8 @@ PostgreSQL + PostGIS (geometry) + TimescaleDB (time series). [default]
 | fence | id, ranch_id, group_id, version, inclusion (polygon), exclusions (multipolygon), zone_width_m, active_from, active_to, created_by |
 | fence_schedule | id, fence sequence for scheduled moves, times |
 | collar_fence_state | collar_id, fence_version_target, fence_version_acked, updated_at |
+| collar_config_state | collar_id, config_version_target, config_version_acked, updated_at |
+| alert | id, ranch_id, collar_id, type, raised_at, acked_by, acked_at, sent_via (ntfy/email) |
 
 ## Time series (Timescale hypertables)
 | Table | Fields |
@@ -27,6 +29,8 @@ PostgreSQL + PostGIS (geometry) + TimescaleDB (time series). [default]
 | event | time, collar_id, type, geom, value |
 | cue | time, collar_id, kind (audio/pulse), level, zone_index, geom |
 | base_health | time, base_id, uptime, queue depth, backhaul status |
+| uplink | time, collar_id, base_id, via_repeater, rssi, snr, msg_type, frame_counter (coverage maps, T5) |
+| raw_log | time, collar_id, record type, 16-byte record (from LOG_CHUNK bulk pulls) |
 
 ## Derived (jobs)
 | Output | How |
@@ -37,6 +41,14 @@ PostgreSQL + PostGIS (geometry) + TimescaleDB (time series). [default]
 | Distance per day | sum of filtered track segments per animal |
 | Welfare flags | pulses per animal per day over threshold, repeated boundary hits, isolation from group centroid |
 | Battery trends | per collar charge balance per day |
+
+Time columns hold the collar's GPS time from the frame (STATUS/EVENT), not the receive time.
+
+## Alerts [default, #42]
+Alerts are pushed through ntfy (FOSS, self-hostable, phone app). Email optional.
+
+## Fence validation [default, #34]
+Before commit: simple polygon, <= 64 vertices, exclusions inside the inclusion and not overlapping, min width >= 2 x zone width + 5 m, audio scale_s x 1 m/s <= zone width, warning when within ~30 m (100 ft) of water or gates, and a warning if any last-known animal position falls outside the new fence.
 
 ## Retention [default]
 - Raw positions: keep 2 years, then downsample.

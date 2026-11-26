@@ -20,7 +20,7 @@ A fully open-source virtual fencing and herd management system for **sheep and c
 | Stimulus | Real pulse planned from Phase 1. Purpose-built for large animals (not a dog collar, no 433 MHz remote triggering). Hard energy cap in hardware; per-event and per-day pulse caps |
 | Energy envelope | Far below IEC 60335-2-76 energizer limits (5 J, 1 Hz, 10 ms). Reference targets: ~0.34 J sheep, ~0.7 J cattle (Nofence). Must be measured |
 | Radio | LoRa, US 915 MHz, **own firmware and protocol** (not Meshtastic): star + 1-2 repeater hops, time-slotted uplinks, AES-128-CCM authenticated |
-| Collar board | Small MCU + LoRa + GPS. Cheap ESP32 boards for development (Heltec Wireless Tracker); nRF52840 board with an FCC grant for the real collar (e.g. Seeed Wio Tracker L1) |
+| Collar board | Small MCU + LoRa + GPS on one board, LilyGO style, FCC grant preferred (#19). Exact board OPEN: options in docs/hardware-options.md |
 | Power | Solar panel + small cell, no routine battery swaps |
 | Base station | Raspberry Pi 4/5 + base-radio LoRa board over USB, internet via home, Starlink or LTE, store-and-forward when offline |
 | Backend | Self-hostable open-source stack; also offered as a paid hosted service |
@@ -51,8 +51,8 @@ Server: ingest -> PostgreSQL/PostGIS/TimescaleDB -> API -> web/phone app, alerts
 ```
 
 ## 6. Data budget (computed)
-- Own STATUS frame: 42 B. At SF8/BW250 about 77 ms on air.
-- 100 head every 10 min: ~1.3% channel use, ~2.6% with one repeater hop. Keep total under ~25%.
+- Own STATUS frame: 46 B (incl. fix timestamp). At SF8/BW250 about 82 ms on air.
+- 100 head every 10 min: ~1.4% channel use, ~2.8% with one repeater hop. Keep total under ~25%.
 - Raw IMU and full GPS logs stay on the collar; bulk pulls only when the link is strong.
 - (Earlier Meshtastic preset numbers kept in docs/system-architecture.md for comparison.)
 - Internet: 300 head is about 12 MB/day (under 0.5 GB/month). Bandwidth is a LoRa problem, not a backhaul problem.
@@ -61,7 +61,11 @@ Server: ingest -> PostgreSQL/PostGIS/TimescaleDB -> API -> web/phone app, alerts
 - Audio before any pulse; pulse only while still heading outward.
 - Hardware energy cap firmware cannot exceed; firmware caps per event and per day.
 - Escape state stops cues for that animal until it returns.
-- Fail safe: low battery, GPS loss or fault disables the pulse first.
+- Fail safe: low battery, GPS loss, battery over 60 °C or fault disables the pulse first.
+- Never pulse a standing animal. Max 2 pulses per event (zone 3 ends in escape). Hard limits are never OTA-settable.
+- Moving a fence onto an animal never cues it; it re-arms once the animal is back inside.
+- Stim hardware can't fire from a stuck pin or faster than its hardware rate limit (decision #36).
+- Gap audit and the defaults behind these: docs/gap-audit-2026-11-26.md (decisions #30-#42, all Claude proposals, not owner decisions).
 - Train inside a physical fence; audio-only sessions before any pulse.
 - Keep a physical perimeter, especially along roads; virtual fence for interior and rotation.
 - Measure pulse output before animal use; daily skin and fit checks early on (wool on sheep).
@@ -85,10 +89,10 @@ Server: ingest -> PostgreSQL/PostGIS/TimescaleDB -> API -> web/phone app, alerts
 ## 9. Open items
 | Item | Notes |
 |---|---|
-| Dev board | Heltec first, or straight to Wio Tracker L1 |
-| Pi model and base power | Pi 4 vs Pi 5; grid vs solar at the test site |
-| Report interval and LoRa params | 5/10/15 min; SF8 vs SF10 after range tests |
-| Pulse stage design | Topology, energy target per species, electrode design (chains for cattle, through-wool for sheep), measurement method |
+| Dev board | Not decided (the Heltec was a Claude pick, never the owner's). Options in docs/hardware-options.md |
+| Base power | Pi 4 on hand (owner, 2026-11-26). Open: is there power where the antenna goes, or does it need solar |
+| Report interval and LoRa params | 5/10/15 min; SF8/BW250 vs SF9/BW500 (same airtime, cleaner FCC path) after range tests |
+| Pulse stage design | Topology OPEN; owner's proposal is an SCR capacitor-discharge fence charger, dialed back (#43, not locked). Also open: energy target per species, electrode design (chains for cattle, through-wool for sheep), measurement method |
 | Time commitment | Owner unsure |
 | Name | "Open Pasture" collides with an existing Apache-2.0 GitHub project (codybmenefee/openPasture); rename before going public |
 | Licenses | Parked |

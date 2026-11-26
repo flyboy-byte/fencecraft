@@ -1,6 +1,6 @@
 # Decision log
 
-Status values: LOCKED, OPEN, PARKED. Update as we decide. Include date and who decided.
+Status values: LOCKED (owner said so; only these carry `flyboy-byte`), PROPOSED (Claude's suggestion, not reviewed by the owner: build on it if useful, drop or change it freely, never cite it as the owner's decision), OPEN, PARKED, SUPERSEDED, DONE.
 
 | # | Decision | Status | Notes |
 |---|---|---|---|
@@ -16,20 +16,34 @@ Status values: LOCKED, OPEN, PARKED. Update as we decide. Include date and who d
 | 10 | Product name | OPEN | "Open Pasture" is a working name but collides with github.com/codybmenefee/openPasture (Apache-2.0 grazing tool). Rename before public release |
 | 11 | Budget, time commitment, test animals access | PARTLY LOCKED (2026-11-26, flyboy-byte) | Phase 1 prototype budget under $500. Can test on both sheep and cattle at any time. Time commitment OPEN (owner unsure) |
 | 12 | Collaborator sidewinderzz | DONE (2026-11-26, flyboy-byte): invite sent | Not tracked further |
-| 13 | Phase 1 kit | LOCKED (2026-11-26, flyboy-byte): cheapest viable kit | ~$407 T-Beam kit rejected as too expensive. Heltec Wireless Tracker based kit, ~$215 |
+| 13 | Phase 1 kit | LOCKED (2026-11-26, flyboy-byte): cheapest viable kit; ~$407 T-Beam kit rejected as too expensive | Board choice is NOT decided. The Heltec Wireless Tracker kit was Claude's pick, wrongly recorded here as the owner's (corrected 2026-11-26, owner). Board: OPEN, see docs/hardware-options.md |
 | 14 | Real pulse in Phase 1 | LOCKED (2026-11-26, flyboy-byte): yes | No 433 MHz triggering (owner, 2026-11-26). Main path (owner, 2026-11-26): purpose-built livestock stimulus/control system designed for sheep and cattle. Dog-collar hardwire hack is optional, only as a quick bench proof of concept |
 | 15 | Firmware author | LOCKED (2026-11-26, flyboy-byte): Logan with Claude's help | |
 | 16 | Target region | LOCKED (2026-11-26, flyboy-byte): Texas and New Mexico at most | |
 | 17 | Regulatory effort | LOCKED (2026-11-26, flyboy-byte): minimal | Personal use and selling to friends only for now. Revisit regulations only if selling beyond that. Basic safety and welfare limits stay in the design regardless |
-| 18 | Base station | LOCKED (2026-11-26, flyboy-byte): Raspberry Pi 4/5 + LoRa HAT + meshtasticd | Backhaul via home internet, Starlink or LTE. Pi model and power source OPEN |
+| 18 | Base station | LOCKED (2026-11-26, flyboy-byte): Raspberry Pi base station. Owner has a Pi 4 on hand (stated 2026-11-26), so the base uses it. Base power at the antenna site OPEN | Radio side superseded by #22/#26: own firmware on a USB base-radio board, not a HAT + meshtasticd (fixed 2026-11-26). Backhaul via home internet, Starlink or LTE. Pi model and power source OPEN |
 | 19 | Collar board family | LOCKED (2026-11-26, flyboy-byte): small MCU + LoRa + GPS boards (LilyGO style) | Prefer on-board GPS and an FCC grant. Exact board OPEN |
 | 20 | Repo purpose for now | LOCKED (2026-11-26, flyboy-byte): lock idea, context and spec | Building happens later on owner's machines; shipping/delivery not considered until more is locked |
 | 21 | Spec document | LOCKED (2026-11-26): SPEC.md v0.1 is the single summary of the system | Update SPEC.md when decisions change |
 | 22 | Firmware | LOCKED (2026-11-26, flyboy-byte): our own firmware and radio protocol | Not Meshtastic. Specs: firmware-spec.md, protocol-spec.md |
-| 23 | Firmware toolchain | DEFAULT (2026-11-26, proposed): PlatformIO + Arduino + RadioLib, C++17, host unit tests | One codebase for ESP32-S3 and nRF52840 |
-| 24 | Topology | DEFAULT (2026-11-26, proposed): star around base + max 1-2 repeater hops, time-slotted uplinks | No mesh flooding |
-| 25 | Security | DEFAULT (2026-11-26, proposed): per-ranch AES-128-CCM, replay protection; pulse never commanded over the air | |
-| 26 | Base radio | DEFAULT (2026-11-26, proposed): LoRa board in base mode on USB serial to the Pi | SPI HAT optional later |
-| 27 | Backend stack | DEFAULT (2026-11-26, proposed): Postgres + PostGIS + TimescaleDB, FastAPI, Python ingest, PWA, Docker Compose | data-model.md |
+| 23 | Firmware toolchain | PROPOSED (Claude, 2026-11-26): PlatformIO + Arduino + RadioLib, C++17, host unit tests | One codebase for ESP32-S3 and nRF52840 |
+| 24 | Topology | PROPOSED (Claude, 2026-11-26): star around base + max 1-2 repeater hops, time-slotted uplinks | No mesh flooding |
+| 25 | Security | PROPOSED (Claude, 2026-11-26): per-ranch AES-128-CCM, replay protection; pulse never commanded over the air | |
+| 26 | Base radio | PROPOSED (Claude, 2026-11-26): LoRa board in base mode on USB serial to the Pi | SPI HAT optional later |
+| 27 | Backend stack | PROPOSED (Claude, 2026-11-26): Postgres + PostGIS + TimescaleDB, FastAPI, Python ingest, PWA, Docker Compose | data-model.md |
 | 28 | Repo layout | LOCKED (2026-11-26): firmware/, base/, server/, app/, hardware/, tools/, docs/ | |
 | 29 | Reuse first | LOCKED (2026-11-26, flyboy-byte): don't reinvent the wheel | Before building any part, check docs/prior-art-github.md and reuse or integrate existing open projects where licenses allow. Build our own only where nothing fits (e.g. collar firmware, stimulus stage) |
+| 30 | OTA value floors | PROPOSED (Claude, 2026-11-26, gap audit G1-G2) | Compile-time floors AUDIO_MIN_S = 5, ZONE_MIN_M = 5. Out-of-limit CONFIG rejected whole |
+| 31 | Escalation and escape | PROPOSED (Claude, 2026-11-26, gap audit G3-G4) | Zone = one audio cycle. Zone 1 and 2 end in a pulse, zone 3 ends in ESCAPED (max 2 pulses/event). Backstop: ESCAPED when more than 3 x zone width outside |
+| 32 | Heading-outward filter | PROPOSED (Claude, 2026-11-26, gap audit G5) | Smoothed speed >= 0.3 m/s and outward component >= 50%, 2 consecutive fixes. Stationary 10 s ends the cycle; a standing animal is never pulsed |
+| 33 | Fix rate and scale length near boundary | PROPOSED (Claude, 2026-11-26, gap audit G6-G7) | 1 Hz GNSS within 3 x zone width of any edge. Server rejects scale_s x 1 m/s > zone width |
+| 34 | Fence activation and validation | PROPOSED (Claude, 2026-11-26, gap audit G8, G21) | OUTSIDE_ON_ACTIVATION state (no cues until back inside). Server validates polygons (simple, <= 64 vertices, exclusions inside, min width >= 2 x zone + 5 m) and warns before moving a fence onto animals |
+| 35 | Pulse counters | PROPOSED (Claude, 2026-11-26, gap audit G9) | Rolling 24 h; last 20 pulse timestamps persisted in flash and reloaded at boot |
+| 36 | Stim stage hardware safety | PROPOSED (Claude, 2026-11-26, gap audit G10) | Edge/pulse-train fire (DC-stuck can't fire), separate ARM and FIRE, hardware RC rate limit >= 1 s, energy cap by C and voltage clamp, non-strapping pins pulled low, pre-fire cap-voltage check |
+| 37 | Battery temperature | PROPOSED (Claude, 2026-11-26, gap audit G11) | No charge below 0 or above 45 C; SAFE above 60 C. Chemistry: see docs/hardware-options.md |
+| 38 | Frame counter and keys | PROPOSED (Claude, 2026-11-26, gap audit G12-G13) | 32-bit persisted frame counter (low 16 bits on air), nonce = network ID + source ID + counter + direction. Per-collar keys derived from the ranch key; separate beacon key |
+| 39 | Timestamps and event queue | PROPOSED (Claude, 2026-11-26, gap audit G14-G15) | uint32 GPS time in STATUS (28 B) and EVENT (16 B). Unacked events queued in flash (64) and resent until acked |
+| 40 | Fence delivery | PROPOSED (Claude, 2026-11-26, gap audit G16) | Burst download with the `more` flag; fences carry active_from and collars switch on their own clock |
+| 41 | Base radio holds keys and queues | PROPOSED (Claude, 2026-11-26, gap audit G17) | Base-radio board does crypto, ACKs and per-collar downlink queues; the Pi does all logic. Replaces "Pi does decrypt/encrypt" |
+| 42 | Alerts and missing tables | PROPOSED (Claude, 2026-11-26, gap audit G19-G20) | alert table + ntfy push. Add collar_config_state, raw_log, uplink (rssi/snr/repeater) |
+| 43 | Stimulus topology | OPEN. Owner's idea (2026-11-26), NOT locked: SCR capacitor-discharge, fence-charger style, dialed back | Owner floated it ("we just do that and dial it back... control and trigger has to be perfect") and then said explicitly: "I'm not locking that in. Just proposing." Control/trigger design (PROPOSED, Claude) in docs/stimulus-scope.md §8 |
