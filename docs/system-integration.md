@@ -28,7 +28,7 @@ never safety.
 | Brain ↔ buzzer | 1 PWM pin | Rising-pitch scale driven by the cue state machine |
 | Brain ↔ accelerometer | I²C + 1 interrupt | Motion wake; rest/graze/walk windows |
 | Brain ↔ cell + solar | Brain board's own charger | Temperature gates on charging (firmware-spec §7) |
-| **Pin budget to check** | ARM (timer PWM), FIRE, VCAP (ADC), buzzer (PWM), I²C ×2, accel INT = **7 pins** | Confirm the chosen board exposes 7 usable pins (Wio Lite: Grove ports + pads, **not checked**) before buying a batch |
+| **Pin budget to check** | ARM (timer PWM), FIRE, VCAP (ADC), buzzer (PWM), I²C ×2, accel INT = 7 pins, **8 with the cell NTC** (docs/hardware-architecture.md §3-4) | Confirm the chosen board exposes 7 usable pins (Wio Lite: Grove ports + pads, **not checked**) before buying a batch |
 
 **Power sharing.** The pulse board charges straight from VBAT at up to ~1 A for a fraction of a second (INF). A sagging
 cell must never brown out the brain mid-sequence. Proposed:

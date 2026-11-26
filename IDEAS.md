@@ -114,3 +114,4 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-26 [system] Owner: server on Pi or cloud, doesn't matter (#44). Stack must run on both; Pi first by default
 - 2026-11-26 [backend] Owner: design the engine to run fast on a Pi. Proposal: drop TimescaleDB and MQTT, one Python engine, own multi-arch Postgres+PostGIS image, SSD, pre-set targets P1-P7 (docs/backend-engine.md)
 - 2026-11-26 [system] Owner: Starlink = no port forwarding, users need a forward-facing app. Proposal #45: outbound-only base; cloud front + Pi base agent by default
+- 2026-11-26 [hardware] Proposed hardware architecture: one sealed top pod + chain electrodes (Nofence pattern) + breakaway link; RF up / HV down; 8-pin budget; Wio Lite has no public schematic, so map one board before a batch; HIL test rig (docs/hardware-architecture.md)
