@@ -28,7 +28,8 @@ Everything else stays: FastAPI, PWA map (MapLibre), Docker Compose, the data mod
 base radio --USB serial--> [ engine (Python): ingest | API | jobs | alert rules ] --SQL--> [ Postgres + PostGIS ]
                                    |                                                      on a USB SSD, not the SD card
                                    +--> ntfy (alerts)        [ Caddy: static PWA + TLS + reverse proxy to API ]
-cloud server: same Compose file; the Pi runs only "forwarder" mode (serial -> HTTPS batches) instead of the full stack
+cloud server: same Compose file; the Pi runs only the "base agent" (serial -> HTTPS batches up, one outbound WebSocket for
+downlinks). No inbound ports on the ranch side, ever: Starlink/LTE are CGNAT (docs/system-integration.md §5)
 ```
 
 ## 4. Performance targets (set before building, so results can't be argued later)

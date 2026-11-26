@@ -95,7 +95,23 @@ the collar in the server. Done once per collar, at the bench.
 Docker Compose, no Pi-only or cloud-only dependencies; engine design and Pi performance targets in docs/backend-engine.md (a requirement that follows from the owner's answer). Claude's
 default for the first deployment: the Pi 4 on hand (no hosting cost).
 
-**Recommendation: A now, C later.** The same Compose stack runs on the Pi for personal use. The hosted service
+**Owner (2026-11-26): on Starlink you can't port-forward, and users need a forward-facing app.** Confirmed: Starlink's
+own routers support no port forwarding for IPv4 or IPv6, and Residential/Roam IPv4 sits behind CGNAT. Public IPv4 only
+on some Priority plans (**DOC** Starlink support; **REP** guides). LTE backhaul is usually CGNAT too (INF). So:
+
+**Rule (PROPOSED): the base never accepts inbound connections. Every link from the ranch is outbound.**
+
+| Mode | How the app is reached | When |
+|---|---|---|
+| **Cloud front (default, PROPOSED)** | The engine runs on any small server/VPS. The Pi runs a **base agent**: serial in, batches up over HTTPS, and holds one outbound WebSocket (or long-poll) open to receive downlinks (fence moves, config). Resumable with sequence numbers; buffers while offline | Normal use, and the hosted product |
+| Ranch-local + outbound tunnel | The full engine on the Pi, exposed through Cloudflare Tunnel or WireGuard to a VPS (both outbound) | Self-hosters who want no cloud server |
+| Ranch-local, LAN only | Phone on the ranch Wi-Fi | Internet down; still works in both modes above if the Pi keeps a local copy (later) |
+
+Because collars fence on their own, losing the internet in cloud-front mode only costs visibility and remote control,
+never containment. The engine still has to run fast on a Pi (backend-engine.md) for the self-host mode.
+
+~~**Recommendation: A now, C later.**~~ Superseded 2026-11-26 by the outbound-only rule and the cloud-front default above.
+Kept for history: **Recommendation: A now, C later.** The same Compose stack runs on the Pi for personal use. The hosted service
 (decision #8) is the same stack on a server, with Pi-to-cloud sync added when there are paying users. Remote access
 for A: a tunnel (e.g. Tailscale or Cloudflare Tunnel, INF) instead of opening ports. Alerts still need the internet to
 reach a phone that's off the ranch Wi-Fi.
