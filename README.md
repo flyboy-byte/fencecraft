@@ -20,6 +20,7 @@ A fully free and open-source (FOSS) virtual-fencing collar and platform for **sh
 | [docs/regulatory-and-ip.md](docs/regulatory-and-ip.md) | FCC path, patent areas to review, FOSS licensing |
 | [docs/market-and-funding.md](docs/market-and-funding.md) | Commercial pricing, NRCS/EQIP and grant funding |
 | [docs/decisions.md](docs/decisions.md) | Decision log: locked and open decisions |
+| [docs/phase1-bench-plan.md](docs/phase1-bench-plan.md) | Phase 1 parts list (under $500) and test plan |
 
 ## Principles
 - FOSS end goal. Choose licenses that permit commercial use (avoid CC BY-NC-SA parts).

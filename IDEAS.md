@@ -50,3 +50,10 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-26 [business] Sell flock-sized kits with install and training, price well below ~$100/animal/year subscription costs
 - 2026-11-26 [business] Offer a hardware-only "no subscription" tier plus optional hosted service
 - 2026-11-26 [safety] Handling-safe pulse test mode and warnings (pacemaker/ICD risk noted by Nofence)
+
+## 2026-11-26 (Phase 1 planning)
+- 2026-11-26 [prototype] Phase 1 on 3x LILYGO T-Beam Supreme + SenseCAP Solar Node P1 router, under $500
+- 2026-11-26 [prototype] Simulate pulse with LED + log in Phase 1; no HV hardware until Phase 3
+- 2026-11-26 [prototype] Use the T-Beam IMU for early activity/rumination data
+- 2026-11-26 [prototype] Use GPS error from static test to size the boundary zone
+- 2026-11-26 [hardware] Consider RAK WisBlock (nRF52840) for the low-power collar in Phase 2
