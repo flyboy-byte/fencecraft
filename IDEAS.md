@@ -117,3 +117,4 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-26 [hardware] Proposed hardware architecture: one sealed top pod + chain electrodes (Nofence pattern) + breakaway link; RF up / HV down; 8-pin budget; Wio Lite has no public schematic, so map one board before a batch; HIL test rig (docs/hardware-architecture.md)
 - 2026-11-26 [hardware] Owner's family (Monil users): Monil uses 2 electrodes on each side of the neck. Added layout option C (strap electrodes at neck sides) to docs/hardware-architecture.md
 - 2026-11-26 [hardware] Monil detail (owner's family): one electrode each side of the neck, pulse goes across the neck. Fits our single floating secondary
+- 2026-11-26 [hardware] Owner: collar layout (chains vs side electrodes vs split) waits until the box is designed

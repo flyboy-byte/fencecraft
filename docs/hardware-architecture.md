@@ -16,6 +16,9 @@ describes a counterweight opposite the electronics to self-right the collar (**D
 | C. One top pod + strap electrodes at the sides of the neck (Monil-style) | Electrode contacts on the strap at both sides of the neck, HV leads run inside the strap from the pod | Matches what the owner's family sees on Monil collars they use (**REP**, firsthand, 2026-11-26: "monil uses 2 electrodes on each side of the neck"; confirmed: **one electrode on each side, pulse goes across the neck** between them). Contact on the sides of the neck instead of under it | HV wire inside a flexing strap (insulation, fatigue); strap must hold the contacts in place |
 | B. Split pods | Top: brain, solar, antennas. Bottom: cell, pulse board, electrodes. 6-wire low-voltage cable in the strap | Cell shaded and cooler, the cell's weight is the counterweight | Two seals, a cable that flexes every time the animal moves (fatigue), more assembly |
 
+**Owner (2026-11-26): "We don't need to lock in the collar design until we designed the box."** Layout stays OPEN until
+the enclosure is designed; don't ask again before then.
+
 **Recommendation (revised 2026-11-26 after the Monil report): A or C is open.** C is what a system the family already
 uses does, so it's a real candidate, especially for cattle. Settle it after confirming the Monil layout and bench-testing
 skin contact. Earlier recommendation, kept: **A** for both species, with a **breakaway link** in the strap (not optional: an animal caught on a
@@ -109,7 +112,7 @@ brain board (real firmware) --ARM/FIRE--> pulse board --> 500 Ω load
   confirm the pin map (§4).
 
 ## 10. Questions for the owner (only ones that change the build)
-1. Collar layout: single top pod with chain electrodes (A), strap electrodes at the neck sides like Monil (C), or split pods (B)?
+1. ~~Collar layout now~~: deferred by the owner until the box (enclosure) is designed (2026-11-26).
 2. ~~Monil detail~~: one electrode each side, pulse across the neck (owner's family, 2026-11-26). Fits the pulse board as is: one floating secondary, two electrodes.
 
 ## Sources
