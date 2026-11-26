@@ -109,3 +109,4 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-26 [stimulus] Research notes on SCR chargers, gate triggering, HV interference and open collars: docs/stimulus-scope.md §9. No open dog-collar output stage exists; current-controlled (TENS-style) stimulators are an open-design alternative to compare
 - 2026-11-26 [stimulus] Owner on SCR topology after research: "Open, but good". Perfboard first: "not a bad idea" (leaning, not locked)
 - 2026-11-26 [stimulus] Owner: lean hard SCR + cap with the discussed trigger; delegated design. Claude's proposed design v0: hardware/stimulus/DESIGN.md (250 V max, LT3750 charger, BT151 SCR, SMD electrolytic per variant, interlock, active dump, CDI coil on the bench)
+- 2026-11-26 [cost] Owner target ~$100 per collar. Claude estimate: ~$102 at batch 5, ~$74 at ~50 (docs/hardware-options.md)

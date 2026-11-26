@@ -123,6 +123,27 @@ batteries or GPS (launch price $69.90, **REP**). Flash our firmware in repeater 
   would need that driver.
 - Custom collar PCB merging the brain and pulse boards: only once volume justifies it (Phase 4+).
 
+## Per-collar cost vs the owner's target
+**Owner target: ~$100 per collar** (stated 2026-11-26, as a goal). Estimate (INF; parts prices from earlier sections and
+the JLC snapshot, the rest guessed). Base station and repeaters are not included.
+
+| Item | Batch of 5 | Batch of ~50 |
+|---|---|---|
+| Brain board (Wio Tracker L1 Lite) | $30 | $27 |
+| 18650 cell (tested brand) | $5 | $4 |
+| Solar panel ~0.5 W | $4 | $3 |
+| Piezo + accelerometer | $4 | $3 |
+| Pulse board parts (LT3750 ~$9, flyback xfmr ~$4, SCR, cap, rest ~$3) | $16 | $14 |
+| Pulse board PCB + assembly fees + shipping, per board | $10 | $1.50 |
+| Collar pulse transformer (custom, unknown) | $8 | $4 |
+| Enclosure (printed) + gasket + potting | $10 | $7 |
+| Strap, buckle, counterweight, electrodes | $15 | $10 |
+| **Total** | **~$102** | **~$74** |
+
+Levers if it runs over: (1) the charger. Swapping the LT3750 for a TPS61170 flyback (~$0.80) or a discrete flyback saves
+~$8, if the bench proves it. (2) Build pulse boards in batches of 20+, since fixed fees dominate at 5. (3) Cattle collars
+cost more than sheep (strap, counterweight). (4) Later, one merged custom board replaces Wio + pulse board.
+
 ## Owner decisions this needs
 1. Phase 1 board: Wio Tracker L1 Lite, Heltec, RAK, or something else?
 2. Stimulus: start the custom pulse board now (pcb-design workflow), or prove the loop with the dog-collar hack first?
