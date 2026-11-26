@@ -67,3 +67,9 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-26 [stimulus] Owner: do not trigger dog collars over 433 MHz. Hardwire a hacked receiver through an optocoupler as a proof of concept, then build our own energy-capped pulse stage
 - 2026-11-26 [stimulus] Owner: build a control system designed for agriculture and large animals (sheep and cattle), not a repurposed dog collar. Dog-collar hack is optional bench PoC only
 - 2026-11-26 [scope] Owner: match commercial feature set — fencing, welfare, grazing history and intensity, movement/distance, battery and device logging. See docs/features.md
+- 2026-11-26 [regs] Publish our stimulus limits openly (most vendors don't) as a trust differentiator
+- 2026-11-26 [regs] Use IEC 60335-2-76 energizer limits as the outer safety envelope; stay far below
+- 2026-11-26 [regs] Market as interior/rotational fencing; require a physical perimeter in terms of use
+- 2026-11-26 [regs] Customer guide: neighbor fencing agreements, keep fence along roads
+- 2026-11-26 [regs] Voluntary welfare standard modeled on Australian state rules (user training, min animal age, collar weight)
+- 2026-11-26 [regs] Source UN 38.3-tested cells; ship as UN3481

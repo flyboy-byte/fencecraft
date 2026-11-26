@@ -18,6 +18,7 @@ A fully free and open-source (FOSS) virtual-fencing collar and platform for **sh
 | [docs/validation.md](docs/validation.md) | Customer discovery plan, including contacts who use commercial systems |
 | [docs/welfare-and-stimulus.md](docs/welfare-and-stimulus.md) | Sheep and cattle welfare evidence, stimulus design rules |
 | [docs/mesh-limits.md](docs/mesh-limits.md) | Meshtastic/LoRa airtime limits and herd implications |
+| [docs/regulations.md](docs/regulations.md) | Full regulatory scope: FCC, welfare, fence law, energizer standard, batteries, NRCS, data, international |
 | [docs/regulatory-and-ip.md](docs/regulatory-and-ip.md) | FCC path, patent areas to review, FOSS licensing |
 | [docs/market-and-funding.md](docs/market-and-funding.md) | Commercial pricing, NRCS/EQIP and grant funding |
 | [docs/decisions.md](docs/decisions.md) | Decision log: locked and open decisions |
