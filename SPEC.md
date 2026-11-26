@@ -83,7 +83,6 @@ Server: ingest -> PostgreSQL/PostGIS/TimescaleDB -> API -> web/phone app, alerts
 | Report interval and preset | 5/10/15 min; MediumFast vs ShortFast after range tests |
 | Pulse stage design | Topology, energy target per species, electrode design (chains for cattle, through-wool for sheep), measurement method |
 | Time commitment | Owner unsure |
-| Collaborator role | sidewinderzz; invite to be sent by owner |
 | Name | "Open Pasture" is a working name |
 | Licenses | Parked |
 
