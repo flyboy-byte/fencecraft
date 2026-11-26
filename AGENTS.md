@@ -18,7 +18,7 @@ Open-source virtual fencing + herd management for **sheep and cattle**: GPS coll
 6. `docs/phase1-bench-plan.md` — cheap Phase 1 kit and tests (board OPEN; the Heltec kit there is a Claude option, not the owner's pick)
 7. `docs/prior-art-github.md` — existing open projects to reuse BEFORE building anything
 8. `docs/features.md` — full feature target (fencing, history, grazing, welfare, device health)
-System integration (proposal): `docs/system-integration.md`. Hardware architecture (proposal): `docs/hardware-architecture.md`. Hardware menu (proposal, not decided): `docs/hardware-options.md`. Pulse stage scope + references (proposal): `docs/stimulus-scope.md`. Gap audit (Claude proposals #30-#42): `docs/gap-audit-2026-11-26.md`.
+Electrical architecture (power, signals, comms, cost): `docs/electrical-architecture.md`. System integration (proposal): `docs/system-integration.md`. Hardware architecture (proposal): `docs/hardware-architecture.md`. Hardware menu (proposal, not decided): `docs/hardware-options.md`. Pulse stage scope + references (proposal): `docs/stimulus-scope.md`. Gap audit (Claude proposals #30-#42): `docs/gap-audit-2026-11-26.md`.
 Background/evidence: `SCOPE.md`, `docs/welfare-and-stimulus.md`, `docs/system-architecture.md`, `docs/architecture.md`, `docs/mesh-limits.md`, `docs/research.md`, `docs/market-and-funding.md`, `docs/validation.md`, `docs/regulations.md` (PARKED), `docs/regulatory-and-ip.md`, `IDEAS.md` (running idea log).
 `docs/architecture.md`, `docs/system-architecture.md` and `docs/mesh-limits.md` predate decision #22 (own firmware): their Meshtastic content is background, not spec.
 

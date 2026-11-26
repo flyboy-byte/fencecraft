@@ -96,6 +96,7 @@ Start with **[SPEC.md](SPEC.md)**. Coding agents: **[AGENTS.md](AGENTS.md)** (CL
 | [docs/protocol-spec.md](docs/protocol-spec.md) | Radio protocol: frames, messages, security, time slots, fence download |
 | [docs/data-model.md](docs/data-model.md) | Backend tables, time series, jobs, alerts |
 | [docs/backend-engine.md](docs/backend-engine.md) | Backend engine built to run fast on a Pi 4; performance targets |
+| [docs/electrical-architecture.md](docs/electrical-architecture.md) | Power tree, energy budget, buses, comms layers, link budget, per-ranch cost |
 | [docs/hardware-architecture.md](docs/hardware-architecture.md) | Collar pod layout, wiring, pin budget, heat, variants, base and test rig |
 | [docs/system-integration.md](docs/system-integration.md) | How collar, base and server work together: interfaces, timing, flows, failures |
 | [docs/hardware-options.md](docs/hardware-options.md) | Board, GPS, battery, solar, base, repeater options; weight budget |
