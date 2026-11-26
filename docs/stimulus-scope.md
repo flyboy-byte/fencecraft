@@ -174,6 +174,74 @@ Hold ARM high; hold ARM low; hold FIRE high through a charge; toggle FIRE at 1 k
 brown-out the cell; inject ESD/noise on the electrodes; disconnect the V_CAP sense line. Measured into 500 Ω with the HV
 probe each time.
 
+## 9. Research notes (2026-11-26): SCR chargers, triggering, interference, open collars
+Findings only, tagged by evidence. Nothing here is a decision.
+
+### 9.1 How SCR fence chargers are built
+- **Core:** the storage cap, the transformer primary and the SCR in series; a timer fires the gate and the cap dumps
+  into the primary. Output voltage = cap voltage × the transformer's step-up, minus losses. **DOC** (US4394583,
+  US6020658, AU2003100627A4).
+- **Pulse shaping sets the width.** A series inductor and a second "timing" cap in the discharge path limit the rise
+  and shape the decay. One patent: 66 µH + 30 µF. Another: a timing cap ~½ the storage cap. One design uses the windings
+  as a 1:10 autotransformer. **DOC** (patents; no formula given).
+- **Freewheel / commutation diode** across the SCR + primary takes the return current so the SCR can turn off. This is
+  the same in CDI ignition. **DOC** (CDI patents).
+- **Protection:** energizers put a device on the primary side to protect the circuit from voltage induced back
+  through the transformer (lightning on a fence). Diodes, MOVs and TVSs each have limits there. **DOC** (US20090002912A1).
+  A collar has no long fence wire, so lightning matters less than for a fence. The electrode side still needs it for
+  arcs and ESD. **INF**
+- **Same family:** CDI ignition (cap + SCR + coil, trigger-coil gated). Silicon Chip has a small-engine CDI module
+  (May 2008). **DOC**
+
+### 9.2 Triggering the SCR without false fires
+- **Gate-cathode termination decides noise immunity:** dV/dt capability varies **more than 100:1** with how the
+  gate-cathode is terminated. **DOC** (onsemi AN1048).
+- **Sensitive-gate SCRs** (I_GT < 200 µA) have no internal resistor: add ~1 kΩ gate-cathode. Higher values cut dV/dt
+  immunity and max temperature. **DOC** (onsemi AN1048).
+- **Gate-cathode cap:** shunts transients and filters drive noise, with a resistor still in parallel. It can improve a
+  sensitive SCR's dV/dt **> 10×** with 100 nF, but does little for a standard-gate part (I_GT > ~5 mA, already a low
+  internal resistance). Caps can raise failure risk under repetitive or high dI/dt. **DOC** (ST AN4030).
+- **RC snubber** across the SCR limits dV/dt that could falsely turn it on. The cost is a big cap and a high-wattage
+  resistor. **DOC** (onsemi AN-3008, thyristor patent US4047054).
+- **Test:** in the real circuit, at the highest temperature, with the parts that have the lowest measured trigger
+  current. **DOC** (onsemi AN1048). Add this to the abuse tests.
+- **Takeaway (INF):** this supports §8 Rule 3: a standard-gate SCR, a gate resistor (plus a small cap only if bench
+  tests show a need), an AC-coupled one-shot gate drive, and a snubber sized on the bench.
+
+### 9.3 Interference from the HV stage and the step-up
+- **Cause:** abrupt voltage changes. Fence makers reduce RFI by slowing the discharge (resonant transformer circuit)
+  and shaping the pulse toward a sine/raised-cosine. **DOC** (energizer patents US4859868, US5767592). Old units: arcing
+  contacts. An energizer on a long wire acts like a low-frequency transmitter. **DOC**
+- **On radio boards generally:** on-board DC-DC converters are among the noisiest self-generated sources and
+  desense GPS/cellular receivers. Fixes: small hot loop over a solid ground, antennas and coax away from switchers,
+  near-field probing, and swapping the converter for a battery to confirm the cause. **REP** (Practical EMC, Altium,
+  Interference Technology). Nothing specific to HV pulsers near GPS/LoRa was found.
+- **What this means for the collar (INF):**
+  1. The pulse board is a separate board away from the GPS and LoRa antennas, with the HV secondary routed away from both.
+  2. The secondary floats, so discharge current never flows in logic ground. Star the pulse board's return at the cell.
+  3. Series L / shaping on the primary (as fence chargers do) for a slower edge: less RFI and lower peak current.
+  4. The charger switches only during the ~2 s ARM window. Firmware already has the fix it needs from before, and the
+     radio doesn't transmit during ARM/FIRE.
+  5. An open-circuit pulse (electrode off skin) arcs = broadband noise. Limit open-circuit voltage on the secondary.
+  6. Bench test: a GPS fix and a LoRa packet during repeated ARM/FIRE cycles, with SNR/C/N0 logged against idle.
+
+### 9.4 Open or reverse-engineered dog collars
+- **No open dog-collar output-stage design was found.** The open ecosystem is RF control of commercial collars:
+  **OpenShock** (ESP32 firmware, AGPL-3.0, ~1,000 commits; its KiCad hardware is transmitters/hubs), Shockies
+  (Petrainer over 433 MHz), and protocol write-ups for Petrainer, PetRoom and SportDOG SD-400. **REP** (GitHub, project
+  pages). All of it is the 433 MHz remote-trigger path the owner ruled out, and OpenShock's AGPL would be a problem anyway.
+- One hobby project aims to replace a collar's firmware long term. Not followed up.
+- **Patents are the best public description of collar output stages:** step-up transformer, secondary straight to
+  the electrodes, output impedance < 1 kΩ for wet/hairy contact, multi-kV open circuit. **DOC** (US6184790, US6459378).
+  Measured behaviour (8 × 1 ms pulse trains, output depends on neck impedance): Lines et al. 2013. **REP**
+
+### 9.5 Other topologies to discuss (not yet compared)
+| Topology | Energy limit | Fit |
+|---|---|---|
+| SCR capacitor discharge (owner's idea) | ½CV², hardware | Simple, proven (fences, CDI); pulse shape set by the transformer |
+| Dog-collar burst (MOSFET chops the transformer) | firmware pulse count/width | Smallest; needs an added hardware limiter |
+| **Current-controlled stimulator (TENS/EMS style)** | charge per pulse (current × time), hardware current limit | Open designs exist: a 300 V-compliance open stimulator (Howland current source on a boost, biphasic) in Sci. Rep. 2023, openTENS (H-bridge, hardware safety), a 150 mA open FES stimulator (Sensors 2022). Dose doesn't depend on skin impedance (wool, wet). Not yet checked for animal use or licence. **DOC/REP** |
+
 ## Sources
 - Nofence safety instructions: https://www.manula.com/manuals/nofence-as/master-user-guide/1/en/topic/safety-instructions
 - Halter system overview: https://halterhq.com/animal-welfare-charter/system-overview
@@ -185,3 +253,9 @@ probe each time.
 - Silicon Chip: https://www.siliconchip.com.au/Issue/SC/1993/April/A+Solar-Powered+Electric+Fence ; https://www.siliconchip.com.au/Issue/SC/1995/July/A+Low-Power+Electric+Fence+Controller ; https://www.siliconchip.com.au/Issue/SC/1999/April/High-Power+Electric+Fence+Controller
 - Photoflash chargers: https://www.analog.com/en/products/lt3468.html ; https://www.analog.com/en/resources/technical-articles/photoflash-capacitor-chargers-fit-into-tight-spots.html ; https://www.analog.com/en/design-notes/photoflash-capacitor-charger.html
 - IEC 60335-2-76 excerpts: https://cdn.standards.iteh.ai/samples/2975/6085cc0cfcf541aa9a82576e3a06ac83/IEC-60335-2-76-1997-AMD1-1999.pdf ; https://cdn.standards.iteh.ai/samples/100512/a3bc6105f4e4458f9072ba41ca021414/IEC-60335-2-76-2018.pdf
+- SCR energizer patents: https://patents.google.com/patent/US6020658A/en ; https://patents.google.com/patent/US20090002912A1/en ; https://patents.google.com/patent/US5767592 ; https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4859868
+- CDI: https://siliconchip.com.au/Issue/2008/May/Replacement+CDI+Module+For+Small+Petrol+Motors ; https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4036200
+- SCR gate/snubber: https://onsemi.com/pub/Collateral/AN1048-D.PDF ; https://www.onsemi.com/pub/Collateral/AN-3008.pdf ; https://st.com/resource/en/application_note/an4030-gate-to-cathode-capacitor-impact-on-triac-immunity-and-reliability-stmicroelectronics.pdf
+- EMI on radio boards: https://www.signalintegrityjournal.com/blogs/17-practical-emc/post/3350-mitigating-self-generated-interference-for-wireless-or-iot-products ; https://interferencetechnology.com/ten-tips-to-minimize-emi-from-on-board-dc-dc-converters/
+- Open collar control: https://github.com/OpenShock/Firmware ; https://github.com/OpenShock/Hardware ; https://github.com/Aerizeon/Shockies
+- Open stimulators: https://www.nature.com/articles/s41598-023-30545-8 ; https://osrtos.com/projects/opentens-open-source-electrical-stimulation-system ; https://doaj.org/article/750a251e12d24573b78d324d1f2a7b04
