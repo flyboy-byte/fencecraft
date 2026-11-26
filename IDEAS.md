@@ -85,3 +85,10 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-26 [security] Pulse is never commanded over the air; air can only change fences/settings within hard limits
 - 2026-11-26 [base] Base radio = same LoRa board in base mode on USB serial to the Pi
 - 2026-11-26 [firmware] Fence in local int32 meters vs origin; delta-encoded vertices for download
+- 2026-11-26 [prior-art] AgOpenCollar (Codeberg, AGPL) uses nearly our stack: study, maybe collaborate
+- 2026-11-26 [integration] OpenPasture (Sentinel-2 grazing recommendations) outputs fence geometry for VF tools: import their fences
+- 2026-11-26 [name] "Open Pasture" name collides with codybmenefee/openPasture; pick a new name
+- 2026-11-26 [shortcut] Traccar protocol decoder for our collars = maps/alerts/reports early
+- 2026-11-26 [ml] Train activity classifier on public cattle IMU datasets before own data
+- 2026-11-26 [gap] No open-source livestock stimulus design exists; publishing one is a differentiator
+- 2026-11-26 [sim] Test fence logic with herd simulations before animals

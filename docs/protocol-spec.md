@@ -57,7 +57,7 @@ Header is 14 bytes + 4-byte tag = 18 bytes overhead.
 STATUS frame = 18 + 24 = 42 bytes.
 
 ## 7. Airtime check (STATUS, 42 B)
-SF8 / BW250 is roughly 100 ms per frame. 100 collars every 10 min = 600 frames/hour ≈ 60 s/hour ≈ 1.7% channel use, ~3.4% with one repeater hop. Plenty of room for events and fence downloads.
+SF8 / BW250 is about 77 ms per frame (computed, preamble 8). 100 collars every 10 min = 600 frames/hour ≈ 46 s/hour ≈ 1.3% channel use, ~2.6% with one repeater hop. Plenty of room for events and fence downloads.
 
 ## 8. Fence download
 - Server splits a fence into chunks; base sends them in the downlink windows after a collar's uplinks.

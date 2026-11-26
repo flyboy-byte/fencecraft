@@ -50,8 +50,8 @@ Server: ingest -> PostgreSQL/PostGIS/TimescaleDB -> API -> web/phone app, alerts
 ```
 
 ## 6. Data budget (computed)
-- Own STATUS frame: 42 B. At SF8/BW250 about 100 ms on air.
-- 100 head every 10 min: ~1.7% channel use, ~3.4% with one repeater hop. Keep total under ~25%.
+- Own STATUS frame: 42 B. At SF8/BW250 about 77 ms on air.
+- 100 head every 10 min: ~1.3% channel use, ~2.6% with one repeater hop. Keep total under ~25%.
 - Raw IMU and full GPS logs stay on the collar; bulk pulls only when the link is strong.
 - (Earlier Meshtastic preset numbers kept in docs/system-architecture.md for comparison.)
 - Internet: 300 head is about 12 MB/day (under 0.5 GB/month). Bandwidth is a LoRa problem, not a backhaul problem.
@@ -89,9 +89,12 @@ Server: ingest -> PostgreSQL/PostGIS/TimescaleDB -> API -> web/phone app, alerts
 | Report interval and LoRa params | 5/10/15 min; SF8 vs SF10 after range tests |
 | Pulse stage design | Topology, energy target per species, electrode design (chains for cattle, through-wool for sheep), measurement method |
 | Time commitment | Owner unsure |
-| Name | "Open Pasture" is a working name |
+| Name | "Open Pasture" collides with an existing Apache-2.0 GitHub project (codybmenefee/openPasture); rename before going public |
 | Licenses | Parked |
 
-## 10. Context
+## 10. Prior art
+See docs/prior-art-github.md. Closest: AgOpenCollar (AGPL, same backend stack), OpenPasture (grazing recommendations that output fence geometry; integration partner), Traccar, farmOS, RadioLib, cattle IMU datasets. No open livestock stimulus design exists yet.
+
+## 11. Context
 - People in the owner's wider network (not immediate family) use commercial systems, including Monil; good for customer interviews (docs/validation.md).
 - Evidence and sources: docs/research.md, docs/welfare-and-stimulus.md, docs/mesh-limits.md, docs/market-and-funding.md, docs/regulations.md, docs/regulatory-and-ip.md.

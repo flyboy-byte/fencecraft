@@ -19,6 +19,7 @@ A fully free and open-source (FOSS) virtual-fencing collar and platform for **sh
 | [docs/protocol-spec.md](docs/protocol-spec.md) | Own LoRa protocol: frames, messages, security, time slots, fence download |
 | [docs/data-model.md](docs/data-model.md) | Backend tables, time series, derived jobs |
 | [docs/system-architecture.md](docs/system-architecture.md) | Collar radio options, Pi base station, data flow, airtime and backhaul budget, backend automation |
+| [docs/prior-art-github.md](docs/prior-art-github.md) | Overlapping open-source projects, datasets and libraries to reuse or integrate |
 | [docs/research.md](docs/research.md) | Commercial systems, open-source prior art, regulatory and patent notes |
 | [IDEAS.md](IDEAS.md) | Running idea log. Append new ideas at the bottom with a date |
 | [docs/validation.md](docs/validation.md) | Customer discovery plan, including contacts who use commercial systems |
