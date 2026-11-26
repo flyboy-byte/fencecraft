@@ -2,7 +2,7 @@
 
 A fully free and open-source (FOSS) virtual-fencing collar and platform for **sheep and cattle**.
 
-**Core concept:** a solar-assisted collar with GPS, a Meshtastic/LoRa radio, an audio cue module, a sensor package and a stimulus (pulse) module. The geofence is evaluated **on the collar**. The mesh carries telemetry, boundary updates and alerts.
+**Core concept:** a solar-assisted collar with GPS, a LoRa radio running our own firmware and protocol, an audio cue module, a sensor package and a stimulus (pulse) module. The geofence is evaluated **on the collar**. The mesh carries telemetry, boundary updates and alerts.
 
 **Status:** scoping (private). Spec v0.1 locked 2026-11-26. No hardware built yet.
 
@@ -15,6 +15,9 @@ A fully free and open-source (FOSS) virtual-fencing collar and platform for **sh
 | [SCOPE.md](SCOPE.md) | Problem, users, product scope, phases, business model, risks |
 | [docs/features.md](docs/features.md) | Full feature scope: fencing, movement, grazing, welfare, device health, platform |
 | [docs/architecture.md](docs/architecture.md) | Collar, gateway, app, power, firmware state machine |
+| [docs/firmware-spec.md](docs/firmware-spec.md) | Own collar firmware: HAL, geofence engine, cue state machine, hard limits, power |
+| [docs/protocol-spec.md](docs/protocol-spec.md) | Own LoRa protocol: frames, messages, security, time slots, fence download |
+| [docs/data-model.md](docs/data-model.md) | Backend tables, time series, derived jobs |
 | [docs/system-architecture.md](docs/system-architecture.md) | Collar radio options, Pi base station, data flow, airtime and backhaul budget, backend automation |
 | [docs/research.md](docs/research.md) | Commercial systems, open-source prior art, regulatory and patent notes |
 | [IDEAS.md](IDEAS.md) | Running idea log. Append new ideas at the bottom with a date |

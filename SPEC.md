@@ -19,10 +19,10 @@ A fully open-source virtual fencing and herd management system for **sheep and c
 | Cues | Rising audio warning, then pulse only if the animal keeps heading out. Escape state after 3 zones, re-enabled when back inside |
 | Stimulus | Real pulse planned from Phase 1. Purpose-built for large animals (not a dog collar, no 433 MHz remote triggering). Hard energy cap in hardware; per-event and per-day pulse caps |
 | Energy envelope | Far below IEC 60335-2-76 energizer limits (5 J, 1 Hz, 10 ms). Reference targets: ~0.34 J sheep, ~0.7 J cattle (Nofence). Must be measured |
-| Radio | LoRa, Meshtastic-based mesh, US 915 MHz |
+| Radio | LoRa, US 915 MHz, **own firmware and protocol** (not Meshtastic): star + 1-2 repeater hops, time-slotted uplinks, AES-128-CCM authenticated |
 | Collar board | Small MCU + LoRa + GPS. Cheap ESP32 boards for development (Heltec Wireless Tracker); nRF52840 board with an FCC grant for the real collar (e.g. Seeed Wio Tracker L1) |
 | Power | Solar panel + small cell, no routine battery swaps |
-| Base station | Raspberry Pi 4/5 + meshtasticd + LoRa HAT (e.g. RAK6421), internet via home, Starlink or LTE, store-and-forward when offline |
+| Base station | Raspberry Pi 4/5 + base-radio LoRa board over USB, internet via home, Starlink or LTE, store-and-forward when offline |
 | Backend | Self-hostable open-source stack; also offered as a paid hosted service |
 | Business | Sell hardware kits + hosted service |
 | Regulations | Minimal effort while personal/friends only. Basic safety and welfare limits stay in the design |
@@ -40,19 +40,20 @@ A fully open-source virtual fencing and herd management system for **sheep and c
 ```
 Collar: GPS + IMU + audio + pulse stage + solar/cell + LoRa
    | fence decision local; logs kept on collar
-   v  LoRa mesh (MediumFast/ShortFast, hop limit 1-2)
-[solar router nodes as needed]
+   v  LoRa, own protocol (star, time slots)
+[solar repeater nodes as needed, 1-2 hops]
    v
-Base: Raspberry Pi + LoRa HAT + meshtasticd + MQTT + local buffer
+Base: Raspberry Pi + USB base-radio board + local buffer
    v  home internet / Starlink / LTE
 Server: ingest -> PostgreSQL/PostGIS/TimescaleDB -> API -> web/phone app, alerts, jobs
    ^  downlink: versioned fence polygons, config, limits (collar acks)
 ```
 
 ## 6. Data budget (computed)
-- Position packet ~60 B. Airtime: ~680 ms LongFast, ~200 ms MediumFast, ~60 ms ShortFast.
-- 100 head every 10 min, 1 relay: ~23% channel use on LongFast, ~7% MediumFast, ~2% ShortFast (add 1.5-2x for other traffic; keep under ~25%).
-- LongFast is ruled out for herds. Raw IMU and full GPS logs stay on the collar.
+- Own STATUS frame: 42 B. At SF8/BW250 about 100 ms on air.
+- 100 head every 10 min: ~1.7% channel use, ~3.4% with one repeater hop. Keep total under ~25%.
+- Raw IMU and full GPS logs stay on the collar; bulk pulls only when the link is strong.
+- (Earlier Meshtastic preset numbers kept in docs/system-architecture.md for comparison.)
 - Internet: 300 head is about 12 MB/day (under 0.5 GB/month). Bandwidth is a LoRa problem, not a backhaul problem.
 
 ## 7. Safety and welfare rules (always on)
@@ -74,13 +75,18 @@ Server: ingest -> PostgreSQL/PostGIS/TimescaleDB -> API -> web/phone app, alerts
 | 4 | Small run for family and friends; hosted service |
 | 5 | Wider sales; revisit regulations, licensing, certification |
 
+## 8b. Base specs to build from
+- docs/firmware-spec.md — HAL, loop, geofence engine, cue state machine, hard limits, power policy, logging
+- docs/protocol-spec.md — frames, message types, security, time slots, fence download, base radio link
+- docs/data-model.md — tables, time series, derived jobs, retention
+- Repo layout: firmware/ (common, boards, collar), base/, server/, app/, hardware/ (collar, stimulus, base), tools/
+
 ## 9. Open items
 | Item | Notes |
 |---|---|
-| Firmware base | Stock Meshtastic vs fork vs compatible custom layer; decide after Phase 1 tests |
 | Dev board | Heltec first, or straight to Wio Tracker L1 |
 | Pi model and base power | Pi 4 vs Pi 5; grid vs solar at the test site |
-| Report interval and preset | 5/10/15 min; MediumFast vs ShortFast after range tests |
+| Report interval and LoRa params | 5/10/15 min; SF8 vs SF10 after range tests |
 | Pulse stage design | Topology, energy target per species, electrode design (chains for cattle, through-wool for sheep), measurement method |
 | Time commitment | Owner unsure |
 | Name | "Open Pasture" is a working name |

@@ -1,0 +1,44 @@
+# Backend data model v0.1 (2026-11-26)
+
+PostgreSQL + PostGIS (geometry) + TimescaleDB (time series). [default]
+
+## Core entities
+| Table | Key fields |
+|---|---|
+| ranch | id, name, timezone, network_id, key (encrypted at rest) |
+| user | id, email, name |
+| ranch_user | ranch_id, user_id, role (owner, manager, viewer) |
+| base_station | id, ranch_id, name, location (point), last_seen, software version |
+| repeater | id, ranch_id, location, last_seen, battery |
+| animal | id, ranch_id, species (sheep/cattle), tag/name, sex, birth year, group_id, notes |
+| collar | id (32-bit), ranch_id, hardware board, firmware version, species profile, animal_id (nullable), fence_version, last_seen |
+| group | id, ranch_id, name (herd, weaning, sick...) |
+| paddock | id, ranch_id, name, geometry (polygon) |
+| fence | id, ranch_id, group_id, version, inclusion (polygon), exclusions (multipolygon), zone_width_m, active_from, active_to, created_by |
+| fence_schedule | id, fence sequence for scheduled moves, times |
+| collar_fence_state | collar_id, fence_version_target, fence_version_acked, updated_at |
+
+## Time series (Timescale hypertables)
+| Table | Fields |
+|---|---|
+| position | time, collar_id, geom (point), hdop, sats, speed, inside_fence |
+| status | time, collar_id, battery_pct, solar_mv, temp_c, state |
+| activity | time, collar_id, rest_min, graze_min, walk_min, motion_index |
+| event | time, collar_id, type, geom, value |
+| cue | time, collar_id, kind (audio/pulse), level, zone_index, geom |
+| base_health | time, base_id, uptime, queue depth, backhaul status |
+
+## Derived (jobs)
+| Output | How |
+|---|---|
+| Grazing heat map | positions binned to a grid (e.g. 10 m) per paddock per day, weighted by graze minutes |
+| Days since grazed | per paddock / grid cell, last day with grazing above a threshold |
+| Rest periods | gaps between grazing periods per paddock |
+| Distance per day | sum of filtered track segments per animal |
+| Welfare flags | pulses per animal per day over threshold, repeated boundary hits, isolation from group centroid |
+| Battery trends | per collar charge balance per day |
+
+## Retention [default]
+- Raw positions: keep 2 years, then downsample.
+- Events, cues, pulses: keep forever (welfare record).
+- Export: CSV and GeoJSON per ranch at any time.

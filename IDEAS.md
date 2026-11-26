@@ -80,3 +80,8 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-26 [mesh] Avoid LongFast for herds; MediumFast/ShortFast, hop limit 1-2, chatter disabled
 - 2026-11-26 [backend] MQTT -> Python ingest -> Postgres/PostGIS/Timescale -> FastAPI -> PWA map; Docker Compose
 - 2026-11-26 [backend] Versioned fence polygons with collar acks; scheduled fence moves run by the server
+- 2026-11-26 [firmware] Owner: our own firmware and protocol, not Meshtastic
+- 2026-11-26 [protocol] Time-slotted uplinks from GPS time: slot = hash(collar_id) mod N
+- 2026-11-26 [security] Pulse is never commanded over the air; air can only change fences/settings within hard limits
+- 2026-11-26 [base] Base radio = same LoRa board in base mode on USB serial to the Pi
+- 2026-11-26 [firmware] Fence in local int32 meters vs origin; delta-encoded vertices for download
