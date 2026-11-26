@@ -74,3 +74,9 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-26 [regs] Voluntary welfare standard modeled on Australian state rules (user training, min animal age, collar weight)
 - 2026-11-26 [regs] Source UN 38.3-tested cells; ship as UN3481
 - 2026-11-26 [regs] Owner: keep regs minimal; TX/NM only; revisit only if selling beyond personal and friends
+- 2026-11-26 [base] Pi 4/5 base station with RAK6421 HAT + meshtasticd, home internet or Starlink, store-and-forward
+- 2026-11-26 [radio] Dev on cheap ESP32 boards; real collar on nRF52840 (Wio Tracker L1 / RAK4631) for battery life and existing FCC grant
+- 2026-11-26 [herd] Tracking-only sealed trackers (T1000-E, WisMesh Tag) for animals that don't need a stimulus collar
+- 2026-11-26 [mesh] Avoid LongFast for herds; MediumFast/ShortFast, hop limit 1-2, chatter disabled
+- 2026-11-26 [backend] MQTT -> Python ingest -> Postgres/PostGIS/Timescale -> FastAPI -> PWA map; Docker Compose
+- 2026-11-26 [backend] Versioned fence polygons with collar acks; scheduled fence moves run by the server

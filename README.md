@@ -13,6 +13,7 @@ A fully free and open-source (FOSS) virtual-fencing collar and platform for **sh
 | [SCOPE.md](SCOPE.md) | Problem, users, product scope, phases, business model, risks |
 | [docs/features.md](docs/features.md) | Full feature scope: fencing, movement, grazing, welfare, device health, platform |
 | [docs/architecture.md](docs/architecture.md) | Collar, gateway, app, power, firmware state machine |
+| [docs/system-architecture.md](docs/system-architecture.md) | Collar radio options, Pi base station, data flow, airtime and backhaul budget, backend automation |
 | [docs/research.md](docs/research.md) | Commercial systems, open-source prior art, regulatory and patent notes |
 | [IDEAS.md](IDEAS.md) | Running idea log. Append new ideas at the bottom with a date |
 | [docs/validation.md](docs/validation.md) | Customer discovery plan, including contacts who use commercial systems |
