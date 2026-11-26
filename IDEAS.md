@@ -65,3 +65,4 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-26 [stimulus] Measure the dog collar's real output energy later and compare with Nofence 0.34 J sheep / 0.7 J cattle
 - 2026-11-26 [sheep] Wool vs electrode contact: longer contact points or a shorn patch; daily skin checks
 - 2026-11-26 [stimulus] Owner: do not trigger dog collars over 433 MHz. Hardwire a hacked receiver through an optocoupler as a proof of concept, then build our own energy-capped pulse stage
+- 2026-11-26 [stimulus] Owner: build a control system designed for agriculture and large animals (sheep and cattle), not a repurposed dog collar. Dog-collar hack is optional bench PoC only

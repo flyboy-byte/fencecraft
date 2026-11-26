@@ -20,15 +20,15 @@ Revision 2026-11-26: owner said the first kit (~$407) was too expensive and aske
 Cheaper still: drop to 2 trackers (one collar + one base) for ~$180.
 
 ## Pulse module approach (Phase 1)
-Revision 2026-11-26: owner does not want to trigger a dog collar over its 433 MHz radio. New approach, in two steps:
+Revision 2026-11-26: owner does not want to trigger a dog collar over its 433 MHz radio, and prefers a control system designed for agriculture and large animals. Step B is the main path; Step A is optional.
 
-**Step A: hardwired proof of concept (hack).**
+**Step A (optional): hardwired proof of concept (hack).**
 - Open a cheap dog training collar receiver and trace where its MCU drives the pulse (output) stage.
 - Bypass its radio: drive that trigger point from a Heltec GPIO through an optocoupler, so the collar board and the high-voltage side stay electrically isolated.
 - Keep the receiver's own battery and output stage, which are proven in a shipped product. Pick the lowest output level it supports and fix it there.
 - Goal: prove the full loop on the bench (GPS fix, geofence, audio escalation, pulse, escape state) with no RF trigger.
 
-**Step B: our own pulse stage.**
+**Step B (main path): purpose-built large-animal stimulus and control stage.**
 - Once Step A works, design an energy-capped stage for our board: low-voltage boost, small storage capacitor, step-up output, plus a hardware limit on energy and pulse width that firmware cannot exceed.
 - Target energy below commercial references (Nofence up to 0.7 J cattle, 0.34 J sheep) and confirm with real measurement (HV probe + scope, or a test lab) before any animal use.
 - This becomes the Phase 3 custom PCB stimulus design, pulled forward.
