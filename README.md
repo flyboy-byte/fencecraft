@@ -14,7 +14,7 @@ repairable, subscription-optional alternative to Nofence, Halter, Vence, eShephe
 ![radio](https://img.shields.io/badge/radio-LoRa%20915%20MHz-blue)
 ![region](https://img.shields.io/badge/region-TX%20%2F%20NM-orange)
 
-[Spec](SPEC.md) · [Decisions](docs/decisions.md) · [Status](#status) · [How it works](#how-it-works) ·
+[Spec](SPEC.md) · [Roadmap](ROADMAP.md) · [Decisions](docs/decisions.md) · [Status](#status) · [How it works](#how-it-works) ·
 [Docs](#docs) · [For coding agents](AGENTS.md)
 
 ---
@@ -87,7 +87,7 @@ Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, al
 
 ## Docs
 
-Start with **[SPEC.md](SPEC.md)**. Coding agents: **[AGENTS.md](AGENTS.md)** (CLAUDE.md imports it).
+Start with **[SPEC.md](SPEC.md)**. For what it looks like at each scale (bench → own herd → friends → business): **[ROADMAP.md](ROADMAP.md)**. Coding agents: **[AGENTS.md](AGENTS.md)** (CLAUDE.md imports it).
 
 | Build specs | |
 |---|---|

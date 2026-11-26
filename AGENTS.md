@@ -10,7 +10,7 @@ Open-source virtual fencing + herd management for **sheep and cattle**: GPS coll
 **Status:** Phase 0 (scoping/spec) done enough to build. No code yet. Next is Phase 1 (bench prototype).
 
 ## Read in this order
-1. `SPEC.md` — one-page system spec (source of truth)
+1. `SPEC.md` — one-page system spec (source of truth). For the big picture at each scale, `ROADMAP.md` (a picture, not a plan; no dates)
 2. `docs/decisions.md` — every decision: LOCKED / DEFAULT (proposed baseline) / OPEN / PARKED
 3. `docs/firmware-spec.md` — collar firmware: HAL, geofence engine, cue state machine, hard limits, power, logging
 4. `docs/protocol-spec.md` — LoRa frames, message types, AES-128-CCM, time slots, fence download, base radio over USB
