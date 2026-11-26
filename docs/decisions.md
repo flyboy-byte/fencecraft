@@ -12,7 +12,7 @@ Status values: LOCKED, OPEN, PARKED. Update as we decide. Include date and who d
 | 6 | v1 stimulus scope | LOCKED (2026-11-26, flyboy-byte): plan for audio and pulse | Design, hardware and firmware include both. Suggested gating (not yet agreed): field-test audio-only first, enable pulse only after the welfare protocol and patent review |
 | 7 | Meshtastic fork vs compatible layer vs stock | OPEN (owner unsure, 2026-11-26) | Proposed: start Phase 1 on stock Meshtastic to learn real limits, then decide at Phase 1 exit using airtime, power and compliance results. See mesh-limits.md |
 | 8 | Business model priority | LOCKED (2026-11-26, flyboy-byte): certified hardware kits and hosted service | Install/support and grants not prioritized now (parked, may still help fund pilots) |
-| 9 | Licenses (hardware, firmware, server) | OPEN | CERN-OHL, GPL/AGPL candidates |
+| 9 | Licenses (hardware, firmware, server) | PARKED (2026-11-26, flyboy-byte): decide later | Repo stays private with no license (all rights reserved by default). Revisit before any public release or outside contributions. Candidates: CERN-OHL-S, GPL-3, AGPL |
 | 10 | Product name | OPEN | "Open Pasture" is a working name |
-| 11 | Budget, time commitment, test animals access | OPEN | Needed for phase plan |
-| 12 | Role of collaborator sidewinderzz | OPEN | Invite pending |
+| 11 | Budget, time commitment, test animals access | PARTLY LOCKED (2026-11-26, flyboy-byte) | Phase 1 prototype budget under $500. Can test on both sheep and cattle at any time. Time commitment still OPEN |
+| 12 | Role of collaborator sidewinderzz | OPEN (owner unsure, 2026-11-26) | GitHub invite pending, to be sent by owner |
