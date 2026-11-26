@@ -4,9 +4,11 @@ A fully free and open-source (FOSS) virtual-fencing collar and platform for **sh
 
 **Core concept:** a solar-assisted collar with GPS, a Meshtastic/LoRa radio, an audio cue module, a sensor package and a stimulus (pulse) module. The geofence is evaluated **on the collar**. The mesh carries telemetry, boundary updates and alerts.
 
-**Status:** scoping (private). No hardware built yet.
+**Status:** scoping (private). Spec v0.1 locked 2026-11-26. No hardware built yet.
 
 ## Docs
+
+**Start with [SPEC.md](SPEC.md)** — the one-page system spec.
 
 | File | Contents |
 |---|---|
