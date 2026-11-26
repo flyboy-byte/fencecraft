@@ -13,7 +13,7 @@ describes a counterweight opposite the electronics to self-right the collar (**D
 | Option | What | For | Against |
 |---|---|---|---|
 | **A. One top pod + chain electrodes** (recommended) | Everything in one pod on top of the neck (solar up). Two short HV leads from the pod's sides to the two chain halves, which hang under the neck and make skin contact. The chain is also the counterweight | One seal to get right, no cable flexing through a strap, HV path a few cm long, proven layout (Nofence) | The cell sits under the solar panel (heat: see §5); the chain adds weight |
-| C. One top pod + strap electrodes at the sides of the neck (Monil-style) | Electrode contacts on the strap at both sides of the neck, HV leads run inside the strap from the pod | Matches what the owner's family sees on Monil collars they use (**REP**, firsthand, 2026-11-26: "monil uses 2 electrodes on each side of the neck"; whether that means one per side or two per side is to confirm). Contact on the sides of the neck instead of under it | HV wire inside a flexing strap (insulation, fatigue); strap must hold the contacts in place |
+| C. One top pod + strap electrodes at the sides of the neck (Monil-style) | Electrode contacts on the strap at both sides of the neck, HV leads run inside the strap from the pod | Matches what the owner's family sees on Monil collars they use (**REP**, firsthand, 2026-11-26: "monil uses 2 electrodes on each side of the neck"; confirmed: **one electrode on each side, pulse goes across the neck** between them). Contact on the sides of the neck instead of under it | HV wire inside a flexing strap (insulation, fatigue); strap must hold the contacts in place |
 | B. Split pods | Top: brain, solar, antennas. Bottom: cell, pulse board, electrodes. 6-wire low-voltage cable in the strap | Cell shaded and cooler, the cell's weight is the counterweight | Two seals, a cable that flexes every time the animal moves (fatigue), more assembly |
 
 **Recommendation (revised 2026-11-26 after the Monil report): A or C is open.** C is what a system the family already
@@ -110,7 +110,7 @@ brain board (real firmware) --ARM/FIRE--> pulse board --> 500 Ω load
 
 ## 10. Questions for the owner (only ones that change the build)
 1. Collar layout: single top pod with chain electrodes (A), strap electrodes at the neck sides like Monil (C), or split pods (B)?
-2. Monil detail: one electrode on each side of the neck, or two per side?
+2. ~~Monil detail~~: one electrode each side, pulse across the neck (owner's family, 2026-11-26). Fits the pulse board as is: one floating secondary, two electrodes.
 
 ## Sources
 - Collar deployment basics: https://extension.arizona.edu/sites/default/files/2025-06/az2124_Foundations-of-Virtual-Fencing_Collar-Deployment-Basics.pdf ; https://extension.arizona.edu/publication/foundations-virtual-fencing-specifics-collar-deployment-company
