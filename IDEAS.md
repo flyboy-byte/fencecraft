@@ -123,3 +123,4 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-26 [roadmap] ROADMAP.md: what the system looks like at each scale (bench, personal, friends, business, wider) plus the shocker track; no dates, not a plan (owner's ask)
 - 2026-11-26 [process] Owner: keep nothing locked, every decision says why. decisions.md rewritten: CHOSEN/LEANING/PROPOSED/OPEN/PARKED + Why column; lock wording removed from all docs. ROADMAP.md gains chunks C1-C12 to scope one by one
 - 2026-11-26 [roadmap] Owner: roadmap covers scales 0-3 only; scale 0 gets the most steps. Scale 4 and the business chunk removed; scale 0 now 14 steps (0.1-0.14)
+- 2026-11-26 [plan] Owner's two orders (#49): 1) firmware + simulator (fake cows, GPS, backend, VPS week runs, fake owner); 2) pulse board design, order 1-2, bench, go/no-go on works + profitable (#50). Claude proposes Zephyr for native_sim + Renode (#51). docs/simulator.md

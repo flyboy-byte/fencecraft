@@ -41,7 +41,7 @@ What exists, versus what is only written down.
 | ✅ | **Research** | Commercial systems, welfare evidence, prior open projects, stimulus references |
 | 🚧 | **Hardware choice** | Options and a recommendation in [docs/hardware-options.md](docs/hardware-options.md). Board not chosen |
 | 🚧 | **Pulse stage** | Scoped with references in [docs/stimulus-scope.md](docs/stimulus-scope.md). Owner's proposal: SCR fence-charger style, dialed back (owner leaning) |
-| ❌ | **Collar firmware** | Not started. First step: fence engine + cue state machine with host tests and GPS-track replay |
+| ❌ | **Collar firmware + simulator** | Not started. Next up (Order 1): firmware core, then the herd simulator in docs/simulator.md |
 | ❌ | **Base station, backend, app** | Not started |
 | ❌ | **Bench or animal tests** | None yet. Plan in [docs/phase1-bench-plan.md](docs/phase1-bench-plan.md) |
 
@@ -95,6 +95,7 @@ Start with **[SPEC.md](SPEC.md)**. For what it looks like at each scale (bench �
 | [docs/firmware-spec.md](docs/firmware-spec.md) | Collar firmware: HAL, geofence engine, cue state machine, hard limits, power |
 | [docs/protocol-spec.md](docs/protocol-spec.md) | Radio protocol: frames, messages, security, time slots, fence download |
 | [docs/data-model.md](docs/data-model.md) | Backend tables, time series, jobs, alerts |
+| [docs/simulator.md](docs/simulator.md) | Firmware + herd/GPS/radio simulator with the backend in the loop; VPS runs |
 | [docs/backend-engine.md](docs/backend-engine.md) | Backend engine built to run fast on a Pi 4; performance targets |
 | [docs/electrical-architecture.md](docs/electrical-architecture.md) | Power tree, energy budget, buses, comms layers, link budget, per-ranch cost |
 | [docs/hardware-architecture.md](docs/hardware-architecture.md) | Collar pod layout, wiring, pin budget, heat, variants, base and test rig |

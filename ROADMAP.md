@@ -20,32 +20,47 @@
 
 ---
 
-## Scale 0: the bench (one person, no animals). Most of the work is here
-**What it is:** a table with brain boards, a perfboard pulse stage firing into a 500 Ω resistor, the Pi 4 with a base
-radio, and a laptop replaying GPS tracks into the firmware. Everything at Scales 1-3 grows out of what's proven here.
+## Scale 0: the bench, done in two orders. Most of the work is here
+**The owner's plan (decision #49):** code first, because code is cheap and easy. Then the shocker, which decides
+whether the whole project goes on. Real-hardware power and accuracy work comes after both.
 
-Steps in a sensible order. Most can overlap, and none is a gate. Each says what it shows when it works.
+### Order 1: firmware, simulator harness, GPS and cow testing (no hardware at all)
+| Step | What | Shows when it works |
+|---|---|---|
+| 1.1 | **Firmware core** with host unit tests: fence engine, cue state machine, hard limits, codecs | Every safety rule holds in tests |
+| 1.2 | **Sim HAL** + one simulated cow on a scripted track | The firmware runs unchanged against simulated GPS, buzzer and pulse board |
+| 1.3 | **Cow model** (rest/graze/walk, herd pull, learning from cues) + **GPS model** (noise, dropouts), 10 cows | Learning shows up; invariants hold |
+| 1.4 | **Radio model** + sim base radio → **real base agent → real engine** → map | The backend runs on real frames from the firmware |
+| 1.5 | **Fake owner** moving fences through the API; 100 cows | Fence delivery, acks and alerts under real airtime |
+| 1.6 | **Long run on the VPS**: days to a week, 100 cows | Containment, pulses per cow over time, 0 safety violations, engine load, early mAh/day |
+| 1.7 | **Renode**: the real nRF52840 binary on an emulated collar, same scenarios | Chip-level bugs the host build can't show |
+Detail: `docs/simulator.md`. Spend: $0 (the VPS is already running).
 
-| Step | What | Uses | Shows when it works | Spend (INF) |
-|---|---|---|---|---|
-| 0.1 | **Firmware core on the PC**: fence engine, cue state machine, hard limits, codecs, host tests | Laptop only | Every safety rule holds in tests: no pulse without a full audio cycle, caps, escape, never a standing animal | $0 |
-| 0.2 | **GPS-track replay harness**: recorded and synthetic tracks through 0.1 | Laptop | The logic behaves on real-shaped data, including GPS jitter and dropouts | $0 |
-| 0.3 | **Buy one brain board, map its pins** (the 8 needed), first bring-up: USB, LED, buzzer | 1 board | The board can carry the collar (or the next board is picked) | ~$33 |
-| 0.4 | **GPS on the board**: static 24 h on a post (T1), walk a known line (T2) | Board + power bank | Real GPS error → the zone width | $0 |
-| 0.5 | **Power numbers** (T3): sleep floor, GPS fix cost, radio cost, with an INA219 logger | Board + INA219 + 18650 | Real mAh/day, replacing the estimate in electrical-architecture | ~$15 |
-| 0.6 | **Two boards talking**: our frame format, AES-CCM, slots, ACKs | 2nd board | The radio protocol works end to end on the bench | ~$33 |
-| 0.7 | **Base mode on the Pi**: base radio on USB, base agent → engine → database → simple map | Pi 4 + 3rd board | Collar positions show on a map | ~$33 + SSD ~$25 |
-| 0.8 | **Collar firmware on the board**: fence + audio cues, walked by a person (T6) | Board + buzzer | Cues start, escalate, stop on turn-back; escape and return work outdoors | ~$2 |
-| 0.9 | **Pulse perfboard**: charger, storage cap, BT151, CDI coil, ARM pump, FIRE one-shot, interlock, OV cut, dump | Iron, multimeter | Charges to V_MAX and no further; fires into 500 Ω; T1-T9 abuse tests pass on the meter | ~$20-40 |
-| 0.10 | **Brain + pulse perfboard together** (T7) | 0.8 + 0.9 | The full chain: walk out, audio, pulse into the load, escape; caps hold | $0 |
-| 0.11 | **Bench test rig (HIL)**: PC feeds GPS tracks into the board's GPS input, pulse fires into the load | 0.2 + 0.10 | Hundreds of crossings, dropouts, resets and fence swaps, unattended | ~$5 |
-| 0.12 | **Measure the pulse** (T10): peak V, width, energy into 500 Ω | Scope + HV probe, or a lab | Real output numbers → spec for the small collar transformer | open: buy, borrow or lab |
-| 0.13 | **Outdoors**: solar for a week with pod heat logging (T4); range from the Pi on a mast (T5), both radio profiles | Panel, mast | Real solar margin, cell temperature, km of range | ~$10 + antenna ~$40 |
-| 0.14 | **Pulse PCB v1**: the perfboard circuit at collar size through the pcb-design flow (sim, one audit, order 5) | JLC | A collar-sized pulse board that passes the same tests as the perfboard | ~$50-90 |
+### Order 2: the shocker, full bore, then the go/no-go
+| Step | What | Shows when it works |
+|---|---|---|
+| 2.1 | **Pulse board design** through the pcb-design flow: requirements, parts, generated schematic, ngspice sim of charge/discharge/turn-off/interlock | A design that passes its own checks before any money |
+| 2.2 | **Bench parts in hand**: CDI coil as the transformer, 500 Ω load, meter (scope question open) | Ready to test the day boards land |
+| 2.3 | **One audit round, then order**: JLC makes 5 PCBs minimum and can assemble just 1-2 of them | 1-2 assembled boards for ~$50-90 (INF) |
+| 2.4 | **Bench test**: every abuse test (stuck pins, held FIRE, reset mid-charge, brown-out, ESD, OV) into 500 Ω, driven by the sim harness or a dev board | The trigger is as close to perfect as the bench can show |
+| 2.5 | **Measure the output**: peak voltage, width, energy | Real numbers for the collar transformer and the ceiling |
+| 2.6 | **Go / no-go for the whole project**: does the shocker work, and is it profitable? | The owner decides. Proposed criteria below |
+Detail: `hardware/stimulus/` (SCOPE, DESIGN, STATE). A perfboard version (#48) becomes optional: the owner's plan goes
+straight to an ordered board.
 
-**What Scale 0 looks like done:** a collar-shaped bundle (board, cell, buzzer, pulse PCB) on the bench that has passed
-every abuse test, measured pulse numbers, real power, GPS and range numbers, and a map on the Pi showing it. Total
-roughly $300-400 plus measurement gear (INF). That's what makes Scale 1 a build, not a design.
+**Proposed go/no-go criteria (PROPOSED, Claude; owner to set before the boards arrive, so results can't be argued after):**
+- *Works:* all abuse tests pass; measured stored energy ≤ the ceiling at every level and variant; output into 500 Ω
+  within the target band; 0 uncommanded discharges in a long unattended run.
+- *Profitable:* the pulse stage at a batch of ~50 fits a full collar at or under the ~$100 target (#47); the current
+  estimate gives it ~$15-20 of that.
+
+### After both orders: real hardware for power and accuracy
+Buy the brain boards, map the pins, then GPS accuracy (T1/T2), power draw (T3), solar and heat (T4) and range (T5).
+Each one replaces a simulator model with measured numbers, so the sim gets better too.
+
+**What Scale 0 looks like done:** a simulator that has run 100 cows for a week with zero safety violations, a backend
+that kept up, an ordered pulse board that passed every bench test with measured output, a go/no-go answer, and then
+real power, GPS and range numbers. That makes Scale 1 a build, not a design.
 
 ## Scale 1: personal (the owner's own herd, ~10-50 head)
 **What it is:** real collars on real animals inside a physical perimeter fence, one base on a mast, the app on the
@@ -110,8 +125,8 @@ is a gate or a deadline.
 
 | # | Chunk | What it covers | Needs | Scoped so far | Biggest open question |
 |---|---|---|---|---|---|
-| C1 | **Firmware core** | Fence engine, cue state machine, hard limits, codecs; host tests + GPS-track replay | none | firmware-spec, gap audit | None blocking; can start any time |
-| C2 | **Pulse stage** | Perfboard → PCB v1 → measured output → collar transformer | none | `hardware/stimulus/` (SCOPE, DESIGN) | Collar transformer; measurement gear |
+| C1 | **Firmware core + simulator** (Order 1) | Fence engine, cue state machine, limits, codecs; sim HAL, cow/GPS/radio models, fake owner, VPS runs, Renode | none | firmware-spec, simulator.md, gap audit | Zephyr vs Arduino (simulator.md §1) |
+| C2 | **Pulse stage** (Order 2) | PCB design → order 1-2 → bench → measure → go/no-go | none | `hardware/stimulus/` (SCOPE, DESIGN) | Collar transformer; measurement gear |
 | C3 | **Brain board** | Pick the board, map its 8 pins, bring-up (GPS, radio, buzzer, sleep current) | one board in hand | hardware-options, hardware-architecture §4 | Does the Wio Lite expose the pins? |
 | C4 | **Radio and protocol** | Frames, crypto, slots, fence download, base-radio mode; range test | C3 | protocol-spec, electrical-architecture §6 | Radio profile (SF8/BW250 vs SF9/BW500) after T5 |
 | C5 | **Power and solar** | Energy budget, panel size, cell, charging limits, pod heat | C3 | electrical-architecture §2-3 | Real GPS current and solar in (T3/T4) |

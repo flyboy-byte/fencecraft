@@ -18,7 +18,7 @@ Open-source virtual fencing + herd management for **sheep and cattle**: GPS coll
 6. `docs/phase1-bench-plan.md` — cheap Phase 1 kit and tests (board OPEN; the Heltec kit there is a Claude option, not the owner's pick)
 7. `docs/prior-art-github.md` — existing open projects to reuse BEFORE building anything
 8. `docs/features.md` — full feature target (fencing, history, grazing, welfare, device health)
-Electrical architecture (power, signals, comms, cost): `docs/electrical-architecture.md`. System integration (proposal): `docs/system-integration.md`. Hardware architecture (proposal): `docs/hardware-architecture.md`. Hardware menu (proposal, not decided): `docs/hardware-options.md`. Pulse stage scope + references (proposal): `docs/stimulus-scope.md`. Gap audit (Claude proposals #30-#42): `docs/gap-audit-2026-11-26.md`.
+Simulator plan (Order 1): `docs/simulator.md`. Electrical architecture (power, signals, comms, cost): `docs/electrical-architecture.md`. System integration (proposal): `docs/system-integration.md`. Hardware architecture (proposal): `docs/hardware-architecture.md`. Hardware menu (proposal, not decided): `docs/hardware-options.md`. Pulse stage scope + references (proposal): `docs/stimulus-scope.md`. Gap audit (Claude proposals #30-#42): `docs/gap-audit-2026-11-26.md`.
 Background/evidence: `SCOPE.md`, `docs/welfare-and-stimulus.md`, `docs/system-architecture.md`, `docs/architecture.md`, `docs/mesh-limits.md`, `docs/research.md`, `docs/market-and-funding.md`, `docs/validation.md`, `docs/regulations.md` (PARKED), `docs/regulatory-and-ip.md`, `IDEAS.md` (running idea log).
 `docs/architecture.md`, `docs/system-architecture.md` and `docs/mesh-limits.md` predate decision #22 (own firmware): their Meshtastic content is background, not spec.
 
@@ -54,6 +54,7 @@ docs/             specs and research
 ```
 
 ## Suggested first build steps (Phase 1)
+**Current order (owner, #49): see ROADMAP.md Scale 0.** Order 1 is firmware core + simulator (docs/simulator.md), no hardware; Order 2 is the pulse board through to a go/no-go (#50). The list below is the older outline, kept for history.
 1. `firmware/common`: geofence engine + cue state machine + STATUS/EVENT codecs, with native unit tests (no hardware needed).
 2. Board bring-up on the chosen dev board: GPS fix, SX1262 TX/RX with RadioLib, buzzer.
 3. Collar <-> base-radio link with the frame format and AES-CCM.
