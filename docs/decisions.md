@@ -8,10 +8,10 @@ Status values: LOCKED, OPEN, PARKED. Update as we decide. Include date and who d
 | 2 | Radio base: LoRa, Meshtastic-based mesh | LOCKED (2026-11-26, flyboy-byte) | Fork vs compatible layer still OPEN |
 | 3 | Collar includes GPS, audio, sensors, stimulus, solar plus small cell | LOCKED (2026-11-26, flyboy-byte) | Stimulus timing still OPEN |
 | 4 | Fence logic runs on the collar | LOCKED (2026-11-26, design rule) | Mesh is not in the cue loop |
-| 5 | First species | OPEN | Sheep-first, cattle-first, or both |
-| 6 | v1 stimulus scope | OPEN | Audio-only v1 vs audio plus pulse |
-| 7 | Meshtastic fork vs compatible layer vs stock | OPEN | GPL-3 implications |
-| 8 | Business model priority | OPEN | Hardware, services, hosted, grants |
+| 5 | First species | LOCKED (2026-11-26, flyboy-byte): both sheep and cattle | Owner can test on either. Two collar variants, shared electronics and firmware |
+| 6 | v1 stimulus scope | LOCKED (2026-11-26, flyboy-byte): plan for audio and pulse | Design, hardware and firmware include both. Suggested gating (not yet agreed): field-test audio-only first, enable pulse only after the welfare protocol and patent review |
+| 7 | Meshtastic fork vs compatible layer vs stock | OPEN (owner unsure, 2026-11-26) | Proposed: start Phase 1 on stock Meshtastic to learn real limits, then decide at Phase 1 exit using airtime, power and compliance results. See mesh-limits.md |
+| 8 | Business model priority | LOCKED (2026-11-26, flyboy-byte): certified hardware kits and hosted service | Install/support and grants not prioritized now (parked, may still help fund pilots) |
 | 9 | Licenses (hardware, firmware, server) | OPEN | CERN-OHL, GPL/AGPL candidates |
 | 10 | Product name | OPEN | "Open Pasture" is a working name |
 | 11 | Budget, time commitment, test animals access | OPEN | Needed for phase plan |
