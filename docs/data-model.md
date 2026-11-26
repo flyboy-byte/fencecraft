@@ -1,6 +1,6 @@
 # Backend data model v0.1 (2026-11-26)
 
-PostgreSQL + PostGIS (geometry) + TimescaleDB (time series). [default]
+PostgreSQL + PostGIS (geometry); time series in monthly native partitions with BRIN indexes [default, revised 2026-11-26: TimescaleDB dropped, see docs/backend-engine.md]. "Hypertables" below = partitioned tables.
 
 ## Core entities
 | Table | Key fields |

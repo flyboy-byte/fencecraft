@@ -36,7 +36,7 @@ Background/evidence: `SCOPE.md`, `docs/welfare-and-stimulus.md`, `docs/system-ar
 - Firmware: PlatformIO + Arduino + RadioLib, C++17, no heap after boot, host unit tests (`pio test -e native`; one suite: `pio test -e native -f <test_dir>`). Board OPEN: candidates in docs/hardware-options.md (nRF52840 boards such as the Seeed Wio Tracker L1 / RAK4631; ESP32-S3 Heltec/LilyGO as cheap bench options).
 - Radio: US 915 MHz SX1262, star + max 1-2 repeater hops, GPS-time-slotted uplinks, start SF8/BW250.
 - Base: Raspberry Pi 4/5, base-radio board on USB serial (COBS + CRC16), store-and-forward, home internet / Starlink / LTE.
-- Backend: Python ingest, PostgreSQL + PostGIS + TimescaleDB, FastAPI, PWA map app, Docker Compose.
+- Backend (PROPOSED, not owner-locked): one Python engine (serial ingest + FastAPI + jobs), PostgreSQL + PostGIS (no TimescaleDB), PWA map app, Docker Compose; must run fast on a Pi 4 (docs/backend-engine.md).
 - Region: Texas and New Mexico. Regulations PARKED while personal/friends only.
 
 ## Repo layout

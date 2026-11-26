@@ -30,7 +30,7 @@ Status values: LOCKED (owner said so; only these carry `flyboy-byte`), PROPOSED 
 | 24 | Topology | PROPOSED (Claude, 2026-11-26): star around base + max 1-2 repeater hops, time-slotted uplinks | No mesh flooding |
 | 25 | Security | PROPOSED (Claude, 2026-11-26): per-ranch AES-128-CCM, replay protection; pulse never commanded over the air | |
 | 26 | Base radio | PROPOSED (Claude, 2026-11-26): LoRa board in base mode on USB serial to the Pi | SPI HAT optional later |
-| 27 | Backend stack | PROPOSED (Claude, 2026-11-26): Postgres + PostGIS + TimescaleDB, FastAPI, Python ingest, PWA, Docker Compose | data-model.md |
+| 27 | Backend stack | PROPOSED (Claude, 2026-11-26): Postgres + PostGIS, FastAPI, Python ingest, PWA, Docker Compose. Revised same day: no TimescaleDB, no MQTT; one engine process; built to run fast on a Pi 4 | docs/backend-engine.md (owner: "the engine that we design around this and if it can run fast on a pi") |
 | 28 | Repo layout | LOCKED (2026-11-26): firmware/, base/, server/, app/, hardware/, tools/, docs/ | |
 | 29 | Reuse first | LOCKED (2026-11-26, flyboy-byte): don't reinvent the wheel | Before building any part, check docs/prior-art-github.md and reuse or integrate existing open projects where licenses allow. Build our own only where nothing fits (e.g. collar firmware, stimulus stage) |
 | 30 | OTA value floors | PROPOSED (Claude, 2026-11-26, gap audit G1-G2) | Compile-time floors AUDIO_MIN_S = 5, ZONE_MIN_M = 5. Out-of-limit CONFIG rejected whole |

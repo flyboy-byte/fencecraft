@@ -57,7 +57,7 @@ Collar: GPS + accelerometer + buzzer + pulse stage + solar/cell + LoRa
    v
 Base: Raspberry Pi 4 + base-radio board on USB, store-and-forward
    v  home internet / Starlink / LTE
-Server: ingest -> PostgreSQL/PostGIS/TimescaleDB -> API -> web/phone app, alerts
+Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, alerts
    ^  downlink: versioned fences and settings, acked by each collar
 ```
 
@@ -95,6 +95,7 @@ Start with **[SPEC.md](SPEC.md)**. Coding agents: **[AGENTS.md](AGENTS.md)** (CL
 | [docs/firmware-spec.md](docs/firmware-spec.md) | Collar firmware: HAL, geofence engine, cue state machine, hard limits, power |
 | [docs/protocol-spec.md](docs/protocol-spec.md) | Radio protocol: frames, messages, security, time slots, fence download |
 | [docs/data-model.md](docs/data-model.md) | Backend tables, time series, jobs, alerts |
+| [docs/backend-engine.md](docs/backend-engine.md) | Backend engine built to run fast on a Pi 4; performance targets |
 | [docs/system-integration.md](docs/system-integration.md) | How collar, base and server work together: interfaces, timing, flows, failures |
 | [docs/hardware-options.md](docs/hardware-options.md) | Board, GPS, battery, solar, base, repeater options; weight budget |
 | [docs/stimulus-scope.md](docs/stimulus-scope.md) | Pulse stage requirements, topologies, references, control/trigger safety |

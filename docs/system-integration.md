@@ -92,7 +92,7 @@ the collar in the server. Done once per collar, at the bench.
 | C. Both: Pi runs the stack, syncs to a hosted copy | Best of both | Sync is the hard part; later work |
 
 **Owner (2026-11-26): "Either pi or server. It don't matter."** So the stack must run unchanged on either: same
-Docker Compose, no Pi-only or cloud-only dependencies (a requirement that follows from the owner's answer). Claude's
+Docker Compose, no Pi-only or cloud-only dependencies; engine design and Pi performance targets in docs/backend-engine.md (a requirement that follows from the owner's answer). Claude's
 default for the first deployment: the Pi 4 on hand (no hosting cost).
 
 **Recommendation: A now, C later.** The same Compose stack runs on the Pi for personal use. The hosted service

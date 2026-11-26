@@ -46,7 +46,7 @@ Collar: GPS + IMU + audio + pulse stage + solar/cell + LoRa
    v
 Base: Raspberry Pi + USB base-radio board + local buffer
    v  home internet / Starlink / LTE
-Server: ingest -> PostgreSQL/PostGIS/TimescaleDB -> API -> web/phone app, alerts, jobs
+Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, alerts, jobs
    ^  downlink: versioned fence polygons, config, limits (collar acks)
 ```
 
