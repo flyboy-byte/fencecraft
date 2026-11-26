@@ -31,3 +31,22 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-26 [hardware] Capacitor bank for stimulus pulses so the GPS does not brown out
 - 2026-11-26 [funding] NRCS and university partnerships, grants
 - 2026-11-26 [team] Add collaborator sidewinderzz to the private repo
+
+## 2026-11-26 (deep research pass)
+- 2026-11-26 [differentiation] Sheep-first: commercial sheep options are thin (Nofence, Monil) and small-flock economics are an open funding gap (SARE project on goat producers)
+- 2026-11-26 [feature] Per-animal "escape" state: after 3 audio zones, stop stimulus until the animal returns (Nofence pattern)
+- 2026-11-26 [welfare] Audio-only first release could be a legitimate v1 (cuts welfare, legal and FCC-stimulus risk) while stimulus is validated
+- 2026-11-26 [welfare] Hardware pulse energy cap independent of firmware; start below commercial figures (0.7 J cattle, 0.34 J sheep)
+- 2026-11-26 [flock] Social effect: partial collar coverage failed in a trial. Sell collars for the whole flock, or study lead-animal strategies
+- 2026-11-26 [flock] Lamb/ewe protocol; consider no collars on lambs at launch
+- 2026-11-26 [mesh] Position every 5-15 min is likely enough because the fence runs on the collar
+- 2026-11-26 [mesh] Purpose-built message layer with priority alerts instead of stock Meshtastic chat features
+- 2026-11-26 [mesh] Solar router nodes on high ground as the "tower" equivalent, but cheap and open
+- 2026-11-26 [fcc] Use a pre-certified LoRa module with modular approval to avoid intentional-radiator testing
+- 2026-11-26 [ip] Defensive publication of novel features as open prior art
+- 2026-11-26 [ip] FTO search on audio-then-pulse, escape-state and multi-zone escalation claims
+- 2026-11-26 [funding] Ask NRCS state office whether an open-source or self-assembled system could qualify for EQIP VF payment scenarios
+- 2026-11-26 [funding] SARE, NFWF, PERC, NIFA, university partnership grants for pilots
+- 2026-11-26 [business] Sell flock-sized kits with install and training, price well below ~$100/animal/year subscription costs
+- 2026-11-26 [business] Offer a hardware-only "no subscription" tier plus optional hosted service
+- 2026-11-26 [safety] Handling-safe pulse test mode and warnings (pacemaker/ICD risk noted by Nofence)

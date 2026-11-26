@@ -15,6 +15,11 @@ A fully free and open-source (FOSS) virtual-fencing collar and platform for **sh
 | [docs/research.md](docs/research.md) | Commercial systems, open-source prior art, regulatory and patent notes |
 | [IDEAS.md](IDEAS.md) | Running idea log. Append new ideas at the bottom with a date |
 | [docs/validation.md](docs/validation.md) | Customer discovery plan, including contacts who use commercial systems |
+| [docs/welfare-and-stimulus.md](docs/welfare-and-stimulus.md) | Sheep and cattle welfare evidence, stimulus design rules |
+| [docs/mesh-limits.md](docs/mesh-limits.md) | Meshtastic/LoRa airtime limits and herd implications |
+| [docs/regulatory-and-ip.md](docs/regulatory-and-ip.md) | FCC path, patent areas to review, FOSS licensing |
+| [docs/market-and-funding.md](docs/market-and-funding.md) | Commercial pricing, NRCS/EQIP and grant funding |
+| [docs/decisions.md](docs/decisions.md) | Decision log: locked and open decisions |
 
 ## Principles
 - FOSS end goal. Choose licenses that permit commercial use (avoid CC BY-NC-SA parts).
