@@ -46,8 +46,8 @@ Revision 2026-11-26: owner does not want to trigger a dog collar over its 433 MH
 Phase 3 still replaces the dog collar with a purpose-built, energy-capped stimulus stage on the custom PCB.
 
 ## Firmware approach for Phase 1
-1. Flash stock Meshtastic on all nodes. Learn presets, position intervals and airtime.
-2. Write a small custom module (or an external companion script first) that:
+1. Our own firmware (decision #22), built per docs/firmware-spec.md and docs/protocol-spec.md. Stock Meshtastic may be flashed once only to sanity-check boards and range.
+2. First firmware milestone:
    - Loads a polygon fence
    - Checks each GPS fix against the polygon with a boundary zone buffer
    - Drives the buzzer with a rising-pitch scale when in the boundary zone and heading outward

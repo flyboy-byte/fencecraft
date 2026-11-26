@@ -1,0 +1,24 @@
+# PlatformIO / builds
+.pio/
+.pioenvs/
+.piolibdeps/
+build/
+*.bin
+*.elf
+*.hex
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+# Node
+node_modules/
+dist/
+# Env / secrets
+.env
+*.key
+secrets.h
+# OS / editors
+.DS_Store
+.vscode/
+.idea/

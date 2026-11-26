@@ -1,5 +1,8 @@
 # System architecture: collars, base station, data flow, backend (draft 2026-11-26)
 
+> **Note (2026-11-26):** Written before decision #22 (own firmware and protocol, not Meshtastic). Meshtastic content here is background only. Current specs: SPEC.md, docs/firmware-spec.md, docs/protocol-spec.md.
+
+
 Owner direction: small LoRa + MCU boards (LilyGO style), GPS on board preferred, FCC-certified where possible. Base station on a Raspberry Pi 4/5 with home internet or Starlink. Focus on bandwidth, data flow through nodes, and backend automation. Delivery/shipping not considered until more is locked in.
 
 ## 1. Collar radio options (small MCU + LoRa + GPS)

@@ -1,5 +1,8 @@
 # Architecture (draft)
 
+> **Note (2026-11-26):** Written before decision #22 (own firmware and protocol, not Meshtastic). Meshtastic content here is background only. Current specs: SPEC.md, docs/firmware-spec.md, docs/protocol-spec.md.
+
+
 ## Block diagram
 ```
 [Sun] -> [Solar panel] -> [Charger IC w/ NTC] -> [Cell: LiFePO4 ~2000 mAh]

@@ -1,5 +1,8 @@
 # Meshtastic and LoRa limits for a herd (research digest, 2026-11-26)
 
+> **Note (2026-11-26):** Written before decision #22 (own firmware and protocol, not Meshtastic). Meshtastic content here is background only. Current specs: SPEC.md, docs/firmware-spec.md, docs/protocol-spec.md.
+
+
 ## Key constraints
 - LoRa capacity comes from airtime, not node count. GPS beacons, telemetry and channel chatter can saturate airtime before any hard node limit (simeononsecurity comparison guide).
 - Meshtastic has high latency and strict airtime limits. Each extra node, hop and broadcast raises congestion risk (dev.to "How to build reliable Meshtastic networks").

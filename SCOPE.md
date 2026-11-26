@@ -1,5 +1,8 @@
 # Scope
 
+> **Note (2026-11-26):** Written before decision #22 (own firmware and protocol, not Meshtastic). Meshtastic content here is background only. Current specs: SPEC.md, docs/firmware-spec.md, docs/protocol-spec.md.
+
+
 _Last updated: 2026-11-26. Status: draft for discussion._
 
 ## 1. Problem
