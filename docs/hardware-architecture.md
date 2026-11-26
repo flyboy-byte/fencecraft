@@ -17,7 +17,7 @@ describes a counterweight opposite the electronics to self-right the collar (**D
 | B. Split pods | Top: brain, solar, antennas. Bottom: cell, pulse board, electrodes. 6-wire low-voltage cable in the strap | Cell shaded and cooler, the cell's weight is the counterweight | Two seals, a cable that flexes every time the animal moves (fatigue), more assembly |
 
 **Owner (2026-11-26): "We don't need to lock in the collar design until we designed the box."** Layout stays OPEN until
-the enclosure is designed; don't ask again before then.
+the enclosure is designed; don't ask again before then. The box itself is "a long ways from now" (owner, 2026-11-26): don't scope it yet.
 
 **Recommendation (revised 2026-11-26 after the Monil report): A or C is open.** C is what a system the family already
 uses does, so it's a real candidate, especially for cattle. Settle it after confirming the Monil layout and bench-testing

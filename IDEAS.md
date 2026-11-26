@@ -118,3 +118,4 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-26 [hardware] Owner's family (Monil users): Monil uses 2 electrodes on each side of the neck. Added layout option C (strap electrodes at neck sides) to docs/hardware-architecture.md
 - 2026-11-26 [hardware] Monil detail (owner's family): one electrode each side of the neck, pulse goes across the neck. Fits our single floating secondary
 - 2026-11-26 [hardware] Owner: collar layout (chains vs side electrodes vs split) waits until the box is designed
+- 2026-11-26 [hardware] Owner: the box (enclosure) is a long way off; don't scope it yet
