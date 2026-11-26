@@ -57,3 +57,10 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-26 [prototype] Use the T-Beam IMU for early activity/rumination data
 - 2026-11-26 [prototype] Use GPS error from static test to size the boundary zone
 - 2026-11-26 [hardware] Consider RAK WisBlock (nRF52840) for the low-power collar in Phase 2
+
+## 2026-11-26 (budget revision)
+- 2026-11-26 [prototype] Owner: first kit too expensive. Use Heltec Wireless Tracker V1.1 (~$33) for collars and the base node
+- 2026-11-26 [stimulus] Owner wants a real pulse now: strap a cheap 433 MHz dog training collar receiver (Petrainer) on the animal and trigger it from the collar board
+- 2026-11-26 [stimulus] Hard intensity cap in firmware constant; bench test with the included test bulb first
+- 2026-11-26 [stimulus] Measure the dog collar's real output energy later and compare with Nofence 0.34 J sheep / 0.7 J cattle
+- 2026-11-26 [sheep] Wool vs electrode contact: longer contact points or a shorn patch; daily skin checks

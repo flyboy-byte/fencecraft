@@ -14,5 +14,8 @@ Status values: LOCKED, OPEN, PARKED. Update as we decide. Include date and who d
 | 8 | Business model priority | LOCKED (2026-11-26, flyboy-byte): certified hardware kits and hosted service | Install/support and grants not prioritized now (parked, may still help fund pilots) |
 | 9 | Licenses (hardware, firmware, server) | PARKED (2026-11-26, flyboy-byte): decide later | Repo stays private with no license (all rights reserved by default). Revisit before any public release or outside contributions. Candidates: CERN-OHL-S, GPL-3, AGPL |
 | 10 | Product name | OPEN | "Open Pasture" is a working name |
-| 11 | Budget, time commitment, test animals access | PARTLY LOCKED (2026-11-26, flyboy-byte) | Phase 1 prototype budget under $500. Can test on both sheep and cattle at any time. Time commitment still OPEN |
+| 11 | Budget, time commitment, test animals access | PARTLY LOCKED (2026-11-26, flyboy-byte) | Phase 1 prototype budget under $500. Can test on both sheep and cattle at any time. Time commitment OPEN (owner unsure) |
+| 13 | Phase 1 kit | LOCKED (2026-11-26, flyboy-byte): cheapest viable kit | ~$407 T-Beam kit rejected as too expensive. Heltec Wireless Tracker based kit, ~$215 |
+| 14 | Real pulse in Phase 1 | LOCKED (2026-11-26, flyboy-byte): yes | Off-the-shelf dog training collar receiver as stimulus, triggered locally over 433 MHz, firmware-capped. Custom stimulus stage moves to Phase 3 |
+| 15 | Firmware author | LOCKED (2026-11-26, flyboy-byte): Logan with Claude's help | |
 | 12 | Role of collaborator sidewinderzz | OPEN (owner unsure, 2026-11-26) | GitHub invite pending, to be sent by owner |
