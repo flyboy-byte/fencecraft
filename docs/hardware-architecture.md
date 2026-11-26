@@ -1,7 +1,7 @@
 # Hardware architecture: collar, base, repeater, test rig (2026-11-26)
 
 > **Status: PROPOSED (Claude, 2026-11-26).** Owner asked to keep working the architecture, "especially applying to
-> hardware". Nothing here is an owner lock. Parts menu: `hardware-options.md`. Pulse board: `../hardware/stimulus/`.
+> hardware". Nothing here is an owner choice. Parts menu: `hardware-options.md`. Pulse board: `../hardware/stimulus/`.
 > System joins: `system-integration.md`. Tags: **DOC** / **REP** / **INF**.
 
 ## 1. Collar layout: one sealed pod plus chain electrodes (recommended)

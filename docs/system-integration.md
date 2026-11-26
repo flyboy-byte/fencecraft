@@ -1,6 +1,6 @@
 # System integration: how the pieces work together (2026-11-26)
 
-> **Status: PROPOSED (Claude, 2026-11-26).** Nothing here is an owner decision unless it points to a LOCKED row in
+> **Status: PROPOSED (Claude, 2026-11-26).** Nothing here is an owner decision unless it points to a CHOSEN (owner) row in
 > `decisions.md`. The specs cover each piece (firmware, protocol, data model, pulse board). This doc covers the joins
 > between them: interfaces, timing, power, data flows and what happens when something fails.
 > Tags: **DOC** / **REP** / **INF** as elsewhere.
@@ -54,7 +54,7 @@ Rules where they meet (PROPOSED):
 ## 4. Data flows end to end
 ### 4.1 Routine status (every ~10 min)
 Collar slot → (repeater) → base radio (decrypt, ACK) → Pi → buffer → server ingest → tables → app map.
-The Pi buffers everything while the internet is down and syncs in order when it's back (store-and-forward, LOCKED #18).
+The Pi buffers everything while the internet is down and syncs in order when it's back (store-and-forward, #18).
 
 ### 4.2 Escape alert (the one that matters at 2 am)
 ```

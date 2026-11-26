@@ -1,6 +1,6 @@
 # Pulse board: scope (2026-11-26)
 
-> **Status:** scoping. Nothing decided. The owner's current idea (2026-11-26, not locked, decision #43 OPEN) is an SCR
+> **Status:** scoping. Nothing decided. The owner's current idea (2026-11-26, decision #43 LEANING) is an SCR
 > capacitor-discharge stage, fence-charger style, dialed back to collar energy. Everything else is PROPOSED (Claude).
 > Tags: **DOC** datasheet/vendor/standard, **REP** reported (another project, forum, press), **INF** Claude's
 > estimate. Background, references and the control/trigger design: [`../../docs/stimulus-scope.md`](../../docs/stimulus-scope.md).

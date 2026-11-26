@@ -1,6 +1,6 @@
 # Open Pasture: system specification v0.1
 
-_Status: scoping. Spec locked as far as decided on 2026-11-26. Building happens later on the owner's own machines; this repo holds the idea, context and spec._
+_Status: scoping. Spec v0.1 reflects current choices as of 2026-11-26; nothing is locked (see decisions.md for status and why). Building happens later on the owner's own machines; this repo holds the idea, context and spec._
 _Decision history: docs/decisions.md. Ideas: IDEAS.md. Evidence: docs/._
 
 ## 1. What it is
@@ -10,7 +10,7 @@ A fully open-source virtual fencing and herd management system for **sheep and c
 - Owner's own operation, family and friends in **Texas and New Mexico**.
 - Later, if it works: small and mid-size sheep and cattle operations.
 
-## 3. Locked requirements
+## 3. Current requirements (owner choices unless marked; changeable with a dated why)
 | Area | Requirement |
 |---|---|
 | Species | Sheep and cattle from the start. Two collar variants, shared electronics and firmware |
@@ -92,7 +92,7 @@ Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, al
 | Dev board | Not decided (the Heltec was a Claude pick, never the owner's). Options in docs/hardware-options.md |
 | Base power | Pi 4 on hand (owner, 2026-11-26). Open: is there power where the antenna goes, or does it need solar |
 | Report interval and LoRa params | 5/10/15 min; SF8/BW250 vs SF9/BW500 (same airtime, cleaner FCC path) after range tests |
-| Pulse stage design | Topology OPEN; owner's proposal is an SCR capacitor-discharge fence charger, dialed back (#43, not locked). Also open: energy target per species, electrode design (chains for cattle, through-wool for sheep), measurement method |
+| Pulse stage design | Topology OPEN; owner's proposal is an SCR capacitor-discharge fence charger, dialed back (#43, owner leaning). Also open: energy target per species, electrode design (chains for cattle, through-wool for sheep), measurement method |
 | Time commitment | Owner unsure |
 | Name | "Open Pasture" collides with an existing Apache-2.0 GitHub project (codybmenefee/openPasture); rename before going public |
 | Licenses | Parked |

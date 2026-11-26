@@ -61,7 +61,7 @@ On the board (L76K on the Wio). Commercial collars use similar single-band parts
 
 ## 3. Stimulus (the only custom part)
 
-> **Owner's proposal 2026-11-26 (not locked, #43 OPEN):** SCR capacitor-discharge, fence-charger style, dialed back. Control/trigger design: docs/stimulus-scope.md §8.
+> **Owner's proposal 2026-11-26 (#43 LEANING):** SCR capacitor-discharge, fence-charger style, dialed back. Control/trigger design: docs/stimulus-scope.md §8.
 | Option | Cost | Verdict |
 |---|---|---|
 | A. Hacked dog-collar receiver, wired to a GPIO through an optocoupler | ~$30 | Bench proof of the full loop only. Output energy unknown (already in the bench plan) |

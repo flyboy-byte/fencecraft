@@ -23,12 +23,12 @@ Mark a stage done only when its exit condition is true. Strike through, don't de
 | 11 | Bring-up | Bring-up tests from `REQUIREMENTS.md` run and recorded below; RISK items checked; lessons in `LESSONS.md` | |
 
 ## Decisions already made (do not re-ask)
-- None yet. Topology idea (SCR capacitor discharge, fence-charger style, dialed back) is the owner's proposal, **not locked** (`docs/decisions.md` #43 OPEN). Don't treat it as decided.
+- None yet. Topology idea (SCR capacitor discharge, fence-charger style, dialed back) is the owner's leaning, **not a final choice** (`docs/decisions.md` #43 LEANING). Don't treat it as decided.
 
-- 2026-11-26 Owner leans hard toward SCR + storage cap with the §8 trigger, and delegated the detailed design to Claude ("keep deciding best design"). Claude's choices: `DESIGN.md` (PROPOSED, not owner locks).
+- 2026-11-26 Owner leans hard toward SCR + storage cap with the §8 trigger, and delegated the detailed design to Claude ("keep deciding best design"). Claude's choices: `DESIGN.md` (PROPOSED, not owner choices).
 
 ## Open questions (with Claude's proposed default)
-- Stage 0 perfboard first? Owner leaning yes ("perf first is not a bad idea", 2026-11-26), not locked. Default: yes.
+- Stage 0 perfboard first? Owner leaning yes ("perf first is not a bad idea", 2026-11-26; decisions #48 LEANING). Default: yes.
 - Pulse transformer source? Default: try a small stock pulse/ignition transformer on the perfboard first (`SCOPE.md` §4.1).
 - Scope + HV probe for T10: buy, borrow or lab? No default; owner's call before animal use.
 - Board size and location in the collar? Default: ~30 × 40 mm (1.2 × 1.6 in, inferred) in the top box.

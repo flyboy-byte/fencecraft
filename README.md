@@ -2,8 +2,8 @@
 
 > [!NOTE]
 > Private and pre-build. Only specs and research exist so far: no code, no hardware. The spec is v0.1. Many details are
-> **proposals, not decisions**. [docs/decisions.md](docs/decisions.md) marks each one LOCKED (owner decided), OPEN or
-> PROPOSED (Claude's suggestion). The name collides with an existing project and will change before going public.
+> **proposals, not decisions**. [docs/decisions.md](docs/decisions.md) marks each one CHOSEN or LEANING (owner), PROPOSED
+> (Claude's suggestion) or OPEN, with why. Nothing is locked. The name collides with an existing project and will change before going public.
 
 Open-source virtual fencing and herd management for **sheep and cattle**: solar GPS collars that keep animals inside a
 fence drawn on a map, using a rising audio cue and, only if the animal keeps going, a small capped pulse. A cheaper,
@@ -40,7 +40,7 @@ What exists, versus what is only written down.
 | ✅ | **System spec, firmware, protocol and data-model specs** | Written (v0.1). Gap audit done: [docs/gap-audit-2026-11-26.md](docs/gap-audit-2026-11-26.md) |
 | ✅ | **Research** | Commercial systems, welfare evidence, prior open projects, stimulus references |
 | 🚧 | **Hardware choice** | Options and a recommendation in [docs/hardware-options.md](docs/hardware-options.md). Board not chosen |
-| 🚧 | **Pulse stage** | Scoped with references in [docs/stimulus-scope.md](docs/stimulus-scope.md). Owner's proposal: SCR fence-charger style, dialed back (not locked) |
+| 🚧 | **Pulse stage** | Scoped with references in [docs/stimulus-scope.md](docs/stimulus-scope.md). Owner's proposal: SCR fence-charger style, dialed back (owner leaning) |
 | ❌ | **Collar firmware** | Not started. First step: fence engine + cue state machine with host tests and GPS-track replay |
 | ❌ | **Base station, backend, app** | Not started |
 | ❌ | **Bench or animal tests** | None yet. Plan in [docs/phase1-bench-plan.md](docs/phase1-bench-plan.md) |
@@ -61,7 +61,7 @@ Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, al
    ^  downlink: versioned fences and settings, acked by each collar
 ```
 
-| Decided (LOCKED by owner) | Still open or proposed |
+| Owner's current choices | Still open or proposed |
 |---|---|
 | Sheep and cattle, two collar variants, shared electronics | Exact collar board (proposal: nRF52840 board with LoRa + GPS on it) |
 | Fence logic on the collar; own firmware and radio protocol, not Meshtastic | Pulse circuit and energy targets |

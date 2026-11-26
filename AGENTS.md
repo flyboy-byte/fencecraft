@@ -11,7 +11,7 @@ Open-source virtual fencing + herd management for **sheep and cattle**: GPS coll
 
 ## Read in this order
 1. `SPEC.md` — one-page system spec (source of truth). For the big picture at each scale, `ROADMAP.md` (a picture, not a plan; no dates)
-2. `docs/decisions.md` — every decision: LOCKED / DEFAULT (proposed baseline) / OPEN / PARKED
+2. `docs/decisions.md` — every decision with status (CHOSEN / LEANING / PROPOSED / OPEN / PARKED) and **why**. Nothing is locked
 3. `docs/firmware-spec.md` — collar firmware: HAL, geofence engine, cue state machine, hard limits, power, logging
 4. `docs/protocol-spec.md` — LoRa frames, message types, AES-128-CCM, time slots, fence download, base radio over USB
 5. `docs/data-model.md` — backend tables and jobs
@@ -22,7 +22,7 @@ Electrical architecture (power, signals, comms, cost): `docs/electrical-architec
 Background/evidence: `SCOPE.md`, `docs/welfare-and-stimulus.md`, `docs/system-architecture.md`, `docs/architecture.md`, `docs/mesh-limits.md`, `docs/research.md`, `docs/market-and-funding.md`, `docs/validation.md`, `docs/regulations.md` (PARKED), `docs/regulatory-and-ip.md`, `IDEAS.md` (running idea log).
 `docs/architecture.md`, `docs/system-architecture.md` and `docs/mesh-limits.md` predate decision #22 (own firmware): their Meshtastic content is background, not spec.
 
-## Non-negotiable rules
+## Core design rules (current; changing one needs the owner and a dated why in decisions.md)
 - **Fence logic runs on the collar.** The radio is never in the cue loop.
 - **The pulse is never commanded over the air.** Air can only change fences/settings within hard limits.
 - **Hard limits are compile-time constants** (pulse per event/day, min interval, level ceiling per species). Never make them OTA-settable.
@@ -32,11 +32,11 @@ Background/evidence: `SCOPE.md`, `docs/welfare-and-stimulus.md`, `docs/system-ar
 - **Reuse first** (decision #29): check `docs/prior-art-github.md` and reuse/integrate where licenses allow. Watch license compatibility (AGPL/GPL/CC-NC code can't be pasted in casually).
 - **Own firmware, not Meshtastic** (decision #22). Meshtastic docs in the repo are background only.
 
-## Locked tech baseline (see decisions for DEFAULT vs LOCKED)
+## Current tech baseline (status of each in decisions.md)
 - Firmware: PlatformIO + Arduino + RadioLib, C++17, no heap after boot, host unit tests (`pio test -e native`; one suite: `pio test -e native -f <test_dir>`). Board OPEN: candidates in docs/hardware-options.md (nRF52840 boards such as the Seeed Wio Tracker L1 / RAK4631; ESP32-S3 Heltec/LilyGO as cheap bench options).
 - Radio: US 915 MHz SX1262, star + max 1-2 repeater hops, GPS-time-slotted uplinks, start SF8/BW250.
 - Base: Raspberry Pi 4/5, base-radio board on USB serial (COBS + CRC16), store-and-forward, home internet / Starlink / LTE.
-- Backend (PROPOSED, not owner-locked): one Python engine (serial ingest + FastAPI + jobs), PostgreSQL + PostGIS (no TimescaleDB), PWA map app, Docker Compose; must run fast on a Pi 4 (docs/backend-engine.md).
+- Backend (PROPOSED by Claude): one Python engine (serial ingest + FastAPI + jobs), PostgreSQL + PostGIS (no TimescaleDB), PWA map app, Docker Compose; must run fast on a Pi 4 (docs/backend-engine.md).
 - Region: Texas and New Mexico. Regulations PARKED while personal/friends only.
 
 ## Repo layout
@@ -65,7 +65,8 @@ docs/             specs and research
 - Don't ask about the collaborator (handled). Don't push regulations work.
 - Budget-sensitive: prefer the cheapest viable option.
 - Owner writes firmware with Claude's help.
-- **Provenance:** only decisions marked LOCKED with `flyboy-byte` are the owner's, and LOCKED only when he says to lock it or that it's decided. His ideas and "we just do X" are recorded as OPEN — owner's proposal. Anything Claude suggests is recorded as PROPOSED (decisions.md) or `[default]` (specs), and never cited back to the owner as his decision. Don't argue from a proposal; if it conflicts with what the owner says now, the owner wins and the proposal gets changed.
+- **Provenance:** nothing is locked. Owner choices are CHOSEN (owner), his ideas LEANING (owner), Claude's suggestions PROPOSED (Claude). Never cite a proposal or a leaning as the owner's choice; if the owner says otherwise now, he wins and the row changes.
+- **Every decision says why.** New or changed rows in `docs/decisions.md` carry a Why: the owner's words, or *(inferred)* / *not recorded*. Never invent the owner's reason.
 - Don't ask questions with obvious answers (e.g. collars on lambs). Ask only when the answer changes what gets built.
 - When a decision changes: update `docs/decisions.md`, `SPEC.md`, and append to `IDEAS.md` with a date.
 - Commit style: short imperative subject.

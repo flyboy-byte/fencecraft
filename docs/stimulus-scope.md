@@ -1,6 +1,6 @@
 # Stimulus (pulse) stage: scope and references (2026-11-26)
 
-> **Status: nothing here is decided.** The owner's proposal (2026-11-26, not locked, #43 OPEN) is an SCR capacitor-discharge
+> **Status: nothing here is decided.** The owner's proposal (2026-11-26, #43 LEANING) is an SCR capacitor-discharge
 > fence charger, dialed back. Everything else is **PROPOSED (Claude)**. It scopes the problem and lists designs to start
 > from. Evidence tags: **DOC** = vendor/standard/datasheet, **REP** = reported (press, project summary, forum),
 > **INF** = Claude's estimate or reasoning.
@@ -104,7 +104,7 @@ The owner's current proposal is the SCR fence-charger route (§8). The steps bel
 LCSC part lookups for the charger ICs and pulse transformers were inconclusive in this pass. Do them at the schematic
 step.
 
-## 8. SCR stage (owner's proposal, not locked): control and trigger (PROPOSED, Claude)
+## 8. SCR stage (owner leaning, #43): control and trigger (PROPOSED, Claude)
 The owner's rule: the power stage can be simple (a standard fence charger, scaled down), but **control and trigger
 have to be perfect**. The approach below makes every way of failing end in "no pulse".
 

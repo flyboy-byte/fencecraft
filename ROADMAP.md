@@ -95,6 +95,26 @@ measurement, and the only one that touches the animal's welfare directly.
 | On animals | Audio-only sessions, then lowest pulse level, inside a physical fence, owner present, stop on distress | The welfare protocol in `docs/welfare-and-stimulus.md` |
 | Merged board | Pulse stage folded into the one custom collar board | Scale 3 |
 
+## Chunks to scope
+The work, split into pieces that can each be scoped into bigger detail on their own, in any order unless "Needs"
+says otherwise. Each chunk gets its own scope doc when it's picked up (like `hardware/stimulus/SCOPE.md`). Nothing here
+is a gate or a deadline.
+
+| # | Chunk | What it covers | Needs | Scoped so far | Biggest open question |
+|---|---|---|---|---|---|
+| C1 | **Firmware core** | Fence engine, cue state machine, hard limits, codecs; host tests + GPS-track replay | none | firmware-spec, gap audit | None blocking; can start any time |
+| C2 | **Pulse stage** | Perfboard → PCB v1 → measured output → collar transformer | none | `hardware/stimulus/` (SCOPE, DESIGN) | Collar transformer; measurement gear |
+| C3 | **Brain board** | Pick the board, map its 8 pins, bring-up (GPS, radio, buzzer, sleep current) | one board in hand | hardware-options, hardware-architecture §4 | Does the Wio Lite expose the pins? |
+| C4 | **Radio and protocol** | Frames, crypto, slots, fence download, base-radio mode; range test | C3 | protocol-spec, electrical-architecture §6 | Radio profile (SF8/BW250 vs SF9/BW500) after T5 |
+| C5 | **Power and solar** | Energy budget, panel size, cell, charging limits, pod heat | C3 | electrical-architecture §2-3 | Real GPS current and solar in (T3/T4) |
+| C6 | **Base station** | Pi base agent, base radio link, mast box, PoE, antenna, surge | C4 | system-integration, hardware-architecture §7 | Antenna-site power |
+| C7 | **Backend engine** | Ingest, database, API, jobs, alerts; Pi performance targets | none (fake data) | backend-engine, data-model | None blocking |
+| C8 | **App** | Map, fence editor, alerts, history, grazing views | C7 | features.md | Scope of v0 screens |
+| C9 | **Tools** | Provisioning, airtime calc, log decoder, replay tool, HIL rig | C1, C3 | hardware-architecture §9 | |
+| C10 | **Collar mechanics** | Pod, strap, electrodes, breakaway | later ("a long ways from now") | hardware-architecture §1 (options only) | Deferred by the owner |
+| C11 | **Field and animal tests** | T1-T9, welfare protocol, audio-only then pulse sessions | C1-C5 | phase1-bench-plan, welfare-and-stimulus | Measurement gear before any pulse on an animal |
+| C12 | **Business and parked items** | Name, licences, regs, pricing, hosted service | Scale 3 | market-and-funding, regulations (parked) | Parked by the owner |
+
 ## Where to read the detail
 | Topic | Doc |
 |---|---|

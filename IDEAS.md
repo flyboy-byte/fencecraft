@@ -121,3 +121,4 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-26 [hardware] Owner: the box (enclosure) is a long way off; don't scope it yet
 - 2026-11-26 [electrical] Proposed electrical architecture: ~45 mAh/day typical, ~53 days dark, solar 3-7x; LoRa ~130 dB budget, plan 2-5 km from a 10 m mast; base ~$165; 50 head all-in ~$79/head (docs/electrical-architecture.md)
 - 2026-11-26 [roadmap] ROADMAP.md: what the system looks like at each scale (bench, personal, friends, business, wider) plus the shocker track; no dates, not a plan (owner's ask)
+- 2026-11-26 [process] Owner: keep nothing locked, every decision says why. decisions.md rewritten: CHOSEN/LEANING/PROPOSED/OPEN/PARKED + Why column; lock wording removed from all docs. ROADMAP.md gains chunks C1-C12 to scope one by one

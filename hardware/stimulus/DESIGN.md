@@ -3,7 +3,7 @@
 > **Provenance.** The owner leans hard toward an **SCR + storage cap stage with the trigger rules in
 > `../../docs/stimulus-scope.md` §8** ("lean hard scr and cap with the discussed trigger", 2026-11-26), and asked Claude to
 > "keep deciding best design for all of that". So the choices below are **Claude's, delegated, PROPOSED**. They are not
-> owner locks and can be changed freely. Tags: **DOC** datasheet/catalogue, **REP** reported, **INF** Claude's estimate
+> owner choices and can be changed freely. Tags: **DOC** datasheet/catalogue, **REP** reported, **INF** Claude's estimate
 > or arithmetic. Part numbers are JLC/LCSC snapshot 2026-11-26 (pcbparts): re-check stock and datasheets at the parts stage.
 
 ## 1. Block diagram
