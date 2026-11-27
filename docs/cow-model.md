@@ -172,6 +172,13 @@ Real data to replace F1-F5 if an author shares it: docs/cow-audit-2026-11-27.md 
 - **Hot-wire baseline**: naive cattle on a new electric fence take most shocks on day 1, none more than 3 (review,
   agriculture.gov.au). Cattle that know a hot wire learn a virtual fence faster. Add a "knows hot wire" trait
   (starting sound-pulse link) and check: hot-wire-wise cows reach day-3 warning rates by day 2.
+- **Regular hot wire / physical fences** (searched 2026-11-27): no open contact logs for plain electric fences found.
+  Leads: German heifers, virtual vs electric wire, zone-by-zone use near the line, 0.5 ha paddocks
+  ([ScienceDirect S1751731126000674](https://www.sciencedirect.com/science/article/pii/S1751731126000674)); virtual vs
+  electric tape, paddock use ([PMC6927273](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6927273/)). Paper numbers only.
+  **Data already on disk:** the CPER steers are in fenced pastures (`Pasture` column). Pasture edges can be traced from
+  all fixes in a pasture, giving how real cattle use a real fence line (time within 10/25/50 m of the edge, how long they
+  walk along it). That is the physical-fence baseline the virtual fence should match or beat.
 
 ## 5. Not modelled
 Bulls, slope and terrain, flies as a herd driver, predators and startles, weight gain and
