@@ -9,10 +9,11 @@ Group=pasture
 EnvironmentFile=/etc/open-pasture/env
 Environment=HOME=/var/lib/open-pasture OPSIM_LIB=/opt/open-pasture/firmware/build/sim/libopsim.so
 WorkingDirectory=/var/lib/open-pasture
-# Real time, for years; picks up where it left off after a restart. Static plan: visitors move the fences.
-ExecStart=/bin/sh -c 'exec /opt/open-pasture/.venv/bin/opsim --base-host=127.0.0.1 --base-port=7700 \
-    --engine=http://127.0.0.1:@PORT@ --cows=$${SIM_COWS:-30} --plan=static --days=3650 --resume --keep-going \
-    --track-s=0 --out=/var/lib/open-pasture/sim/run'
+# Real time, for years; picks up where it left off after a restart. The ranch (herd, pasture, weather, fence plan)
+# comes from a ranch file: SIM_RANCH in /etc/open-pasture/env, by default the demo (sim/ranches/demo.toml).
+ExecStart=/bin/sh -c 'exec /opt/open-pasture/.venv/bin/opsim --ranch="$${SIM_RANCH}" --base-host=127.0.0.1 \
+    --base-port=7700 --engine=http://127.0.0.1:@PORT@ --days=3650 --resume --keep-going --track-s=0 \
+    --out=/var/lib/open-pasture/sim/run'
 Restart=always
 RestartSec=10
 TimeoutStopSec=30

@@ -1,0 +1,17 @@
+# What the cows were fitted against (docs/sim/cow-fitting.md): yearling steers on a 135 ha Colorado shortgrass pasture.
+[run]
+cows = 40
+start = "2026-07-15T06:00:00"
+
+[pasture]
+width = 1160.0
+height = 1160.0
+origin = [40.82, -104.72]      # USDA Central Plains Experimental Range, near Nunn, Colorado
+water = [40.0, 580.0]
+shade = [[290.0, 1044.0], [638.0, 174.0], [1005.0, 870.0]]
+
+[herd]
+cattle = "yearlings"
+
+[weather]
+season = "plains"

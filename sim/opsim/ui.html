@@ -136,7 +136,8 @@ function draw() {
   g.globalAlpha = 1;
   if (drawing) { g.strokeStyle = "#d03b3b"; g.lineWidth = 2; g.beginPath(); drawing.forEach((q, i) => i ? g.lineTo(X(q[0]), Y(q[1])) : g.moveTo(X(q[0]), Y(q[1]))); g.stroke();
     drawing.forEach(q => { g.fillStyle = "#d03b3b"; g.beginPath(); g.arc(X(q[0]), Y(q[1]), 4, 0, 7); g.fill(); }); }
-  g.fillStyle = "#2a78d6"; g.beginPath(); g.arc(X(p.water[0]), Y(p.water[1]), 7, 0, 7); g.fill();
+  g.fillStyle = "#2a78d6";
+  for (const w of p.waters || [p.water]) { g.beginPath(); g.arc(X(w[0]), Y(w[1]), 7, 0, 7); g.fill(); }
   const rad = L.cows.length > 150 ? 2.5 : 4.5;
   g.fillStyle = g.strokeStyle = "#8a5a2b"; g.lineWidth = 1.5;  // calves: smaller, no collar
   (L.calves || []).forEach(([x, y, , act]) => { g.beginPath();

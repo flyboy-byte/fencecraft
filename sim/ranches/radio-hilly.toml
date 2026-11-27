@@ -1,0 +1,4 @@
+# Harder radio: more loss with distance and more shadowing (broken ground, trees). Stack after a ranch file.
+[firmware]
+pl_exp = 3.4
+shadow_db = 9.0

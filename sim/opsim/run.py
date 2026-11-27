@@ -39,27 +39,31 @@ SAVE_EVERY_S = 60  # sim seconds between saves of state.npz
 PANEL_PEAK_MA = 45.0
 
 
-def parse_args(argv=None):
+def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--cows", type=int, default=10)
+    ap.add_argument("--ranch", metavar="FILE", action="append", default=[],
+                    help="a ranch file (sim/ranches/*.toml) with any of the knobs below and many more. Repeat to "
+                    "stack them (later files win, e.g. a ranch then a collar); flags given here beat every file. "
+                    "List: python -m opsim.ranchfile knobs")
+    ap.add_argument("--cows", type=int, default=10, help="collared animals")
     ap.add_argument("--live", action="store_true", help="real time from the current time, 2 days unless --days says otherwise")
     ap.add_argument("--days", type=float, help="default 1, or 2 with --live")
-    ap.add_argument("--seed", type=int, default=1)
-    ap.add_argument("--species", choices=["cattle", "sheep"], default="cattle")
+    ap.add_argument("--seed", type=int, default=1, help="same seed, same run")
+    ap.add_argument("--species", choices=["cattle", "sheep"], default="cattle", help="sets the firmware's pulse limits")
     ap.add_argument("--start", help="UTC start time; default 2026-06-01T13:00:00, or now with --live")
     ap.add_argument("--out", default="runs/latest")
     ap.add_argument("--speed", type=float, help="times real time, 0 = as fast as possible; default 0, or 1 with --live")
-    ap.add_argument("--audio-scale", type=int, default=10)
-    ap.add_argument("--level", type=int, default=1)
+    ap.add_argument("--audio-scale", type=int, default=10, help="length of the rising audio warning, s (5-20)")
+    ap.add_argument("--level", type=int, default=1, help="pulse level 1-3, always within the firmware's hard limits")
     ap.add_argument("--training", action="store_true", help="audio only")
-    ap.add_argument("--report-min", type=int, default=10)
+    ap.add_argument("--report-min", type=int, default=10, help="minutes between collar reports")
     ap.add_argument("--plan", choices=["static", "shift", "shapes", "strip"], default="strip",
                     help="how the fake owner changes the fence: never, an edge in/out, shapes, or strip grazing")
     ap.add_argument("--size", type=float, default=1.0, help="paddock size factor (static/shift/shapes)")
     ap.add_argument("--zone-w", type=float, default=15.0, help="warning zone width, m (5-50)")
     ap.add_argument("--shift-m", type=float, default=30.0, help="edge move for --plan shift")
-    ap.add_argument("--move-days", type=float, default=2.0)
-    ap.add_argument("--edits-per-week", type=float, default=3.0)
+    ap.add_argument("--move-days", type=float, default=2.0, help="days between fence moves")
+    ap.add_argument("--edits-per-week", type=float, default=3.0, help="fake owner's fence edits (plan strip)")
     ap.add_argument("--cow-response", choices=["normal", "poor"], default="normal",
                     help="poor: cows that respond to audio less and learn slower")
     ap.add_argument("--outage", action="append", default=[], metavar="START_H:HOURS", help="base radio off for a while")
@@ -70,7 +74,7 @@ def parse_args(argv=None):
                     help="how the collar judges movement (#54): GNSS speed, or progress over a window")
     ap.add_argument("--cow", action="append", default=[], metavar="NAME=VALUE",
                     help="cow model setting (sim/opsim/cattle/params.py), e.g. memory_avoid=0.3")
-    ap.add_argument("--weather", choices=sorted(SEASONS), default="summer")
+    ap.add_argument("--weather", choices=sorted(SEASONS), default="summer", help="named season (sim/opsim/cattle/weather.py)")
     ap.add_argument("--cattle", default="dry", help="dry, pairs (calves at foot, uncollared), yearlings, mixed, "
                     "or counts like dry=10,pairs=20,yearlings=10")
     ap.add_argument("--track-s", type=int, default=60, help="seconds between rows of track.csv; 0 = none")
@@ -83,7 +87,21 @@ def parse_args(argv=None):
     ap.add_argument("--origin", metavar="LAT,LON", help="put the pasture's south-west corner here")
     ap.add_argument("--resume", action="store_true", help="carry on from <out>/state.npz if it exists")
     ap.add_argument("--keep-going", action="store_true", help="don't stop at the first safety violation")
-    ap.add_argument("--set", action="append", default=[], metavar="NAME=VALUE", help="sim model parameter")
+    ap.add_argument("--set", action="append", default=[], metavar="NAME=VALUE",
+                    help="firmware simulator setting: radio, power, GNSS, battery, pulse board")
+    ap.set_defaults(pasture_kw={}, gps_kw={}, start_box=None, weather_custom=None)
+    return ap
+
+
+def parse_args(argv=None):
+    ap = build_parser()
+    first, _ = ap.parse_known_args(argv)
+    if first.ranch:
+        from . import ranchfile
+        try:
+            ranchfile.apply(ap, ranchfile.merge([ranchfile.load(f) for f in first.ranch]))
+        except ranchfile.RanchFileError as e:
+            ap.error(str(e))
     a = ap.parse_args(argv)
     if a.engine and a.base_port is None:
         ap.error("--engine needs --base-port")
@@ -116,7 +134,10 @@ class Runner:
                 cow_params.set(s)
         except ValueError as e:
             sys.exit(str(e))
-        self.pasture = Pasture()
+        try:
+            self.pasture = Pasture(**a.pasture_kw)
+        except TypeError as e:
+            sys.exit(f"[pasture]: {e}")
         if a.origin:
             lat, lon = (float(v) for v in a.origin.split(","))
             if not (-85 <= lat <= 85 and -180 <= lon <= 180):
@@ -126,14 +147,16 @@ class Runner:
         for old in ("control.json", "summary.json") + (() if self.resumed else ("metrics.jsonl", "state.npz")):
             (self.out / old).unlink(missing_ok=True)
         try:
-            self.herd = Herd(n, self.pasture, herd_rng, (5, 5, 200, self.pasture.height - 5), a.cow_response,
-                             cow_params, a.cattle)
+            box = tuple(a.start_box) if a.start_box else (5, 5, min(200, self.pasture.width - 5),
+                                                          self.pasture.height - 5)
+            self.herd = Herd(n, self.pasture, herd_rng, box, a.cow_response, cow_params, a.cattle)
         except ValueError as e:
             sys.exit(str(e))
         self.inside_s, self.fenced_s = np.zeros(n), np.zeros(n)  # per animal, for the split by kind
         self.calf_inside_s = self.calf_fenced_s = 0.0
-        self.weather = Weather(a.seed, self.pasture.origin_lat, self.pasture.origin_lon, a.weather)
-        self.gps = GpsModel(n, gps_rng)
+        self.weather = Weather(a.seed, self.pasture.origin_lat, self.pasture.origin_lon,
+                               a.weather_custom or a.weather)
+        self.gps = GpsModel(n, gps_rng, **a.gps_kw)
         species = 0 if a.species == "sheep" else 1
         self.species = np.full(n, species)
         # Load a private copy of the firmware library, so rebuilding it can't crash a run that lasts days.
@@ -146,7 +169,10 @@ class Runner:
         self.sim.set_param("motion_mode", 1 if a.motion == "track" else 0)
         for s in a.set:
             name, value = s.split("=", 1)
-            self.sim.set_param(name, float(value))
+            try:
+                self.sim.set_param(name, float(value))
+            except (ValueError, KeyError) as e:
+                sys.exit(f"--set {s}: {e}")
         self.outages = [tuple(float(v) for v in o.split(":")) for o in a.outage]
         self.base_down = False
         ids = [1000 + i for i in range(n)]
@@ -387,7 +413,7 @@ class Runner:
                         "night": env.night},
             "wall": time.time(), "done": done, "paused": self.paused, "speed": self.speed, "days": self.a.days,
             "local_unix": now + p.origin_lon * 240,  # solar time at the pasture
-            "pasture": {"width": p.width, "height": p.height, "water": p.water, "shade": p.shade},
+            "pasture": {"width": p.width, "height": p.height, "water": p.water, "waters": p.waters.tolist(), "shade": p.shade},
             "fences": fences, "cows": cows, "zone_w": self.a.zone_w,
             "hourly": self.hourly_warnings[-96:], "hour_now": len(self.hourly_warnings),
             "changes_h": [round((f.active_from - self.t0) / 3600, 2) for v, f in self.book.by_version.items() if v > 1],

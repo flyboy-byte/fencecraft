@@ -1,0 +1,8 @@
+# A collar option, to stack after a ranch file: opsim --ranch demo.toml --ranch collar-heltec-bench.toml
+# Rough numbers for a Heltec-class ESP32-S3 + SX1262 bench board (a Claude option in docs/hardware/hardware-options.md,
+# not the owner's pick; INF until measured, T3/T4 in docs/hardware/phase1-bench-plan.md).
+[firmware]
+i_sleep = 0.15        # ESP32-S3 deep sleep with the board's regulator, mA (higher than an nRF52840)
+i_wake = 30.0
+batt_mah = 2000.0
+chg_w = 1.0

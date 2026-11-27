@@ -1,0 +1,17 @@
+# The cow model's home case (docs/sim/cow-model.md §4A): dry cows, eastern New Mexico summer, 600 x 400 m, one trough.
+# The same as the built-in defaults, written out so it can be copied.
+[run]
+cows = 40
+
+[pasture]
+width = 600.0
+height = 400.0
+origin = [34.30, -104.95]
+water = [40.0, 200.0]
+shade = [[150.0, 360.0], [330.0, 60.0], [520.0, 300.0]]
+
+[herd]
+cattle = "dry"
+
+[weather]
+season = "summer"

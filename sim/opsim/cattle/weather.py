@@ -41,7 +41,13 @@ class Env:
 
 
 class Weather:
-    def __init__(self, seed: int, lat: float, lon: float, season: str = "summer"):
+    def __init__(self, seed: int, lat: float, lon: float, season: str | tuple = "summer"):
+        """`season`: a name in SEASONS, or your own tuple in the same order (a ranch file's [weather] custom)."""
+        if isinstance(season, (tuple, list)):
+            if len(season) != 7:
+                raise ValueError("custom weather needs tmin, tmax, humidity, cloud, wind, showers, shower_h")
+            SEASONS[f"custom-{seed}"] = tuple(float(v) for v in season)
+            season = f"custom-{seed}"
         if season not in SEASONS:
             raise ValueError(f"unknown season {season}: one of {', '.join(SEASONS)}")
         self.seed, self.lat, self.lon, self.season = seed, lat, lon, season

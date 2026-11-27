@@ -1,0 +1,173 @@
+# Every knob of the simulated ranch, at its default (python -m opsim.ranchfile template). Delete what you don't
+# change; a key you leave out keeps its default.
+
+[run]
+cows = 10                                # collared animals
+# days =                                 # default 1, or 2 with --live
+seed = 1                                 # same seed, same run
+species = "cattle"                       # sets the firmware's pulse limits
+# start =                                # UTC start time; default 2026-06-01T13:00:00, or now with --live
+track_s = 60                             # seconds between rows of track.csv; 0 = none
+# speed =                                # times real time, 0 = as fast as possible; default 0, or 1 with --live
+
+[pasture]
+width = 600.0                            # east-west, m
+height = 400.0                           # north-south, m
+cell = 10.0                              # grass grid cell, m
+water = [40.0, 200.0]                    # the main trough
+more_water = []                          # other troughs; a cow goes to the nearest
+shade = [[150.0, 360.0], [330.0, 60.0], [520.0, 300.0]] # tree clumps
+base = [-250.0, 150.0]                   # base station mast, metres from the pasture origin
+biomass0 = 1.0                           # grass at the start and what it grows back to (1 = ungrazed)
+regrow_per_day = 0.01                    # share of the gap to biomass0 that grows back each day
+cell_kg = 20.0                           # dry matter a cell holds at biomass 1 (about 2 t/ha) (INF)
+grass_seed = 7                           # which layout of good and poor patches
+quality_spread = 0.12                    # how much patches differ in feed value (0 = all the same)
+origin = [34.3, -104.95]                 # [lat, lon] of the pasture's south-west corner
+
+[herd]
+cattle = "dry"                           # dry, pairs (calves at foot, uncollared), yearlings, mixed, or counts like dry=10,pairs=20,yearlings=10
+response = "normal"                      # poor: cows that respond to audio less and learn slower
+# start_box =                            # corner x0, y0, x1, y1 (m) where the herd starts; default the west third of the pasture
+
+[cows]
+need_frac = 0.022                        # dry matter eaten per day, share of body mass
+intake_max_kg_h = 1.55                   # intake per hour of grazing on tall grass, 545 kg cow
+intake_half_biomass = 0.25               # grass (0-1) at which intake is half of the maximum
+fill_max_kg = 14.0                       # a full gut stops grazing
+passage_per_h = 0.045                    # share of gut content leaving per hour
+chew_share = 0.8                         # share of eaten grass that has to be chewed again
+chew_kg_h = 1.5                          # chewed per hour of rumination
+water_base_l_day = 30.0                  # water a day at 15 C and below, L
+water_per_degree_l = 2.0                 # extra per degree C above 15
+drink_l_min = 10.0                       # how fast she drinks, L/min
+thirst_trip_l = 12.0                     # water owed that sends a cow to the trough  # fit 2026-11-27 (was 20.0)
+water_range_m = 500.0                    # past this from water, a thirsty-ish grazing cow drifts back  # fit 2026-11-27 (was 280.0)
+trough_places = 8                        # cows that fit at one trough at once
+lie_h_day = 10.0                         # hours of lying she builds a need for
+heat_thi = 75.0                          # temperature-humidity index (plus sun, minus wind) where heat starts to count
+graze_drive = 3.2                        # weight of hunger when choosing what to do next
+chew_drive = 1.4                         # weight of unchewed grass (rumination)
+lie_drive = 1.2                          # weight of the need to lie down
+copy_drive = 2.2                         # pull to do what the cows around her do  # fit 2026-11-27 (was 1.6)
+posture_inertia = 1.7                    # how much she prefers to keep doing what she is doing
+choice_temperature = 0.35                # randomness of choices (higher = less predictable)
+graze_bout_min = 40.0                    # shortest usual grazing bout, min
+lie_bout_min = 45.0                      # shortest usual lying bout, min
+stand_bout_min = 12.0                    # shortest usual standing bout, min
+station_s = 9.0                          # mean time biting at one spot  # fit 2026-11-27 (was 12.0)
+station_sd = 0.4                         # spread between cows in time per spot (log sd): slow and fast grazers  # fit 2026-11-27 (was 0.0)
+pace_sd = 0.1                            # spread between cows in walking pace
+graze_base = 0.12                        # time-of-day pull to graze: always
+graze_dawn = 1.5                         # after sunrise  # fit 2026-11-27 (was 1.0)
+graze_dusk = 1.6                         # before sunset  # fit 2026-11-27 (was 1.15)
+graze_noon = 0.7                         # a midday bout  # fit 2026-11-27 (was 0.35)
+graze_midnight = 0.0                     # a short bout after midnight  # fit 2026-11-27 (was 0.18)
+graze_afternoon = 0.5                    # an afternoon bout, 3 h after solar noon  # fit 2026-11-27 (was 0.0)
+starve_owed = 5.0                        # kg behind on eating that gets a resting cow up, day or night  # fit 2026-11-27 (was 3.5)
+dawn_after_h = 2.5                       # dawn bout centre, hours after sunrise  # fit 2026-11-27 (was 1.5)
+dusk_before_h = 0.5                      # dusk bout centre, hours before sunset  # fit 2026-11-27 (was 1.3)
+night_graze = 0.2                        # night pull, times the day's  # fit 2026-11-27 (was 0.6)
+night_makeup = 0.0                       # extra night pull when well behind on eating  # fit 2026-11-27 (was 0.3)
+step_mps = 0.4                           # between spots  # fit 2026-11-27 (was 0.3)
+walk_mps = 0.75                          # cattle walk; the owner says they don't trot
+forage_pull = 4.0                        # how hard better grass pulls
+keep_going = 2.8                         # how much a grazing cow keeps her direction
+wet_lie_need = 0.6                       # share of the need to lie that builds on wet ground (REP-s: rain cuts lying)
+patch_leave = 0.85                       # leaves when grass here falls under this share of what's around
+patch_try = 0.15                         # chance of looking for a better patch, per feeding station on poor grass  # fit 2026-11-27 (was 0.06)
+spacing_graze_m = 9.0                    # distance kept from neighbours while grazing, m
+spacing_rest_m = 4.0                     # distance kept from neighbours while resting, m
+cohesion = 1.0                           # pull back toward the herd
+lost_m = 60.0                            # third-nearest cow further than this: cut off, goes back
+far_from_herd_m = 250.0                  # past this she doesn't find her own way back (OWN: unless it's way out)
+follow_rate = 0.02                       # chance per second of following a cow that set off, when half thirsty
+assoc_mean = 0.9                         # trained: strength of the sound-means-pulse link when she arrives
+assoc_sd = 0.05                          # spread between cows in that link
+weak_share = 0.1                         # slow learners
+forget_half_life_d = 30.0                # days for the sound-means-pulse link to halve without reminders
+motive_weight = 0.35                     # how much wanting to cross lowers the response
+second_chance = 0.5                      # of the first chance, later in the rising sound
+social_save = 0.6                        # share of the remaining risk removed when a neighbour just stopped (REP direction)
+social_m = 15.0                          # how near a neighbour must be to count, m
+memory_half_life_d = 2.0                 # days for a remembered warning spot to fade by half
+memory_avoid = 2.5                       # how much a remembered spot outweighs grass
+memory_radius_m = 20.0                   # size of a remembered warning spot, m
+lame_share = 0.02                        # share of cows that are lame (slower)
+cycling_share = 0.5                      # cows that come into heat every 21 days
+fly_per_h = 3.0                          # head shake / fly bursts per hour on a hot day
+head_jitter_graze = 0.07                 # m/s the antenna moves while the head works
+head_jitter_shake = 0.25                 # m/s the antenna moves during a head shake
+lying_gps_penalty = 1.5                  # GPS error times this while lying
+shade_gps_penalty = 1.4                  # GPS error times this under trees
+
+[weather]
+season = "summer"                        # named season (sim/opsim/cattle/weather.py)
+# custom =                               # your own season: [tmin C, tmax C, humidity %, cloud 0-1, wind m/s, showers/day, shower hours]; beats season
+
+[gps]
+sigma_m = 1.5                            # slow-wandering error, m (1 sd)
+tau_s = 120.0                            # how long that error takes to wander, s
+white_m = 0.5                            # fix-to-fix noise, m
+doppler_sigma = 0.07                     # speed noise, m/s
+bad_every_h = 6.0                        # a bad-geometry spell starts about this often, h
+bad_factor = 3.0                         # error times this during a bad spell
+drop_every_h = 12.0                      # a dropout (no fix) starts about this often under open sky, h
+
+[firmware]
+sf = 8.0                                 # Radio (US915, SX1262). Log-distance path loss with per-frame log-normal shadowing.
+bw_hz = 250000.0                         # Radio (US915, SX1262). Log-distance path loss with per-frame log-normal shadowing.
+base_down = 0.0                          # 1: the base radio is off (outage scenario)
+tx_dbm_collar = 20.0                     # Radio (US915, SX1262). Log-distance path loss with per-frame log-normal shadowing.
+tx_dbm_base = 20.0                       # Radio (US915, SX1262). Log-distance path loss with per-frame log-normal shadowing.
+gain_collar_dbi = -2.0                   # Radio (US915, SX1262). Log-distance path loss with per-frame log-normal shadowing.
+gain_base_dbi = 5.0                      # Radio (US915, SX1262). Log-distance path loss with per-frame log-normal shadowing.
+pl_1m_db = 40.0                          # Radio (US915, SX1262). Log-distance path loss with per-frame log-normal shadowing.
+pl_exp = 2.9                             # Radio (US915, SX1262). Log-distance path loss with per-frame log-normal shadowing.
+shadow_db = 6.0                          # Radio (US915, SX1262). Log-distance path loss with per-frame log-normal shadowing.
+sens_dbm = -124.0                        # Radio (US915, SX1262). Log-distance path loss with per-frame log-normal shadowing.
+capture_db = 6.0                         # Radio (US915, SX1262). Log-distance path loss with per-frame log-normal shadowing.
+i_sleep = 0.012                          # Power, mA unless noted (INF; replace with T3/T4 measurements).
+i_wake = 5.0                             # Power, mA unless noted (INF; replace with T3/T4 measurements).
+wake_ms = 2.0                            # Power, mA unless noted (INF; replace with T3/T4 measurements).
+i_gnss = 25.0                            # Power, mA unless noted (INF; replace with T3/T4 measurements).
+i_tx = 95.0                              # Power, mA unless noted (INF; replace with T3/T4 measurements).
+i_rx = 5.5                               # Power, mA unless noted (INF; replace with T3/T4 measurements).
+i_buzzer = 18.0                          # Power, mA unless noted (INF; replace with T3/T4 measurements).
+ttff_hot_ms = 3000.0                     # Power, mA unless noted (INF; replace with T3/T4 measurements).
+ttff_cold_ms = 32000.0                   # Power, mA unless noted (INF; replace with T3/T4 measurements).
+batt_mah = 3000.0                        # Power, mA unless noted (INF; replace with T3/T4 measurements).
+soc0 = 0.85                              # Power, mA unless noted (INF; replace with T3/T4 measurements).
+chg_w = 1.0                              # Pulse board (hardware/stimulus/DESIGN.md): charger power, regulation, CHG node, interlock, dump, bleed.
+v_max = 250.0                            # Pulse board (hardware/stimulus/DESIGN.md): charger power, regulation, CHG node, interlock, dump, bleed.
+tau_chg_off = 0.1                        # Pulse board (hardware/stimulus/DESIGN.md): charger power, regulation, CHG node, interlock, dump, bleed.
+interlock_below = 0.5                    # Pulse board (hardware/stimulus/DESIGN.md): charger power, regulation, CHG node, interlock, dump, bleed.
+dump_below = 0.3                         # Pulse board (hardware/stimulus/DESIGN.md): charger power, regulation, CHG node, interlock, dump, bleed.
+tau_dump = 0.22                          # Pulse board (hardware/stimulus/DESIGN.md): charger power, regulation, CHG node, interlock, dump, bleed.
+tau_bleed = 40.0                         # Pulse board (hardware/stimulus/DESIGN.md): charger power, regulation, CHG node, interlock, dump, bleed.
+cap_meas_sigma = 0.02                    # Pulse board (hardware/stimulus/DESIGN.md): charger power, regulation, CHG node, interlock, dump, bleed.
+load_fraction = 0.8                      # share of stored energy that reaches the animal (INF)
+motion_mode = 0.0                        # Movement strategy for collars created after this is set (#54).
+track_window_s = 45.0                    # Movement strategy for collars created after this is set (#54).
+track_dist_m = 3.0                       # Movement strategy for collars created after this is set (#54).
+
+[collar]
+audio_scale = 10                         # length of the rising audio warning, s (5-20)
+level = 1                                # pulse level 1-3, always within the firmware's hard limits
+training = false                         # audio only
+report_min = 10                          # minutes between collar reports
+motion = "doppler"                       # how the collar judges movement (#54): GNSS speed, or progress over a window
+
+[fence]
+plan = "strip"                           # how the fake owner changes the fence: never, an edge in/out, shapes, or strip grazing
+size = 1.0                               # paddock size factor (static/shift/shapes)
+zone_w = 15.0                            # warning zone width, m (5-50)
+shift_m = 30.0                           # edge move for --plan shift
+move_days = 2.0                          # days between fence moves
+edits_per_week = 3.0                     # fake owner's fence edits (plan strip)
+
+[faults]
+outage = []                              # base radio off for a while
+base_reboot = []                         # restart the base radio at this hour (its memory is lost; the Pi restores it)
+reboots_per_day = 0.0                    # random collar resets per collar per day
+

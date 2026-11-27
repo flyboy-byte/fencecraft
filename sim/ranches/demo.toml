@@ -1,0 +1,15 @@
+# The public demo ranch (deploy/vps). Mixed herd so visitors see every kind; static fence so visitors move it.
+[run]
+cows = 30
+
+[pasture]
+origin = [34.30, -104.95]      # eastern New Mexico rangeland (checked on aerial imagery)
+
+[herd]
+cattle = "dry=12,pairs=10,yearlings=8"   # pairs have uncollared calves at foot (#60, #61)
+
+[weather]
+season = "summer"
+
+[fence]
+plan = "static"

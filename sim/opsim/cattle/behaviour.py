@@ -96,7 +96,8 @@ def go_for(h, idx, goal):
     if len(idx) == 0:
         return
     if goal == H.TO_WATER:
-        set_walk(h, idx, goal, h.p.water[0], h.p.water[1], spread=2.0)
+        wx, wy = h.p.nearest_water(h.x[idx], h.y[idx])
+        set_walk(h, idx, goal, wx, wy, spread=2.0)
     else:
         # The trees nearest the herd (so they bunch up), leaving out ones she was warned on the way to.
         spots = np.array(h.p.shade)
@@ -190,10 +191,13 @@ def update(h, dt: float, env):
         choose(h, np.flatnonzero(ended), env)
 
     # Drinking: the trough has room for a few; rank decides who gets in.
-    at = np.hypot(h.x - h.p.water[0], h.y - h.p.water[1]) < H.TROUGH_M + 6
+    nwx, nwy = h.p.nearest_water(h.x, h.y)
+    at = np.hypot(h.x - nwx, h.y - nwy) < H.TROUGH_M + 6
     waiting = at & free & ((h.activity == H.DRINK) | (h.goal == H.TO_WATER))
-    if waiting.any():
-        idx = np.flatnonzero(waiting)
+    # Each trough has its own places (several troughs: the one nearest each cow).
+    trough = (np.round(nwx) * 100003 + np.round(nwy)).astype(np.int64)
+    for which in np.unique(trough[waiting]) if waiting.any() else ():
+        idx = np.flatnonzero(waiting & (trough == which))
         order = idx[np.argsort(-(h.rank[idx] + 2.0 * (h.activity[idx] == H.DRINK)))]
         inside, outside = order[:par.trough_places], order[par.trough_places:]
         h.activity[inside] = H.DRINK
