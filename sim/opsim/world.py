@@ -22,7 +22,9 @@ GRAZE_BOUT_MIN = 40.0  # mean grazing bout (INF)
 # Chance per second that a cow joins in, per fraction of the herd walking (INF). Keep it well under 1 / walk bout, or
 # joining feeds itself until the whole herd walks all day.
 JOIN_RATE = 0.0001
-WALK_MPS, WALK_SIGMA = 0.4, 0.15  # travel speed (INF): gives a few km a day
+WALK_MPS, WALK_SIGMA = 0.4, 0.15
+SOCIAL_M = 15.0  # herd mates this close notice a cow being cued (INF)
+FAR_FROM_HERD_M = 250.0  # past this a cow that's out doesn't find its way back on its own (INF)  # travel speed (INF): gives a few km a day
 
 
 def bout_means_s() -> np.ndarray:
@@ -101,44 +103,74 @@ class Herd:
         self.speed = np.zeros(n)
         self.thirst = rng.uniform(0, 1, n)
         self.drinking = np.zeros(n)
-        # Response to cues (learning: Marini et al. 2018; individual variation: UTAS, REP).
-        self.compliance = rng.beta(2, 8, n)           # P(turn back during one full audio scale)
-        self.alpha = rng.uniform(0.12, 0.3, n)        # learning rate per audio->pulse pairing
-        stubborn = rng.random(n) < 0.1
-        self.alpha[stubborn] = 0.03
+        # Response to cues (docs/cow-model.md). Cows arrive trained (a week in a pen, OWN): `trained` is the chance
+        # they stop when the sound starts. Most are well trained, about 1 in 10 is weak (INF).
+        self.trained = np.clip(rng.normal(0.78, 0.1, n), 0.4, 0.98)  # REP: 74.5 % of cues answered (Campbell 2018)
+        weak = rng.random(n) < 0.1
+        self.trained[weak] = rng.uniform(0.3, 0.6, weak.sum())
+        self.alpha = rng.uniform(0.1, 0.25, n)        # how much one pulse strengthens it (INF)
         if response == "poor":  # pessimistic herd for sensitivity runs (INF)
-            self.compliance *= 0.4
-            self.alpha *= 0.4
+            self.trained *= 0.6
         self.boldness = rng.uniform(0.5, 1.5, n)      # pull toward fresh grass
-        self.bolt_left = np.zeros(n)                  # seconds of fleeing after a cue
-        self.bolt_dir = np.zeros(n)
-        self.turned_left = np.zeros(n)                # seconds of "walking away" after an audio response
+        self.heard = np.zeros(n, dtype=bool)          # sound on last second (to see when a cue starts)
+        self.stop_in = np.full(n, -1.0)               # seconds until this cow stops for the sound; -1 none
+        self.stop_left = np.zeros(n)                  # seconds standing still after stopping
+        self.turned_left = np.zeros(n)                # seconds walking away after a stop or a pulse
         self.v_hist = np.zeros((n, 10))               # true speed, last 10 s (for the standing-animal invariant)
         self.k = 0
 
     # --- reactions, called by the runner from collar outputs ---
     def hear_audio(self, mask: np.ndarray, scale_s: float):
-        """Per second during the audio cue: each cow turns back with a hazard that gives P(compliance) per scale."""
-        if not mask.any():
-            return
-        hz = 1.0 - np.power(1.0 - np.clip(self.compliance, 0, 0.999), 1.0 / max(scale_s, 1.0))
-        respond = mask & (self.turned_left <= 0) & (self.bolt_left <= 0) & (self.rng.random(self.n) < hz)
-        if respond.any():
-            self.h[respond] = wrap(self.h[respond] + np.pi + self.rng.normal(0, 0.5, respond.sum()))
-            self.turned_left[respond] = self.rng.uniform(15, 40, respond.sum())
-            self.state[respond] = WALK
-            self.state_left[respond] = self.turned_left[respond]
+        """Every second. A trained cow stops shortly after the sound starts, stands a bit, then moves off away from
+        where it was walking (it doesn't know where the fence is). A cow that didn't stop keeps going."""
+        rng, n = self.rng, self.n
+        start = mask & ~self.heard
+        self.heard = mask.copy()
+        busy = (self.stop_left > 0) | (self.turned_left > 0) | (self.stop_in >= 0)
+        decide = start & ~busy
+        # A cow that just saw a herd mate stop is likelier to stop too (REP: social facilitation, Colusso 2020).
+        chance = self.trained.copy()
+        if (self.stop_left > 0).any():
+            sx, sy = self.x[self.stop_left > 0], self.y[self.stop_left > 0]
+            for k in np.flatnonzero(decide):
+                if np.min(np.hypot(sx - self.x[k], sy - self.y[k])) < SOCIAL_M:
+                    chance[k] = 1 - (1 - chance[k]) * 0.5
+        stop = decide & (rng.random(n) < chance)
+        self.stop_in[stop] = rng.uniform(0.5, 3.0, stop.sum())
+        # Sound stopped (it worked, or the cue ended): nothing left to react to.
+        self.stop_in[~mask & (self.stop_in >= 0)] = -1.0
 
     def feel_pulse(self, i: int):
-        r = self.rng.random()
-        if r < 0.90:   # flee back the way it came
-            self.bolt_dir[i] = wrap(self.h[i] + np.pi + self.rng.normal(0, 0.4))
-        elif r < 0.97:  # panic forward (through the fence)
-            self.bolt_dir[i] = self.h[i]
-        else:          # barely reacts
-            self.bolt_dir[i] = self.h[i] + self.rng.normal(0, 1.0)
-        self.bolt_left[i] = self.rng.uniform(4, 10)
-        self.compliance[i] += self.alpha[i] * (1.0 - self.compliance[i])
+        """A trained cow on a pulse just turns and walks off (OWN: they don't bolt or trot)."""
+        self.stop_in[i] = -1.0
+        self.stop_left[i] = 0.0
+        self.h[i] = wrap(self.h[i] + np.pi + self.rng.normal(0, 0.5))
+        self.turned_left[i] = self.rng.uniform(15, 30)
+        self.state[i] = WALK
+        self.state_left[i] = self.turned_left[i]
+        self.trained[i] += self.alpha[i] * (1.0 - self.trained[i])
+        # Herd mates close by react too (REP: one cow's pulse made the group retreat; social facilitation).
+        d = np.hypot(self.x - self.x[i], self.y - self.y[i])
+        near = (d < SOCIAL_M) & (d > 0) & (self.stop_left <= 0) & (self.turned_left <= 0)
+        near &= self.rng.random(self.n) < 0.5
+        if near.any():
+            self.stop_left[near] = self.rng.uniform(2, 8, near.sum())
+
+    def _cue_reactions(self, dt: float):
+        rng = self.rng
+        due = (self.stop_in >= 0) & (self.stop_in <= dt)
+        self.stop_in[self.stop_in >= 0] -= dt
+        self.stop_in[due] = -1.0
+        self.stop_left[due] = rng.uniform(3, 15, due.sum())
+        # Done standing: move off away from where it was going.
+        self.stop_left -= dt
+        go = (self.stop_left <= 0) & (self.stop_left > -dt)
+        if go.any():
+            self.h[go] = wrap(self.h[go] + np.pi + rng.normal(0, 0.8, go.sum()))
+            self.turned_left[go] = rng.uniform(10, 30, go.sum())
+            self.state[go] = GRAZE  # moves off grazing, slowly
+            self.state_left[go] = self.turned_left[go] + rng.exponential(600, go.sum())
+        self.stop_left = np.maximum(self.stop_left, 0)
 
     def truly_standing(self) -> np.ndarray:
         return self.v_hist.mean(axis=1) < 0.1
@@ -193,6 +225,10 @@ class Herd:
         dc = np.hypot(dcx, dcy)
         herd_dir = np.arctan2(dcy, dcx)
         herd_w = np.clip((dc - 40.0) / 60.0, 0, 2)
+        # Cut off from the group: head back to it (through the line if need be), unless it's far out (OWN).
+        lost = (dc > 60.0) & (dc < FAR_FROM_HERD_M)
+        herd_w = np.where(lost, 3.0, herd_w)
+        self.state[lost & (self.state == REST)] = WALK
         # 3) water when thirsty.
         water_dir = np.arctan2(dyw, dxw)
         water_w = np.where(self.thirst > 1.0, 3.0, 0.0)
@@ -201,6 +237,7 @@ class Herd:
         goal = np.arctan2(vy, vx)
         has_goal = np.hypot(vx, vy) > 0.05
 
+        self._cue_reactions(dt)
         # Heading and speed per state.
         sp = np.zeros(n)
         turn_sigma = np.where(self.state == GRAZE, 0.5, np.where(self.state == WALK, 0.12, 0.0))
@@ -213,11 +250,9 @@ class Herd:
         sp = np.where(self.state == GRAZE, np.where(graze_go, rng.lognormal(math.log(0.1), 0.4, n), 0.0), sp)
         sp = np.where(self.state == WALK, np.clip(rng.normal(WALK_MPS, WALK_SIGMA, n), 0.15, 1.2), sp)
         sp = np.where(self.drinking > 0, 0.0, sp)
-        bolting = self.bolt_left > 0
-        if bolting.any():
-            self.h[bolting] = self.bolt_dir[bolting]
-            sp[bolting] = rng.uniform(1.5, 2.5, bolting.sum())
-            self.bolt_left[bolting] -= dt
+        away = self.turned_left > 0
+        sp = np.where(away & (self.state == GRAZE), np.maximum(sp, 0.15), sp)  # keeps moving off, slowly
+        sp = np.where(self.stop_left > 0, 0.0, sp)  # stopped for the sound
         self.turned_left = np.maximum(self.turned_left - dt, 0)
         self.speed = sp
         self.x += sp * np.cos(self.h) * dt

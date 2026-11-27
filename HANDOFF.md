@@ -33,6 +33,14 @@ invariants, `opsim.run`, `opsim.ui`. `sim/opsim/backend.py` is a **stand-in** fo
 **Cow movement was wrong until late 2026-11-26** (73 % walking, ~56 km/day). Fixed: ~44/39/18 % rest/graze/walk,
 ~7 km/day (`tests/test_world.py`). Any result from before that is void.
 
+**Cow model rebuilt 2026-11-26 from the owner's correction** (`docs/cow-model.md`, checked against studies): cows start
+trained, stop on the sound then move off, just turn on a pulse, herd mates react to each other, a cow that's out
+walks back to the herd unless far out. Calibration target: ~5 % of warnings end in a pulse (REP). Now 1.3 %.
+
+**Firmware finding from it (not fixed, ties to #54):** a grazing cow (~0.1 m/s) is below MOVING_SPEED_MPS 0.3, so the
+collar never cues it and it can drift across the line silently (235 one-minute samples of collar-says-outside, idle, in
+3 days x 100 cows). Likely also why the pulse ratio is low.
+
 **The sim's purpose (owner, 2026-11-26):** test the firmware and gather data; the cow model shouldn't be tuned toward
 perfection. Raw data per run: `track.csv`, `pulses.csv`, `events.csv`.
 

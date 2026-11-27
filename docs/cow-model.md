@@ -16,6 +16,11 @@ Evidence tags: **REP** reported in a study (check the paper before relying on th
 - It can learn *where* cues happened and graze short of that line (REP: cattle approach the boundary less over days
   on a fixed virtual fence). That memory is about a place, so it is wrong after the fence moves (INF).
 
+## Owner's answers (2026-11-26)
+- Training is a week in a pen. **The sim assumes cows are already trained.**
+- On a pulse a trained cow **just turns**. Cows don't bolt or trot.
+- A cow that's out finds her way back to the herd, unless she's far out.
+
 ## 2. Training, before pasture (OWN, REP)
 - A few days in a small paddock with a real fence and a virtual line inside it.
 - Every audio that ends in a pulse teaches the pairing. After training most cows stop on audio alone (REP: cattle and
@@ -53,7 +58,14 @@ Per setting: audio cues and pulses per cow per day (and how fast they fall), cow
 week and how long out, time to settle after a strip move, cows that never learn. Battery and radio numbers stay in
 the summary for the firmware, but they are not the point of these runs.
 
-## Open questions for the owner
-- How long is training, and is it in a pen or on a small paddock?
-- After a pulse, what do your cattle usually do: back up, turn and trot off, or bolt?
-- Does a cow that's out usually come back on its own, or stand at the line bawling?
+## Checked against published studies (2026-11-26, web search; numbers as the papers or summaries report them)
+| Claim | Evidence |
+|---|---|
+| Trained cattle get a pulse on ~5 % of warnings | Pulse-to-warning ratio fell from 17.9 % in training to 5.2 % grazing ([review, MDPI 2025](https://www.mdpi.com/2673-933X/5/2/21)). **Calibration target for the sim** |
+| Cattle respond correctly to most warnings | 74.5 % of 4,378 audio cues over 44 days, 20 head ([Campbell et al. 2018](https://www.sciencedirect.com/science/article/abs/pii/S0168159117303295)) |
+| Learning takes a few days | Most learn in the first 3 days ([Nofence manual](https://www.manula.com/manuals/nofence-as/master-user-guide/1/en/topic/learning)); 2-4 days ([MDPI Animals](https://www.mdpi.com/2076-2615/16/17/2732)) |
+| Herd mates react to each other | Steers stopped or turned on ~3.8 cues before their first pulse; one cow's pulse made the group retreat ([Colusso et al. 2020](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7554306/); [riparian trial](https://doi.org/10.3390/ani9010005)) |
+| Wanting to stay with the group helps them turn back | Same papers; [CSIRO summary](https://research.csiro.au/livestock/our-focus/behaviour-and-welfare/social-facilitation-of-virtual-fencing/) |
+
+The sim models herd mates within 15 m: they half as often fail to stop if one nearby has stopped, and half of them pause
+when one nearby is pulsed (both INF numbers).
