@@ -7,7 +7,7 @@ Read this first. It is the handoff from the scoping sessions (2026-11-26) to bui
 ## What this repo is
 Open-source virtual fencing + herd management for **sheep and cattle**: GPS collars with on-collar fence logic, audio then pulse cues, our own LoRa firmware/protocol, a Raspberry Pi base station, and a self-hostable backend (also sold as a hosted service). Owner: Logan (flyboy-byte). Private repo, no license yet.
 
-**Status:** Phase 0 (scoping/spec) done enough to build. No code yet. Next is Phase 1 (bench prototype).
+**Status (2026-11-26):** Phase 0 scoping done; no code yet. Next: **build the simulator** (ROADMAP.md Scale 0, Order 1; `docs/simulator.md`), then the pulse board and go/no-go (Order 2). **Read `HANDOFF.md` first** when resuming.
 
 ## Read in this order
 1. `SPEC.md` — one-page system spec (source of truth). For the big picture at each scale, `ROADMAP.md` (a picture, not a plan; no dates)
