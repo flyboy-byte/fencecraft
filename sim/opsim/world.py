@@ -55,9 +55,10 @@ class Pasture:
         return np.where(inside, self.grass[ix, iy], 0.0)
 
     def graze(self, x: np.ndarray, y: np.ndarray, amount: np.ndarray):
-        ix = np.clip((x / self.cell).astype(int), 0, self.grass.shape[0] - 1)
-        iy = np.clip((y / self.cell).astype(int), 0, self.grass.shape[1] - 1)
-        np.subtract.at(self.grass, (ix, iy), amount)
+        inside = (x >= 0) & (x < self.width) & (y >= 0) & (y < self.height)
+        ix = np.clip((x[inside] / self.cell).astype(int), 0, self.grass.shape[0] - 1)
+        iy = np.clip((y[inside] / self.cell).astype(int), 0, self.grass.shape[1] - 1)
+        np.subtract.at(self.grass, (ix, iy), amount[inside])
         np.clip(self.grass, 0.0, None, out=self.grass)
 
     def regrow(self, dt_s: float):
