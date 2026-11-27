@@ -155,3 +155,4 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
   and similar are a short step. Recorded as LEANING #63; design is separate work after the collar path.
 - Claude check (PROPOSED), `docs/lora-network-scope.md`: the star + fixed repeaters scope matches how LoRa vendors deploy;
   repeater forwarding, timing, loops and slots are not yet specified; BW250 default falls outside the 500 kHz digital-modulation case.
+- 2026-11-27: second research pass added to docs/lora-network-scope.md (measured numbers and sources).
