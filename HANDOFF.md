@@ -31,13 +31,12 @@ Docs were reorganised into folders on 2026-11-27: **`docs/README.md` lists every
 - Fence check on the fitted cows: 5 of 8, 0 violations, 100 % inside (cow-model.md §9).
 
 ## Next (Claude's order, PROPOSED)
-1. Check the behaviour re-run on the fitted cows (`runs/calibrate-fit.log`); put results in cow-model.md §9.
-2. **Fence: run B1-B7 + G1 on the fitted cows, then fit the fence the same way** (owner: "dial the whole fencing
-   gambit in the same way"): `python -m opsim.cattle.calibrate --fence --skip-behaviour --out runs/fence-fit`
-   (~15 min, full firmware, 6 runs). Old B results (cows before fitting): 4 of 6.
-3. Optional (owner's call): another cow round on the three misses (midday taper, dusk peak, long walking days).
-4. Breeding states (#62), then the demo: public editable ranch, IP log (#59), app controls, VPS (owner runs
-   `vps-sudo`, picks the address, OKs going public), TWA.
+1. **Go live** when the owner gives the three things above: `deploy/vps/push.sh`, then install, DNS, certbot.
+2. Demo polish: tap a cow to see what she's doing; "what am I looking at" panel; move a group of cows (needs a sim
+   control channel; nothing built); optional nightly fence reset.
+3. TWA (Android app wrapper) once the address is fixed.
+4. Modelling, when the owner wants it: fence fit (B2, B4, G1 miss), cow misses (E2, E5, E8; A14 night grazing in
+   heat), breeding states (#62).
 
 ## Open findings
 - Radio loss 5.8 % with 100 collars (soak, docs/design/engine.md). GPS error near the line raises false escape alerts.
