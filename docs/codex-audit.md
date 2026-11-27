@@ -2,6 +2,8 @@
 
 Reviewed November 26, 2026 against [`main` at `f3d7160`](https://github.com/flyboy-byte/open-pasture/commit/f3d71600bb4aa2f33e0e575129b05be4e294e806). This is a static review of the specs and fabrication tooling. Firmware, simulator, and backend implementation were pending. No runtime, hardware, or animal testing was performed. The priorities and acceptance checks below are Codex recommendations for owner review.
 
+A follow-up checked [`main` at `b49d8fd`](https://github.com/flyboy-byte/open-pasture/commit/b49d8fdf63f27d98cf634b01bd814186ce23328c). The native firmware core and partial simulator now exist. The [handoff](../HANDOFF.md) says the implementation re-hashes reporting slots each interval, which addresses the fixed-slot concern in finding 12. The per-collar delivery metrics still apply. The backend and full simulator run were still listed as pending at that snapshot.
+
 ## Verdict
 
 Build a small prototype. Local fence decisions are the strongest part of the architecture. A connection outage should leave the collar able to evaluate its current boundary, and the owner has a clear cost target and a hardware go/no-go. The largest uncertainty is whether the location data is reliable at the boundary in real pasture conditions. The most valuable first milestone is one host-built collar and repeatable boundary tests using recorded traces. [System spec](../SPEC.md) · [Owner decisions](decisions.md#L68-L72)
