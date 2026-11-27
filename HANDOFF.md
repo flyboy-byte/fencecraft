@@ -6,12 +6,12 @@ Last updated 2026-11-26. Written at the end of a long scoping session, just befo
 ```sh
 cd ~/projects/open-pasture
 git status            # expect: clean, on main, up to date with origin/main
-git log --oneline -3  # latest is the handoff commit on top of 4b5c2f9 "Plan Scale 0 as two orders..."
-ls firmware/ server/ tools/   # expect README stubs only: no code exists yet
+git log --oneline -4  # 6d58136 "WIP simulator..." plus a handoff fix commit on top
+cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests   # 23 tests, 0 failed
 ```
 
 ## Where things stand
-- Phase 0 (scoping/spec) is done enough. **No code yet.** All architecture is written down as docs.
+- Scoping docs are done. **Simulator code is partly written** (see below).
 - **Current plan (owner, decisions #49/#50):** ROADMAP.md Scale 0, two orders:
   1. **Build the whole simulator first and get it running well in the background** (owner's latest words: "focus on
      building the whole simulator completely and then get it running in the background and get it running good, then we'll
@@ -33,15 +33,15 @@ can't be held. Firmware tops it up and FIREs inside a narrow window after ARM st
 slower delay.
 
 ## Next steps, in order (docs/simulator.md §8)
-1. Firmware core in portable C++17 under `firmware/common/`: geo (local east/north in decimetres), geofence (inside,
-   signed distance, outward normal), cue state machine with compile-time hard limits, pulse sequencer (ARM/FIRE/VCAP
-   rules, hardware/stimulus/DESIGN.md §4), codecs (STATUS 28 B, EVENT 16 B, ACK, FENCE_CHUNK/COMMIT, CONFIG), AES-128-CCM
-   with RFC 3610 test vectors, persisted frame counter, event queue, pulse history. Host unit tests via CMake.
-2. Collar app loop over a HAL interface (`firmware/collar/`), then a sim HAL.
-3. Sim world in Python driving the C++ collars through a C ABI (ctypes): cow model, GPS model, radio model, power model.
-4. Sim base radio → real base agent (`base/`) → real engine (`server/`, FastAPI + Postgres/PostGIS) → simple map.
-5. Fake owner moving fences through the API; 100 cows; then a long run on the VPS (Docker Compose).
-6. Renode run of the real nRF52840 binary (later).
+1. `sim/opsim/run.py`: runner + built-in backend stand-in; first 10-cow run.
+2. Tests for the collar app and base radio (`collar.cpp`, `base_radio.cpp` compile but have **no tests**).
+3. Real base agent (`base/agent`) and engine (`server/engine`, FastAPI + Postgres/PostGIS) and a map. Only empty packages so far.
+4. Fake owner through the API, 100 cows, then the long VPS run. Renode later.
+
+## Behaviour added while coding, not yet in the specs or decisions.md (PROPOSED, Claude)
+- ESCAPED clears only past zone width + 5 m inside, and the cue event is kept for 60 s of calm (stops a pulse loop).
+- GPS fix interval shortens as the animal nears the zone; report slot is re-hashed every interval.
+- Extra pulse limits in `limits.hpp`: charge wait of 1.5 s, idle-charged-cap fault, 15 % battery minimum for a pulse.
 
 ## Open questions, with the default being used
 | Question | Default until the owner answers |

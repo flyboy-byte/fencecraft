@@ -23,3 +23,4 @@ secrets.h
 .vscode/
 .idea/
 firmware/compile_commands.json
+*.egg-info/

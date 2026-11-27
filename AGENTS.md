@@ -7,7 +7,7 @@ Read this first. It is the handoff from the scoping sessions (2026-11-26) to bui
 ## What this repo is
 Open-source virtual fencing + herd management for **sheep and cattle**: GPS collars with on-collar fence logic, audio then pulse cues, our own LoRa firmware/protocol, a Raspberry Pi base station, and a self-hostable backend (also sold as a hosted service). Owner: Logan (flyboy-byte). Private repo, no license yet.
 
-**Status (2026-11-26):** Phase 0 scoping done; no code yet. Next: **build the simulator** (ROADMAP.md Scale 0, Order 1; `docs/simulator.md`), then the pulse board and go/no-go (Order 2). **Read `HANDOFF.md` first** when resuming.
+**Status (2026-11-26):** Scoping done; simulator partly built (firmware core + tests; sim not yet run). Next: **finish the simulator** (ROADMAP.md Scale 0, Order 1; `docs/simulator.md`), then the pulse board and go/no-go (Order 2). **Read `HANDOFF.md` first** when resuming.
 
 ## Read in this order
 1. `SPEC.md` — one-page system spec (source of truth). For the big picture at each scale, `ROADMAP.md` (a picture, not a plan; no dates)
@@ -40,7 +40,7 @@ Background/evidence: `SCOPE.md`, `docs/welfare-and-stimulus.md`, `docs/system-ar
 - Region: Texas and New Mexico. Regulations PARKED while personal/friends only.
 
 ## Repo layout
-Planned. Today only per-folder `README.md` stubs exist: no `platformio.ini`, no code, so the commands above don't run yet. Create them in this shape.
+Partly built: `firmware/` builds with CMake (see `HANDOFF.md`); `sim/` and `tools/opcodec` are Python (`pip install -e .` in `.venv`). No `platformio.ini` yet, so the `pio` commands above don't run. Target shape:
 ```
 firmware/common   shared host-testable logic (codecs, crypto, geofence, state machine, log records)
 firmware/boards   HAL per board
