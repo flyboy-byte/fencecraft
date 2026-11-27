@@ -171,3 +171,5 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 ## 2026-11-27 — business and regulation gaps scoped (Claude, PROPOSED)
 - docs/business-and-regulation-scope.md: 2026 FCC Covered List and test-lab rules, tariffs on the BOM, TX/NM tax on SaaS and the TX ranch exemption,
   what EQIP pays, highway escape liability, and open business-model questions. Not legal or tax advice; regulations still PARKED.
+## 2026-11-27 — pulse stage (go/no-go evidence) scoped (Claude, PROPOSED)
+- docs/pulse-stage-evidence-scope.md: evidence, gaps and unknowns; research only, no design. See the doc.
