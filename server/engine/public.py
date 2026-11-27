@@ -21,14 +21,11 @@ class Visitors:
         self.pending: dict[tuple[str, str], list] = {}  # (ip, day) -> [hits, edits, browser]
         self.last_purge = 0.0
 
-    def ip(self, request) -> str:
-        """The visitor's address. Behind our own nginx (OP_TRUST_PROXY=1) it is in X-Real-IP; never trusted otherwise,
-        since anyone can send that header."""
-        if self.settings.trust_proxy:
-            real = request.headers.get("x-real-ip", "").strip()
-            if real:
-                return real[:64]
-        return request.client.host if request.client else "?"
+    @staticmethod
+    def ip(request) -> str:
+        """The visitor's address. Behind our nginx, uvicorn has already taken it from X-Forwarded-For (only from the
+        proxies in OP_PROXY_IPS; engine/main.py)."""
+        return request.client.host[:64] if request.client else "?"
 
     def seen(self, request, edit: bool = False):
         day = datetime.now(timezone.utc).date().isoformat()

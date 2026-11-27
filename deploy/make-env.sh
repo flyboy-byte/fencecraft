@@ -15,5 +15,9 @@ OP_DOMAIN=localhost
 OP_NTFY_URL=
 SIM_COWS=30
 SIM_PLAN=shift
+# Public demo: set OP_PUBLIC=1 and SIM_PLAN=static (visitors move the fences, not the sim's fake owner).
+OP_PUBLIC=0
+OP_PUBLIC_EDITS=20
+OP_VISITOR_DAYS=30
 ENV
 echo "Wrote $(pwd)/.env. Your app password is the OP_PASSWORD line: cat it when you need it."

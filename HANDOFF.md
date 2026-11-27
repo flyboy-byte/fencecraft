@@ -22,6 +22,14 @@ Docs were reorganised into folders on 2026-11-27: **`docs/README.md` lists every
   `docs/audits/cow-audit-2026-11-27.md` and `docs/research/ref/virtual-fence-collars.md`.
 - PRs #5-#13 merged (competitor collars; 8 scope docs; #63 sensor network, owner LEANING).
 
+## Deploy (in progress)
+- Public mode built and tested (`OP_PUBLIC=1`, server/engine/public.py; engine tests 16/16). Local ranch runs in
+  public mode at :8800.
+- VPS kit `deploy/vps/` (native systemd like the rest of the box; no Docker there): tested in an Ubuntu 24.04
+  container, **not run on the VPS**. Waiting on the owner: `vps-sudo`, the web address (Claude suggests
+  ranch.flyboybyte.com), DNS record, OK to go public. Steps: deploy/vps/README.md.
+- Fence check on the fitted cows: 5 of 8, 0 violations, 100 % inside (cow-model.md §9).
+
 ## Next (Claude's order, PROPOSED)
 1. Check the behaviour re-run on the fitted cows (`runs/calibrate-fit.log`); put results in cow-model.md §9.
 2. **Fence: run B1-B7 + G1 on the fitted cows, then fit the fence the same way** (owner: "dial the whole fencing

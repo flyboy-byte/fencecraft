@@ -1,0 +1,30 @@
+[Unit]
+Description=open-pasture base agent (talks to the simulated base radio, forwards to the engine)
+After=open-pasture-sim.service open-pasture-engine.service
+
+[Service]
+User=pasture
+Group=pasture
+EnvironmentFile=/etc/open-pasture/env
+Environment=HOME=/var/lib/open-pasture OP_RADIO=tcp://127.0.0.1:7700 OP_ENGINE_URL=http://127.0.0.1:@PORT@
+Environment=OP_AGENT_DB=/var/lib/open-pasture/agent/agent.db
+WorkingDirectory=/var/lib/open-pasture
+ExecStart=/opt/open-pasture/.venv/bin/op-base-agent
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/open-pasture
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+UMask=0077
+MemoryMax=300M
+
+[Install]
+WantedBy=multi-user.target

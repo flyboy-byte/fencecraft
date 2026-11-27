@@ -1,0 +1,31 @@
+[Unit]
+Description=open-pasture engine (public demo ranch)
+After=network-online.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+User=pasture
+Group=pasture
+EnvironmentFile=/etc/open-pasture/env
+Environment=HOME=/var/lib/open-pasture OP_HOST=127.0.0.1 OP_PORT=@PORT@ OP_PROXY_IPS=127.0.0.1
+Environment=OP_APP_DIR=/opt/open-pasture/app/web
+WorkingDirectory=/var/lib/open-pasture
+ExecStart=/opt/open-pasture/.venv/bin/python -m engine.main
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/open-pasture
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+UMask=0077
+MemoryMax=600M
+
+[Install]
+WantedBy=multi-user.target

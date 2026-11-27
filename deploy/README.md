@@ -22,6 +22,9 @@ The engine listens on `127.0.0.1:8790` only. Put TLS in front of it:
 Phone alerts: set `OP_NTFY_URL` in `.env` to an ntfy topic (add `--profile ntfy` to host your own), then
 `docker compose up -d`. A long random topic name is the only thing protecting a public topic.
 
+> [!NOTE]
+> The public demo on the flyboybyte VPS uses its own native setup (systemd units, no Docker): **[vps/README.md](vps/README.md)**. The Compose route below is for other machines.
+
 ## On the VPS (owner runs `vps-sudo` first)
 1. Check Docker, memory and disk on the box, and that ports 8790/8791 are free.
 2. Clone the repo (it is private), `./make-env.sh`, `docker compose --profile sim up -d --build`.

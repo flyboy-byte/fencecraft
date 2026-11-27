@@ -1,0 +1,34 @@
+[Unit]
+Description=open-pasture simulated ranch (cows, collars with the real firmware, base radio)
+After=open-pasture-engine.service
+Requires=open-pasture-engine.service
+
+[Service]
+User=pasture
+Group=pasture
+EnvironmentFile=/etc/open-pasture/env
+Environment=HOME=/var/lib/open-pasture OPSIM_LIB=/opt/open-pasture/firmware/build/sim/libopsim.so
+WorkingDirectory=/var/lib/open-pasture
+# Real time, for years; picks up where it left off after a restart. Static plan: visitors move the fences.
+ExecStart=/bin/sh -c 'exec /opt/open-pasture/.venv/bin/opsim --base-host=127.0.0.1 --base-port=7700 \
+    --engine=http://127.0.0.1:@PORT@ --cows=$${SIM_COWS:-30} --plan=static --days=3650 --resume --keep-going \
+    --track-s=0 --out=/var/lib/open-pasture/sim/run'
+Restart=always
+RestartSec=10
+TimeoutStopSec=30
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/open-pasture
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+UMask=0077
+MemoryMax=600M
+CPUQuota=100%
+
+[Install]
+WantedBy=multi-user.target

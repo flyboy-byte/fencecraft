@@ -253,6 +253,12 @@ numbers seen only in summaries (REP-s). A10a is 0 because a resting cow in the s
 Misses A2, A4, A8, A11, A14; see [cow-fitting.md](cow-fitting.md) "Side effects". The 20 of 20 below is for the
 cows before the fit.
 
+### B and G1 after the fit (2026-11-27, fitted cows, 40 dry cows, 7 days, 3 seeds): 5 of 8
+B1 0.055 pass; **B2 2.29 miss** (warnings still roughly double over a week; band now 0.5-1.3); B3 1.0 pass; **B4 1.46
+miss**; B5 11 h pass (1 of 9 moves not settled); B6 0 pass; B7 0.99 pass (only just); **G1 0.11 miss**: the fitted
+cows almost never use the 25 m strip inside the virtual line, where real steers by a real fence use it 1.37x its area.
+Safe to show (no violations, everyone inside); the fence fit is the next modelling job.
+
 ### E. Real cattle, 2026-11-27, fitted on TRM, scored once on CARM: 6 of 9 pass
 Full table, the attempt log and how to redo it: [cow-fitting.md](cow-fitting.md). Misses: E2 (long walking days too
 short), E5 (resting step 4.06 m vs band 1-4; GPS error), E8 (hour pattern 0.78 vs 0.8).

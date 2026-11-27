@@ -25,7 +25,6 @@ class Settings:
     public: bool = False         # anyone may watch and edit fences and names without logging in
     public_edits: int = 20       # edits per visitor per 10 minutes
     visitor_days: int = 30       # days the visitor log is kept (PROPOSED, Claude; owner to choose)
-    trust_proxy: bool = False    # take the visitor's address from X-Real-IP (only behind our own nginx)
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -44,7 +43,6 @@ class Settings:
         s.public = e("OP_PUBLIC", "") == "1"
         s.public_edits = int(e("OP_PUBLIC_EDITS", s.public_edits))
         s.visitor_days = int(e("OP_VISITOR_DAYS", s.visitor_days))
-        s.trust_proxy = e("OP_TRUST_PROXY", "") == "1"
         return s
 
     def check(self):
