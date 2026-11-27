@@ -7,7 +7,7 @@ Read this first. It is the handoff from the scoping sessions (2026-11-26) to bui
 ## What this repo is
 Open-source virtual fencing + herd management for **sheep and cattle**: GPS collars with on-collar fence logic, audio then pulse cues, our own LoRa firmware/protocol, a Raspberry Pi base station, and a self-hostable backend (also sold as a hosted service). Owner: Logan (flyboy-byte). Private repo, no license yet.
 
-**Status (2026-11-27):** Firmware core + herd simulator built (39 C++ tests). Base agent, engine and ranch app **built and running against the simulator** (`docs/design/engine.md`); Compose files written, tried on a laptop only. **Next: complete the simulator first (owner, #56)**; then leave it running on the VPS (owner runs `vps-sudo` first) → pulse board and go/no-go (Order 2). **Read `HANDOFF.md` first** when resuming.
+**Status (2026-11-27):** Direction (owner, #58): a full ranch sim with geofencing as a public demo on the VPS (PWA + TWA); hardware paused, not cancelled. Built: firmware core (39 C++ tests), herd simulator with cow model 2 fitted to real USDA steer collars (`docs/sim/cow-fitting.md`: 6 of 9 on held-out steers), base agent, engine and ranch app running against the sim (`docs/design/engine.md`). Next: fence targets on the fitted cows, then the public demo (#59). **Read `HANDOFF.md` first** when resuming.
 
 ## Read in this order
 **Every doc, by folder, with status: `docs/README.md`** (also where a new doc goes). The list below is the core path.
@@ -54,7 +54,7 @@ app/              ranch PWA (built)
 deploy/           Docker Compose
 hardware/         collar, stimulus, base
 tools/            airtime calc, provisioning, log decoders
-docs/             specs and research
+docs/             design, sim, hardware, scope, research, background, audits (index: docs/README.md)
 ```
 
 ## Suggested first build steps (Phase 1)

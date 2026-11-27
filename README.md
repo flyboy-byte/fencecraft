@@ -44,7 +44,7 @@ What exists, versus what is only written down.
 | 🚧 | **Hardware choice** | Options and a recommendation in [docs/hardware/hardware-options.md](docs/hardware/hardware-options.md). Board not chosen |
 | 🚧 | **Pulse stage** | Scoped with references in [docs/scope/stimulus-scope.md](docs/scope/stimulus-scope.md). Owner's proposal: SCR fence-charger style, dialed back (owner leaning) |
 | 🚧 | **Collar firmware core + base radio** | 39 host tests pass; runs unchanged in the simulator. Never run on a board |
-| 🚧 | **Herd simulator** | Real firmware + modelled cattle (daily rhythm, herd, trained responses), GPS, radio, power, pulse board; fence experiments and a web page ([sim/README.md](sim/README.md)). Herd figures checked against GPS-collar studies; most cue-response numbers are guesses |
+| 🚧 | **Herd simulator** | Real firmware + modelled cattle (daily rhythm, herd, trained responses), GPS, radio, power, pulse board; fence experiments and a web page ([sim/README.md](sim/README.md)). Cows fitted to 17,553 days of real USDA steer collars: 6 of 9 checks pass on steers held out of the fit ([docs/sim/cow-fitting.md](docs/sim/cow-fitting.md)). Fence-response numbers come from published studies, not raw data |
 | 🚧 | **Base agent + backend** | Built and tested against the simulator, including an agent kill and a radio restart ([docs/design/engine.md](docs/design/engine.md)). Never met a real radio |
 | 🚧 | **Ranch app** | Phone web app: map, fence drawing and delivery, alerts, herd, history, settings. Checked in desktop Chrome, not on a phone |
 | 🚧 | **Deployment** | Docker Compose written and tried on a laptop ([deploy/README.md](deploy/README.md)). Not on the VPS or a Pi |
@@ -99,48 +99,18 @@ Real collars on real animals only after that (Scales 1-3).
 
 ## Docs
 
-Start with **[SPEC.md](SPEC.md)**. For what it looks like at each scale (bench → own herd → friends → business): **[ROADMAP.md](ROADMAP.md)**. Coding agents: **[AGENTS.md](AGENTS.md)** (CLAUDE.md imports it).
+Start with **[SPEC.md](SPEC.md)**, then **[docs/decisions.md](docs/decisions.md)** (every decision, who made it, why).
+Big picture at each scale: **[ROADMAP.md](ROADMAP.md)**. Coding agents: **[AGENTS.md](AGENTS.md)**.
+**Every doc, sorted by folder with its status: [docs/README.md](docs/README.md).**
 
-| Build specs | |
+| Most used | |
 |---|---|
-| [docs/decisions.md](docs/decisions.md) | Every decision, with status and who made it |
-| [docs/design/firmware-spec.md](docs/design/firmware-spec.md) | Collar firmware: HAL, geofence engine, cue state machine, hard limits, power |
-| [docs/design/protocol-spec.md](docs/design/protocol-spec.md) | Radio protocol: frames, messages, security, time slots, fence download |
-| [docs/design/data-model.md](docs/design/data-model.md) | Backend tables, time series, jobs, alerts |
-| [docs/sim/simulator.md](docs/sim/simulator.md) | Firmware + herd/GPS/radio simulator plan; [sim/README.md](sim/README.md) to run it |
-| [docs/sim/cow-model.md](docs/sim/cow-model.md) | How the simulated cattle behave, with study evidence and the owner's answers |
-| [docs/sim/movement-strategies.md](docs/sim/movement-strategies.md) | How the collar judges movement: strategies tried (open, #54) |
-| [docs/design/engine.md](docs/design/engine.md) | Base agent, engine and ranch app as built: running, behaviour, alerts, API, speed |
-| [docs/scope/app-backend-scope.md](docs/scope/app-backend-scope.md) | The scope they were built from |
-| [docs/audits/codex-audit.md](docs/audits/codex-audit.md) · [docs/audits/codex-response.md](docs/audits/codex-response.md) | Codex's audit and what was done about each finding |
-| [docs/design/backend-engine.md](docs/design/backend-engine.md) | Backend engine built to run fast on a Pi 4; performance targets |
-| [docs/design/electrical-architecture.md](docs/design/electrical-architecture.md) | Power tree, energy budget, buses, comms layers, link budget, per-ranch cost |
-| [docs/design/hardware-architecture.md](docs/design/hardware-architecture.md) | Collar pod layout, wiring, pin budget, heat, variants, base and test rig |
-| [docs/design/system-integration.md](docs/design/system-integration.md) | How collar, base and server work together: interfaces, timing, flows, failures |
-| [docs/hardware/hardware-options.md](docs/hardware/hardware-options.md) | Board, GPS, battery, solar, base, repeater options; weight budget |
-| [docs/scope/stimulus-scope.md](docs/scope/stimulus-scope.md) | Pulse stage requirements, topologies, references, control/trigger safety |
-| [docs/hardware/phase1-bench-plan.md](docs/hardware/phase1-bench-plan.md) | Phase 1 kit and tests |
-| [docs/audits/gap-audit-2026-11-26.md](docs/audits/gap-audit-2026-11-26.md) | Gaps found in v0.1 and proposed fixes |
-
-<details>
-<summary><b>Background and research</b></summary>
-
-<br>
-
-| | |
-|---|---|
-| [docs/research/original-scope.md](docs/research/original-scope.md) | Problem, users, product scope, business model, risks |
-| [docs/design/features.md](docs/design/features.md) | Full feature target: fencing, history, grazing, welfare, device health |
-| [docs/research/prior-art-github.md](docs/research/prior-art-github.md) | Open projects, datasets and libraries to reuse |
-| [docs/research/welfare-and-stimulus.md](docs/research/welfare-and-stimulus.md) | Sheep and cattle welfare evidence |
-| [docs/research/research.md](docs/research/research.md) | Commercial systems, regulatory and patent notes |
-| [docs/research/market-and-funding.md](docs/research/market-and-funding.md) | Pricing, NRCS/EQIP and grants |
-| [docs/design/validation.md](docs/design/validation.md) | Customer discovery plan |
-| [docs/research/regulations.md](docs/research/regulations.md) · [docs/research/regulatory-and-ip.md](docs/research/regulatory-and-ip.md) | Regulations (parked while personal use) |
-| [docs/background/architecture.md](docs/background/architecture.md) · [docs/background/system-architecture.md](docs/background/system-architecture.md) · [docs/background/mesh-limits.md](docs/background/mesh-limits.md) | Written before the own-firmware decision; Meshtastic parts are background only |
-| [IDEAS.md](IDEAS.md) | Running idea log, dated |
-
-</details>
+| [docs/design/firmware-spec.md](docs/design/firmware-spec.md) | Collar firmware: geofence, cue state machine, hard limits |
+| [docs/design/protocol-spec.md](docs/design/protocol-spec.md) | Radio protocol |
+| [docs/design/engine.md](docs/design/engine.md) | Base agent, engine and ranch app as built |
+| [docs/sim/cow-model.md](docs/sim/cow-model.md) | How the sim cows behave, and their targets |
+| [docs/sim/cow-fitting.md](docs/sim/cow-fitting.md) | Cows fitted to real collars: scores, how to redo |
+| [docs/hardware/hardware-options.md](docs/hardware/hardware-options.md) | Hardware menu (board not chosen) |
 
 ---
 
@@ -148,7 +118,7 @@ Start with **[SPEC.md](SPEC.md)**. For what it looks like at each scale (bench �
 
 ```
 firmware/   common/ (firmware core + host tests), sim/ (simulated HAL, libopsim)   [built]
-sim/        opsim: herd world, runner, comparisons, web page                       [built]
+sim/        opsim: runner, web page; cattle/ cow model, fitting to real data       [built]
 tools/      opcodec (radio, fence and USB codecs), load generator                  [built]
 tests/      Python tests: herd vs studies, agent, engine, whole chain              [built]
 base/       Raspberry Pi base agent                                                [built]
@@ -156,7 +126,9 @@ server/     engine: ingest, database, API, fence pipeline, alerts               
 app/        ranch app (PWA)                                                        [built]
 deploy/     Docker Compose and helpers                                             [untried on a server]
 hardware/   stimulus/ pulse board project (pcb-design scaffold); collar, base     [scoping]
-docs/       specs, research, decisions
+docs/       design, sim, hardware, scope, research, background, audits
+            (index: docs/README.md)
+runs/       run output and downloaded data, git-ignored
 ```
 Board support (`firmware/boards`, `firmware/collar`) doesn't exist yet: the framework is open (#51).
 

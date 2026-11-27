@@ -249,6 +249,10 @@ numbers seen only in summaries (REP-s). A10a is 0 because a resting cow in the s
   paddock grazes down while the grass outside stays tall, so the pull outward grows faster than the cows' memory.
 - **B4 misses:** cows differ less than in the one trial it is based on.
 
+### E. Real cattle, 2026-11-27, fitted on TRM, scored once on CARM: 6 of 9 pass
+Full table, the attempt log and how to redo it: [cow-fitting.md](cow-fitting.md). Misses: E2 (long walking days too
+short), E5 (resting step 4.06 m vs band 1-4; GPS error), E8 (hour pattern 0.78 vs 0.8).
+
 ### C and D (cattle classes)
 Not scored yet. One-day trials suggest C3 (cows with calves walk less than dry cows) will miss.
 

@@ -1,0 +1,118 @@
+# Fitting the cows to real cattle (as built, 2026-11-27)
+
+The owner, 2026-11-27: "It's data and we need to train and make our cows actually follow data." This doc says how
+the sim cows were fitted to real GPS collars, how good they are now, how to do it again, and when it is worth redoing.
+The targets themselves are in [cow-model.md](cow-model.md) §4E (written before fitting); the cows' design is in the
+rest of that doc.
+
+## How good the cows are now
+Scored once, after fitting, on steers the fitting never saw (CARM). Yearlings, 40 head, 7 days, 3 seeds pooled, on a
+CPER-sized pasture (1160 × 1160 m, 135 ha) at CPER's latitude in "plains" weather. Commit: the one that adds this doc.
+
+| # | Measure | Real CARM | Sim | Band | |
+|---|---|---|---|---|---|
+| E1 | Distance, km/day, median | 6.45 | 5.57 | ±15 % | pass |
+| E2 | Distance, 10th-90th percentile, km/day | 4.3-9.3 | 4.5-6.8 | each ±25 % | **miss** (long days too short) |
+| E3 | Grazing, h/day, median | 9.38 | 9.75 | ±1 h | pass |
+| E4 | 5-min step while grazing, m | 25.2 | 28.3 | ±25 % | pass |
+| E5 | 5-min step while resting, m | 2.2 | 4.06 | 1-4 | **miss** (by 0.06; GPS error, see below) |
+| E6 | Spread between animals (CV of km/day) | 0.20 | 0.12 | 0.12-0.30 | pass, at the edge |
+| E7 | Same animals walk far (rank correlation) | 0.58 | 0.66 | ≥0.4 | pass |
+| E8 | Grazing by hour, correlation with real | – | 0.78 | ≥0.8 | **miss** (by 0.02) |
+
+**6 of 9: the gate in §4E is not passed.** On TRM (the fitting set) it was 7 of 9. Before fitting, the default cows
+passed about 4 of 9 and grazed through the night.
+
+Grazing share by local clock hour, 00 to 23 (real CARM / sim):
+```
+real 13 15  9  3  2 28 70 79 67 52 39 34 39 46 47 42 39 53 71 77 63 27  7  8
+sim   2  7 10 12 12 35 94 74 94 92 83 49 18 15 26 55 60 58 58 58 46 12  4  2
+```
+What is still wrong, in order of size:
+1. **Late morning and midday:** sim cows keep grazing hard to about 10:00 then nearly stop 12:00-14:00; real steers
+   taper to ~40 % and hold it through the afternoon.
+2. **Dusk peak too low** (58 % vs 77 %).
+3. **Long walking days missing:** real steers have days of 9+ km; the sim's longest are ~7. Real "not grazing"
+   distance is 2.2-2.9 km/day against the sim's 1.75: real steers travel more between grazing bouts.
+4. **E5 is the GPS, not the cows:** a still sim cow's fixes wander ~4 m between fixes; CPER collars ~2 m. Our GPS
+   model is meant to be our collar, so this row may need its band changed rather than the cows (owner's call).
+
+Is this good enough? That is the owner's call, not this doc's. The fence and alert work can use these cows; the three
+misses above are small next to where the cows started.
+
+## What was done, in order (attempt log)
+| # | Attempt | Result |
+|---|---|---|
+| 1 | Measured the real steers (`realdata summary`) | 17,553 animal-days, 461 steers. Bug: 40-58 km "days" from herd moves and GPS jumps. Fix: drop 5-min steps over 450 m. After: TRM and CARM agree on everything but E7 |
+| 2 | First sim comparison, defaults | 4.1 km/day vs 6.4; animals too alike (0.08 vs 0.20); **grazing ~45 % every hour, day and night** |
+| 3 | Fit tool (`opsim.cattle.fit`): many settings in parallel, 5 s steps, 3-day runs | Rounds of ~2 min. Found: pasture too small and water too close cap walking; no slow vs fast grazers; night grazing too strong; dawn bout before sunrise |
+| 4 | Sim moved to CPER's latitude, a 135 ha pasture, Colorado weather | Fair comparison of sunrise, sunset and distances |
+| 5 | Best short-run fit: 7 of 8 | **Fell apart at full detail** (1 s steps, full week): E8 0.81 → 0.35 |
+| 6 | Tested step size against run length | **Bug: the cows' timers counted steps, not seconds**, so at 5 s steps they checked for water, following and getting up 5× less often; grazing steps also overshot. Fixed (`Herd.due`). 1 s and 5 s now agree closely |
+| 7 | Measured how noisy the hour pattern is in real data | One real herd-week matches the overall pattern at 0.85 median (10th percentile 0.69). One sim herd over 3 days is far noisier, so fitting moved to **full weeks, 3 seeds pooled** |
+| 8 | Refit with week-long pooled runs | 8 of 9 except hours: sim grazed 02-05 and stopped mid-afternoon |
+| 9 | Afternoon bout; hunger no longer wakes cows at night | Night fixed (2-12 % vs real 4-20 %); E8 0.74 on TRM |
+| 10 | Two finalists scored on TRM, then once on CARM | Chose the first (better on both). CARM: 6 of 9 (table above) |
+| 11 | Made the winner the defaults (`params.py`, each line says `fit 2026-11-27 (was ...)`) | Behaviour targets A re-checked: see "Side effects" |
+
+Settings changed by the fit (old → new): `step_mps` 0.3 → 0.4, `station_s` 12 → 9, `station_sd` 0 → 0.4 (new: slow
+and fast grazers), `copy_drive` 1.6 → 2.2, `thirst_trip_l` 20 → 12, `water_range_m` 280 → 500 (was fixed in code),
+`patch_try` 0.06 → 0.15, `graze_dawn` 1.0 → 1.5, `graze_dusk` 1.15 → 1.6, `graze_noon` 0.35 → 0.7,
+`graze_afternoon` 0 → 0.5 (new), `graze_midnight` 0.18 → 0, `dawn_after_h` 1.5 → 2.5, `dusk_before_h` 1.3 → 0.5,
+`night_graze` 0.6 → 0.2, `night_makeup` 0.3 → 0, `starve_owed` 3.5 → 5.
+
+## Side effects
+The fit changes every cow, not only yearlings in Colorado. After making it the default, the behaviour targets (§4A,
+dry cows, New Mexico summer) and the cow tests were re-run: results in [cow-model.md](cow-model.md) §9. The fence
+targets (§4B) have **not** been re-run on the fitted cows yet; that is the next step.
+
+## Also measured: how real cattle use a real fence
+`realdata fence` traces each CPER pasture's fence from the steers' own fixes (34 clean pasture-years, median 135 ha)
+and measures time near it. Steers spend 3 % of fixes within 10 m, 11 % within 25 m, 20 % within 50 m; within 25 m
+that is 1.37× what an even spread over the pasture would give (cattle walk fence lines). Target G1 in
+[cow-model.md](cow-model.md) compares the virtual fence with this.
+
+## How to do it again
+Data (public domain, git-ignored) in `runs/data/cper/`: `CARM.csv` (ndownloader.figshare.com/files/44532044) and
+`TRM.csv` (files/44532056); dictionary files/44532071.
+```sh
+P=".venv/bin/python -m"
+# 1. Real measures, per group (about 2 min each)
+$P opsim.cattle.realdata summary runs/data/cper/TRM.csv --out runs/data/cper/real_trm.json
+$P opsim.cattle.realdata summary runs/data/cper/CARM.csv --out runs/data/cper/real_carm.json
+$P opsim.cattle.realdata fence runs/data/cper/CARM.csv runs/data/cper/TRM.csv
+# 2. Fit on TRM: each --try is a set of cow settings; runs go in parallel (3 seeds x 7 days, 5 s steps; ~10 min
+#    for 4 tries on 12 cores). Prints each E row with ! on a miss, km split, and grazing by hour against real.
+$P opsim.cattle.fit --real runs/data/cper/real_trm.json --try "" --try "step_mps=0.45"
+# 3. Score the winner ONCE on CARM. Don't tune on CARM; if it fails there, change the model, not the target.
+$P opsim.cattle.fit --real runs/data/cper/real_carm.json --try "<winner>"
+# 4. Make it the default in sim/opsim/cattle/params.py, then re-check:
+$P opsim.cattle.calibrate                 # behaviour targets A
+$P opsim.cattle.calibrate --fence --skip-behaviour   # fence targets B, G1 (full firmware, ~15 min)
+.venv/bin/python -m pytest -q tests/test_world.py
+```
+Rules that kept this honest: targets written before fitting (§4E); fit on one group, score once on the other;
+changes to a target only with outside evidence and a dated note in [cow-model.md](cow-model.md) §10.
+
+Lessons:
+- **Check the step size can't change behaviour** before trusting fast runs (attempt 6). Any timer or chance must run
+  on seconds (`Herd.due`), never on step counts.
+- **Pool enough herd-weeks** before judging a daily pattern (attempt 7); one herd for 3 days is mostly noise.
+- **Clean the real data first** (attempt 1): herd moves and GPS jumps look like 50 km days.
+
+## When to redo it
+Re-run steps 2-4 when any of these happens:
+- The cow model changes in `behaviour.py`, `movement.py` or `herd.py` (not just a setting): rerun 4 at least; if
+  E rows move, refit.
+- A new real dataset arrives (Norway Nofence set, cow-calf data, the owner's own collars): add a loader beside
+  `load_cper` and fit to the closest match; the owner's own cattle beat any study.
+- The demo or the fence work shows cows doing something no real cow does.
+- Before claiming numbers from the sim (alert rates, battery, fence performance) to anyone outside.
+
+Not needed when only the firmware, engine or app change; the cows don't depend on them.
+
+## What's next
+1. Re-run the fence targets (B1-B7, G1) on the fitted cows; fit the fence the same way (owner, 2026-11-27: "dial the
+   whole fencing gambit in the same way").
+2. Optional, owner's call: one more round on the three misses above.
+3. Breeding states (#62, §4F), then the demo.
