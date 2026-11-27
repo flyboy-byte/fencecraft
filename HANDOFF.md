@@ -14,8 +14,8 @@ cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmw
 ## Doing right now: train the cows on real data
 Owner: "It's data and we need to train and make our cows actually follow data."
 - USDA CPER steer collars downloaded to `runs/data/cper/` (CARM.csv, TRM.csv, ~360 MB each, public domain, gitignored;
-  re-download: ndownloader.figshare.com/files/44532044 and 44532056; dictionary 44532071). Check TRM.csv finished
-  (should be about the size of CARM).
+  re-download: ndownloader.figshare.com/files/44532044 and 44532056; dictionary 44532071). Both files complete (CARM 2.03M rows, TRM 3.66M rows).
+  
 - `sim/opsim/cattle/realdata.py` (written, **never run**): `summary` measures the real steers -> runs/data/cper/real.json;
   `compare --cattle yearlings` samples sim cows like those collars (5-min fixes, GPS error) and prints both.
 - Next: run summary, run compare, then fit cow settings (`--cow name=value`, sim/opsim/cattle/params.py) to the real
