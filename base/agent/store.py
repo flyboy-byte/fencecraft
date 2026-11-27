@@ -1,0 +1,81 @@
+"""What the base agent keeps on disk. It is the durable side of the radio link: an event is only confirmed to the radio
+after it's committed here, and the radio's counters are kept so it can be restored after a restart."""
+from __future__ import annotations
+
+import json
+import sqlite3
+import uuid
+
+
+class Store:
+    def __init__(self, path: str):
+        self.db = sqlite3.connect(path, isolation_level=None)
+        self.db.execute("PRAGMA journal_mode=WAL")
+        self.db.execute("PRAGMA synchronous=FULL")  # a commit survives a power cut
+        self.db.executescript("""
+            CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+            -- AUTOINCREMENT: a sequence number is never reused, so the engine can drop repeats.
+            CREATE TABLE IF NOT EXISTS outbox (seq INTEGER PRIMARY KEY AUTOINCREMENT, msg TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS collar (id INTEGER PRIMARY KEY, last_fc INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS downlink (collar INTEGER, grp INTEGER, tag INTEGER NOT NULL,
+                frames TEXT NOT NULL, acked INTEGER NOT NULL DEFAULT 0, full INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (collar, grp));
+        """)
+        if self.get("store_id") is None:
+            self.set("store_id", uuid.uuid4().hex)
+
+    def close(self):
+        self.db.close()
+
+    def __enter__(self):
+        self.db.execute("BEGIN IMMEDIATE")
+        return self
+
+    def __exit__(self, exc_type, *_):
+        self.db.execute("ROLLBACK" if exc_type else "COMMIT")
+
+    def get(self, key: str, default=None):
+        row = self.db.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
+        return json.loads(row[0]) if row else default
+
+    def set(self, key: str, value):
+        self.db.execute("INSERT INTO meta VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                        (key, json.dumps(value)))
+
+    # ---- uplinks waiting for the engine ----
+    def push(self, msg: dict):
+        self.db.execute("INSERT INTO outbox(msg) VALUES(?)", (json.dumps(msg, separators=(",", ":")),))
+
+    def peek(self, limit: int = 500) -> list[tuple[int, dict]]:
+        return [(s, json.loads(m)) for s, m in
+                self.db.execute("SELECT seq, msg FROM outbox ORDER BY seq LIMIT ?", (limit,))]
+
+    def delete_through(self, seq: int):
+        self.db.execute("DELETE FROM outbox WHERE seq<=?", (seq,))
+
+    def backlog(self) -> int:
+        return self.db.execute("SELECT COUNT(*) FROM outbox").fetchone()[0]
+
+    # ---- radio counters ----
+    def saw_collar(self, collar: int, fc: int):
+        # The newest counter wins even if it's lower: a collar that was reflashed starts again.
+        self.db.execute("INSERT INTO collar VALUES(?,?) ON CONFLICT(id) DO UPDATE SET last_fc=excluded.last_fc",
+                        (collar, fc))
+
+    def collar_counters(self) -> list[tuple[int, int]]:
+        return list(self.db.execute("SELECT id, last_fc FROM collar ORDER BY id"))
+
+    # ---- downlinks the engine wants delivered ----
+    def downlinks(self) -> dict[tuple[int, int], dict]:
+        return {(c, g): {"tag": t, "frames": json.loads(f), "acked": bool(a), "full": bool(u)}
+                for c, g, t, f, a, u in self.db.execute("SELECT * FROM downlink")}
+
+    def put_downlink(self, collar: int, grp: int, tag: int, frames: list):
+        self.db.execute("INSERT OR REPLACE INTO downlink VALUES(?,?,?,?,0,0)", (collar, grp, tag, json.dumps(frames)))
+
+    def mark_downlink(self, collar: int, grp: int, tag: int, acked: bool = False, full: bool = False):
+        self.db.execute("UPDATE downlink SET acked=?, full=? WHERE collar=? AND grp=? AND tag=?",
+                        (int(acked), int(full), collar, grp, tag))
+
+    def drop_downlink(self, collar: int, grp: int):
+        self.db.execute("DELETE FROM downlink WHERE collar=? AND grp=?", (collar, grp))

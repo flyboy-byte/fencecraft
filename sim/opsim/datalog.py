@@ -22,13 +22,16 @@ EVENTS = ["rx_s", "event_s", "cow", "name", "value", "seq"]
 
 
 class DataLog:
-    def __init__(self, out: Path, n: int, every_s: int):
+    def __init__(self, out: Path, n: int, every_s: int, append: bool = False):
         self.every, self.gnss_s = every_s, np.zeros(n)
         self.files = {}
         for name, header in (("track", TRACK), ("pulses", PULSES), ("events", EVENTS)):
-            f = open(out / f"{name}.csv", "w", newline="")
+            path = out / f"{name}.csv"
+            fresh = not (append and path.exists())
+            f = open(path, "w" if fresh else "a", newline="")
             w = csv.writer(f)
-            w.writerow(header)
+            if fresh:
+                w.writerow(header)
             self.files[name] = (f, w)
 
     def row(self, name: str, values):

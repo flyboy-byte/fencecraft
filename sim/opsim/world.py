@@ -92,6 +92,11 @@ class Pasture:
         lon = self.origin_lon + x / (m_per_deg * math.cos(math.radians(self.origin_lat)))
         return np.round(lat * 1e7).astype(np.int64), np.round(lon * 1e7).astype(np.int64)
 
+    def to_local(self, lat: float, lon: float) -> tuple[float, float]:
+        m_per_deg = 6371008.8 * math.pi / 180.0
+        return ((lon - self.origin_lon) * m_per_deg * math.cos(math.radians(self.origin_lat)),
+                (lat - self.origin_lat) * m_per_deg)
+
     def to_lonlat(self, x: float, y: float) -> tuple[float, float]:
         m_per_deg = 6371008.8 * math.pi / 180.0
         return (self.origin_lon + x / (m_per_deg * math.cos(math.radians(self.origin_lat))),

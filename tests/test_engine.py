@@ -1,0 +1,249 @@
+"""The engine against a real Postgres: ingest, the fence pipeline, alerts and the API."""
+from __future__ import annotations
+
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+
+from engine import alerts, fences
+from engine.api import create_app
+from engine.config import Settings
+from opcodec import DG_FENCE, F_ACK_REQ, MT_EVENT, MT_STATUS, Config, Event, Status, decode_fence_blob
+
+T0 = 1_780_000_800  # ranch time, 2026-05-28
+AGENT = {"Authorization": "Bearer agent-token-123"}
+
+
+def square(lon=-106.9, lat=34.05, d=0.003):
+    return [[lon, lat], [lon + d, lat], [lon + d, lat + d], [lon, lat + d]]
+
+
+class Feed:
+    """Plays the base agent."""
+
+    def __init__(self, client):
+        self.c, self.seq, self.fc, self.store = client, 0, 0, "store-a"
+
+    def send(self, *msgs, expect=200):
+        items = []
+        for m in msgs:
+            self.seq += 1
+            items.append({"seq": self.seq, "msg": m})
+        r = self.c.post("/api/agent/ingest", json={"store_id": self.store, "stats": {"radio_connected": True},
+                                                    "items": items}, headers=AGENT)
+        assert r.status_code == expect, r.text
+        return r.json()
+
+    def uplink(self, collar, mtype, payload, t, flags=0):
+        self.fc += 1
+        return {"kind": "uplink", "rx_time": t, "collar": collar, "type": mtype, "flags": flags, "fc": self.fc,
+                "rssi": -90, "snr": 5.0, "via": 0, "payload": payload.hex()}
+
+    def status(self, collar, t, lat=34.0515, lon=-106.8985, state=0, batt=80, fence=0, audio=0, pulses=0, valid=True):
+        s = Status(t, round(lat * 1e7), round(lon * 1e7), 10, 9, batt, 25, 0, state, 0, fence, audio, pulses, 0, 0,
+                   1 if valid else 0)
+        return self.uplink(collar, MT_STATUS, s.encode(), t + 1)
+
+    def event(self, collar, t, code, seq, value=0):
+        e = Event(t, code, value, seq, 340515000, -1068985000)
+        import struct
+        return self.uplink(collar, MT_EVENT, struct.pack(Event.FMT, t, code, value, seq, e.lat_e7, e.lon_e7), t + 2,
+                           F_ACK_REQ)
+
+
+@pytest.fixture
+def app(fresh_db):
+    settings = Settings(db=fresh_db, password="ranch-password", agent_token="agent-token-123", tick_s=3600)
+    app = create_app(settings)
+    with TestClient(app) as client:
+        client.settings = settings
+        yield client
+
+
+def login(c) -> dict:
+    r = c.post("/api/login", json={"password": "ranch-password"})
+    assert r.status_code == 200
+    c.cookies.clear()
+    return {"Authorization": f"Bearer {r.json()['token']}"}
+
+
+def tick(c, wall=None):
+    with c.app.state.db.connection() as conn:
+        alerts.tick(conn, c.settings, wall or time.time())
+
+
+def open_alerts(c, h):
+    return {(a["type"], a["collar_id"]) for a in c.get("/api/alerts", headers=h).json() if not a["cleared"]}
+
+
+def test_auth(app):
+    for path in ("/api/state", "/api/alerts", "/api/export/events.csv", "/api/config"):
+        assert app.get(path).status_code == 401
+    assert app.post("/api/agent/ingest", json={"store_id": "x"}).status_code == 401
+    assert app.get("/api/state", headers=AGENT).status_code == 401  # the agent's token can't act as the owner
+    h = login(app)
+    assert app.post("/api/agent/ingest", json={"store_id": "x"}, headers=h).status_code == 401
+    assert app.get("/api/state", headers={"Authorization": "Bearer 99999999999.00"}).status_code == 401
+    with pytest.raises(Exception):
+        with app.websocket_connect("/api/agent/ws") as ws:
+            ws.receive_text()
+    for _ in range(10):
+        app.post("/api/login", json={"password": "wrong-guess"})
+    assert app.post("/api/login", json={"password": "ranch-password"}).status_code == 429
+
+
+def test_ingest_once_and_live_state(app):
+    h, feed = login(app), Feed(app)
+    msgs = [feed.status(1000, T0, audio=5), feed.status(1000, T0 + 600, audio=8), feed.event(1000, T0 + 610, 3, 5),
+            feed.status(1000, T0 + 1200, audio=8, valid=False, lat=0, lon=0)]
+    assert feed.send(*msgs)["acked"] == 4
+    again = app.post("/api/agent/ingest", json={"store_id": "store-a", "items": [{"seq": 1, "msg": msgs[0]}]},
+                     headers=AGENT)
+    assert again.json()["acked"] == 4
+    feed.send(feed.event(1000, T0 + 610, 3, 5))  # the collar resent it: same event
+    st = app.get("/api/state", headers=h).json()
+    c = st["collars"][0]
+    assert c["id"] == 1000 and abs(c["lat"] - 34.0515) < 1e-6  # the last valid position stays
+    assert c["audio_today"] == 8 and st["base"]["online"] and 0 <= st["ranch_time"] - (T0 + 612) < 5
+    assert len(app.get("/api/events", headers=h).json()) == 1
+    track = app.get("/api/collars/1000/track?hours=2", headers=h).json()["points"]
+    assert len(track) == 2 and [p[4] for p in track] == [0, 3]  # first report is the baseline, then 3 new warnings
+    stats = app.get("/api/stats/animals", headers=h).json()[0]
+    assert stats["warnings"] == 3 and stats["pulses"] == 1
+    assert sum(x["warnings"] for x in app.get("/api/stats/hourly?hours=2", headers=h).json()["hours"]) == 3
+    assert app.get("/api/heatmap", headers=h).json()["cells"]
+    assert "PULSE" in app.get("/api/export/events.csv", headers=h).text
+    assert app.get("/api/export/reports.csv", headers=h).text.count("\n") == 4
+    # A new local database in the agent starts its numbers again.
+    feed.store, feed.seq = "store-b", 0
+    feed.send(feed.status(1001, T0 + 700))
+    assert len(app.get("/api/state", headers=h).json()["collars"]) == 2
+
+
+def test_a_bad_message_does_not_block_the_queue(app):
+    h, feed = login(app), Feed(app)
+    bad = {"kind": "uplink", "rx_time": T0, "collar": 1000, "type": MT_STATUS, "flags": 0, "fc": 1, "rssi": 0,
+           "snr": 0, "via": 0, "payload": "00"}
+    assert feed.send(bad, feed.status(1001, T0))["acked"] == 2
+    assert [c["id"] for c in app.get("/api/state", headers=h).json()["collars"]] == [1001]
+
+
+def test_fence_validation(app):
+    h = login(app)
+
+    def v(**body):
+        return app.post("/api/fences/validate", json=body, headers=h).json()
+
+    assert v(inclusion=square())["ok"]
+    assert "crosses itself" in v(inclusion=[square()[i] for i in (0, 2, 1, 3)])["errors"][0]
+    assert "too narrow" in v(inclusion=[[-106.9, 34.05], [-106.897, 34.05], [-106.897, 34.0502],
+                                        [-106.9, 34.0502]])["errors"][0]
+    assert not v(inclusion=square(), zone_width_m=2)["ok"]
+    assert not v(inclusion=square()[:2])["ok"]
+    assert "inside" in v(inclusion=square(), exclusions=[square(-106.8975, 34.051, 0.001)])["errors"][0]
+    assert not v(inclusion=square(d=0.5))["ok"]
+    neck = [[-106.9, 34.05], [-106.898, 34.05], [-106.898, 34.0509], [-106.897, 34.0509], [-106.897, 34.05],
+            [-106.895, 34.05], [-106.895, 34.052], [-106.897, 34.052], [-106.897, 34.0511], [-106.898, 34.0511],
+            [-106.898, 34.052], [-106.9, 34.052]]
+    assert "pinches" in v(inclusion=neck)["errors"][0]
+
+
+def test_fence_delivery_pipeline(app):
+    h, feed = login(app), Feed(app)
+    feed.send(feed.status(1000, T0), feed.status(1001, T0, lat=34.06))  # 1001 is north of the fence
+    r = app.post("/api/fences", json={"inclusion": square()}, headers=h)
+    assert r.status_code == 409 and "outside" in r.json()["warnings"][0]
+    first = app.post("/api/fences", json={"inclusion": square(), "accept_warnings": True}, headers=h).json()
+    assert first["version"] == 1
+    with app.websocket_connect("/api/agent/ws", headers=AGENT) as ws:
+        msg = ws.receive_json()
+        assert [(i["collar"], i["tag"]) for i in msg["items"]] == [(1000, 1), (1001, 1)]
+        frames = msg["blobs"]["f1"]
+        blob = b"".join(bytes.fromhex(p)[4:] for t, p in frames if t == 0x10)
+        spec = decode_fence_blob(1, blob)
+        assert len(spec.inclusion) == 4 and spec.zone_width_m == 15
+        assert max(abs(a - b) for p, q in zip(spec.inclusion, square()) for a, b in zip(p, q)) < 3e-6
+        # 1000 stores it, then runs it.
+        feed.send({"kind": "downlink_acked", "collar": 1000, "group": DG_FENCE, "tag": 1, "status": 0})
+        d = app.get("/api/state", headers=h).json()["fence"]["delivery"]
+        assert d == {"version": 1, "target": 2, "stored": 1, "running": 0, "waiting": 1}
+        feed.send(feed.status(1000, T0 + 600, fence=1))
+        d = app.get("/api/state", headers=h).json()["fence"]["delivery"]
+        assert d["running"] == 1 and d["stored"] == 0
+        # A move scheduled for later: a collar without the current fence gets that first.
+        feed.send(feed.status(1002, T0 + 601))
+        app.post("/api/fences", json={"inclusion": square(d=0.0035), "delay_s": 7200, "accept_warnings": True},
+                 headers=h)
+        while True:
+            tags = {i["collar"]: i["tag"] for i in ws.receive_json()["items"]}
+            if 2 in tags.values():
+                break
+        assert tags == {1000: 2, 1001: 1, 1002: 1}
+        feed.send({"kind": "downlink_acked", "collar": 1002, "group": DG_FENCE, "tag": 1, "status": 0})
+        while ({i["collar"]: i["tag"] for i in ws.receive_json()["items"]}) != {1000: 2, 1001: 1, 1002: 2}:
+            pass
+    detail = app.get("/api/fences/1", headers=h).json()
+    assert {c["id"]: c["status"] for c in detail["collars"]}[1000] == "running"
+    gj = app.get("/api/export/fences.geojson", headers=h).json()
+    assert len(gj["features"]) == 2
+    fs = app.get("/api/state", headers=h).json()["fence"]
+    assert fs["current"]["version"] == 1 and fs["next"]["version"] == 2
+
+
+def test_config(app):
+    h, feed = login(app), Feed(app)
+    feed.send(feed.status(1000, T0))
+    cfg = app.get("/api/config", headers=h).json()["settings"]
+    assert app.post("/api/config", json={**cfg, "audio_scale_s": 1}, headers=h).status_code == 422
+    v = app.post("/api/config", json={**cfg, "training": True}, headers=h).json()["version"]
+    with app.app.state.db.connection() as conn:
+        d = fences.desired_downlinks(conn)
+    assert Config(v, 10, 1, 1, 10, 5).encode().hex() == d["blobs"][f"c{v}"][0][1]
+
+
+def test_alerts(app):
+    h, feed = login(app), Feed(app)
+    feed.send(feed.status(1000, T0), feed.status(1001, T0))
+    feed.send(feed.event(1000, T0 + 100, 1, 11))  # ESCAPE
+    feed.send(feed.status(1000, T0 + 50, state=0))  # an older report can't close it
+    assert ("escape", 1000) in open_alerts(app, h)
+    feed.send(feed.event(1000, T0 + 300, 2, 12))  # RETURN
+    assert ("escape", 1000) not in open_alerts(app, h)
+    feed.send(feed.status(1000, T0 + 600, pulses=6, batt=8), feed.event(1000, T0 + 601, 6, 13, 8),
+              feed.event(1000, T0 + 602, 5, 14, 2))
+    feed.send(feed.status(1001, T0 + 3600 * 2))  # two hours on: 1000 has gone quiet
+    tick(app)
+    got = open_alerts(app, h)
+    assert {("low_battery", 1000), ("stim_fault", 1000), ("many_pulses", 1000), ("collar_silent", 1000)} <= got
+    assert ("base_offline", None) not in got
+    tick(app, time.time() + 3600)
+    assert ("base_offline", None) in open_alerts(app, h)
+    tick(app)
+    assert ("base_offline", None) not in open_alerts(app, h)
+    fault = next(a for a in app.get("/api/alerts", headers=h).json() if a["type"] == "stim_fault")
+    app.post(f"/api/alerts/{fault['id']}/ack", headers=h)
+    feed.send(feed.status(1000, T0 + 7300, batt=60))
+    got = open_alerts(app, h)
+    assert not got & {("stim_fault", 1000), ("collar_silent", 1000), ("low_battery", 1000)}
+
+
+def test_ntfy(app):
+    import httpx
+    h, feed = login(app), Feed(app)
+    got, status = [], [500]
+
+    def handler(req):
+        got.append((req.headers["Title"], req.content.decode()))
+        return httpx.Response(status[0])
+
+    app.settings.ntfy_url = "http://ntfy.test/topic"
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    feed.send(feed.status(1000, T0), feed.event(1000, T0 + 100, 1, 11))
+    db = app.app.state.db
+    alerts.send_pending(db, app.settings, client)
+    status[0] = 200
+    alerts.send_pending(db, app.settings, client)
+    alerts.send_pending(db, app.settings, client)  # sent once it worked
+    assert got == [("Animal escaped", "#1000 went past the fence")] * 2
+    assert "34.0" not in got[0][1]

@@ -82,6 +82,9 @@ def lib():
         L.opsim_set_param.restype = ctypes.c_int
         L.opsim_set_param.argtypes = [vp, ctypes.c_char_p, ctypes.c_double]
         L.opsim_collar_init.argtypes = [vp, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint8, ctypes.c_uint32]
+        L.opsim_nv_export.restype = ctypes.c_uint32
+        L.opsim_nv_export.argtypes = [vp, ctypes.c_uint32, u8p, ctypes.c_uint32]
+        L.opsim_nv_import.argtypes = [vp, ctypes.c_uint32, u8p, ctypes.c_uint32]
         L.opsim_inject.argtypes = [vp, ctypes.c_uint32, ctypes.c_int]
         L.opsim_step.argtypes = [vp, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_void_p]
         L.opsim_pop_pulse.restype = ctypes.c_int
@@ -120,6 +123,15 @@ class NativeSim:
 
     def collar_init(self, idx: int, collar_id: int, species: int, cap_nf: int):
         self.L.opsim_collar_init(self.h, idx, collar_id, species, cap_nf)
+
+    def nv_export(self, idx: int) -> bytes:
+        n = self.L.opsim_nv_export(self.h, idx, self._buf, len(self._buf))
+        return bytes(self._buf[:n])
+
+    def nv_import(self, idx: int, data: bytes):
+        """Flash contents for a collar, given before collar_init."""
+        if data:
+            self.L.opsim_nv_import(self.h, idx, (ctypes.c_uint8 * len(data)).from_buffer_copy(data), len(data))
 
     def inject(self, idx: int, kind: int):
         self.L.opsim_inject(self.h, idx, kind)

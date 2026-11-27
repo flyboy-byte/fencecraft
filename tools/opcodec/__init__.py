@@ -203,6 +203,25 @@ class FenceSpec:
         return frames
 
 
+def decode_fence_blob(version: int, blob: bytes) -> FenceSpec:
+    """The reverse of FenceSpec.blob(): rings come back as lon/lat, rounded as the collar sees them."""
+    active_from, lat0, lon0, zdm, nrings = struct.unpack_from("<IiiHB", blob, 0)
+    frame, o, rings = LocalFrame(lat0, lon0), 15, []
+    for _ in range(nrings):
+        n, x, y = struct.unpack_from("<Bii", blob, o)
+        o += 9
+        pts = [(x, y)]
+        for _ in range(n - 1):
+            dx, dy = struct.unpack_from("<hh", blob, o)
+            o += 4
+            x, y = x + dx, y + dy
+            pts.append((x, y))
+        rings.append([(b / 1e7, a / 1e7) for a, b in (frame.to_global(px / 10, py / 10) for px, py in pts)])
+    if o != len(blob):
+        raise ValueError("fence blob length does not match its rings")
+    return FenceSpec(version, rings[0], rings[1:], zdm / 10, active_from, origin=(lat0, lon0))
+
+
 # ---- USB link to the base radio (COBS + CRC16) ----
 USB_UPLINK, USB_BASE_STATUS, USB_DOWNLINK_ACKED = 0x01, 0x02, 0x03
 USB_DOWNLINK, USB_CLEAR, USB_SET_TIME, USB_EVENT_STORED, USB_RESTORE = 0x10, 0x11, 0x12, 0x13, 0x14

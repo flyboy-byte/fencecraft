@@ -24,13 +24,16 @@ import numpy as np
 
 from opcodec import Config
 
+from . import state
 from .backend import SimBackend
+from .bridge import BridgeBackend, EngineClient, RadioPort
 from .datalog import DataLog
 from .native import NativeSim, find_lib
 from .scenario import PLANS, FenceBook, Metrics, relearn
 from .world import GpsModel, Herd, Pasture, local_hour, sun_elevation
 
 DT = 1.0  # world step, seconds
+SAVE_EVERY_S = 60  # sim seconds between saves of state.npz
 # 0.5 W panel, ~340 mAh/day in a clear summer day (electrical-architecture.md, INF).
 PANEL_PEAK_MA = 45.0
 
@@ -67,9 +70,20 @@ def parse_args(argv=None):
     ap.add_argument("--world", action="append", default=[], metavar="NAME=VALUE",
                     help="cow model constant in sim/opsim/world.py, e.g. MEMORY_AVOID=0.3")
     ap.add_argument("--track-s", type=int, default=60, help="seconds between rows of track.csv; 0 = none")
+    ap.add_argument("--base-port", type=int, help="act as a ranch: the base radio's USB stream on this TCP port, "
+                    "for a real base agent (default speed 1)")
+    ap.add_argument("--base-host", default="127.0.0.1")
+    ap.add_argument("--engine", help="with --base-port: the engine's URL; the fake owner moves fences through it "
+                    "(password from OP_PASSWORD)")
+    ap.add_argument("--wait-base", type=float, default=60.0, help="seconds to wait for the base agent before starting")
+    ap.add_argument("--resume", action="store_true", help="carry on from <out>/state.npz if it exists")
     ap.add_argument("--keep-going", action="store_true", help="don't stop at the first safety violation")
     ap.add_argument("--set", action="append", default=[], metavar="NAME=VALUE", help="sim model parameter")
     a = ap.parse_args(argv)
+    if a.engine and a.base_port is None:
+        ap.error("--engine needs --base-port")
+    if a.base_port is not None:
+        a.live = True  # a ranch runs from the current time
     if a.days is None:
         a.days = 2.0 if a.live else 1.0
     if a.speed is None:
@@ -89,7 +103,8 @@ class Runner:
         self.rng = misc_rng
         self.out = Path(a.out)
         self.out.mkdir(parents=True, exist_ok=True)
-        for old in ("metrics.jsonl", "control.json", "summary.json"):
+        self.resumed = state.load(self.out, n, a.seed) if a.resume else None
+        for old in ("control.json", "summary.json") + (() if self.resumed else ("metrics.jsonl", "state.npz")):
             (self.out / old).unlink(missing_ok=True)
         self.speed, self.paused = a.speed, False
 
@@ -119,25 +134,39 @@ class Runner:
         self.base_down = False
         ids = [1000 + i for i in range(n)]
         for i, cid in enumerate(ids):
+            if self.resumed:
+                self.sim.nv_import(i, self.resumed[f"nv{i}"].tobytes())
             self.sim.collar_init(i, cid, species, 6800 if species == 0 else 10000)
         self.panel = misc_rng.uniform(0.5, 1.2, n)  # mounting angle / dirt per collar (INF)
         self.cloud = 1.0
 
         self.book = FenceBook()
-        self.backend = SimBackend(self.sim, self.pasture, ids, self.book, self.now)
-        self.data = DataLog(self.out, n, a.track_s)
+        if a.base_port is None:
+            self.port = None
+            self.backend = SimBackend(self.sim, self.pasture, ids, self.book, self.now)
+        else:
+            self.port = RadioPort(a.base_host, a.base_port)
+            engine = EngineClient(a.engine, os.environ.get("OP_PASSWORD", "")) if a.engine else None
+            self.backend = BridgeBackend(self.sim, self.pasture, ids, self.book, self.now, self.port, engine)
+            print(f"base radio on tcp://{a.base_host}:{self.port.port}", flush=True)
+        if self.resumed:
+            state.restore_world(self, self.resumed)
+        self.data = DataLog(self.out, n, a.track_s, append=bool(self.resumed))
         self.backend.on_event = lambda rx, i, e: self.data.row(
             "events", [rx - self.t0, e.time_s - self.t0 if e.time_s else "", i, e.name, e.value, e.seq])
         cfg = Config(1, a.audio_scale, a.level, int(a.training), a.report_min, 5)
         if errs := cfg.validate():
             sys.exit("; ".join(errs))
-        if cfg != Config(1):
+        if cfg != Config(1) and not self.resumed:
             self.backend.send_config(cfg)
         self.owner = PLANS[a.plan](self.pasture, owner_rng, move_days=a.move_days, edits_per_week=a.edits_per_week,
                                    size=a.size, zone_w=a.zone_w, shift_m=a.shift_m)
         self.hourly_warnings: list[int] = []
         self.last_audio = 0
-        self.owner.initial(self.now(), self.backend.submit)
+        if self.resumed:  # the fence is already on the collars (and in the engine)
+            self.owner.next_move = self.now() + a.move_days * 86400
+        else:
+            self.owner.initial(self.now(), self.backend.submit)
         self.metrics = Metrics(n, self.species, a.audio_scale, str(self.out / "metrics.jsonl"), not a.keep_going)
         self.stop = False
         self.mark = self._totals()
@@ -331,7 +360,15 @@ class Runner:
         t_wall = time.monotonic()
         anchor = (t_wall, 0.0, self.speed)  # wall, sim time and speed the pacing counts from
         next_ui = 0.0
+        next_save = SAVE_EVERY_S
         k = 0
+        if self.port:
+            deadline = t_wall + a.wait_base
+            while not self.port.conn and time.monotonic() < deadline and not self.stop:
+                self.port.accept()
+                self.write_live(0.0, time.monotonic() - t_wall)
+                time.sleep(0.2)
+            anchor = (time.monotonic(), 0.0, self.speed)
         while k < steps and not self.stop:
             wall = time.monotonic()
             sim_s = k * DT
@@ -342,6 +379,8 @@ class Runner:
                 self.write_live(sim_s, wall - t_wall)
             if self.paused:
                 anchor = (wall, sim_s, self.speed)
+                if self.port:
+                    self.backend.poll()
                 time.sleep(0.2)
                 continue
             if self.speed != anchor[2]:
@@ -349,13 +388,20 @@ class Runner:
             if self.speed > 0:
                 ahead = (sim_s - anchor[1]) / self.speed - (wall - anchor[0])
                 if ahead > 0:
-                    time.sleep(min(ahead, 0.2))
+                    if self.port:  # hand the Pi's replies to the radio while the sim waits, as a live link would
+                        self.backend.poll()
+                        time.sleep(min(ahead, 0.02))
+                    else:
+                        time.sleep(min(ahead, 0.2))
                     continue
             self.step(k)
             k += 1
             sim_s = k * DT
             if m.violations and m.stop_on_violation:
                 break
+            if sim_s >= next_save:
+                next_save = sim_s + SAVE_EVERY_S
+                state.save(self)
             if k % 3600 == 0:
                 audio = int(self.sim.out["audio_cues"].sum())
                 self.hourly_warnings.append(audio - self.last_audio)
@@ -368,6 +414,8 @@ class Runner:
             if k % 86400 == 0:
                 print(json.dumps(self.day_line(k // 86400, sim_s)), flush=True)
         sim_s = k * DT
+        if not m.violations:
+            state.save(self)
         if k % 86400:
             self.day_line(k // 86400 + 1, sim_s)
         st = self.sim.stats()
@@ -393,6 +441,8 @@ class Runner:
         (self.out / "summary.json").write_text(json.dumps(summary, indent=1, default=float))
         self.data.flush()
         self.write_live(sim_s, time.monotonic() - t_wall, done=True)
+        if self.port:
+            self.port.close()
         print(f"done: {sim_s / 3600:.1f} sim h, {len(m.violations)} safety violations -> {self.out}/summary.json")
         return 2 if m.violations else 0
 

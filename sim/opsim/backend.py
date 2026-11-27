@@ -68,45 +68,51 @@ class SimBackend:
 
     def poll(self):
         for msg in self.deframer.feed(self.sim.usb_read()):
-            m = usb_parse(msg)
-            if m["kind"] == "uplink":
-                self.uplinks += 1
-                body = decode_payload(m["type"], bytes.fromhex(m["payload"]))
-                i = self.index[m["collar"]]
-                self.last_fc[m["collar"]] = m["fc"]
-                self.max_gap[i] = max(self.max_gap[i], m["rx_time"] - self.last_rx[i])
-                self.last_rx[i] = m["rx_time"]
-                if isinstance(body, Status):
-                    self.status[i] = body
-                    self.reported[i] = body.fence_version
-                elif isinstance(body, Event):
-                    if m["flags"] & F_ACK_REQ:  # stored (here: in memory) -> the radio may ACK it
-                        self.sim.usb_write(usb_frame(usb_event_stored(m["collar"], body.seq)))
-                    key = (i, body.seq, body.code)  # seq is unique per collar across reboots (starts from the boot fc)
-                    if key in self.seen:  # a resend after a lost ACK: one event
-                        self.duplicates += 1
-                        continue
-                    self.seen.add(key)
-                    self.events[body.name] += 1
-                    if self.on_event:
-                        self.on_event(m["rx_time"], i, body)
-                    if body.time_s:
-                        self.latency.setdefault(body.name, []).append(m["rx_time"] - body.time_s)
-                    else:
-                        self.untimed += 1
-                    if body.name == "FENCE_ACTIVE":
-                        newer = [v for v in self.fences if v & 0xFF == body.value]
-                        if newer:
-                            self.reported[i] = max(newer)
-            elif m["kind"] == "base_status":
-                self.base_fc = max(self.base_fc, m["fc"])
-            elif m["kind"] == "downlink_acked" and m["status"] == DL_STATUS_FULL:
-                self.refused += 1
-            elif m["kind"] == "downlink_acked" and m["group"] == DG_FENCE:
-                f = self.fences.get(m["tag"])
-                self.queued.pop((m["collar"], DG_FENCE), None)
-                if f is not None:
-                    f["acks"].setdefault(self.index[m["collar"]], (self.clock(), m["status"]))
+            self.radio_message(usb_parse(msg))
+
+    def confirm(self, collar: int, seq: int):
+        """Stored (here: in memory) -> the radio may ACK the event."""
+        self.sim.usb_write(usb_frame(usb_event_stored(collar, seq)))
+
+    def radio_message(self, m: dict):
+        if m["kind"] == "uplink":
+            self.uplinks += 1
+            body = decode_payload(m["type"], bytes.fromhex(m["payload"]))
+            i = self.index[m["collar"]]
+            self.last_fc[m["collar"]] = m["fc"]
+            self.max_gap[i] = max(self.max_gap[i], m["rx_time"] - self.last_rx[i])
+            self.last_rx[i] = m["rx_time"]
+            if isinstance(body, Status):
+                self.status[i] = body
+                self.reported[i] = body.fence_version
+            elif isinstance(body, Event):
+                if m["flags"] & F_ACK_REQ:
+                    self.confirm(m["collar"], body.seq)
+                key = (i, body.seq, body.code)  # seq is unique per collar across reboots (starts from the boot fc)
+                if key in self.seen:  # a resend after a lost ACK: one event
+                    self.duplicates += 1
+                    return
+                self.seen.add(key)
+                self.events[body.name] += 1
+                if self.on_event:
+                    self.on_event(m["rx_time"], i, body)
+                if body.time_s:
+                    self.latency.setdefault(body.name, []).append(m["rx_time"] - body.time_s)
+                else:
+                    self.untimed += 1
+                if body.name == "FENCE_ACTIVE":
+                    newer = [v for v in self.fences if v & 0xFF == body.value]
+                    if newer:
+                        self.reported[i] = max(newer)
+        elif m["kind"] == "base_status":
+            self.base_fc = max(self.base_fc, m["fc"])
+        elif m["kind"] == "downlink_acked" and m["status"] == DL_STATUS_FULL:
+            self.refused += 1
+        elif m["kind"] == "downlink_acked" and m["group"] == DG_FENCE:
+            f = self.fences.get(m["tag"])
+            self.queued.pop((m["collar"], DG_FENCE), None)
+            if f is not None:
+                f["acks"].setdefault(self.index[m["collar"]], (self.clock(), m["status"]))
 
     def fence_state(self) -> dict:
         """What an operator can know about the latest fence: confirmed running, stored but not confirmed, or nothing."""

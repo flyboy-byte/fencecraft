@@ -1,0 +1,506 @@
+"""The HTTP API: the ranch app, the base agent, and the background jobs."""
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import csv
+import hashlib
+import hmac
+import io
+import json
+import logging
+import math
+import time
+from collections import defaultdict, deque
+
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
+from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from opcodec import Config
+
+from . import alerts, fences
+from .config import Settings
+from .db import Database, ranch_now
+from .ingest import ingest, when
+
+log = logging.getLogger("engine")
+COOKIE = "op_session"
+# Alerts that nothing in the data can close: acknowledging one closes it.
+MANUAL_CLEAR = ("stim_fault", "misfire", "collar_off")
+CSP = ("default-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org; "
+       "connect-src 'self' https://tile.openstreetmap.org; worker-src 'self' blob:; child-src blob:; "
+       "style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+
+
+class Login(BaseModel):
+    password: str = Field(max_length=200)
+
+
+class AgentItem(BaseModel):
+    seq: int
+    msg: dict
+
+
+class AgentBatch(BaseModel):
+    store_id: str = Field(max_length=64)
+    stats: dict = {}
+    items: list[AgentItem] = Field(default=[], max_length=2000)
+
+
+class FenceIn(BaseModel):
+    inclusion: list = Field(max_length=200)
+    exclusions: list[list] = Field(default=[], max_length=20)
+    zone_width_m: float = 15.0
+    active_from: int | None = None   # ranch time; or use delay_s
+    delay_s: int = Field(default=0, ge=0, le=30 * 86400)
+    name: str = Field(default="", max_length=80)
+    accept_warnings: bool = False
+
+
+class ConfigIn(BaseModel):
+    audio_scale_s: int
+    level: int
+    training: bool
+    report_interval_min: int
+    fix_interval_min: int
+
+
+class CollarIn(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=40)
+    retired: bool | None = None
+
+
+def create_app(settings: Settings) -> FastAPI:
+    settings.check()
+    secret = (settings.secret or hashlib.sha256(b"op-session:" + settings.password.encode()).hexdigest()).encode()
+    state = {"rev": 0}
+    failures: dict[str, deque] = defaultdict(deque)
+
+    @contextlib.asynccontextmanager
+    async def lifespan(app: FastAPI):
+        app.state.db = Database(settings.db)
+        app.state.db.ensure_partitions({int(time.time())})
+        job = asyncio.create_task(jobs(app.state.db))
+        try:
+            yield
+        finally:
+            job.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await job
+            app.state.db.close()
+
+    def run_jobs(db):
+        with db.connection() as conn:
+            alerts.tick(conn, settings, time.time())
+        alerts.send_pending(db, settings)
+
+    async def jobs(db):
+        await asyncio.sleep(min(settings.tick_s, 5))
+        while True:
+            try:
+                await asyncio.to_thread(run_jobs, db)
+            except Exception:
+                log.exception("alert job failed")
+            await asyncio.sleep(settings.tick_s)
+
+    app = FastAPI(title="open-pasture engine", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.run_jobs = run_jobs
+
+    @app.middleware("http")
+    async def headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers["Content-Security-Policy"] = CSP
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        if request.url.path.startswith("/api/"):
+            response.headers.setdefault("Cache-Control", "no-store")
+        return response
+
+    @app.exception_handler(fences.Invalid)
+    async def invalid(_, e: fences.Invalid):
+        return JSONResponse({"errors": e.errors}, status_code=422)
+
+    # ---- auth ----
+    def sign(expires: int) -> str:
+        return f"{expires}.{hmac.new(secret, str(expires).encode(), hashlib.sha256).hexdigest()}"
+
+    def valid(token: str) -> bool:
+        expires = token.split(".", 1)[0]
+        return expires.isdigit() and int(expires) > time.time() and hmac.compare_digest(sign(int(expires)), token)
+
+    def bearer(headers) -> str:
+        h = headers.get("authorization", "")
+        return h[7:] if h.startswith("Bearer ") else ""
+
+    def owner(request: Request):
+        token = bearer(request.headers) or request.cookies.get(COOKIE, "")
+        if not token or not valid(token):
+            raise HTTPException(401, "log in")
+
+    def is_agent(headers) -> bool:
+        return hmac.compare_digest(bearer(headers).encode(), settings.agent_token.encode())
+
+    def agent(request: Request):
+        if not is_agent(request.headers):
+            raise HTTPException(401, "wrong base agent token")
+
+    def db(request: Request) -> Database:
+        return request.app.state.db
+
+    @app.post("/api/login")
+    def login(body: Login, request: Request, response: Response):
+        who = request.client.host if request.client else "?"
+        recent = failures[who]
+        while recent and recent[0] < time.time() - 60:
+            recent.popleft()
+        if len(recent) >= 10:
+            raise HTTPException(429, "too many tries: wait a minute")
+        if not hmac.compare_digest(body.password.encode(), settings.password.encode()):
+            recent.append(time.time())
+            raise HTTPException(401, "wrong password")
+        token = sign(int(time.time()) + settings.session_days * 86400)
+        # SameSite=Strict keeps other sites from acting with this cookie; Secure whenever the page came over TLS.
+        response.set_cookie(COOKIE, token, max_age=settings.session_days * 86400, httponly=True, samesite="strict",
+                            secure=request.url.scheme == "https")
+        return {"token": token}
+
+    @app.post("/api/logout")
+    def logout(response: Response):
+        response.delete_cookie(COOKIE)
+        return {"ok": True}
+
+    @app.get("/healthz")
+    def healthz(d: Database = Depends(db)):
+        with d.connection() as conn:
+            conn.execute("SELECT 1")
+        return {"ok": True}
+
+    # ---- base agent ----
+    @app.post("/api/agent/ingest", dependencies=[Depends(agent)])
+    def agent_ingest(batch: AgentBatch, d: Database = Depends(db)):
+        acked = ingest(d, "base1", batch.store_id, batch.stats, [i.model_dump() for i in batch.items])
+        if batch.items:
+            state["rev"] += 1
+        return {"acked": acked}
+
+    @app.websocket("/api/agent/ws")
+    async def agent_ws(ws: WebSocket):
+        if not is_agent(ws.headers):
+            await ws.close(code=4401)
+            return
+        await ws.accept()
+        d = ws.app.state.db
+
+        def current() -> str:
+            with d.connection() as conn:
+                return json.dumps({"type": "downlinks", **fences.desired_downlinks(conn)}, sort_keys=True)
+
+        async def push():
+            sent, rev, at = None, -1, 0.0
+            while True:
+                if state["rev"] != rev or time.monotonic() - at > 10:  # the clock alone can change the answer
+                    rev, at = state["rev"], time.monotonic()
+                    text = await asyncio.to_thread(current)
+                    if text != sent:
+                        await ws.send_text(text)
+                        sent = text
+                await asyncio.sleep(1)
+
+        sender = asyncio.create_task(push())
+        receiver = asyncio.create_task(ws.receive_text())  # the agent says nothing: this ends when it leaves
+        try:
+            await asyncio.wait([sender, receiver], return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            for t in (sender, receiver):
+                t.cancel()
+            for r in await asyncio.gather(sender, receiver, return_exceptions=True):
+                if isinstance(r, Exception) and not isinstance(r, WebSocketDisconnect):
+                    log.warning("downlink channel: %r", r)
+            with contextlib.suppress(RuntimeError, WebSocketDisconnect):  # it may be gone already
+                await ws.close()
+
+    # ---- the ranch app ----
+    app_api = [Depends(owner)]
+
+    def fence_json(f: dict) -> dict:
+        return {"version": f["version"], "name": f["name"], "zone_width_m": f["zone_width_m"], "rings": f["rings"],
+                "active_from": f["active_from"], "created": f["created_ranch"], "warnings": f["warnings"]}
+
+    def today(c: dict, now: int) -> dict:
+        if not c["last_status"] or c["last_status"] // 86400 != now // 86400:
+            c = {**c, "audio_today": 0, "pulse_today": 0}  # the counts belong to an earlier day
+        return c
+
+    COLLAR = ("id, name, retired, lat, lon, state, zone, batt, temp, solar_mv, speed, flags, last_rx, last_fix, "
+              "last_status, fence_running, audio_today, pulse_today, rssi, snr")
+
+    @app.get("/api/state", dependencies=app_api)
+    def get_state(d: Database = Depends(db)):
+        with d.connection() as conn:
+            now = ranch_now(conn)
+            collars = [today(c, now) for c in conn.execute(f"SELECT {COLLAR} FROM collar ORDER BY id").fetchall()]
+            base = conn.execute("SELECT extract(epoch FROM now() - last_seen)::int AS ago, stats FROM base_station "
+                                "ORDER BY last_seen DESC NULLS LAST LIMIT 1").fetchone()
+            running = conn.execute("SELECT * FROM fence WHERE active_from<=%s ORDER BY seq DESC LIMIT 1",
+                                   (now,)).fetchone()
+            newest = conn.execute("SELECT * FROM fence ORDER BY seq DESC LIMIT 1").fetchone()
+            n_alerts = conn.execute("SELECT count(*) AS n FROM alert WHERE cleared_at IS NULL AND acked_at IS NULL"
+                                    ).fetchone()["n"]
+            cfg = fences.current_config(conn)
+            fence = None
+            if newest:
+                fence = {"current": fence_json(running) if running else None,
+                         "next": fence_json(newest) if not running or newest["version"] != running["version"] else None,
+                         "delivery": {"version": newest["version"], **fences.delivery_counts(conn, newest["version"])}}
+        online = bool(base) and base["ago"] is not None and base["ago"] <= settings.base_offline_s
+        return {"ranch_time": now, "collars": collars, "fence": fence, "alerts_open": n_alerts,
+                "report_interval_min": cfg["settings"]["report_interval_min"] if cfg else Config(1).report_interval_min,
+                "base": {"online": online, "seen_s_ago": base["ago"] if base else None,
+                         "radio_connected": bool(base and base["stats"].get("radio_connected")),
+                         "backlog": base["stats"].get("backlog", 0) if base else 0}}
+
+    def collar_or_404(conn, cid: int) -> dict:
+        c = conn.execute(f"SELECT {COLLAR} FROM collar WHERE id=%s", (cid,)).fetchone()
+        if not c:
+            raise HTTPException(404, "no such collar")
+        return c
+
+    EVENT = ("e.id, extract(epoch FROM e.time)::bigint AS t, e.collar_id, c.name AS collar, e.name, e.value, "
+             "ST_Y(e.geom) AS lat, ST_X(e.geom) AS lon FROM event e JOIN collar c ON c.id=e.collar_id")
+
+    @app.get("/api/collars/{cid}", dependencies=app_api)
+    def get_collar(cid: int, d: Database = Depends(db)):
+        with d.connection() as conn:
+            now = ranch_now(conn)
+            c = today(collar_or_404(conn, cid), now)
+            events = conn.execute(f"SELECT {EVENT} WHERE e.collar_id=%s ORDER BY e.time DESC LIMIT 20",
+                                  (cid,)).fetchall()
+            day = conn.execute("SELECT coalesce(sum(warnings),0)::int AS warnings FROM report "
+                               "WHERE collar_id=%s AND time>%s", (cid, when(now - 86400))).fetchone()
+            day["pulses"] = conn.execute("SELECT count(*) AS n FROM event WHERE collar_id=%s AND name='PULSE' "
+                                         "AND time>%s", (cid, when(now - 86400))).fetchone()["n"]
+        return {**c, "events": events, "last24h": day, "ranch_time": now}
+
+    @app.post("/api/collars/{cid}", dependencies=app_api)
+    def set_collar(cid: int, body: CollarIn, d: Database = Depends(db)):
+        with d.connection() as conn:
+            collar_or_404(conn, cid)
+            if body.name is not None:
+                conn.execute("UPDATE collar SET name=%s WHERE id=%s", (body.name.strip() or f"#{cid}", cid))
+            if body.retired is not None:
+                conn.execute("UPDATE collar SET retired=%s WHERE id=%s", (body.retired, cid))
+                if body.retired:
+                    conn.execute("UPDATE alert SET cleared_at=now() WHERE collar_id=%s AND cleared_at IS NULL", (cid,))
+        state["rev"] += 1
+        return {"ok": True}
+
+    @app.get("/api/collars/{cid}/track", dependencies=app_api)
+    def track(cid: int, hours: float = 24, d: Database = Depends(db)):
+        hours = min(max(hours, 0.1), 24 * 31)
+        with d.connection() as conn:
+            now = ranch_now(conn)
+            rows = conn.execute(
+                "SELECT extract(epoch FROM time)::bigint AS t, ST_Y(geom) AS lat, ST_X(geom) AS lon, state, warnings "
+                "FROM report WHERE collar_id=%s AND time>%s AND geom IS NOT NULL ORDER BY time",
+                (cid, when(now - int(hours * 3600)))).fetchall()
+        return {"points": [[r["t"], r["lat"], r["lon"], r["state"], r["warnings"]] for r in rows]}
+
+    @app.get("/api/events", dependencies=app_api)
+    def events(limit: int = 100, collar: int | None = None, d: Database = Depends(db)):
+        with d.connection() as conn:
+            return conn.execute(
+                f"SELECT {EVENT} WHERE (%s::bigint IS NULL OR e.collar_id=%s::bigint) ORDER BY e.time DESC LIMIT %s",
+                (collar, collar, min(max(limit, 1), 1000))).fetchall()
+
+    @app.get("/api/alerts", dependencies=app_api)
+    def get_alerts(d: Database = Depends(db)):
+        with d.connection() as conn:
+            return conn.execute(
+                "SELECT id, collar_id, type, message, raised_ranch AS t, cleared_at IS NOT NULL AS cleared, "
+                "acked_at IS NOT NULL AS acked, sent_at IS NOT NULL AS sent FROM alert "
+                "ORDER BY (cleared_at IS NULL AND acked_at IS NULL) DESC, raised_at DESC LIMIT 200").fetchall()
+
+    @app.post("/api/alerts/{aid}/ack", dependencies=app_api)
+    def ack(aid: int, d: Database = Depends(db)):
+        with d.connection() as conn:
+            if not conn.execute("UPDATE alert SET acked_at=coalesce(acked_at, now()), cleared_at=CASE WHEN type = ANY(%s) "
+                                "THEN coalesce(cleared_at, now()) ELSE cleared_at END WHERE id=%s RETURNING id",
+                                (list(MANUAL_CLEAR), aid)).fetchone():
+                raise HTTPException(404, "no such alert")
+        return {"ok": True}
+
+    @app.get("/api/fences", dependencies=app_api)
+    def list_fences(d: Database = Depends(db)):
+        with d.connection() as conn:
+            rows = conn.execute("SELECT * FROM fence ORDER BY seq DESC LIMIT 50").fetchall()
+            return [{**fence_json(f), "delivery": fences.delivery_counts(conn, f["version"]) if i == 0 else None}
+                    for i, f in enumerate(rows)]
+
+    @app.get("/api/fences/{version}", dependencies=app_api)
+    def get_fence(version: int, d: Database = Depends(db)):
+        with d.connection() as conn:
+            f = conn.execute("SELECT * FROM fence WHERE version=%s", (version,)).fetchone()
+            if not f:
+                raise HTTPException(404, "no such fence")
+            per = conn.execute(
+                "SELECT c.id, c.name, CASE WHEN c.fence_running=%(v)s THEN 'running' WHEN EXISTS (SELECT 1 FROM "
+                "delivery d WHERE d.collar_id=c.id AND d.grp=0 AND d.version=%(v)s AND d.status=0) THEN 'stored' "
+                "ELSE 'waiting' END AS status FROM collar c WHERE NOT retired ORDER BY c.id", {"v": version}).fetchall()
+            return {**fence_json(f), "delivery": fences.delivery_counts(conn, version), "collars": per}
+
+    @app.post("/api/fences/validate", dependencies=app_api)
+    def validate_fence(body: FenceIn, d: Database = Depends(db)):
+        with d.connection() as conn:
+            try:
+                _, warnings = fences.check(body.inclusion, body.exclusions, body.zone_width_m,
+                                           fences.audio_scale(conn), positions=fences.positions(conn))
+            except fences.Invalid as e:
+                return {"ok": False, "errors": e.errors, "warnings": []}
+        return {"ok": True, "errors": [], "warnings": warnings}
+
+    @app.post("/api/fences", dependencies=app_api)
+    def new_fence(body: FenceIn, d: Database = Depends(db)):
+        with d.connection() as conn:
+            out = fences.create(conn, body.inclusion, body.exclusions, body.zone_width_m, body.active_from,
+                                body.delay_s, body.name, body.accept_warnings)
+        if "needs_confirmation" in out:
+            return JSONResponse({"warnings": out["needs_confirmation"]}, status_code=409)
+        state["rev"] += 1
+        return out
+
+    @app.get("/api/config", dependencies=app_api)
+    def get_config(d: Database = Depends(db)):
+        with d.connection() as conn:
+            cfg = fences.current_config(conn)
+            if not cfg:
+                c = Config(1)
+                return {"version": 1, "stored": 0, "target": 0, "settings": {
+                    "audio_scale_s": c.audio_scale_s, "level": c.level, "training": bool(c.training),
+                    "report_interval_min": c.report_interval_min, "fix_interval_min": c.fix_interval_min}}
+            n = conn.execute(
+                "SELECT count(*) AS target, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM delivery d WHERE "
+                "d.collar_id=c.id AND d.grp=1 AND d.version=%s AND d.status=0)) AS stored FROM collar c "
+                "WHERE NOT retired", (cfg["version"],)).fetchone()
+            return {"version": cfg["version"], "settings": cfg["settings"], **n}
+
+    @app.post("/api/config", dependencies=app_api)
+    def new_config(body: ConfigIn, d: Database = Depends(db)):
+        with d.connection() as conn:
+            version = fences.set_config(conn, body.model_dump())
+        state["rev"] += 1
+        return {"version": version}
+
+    # ---- history ----
+    @app.get("/api/stats/hourly", dependencies=app_api)
+    def hourly(hours: int = 96, d: Database = Depends(db)):
+        hours = min(max(hours, 1), 24 * 31)
+        with d.connection() as conn:
+            now = ranch_now(conn)
+            first = (now // 3600) - hours + 1
+            since = when(first * 3600)
+            rows = {r["h"]: r for r in conn.execute(
+                "SELECT floor(extract(epoch FROM time)/3600)::bigint AS h, sum(warnings)::int AS warnings, "
+                "count(DISTINCT collar_id)::int AS collars FROM report WHERE time>=%s GROUP BY 1", (since,)).fetchall()}
+            ev = defaultdict(dict)
+            for r in conn.execute("SELECT floor(extract(epoch FROM time)/3600)::bigint AS h, name, count(*)::int AS n "
+                                  "FROM event WHERE time>=%s AND name IN ('PULSE','ESCAPE') GROUP BY 1,2", (since,)):
+                ev[r["h"]][r["name"]] = r["n"]
+            changes = [r["active_from"] for r in conn.execute(
+                "SELECT active_from FROM fence WHERE active_from>=%s AND active_from<=%s ORDER BY seq",
+                (first * 3600, now)).fetchall()]
+        out = [{"t": h * 3600, "warnings": rows.get(h, {}).get("warnings", 0),
+                "collars": rows.get(h, {}).get("collars", 0), "pulses": ev[h].get("PULSE", 0),
+                "escapes": ev[h].get("ESCAPE", 0)} for h in range(first, now // 3600 + 1)]
+        return {"hours": out, "fence_changes": changes}
+
+    @app.get("/api/stats/animals", dependencies=app_api)
+    def per_animal(hours: float = 24, d: Database = Depends(db)):
+        hours = min(max(hours, 1), 24 * 31)
+        with d.connection() as conn:
+            since = when(ranch_now(conn) - int(hours * 3600))
+            return conn.execute(
+                "WITH r AS (SELECT collar_id, warnings, batt, geom, lag(geom) OVER (PARTITION BY collar_id "
+                "  ORDER BY time) AS prev FROM report WHERE time>%(since)s), "
+                "s AS (SELECT collar_id, sum(warnings)::int AS warnings, min(batt)::int AS batt_min, "
+                "  coalesce(sum(ST_Distance(geom::geography, prev::geography)),0)::int AS distance_m "
+                "  FROM r GROUP BY collar_id), "
+                "e AS (SELECT collar_id, count(*) FILTER (WHERE name='PULSE')::int AS pulses, "
+                "  count(*) FILTER (WHERE name='ESCAPE')::int AS escapes FROM event WHERE time>%(since)s GROUP BY 1) "
+                "SELECT c.id, c.name, coalesce(s.warnings,0) AS warnings, coalesce(e.pulses,0) AS pulses, "
+                " coalesce(e.escapes,0) AS escapes, s.batt_min, coalesce(s.distance_m,0) AS distance_m "
+                "FROM collar c LEFT JOIN s ON s.collar_id=c.id LEFT JOIN e ON e.collar_id=c.id "
+                "WHERE NOT c.retired ORDER BY pulses DESC, warnings DESC, c.id", {"since": since}).fetchall()
+
+    @app.get("/api/heatmap", dependencies=app_api)
+    def heatmap(hours: float = 24, cell: float = 10, d: Database = Depends(db)):
+        """Where the herd has been: reports counted on a grid of `cell` metres."""
+        hours, cell = min(max(hours, 1), 24 * 31), min(max(cell, 5), 200)
+        with d.connection() as conn:
+            since = when(ranch_now(conn) - int(hours * 3600))
+            ref = conn.execute("SELECT avg(lat) AS lat FROM collar WHERE lat IS NOT NULL").fetchone()["lat"]
+            if ref is None:
+                return {"cells": [], "dlat": 0, "dlon": 0}
+            dlat = cell / 111195.0
+            dlon = dlat / max(math.cos(math.radians(ref)), 0.1)
+            rows = conn.execute(
+                "SELECT floor(ST_Y(geom)/%s)::bigint AS j, floor(ST_X(geom)/%s)::bigint AS i, count(*)::int AS n "
+                "FROM report WHERE time>%s AND geom IS NOT NULL GROUP BY 1,2 LIMIT 20000",
+                (dlat, dlon, since)).fetchall()
+        return {"cells": [[r["j"] * dlat, r["i"] * dlon, r["n"]] for r in rows], "dlat": dlat, "dlon": dlon}
+
+    # ---- export ----
+    def csv_response(d: Database, name: str, header: list[str], sql: str, args: tuple):
+        def safe(v):  # a spreadsheet must not run a name as a formula
+            return "'" + v if isinstance(v, str) and v[:1] in "=+-@" else v
+
+        def rows():
+            buf = io.StringIO()
+            w = csv.writer(buf)
+            w.writerow(header)
+            with d.connection() as conn, conn.cursor(name="export") as cur:
+                cur.execute(sql, args)
+                for k, r in enumerate(cur):
+                    w.writerow([safe(r[h]) for h in header])
+                    if k % 500 == 499:
+                        yield buf.getvalue()
+                        buf.seek(0)
+                        buf.truncate()
+            yield buf.getvalue()
+
+        return StreamingResponse(rows(), media_type="text/csv",
+                                 headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+    @app.get("/api/export/reports.csv", dependencies=app_api)
+    def export_reports(days: int = 7, d: Database = Depends(db)):
+        with d.connection() as conn:
+            since = when(ranch_now(conn) - min(max(days, 1), 800) * 86400)
+        return csv_response(d, "reports.csv",
+                            ["time", "collar_id", "name", "lat", "lon", "batt", "state", "fence_version", "warnings"],
+                            "SELECT r.time, r.collar_id, c.name, ST_Y(r.geom) AS lat, ST_X(r.geom) AS lon, r.batt, "
+                            "r.state, r.fence_version, r.warnings FROM report r JOIN collar c ON c.id=r.collar_id "
+                            "WHERE r.time>%s ORDER BY r.time, r.collar_id", (since,))
+
+    @app.get("/api/export/events.csv", dependencies=app_api)
+    def export_events(days: int = 365, d: Database = Depends(db)):
+        with d.connection() as conn:
+            since = when(ranch_now(conn) - min(max(days, 1), 3650) * 86400)
+        return csv_response(d, "events.csv", ["time", "collar_id", "collar", "event", "value", "lat", "lon"],
+                            "SELECT e.time, e.collar_id, c.name AS collar, e.name AS event, e.value, "
+                            "ST_Y(e.geom) AS lat, ST_X(e.geom) AS lon FROM event e JOIN collar c ON c.id=e.collar_id "
+                            "WHERE e.time>%s ORDER BY e.time", (since,))
+
+    @app.get("/api/export/fences.geojson", dependencies=app_api)
+    def export_fences(d: Database = Depends(db)):
+        with d.connection() as conn:
+            rows = conn.execute("SELECT version, name, zone_width_m, active_from, ST_AsGeoJSON(geom) AS g "
+                                "FROM fence ORDER BY seq").fetchall()
+        body = {"type": "FeatureCollection", "features": [
+            {"type": "Feature", "geometry": json.loads(r.pop("g")), "properties": r} for r in rows]}
+        return Response(json.dumps(body), media_type="application/geo+json",
+                        headers={"Content-Disposition": 'attachment; filename="fences.geojson"'})
+
+    if settings.app_dir.is_dir():
+        app.mount("/", StaticFiles(directory=settings.app_dir, html=True), name="app")
+    return app

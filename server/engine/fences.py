@@ -1,0 +1,228 @@
+"""The fence pipeline: check a drawn fence in the collar's own coordinates, encode it, and work out what each collar
+should be sent (docs/data-model.md "Fence validation"). A fence that fails here never reaches a collar."""
+from __future__ import annotations
+
+import json
+import math
+
+from shapely.geometry import Point, Polygon
+from shapely.ops import unary_union
+from shapely.validation import explain_validity
+
+from opcodec import (DG_CONFIG, DG_FENCE, MAX_EXCL, MAX_VERTS, MT_CONFIG, ZONE_MAX_DM, ZONE_MIN_DM, Config,
+                     FenceSpec)
+
+from .db import ranch_now
+
+MAX_FRAMES = 64       # what the base radio holds for one download (BaseRadio::kMaxGroupFrames)
+WALK_MPS = 1.0        # audio_scale_s x this must fit inside the warning zone
+MAX_SPAN_M = 20_000   # a ranch fence bigger than this is a drawing mistake
+MAX_LEAD_S = 30 * 86400
+
+
+class Invalid(ValueError):
+    def __init__(self, errors: list[str]):
+        super().__init__("; ".join(errors))
+        self.errors = errors
+
+
+def _ring(points, what: str, errors: list[str]) -> list[tuple[float, float]]:
+    try:
+        ring = [(float(lon), float(lat)) for lon, lat in points]
+    except (TypeError, ValueError):
+        errors.append(f"{what}: points must be [lon, lat] pairs")
+        return []
+    if len(ring) > 1 and ring[0] == ring[-1]:
+        ring = ring[:-1]
+    if not 3 <= len(ring) <= MAX_VERTS:
+        errors.append(f"{what}: needs 3 to {MAX_VERTS} corners, has {len(ring)}")
+        return []
+    if not all(math.isfinite(a) and math.isfinite(b) and -180 <= a <= 180 and -85 <= b <= 85 for a, b in ring):
+        errors.append(f"{what}: a point is off the map")
+        return []
+    return ring
+
+
+def check(inclusion, exclusions, zone_w: float, audio_scale_s: int, version: int = 1, active_from: int = 0,
+          positions: list[dict] = ()) -> tuple[FenceSpec, list[str]]:
+    """Returns (spec, warnings) or raises Invalid. `positions`: [{"id", "name", "lat", "lon"}] last known."""
+    errors: list[str] = []
+    warnings: list[str] = []
+    if not ZONE_MIN_DM / 10 <= zone_w <= ZONE_MAX_DM / 10:
+        errors.append(f"warning zone must be {ZONE_MIN_DM / 10:g} to {ZONE_MAX_DM / 10:g} m")
+    if len(exclusions) > MAX_EXCL:
+        errors.append(f"at most {MAX_EXCL} keep-out areas")
+    inc = _ring(inclusion, "fence", errors)
+    excl = [_ring(r, f"keep-out {i + 1}", errors) for i, r in enumerate(exclusions[:MAX_EXCL])]
+    if errors:
+        raise Invalid(errors)
+    spec = FenceSpec(version, inc, excl, zone_w, active_from)
+    frame = spec.frame()
+    far = max(math.hypot(*frame.to_local(lat * 1e7, lon * 1e7)) for r in [inc] + excl for lon, lat in r)
+    if far > MAX_SPAN_M:
+        raise Invalid([f"the fence is more than {MAX_SPAN_M / 1000:g} km across"])
+
+    # Everything below is in metres exactly as the collar will see it (rounded to 0.1 m).
+    rings = [[(x / 10, y / 10) for x, y in r] for r in spec.rings_dm()]
+    polys = []
+    for i, r in enumerate(rings):
+        what = "fence" if i == 0 else f"keep-out {i}"
+        if any(math.dist(a, b) < 0.15 for a, b in zip(r, r[1:] + r[:1])):
+            errors.append(f"{what}: two corners are on the same spot")
+        p = Polygon(r)
+        if not p.is_valid or p.area < 1:
+            why = explain_validity(p).split("[")[0].strip().lower()
+            errors.append(f"{what}: the outline crosses itself or is flat ({why})")
+        polys.append(p)
+    if errors:
+        raise Invalid(errors)
+    outer, holes = polys[0], polys[1:]
+    for i, h in enumerate(holes, 1):
+        if not outer.contains(h):
+            errors.append(f"keep-out {i} must be entirely inside the fence")
+        for j, other in enumerate(holes[:i - 1], 1):
+            if h.intersects(other):
+                errors.append(f"keep-out {j} and {i} overlap")
+    if errors:
+        raise Invalid(errors)
+    area = outer.difference(unary_union(holes)) if holes else outer
+    # At least 2 x zone + 5 m wide: shrink by half of that and the safe middle must survive in one piece.
+    half = zone_w + 2.5
+    middle = area.buffer(-half)
+    if middle.is_empty:
+        errors.append(f"too narrow: with a {zone_w:g} m warning zone it needs to be at least {2 * half:g} m wide")
+    elif middle.geom_type == "MultiPolygon" and sum(g.area > 25 for g in middle.geoms) > 1:
+        errors.append(f"it pinches to under {2 * half:g} m: animals could not pass between the parts without a cue")
+    for i, h in enumerate(holes, 1):
+        if h.distance(outer.exterior) < 2 * half:
+            warnings.append(f"keep-out {i} is within {2 * half:g} m of the fence: the gap is all warning zone")
+    try:
+        blob_frames = spec.downlink_frames()
+    except ValueError as e:
+        errors.append(str(e))
+        blob_frames = []
+    if len(blob_frames) > MAX_FRAMES:
+        errors.append("too many corners to send: simplify the shape")
+    if errors:
+        raise Invalid(errors)
+    if audio_scale_s * WALK_MPS > zone_w:
+        warnings.append(f"a walking animal can cross the {zone_w:g} m zone before the {audio_scale_s} s sound ends")
+
+    outside, near = [], []
+    for c in positions:
+        if c.get("lat") is None:
+            continue
+        pt = Point(frame.to_local(c["lat"] * 1e7, c["lon"] * 1e7))
+        if not area.contains(pt):
+            outside.append(c["name"])
+        elif area.boundary.distance(pt) < zone_w:
+            near.append(c["name"])
+    if outside:
+        warnings.append(f"{len(outside)} animal{'s' if len(outside) > 1 else ''} would be outside "
+                        f"({', '.join(outside[:5])}{'…' if len(outside) > 5 else ''}). They are not cued until they walk in")
+    if near:
+        warnings.append(f"{len(near)} would start in the warning zone")
+    return spec, warnings
+
+
+def audio_scale(conn) -> int:
+    cfg = current_config(conn)
+    return cfg["settings"]["audio_scale_s"] if cfg else Config(1).audio_scale_s
+
+
+def positions(conn) -> list[dict]:
+    return conn.execute("SELECT id, name, lat, lon FROM collar WHERE NOT retired AND lat IS NOT NULL").fetchall()
+
+
+def create(conn, inclusion, exclusions, zone_w: float, active_from: int | None, delay_s: int, name: str,
+           accept_warnings: bool) -> dict:
+    """Validate and store a new fence. Returns {"version", "warnings"} or {"needs_confirmation": warnings}."""
+    conn.execute("SELECT pg_advisory_xact_lock(%s)", (0x4F51,))  # one version number at a time
+    now = ranch_now(conn)
+    if active_from is None:
+        active_from = now + delay_s
+    if not now - MAX_LEAD_S <= active_from <= now + MAX_LEAD_S:
+        raise Invalid(["the start time must be within 30 days"])
+    last = conn.execute("SELECT version FROM fence ORDER BY seq DESC LIMIT 1").fetchone()
+    version = last["version"] % 65535 + 1 if last else 1
+    spec, warnings = check(inclusion, exclusions, zone_w, audio_scale(conn), version, active_from, positions(conn))
+    if warnings and not accept_warnings:
+        return {"needs_confirmation": warnings}
+    rings = [spec.inclusion] + spec.exclusions
+    outer = [list(p) for p in spec.inclusion]
+    holes = [[list(p) for p in r] for r in spec.exclusions]
+    geojson = {"type": "Polygon", "coordinates": [r + [r[0]] for r in [outer] + holes]}
+    frames = [[t, p.hex()] for t, p in spec.downlink_frames()]
+    conn.execute("DELETE FROM delivery WHERE grp=%s AND version=%s", (DG_FENCE, version))  # a wrapped number
+    conn.execute("DELETE FROM fence WHERE version=%s", (version,))
+    conn.execute(
+        "INSERT INTO fence (version, name, zone_width_m, rings, geom, active_from, created_ranch, frames, warnings) "
+        "VALUES (%s,%s,%s,%s, ST_SetSRID(ST_GeomFromGeoJSON(%s),4326), %s,%s,%s,%s)",
+        (version, name[:80], zone_w, json.dumps(rings), json.dumps(geojson), active_from, now, json.dumps(frames),
+         json.dumps(warnings)))
+    return {"version": version, "warnings": warnings, "active_from": active_from}
+
+
+# ---- configuration (cue settings within the collar's hard limits) ----
+def current_config(conn) -> dict | None:
+    return conn.execute("SELECT * FROM config ORDER BY seq DESC LIMIT 1").fetchone()
+
+
+def set_config(conn, settings: dict) -> int:
+    conn.execute("SELECT pg_advisory_xact_lock(%s)", (0x4F52,))
+    last = current_config(conn)
+    version = last["version"] % 65535 + 1 if last else 2  # collars start on 1, the built-in defaults
+    cfg = Config(version, **{**settings, "training": int(settings["training"])})
+    if errors := cfg.validate():
+        raise Invalid(errors)
+    conn.execute("DELETE FROM delivery WHERE grp=%s AND version=%s", (DG_CONFIG, version))
+    conn.execute("DELETE FROM config WHERE version=%s", (version,))
+    conn.execute("INSERT INTO config (version, settings) VALUES (%s,%s)", (version, json.dumps(settings)))
+    return version
+
+
+# ---- what the base radio should be holding ----
+def desired_downlinks(conn) -> dict:
+    """The whole list, so a reconnecting agent needs nothing else:
+    {"blobs": {key: frames}, "items": [{"collar", "group", "tag", "blob"}]}.
+
+    A collar that has neither the fence running now nor the next, scheduled one gets the running one first: it should
+    never wait without a fence for a move that is hours away.
+    """
+    blobs: dict[str, list] = {}
+    items: list[dict] = []
+    now = ranch_now(conn)
+    newest = conn.execute("SELECT * FROM fence ORDER BY seq DESC LIMIT 1").fetchone()
+    active = conn.execute("SELECT * FROM fence WHERE active_from<=%s ORDER BY seq DESC LIMIT 1", (now,)).fetchone()
+    cfg = current_config(conn)
+    collars = conn.execute("SELECT id, fence_running FROM collar WHERE NOT retired ORDER BY id").fetchall()
+    stored: set[tuple[int, int]] = {
+        (r["collar_id"], r["version"]) for r in
+        conn.execute("SELECT collar_id, version FROM delivery WHERE grp=%s AND status=0", (DG_FENCE,)).fetchall()}
+    if cfg:
+        c = Config(cfg["version"], **{**cfg["settings"], "training": int(cfg["settings"]["training"])})
+        blobs[f"c{cfg['version']}"] = [[MT_CONFIG, c.encode().hex()]]
+    for col in collars:
+        if newest:
+            f = newest
+            if active and active["version"] != newest["version"]:
+                has = lambda v: col["fence_running"] == v or (col["id"], v) in stored
+                if not has(active["version"]) and not has(newest["version"]):
+                    f = active
+            key = f"f{f['version']}"
+            blobs.setdefault(key, f["frames"])
+            items.append({"collar": col["id"], "group": DG_FENCE, "tag": f["version"], "blob": key})
+        if cfg:
+            items.append({"collar": col["id"], "group": DG_CONFIG, "tag": cfg["version"], "blob": f"c{cfg['version']}"})
+    return {"blobs": blobs, "items": items}
+
+
+def delivery_counts(conn, version: int) -> dict:
+    """Per fence: target (every collar), stored (acked it) and running (says it is using it)."""
+    r = conn.execute(
+        "SELECT count(*) AS target, "
+        " count(*) FILTER (WHERE fence_running=%(v)s) AS running, "
+        " count(*) FILTER (WHERE fence_running<>%(v)s AND EXISTS (SELECT 1 FROM delivery d WHERE d.collar_id=c.id "
+        "   AND d.grp=0 AND d.version=%(v)s AND d.status=0)) AS stored "
+        "FROM collar c WHERE NOT retired", {"v": version}).fetchone()
+    return {**r, "waiting": r["target"] - r["running"] - r["stored"]}

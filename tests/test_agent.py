@@ -1,0 +1,97 @@
+"""The base agent: nothing is confirmed to the radio before it is on disk, and a radio that restarts gets back what it
+lost."""
+from __future__ import annotations
+
+import asyncio
+import os
+import struct
+
+from base_agent.core import FC_MARGIN, Agent
+from base_agent.radio import open_link
+from base_agent.store import Store
+from opcodec import (DL_STATUS_FULL, F_ACK_REQ, MT_EVENT, USB_BASE_STATUS, USB_CLEAR, USB_DOWNLINK,
+                     USB_DOWNLINK_ACKED, USB_EVENT_STORED, USB_RESTORE, USB_SET_TIME, USB_UPLINK, UsbDeframer,
+                     usb_frame)
+
+
+def uplink(collar, seq, fc, mtype=MT_EVENT, flags=F_ACK_REQ):
+    payload = struct.pack("<IBBHii", 1_780_000_000, 3, 1, seq, 340000000, -1069000000)
+    return usb_frame(struct.pack("<BIIBBIhbBB", USB_UPLINK, 1_780_000_001, collar, mtype, flags, fc, -90, 20, 0,
+                                 len(payload)) + payload)
+
+
+def make(path):
+    sent = []
+    deframe = UsbDeframer()
+    store = Store(str(path))
+    agent = Agent(store, lambda b: sent.extend(deframe.feed(b)), clock=lambda: 1_780_000_000)
+    return store, agent, sent
+
+
+def test_event_is_on_disk_before_it_is_confirmed(tmp_path):
+    store, agent, sent = make(tmp_path / "a.db")
+    other = Store(str(tmp_path / "a.db"))  # a second connection sees only committed data
+    seen_at_confirm = []
+    agent.write = lambda b: seen_at_confirm.append(other.backlog())
+    agent.radio_bytes(uplink(1000, 7, 50))
+    assert seen_at_confirm == [1]
+
+
+def test_confirm_and_survive_restart(tmp_path):
+    store, agent, sent = make(tmp_path / "a.db")
+    agent.radio_bytes(uplink(1000, 7, 50) + uplink(1001, 9, 60, flags=0))
+    assert [m[0] for m in sent] == [USB_EVENT_STORED]
+    assert struct.unpack("<IH", sent[0][1:7]) == (1000, 7)
+    agent.radio_bytes(usb_frame(struct.pack("<BIIIIIII", USB_BASE_STATUS, 1, 2, 0, 0, 3, 0, 768)))
+    seqs = [s for s, _ in store.peek()]
+    first_id = store.get("store_id")
+    store.close()
+
+    store, agent, sent = make(tmp_path / "a.db")  # the agent restarts
+    assert [s for s, _ in store.peek()] == seqs and store.get("store_id") == first_id
+    agent.radio_connected()
+    assert [m[0] for m in sent] == [USB_SET_TIME, USB_RESTORE]
+    _, base_fc, n = struct.unpack("<BIB", sent[1][:6])
+    assert base_fc == 768 + FC_MARGIN and n == 2
+    assert struct.unpack("<IIII", sent[1][6:]) == (1000, 50, 1001, 60)
+    store.delete_through(seqs[-1])
+    store.push({"x": 1})
+    assert store.peek()[0][0] > seqs[-1]  # numbers are never reused
+
+
+def test_downlinks_follow_the_engine(tmp_path):
+    store, agent, sent = make(tmp_path / "a.db")
+    state = {"blobs": {"f1": [[0x10, "aabb"], [0x11, "cc"]]},
+             "items": [{"collar": 1000, "group": 0, "tag": 1, "blob": "f1"},
+                       {"collar": 1001, "group": 0, "tag": 1, "blob": "f1"}]}
+    agent.set_downlinks(state)
+    assert [m[0] for m in sent] == [USB_DOWNLINK] * 2
+    sent.clear()
+    agent.set_downlinks(state)  # nothing new
+    assert not sent
+    agent.radio_bytes(usb_frame(struct.pack("<BIBHB", USB_DOWNLINK_ACKED, 1000, 0, 1, 0)))
+    agent.radio_bytes(usb_frame(struct.pack("<BIBHB", USB_DOWNLINK_ACKED, 1001, 0, 1, DL_STATUS_FULL)))
+    agent.retry_full()
+    assert [struct.unpack("<I", m[1:5])[0] for m in sent] == [1001]
+    sent.clear()
+    agent.radio_connected()  # only what the collar hasn't answered goes again
+    assert [struct.unpack("<I", m[1:5])[0] for m in sent if m[0] == USB_DOWNLINK] == [1001]
+    sent.clear()
+    agent.set_downlinks({"blobs": state["blobs"], "items": state["items"][:1]})
+    assert [m[0] for m in sent] == [USB_CLEAR]
+
+
+def test_serial_port(tmp_path):
+    async def go():
+        primary, secondary = os.openpty()
+        link = await open_link(os.ttyname(secondary))
+        os.write(primary, b"\x01\x00\xff\r\n")
+        assert await asyncio.wait_for(link.read(), 5) == b"\x01\x00\xff\r\n"  # raw: nothing translated
+        link.write(b"\x02\x00\n")
+        await asyncio.sleep(0.1)
+        assert os.read(primary, 100) == b"\x02\x00\n"
+        link.close()
+        os.close(primary)
+        os.close(secondary)
+
+    asyncio.run(go())

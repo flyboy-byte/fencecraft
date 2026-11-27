@@ -25,3 +25,6 @@ secrets.h
 firmware/compile_commands.json
 *.egg-info/
 runs/
+*.db
+*.db-wal
+*.db-shm

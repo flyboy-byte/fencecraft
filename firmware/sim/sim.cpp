@@ -173,6 +173,7 @@ struct World {
   std::vector<uint64_t> next_wake;
   std::vector<float> x, y;
   std::map<uint32_t, int> by_id;
+  std::map<uint32_t, std::map<uint8_t, std::vector<uint8_t>>> preload;  // flash to give a collar at init
   std::unique_ptr<BaseRadio> base;
   uint64_t base_tx_end = 0;
   std::vector<Tx> air;
@@ -346,6 +347,34 @@ int opsim_set_param(void* h, const char* name, double v) {
   return 1;
 }
 
+uint32_t opsim_nv_export(void* h, uint32_t idx, uint8_t* buf, uint32_t max) {
+  World& w = *static_cast<World*>(h);
+  if (idx >= w.n || !w.hal[idx]) return 0;
+  size_t o = 0;
+  for (const auto& [key, data] : w.hal[idx]->nv) {
+    if (o + 3 + data.size() > max) return 0;
+    buf[o] = key;
+    buf[o + 1] = uint8_t(data.size());
+    buf[o + 2] = uint8_t(data.size() >> 8);
+    std::memcpy(buf + o + 3, data.data(), data.size());
+    o += 3 + data.size();
+  }
+  return uint32_t(o);
+}
+
+void opsim_nv_import(void* h, uint32_t idx, const uint8_t* buf, uint32_t n) {
+  World& w = *static_cast<World*>(h);
+  if (idx >= w.n) return;
+  auto& nv = w.preload[idx];
+  nv.clear();
+  for (size_t o = 0; o + 3 <= n;) {
+    const size_t len = size_t(buf[o + 1]) | size_t(buf[o + 2]) << 8;
+    if (o + 3 + len > n) break;
+    nv[buf[o]].assign(buf + o + 3, buf + o + 3 + len);
+    o += 3 + len;
+  }
+}
+
 void opsim_collar_init(void* h, uint32_t idx, uint32_t collar_id, uint8_t species, uint32_t cap_nf) {
   World& w = *static_cast<World*>(h);
   if (idx >= w.n) return;
@@ -370,6 +399,7 @@ void opsim_collar_init(void* h, uint32_t idx, uint32_t collar_id, uint8_t specie
   id.track_window_ms = uint32_t(w.P.track_window_s * 1000);
   id.track_dist_m = float(w.P.track_dist_m);
   w.ids[idx] = id;
+  if (auto it = w.preload.find(idx); it != w.preload.end()) hal->nv = std::move(it->second);
   auto c = std::make_unique<Collar>();
   hal->collar = c.get();
   c->boot(hal.get(), id);

@@ -54,6 +54,11 @@ void opsim_destroy(void* h);
 void opsim_base_reboot(void* h);
 /* Parameter by name (radio, power, pulse board, timing); returns 0 if unknown. */
 int opsim_set_param(void* h, const char* name, double value);
+/* Collar flash, so a run can be resumed like a real herd that kept its memory: repeated [key u8][len u16][bytes].
+ * export returns the bytes written (0 if buf is too small or there is no collar). import takes effect at the next
+ * opsim_collar_init of that index. */
+uint32_t opsim_nv_export(void* h, uint32_t idx, uint8_t* buf, uint32_t max);
+void opsim_nv_import(void* h, uint32_t idx, const uint8_t* buf, uint32_t n);
 void opsim_collar_init(void* h, uint32_t idx, uint32_t collar_id, uint8_t species, uint32_t cap_nf);
 /* Inject a pulse-board fault: kind 1 = dead SCR, 2 = spontaneous discharge now, 3 = ARM stuck on, 0 = clear. */
 void opsim_inject(void* h, uint32_t idx, int kind);

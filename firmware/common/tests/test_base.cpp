@@ -136,6 +136,20 @@ TEST(base_acks_an_event_only_after_the_pi_stored_it) {
   CHECK_EQ(acks_in_window(base, now), 1);
 }
 
+// A slow disk on the Pi: the confirmation misses the window, so the ACK goes out after the collar's next uplink.
+TEST(base_sends_a_late_confirmation_in_the_next_window) {
+  static BaseRadio base;
+  base.init(5, 1, kRanch);
+  Sender s(42);
+  uint8_t fr[kMaxFrame];
+  base.on_rx(fr, s.frame(MT_EVENT, F_ACK_REQ, 1, 7, fr), RxMeta(), 1000);
+  CHECK_EQ(acks_in_window(base, 1000), 0);
+  stored(base, 42, 7);  // too late for that window
+  CHECK_EQ(acks_in_window(base, 3000), 0);
+  base.on_rx(fr, s.frame(MT_STATUS, 0, 2, 0, fr), RxMeta(), 20000);
+  CHECK_EQ(acks_in_window(base, 20000), 1);
+}
+
 // Codex audit finding 5: a restarted radio still hears collars whose counter is past 65535, and with the Pi's saved
 // state it rejects a replay and never reuses a downlink counter.
 TEST(base_restart_recovers_counters) {

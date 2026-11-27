@@ -1,0 +1,110 @@
+"""The base agent's logic, without any sockets: radio bytes in, durable records out, downlinks to the radio."""
+from __future__ import annotations
+
+import logging
+import time
+
+from opcodec import (ACK_OK, DL_STATUS_FULL, F_ACK_REQ, MT_EVENT, USB_CLEAR, UsbDeframer, usb_downlink,
+                     usb_event_stored, usb_frame, usb_parse, usb_restore, usb_set_time)
+
+log = logging.getLogger("base_agent")
+
+# The radio reports its downlink counter every 256 frames, so the newest one we hold can be that far behind.
+FC_MARGIN = 512
+
+
+class Agent:
+    def __init__(self, store, radio_write, clock=time.time):
+        """radio_write(bytes) sends to the base radio. It may drop data while the radio is away: everything that
+        matters is sent again by radio_connected()."""
+        self.store, self.write, self.clock = store, radio_write, clock
+        self.deframer = UsbDeframer()
+        self.on_stored = None  # called after new uplinks are committed
+        self.base_status: dict = {}
+
+    def _send(self, msg: bytes):
+        self.write(usb_frame(msg))
+
+    def _send_downlink(self, collar: int, grp: int, d: dict):
+        self._send(usb_downlink(collar, grp, d["tag"], [(t, bytes.fromhex(p)) for t, p in d["frames"]]))
+
+    def radio_connected(self):
+        """A radio appeared (first start, replug, or it restarted): give back counters and unfinished downlinks."""
+        self.deframer = UsbDeframer()
+        self._send(usb_set_time(int(self.clock())))
+        base_fc, collars = self.store.get("base_fc", 0), self.store.collar_counters()
+        if base_fc or collars:
+            for msg in usb_restore(base_fc + FC_MARGIN, collars):
+                self._send(msg)
+        for (collar, grp), d in self.store.downlinks().items():
+            if not d["acked"]:
+                self._send_downlink(collar, grp, d)
+
+    def radio_bytes(self, data: bytes):
+        msgs = self.deframer.feed(data)
+        if not msgs:
+            return
+        confirm = []
+        stored = False
+        with self.store:  # one commit (one disk sync) per read
+            for raw in msgs:
+                try:
+                    m = usb_parse(raw)
+                except Exception:  # a bad message must not stop the link
+                    log.exception("unreadable message from the radio: %s", raw.hex())
+                    continue
+                if m["kind"] == "uplink":
+                    self.store.saw_collar(m["collar"], m["fc"])
+                    if m["type"] == MT_EVENT and m["flags"] & F_ACK_REQ and len(m["payload"]) >= 16:
+                        seq = int.from_bytes(bytes.fromhex(m["payload"])[6:8], "little")
+                        confirm.append((m["collar"], seq))
+                elif m["kind"] == "base_status":
+                    self.base_status = m
+                    self.store.set("base_fc", m["fc"])
+                elif m["kind"] == "downlink_acked":
+                    self.store.mark_downlink(m["collar"], m["group"], m["tag"],
+                                             acked=m["status"] == ACK_OK, full=m["status"] == DL_STATUS_FULL)
+                else:
+                    continue
+                self.store.push(m)
+                stored = True
+        # Only now is it safe to let the radio ACK the collar.
+        for collar, seq in confirm:
+            self._send(usb_event_stored(collar, seq))
+        if stored and self.on_stored:
+            self.on_stored()
+
+    def set_downlinks(self, state: dict):
+        """The engine's full list of what each collar should have:
+        {"blobs": {key: [[type, hex], ...]}, "items": [{"collar", "group", "tag", "blob"}]}."""
+        have = self.store.downlinks()
+        send, clear = [], []
+        with self.store:
+            wanted = set()
+            for it in state["items"]:
+                key = (int(it["collar"]), int(it["group"]))
+                frames = [[int(t), str(p)] for t, p in state["blobs"][it["blob"]]]
+                wanted.add(key)
+                old = have.get(key)
+                if old and old["tag"] == it["tag"] and old["frames"] == frames:
+                    continue
+                self.store.put_downlink(*key, int(it["tag"]), frames)
+                send.append((key, {"tag": int(it["tag"]), "frames": frames}))
+            for key in set(have) - wanted:
+                self.store.drop_downlink(*key)
+                clear.append(key)
+        for collar, grp in clear:
+            self._send(bytes([USB_CLEAR]) + collar.to_bytes(4, "little") + bytes([grp]))
+        for (collar, grp), d in send:
+            self._send_downlink(collar, grp, d)
+
+    def retry_full(self):
+        """The radio said it had no room for these: offer them again."""
+        for (collar, grp), d in self.store.downlinks().items():
+            if d["full"] and not d["acked"]:
+                self._send_downlink(collar, grp, d)
+
+    def stats(self) -> dict:
+        d = self.store.downlinks().values()
+        return {"backlog": self.store.backlog(), "bad_usb_frames": self.deframer.bad,
+                "downlinks_waiting": sum(not x["acked"] for x in d), "base_status": self.base_status}

@@ -1,0 +1,44 @@
+"""Settings, all from the environment so the same image runs anywhere (docs/backend-engine.md)."""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+
+@dataclass
+class Settings:
+    db: str = "postgresql://op:op@127.0.0.1:5432/openpasture"
+    password: str = ""           # the owner's login
+    agent_token: str = ""        # the base agent's token
+    secret: str = ""             # signs login tokens; defaults to one derived from the password
+    app_dir: Path = Path(__file__).resolve().parents[2] / "app" / "web"
+    ntfy_url: str = ""           # e.g. http://ntfy/my-ranch-topic ; empty = alerts only in the app
+    ntfy_token: str = ""
+    session_days: int = 30
+    tick_s: float = 15.0         # how often the alert rules run
+    # Alert thresholds (PROPOSED, Claude: tune with real use)
+    silent_min: int = 35         # a collar silent this long (at least 3 report intervals)
+    base_offline_s: int = 180
+    pulses_per_day: int = 5      # welfare flag
+
+    @classmethod
+    def from_env(cls) -> "Settings":
+        e = os.environ.get
+        s = cls()
+        s.db = e("OP_DB", s.db)
+        s.password = e("OP_PASSWORD", "")
+        s.agent_token = e("OP_AGENT_TOKEN", "")
+        s.secret = e("OP_SECRET", "")
+        s.app_dir = Path(e("OP_APP_DIR", str(s.app_dir)))
+        s.ntfy_url = e("OP_NTFY_URL", "")
+        s.ntfy_token = e("OP_NTFY_TOKEN", "")
+        s.tick_s = float(e("OP_TICK_S", s.tick_s))
+        s.silent_min = int(e("OP_SILENT_MIN", s.silent_min))
+        s.pulses_per_day = int(e("OP_PULSES_PER_DAY", s.pulses_per_day))
+        return s
+
+    def check(self):
+        missing = [n for n, v in (("OP_PASSWORD", self.password), ("OP_AGENT_TOKEN", self.agent_token)) if len(v) < 8]
+        if missing:
+            raise SystemExit(f"set {' and '.join(missing)} (at least 8 characters)")

@@ -1,0 +1,148 @@
+"""Messages from a base agent into the database. Each one is applied once, in the agent's order."""
+from __future__ import annotations
+
+import json
+import logging
+import struct
+from datetime import datetime, timezone
+
+from opcodec import ACK_OK, DG_CONFIG, DG_FENCE, MT_EVENT, MT_STATUS, Event, Status
+
+from . import alerts
+from .db import set_ranch_clock
+
+log = logging.getLogger("engine.ingest")
+
+SF_GPS_VALID = 1
+EARLIEST = 1_577_836_800  # 2020-01-01: anything older is a collar without a real clock
+MAX_BASE_CLOCK = 4_102_444_800  # 2100
+
+
+def when(unix_s: int) -> datetime:
+    return datetime.fromtimestamp(unix_s, timezone.utc)
+
+
+def plausible(t: int, rx: int) -> int:
+    """The collar's time if it can be right, else when the base heard it."""
+    return t if EARLIEST <= t <= rx + 86400 else rx
+
+
+def collar_row(conn, collar: int) -> tuple[dict, bool]:
+    """The collar's row, made if this is the first time it is heard (it holds the ranch key, so it's ours)."""
+    new = conn.execute("INSERT INTO collar (id, name) VALUES (%s, %s) ON CONFLICT (id) DO NOTHING RETURNING id",
+                       (collar, f"#{collar}")).fetchone() is not None
+    return conn.execute("SELECT * FROM collar WHERE id=%s FOR UPDATE", (collar,)).fetchone(), new
+
+
+def apply_status(conn, m: dict, s: Status):
+    cid, rx = m["collar"], m["rx_time"]
+    c, _ = collar_row(conn, cid)
+    t = plausible(s.time_s, rx)
+    valid = bool(s.flags & SF_GPS_VALID) and (s.lat_e7 or s.lon_e7)
+    lat, lon = s.lat_e7 / 1e7, s.lon_e7 / 1e7
+    prev = conn.execute("SELECT extract(epoch FROM time)::bigint AS t, audio_today FROM report "
+                        "WHERE collar_id=%s AND time<%s ORDER BY time DESC LIMIT 1", (cid, when(t))).fetchone()
+    # The collar counts warnings since its UTC midnight. The first report heard only sets the baseline.
+    warnings = 0
+    if prev:
+        same_day = prev["t"] // 86400 == t // 86400
+        warnings = max(0, s.audio_today - prev["audio_today"]) if same_day else s.audio_today
+    added = conn.execute(
+        "INSERT INTO report (time, collar_id, rx_time, geom, hdop, sats, speed, batt, solar_mv, temp, state, zone, "
+        " fence_version, flags, audio_today, pulse_today, warnings, evq, rssi, snr, frame_counter) "
+        "VALUES (%s,%s,%s, CASE WHEN %s THEN ST_SetSRID(ST_MakePoint(%s,%s),4326) END, "
+        " %s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING RETURNING 1",
+        (when(t), cid, when(rx), bool(valid), lon, lat, s.hdop_x10 / 10, s.sats, s.speed_dms / 10, s.batt_pct,
+         s.solar_mv, s.temp_c, s.state, s.zone, s.fence_version, s.flags, s.audio_today, s.pulse_today, warnings,
+         s.evq_depth, m["rssi"], m["snr"], m["fc"])).fetchone()
+    if not added or (c["last_status"] and t < c["last_status"]):
+        return
+    conn.execute(
+        "UPDATE collar SET last_status=%s, batt=%s, temp=%s, solar_mv=%s, state=%s, zone=%s, speed=%s, flags=%s, "
+        "fence_running=%s, audio_today=%s, pulse_today=%s, bad_fixes=%s WHERE id=%s",
+        (t, s.batt_pct, s.temp_c, s.solar_mv, s.state, s.zone, s.speed_dms / 10, s.flags, s.fence_version,
+         s.audio_today, s.pulse_today, 0 if valid else c["bad_fixes"] + 1, cid))
+    if valid:
+        conn.execute("UPDATE collar SET lat=%s, lon=%s, last_fix=%s WHERE id=%s", (lat, lon, t, cid))
+    alerts.on_status(conn, cid, t, s, bool(valid))
+
+
+def apply_event(conn, m: dict, e: Event):
+    cid, rx = m["collar"], m["rx_time"]
+    collar_row(conn, cid)
+    # A resend after a lost ACK repeats collar, number, code and time: one event.
+    if conn.execute("SELECT 1 FROM event WHERE collar_id=%s AND seq=%s AND code=%s AND collar_time=%s "
+                    "AND rx_time > %s - interval '7 days'", (cid, e.seq, e.code, e.time_s, when(rx))).fetchone():
+        return
+    t = plausible(e.time_s, rx)
+    has_pos = bool(e.lat_e7 or e.lon_e7)
+    conn.execute(
+        "INSERT INTO event (time, rx_time, collar_time, collar_id, code, name, value, seq, geom) "
+        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s, CASE WHEN %s THEN ST_SetSRID(ST_MakePoint(%s,%s),4326) END)",
+        (when(t), when(rx), e.time_s, cid, e.code, e.name, e.value, e.seq, has_pos, e.lon_e7 / 1e7, e.lat_e7 / 1e7))
+    alerts.on_event(conn, cid, t, e)
+
+
+def apply_downlink_ack(conn, m: dict):
+    if m["group"] not in (DG_FENCE, DG_CONFIG) or m["status"] == 0xFF:  # "radio full" is the agent's business
+        return
+    conn.execute("INSERT INTO delivery (collar_id, grp, version, status) VALUES (%s,%s,%s,%s) "
+                 "ON CONFLICT (collar_id, grp, version) DO UPDATE SET status=EXCLUDED.status, at=now()",
+                 (m["collar"], m["group"], m["tag"], m["status"]))
+    if m["group"] == DG_CONFIG and m["status"] != ACK_OK:
+        log.warning("collar %s rejected config %s", m["collar"], m["tag"])
+
+
+def apply_one(conn, m: dict):
+    if m["kind"] == "uplink":
+        payload = bytes.fromhex(m["payload"])
+        collar_row(conn, m["collar"])
+        conn.execute("UPDATE collar SET last_rx=%s, rssi=%s, snr=%s WHERE id=%s",
+                     (m["rx_time"], m["rssi"], m["snr"], m["collar"]))
+        alerts.heard(conn, m["collar"])
+        if m["type"] == MT_STATUS:
+            apply_status(conn, m, Status.decode(payload))
+        elif m["type"] == MT_EVENT:
+            apply_event(conn, m, Event.decode(payload))
+    elif m["kind"] == "downlink_acked":
+        apply_downlink_ack(conn, m)
+
+
+def report_times(items: list[dict]) -> set[int]:
+    out = set()
+    for it in items:
+        m = it.get("msg", {})
+        try:
+            if m.get("kind") == "uplink" and m.get("type") == MT_STATUS:
+                out.add(plausible(Status.decode(bytes.fromhex(m["payload"])).time_s, int(m["rx_time"])))
+        except (ValueError, KeyError, TypeError, OverflowError, struct.error):
+            pass  # apply_one reports it
+    return {t for t in out if EARLIEST - 86400 * 365 * 60 < t < MAX_BASE_CLOCK}
+
+
+def ingest(db, base_id: str, store_id: str, stats: dict, items: list[dict]) -> int:
+    """Apply a batch; returns the highest sequence number the agent may now delete."""
+    db.ensure_partitions(report_times(items))
+    with db.connection() as conn:
+        conn.execute("INSERT INTO base_station (id) VALUES (%s) ON CONFLICT DO NOTHING", (base_id,))
+        b = conn.execute("SELECT * FROM base_station WHERE id=%s FOR UPDATE", (base_id,)).fetchone()
+        done = b["last_seq"] if b["store_id"] == store_id else 0
+        clock = None
+        for it in sorted(items, key=lambda i: i["seq"]):
+            if it["seq"] <= done:
+                continue
+            m = it["msg"]
+            try:
+                with conn.transaction():  # one bad message is logged and skipped, not retried forever
+                    apply_one(conn, m)
+                t = m.get("rx_time") or m.get("time")
+                if t and EARLIEST <= t <= MAX_BASE_CLOCK:
+                    clock = t
+            except Exception:
+                log.exception("message %s from %s could not be applied: %s", it["seq"], base_id, json.dumps(m)[:300])
+            done = it["seq"]
+        if clock:
+            set_ranch_clock(conn, clock)
+        conn.execute("UPDATE base_station SET store_id=%s, last_seq=%s, last_seen=now(), stats=%s WHERE id=%s",
+                     (store_id, done, json.dumps(stats), base_id))
+    return done

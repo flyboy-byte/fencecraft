@@ -164,6 +164,8 @@ void BaseRadio::on_rx(const uint8_t* frame, size_t len, const RxMeta& meta, uint
       }
     }
   }
+  // A confirmation that came after the last window had closed goes out in this one.
+  if (c->ack_event) schedule(*c);
   for (int g = 0; g < DG_COUNT; ++g)
     if (eligible(c->g[g], now)) schedule(*c);
 }

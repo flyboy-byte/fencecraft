@@ -1,0 +1,167 @@
+"""Alert rules. One open alert per collar and type; ntfy pushes them to phones.
+
+The thresholds and the list itself are PROPOSED (Claude): see docs/engine.md.
+"""
+from __future__ import annotations
+
+import logging
+
+import httpx
+
+from .db import ranch_now
+
+log = logging.getLogger("engine.alerts")
+
+ESCAPED, OUTSIDE_ON_ACTIVATION = 3, 4
+SF_STIM_FAULT = 8
+
+# type -> (title, ntfy priority 1-5)
+KINDS = {
+    "escape": ("Animal escaped", 5), "outside_fence": ("Outside the new fence", 4),
+    "stim_fault": ("Pulse board fault", 4), "misfire": ("Pulse misfire", 3), "collar_off": ("Collar off", 4),
+    "overtemp": ("Collar too hot", 3), "low_battery": ("Low battery", 3), "gps_lost": ("No GPS", 2),
+    "many_pulses": ("Many pulses today", 4), "collar_silent": ("Collar not heard", 3),
+    "base_offline": ("Base station offline", 5), "radio_offline": ("Base radio unplugged", 5),
+    "fence_behind": ("Fence not on every collar", 3),
+}
+
+
+def raise_alert(conn, kind: str, message: str, collar: int | None = None, t: int | None = None) -> bool:
+    row = conn.execute(
+        "INSERT INTO alert (collar_id, type, message, raised_ranch) VALUES (%s,%s,%s,%s) "
+        "ON CONFLICT (coalesce(collar_id, 0), type) WHERE cleared_at IS NULL DO NOTHING RETURNING id",
+        (collar, kind, message, t if t is not None else ranch_now(conn))).fetchone()
+    return row is not None
+
+
+def clear(conn, kind: str, collar: int | None = None, before: int | None = None):
+    """Close an open alert. `before`: only if it was raised before this ranch time (old reports can't clear new news)."""
+    conn.execute(
+        "UPDATE alert SET cleared_at=now() WHERE type=%s AND coalesce(collar_id,0)=coalesce(%s::bigint,0) "
+        "AND cleared_at IS NULL AND (%s::bigint IS NULL OR raised_ranch < %s::bigint)", (kind, collar, before, before))
+
+
+def name_of(conn, collar: int) -> str:
+    row = conn.execute("SELECT name FROM collar WHERE id=%s", (collar,)).fetchone()
+    return row["name"] if row else f"#{collar}"
+
+
+def on_event(conn, collar: int, t: int, e):
+    n = name_of(conn, collar)
+    simple = {"ESCAPE": ("escape", f"{n} went past the fence"),
+              "OUTSIDE_ON_ACTIVATION": ("outside_fence", f"{n} was outside when the fence switched on (not cued)"),
+              "FAULT": ("stim_fault", f"{n}: pulse board fault {e.value}; its pulse is off"),
+              "MISFIRE": ("misfire", f"{n}: a pulse did not fire properly"),
+              "COLLAR_OFF": ("collar_off", f"{n}: collar off or strap broken"),
+              "OVERTEMP": ("overtemp", f"{n}: collar at {e.value} C"),
+              "LOW_BATT": ("low_battery", f"{n}: battery {e.value} %")}
+    if e.name == "RETURN":
+        clear(conn, "escape", collar)
+    elif e.name in simple:
+        kind, msg = simple[e.name]
+        raise_alert(conn, kind, msg, collar, t)
+
+
+def on_status(conn, collar: int, t: int, s, valid: bool):
+    """State seen in a report: closes alerts that are over, and catches an escape whose event hasn't arrived."""
+    if s.state != ESCAPED:
+        clear(conn, "escape", collar, before=t - 60)
+    if s.state != OUTSIDE_ON_ACTIVATION:
+        clear(conn, "outside_fence", collar, before=t - 60)
+    if s.batt_pct >= 20:
+        clear(conn, "low_battery", collar, before=t)
+    if s.temp_c < 55:
+        clear(conn, "overtemp", collar, before=t - 600)
+    if valid:
+        clear(conn, "gps_lost", collar)
+
+
+def heard(conn, collar: int):
+    clear(conn, "collar_silent", collar)
+
+
+def tick(conn, settings, wall_now: float):
+    """Rules about things that did not happen. Run every few seconds."""
+    now = ranch_now(conn)
+    base = conn.execute("SELECT extract(epoch FROM max(last_seen)) AS seen FROM base_station").fetchone()
+    base_ok = base["seen"] is not None and wall_now - float(base["seen"]) <= settings.base_offline_s
+    if base["seen"] is not None:
+        if base_ok:
+            clear(conn, "base_offline")
+        else:
+            raise_alert(conn, "base_offline", "The base station has stopped reporting: no new positions or alerts")
+    if base_ok:
+        radio = conn.execute("SELECT bool_or((stats->>'radio_connected')::bool) AS ok FROM base_station "
+                             "WHERE last_seen > now() - make_interval(secs => %s)",
+                             (settings.base_offline_s,)).fetchone()
+        if radio["ok"] is False:
+            raise_alert(conn, "radio_offline", "The base station can't reach its radio")
+        elif radio["ok"]:
+            clear(conn, "radio_offline")
+    cfg = conn.execute("SELECT settings FROM config ORDER BY seq DESC LIMIT 1").fetchone()
+    interval = cfg["settings"]["report_interval_min"] if cfg else 10
+    silent_s = max(settings.silent_min, 3 * interval + 5) * 60
+    if base_ok:  # with the base down every collar is silent: one alert says that
+        for c in conn.execute("SELECT id, name, last_rx FROM collar WHERE NOT retired AND last_rx < %s",
+                              (now - silent_s,)).fetchall():
+            raise_alert(conn, "collar_silent",
+                        f"{c['name']} not heard for {(now - c['last_rx']) // 60} min", c["id"])
+    for c in conn.execute("SELECT id, name, bad_fixes FROM collar WHERE NOT retired AND bad_fixes >= 2").fetchall():
+        raise_alert(conn, "gps_lost", f"{c['name']}: no GPS fix in its last {c['bad_fixes']} reports", c["id"])
+    for c in conn.execute("SELECT id, name, pulse_today, last_status FROM collar WHERE NOT retired").fetchall():
+        if c["last_status"] is None:
+            continue
+        if c["pulse_today"] >= settings.pulses_per_day and c["last_status"] // 86400 == now // 86400:
+            raise_alert(conn, "many_pulses", f"{c['name']}: {c['pulse_today']} pulses today. Check on it", c["id"])
+        else:
+            clear(conn, "many_pulses", c["id"], before=now // 86400 * 86400)
+    # A fence that should be running, or is about to, but isn't on every collar yet.
+    f = conn.execute("SELECT * FROM fence ORDER BY seq DESC LIMIT 1").fetchone()
+    if f:
+        grace = 2 * interval * 60
+        behind = conn.execute(
+            "SELECT count(*) AS n FROM collar c WHERE NOT retired AND fence_running<>%s AND NOT EXISTS "
+            "(SELECT 1 FROM delivery d WHERE d.collar_id=c.id AND d.grp=0 AND d.version=%s AND d.status=0)",
+            (f["version"], f["version"])).fetchone()["n"]
+        due = now >= max(f["active_from"] - grace, f["created_ranch"] + grace)
+        if behind and due and base_ok:
+            raise_alert(conn, "fence_behind",
+                        f"{behind} collar{'s' if behind != 1 else ''} not yet on fence {f['version']}")
+        elif not behind:
+            clear(conn, "fence_behind")
+
+
+def send_pending(db, settings, client: httpx.Client | None = None):
+    """Push new alerts to ntfy. A message holds names and numbers, never positions."""
+    if not settings.ntfy_url:
+        return
+    with db.connection() as conn:
+        rows = conn.execute("SELECT id, type, message FROM alert WHERE sent_at IS NULL AND send_tries < 20 "
+                            "AND cleared_at IS NULL ORDER BY id LIMIT 100").fetchall()
+    if not rows:
+        return
+    if len(rows) > 5:  # a herd-wide problem: one message, not a hundred
+        top = max(rows, key=lambda r: KINDS.get(r["type"], ("", 3))[1])
+        batches = [([r["id"] for r in rows], f"{len(rows)} alerts",
+                    KINDS.get(top["type"], ("", 3))[1], "\n".join(r["message"] for r in rows[:8]))]
+    else:
+        batches = [([r["id"]], *KINDS.get(r["type"], (r["type"], 3)), r["message"]) for r in rows]
+    headers = {"Authorization": f"Bearer {settings.ntfy_token}"} if settings.ntfy_token else {}
+    http = client or httpx.Client(timeout=10)
+    try:
+        for ids, title, priority, message in batches:
+            try:
+                http.post(settings.ntfy_url, content=message.encode(),
+                          headers={**headers, "Title": title, "Priority": str(priority)}).raise_for_status()
+                ok = True
+            except httpx.HTTPError as e:
+                log.warning("ntfy: %s", e)
+                ok = False
+            with db.connection() as conn:
+                conn.execute("UPDATE alert SET send_tries=send_tries+1, sent_at=CASE WHEN %s THEN now() END "
+                             "WHERE id = ANY(%s)", (ok, ids))
+            if not ok:
+                break
+    finally:
+        if not client:
+            http.close()
