@@ -76,6 +76,7 @@ def parse_args(argv=None):
     ap.add_argument("--engine", help="with --base-port: the engine's URL; the fake owner moves fences through it "
                     "(password from OP_PASSWORD)")
     ap.add_argument("--wait-base", type=float, default=60.0, help="seconds to wait for the base agent before starting")
+    ap.add_argument("--origin", metavar="LAT,LON", help="put the pasture's south-west corner here")
     ap.add_argument("--resume", action="store_true", help="carry on from <out>/state.npz if it exists")
     ap.add_argument("--keep-going", action="store_true", help="don't stop at the first safety violation")
     ap.add_argument("--set", action="append", default=[], metavar="NAME=VALUE", help="sim model parameter")
@@ -103,9 +104,6 @@ class Runner:
         self.rng = misc_rng
         self.out = Path(a.out)
         self.out.mkdir(parents=True, exist_ok=True)
-        self.resumed = state.load(self.out, n, a.seed) if a.resume else None
-        for old in ("control.json", "summary.json") + (() if self.resumed else ("metrics.jsonl", "state.npz")):
-            (self.out / old).unlink(missing_ok=True)
         self.speed, self.paused = a.speed, False
 
         from . import world as world_mod
@@ -115,6 +113,14 @@ class Runner:
                 sys.exit(f"unknown cow model constant {name}")
             setattr(world_mod, name, float(value))
         self.pasture = Pasture()
+        if a.origin:
+            lat, lon = (float(v) for v in a.origin.split(","))
+            if not (-85 <= lat <= 85 and -180 <= lon <= 180):
+                sys.exit("--origin is LAT,LON in degrees")
+            self.pasture.origin_lat, self.pasture.origin_lon = lat, lon
+        self.resumed = state.load(self.out, n, a.seed, self.pasture) if a.resume else None
+        for old in ("control.json", "summary.json") + (() if self.resumed else ("metrics.jsonl", "state.npz")):
+            (self.out / old).unlink(missing_ok=True)
         self.herd = Herd(n, self.pasture, herd_rng, (5, 5, 200, self.pasture.height - 5), a.cow_response)
         self.gps = GpsModel(n, gps_rng)
         species = 0 if a.species == "sheep" else 1

@@ -58,8 +58,10 @@ class Pasture:
     water: tuple[float, float] = (40.0, 200.0)
     shade: tuple[tuple[float, float], ...] = ((150.0, 360.0), (330.0, 60.0), (520.0, 300.0))  # tree clumps
     base: tuple[float, float] = (-250.0, 150.0)  # base station mast, metres from the pasture origin
-    origin_lat: float = 34.05
-    origin_lon: float = -106.9
+    # The pasture's south-west corner: empty rangeland in eastern New Mexico (checked on aerial imagery), so the map
+    # shows grass under the cows.
+    origin_lat: float = 34.30
+    origin_lon: float = -104.95
     biomass0: float = 1.0
     regrow_per_day: float = 0.01
     grass: np.ndarray = field(init=False)

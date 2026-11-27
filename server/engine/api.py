@@ -29,8 +29,9 @@ log = logging.getLogger("engine")
 COOKIE = "op_session"
 # Alerts that nothing in the data can close: acknowledging one closes it.
 MANUAL_CLEAR = ("stim_fault", "misfire", "collar_off")
-CSP = ("default-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org; "
-       "connect-src 'self' https://tile.openstreetmap.org; worker-src 'self' blob:; child-src blob:; "
+TILES = "https://tile.openstreetmap.org https://basemap.nationalmap.gov"
+CSP = (f"default-src 'self'; img-src 'self' data: blob: {TILES}; "
+       f"connect-src 'self' {TILES}; worker-src 'self' blob:; child-src blob:; "
        "style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 
 

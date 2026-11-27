@@ -43,6 +43,9 @@ starts from the current time at speed 1, waits `--wait-base` seconds for the age
 `<out>/state.npz` after a restart. This page (`opsim.ui`) shows where the cows really are; the ranch app shows only what
 the radio told it. Full commands: [docs/engine.md](../docs/engine.md).
 
+`--origin LAT,LON` puts the pasture's south-west corner somewhere else (default: empty rangeland in eastern New
+Mexico). A saved run can't be resumed somewhere else.
+
 Fence experiments: `--plan static` (one paddock; change it yourself from the page), `shift` (one edge in/out every
 `--move-days`), `shapes` (rectangle, L, circle, triangle, keep-out around shade), `strip` (strip grazing). `--size`
 scales the paddock, `--zone-w` sets the warning zone. On the page: grow/shrink/move the fence, pick a shape, add a

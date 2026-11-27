@@ -99,6 +99,7 @@ Also: history by animal takes 0.6 s over 4 days and 2.4 s over 31 days. P1 has l
 ## Known gaps
 - Never run on a Pi or the VPS; arm64 images never built.
 - The agent has only met the simulator and a pseudo-terminal, never a real radio board.
-- No data retention job, no daily grazing jobs, no days-since-grazed, no paddocks or groups, no satellite map.
-- The map background comes from openstreetmap.org (light personal use only; it sees which area is viewed).
+- No data retention job, no daily grazing jobs, no days-since-grazed, no paddocks or groups.
+- The map background is aerial imagery from the USGS National Map (public domain, USA only) or openstreetmap.org
+  (light personal use only), or plain. Whichever is on sees which area is viewed.
 - One animal per collar; the name lives on the collar (no animal records).

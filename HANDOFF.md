@@ -56,7 +56,7 @@ fence-width and warning rules, "running fence first" delivery, one password + on
 | Zephyr vs Arduino (#51) | Framework-agnostic core |
 | Go/no-go criteria (#50) | Claude's proposal in ROADMAP.md Order 2 |
 | Report interval / radio | 10 min / SF8 BW250 |
-| Who logs in / map background | One owner password / OpenStreetMap |
+| Who logs in / map background | One owner password / USGS aerial, OpenStreetMap as a choice |
 | VPS hostname | None chosen: ask at deploy |
 
 ## Facts a cold session would otherwise re-derive

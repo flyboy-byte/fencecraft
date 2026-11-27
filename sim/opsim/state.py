@@ -19,7 +19,7 @@ def save(runner):
     data = {f"nv{i}": np.frombuffer(sim.nv_export(i), dtype=np.uint8) for i in range(herd.n)}
     data |= {f"herd.{k}": v for k, v in vars(herd).items() if isinstance(v, np.ndarray)}
     data["grass"] = runner.pasture.grass
-    meta = {"cows": herd.n, "seed": runner.a.seed, "version": runner.backend.version,
+    meta = {"cows": herd.n, "seed": runner.a.seed, "origin": [runner.pasture.origin_lat, runner.pasture.origin_lon], "version": runner.backend.version,
             "scalars": {k: getattr(herd, k) for k in HERD_SCALARS},
             "fences": [[f.version, f.rings_local, f.active_from, f.created_at] for f in book.by_version.values()]}
     data["meta"] = np.frombuffer(json.dumps(meta, default=float).encode(), dtype=np.uint8)
@@ -31,7 +31,7 @@ def save(runner):
     os.replace(tmp, runner.out / FILE)
 
 
-def load(out: Path, cows: int, seed: int) -> dict | None:
+def load(out: Path, cows: int, seed: int, pasture) -> dict | None:
     path = out / FILE
     if not path.exists():
         return None
@@ -41,6 +41,9 @@ def load(out: Path, cows: int, seed: int) -> dict | None:
     if data["meta"]["cows"] != cows or data["meta"]["seed"] != seed:
         raise SystemExit(f"{path} is from a run with {data['meta']['cows']} cows, seed {data['meta']['seed']}: "
                          "use the same, or another --out")
+    if data["meta"].get("origin") != [pasture.origin_lat, pasture.origin_lon]:
+        raise SystemExit(f"{path} is from a pasture somewhere else, and its collars hold fences for that place: "
+                         "use the same --origin, or another --out")
     return data
 
 

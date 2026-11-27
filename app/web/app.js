@@ -5,10 +5,14 @@ import { alertsView, animalSheet, herdView, moreView } from "./views.js";
 
 const $ = (id) => document.getElementById(id);
 const REFRESH_MS = 5000;
+const BACKGROUNDS = { aerial: "Aerial", osm: "Street map", none: "Plain" };
+const savedBackground = () => {
+  try { const v = localStorage.getItem("background"); return v in BACKGROUNDS ? v : "aerial"; } catch { return "aerial"; }
+};
 
 const app = {
   tab: "map", state: null, selected: null, filter: "", trackHours: 24, historyHours: 96,
-  heatOn: false, basemapOn: true, panel: $("panel"), sheet: $("sheet"), map: null, fence: null,
+  heatOn: false, background: savedBackground(), panel: $("panel"), sheet: $("sheet"), map: null, fence: null,
 
   async show(id) { // from a list: jump to the animal on the map
     this.setTab("map");
@@ -71,7 +75,13 @@ const app = {
     const toggle = (on, label, set) => h("button", { class: on ? "on" : "", onclick: set }, label);
     $("mapbar").replaceChildren(
       toggle(this.heatOn, "Grazing, 24 h", () => { this.heatOn = !this.heatOn; this.mapbar(); this.heat(); }),
-      toggle(this.basemapOn, "Background", () => { this.basemapOn = !this.basemapOn; this.map.basemap(this.basemapOn); this.mapbar(); }),
+      h("button", { "aria-label": "Change the map background", onclick: () => {
+        const names = Object.keys(BACKGROUNDS);
+        this.background = names[(names.indexOf(this.background) + 1) % names.length];
+        try { localStorage.setItem("background", this.background); } catch { /* private window */ }
+        this.map.basemap(this.background);
+        this.mapbar();
+      } }, BACKGROUNDS[this.background]),
       h("button", { onclick: () => {
         const f = this.state?.fence;
         const rings = (f?.current ?? f?.next)?.rings;
@@ -129,6 +139,7 @@ async function start() {
     app.mapbar();
   }
   await app.map.ready;
+  app.map.basemap(app.background);
   app.setTab(app.tab);
   let n = 0;
   app.timer ??= setInterval(() => {

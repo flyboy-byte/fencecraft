@@ -23,17 +23,22 @@ const loop = (ring) => {
 export class RanchMap {
   constructor(container, { onAnimal, onTap }) {
     this.map = new maplibregl.Map({
-      container, center: [-106.9, 34.05], zoom: 14, maxZoom: 20, attributionControl: { compact: true },
+      container, center: [-104.95, 34.30], zoom: 14, maxZoom: 20, attributionControl: { compact: true },
       dragRotate: false, pitchWithRotate: false,
       style: {
         version: 8,
         sources: {
+          // Aerial photos of the USA, public domain, from the USGS National Map. Sharpest at zoom 16.
+          aerial: { type: "raster", tileSize: 256, maxzoom: 16, attribution: "USGS The National Map",
+            tiles: ["https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}"] },
           osm: { type: "raster", tileSize: 256, maxzoom: 19, attribution: "© OpenStreetMap contributors",
             tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"] },
         },
         layers: [
           { id: "bg", type: "background", paint: { "background-color": "#c9cfc0" } },
-          { id: "osm", type: "raster", source: "osm", paint: { "raster-saturation": -0.4 } },
+          { id: "osm", type: "raster", source: "osm", paint: { "raster-saturation": -0.4 },
+            layout: { visibility: "none" } },
+          { id: "aerial", type: "raster", source: "aerial" },
         ],
       },
     });
@@ -79,7 +84,10 @@ export class RanchMap {
 
   set(source, features) { this.map.getSource(source)?.setData(fc(features)); }
 
-  basemap(on) { this.map.setLayoutProperty("osm", "visibility", on ? "visible" : "none"); }
+  basemap(name) { // "aerial", "osm" or anything else for a plain background
+    for (const id of ["aerial", "osm"])
+      this.map.setLayoutProperty(id, "visibility", id === name ? "visible" : "none");
+  }
 
   fences(current, next) {
     const polygon = (f) => f ? [feature({ type: "Polygon", coordinates: f.rings.map(closed) })] : [];
