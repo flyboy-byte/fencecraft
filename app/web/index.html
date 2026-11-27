@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Open Pasture</title>
+  <meta name="theme-color" content="#1f3d2b">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <form id="login" hidden>
+    <img src="icon.svg" alt="" width="64" height="64">
+    <h1>Open Pasture</h1>
+    <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+    <button class="primary">Log in</button>
+    <p id="login-error" class="bad" role="alert"></p>
+  </form>
+
+  <div id="app" hidden>
+    <header>
+      <span id="base" class="pill"></span>
+      <span id="summary"></span>
+      <span id="clock" class="muted"></span>
+    </header>
+    <main>
+      <div id="mapwrap">
+        <div id="map"></div>
+        <div id="mapbar"></div>
+        <div id="sheet" hidden></div>
+      </div>
+      <section id="panel" hidden></section>
+    </main>
+    <nav>
+      <button data-tab="map">Map</button>
+      <button data-tab="fence">Fence</button>
+      <button data-tab="alerts">Alerts<b id="badge" hidden></b></button>
+      <button data-tab="herd">Herd</button>
+      <button data-tab="more">More</button>
+    </nav>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="vendor/maplibre-gl.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

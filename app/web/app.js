@@ -1,0 +1,156 @@
+import { KINDS, api, h, kind, setLoggedOut, toast, when } from "./ui.js";
+import { RanchMap } from "./map.js";
+import { FenceTab } from "./fence.js";
+import { alertsView, animalSheet, herdView, moreView } from "./views.js";
+
+const $ = (id) => document.getElementById(id);
+const REFRESH_MS = 5000;
+
+const app = {
+  tab: "map", state: null, selected: null, filter: "", trackHours: 24, historyHours: 96,
+  heatOn: false, basemapOn: true, panel: $("panel"), sheet: $("sheet"), map: null, fence: null,
+
+  async show(id) { // from a list: jump to the animal on the map
+    this.setTab("map");
+    await this.select(id, 16);
+  },
+
+  async select(id, zoom) {
+    this.selected = id;
+    if (id === null) { this.sheet.hidden = true; this.map.track([]); }
+    this.draw();
+    if (id === null) return;
+    await animalSheet(this, id);
+    const c = this.state.collars.find((x) => x.id === id);
+    if (c && c.lat !== null && this.selected === id) this.map.reveal([c.lon, c.lat], this.sheet.offsetHeight, zoom);
+  },
+
+  setTab(tab) {
+    if (this.tab === "fence" && tab !== "fence" && this.fence.draft) this.fence.stop();
+    this.tab = tab;
+    for (const b of document.querySelectorAll("nav button")) b.classList.toggle("on", b.dataset.tab === tab);
+    const mapShown = tab === "map" || tab === "fence";
+    $("mapwrap").hidden = !mapShown;
+    this.panel.hidden = tab === "map";
+    $("app").classList.toggle("split", tab === "fence");
+    if (tab !== "map") { this.selected = null; this.sheet.hidden = true; this.map.track([]); }
+    this.panel.replaceChildren();
+    this.panel.scrollTop = 0;
+    this.map.map.resize();
+    this.refresh(true);
+  },
+
+  draw() {
+    const s = this.state;
+    if (!s) return;
+    const animals = s.collars.filter((c) => !c.retired)
+      .map((c) => ({ ...c, color: KINDS[kind(c, s.ranch_time, s.report_interval_min)].color }));
+    this.map.fences(s.fence?.current, s.fence?.next); // first: the opening view is the paddock, if there is one
+    this.map.animals(animals, this.selected);
+  },
+
+  header() {
+    const s = this.state, b = s.base;
+    const [text, cls] = !b.online ? ["Base offline", "bad"] : !b.radio_connected ? ["Radio unplugged", "bad"]
+      : b.backlog > 200 ? ["Catching up", "warn"] : ["Base online", "ok"];
+    $("base").textContent = text;
+    $("base").className = `pill ${cls}`;
+    const counts = {};
+    for (const c of s.collars.filter((x) => !x.retired)) {
+      const k = kind(c, s.ranch_time, s.report_interval_min);
+      counts[k] = (counts[k] ?? 0) + 1;
+    }
+    $("summary").textContent = `${s.collars.filter((x) => !x.retired).length} animals`
+      + ["out", "attention", "quiet"].filter((k) => counts[k]).map((k) => ` · ${counts[k]} ${KINDS[k].label.toLowerCase()}`).join("");
+    $("clock").textContent = when(s.ranch_time);
+    $("badge").textContent = s.alerts_open;
+    $("badge").hidden = !s.alerts_open;
+  },
+
+  mapbar() {
+    const toggle = (on, label, set) => h("button", { class: on ? "on" : "", onclick: set }, label);
+    $("mapbar").replaceChildren(
+      toggle(this.heatOn, "Grazing, 24 h", () => { this.heatOn = !this.heatOn; this.mapbar(); this.heat(); }),
+      toggle(this.basemapOn, "Background", () => { this.basemapOn = !this.basemapOn; this.map.basemap(this.basemapOn); this.mapbar(); }),
+      h("button", { onclick: () => {
+        const f = this.state?.fence;
+        const rings = (f?.current ?? f?.next)?.rings;
+        this.map.fit(rings ? rings[0] : this.state.collars.filter((c) => c.lat !== null).map((c) => [c.lon, c.lat]));
+      } }, "Show all"),
+      h("div", { class: "legend" }, Object.values(KINDS).map((k) =>
+        h("span", {}, h("span", { class: "dot", style: `background:${k.color}` }), k.label))),
+    );
+  },
+
+  async heat() { this.map.heat(this.heatOn ? await api("heatmap?hours=24") : null); },
+
+  async refresh(redraw = false) {
+    try {
+      this.state = await api("state");
+      this.header();
+      this.draw();
+      if (this.tab === "fence") this.fence.render();
+      else if (this.tab === "herd") { if (redraw || !this.busy()) this.panel.replaceChildren(...herdView(this).filter(Boolean)); }
+      else if (this.tab === "alerts" || (this.tab === "more" && redraw)) {
+        // "More" holds a form and charts: only rebuild it when asked.
+        const tab = this.tab;
+        const parts = await (tab === "alerts" ? alertsView(this) : moreView(this));
+        if (this.tab === tab) this.panel.replaceChildren(...parts.filter(Boolean));
+      } else if (this.tab === "map" && this.selected !== null) await animalSheet(this, this.selected);
+    } catch (e) {
+      if (e.status !== 401) {
+        $("base").textContent = "No connection";
+        $("base").className = "pill bad";
+        if (redraw) toast(e.message);
+      }
+    }
+  },
+
+  busy() { return this.panel.contains(document.activeElement) && document.activeElement.matches("input, select"); },
+};
+
+function showLogin() {
+  clearInterval(app.timer);
+  app.timer = null;
+  $("app").hidden = true;
+  $("login").hidden = false;
+}
+
+async function start() {
+  $("login").hidden = true;
+  $("app").hidden = false;
+  if (!app.map) {
+    app.map = new RanchMap("map", {
+      onAnimal: (id) => { if (app.tab === "map") app.select(id); },
+      onTap: (p) => app.tab === "fence" && app.fence.tap(p),
+    });
+    app.fence = new FenceTab(app);
+    for (const b of document.querySelectorAll("nav button")) b.addEventListener("click", () => app.setTab(b.dataset.tab));
+    app.mapbar();
+  }
+  await app.map.ready;
+  app.setTab(app.tab);
+  let n = 0;
+  app.timer ??= setInterval(() => {
+    if (document.hidden) return;
+    app.refresh();
+    if (++n % 12 === 0 && app.heatOn) app.heat();
+  }, REFRESH_MS);
+}
+
+setLoggedOut(showLogin);
+$("login").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("login-error").textContent = "";
+  try {
+    await api("login", { password: $("password").value });
+    $("password").value = "";
+    start();
+  } catch (err) {
+    $("login-error").textContent = err.status === 401 ? "Wrong password" : err.message;
+  }
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden && app.timer) app.refresh(); });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+api("state").then(start, showLogin);
+window.openPasture = app; // for poking at it from the console

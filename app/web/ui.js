@@ -1,0 +1,82 @@
+// Small helpers: DOM building (text is never parsed as HTML), the API, and how times and states read.
+export function h(tag, attrs = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs ?? {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "class") el.className = v;
+    else if (k === "style") el.style.cssText = v;
+    else if (k in el && typeof v !== "string") el[k] = v;
+    else el.setAttribute(k, v);
+  }
+  el.append(...children.flat(3).filter((c) => c !== null && c !== undefined && c !== false));
+  return el;
+}
+
+export class ApiError extends Error {
+  constructor(status, body) {
+    super(body?.errors?.join("; ") || body?.detail?.toString() || `error ${status}`);
+    this.status = status;
+    this.body = body;
+  }
+}
+
+export let onLoggedOut = () => {};
+export const setLoggedOut = (f) => { onLoggedOut = f; };
+
+export async function api(path, body) {
+  const opts = body === undefined ? {} : {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  };
+  const r = await fetch(`/api/${path}`, { credentials: "same-origin", ...opts });
+  const data = await r.json().catch(() => null);
+  if (r.status === 401 && path !== "login") onLoggedOut();
+  if (!r.ok) throw new ApiError(r.status, data);
+  return data;
+}
+
+let toastTimer;
+export function toast(text) {
+  const t = document.getElementById("toast");
+  t.textContent = text;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 4000);
+}
+
+export const when = (t) => new Date(t * 1000).toLocaleString([], {
+  month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+});
+
+export function ago(t, now) {
+  if (!t) return "never";
+  const s = Math.max(0, now - t);
+  if (s < 90) return "just now";
+  if (s < 5400) return `${Math.round(s / 60)} min ago`;
+  if (s < 172800) return `${Math.round(s / 3600)} h ago`;
+  return `${Math.round(s / 86400)} d ago`;
+}
+
+export const STATES = ["Grazing inside", "Hearing a warning", "Pulse", "Escaped", "Outside new fence", "Safe mode"];
+export const FLAG = { gps: 1, inside: 2, training: 4, stimFault: 8, pending: 16, charging: 32, lowBatt: 64 };
+
+// How an animal should stand out. Order matters: the worst thing wins.
+export function kind(c, now, interval) {
+  if (c.retired) return "quiet";
+  if (!c.last_rx || now - c.last_rx > Math.max(35, 3 * interval + 5) * 60) return "quiet";
+  if (c.state === 3 || c.state === 4) return "out";
+  if (c.state === 1 || c.state === 2) return "cued";
+  if (c.state === 5 || (c.flags & (FLAG.stimFault | FLAG.lowBatt))) return "attention";
+  return "ok";
+}
+export const KINDS = {
+  ok: { label: "OK", color: "#1e8f4e" }, cued: { label: "Cued", color: "#e0a100" },
+  out: { label: "Outside", color: "#d63b2f" }, attention: { label: "Check collar", color: "#8a4fd3" },
+  quiet: { label: "Not heard", color: "#7d847f" },
+};
+export const ALERT_TITLES = {
+  escape: "Escaped", outside_fence: "Outside the new fence", stim_fault: "Pulse board fault", misfire: "Misfire",
+  collar_off: "Collar off", overtemp: "Too hot", low_battery: "Low battery", gps_lost: "No GPS",
+  many_pulses: "Many pulses", collar_silent: "Not heard", base_offline: "Base station offline",
+  radio_offline: "Base radio unplugged", fence_behind: "Fence not on every collar",
+};

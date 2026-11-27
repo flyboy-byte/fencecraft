@@ -1,0 +1,184 @@
+// The map: fences with their warning zone, animals, one animal's track, the heat map and the fence drawing handles.
+const EMPTY = { type: "FeatureCollection", features: [] };
+const fc = (features) => ({ type: "FeatureCollection", features });
+const feature = (geometry, properties = {}) => ({ type: "Feature", geometry, properties });
+
+// Signed area: positive when the ring runs anticlockwise on a north-up map.
+function area(ring) {
+  return ring.reduce((s, [x, y], i) => {
+    const [u, v] = ring[(i + 1) % ring.length];
+    return s + (x * v - u * y);
+  }, 0) / 2;
+}
+// Outer rings anticlockwise and keep-outs clockwise, so "left of the line" is always the grazing side.
+const oriented = (ring, anticlockwise) => (area(ring) > 0) === anticlockwise ? ring : [...ring].reverse();
+const closed = (ring) => [...ring, ring[0]];
+// The same loop as a line that starts halfway along an edge, so every corner gets a proper join.
+const loop = (ring) => {
+  const [a, b] = [ring[ring.length - 1], ring[0]];
+  const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  return [mid, ...ring, mid];
+};
+
+export class RanchMap {
+  constructor(container, { onAnimal, onTap }) {
+    this.map = new maplibregl.Map({
+      container, center: [-106.9, 34.05], zoom: 14, maxZoom: 20, attributionControl: { compact: true },
+      dragRotate: false, pitchWithRotate: false,
+      style: {
+        version: 8,
+        sources: {
+          osm: { type: "raster", tileSize: 256, maxzoom: 19, attribution: "© OpenStreetMap contributors",
+            tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"] },
+        },
+        layers: [
+          { id: "bg", type: "background", paint: { "background-color": "#c9cfc0" } },
+          { id: "osm", type: "raster", source: "osm", paint: { "raster-saturation": -0.4 } },
+        ],
+      },
+    });
+    this.map.touchZoomRotate.disableRotation();
+    this.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    this.map.addControl(new maplibregl.GeolocateControl({ trackUserLocation: true }), "top-right");
+    this.map.addControl(new maplibregl.ScaleControl(), "bottom-left");
+    this.onAnimal = onAnimal;
+    this.onTap = onTap;
+    this.handles = [];
+    this.fitted = false;
+    this.ready = new Promise((resolve) => this.map.once("load", () => { this.layers(); resolve(); }));
+    this.map.on("click", (e) => {
+      if (this.onTap?.([e.lngLat.lng, e.lngLat.lat])) return;
+      const box = [[e.point.x - 12, e.point.y - 12], [e.point.x + 12, e.point.y + 12]];
+      const hit = this.map.queryRenderedFeatures(box, { layers: ["animals"] })[0];
+      this.onAnimal(hit ? hit.properties.id : null);
+    });
+  }
+
+  layers() {
+    const m = this.map;
+    for (const id of ["heat", "fence", "next", "zone", "draft", "track", "animals", "selected"])
+      m.addSource(id, { type: "geojson", data: EMPTY });
+    const add = (id, type, source, paint, extra = {}) => m.addLayer({ id, type, source, paint, ...extra });
+    add("heat", "fill", "heat", { "fill-color": "#1c5cab", "fill-opacity": ["get", "o"] });
+    add("fence-fill", "fill", "fence", { "fill-color": "#2f9e5c", "fill-opacity": 0.1 });
+    add("zone", "line", "zone", { "line-color": "#e0a100", "line-opacity": 0.28, "line-width": 1, "line-offset": 0 },
+      { layout: { "line-join": "miter" } });
+    add("fence-line", "line", "fence", { "line-color": "#17663a", "line-width": 3 });
+    add("next-line", "line", "next", { "line-color": "#1565c0", "line-width": 3, "line-dasharray": [2, 1.5] });
+    add("draft-fill", "fill", "draft", { "fill-color": "#e0662f", "fill-opacity": 0.12 },
+      { filter: ["==", ["geometry-type"], "Polygon"] });
+    add("draft-line", "line", "draft", { "line-color": "#e0662f", "line-width": 3 });
+    add("track", "line", "track", { "line-color": "#3b2f8f", "line-width": 2, "line-opacity": 0.85 });
+    add("track-points", "circle", "track", { "circle-radius": 2.5, "circle-color": "#3b2f8f" },
+      { filter: ["==", ["geometry-type"], "Point"] });
+    add("selected", "circle", "selected", { "circle-radius": 13, "circle-color": "rgba(0,0,0,0)",
+      "circle-stroke-color": "#111", "circle-stroke-width": 3 });
+    add("animals", "circle", "animals", { "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 4, 17, 8],
+      "circle-color": ["get", "color"], "circle-stroke-color": "#fff", "circle-stroke-width": 2 });
+  }
+
+  set(source, features) { this.map.getSource(source)?.setData(fc(features)); }
+
+  basemap(on) { this.map.setLayoutProperty("osm", "visibility", on ? "visible" : "none"); }
+
+  fences(current, next) {
+    const polygon = (f) => f ? [feature({ type: "Polygon", coordinates: f.rings.map(closed) })] : [];
+    this.set("fence", polygon(current));
+    this.set("next", polygon(next));
+    const f = current ?? next;
+    if (!f) return this.set("zone", []);
+    this.set("zone", f.rings.map((r, i) => feature({ type: "LineString", coordinates: loop(oriented(r, i === 0)) })));
+    // A band the width of the warning zone, inside the line, at every zoom.
+    const lat = f.rings[0][0][1];
+    const px = (z) => f.zone_width_m / (78271.517 * Math.cos(lat * Math.PI / 180) / 2 ** z);
+    const stops = (k) => ["interpolate", ["exponential", 2], ["zoom"], 8, px(8) * k, 20, px(20) * k];
+    this.map.setPaintProperty("zone", "line-width", stops(1));
+    this.map.setPaintProperty("zone", "line-offset", stops(-0.5));
+    if (!this.fitted) this.fit(f.rings[0]);
+  }
+
+  fit(points) {
+    if (!points.length) return;
+    const b = points.reduce((box, p) => box.extend(p), new maplibregl.LngLatBounds(points[0], points[0]));
+    this.map.fitBounds(b, { padding: 48, maxZoom: 17, duration: 0 });
+    this.fitted = true;
+  }
+
+  animals(list, selected) {
+    const placed = list.filter((c) => c.lat !== null);
+    this.set("animals", placed.map((c) => feature({ type: "Point", coordinates: [c.lon, c.lat] },
+      { id: c.id, color: c.color })));
+    const s = placed.find((c) => c.id === selected);
+    this.set("selected", s ? [feature({ type: "Point", coordinates: [s.lon, s.lat] })] : []);
+    if (!this.fitted && placed.length) this.fit(placed.map((c) => [c.lon, c.lat]));
+  }
+
+  // Move the map just enough that a point isn't hidden under a sheet `covered` pixels tall.
+  reveal(point, covered, zoom) {
+    const height = this.map.getContainer().clientHeight, at = this.map.project(point);
+    const hidden = at.y > height - covered - 24 || at.y < 90 || at.x < 24 || at.x > this.map.getContainer().clientWidth - 24;
+    if (!zoom && !hidden) return;
+    this.map.easeTo({ center: point, zoom: Math.max(this.map.getZoom(), zoom ?? 0), offset: [0, -covered / 2] });
+  }
+
+  track(points) {
+    const coords = points.map((p) => [p[2], p[1]]);
+    this.set("track", coords.length > 1 ? [feature({ type: "LineString", coordinates: coords }),
+      ...coords.map((c) => feature({ type: "Point", coordinates: c }))] : []);
+  }
+
+  heat(data) {
+    if (!data || !data.cells.length) return this.set("heat", []);
+    const top = Math.max(...data.cells.map((c) => c[2]));
+    this.set("heat", data.cells.map(([lat, lon, n]) => feature({ type: "Polygon", coordinates: [[
+      [lon, lat], [lon + data.dlon, lat], [lon + data.dlon, lat + data.dlat], [lon, lat + data.dlat], [lon, lat]]] },
+      { o: 0.12 + 0.7 * Math.sqrt(n / top) })));
+  }
+
+  // The fence being drawn: draggable corners, small handles between them that add a corner.
+  draft(rings, active, selected, change) {
+    this.handles.forEach((m) => m.remove());
+    this.handles = [];
+    this.redrawDraft(rings);
+    if (!rings) return;
+    rings.forEach((ring, r) => {
+      const handle = (cls, at) => {
+        const el = document.createElement("div");
+        el.className = cls;
+        const m = new maplibregl.Marker({ element: el, draggable: true }).setLngLat(at).addTo(this.map);
+        this.handles.push(m);
+        return m;
+      };
+      ring.forEach((p, i) => {
+        const chosen = selected && selected[0] === r && selected[1] === i;
+        const m = handle(`vertex${chosen ? " sel" : ""}`, p);
+        m.on("drag", () => { const l = m.getLngLat(); ring[i] = [l.lng, l.lat]; this.redrawDraft(rings); });
+        m.on("dragend", () => change([r, i]));
+        m.getElement().addEventListener("click", (e) => { e.stopPropagation(); change([r, i]); });
+      });
+      if (r !== active || ring.length < 3 || ring.length >= 64) return;
+      ring.forEach((p, i) => {
+        const q = ring[(i + 1) % ring.length];
+        const m = handle("vertex mid", [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]);
+        const insert = () => {
+          const l = m.getLngLat();
+          ring.splice(i + 1, 0, [l.lng, l.lat]);
+          change([r, i + 1]);
+        };
+        m.on("dragend", insert);
+        m.getElement().addEventListener("click", (e) => { e.stopPropagation(); insert(); });
+      });
+    });
+  }
+
+  redrawDraft(rings) {
+    const out = [];
+    if (rings) {
+      if (rings[0].length >= 3)
+        out.push(feature({ type: "Polygon", coordinates: rings.filter((r) => r.length >= 3).map(closed) }));
+      for (const r of rings)
+        if (r.length === 2) out.push(feature({ type: "LineString", coordinates: r }));
+    }
+    this.set("draft", out);
+  }
+}

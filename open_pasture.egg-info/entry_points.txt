@@ -1,5 +1,0 @@
-[console_scripts]
-op-base-agent = base_agent.main:main
-op-engine = engine.main:main
-opsim = opsim.run:main
-opsim-ui = opsim.ui:main

@@ -1,0 +1,154 @@
+// The alerts, herd and "more" tabs, and the animal sheet over the map.
+import { ALERT_TITLES, FLAG, KINDS, STATES, ago, api, h, kind, toast, when } from "./ui.js";
+import { bars } from "./chart.js";
+
+const battery = (c) => c.batt === null ? "–" : `${c.batt} %${c.flags & FLAG.charging ? " ⚡" : ""}`;
+
+export async function alertsView(app) {
+  const list = await api("alerts");
+  const open = list.filter((a) => !a.cleared && !a.acked);
+  const row = (a) => h("div", { class: "card" },
+    h("div", { class: "row", style: "margin:0" },
+      h("div", { class: "grow" }, h("b", {}, ALERT_TITLES[a.type] ?? a.type),
+        h("div", {}, a.message),
+        h("div", { class: "muted" }, `${when(a.t)}${a.cleared ? " · over" : a.acked ? " · seen" : ""}`)),
+      a.collar_id !== null && h("button", { onclick: () => app.show(a.collar_id) }, "Map"),
+      !a.cleared && !a.acked && h("button", { onclick: async () => {
+        await api(`alerts/${a.id}/ack`, {});
+        app.refresh(true);
+      } }, "Seen")));
+  const rest = list.filter((a) => a.cleared || a.acked);
+  return [
+    h("h2", {}, open.length ? `${open.length} to look at` : "Nothing needs you"),
+    ...open.map(row),
+    rest.length > 0 && h("h2", {}, "Earlier"),
+    ...rest.slice(0, 50).map(row),
+  ];
+}
+
+export function herdView(app) {
+  const { collars, ranch_time: now, report_interval_min: interval, fence } = app.state;
+  const order = { out: 0, attention: 1, quiet: 2, cued: 3, ok: 4 };
+  const want = app.filter.toLowerCase();
+  const rows = collars.filter((c) => !c.retired && c.name.toLowerCase().includes(want))
+    .map((c) => ({ ...c, k: kind(c, now, interval) }))
+    .sort((a, b) => order[a.k] - order[b.k] || a.name.localeCompare(b.name, undefined, { numeric: true }));
+  const behind = (c) => fence?.current && c.fence_running !== fence.current.version;
+  const retired = collars.filter((c) => c.retired);
+  return [
+    h("div", { class: "row" }, h("input", { class: "grow", type: "search", placeholder: "Find an animal",
+      value: app.filter, oninput: (e) => { app.filter = e.target.value; e.target.blur(); app.refresh(true).then(() => {
+        const box = app.panel.querySelector("input[type=search]");
+        box.focus();
+        box.setSelectionRange(box.value.length, box.value.length);
+      }); } })),
+    !rows.length && h("p", { class: "muted" }, "No collars heard yet."),
+    ...rows.map((c) => h("div", { class: "card tap", onclick: () => app.show(c.id) },
+      h("div", { class: "row", style: "margin:0" },
+        h("span", { class: "dot", style: `background:${KINDS[c.k].color}` }),
+        h("b", { class: "grow" }, c.name), h("span", {}, KINDS[c.k].label)),
+      h("div", { class: "muted" }, [`battery ${battery(c)}`, `heard ${ago(c.last_rx, now)}`,
+        `today ${c.audio_today} warnings, ${c.pulse_today} pulses`, behind(c) && "old fence"]
+        .filter(Boolean).join(" · ")))),
+    retired.length > 0 && h("h2", {}, "Retired"),
+    ...retired.map((c) => h("div", { class: "card tap", onclick: () => app.show(c.id) }, c.name)),
+  ];
+}
+
+export async function animalSheet(app, id) {
+  const hours = app.trackHours;
+  const [c, track] = await Promise.all([api(`collars/${id}`), api(`collars/${id}/track?hours=${hours}`)]);
+  if (app.selected !== id) return;
+  app.map.track(track.points);
+  const k = kind(c, c.ranch_time, app.state.report_interval_min);
+  const tile = (v, label) => h("div", { class: "tile" }, h("b", {}, String(v)), h("span", {}, label));
+  app.sheet.replaceChildren(
+    h("div", { class: "row", style: "margin-top:0" },
+      h("span", { class: "dot", style: `background:${KINDS[k].color}` }),
+      h("b", { class: "grow" }, c.name),
+      h("button", { onclick: async () => {
+        const name = prompt("Name for this animal", c.name);
+        if (name?.trim()) { await api(`collars/${id}`, { name: name.trim().slice(0, 40) }); app.refresh(true); }
+      } }, "Rename"),
+      h("button", { "aria-label": "Close", onclick: () => app.select(null) }, "✕")),
+    h("div", { class: "muted" }, `${k === "quiet" ? "Last known: " : ""}${STATES[c.state] ?? "–"} · heard ${
+      ago(c.last_rx, c.ranch_time)} · position ${ago(c.last_fix, c.ranch_time)}`),
+    h("div", { class: "tiles", style: "margin:10px 0" }, tile(battery(c), "battery"),
+      tile(c.last24h.warnings, "warnings, 24 h"), tile(c.last24h.pulses, "pulses, 24 h"),
+      tile(c.fence_running || "none", "fence running")),
+    h("div", { class: "row" }, "Track:", ...[[6, "6 h"], [24, "1 day"], [72, "3 days"]].map(([v, t]) =>
+      h("button", { class: v === hours ? "on" : "", onclick: () => { app.trackHours = v; animalSheet(app, id); } }, t))),
+    h("ul", { class: "plain" }, c.events.slice(0, 12).map((e) =>
+      h("li", {}, h("span", { class: "muted" }, `${when(e.t)} `), e.name.toLowerCase().replaceAll("_", " ")))),
+    h("button", { onclick: async () => {
+      if (!c.retired && !confirm(`Retire ${c.name}? It stops getting fences and alerts.`)) return;
+      await api(`collars/${id}`, { retired: !c.retired });
+      app.select(null);
+      app.refresh(true);
+    } }, c.retired ? "Bring back" : "Retire collar"),
+  );
+  app.sheet.hidden = false;
+}
+
+export async function moreView(app) {
+  const hours = app.historyHours;
+  const [hourly, animals, cfg] = await Promise.all([
+    api(`stats/hourly?hours=${hours}`), api(`stats/animals?hours=${hours}`), api("config")]);
+  const total = (k) => hourly.hours.reduce((s, x) => s + x[k], 0);
+  const warnings = bars(hourly.hours.map((x) => ({ t: x.t, v: x.collars ? x.warnings / x.collars : 0,
+    tip: [`${x.collars ? (x.warnings / x.collars).toFixed(2) : 0} warnings per animal`,
+      `${x.pulses} pulses, ${x.escapes} escapes`] })),
+  { marks: hourly.fence_changes, label: "Warnings per animal per hour" });
+  const pulses = bars(hourly.hours.map((x) => ({ t: x.t, v: x.pulses, tip: [`${x.pulses} pulses`] })),
+    { marks: hourly.fence_changes, label: "Pulses per hour, whole herd" });
+  const s = cfg.settings;
+  const input = (key, label, min, max) => h("label", { class: "field" }, label,
+    h("input", { type: "number", name: key, min, max, value: s[key], required: true }));
+  const form = h("form", { class: "card", onsubmit: async (e) => {
+    e.preventDefault();
+    const d = new FormData(e.target);
+    const body = Object.fromEntries(["audio_scale_s", "level", "report_interval_min", "fix_interval_min"]
+      .map((k) => [k, +d.get(k)]));
+    body.training = d.get("training") === "on";
+    if (!confirm("Send these settings to every collar?")) return;
+    try {
+      await api("config", body);
+      toast("Settings are on their way to the collars");
+      document.activeElement.blur();
+      app.refresh(true);
+    } catch (err) { toast(err.message); }
+  } },
+    input("audio_scale_s", "Warning sound length (s)", 5, 20), input("level", "Pulse level", 0, 3),
+    input("report_interval_min", "Report every (min)", 1, 60), input("fix_interval_min", "GPS fix every (min)", 1, 30),
+    h("label", { class: "field" }, "Training: sound only, no pulse",
+      h("input", { type: "checkbox", name: "training", checked: s.training })),
+    h("div", { class: "muted" }, cfg.target ? `Version ${cfg.version}: ${cfg.stored} of ${cfg.target} collars have it`
+      : "Collars are on their built-in settings"),
+    h("button", { class: "primary", style: "margin-top:8px" }, "Send settings"));
+  return [
+    h("div", { class: "row" }, h("h2", { class: "grow", style: "margin:8px 0" }, "History"),
+      ...[[24, "1 day"], [96, "4 days"], [336, "2 weeks"]].map(([v, t]) =>
+        h("button", { class: v === hours ? "on" : "", onclick: () => { app.historyHours = v; app.refresh(true); } }, t))),
+    h("div", { class: "tiles" }, ...[["warnings", "warnings"], ["pulses", "pulses"], ["escapes", "escapes"]]
+      .map(([k, t]) => h("div", { class: "tile" }, h("b", {}, String(total(k))), h("span", {}, t)))),
+    h("h2", {}, "Warnings per animal, each hour"), warnings,
+    h("div", { class: "muted" }, "Dashed lines: a fence change. Watch the herd learn the new line."),
+    h("h2", {}, "Pulses, whole herd, each hour"), pulses,
+    h("h2", {}, "By animal"),
+    h("table", {}, h("thead", {}, h("tr", {}, ["Animal", "Warn", "Pulse", "Escape", "Walked", "Min batt"]
+      .map((t) => h("th", {}, t)))),
+    h("tbody", {}, animals.map((a) => h("tr", { onclick: () => app.show(a.id) }, h("td", {}, a.name),
+      h("td", {}, String(a.warnings)), h("td", {}, String(a.pulses)), h("td", {}, String(a.escapes)),
+      h("td", {}, `${(a.distance_m / 1000).toFixed(1)} km`),
+      h("td", {}, a.batt_min === null ? "–" : `${a.batt_min} %`))))),
+    h("div", { class: "muted" }, "Distance is point to point between reports, so it reads low."),
+    h("h2", {}, "Collar settings"), form,
+    h("h2", {}, "Take your data"),
+    h("ul", { class: "plain" },
+      h("li", {}, h("a", { href: "/api/export/reports.csv?days=30" }, "Positions and health, 30 days (CSV)")),
+      h("li", {}, h("a", { href: "/api/export/events.csv" }, "Events, a year (CSV)")),
+      h("li", {}, h("a", { href: "/api/export/fences.geojson" }, "Fences (GeoJSON)"))),
+    h("div", { class: "row" }, h("button", { onclick: async () => { await api("logout", {}); location.reload(); } },
+      "Log out")),
+  ];
+}
