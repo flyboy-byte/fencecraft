@@ -44,8 +44,8 @@ base ACKed events it couldn't queue.
 
 Open findings:
 - **Battery:** 20 cows x 3 days used ~346 mAh/cow/day, nearly all GPS (on 58 % of the time; 99 % of samples when within
-  45 m of a fence, 14 % beyond). 64 % of GPS-on samples were a near-fence cow under 0.05 m/s. Proposed (Claude, owner to
-  decide): relax 1 Hz near the fence while the accelerometer says still. The sim's accelerometer counts all grazing as
+  45 m of a fence, 14 % beyond). 64 % of GPS-on samples were a near-fence cow under 0.05 m/s. How the collar processes movement is OPEN and deferred
+  (owner, #54): don't push it. Claude's idea: relax 1 Hz near the fence while the accelerometer says still. The sim's accelerometer counts all grazing as
   motion, and whether a real one can tell grazing from walking needs data.
 - Receiver counter state isn't saved on either side (audit finding 5, a real protocol bug).
 - Base ACKs before the Pi has stored the event (finding 4).
@@ -53,7 +53,7 @@ Open findings:
 - Base radio tables are far too big for an nRF52840.
 
 ## Next steps, in order (docs/simulator.md §8)
-0. Owner's call on the battery fix; fix receiver counter recovery (finding 5); trace replay once GPX walks exist.
+0. Fix receiver counter recovery (audit finding 5); trace replay once GPX walks exist.
 1. Real base agent (`base/agent`) and engine (`server/engine`, FastAPI + Postgres/PostGIS) in the loop, replacing the
    stand-in. Only empty packages so far. A local Postgres already listens on 5432: use Docker on another port.
 2. Fake owner through the engine's API; ranch map.
