@@ -149,3 +149,10 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - Heat and calving as sim states plus engine alerts; targets in docs/cow-model.md §4F.
 - Fence data: Norway Nofence raw GPS (open, browser download), review's per-day warning counts for B2, hot-wire baseline
   and a "knows hot wire" cow trait (§4G).
+
+## 2026-11-27 — LoRa network scope check; sensor network idea (owner, LEANING #63)
+- Owner idea: once collars are deployed the LoRa network exists, so water-level sensors, rain gauges, remote gate control
+  and similar are a short step. Recorded as LEANING #63; design is separate work after the collar path.
+- Claude check (PROPOSED), `docs/lora-network-scope.md`: the star + fixed repeaters scope matches how LoRa vendors deploy;
+  repeater forwarding, timing, loops and slots are not yet specified; BW250 default falls outside the 500 kHz digital-modulation case.
+- 2026-11-27: second research pass added to docs/lora-network-scope.md (measured numbers and sources).
