@@ -149,3 +149,7 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - Heat and calving as sim states plus engine alerts; targets in docs/cow-model.md §4F.
 - Fence data: Norway Nofence raw GPS (open, browser download), review's per-day warning counts for B2, hot-wire baseline
   and a "knows hot wire" cow trait (§4G).
+
+## 2026-11-27 — base station power and uptime scoped (Claude, PROPOSED)
+- docs/base-station-scope.md: the uplink (Starlink about 25-40 W) dominates the base power budget, not the Pi (about 3-5 W); Pi storage and watchdog
+  hardening not specified; restore untested. Scoping only.
