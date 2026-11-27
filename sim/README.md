@@ -14,7 +14,7 @@ Two modes (also a choice in the web page's "New run"):
 
 | Mode | Command | What it does |
 |---|---|---|
-| Fast | `opsim.run --cows 100 --days 14` | As quick as the machine allows: 100 cows, 1 week in about 8 minutes |
+| Fast | `opsim.run --cows 100 --days 14` | As quick as the machine allows: 40 cows, 1 week in about 10 minutes on the laptop |
 | Live | `opsim.run --live --cows 20` | Real time from the current time, 2 days by default, cows moving at normal pace |
 
 A live run keeps going if the page or terminal closes. A reboot ends it (no resume yet), and it pauses while the
@@ -59,7 +59,13 @@ and collect data, they don't predict real cattle. `--cow-response poor` runs a h
 Output in the run folder: raw data in `track.csv`, `pulses.csv` and `events.csv` (columns in `sim/opsim/datalog.py`),
 plus `metrics.jsonl` (hourly and daily lines), `status.json`, `summary.json`. A broken safety rule
 stops the run (exit code 2; `--keep-going` to carry on). `--help` lists the options; `--set name=value` changes a model
-parameter (names in `firmware/sim/sim.cpp`, `opsim_set_param`). Each run loads its own copy of the firmware library, so rebuilding is safe.
+parameter (names in `firmware/sim/sim.cpp`, `opsim_set_param`).
+
+**The cows** ([docs/cow-model.md](../docs/cow-model.md)): each is an individual with a gut, thirst, heat, a need to lie,
+friends, rank, memory of where she was warned and her own habits. `--weather summer|hot|mild|wet|winter` sets the
+days, `--cow name=value` changes a model setting (`sim/opsim/cattle/params.py`), `summary.json` →
+`warnings_by_purpose` says what cows were doing when they met the fence, and
+`python -m opsim.cattle.calibrate [--fence]` scores the model against its targets. Each run loads its own copy of the firmware library, so rebuilding is safe.
 
 Without `--base-port` a small stand-in (`sim/opsim/backend.py`) plays the Pi, so runs need no database.
 

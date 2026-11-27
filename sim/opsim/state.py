@@ -10,17 +10,15 @@ import numpy as np
 
 from .scenario import FenceRecord
 
-HERD_SCALARS = ("herd_mode", "mode_left", "trip", "trip_left", "k")
 FILE = "state.npz"
 
 
 def save(runner):
     sim, herd, book = runner.sim, runner.herd, runner.book
     data = {f"nv{i}": np.frombuffer(sim.nv_export(i), dtype=np.uint8) for i in range(herd.n)}
-    data |= {f"herd.{k}": v for k, v in vars(herd).items() if isinstance(v, np.ndarray)}
+    data |= {f"herd.{k}": v for k, v in herd.save().items()}
     data["grass"] = runner.pasture.grass
     meta = {"cows": herd.n, "seed": runner.a.seed, "origin": [runner.pasture.origin_lat, runner.pasture.origin_lon], "version": runner.backend.version,
-            "scalars": {k: getattr(herd, k) for k in HERD_SCALARS},
             "fences": [[f.version, f.rings_local, f.active_from, f.created_at] for f in book.by_version.values()]}
     data["meta"] = np.frombuffer(json.dumps(meta, default=float).encode(), dtype=np.uint8)
     tmp = runner.out / (FILE + ".tmp")
@@ -49,11 +47,8 @@ def load(out: Path, cows: int, seed: int, pasture) -> dict | None:
 
 def restore_world(runner, data: dict):
     herd, meta = runner.herd, data["meta"]
-    for key, value in data.items():
-        if key.startswith("herd."):
-            setattr(herd, key[5:], value)
-    for k, v in meta["scalars"].items():
-        setattr(herd, k, type(getattr(herd, k))(v))
+    if not herd.load({key[5:]: value for key, value in data.items() if key.startswith("herd.")}):
+        print("saved by an older cow model: the cows stay where they were, everything else about them starts fresh")
     runner.pasture.grass[...] = data["grass"]
     for version, rings, active_from, created in meta["fences"]:
         rings = [[tuple(p) for p in ring] for ring in rings]

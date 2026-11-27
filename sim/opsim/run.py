@@ -27,10 +27,11 @@ from opcodec import Config
 from . import state
 from .backend import SimBackend
 from .bridge import BridgeBackend, EngineClient, RadioPort
+from .cattle import PURPOSES, SEASONS, Herd, Params, Weather
 from .datalog import DataLog
 from .native import NativeSim, find_lib
 from .scenario import PLANS, FenceBook, Metrics, relearn
-from .world import GpsModel, Herd, Pasture, local_hour, sun_elevation
+from .world import GpsModel, Pasture
 
 DT = 1.0  # world step, seconds
 SAVE_EVERY_S = 60  # sim seconds between saves of state.npz
@@ -67,8 +68,9 @@ def parse_args(argv=None):
     ap.add_argument("--reboots-per-day", type=float, default=0.0, help="random collar resets per collar per day")
     ap.add_argument("--motion", choices=["doppler", "track"], default="doppler",
                     help="how the collar judges movement (#54): GNSS speed, or progress over a window")
-    ap.add_argument("--world", action="append", default=[], metavar="NAME=VALUE",
-                    help="cow model constant in sim/opsim/world.py, e.g. MEMORY_AVOID=0.3")
+    ap.add_argument("--cow", action="append", default=[], metavar="NAME=VALUE",
+                    help="cow model setting (sim/opsim/cattle/params.py), e.g. memory_avoid=0.3")
+    ap.add_argument("--weather", choices=sorted(SEASONS), default="summer")
     ap.add_argument("--track-s", type=int, default=60, help="seconds between rows of track.csv; 0 = none")
     ap.add_argument("--base-port", type=int, help="act as a ranch: the base radio's USB stream on this TCP port, "
                     "for a real base agent (default speed 1)")
@@ -106,12 +108,12 @@ class Runner:
         self.out.mkdir(parents=True, exist_ok=True)
         self.speed, self.paused = a.speed, False
 
-        from . import world as world_mod
-        for s in a.world:
-            name, value = s.split("=", 1)
-            if not hasattr(world_mod, name):
-                sys.exit(f"unknown cow model constant {name}")
-            setattr(world_mod, name, float(value))
+        cow_params = Params()
+        try:
+            for s in a.cow:
+                cow_params.set(s)
+        except ValueError as e:
+            sys.exit(str(e))
         self.pasture = Pasture()
         if a.origin:
             lat, lon = (float(v) for v in a.origin.split(","))
@@ -121,7 +123,8 @@ class Runner:
         self.resumed = state.load(self.out, n, a.seed, self.pasture) if a.resume else None
         for old in ("control.json", "summary.json") + (() if self.resumed else ("metrics.jsonl", "state.npz")):
             (self.out / old).unlink(missing_ok=True)
-        self.herd = Herd(n, self.pasture, herd_rng, (5, 5, 200, self.pasture.height - 5), a.cow_response)
+        self.herd = Herd(n, self.pasture, herd_rng, (5, 5, 200, self.pasture.height - 5), a.cow_response, cow_params)
+        self.weather = Weather(a.seed, self.pasture.origin_lat, self.pasture.origin_lon, a.weather)
         self.gps = GpsModel(n, gps_rng)
         species = 0 if a.species == "sheep" else 1
         self.species = np.full(n, species)
@@ -144,7 +147,6 @@ class Runner:
                 self.sim.nv_import(i, self.resumed[f"nv{i}"].tobytes())
             self.sim.collar_init(i, cid, species, 6800 if species == 0 else 10000)
         self.panel = misc_rng.uniform(0.5, 1.2, n)  # mounting angle / dirt per collar (INF)
-        self.cloud = 1.0
 
         self.book = FenceBook()
         if a.base_port is None:
@@ -183,10 +185,10 @@ class Runner:
     def step(self, k: int):
         t = self.now()
         herd, inp = self.herd, self.sim.inp
-        hour = local_hour(t, self.pasture.origin_lon)
-        temp = 24.0 + 10.0 * math.cos(2 * math.pi * (hour - 15) / 24)
-        herd.step(DT, hour, temp)
-        mx, my, hdop, sats, speed, course, valid = self.gps.sample(herd.x, herd.y, herd.speed, herd.h, DT)
+        env = self.weather.sample(t)
+        herd.step(DT, env)
+        mx, my, hdop, sats, speed, course, valid = self.gps.sample(herd.x, herd.y, herd.speed, herd.h, DT,
+                                                                    herd.head_jitter(), herd.gps_penalty())
         inp["lat_e7"], inp["lon_e7"] = self.pasture.to_latlon_e7(mx, my)
         inp["hdop"], inp["sats"], inp["valid"] = hdop, sats, valid
         inp["moving"] = herd.imu_moving()
@@ -195,11 +197,8 @@ class Runner:
         inp["y_m"] = herd.y - self.pasture.base[1]
         if k % 3600 == 0:
             self.pasture.regrow(3600)
-            if k % 86400 == 0:
-                self.cloud = float(self.rng.uniform(0.3, 1.0))
-        elev = sun_elevation(t, self.pasture.origin_lat, self.pasture.origin_lon)
-        inp["solar_ma"] = PANEL_PEAK_MA * max(0.0, math.sin(math.radians(elev))) * self.cloud * self.panel
-        inp["temp_c"] = temp
+        inp["solar_ma"] = PANEL_PEAK_MA * env.sun * (1.0 - 0.7 * env.cloud) * self.panel
+        inp["temp_c"] = env.temp_c
 
         if any(k == int(hh * 3600 / DT) for hh in self.a.base_reboot):
             self.sim.base_reboot()
@@ -342,14 +341,17 @@ class Runner:
         now = self.now()
         cows = [[round(float(h.x[i]), 1), round(float(h.y[i]), 1), round(float(h.h[i]), 2), int(o["state"][i]),
                  int(o["fence_version"][i]), int(o["buzzer_hz"][i]), round(100 * float(o["soc"][i])),
-                 int(o["audio_cues"][i]), int(o["pulses"][i]), round(float(o["margin_m"][i]))]
+                 int(o["audio_cues"][i]), int(o["pulses"][i]), round(float(o["margin_m"][i])), int(h.activity[i])]
                 for i in range(self.a.cows)]
         versions = [v for v, f in self.book.by_version.items() if f.active_from <= now]
         current = max(versions, default=0)
         fences = [{"version": v, "pending": v > current, "rings": f.rings_local}
                   for v, f in self.book.by_version.items() if v >= current]
         st = self.sim.stats()
+        env = self.weather.sample(now)
         self.write_json("live.json", {
+            "weather": {"temp_c": round(env.temp_c), "wind_mps": round(env.wind_mps), "rain": env.raining,
+                        "night": env.night},
             "wall": time.time(), "done": done, "paused": self.paused, "speed": self.speed, "days": self.a.days,
             "local_unix": now + p.origin_lon * 240,  # solar time at the pasture
             "pasture": {"width": p.width, "height": p.height, "water": p.water, "shade": p.shade},
@@ -434,6 +436,7 @@ class Runner:
             "relearn": relearn(self.hourly_warnings, [(f.active_from - self.t0) / 3600 for v, f in self.book.by_version.items()
                                                        if v > 1], a.cows),
             "hourly_warnings": self.hourly_warnings, "reporting": self.backend.reporting(),
+            "warnings_by_purpose": {name: int(c) for name, c in zip(PURPOSES, self.herd.warned_why)},
             "uplinks_received": self.backend.uplinks, "events_received": dict(self.backend.events),
             "pulse_energy_j_max": max(m.energies, default=0.0),
             "decision": {"pulse_per_warning": round(m.pulses / max(int(self.sim.out["audio_cues"].sum()), 1), 4),

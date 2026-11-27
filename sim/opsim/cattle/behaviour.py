@@ -1,0 +1,198 @@
+"""What each cow does next. There is no herd controller: a cow picks from what her body wants, the time of day, the
+weather and what the cows around her are doing, sticks with it for a bout, and can be interrupted by thirst, heat or
+finding herself cut off. Cows that set off for water or shade can draw others after them."""
+from __future__ import annotations
+
+import numpy as np
+
+from . import herd as H
+
+CHECK_EVERY_S = 10
+CLASS = np.array([0, 0, 1, 1, 2, 3, 3])  # lie, stand, graze, on the move: what a neighbour can see and copy
+
+
+def _bump(hour, centre, width):
+    d = (hour - centre + 12) % 24 - 12
+    return np.exp(-0.5 * (d / width) ** 2)
+
+
+def graze_clock(env, clock):
+    """How much the time of day says "eat": after sunrise and before sunset most, a short bout in the night (REP-s)."""
+    return (0.12 + 1.0 * _bump(env.hour, env.sunrise + 1.5 + clock, 1.7)
+            + 1.15 * _bump(env.hour, env.sunset - 1.3 + clock, 1.8)
+            + 0.35 * _bump(env.hour, (env.sunrise + env.sunset) / 2 - 2.0, 1.6)
+            + 0.18 * _bump(env.hour, 0.5 + clock, 1.2))
+
+
+def utilities(h, idx, env):
+    """How much each cow in idx wants to lie, lie chewing, stand, stand chewing and graze, plus copying."""
+    par = h.par
+    heat = h.heat[idx]
+    wet = 1.0 if env.raining else 0.0
+    cold_wind = max(0.0, env.wind_mps - 4) / 6 * (1.0 if env.temp_c < 15 else 0.3)
+    hunger = np.clip(h.owed[idx] / 2.5 + 0.35, 0.0, 2.0) * np.clip((par.fill_max_kg - h.fill[idx]) / 2.0, 0.0, 1.0)
+    clock = graze_clock(env, h.clock[idx])
+    if env.night:  # cattle graze mostly by day; a shortfall is made up in the cool
+        clock = 0.6 * clock + 0.3 * np.clip((h.owed[idx] - 1.0) / 3.0, 0, 1)
+    else:
+        clock = clock * (1.0 / (1.0 + 0.6 * heat * np.where(h.shaded()[idx], 1.5, 1.0)))
+    graze = par.graze_drive * hunger * clock * (1 - 0.25 * wet)
+    chew = np.clip(h.unchewed[idx] / 2.5, 0.0, 1.4)
+    night = 1.0 if env.night else 0.0
+    lie = np.clip(h.lie_need[idx] / 2.0, -1.0, 2.0) + 0.25 * night - 1.2 * wet - 0.5 * cold_wind - 0.15 * heat
+    u = np.zeros((len(idx), 5))
+    u[:, H.LIE] = par.lie_drive * lie + 0.5 * night - 0.45
+    u[:, H.LIE_CHEW] = par.chew_drive * chew + par.lie_drive * lie - 0.05
+    u[:, H.STAND] = -0.25 + 0.35 * heat + 0.7 * wet + 0.4 * cold_wind
+    u[:, H.STAND_CHEW] = par.chew_drive * chew + 0.2 * heat + 0.4 * wet - 0.35
+    u[:, H.GRAZE] = graze
+    # Cows do what the cows around them are doing.
+    if h.near.shape[1]:
+        seen = CLASS[h.activity[h.near[idx]]]
+        close = np.take_along_axis(h.dist[idx], h.near[idx], axis=1) < 40
+        share = np.stack([((seen == c) & close).mean(axis=1) for c in range(3)], axis=1)
+        u += par.copy_drive * (share - 0.3)[:, [0, 0, 1, 1, 2]]
+    # Getting up or down takes effort.
+    lying = h.lying()[idx]
+    u[:, H.LIE] += par.posture_inertia * lying
+    u[:, H.LIE_CHEW] += par.posture_inertia * lying
+    u[:, H.GRAZE] += 0.25 * (h.activity[idx] == H.GRAZE)
+    return u
+
+
+def choose(h, idx, env):
+    """Start a new bout for the cows in idx."""
+    if len(idx) == 0:
+        return
+    par, rng = h.par, h.rng
+    u = utilities(h, idx, env) / par.choice_temperature
+    p = np.exp(u - u.max(axis=1, keepdims=True))
+    p /= p.sum(axis=1, keepdims=True)
+    pick = (p.cumsum(axis=1) < rng.random(len(idx))[:, None]).sum(axis=1).clip(0, 4)
+    h.activity[idx] = pick
+    h.goal[idx] = H.NOWHERE
+    mean = np.array([par.lie_bout_min, par.lie_bout_min, par.stand_bout_min, par.stand_bout_min,
+                     par.graze_bout_min])[pick] * 60.0
+    h.bout_left[idx] = rng.gamma(2.0, mean / 2.0)
+    # Lying down at night: first go and join the others.
+    alone = (pick <= H.LIE_CHEW) & env.night & (h.third[idx] > 18 * h.sociable[idx])
+    if alone.any():
+        set_walk(h, idx[alone], H.TO_HERD, h.cx, h.cy, spread=15.0)
+
+
+def set_walk(h, idx, goal, x, y, spread=0.0, limit_s=1800.0):
+    m = len(idx)
+    h.activity[idx] = H.WALK
+    h.goal[idx] = goal
+    h.tx[idx] = x + (h.rng.normal(0, spread, m) if spread else 0)
+    h.ty[idx] = y + (h.rng.normal(0, spread, m) if spread else 0)
+    h.walk_left[idx] = limit_s
+    h.bout_left[idx] = limit_s
+
+
+def go_for(h, idx, goal):
+    """Set off for water or shade: others may notice."""
+    if len(idx) == 0:
+        return
+    if goal == H.TO_WATER:
+        set_walk(h, idx, goal, h.p.water[0], h.p.water[1], spread=2.0)
+    else:
+        # The trees nearest the herd (so they bunch up), leaving out ones she was warned on the way to.
+        spots = np.array(h.p.shade)
+        from_herd = np.hypot(spots[:, 0] - h.cx, spots[:, 1] - h.cy)
+        best = np.argmin(from_herd[None, :] + 500.0 * h.shade_fear[idx], axis=1)
+        willing = h.shade_fear[idx, best] < 0.5
+        idx, best = idx[willing], best[willing]
+        if not len(idx):
+            return
+        set_walk(h, idx, goal, spots[best, 0], spots[best, 1], spread=H.SHADE_RADIUS_M / 2)
+    h.set_off[idx] = 0.0
+    h.departed[idx] = goal
+
+
+def update(h, dt: float, env):
+    par, rng, n = h.par, h.rng, h.n
+    h.bout_left -= dt
+    h.set_off += dt
+    free = ~h.busy_with_cue()
+
+    if h.k % CHECK_EVERY_S == 0:
+        a = h.activity
+        # Bouts that have lost their reason.
+        full = (a == H.GRAZE) & ((h.fill >= par.fill_max_kg - 0.2) | (h.owed <= -1.0))
+        chewed = ((a == H.LIE_CHEW) | (a == H.STAND_CHEW)) & (h.unchewed <= 0.05)
+        rested = h.lying() & (h.lie_need <= -1.0)
+        # A very hungry cow gets up.
+        starving = ((a != H.GRAZE) & (a != H.WALK) & (a != H.DRINK) & (h.owed > 3.5)
+                    & (rng.random(n) < CHECK_EVERY_S / 900))
+        h.bout_left[full | chewed | rested | starving] = 0.0
+
+        walking_far = (a == H.WALK) & ((h.goal == H.TO_WATER) | (h.goal == H.TO_SHADE))
+        idle = free & ~walking_far & (a != H.DRINK)
+        # Thirst. Bold, high-ranking cows start trips sooner; at night cows put it off.
+        need = par.thirst_trip_l * (1.0 - 0.12 * h.rank - 0.06 * h.bold) * (2.6 if env.night or not 6 <= env.hour < 19 else 1.0)
+        want = idle & (h.water_owed > need) & (rng.random(n) < CHECK_EVERY_S / 600 * np.where(h.lying(), 0.4, 1.0))
+        parched = idle & (h.water_owed > 2.5 * par.thirst_trip_l)
+        go_for(h, np.flatnonzero(want | parched), H.TO_WATER)
+        # Heat: off to the trees.
+        if h.p.shade and not env.night:
+            hot = (idle & ~want & ~parched & (h.heat > 0.9) & ~h.shaded()
+                   & (rng.random(n) < CHECK_EVERY_S / 2400 * (h.heat - 0.5)))
+            go_for(h, np.flatnonzero(hot), H.TO_SHADE)
+        # Cut off from the others: go back, through the line if need be, unless she is far out (OWN).
+        if n > 3:
+            d = np.hypot(h.x - h.cx, h.y - h.cy)
+            lost = (free & (h.third > par.lost_m * h.sociable) & (d > par.lost_m) & (d < par.far_from_herd_m)
+                    & ((a != H.WALK) | (h.goal == H.TO_PATCH)) & (a != H.DRINK)
+                    & (rng.random(n) < CHECK_EVERY_S / np.where(h.lying(), 900, 120)))
+            idx = np.flatnonzero(lost)
+            if len(idx):
+                set_walk(h, idx, H.TO_HERD, h.cx, h.cy, spread=10.0)
+        # In heat she can't settle.
+        restless = np.flatnonzero(h.in_heat & free & (a != H.WALK) & (a != H.DRINK)
+                                  & (rng.random(n) < CHECK_EVERY_S / 900))
+        if len(restless):
+            set_walk(h, restless, H.TO_PATCH, h.x[restless] + rng.normal(0, 60, len(restless)),
+                     h.y[restless] + rng.normal(0, 60, len(restless)), limit_s=300)
+
+    # Following: a cow that just set off close by takes others with her.
+    if h.k % H.SOCIAL_EVERY_S == 0:
+        leaving = np.flatnonzero((h.set_off < 600) & (h.activity == H.WALK))
+        if len(leaving):
+            for goal, ready in ((H.TO_WATER, h.water_owed > 0.55 * par.thirst_trip_l), (H.TO_SHADE, h.heat > 0.6)):
+                who = leaving[h.departed[leaving] == goal]
+                if not len(who):
+                    continue
+                can = np.flatnonzero(ready & free & (h.activity != H.WALK) & (h.activity != H.DRINK)
+                                     & ~((goal == H.TO_SHADE) & h.shaded()))
+                if not len(can):
+                    continue
+                d = h.dist[np.ix_(can, who)]
+                friend = (h.group[can][:, None] == h.group[who][None, :])
+                pull = ((d < 60) * (0.5 + h.rank[who])[None, :] * np.where(friend, 2.0, 1.0)).sum(axis=1)
+                p = par.follow_rate * H.SOCIAL_EVERY_S * np.minimum(pull, 5.0) * np.where(h.lame[can], 0.4, 1.0)
+                go_for(h, can[rng.random(len(can)) < p], goal)
+
+    # Bouts that ended.
+    ended = (h.bout_left <= 0) & free & (h.activity != H.DRINK)
+    if ended.any():
+        choose(h, np.flatnonzero(ended), env)
+
+    # Drinking: the trough has room for a few; rank decides who gets in.
+    at = np.hypot(h.x - h.p.water[0], h.y - h.p.water[1]) < H.TROUGH_M + 6
+    waiting = at & free & ((h.activity == H.DRINK) | (h.goal == H.TO_WATER))
+    if waiting.any():
+        idx = np.flatnonzero(waiting)
+        order = idx[np.argsort(-(h.rank[idx] + 2.0 * (h.activity[idx] == H.DRINK)))]
+        inside, outside = order[:par.trough_places], order[par.trough_places:]
+        h.activity[inside] = H.DRINK
+        h.water_owed[inside] -= par.drink_l_min * dt / 60.0
+        new = outside[h.activity[outside] == H.WALK]
+        h.activity[outside] = H.STAND  # waits at the edge for room
+        h.bout_left[new] = rng.uniform(600, 1200, len(new))  # and gives up if it takes too long
+        done = inside[h.water_owed[inside] <= 0.5]
+        if len(done):
+            h.activity[done] = H.STAND
+            h.goal[done] = H.NOWHERE
+            h.bout_left[done] = rng.exponential(240, len(done))
+    h.activity[(h.activity == H.DRINK) & ~at] = H.STAND

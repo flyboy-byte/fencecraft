@@ -23,7 +23,7 @@ op-engine = "engine.main:main"
 
 [tool.setuptools]
 package-dir = {opcodec = "tools/opcodec", opsim = "sim/opsim", engine = "server/engine", base_agent = "base/agent"}
-packages = ["opcodec", "opsim", "engine", "base_agent"]
+packages = ["opcodec", "opsim", "opsim.cattle", "engine", "base_agent"]
 
 [tool.setuptools.package-data]
 opsim = ["ui.html"]

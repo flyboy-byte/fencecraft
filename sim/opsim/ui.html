@@ -51,6 +51,8 @@
       <label>Days <input type="number" id="days" value="2" min="1" max="365"></label>
       <label>Fence plan <select id="plan"><option value="static">Fixed (I'll edit it)</option><option value="shift">Edge in/out every 2 days</option>
         <option value="shapes">New shape every 2 days</option><option value="strip">Strip grazing</option></select></label>
+      <label>Weather <select id="weather"><option value="summer">Summer</option><option value="hot">Hot</option><option value="mild">Mild</option>
+        <option value="wet">Wet and windy</option><option value="winter">Winter</option></select></label>
       <label><input type="checkbox" id="training"> Audio only</label>
       <button id="start">Start</button>
     </div>
@@ -86,12 +88,14 @@
   <div id="viol" class="bad"></div>
 </main>
 <script>
-const STATES = [["Grazing, fine","#2f7d4f"],["Audio cue","#e0a100"],["Pulse","#d03b3b"],["Escaped","#8e44ad"],
+const STATES = [["No cue","#2f7d4f"],["Audio cue","#e0a100"],["Pulse","#d03b3b"],["Escaped","#8e44ad"],
   ["Outside new fence","#2a78d6"],["Safe mode","#8a8f8b"]];
 const $ = id => document.getElementById(id);
 let data = null, picked = null, view = null, userPickedRun = false;
 $("legend").innerHTML = STATES.map(s => `<span><i class="dot" style="background:${s[1]}"></i>${s[0]}</span>`).join("") +
-  "<span>— fence now &nbsp; ┄ fence coming</span>";
+  "<span>— fence now &nbsp; ┄ fence coming</span>" +
+  "<span>▬ lying &nbsp; ● standing &nbsp; ●╴ grazing &nbsp; ●─ walking &nbsp; ◎ drinking</span>";
+const DOING = ["lying", "lying, chewing", "standing", "standing, chewing", "grazing", "walking", "drinking"];
 
 async function post(url, body) {
   const r = await fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
@@ -106,7 +110,7 @@ $("stop").onclick = () => { if (confirm("Stop this run? Its results are kept."))
 $("mode").onchange = () => { $("days").value = $("mode").value === "live" ? 2 : 7; };
 $("start").onclick = async () => {
   const j = await post("/api/start", {name:$("name").value.trim(), cows:+$("cows").value, days:+$("days").value,
-    mode:$("mode").value, plan:$("plan").value, training:$("training").checked});
+    mode:$("mode").value, plan:$("plan").value, weather:$("weather").value, training:$("training").checked});
   if (!j) return;
   $("newbox").open = false; userPickedRun = true; picked = null;
   $("run").add(new Option(j.name, j.name)); $("run").value = j.name;
@@ -133,11 +137,15 @@ function draw() {
   g.fillStyle = "#2a78d6"; g.beginPath(); g.arc(X(p.water[0]), Y(p.water[1]), 7, 0, 7); g.fill();
   const rad = L.cows.length > 150 ? 2.5 : 4.5;
   L.cows.forEach((cow, i) => {
-    const [x, y, hd, st] = cow;
-    g.fillStyle = STATES[st][1];
-    g.beginPath(); g.arc(X(x), Y(y), rad, 0, 7); g.fill();
-    g.strokeStyle = STATES[st][1]; g.lineWidth = 2; g.beginPath(); g.moveTo(X(x), Y(y));
-    g.lineTo(X(x) + Math.cos(hd) * rad * 2.2, Y(y) - Math.sin(hd) * rad * 2.2); g.stroke();
+    const [x, y, hd, st] = cow, act = cow[10];  // runs made before the second cow model have no activity
+    g.fillStyle = g.strokeStyle = STATES[st][1]; g.lineWidth = 2;
+    g.beginPath();
+    if (act === 0 || act === 1) g.ellipse(X(x), Y(y), rad * 1.35, rad * 0.75, -hd, 0, 7);
+    else g.arc(X(x), Y(y), rad, 0, 7);
+    g.fill();
+    const nose = act === undefined || act === 5 ? 2.4 : act === 4 ? 1.7 : 0;
+    if (nose) { g.beginPath(); g.moveTo(X(x), Y(y)); g.lineTo(X(x) + Math.cos(hd) * rad * nose, Y(y) - Math.sin(hd) * rad * nose); g.stroke(); }
+    if (act === 6) { g.beginPath(); g.arc(X(x), Y(y), rad + 3, 0, 7); g.stroke(); }
     if (i === picked) { g.strokeStyle = css("--ink"); g.beginPath(); g.arc(X(x), Y(y), rad + 5, 0, 7); g.stroke(); }
   });
 }
@@ -145,8 +153,8 @@ function draw() {
 function cowText() {
   const c = data.live.cows[picked];
   if (!c) return "Tap a cow for its collar.";
-  const [, , , st, fence, buzz, soc, audio, pulses, margin] = c;
-  return `Cow ${picked + 1}: ${STATES[st][0]} · fence v${fence} · ${margin >= 0 ? margin + " m inside" : -margin + " m outside"}` +
+  const [, , , st, fence, buzz, soc, audio, pulses, margin, act] = c;
+  return `Cow ${picked + 1}: ${act === undefined ? "" : DOING[act] + " · "}${STATES[st][0]} · fence v${fence} · ${margin >= 0 ? margin + " m inside" : -margin + " m outside"}` +
     ` · battery ${soc}% · ${audio} audio cues, ${pulses} pulses${buzz ? " · buzzing " + buzz + " Hz" : ""}`;
 }
 let drawing = null, exclMode = false;
@@ -177,7 +185,9 @@ function show() {
   const L = data.live, s = L.stats;
   const when = new Date(L.local_unix * 1000).toISOString().slice(0, 16).replace("T", " ");
   const state = L.done ? "finished" : !data.running ? "not running" : L.paused ? "paused" : "running";
-  $("clock").textContent = `${state} · ${when} (pasture time) · day ${(s.sim_h / 24).toFixed(2)} of ${L.days}`;
+  const W = L.weather;
+  $("clock").textContent = `${state} · ${when} (pasture time) · day ${(s.sim_h / 24).toFixed(2)} of ${L.days}` +
+    (W ? ` · ${W.temp_c} °C, wind ${W.wind_mps} m/s${W.rain ? ", raining" : ""}${W.night ? ", night" : ""}` : "");
   $("pause").textContent = L.paused ? "Resume" : "Pause";
   for (const id of ["pause", "speed", "stop"]) $(id).disabled = !data.running;
   if (document.activeElement !== $("speed")) $("speed").value = String(L.speed);

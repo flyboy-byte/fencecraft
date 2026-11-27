@@ -1,0 +1,79 @@
+"""Every tunable number of the cow model. All are Claude's starting values (INF) unless a comment says otherwise; the
+totals they add up to are checked against studies (docs/cow-model.md §4). Change one with `opsim.run --cow name=value`.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, fields
+
+
+@dataclass
+class Params:
+    # ---- eating, chewing, drinking ----
+    need_frac: float = 0.022        # dry matter eaten per day, share of body mass
+    intake_max_kg_h: float = 1.55   # intake per hour of grazing on tall grass, 545 kg cow
+    intake_half_biomass: float = 0.25  # grass (0-1) at which intake is half of the maximum
+    fill_max_kg: float = 14.0       # a full gut stops grazing
+    passage_per_h: float = 0.045    # share of gut content leaving per hour
+    chew_share: float = 0.8         # share of eaten grass that has to be chewed again
+    chew_kg_h: float = 1.5          # chewed per hour of rumination
+    water_base_l_day: float = 30.0
+    water_per_degree_l: float = 2.0  # extra per degree C above 15
+    drink_l_min: float = 10.0
+    thirst_trip_l: float = 20.0     # water owed that sends a cow to the trough
+    trough_places: int = 8
+    # ---- lying, heat ----
+    lie_h_day: float = 10.0         # hours of lying she builds a need for
+    heat_thi: float = 75.0          # temperature-humidity index (plus sun, minus wind) where heat starts to count
+    # ---- choosing what to do ----
+    graze_drive: float = 3.2
+    chew_drive: float = 1.4
+    lie_drive: float = 1.2
+    copy_drive: float = 1.6         # pull to do what the cows around her do
+    posture_inertia: float = 1.7
+    choice_temperature: float = 0.35
+    graze_bout_min: float = 40.0
+    lie_bout_min: float = 45.0
+    stand_bout_min: float = 12.0
+    # ---- moving ----
+    station_s: float = 12.0         # mean time biting at one spot
+    step_mps: float = 0.3          # between spots
+    walk_mps: float = 0.75          # cattle walk; the owner says they don't trot
+    forage_pull: float = 4.0        # how hard better grass pulls
+    keep_going: float = 2.8         # how much a grazing cow keeps her direction
+    wet_lie_need: float = 0.6       # share of the need to lie that builds on wet ground (REP-s: rain cuts lying)
+    patch_leave: float = 0.85       # leaves when grass here falls under this share of what's around
+    patch_try: float = 0.06         # chance of looking for a better patch, per feeding station on poor grass
+    spacing_graze_m: float = 9.0
+    spacing_rest_m: float = 4.0
+    cohesion: float = 1.0
+    lost_m: float = 60.0            # third-nearest cow further than this: cut off, goes back
+    far_from_herd_m: float = 250.0  # past this she doesn't find her own way back (OWN: unless it's way out)
+    follow_rate: float = 0.02       # chance per second of following a cow that set off, when half thirsty
+    # ---- virtual fence ----
+    assoc_mean: float = 0.9         # trained: strength of the sound-means-pulse link when she arrives
+    assoc_sd: float = 0.05
+    weak_share: float = 0.1         # slow learners
+    forget_half_life_d: float = 30.0
+    motive_weight: float = 0.35     # how much wanting to cross lowers the response
+    second_chance: float = 0.5      # of the first chance, later in the rising sound
+    social_save: float = 0.6        # share of the remaining risk removed when a neighbour just stopped (REP direction)
+    social_m: float = 15.0
+    memory_half_life_d: float = 2.0
+    memory_avoid: float = 2.5       # how much a remembered spot outweighs grass
+    memory_radius_m: float = 20.0
+    # ---- health ----
+    lame_share: float = 0.02
+    cycling_share: float = 0.5      # cows that come into heat every 21 days
+    # ---- what the collar feels ----
+    fly_per_h: float = 3.0          # head shake / fly bursts per hour on a hot day
+    head_jitter_graze: float = 0.07  # m/s the antenna moves while the head works
+    head_jitter_shake: float = 0.25
+    lying_gps_penalty: float = 1.5
+    shade_gps_penalty: float = 1.4
+
+    def set(self, assignment: str):
+        name, _, value = assignment.partition("=")
+        types = {f.name: f.type for f in fields(self)}
+        if name not in types or not value:
+            raise ValueError(f"unknown cow model setting: {assignment}")
+        setattr(self, name, int(value) if types[name] == "int" else float(value))

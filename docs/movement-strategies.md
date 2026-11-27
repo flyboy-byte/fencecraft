@@ -4,6 +4,8 @@ Status 2026-11-26. Owner: "Don't lock anything in." Decision #54 stays OPEN. Thi
 far, to work on more later. All results come from the simulator, whose cow numbers are mostly guesses
 (docs/cow-model.md). Read them as comparisons between strategies on the same herd, not predictions.
 
+**Every table here was made with the first cow model** (before 2026-11-27, #57). Not rerun with the second yet.
+
 ## The question
 How does the collar decide a cow is moving, and moving toward the line? It matters three ways: a cow that creeps out
 while grazing should be warned; a cow that stopped or turned back must not be pulsed; and GPS use is most of the battery.
@@ -43,5 +45,5 @@ No safety violations in any run. Raw tables: `runs/compare/table.md` after a run
 ```sh
 .venv/bin/python -m opsim.compare --cows 100 --days 4 --seeds 3 \
   old="--motion doppler" new="--motion track --set track_window_s=60 --set track_dist_m=4" \
-  old-pushy="--motion doppler --world MEMORY_AVOID=0.2 --world GRASS_PULL=8"
+  old-pushy="--motion doppler --cow memory_avoid=0.5 --cow forage_pull=8"
 ```
