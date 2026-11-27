@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "open-pasture"
+version = "0.0.1"
+description = "Simulator, base agent and engine for open-pasture virtual fencing (private, pre-alpha)"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.110", "uvicorn[standard]>=0.29", "psycopg[binary]>=3.1", "psycopg-pool>=3.2", "numpy>=1.26",
+  "shapely>=2.0", "httpx>=0.27", "websockets>=12",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "cryptography>=42"]
+
+[project.scripts]
+opsim = "opsim.run:main"
+op-base-agent = "base_agent.main:main"
+op-engine = "engine.main:main"
+
+[tool.setuptools]
+package-dir = {opcodec = "tools/opcodec", opsim = "sim/opsim", engine = "server/engine", base_agent = "base/agent"}
+packages = ["opcodec", "opsim", "engine", "base_agent"]
+
+[tool.setuptools.package-data]
+engine = ["schema.sql", "static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

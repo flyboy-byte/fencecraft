@@ -84,6 +84,14 @@ void PulseSequencer::tick(uint64_t now) {
   }
   switch (st_) {
     case IDLE:
+      // Energy with no ARM (stuck charger, failed dump): the cap must be empty within ~2 s of any sequence.
+      if (v > limits::VCAP_IDLE_MAX_MV) {
+        if (!idle_high_since_) idle_high_since_ = now ? now : 1;
+        if (now - idle_high_since_ > limits::VCAP_IDLE_HIGH_MS) latch_fault(STIM_FAULT_PRECHARGED);
+      } else {
+        idle_high_since_ = 0;
+      }
+      break;
     case FAULT:
       break;
     case CHARGING:

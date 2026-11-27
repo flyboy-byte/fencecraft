@@ -20,8 +20,17 @@ ls firmware/ server/ tools/   # expect README stubs only: no code exists yet
      profitable"**.
 - Real hardware (power, GPS accuracy, range) only after both orders.
 
-## The one thing in progress
-Starting the simulator build (Order 1). Nothing written yet. The last action was a toolchain check (results below).
+## The one thing in progress (updated 2026-11-26, paused mid-build)
+Simulator build started. Done:
+- `firmware/common`: codecs, AES-CCM (RFC 3610 vectors pass), geofence, cue state machine, pulse sequencer, collar app
+  over a HAL, and the base-radio mode. Build: `cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build
+  && firmware/build/op_tests` (23 tests pass).
+- `firmware/sim`: libopsim.so with the sim HAL, pulse-board/power/radio models and a C ABI. It builds; not yet run end to end.
+- Python: `pyproject.toml` (`pip install -e .` into `.venv`), `tools/opcodec`, `sim/opsim/{native,world,scenario}.py`.
+Next: `sim/opsim/run.py` (runner + a built-in backend stand-in), a first 10-cow run, then base agent → engine → VPS.
+Sim finding to carry into Order 2: the active dump and the FIRE interlock both key off the CHG node, so a charged cap
+can't be held. Firmware tops it up and FIREs inside a narrow window after ARM stops. Proposed fix: give the dump its own
+slower delay.
 
 ## Next steps, in order (docs/simulator.md §8)
 1. Firmware core in portable C++17 under `firmware/common/`: geo (local east/north in decimetres), geofence (inside,

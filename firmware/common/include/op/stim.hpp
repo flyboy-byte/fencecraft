@@ -50,6 +50,7 @@ class PulseSequencer {
   uint64_t t0_ = 0, t_stop_ = 0, t_fire_req_ = 0, t_fire_ = 0;
   bool fire_req_ = false;
   bool first_charge_ = false;
+  uint64_t idle_high_since_ = 0;
   uint32_t last_v_ = 0, v_before_ = 0, v_after_ = 0;
   uint32_t charge_ms_est_ = 1000;
   uint32_t topups_ = 0;

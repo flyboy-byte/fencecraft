@@ -48,6 +48,8 @@ constexpr float UNCOMMANDED_FRACTION = 0.3f;   // V_CAP fell below this fraction
 constexpr uint32_t FIRE_CHECK_MS = 50;
 constexpr uint16_t VCAP_BAND_MV = 15000;       // V_CAP must be within this of target at FIRE (15 V)
 constexpr uint16_t VCAP_DROP_MV = 50000;       // V_CAP must fall at least this much after FIRE
+constexpr uint32_t VCAP_IDLE_MAX_MV = 30000;   // above this while idle for VCAP_IDLE_HIGH_MS -> FAULT
+constexpr uint32_t VCAP_IDLE_HIGH_MS = 2000;
 
 // Power (firmware-spec §7).
 constexpr uint8_t BATT_LOW_PCT = 20, BATT_CRIT_PCT = 10, BATT_PULSE_MIN_PCT = 15;

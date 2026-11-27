@@ -1,0 +1,280 @@
+"""The simulated world: pasture, grass, water, sun, cows and GPS error (docs/simulator.md §3-§4).
+
+Kept simple on purpose. Every number is a starting guess (INF) or from the cited studies (REP); tune with real data.
+All positions are local metres (x east, y north) from the pasture origin.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+
+import numpy as np
+
+REST, GRAZE, WALK = 0, 1, 2
+
+# Time budget from a GPS-collar HMM study of cattle herds: rest ~47 %, forage ~37 %, travel ~16 % (REP, INRAE 2024).
+TARGET_BUDGET = np.array([0.47, 0.37, 0.16])
+# Embedded jump chain (INF): where a bout goes next.
+JUMP = np.array([[0.0, 0.8, 0.2],
+                 [0.55, 0.0, 0.45],
+                 [0.35, 0.65, 0.0]])
+GRAZE_BOUT_MIN = 40.0  # mean grazing bout (INF)
+
+
+def bout_means_s() -> np.ndarray:
+    """Mean bout length per state so the long-run budget matches TARGET_BUDGET."""
+    w, v = np.linalg.eig(JUMP.T)
+    nu = np.real(v[:, np.argmin(np.abs(w - 1))])
+    nu = nu / nu.sum()
+    d = TARGET_BUDGET / nu
+    return d / d[GRAZE] * GRAZE_BOUT_MIN * 60.0
+
+
+@dataclass
+class Pasture:
+    width: float = 600.0
+    height: float = 400.0
+    cell: float = 10.0
+    water: tuple[float, float] = (40.0, 200.0)
+    base: tuple[float, float] = (-250.0, 150.0)  # base station mast, metres from the pasture origin
+    origin_lat: float = 34.05
+    origin_lon: float = -106.9
+    biomass0: float = 1.0
+    regrow_per_day: float = 0.01
+    grass: np.ndarray = field(init=False)
+
+    def __post_init__(self):
+        nx, ny = int(self.width / self.cell), int(self.height / self.cell)
+        rng = np.random.default_rng(7)
+        self.grass = self.biomass0 * (0.7 + 0.3 * rng.random((nx, ny)))
+
+    def grass_at(self, x: np.ndarray, y: np.ndarray) -> np.ndarray:
+        ix = np.clip((x / self.cell).astype(int), 0, self.grass.shape[0] - 1)
+        iy = np.clip((y / self.cell).astype(int), 0, self.grass.shape[1] - 1)
+        inside = (x >= 0) & (x < self.width) & (y >= 0) & (y < self.height)
+        return np.where(inside, self.grass[ix, iy], 0.0)
+
+    def graze(self, x: np.ndarray, y: np.ndarray, amount: np.ndarray):
+        ix = np.clip((x / self.cell).astype(int), 0, self.grass.shape[0] - 1)
+        iy = np.clip((y / self.cell).astype(int), 0, self.grass.shape[1] - 1)
+        np.subtract.at(self.grass, (ix, iy), amount)
+        np.clip(self.grass, 0.0, None, out=self.grass)
+
+    def regrow(self, dt_s: float):
+        self.grass += self.regrow_per_day * dt_s / 86400.0 * (self.biomass0 - self.grass)
+
+    # local metres <-> lat/lon (same equirectangular projection as the firmware)
+    def to_latlon_e7(self, x: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        m_per_deg = 6371008.8 * math.pi / 180.0
+        lat = self.origin_lat + y / m_per_deg
+        lon = self.origin_lon + x / (m_per_deg * math.cos(math.radians(self.origin_lat)))
+        return np.round(lat * 1e7).astype(np.int64), np.round(lon * 1e7).astype(np.int64)
+
+    def to_lonlat(self, x: float, y: float) -> tuple[float, float]:
+        m_per_deg = 6371008.8 * math.pi / 180.0
+        return (self.origin_lon + x / (m_per_deg * math.cos(math.radians(self.origin_lat))),
+                self.origin_lat + y / m_per_deg)
+
+
+def wrap(a: np.ndarray) -> np.ndarray:
+    return (a + np.pi) % (2 * np.pi) - np.pi
+
+
+class Herd:
+    """N cows. Vectorised: one numpy op per rule per step."""
+
+    def __init__(self, n: int, pasture: Pasture, rng: np.random.Generator, start_box: tuple[float, float, float, float]):
+        self.n, self.p, self.rng = n, pasture, rng
+        x0, y0, x1, y1 = start_box
+        self.x = rng.uniform(x0 + 10, x1 - 10, n)
+        self.y = rng.uniform(y0 + 10, y1 - 10, n)
+        self.h = rng.uniform(-np.pi, np.pi, n)  # heading, math convention (0 = east, CCW)
+        self.state = rng.choice(3, n, p=TARGET_BUDGET)
+        self.bout = bout_means_s()
+        self.state_left = rng.exponential(self.bout[self.state])
+        self.speed = np.zeros(n)
+        self.thirst = rng.uniform(0, 1, n)
+        self.drinking = np.zeros(n)
+        # Response to cues (learning: Marini et al. 2018; individual variation: UTAS, REP).
+        self.compliance = rng.beta(2, 8, n)           # P(turn back during one full audio scale)
+        self.alpha = rng.uniform(0.12, 0.3, n)        # learning rate per audio->pulse pairing
+        stubborn = rng.random(n) < 0.1
+        self.alpha[stubborn] = 0.03
+        self.boldness = rng.uniform(0.5, 1.5, n)      # pull toward fresh grass
+        self.bolt_left = np.zeros(n)                  # seconds of fleeing after a cue
+        self.bolt_dir = np.zeros(n)
+        self.turned_left = np.zeros(n)                # seconds of "walking away" after an audio response
+        self.v_hist = np.zeros((n, 10))               # true speed, last 10 s (for the standing-animal invariant)
+        self.k = 0
+
+    # --- reactions, called by the runner from collar outputs ---
+    def hear_audio(self, mask: np.ndarray, scale_s: float):
+        """Per second during the audio cue: each cow turns back with a hazard that gives P(compliance) per scale."""
+        if not mask.any():
+            return
+        hz = 1.0 - np.power(1.0 - np.clip(self.compliance, 0, 0.999), 1.0 / max(scale_s, 1.0))
+        respond = mask & (self.turned_left <= 0) & (self.bolt_left <= 0) & (self.rng.random(self.n) < hz)
+        if respond.any():
+            self.h[respond] = wrap(self.h[respond] + np.pi + self.rng.normal(0, 0.5, respond.sum()))
+            self.turned_left[respond] = self.rng.uniform(15, 40, respond.sum())
+            self.state[respond] = WALK
+            self.state_left[respond] = self.turned_left[respond]
+
+    def feel_pulse(self, i: int):
+        r = self.rng.random()
+        if r < 0.90:   # flee back the way it came
+            self.bolt_dir[i] = wrap(self.h[i] + np.pi + self.rng.normal(0, 0.4))
+        elif r < 0.97:  # panic forward (through the fence)
+            self.bolt_dir[i] = self.h[i]
+        else:          # barely reacts
+            self.bolt_dir[i] = self.h[i] + self.rng.normal(0, 1.0)
+        self.bolt_left[i] = self.rng.uniform(4, 10)
+        self.compliance[i] += self.alpha[i] * (1.0 - self.compliance[i])
+
+    def truly_standing(self) -> np.ndarray:
+        return self.v_hist.mean(axis=1) < 0.1
+
+    # --- motion ---
+    def step(self, dt: float, hour: float):
+        n, rng = self.n, self.rng
+        # Bout switching (night: rest longer).
+        self.state_left -= dt
+        sw = self.state_left <= 0
+        if sw.any():
+            cur = self.state[sw]
+            nxt = np.array([rng.choice(3, p=JUMP[c]) for c in cur])
+            self.state[sw] = nxt
+            scale = np.where((nxt == REST) & ((hour < 5) | (hour > 21)), 2.0, 1.0)
+            self.state_left[sw] = rng.exponential(self.bout[nxt]) * scale
+        # Social facilitation: a cow near many walkers starts walking too.
+        cx, cy = np.median(self.x), np.median(self.y)
+        walking_frac = (self.state == WALK).mean()
+        join = (self.state != WALK) & (rng.random(n) < 0.002 * walking_frac * dt)
+        self.state[join] = WALK
+        self.state_left[join] = rng.exponential(self.bout[WALK], join.sum())
+        # Thirst: ~3 trips a day.
+        self.thirst += dt / (8 * 3600.0)
+        dxw, dyw = self.p.water[0] - self.x, self.p.water[1] - self.y
+        dw = np.hypot(dxw, dyw)
+        at_water = dw < 12
+        drink = at_water & (self.thirst > 0.6)
+        self.drinking[drink] += dt
+        done = self.drinking > 600
+        self.thirst[done] = 0
+        self.drinking[done] = 0
+        thirsty = (self.thirst > 1.0) & ~at_water
+        self.state[thirsty & (self.state != WALK)] = WALK
+
+        # Goal direction per cow.
+        # 1) best grass among 8 directions at 25 m, weighted by boldness (fresh grass past the fence pulls).
+        angs = np.linspace(-np.pi, np.pi, 8, endpoint=False)
+        gx = self.x[:, None] + 25 * np.cos(angs)[None, :]
+        gy = self.y[:, None] + 25 * np.sin(angs)[None, :]
+        g = self.p.grass_at(gx.ravel(), gy.ravel()).reshape(n, 8)
+        here = self.p.grass_at(self.x, self.y)
+        best = np.argmax(g + rng.normal(0, 0.05, g.shape), axis=1)
+        grass_dir = angs[best]
+        grass_gain = (g[np.arange(n), best] - here) * self.boldness
+        # 2) herd centre when far from it.
+        dcx, dcy = cx - self.x, cy - self.y
+        dc = np.hypot(dcx, dcy)
+        herd_dir = np.arctan2(dcy, dcx)
+        herd_w = np.clip((dc - 40.0) / 60.0, 0, 2)
+        # 3) water when thirsty.
+        water_dir = np.arctan2(dyw, dxw)
+        water_w = np.where(self.thirst > 1.0, 3.0, 0.0)
+        vx = np.cos(grass_dir) * np.clip(grass_gain * 4, 0, 1.5) + np.cos(herd_dir) * herd_w + np.cos(water_dir) * water_w
+        vy = np.sin(grass_dir) * np.clip(grass_gain * 4, 0, 1.5) + np.sin(herd_dir) * herd_w + np.sin(water_dir) * water_w
+        goal = np.arctan2(vy, vx)
+        has_goal = np.hypot(vx, vy) > 0.05
+
+        # Heading and speed per state.
+        sp = np.zeros(n)
+        turn_sigma = np.where(self.state == GRAZE, 0.5, np.where(self.state == WALK, 0.12, 0.0))
+        pull = np.where(self.state == GRAZE, 0.05, 0.25) * has_goal
+        # Animals walking away after a cue keep their heading instead of chasing grass.
+        away = self.turned_left > 0
+        pull = np.where(away, 0.0, pull)
+        self.h = wrap(self.h + pull * wrap(goal - self.h) * dt + rng.normal(0, 1, n) * turn_sigma * math.sqrt(dt))
+        graze_go = rng.random(n) < 0.6  # stop-go while grazing
+        sp = np.where(self.state == GRAZE, np.where(graze_go, rng.lognormal(math.log(0.1), 0.4, n), 0.0), sp)
+        sp = np.where(self.state == WALK, np.clip(rng.normal(0.9, 0.15, n), 0.4, 1.4), sp)
+        sp = np.where(self.drinking > 0, 0.0, sp)
+        bolting = self.bolt_left > 0
+        if bolting.any():
+            self.h[bolting] = self.bolt_dir[bolting]
+            sp[bolting] = rng.uniform(1.5, 2.5, bolting.sum())
+            self.bolt_left[bolting] -= dt
+        self.turned_left = np.maximum(self.turned_left - dt, 0)
+        self.speed = sp
+        self.x += sp * np.cos(self.h) * dt
+        self.y += sp * np.sin(self.h) * dt
+        # The paddock's outer boundary is a real fence (the virtual fence is inside it).
+        wall = 2.0
+        bx = (self.x < wall) | (self.x > self.p.width - wall)
+        by = (self.y < wall) | (self.y > self.p.height - wall)
+        self.x = np.clip(self.x, wall, self.p.width - wall)
+        self.y = np.clip(self.y, wall, self.p.height - wall)
+        self.h[bx] = wrap(np.pi - self.h[bx])
+        self.h[by] = wrap(-self.h[by])
+        # Grazing removes grass.
+        grazing = (self.state == GRAZE)
+        if grazing.any():
+            self.p.graze(self.x[grazing], self.y[grazing], np.full(grazing.sum(), 0.00002 * dt))
+        self.v_hist[:, self.k % 10] = sp
+        self.k += 1
+
+    def imu_moving(self) -> np.ndarray:
+        return (self.speed > 0.03) | (self.state == GRAZE) | (self.rng.random(self.n) < 0.02)
+
+
+class GpsModel:
+    """Slow-wandering error + white noise, bad-HDOP episodes and dropouts (INF; replace with T1/T2 data)."""
+
+    def __init__(self, n: int, rng: np.random.Generator, sigma_m: float = 1.5, tau_s: float = 120.0,
+                 white_m: float = 0.5, doppler_sigma: float = 0.07):
+        self.n, self.rng = n, rng
+        self.sigma, self.tau, self.white, self.dop = sigma_m, tau_s, white_m, doppler_sigma
+        self.ex = rng.normal(0, sigma_m, n)
+        self.ey = rng.normal(0, sigma_m, n)
+        self.bad_left = np.zeros(n)
+        self.drop_left = np.zeros(n)
+
+    def sample(self, x, y, speed, heading, dt: float):
+        n, rng = self.n, self.rng
+        a = math.exp(-dt / self.tau)
+        s = self.sigma * math.sqrt(1 - a * a)
+        self.ex = a * self.ex + rng.normal(0, s, n)
+        self.ey = a * self.ey + rng.normal(0, s, n)
+        # Episodes: bad geometry ~ every 6 h for 2-10 min; dropouts ~ every 12 h for 1-5 min.
+        start_bad = (self.bad_left <= 0) & (rng.random(n) < dt / (6 * 3600))
+        self.bad_left[start_bad] = rng.uniform(120, 600, start_bad.sum())
+        start_drop = (self.drop_left <= 0) & (rng.random(n) < dt / (12 * 3600))
+        self.drop_left[start_drop] = rng.uniform(60, 300, start_drop.sum())
+        bad = self.bad_left > 0
+        drop = self.drop_left > 0
+        self.bad_left -= dt
+        self.drop_left -= dt
+        k = np.where(bad, 3.0, 1.0)
+        mx = x + self.ex * k + rng.normal(0, self.white, n) * k
+        my = y + self.ey * k + rng.normal(0, self.white, n) * k
+        hdop = np.where(bad, rng.uniform(2.2, 5.0, n), np.clip(rng.normal(0.9, 0.15, n), 0.6, 1.6))
+        sats = np.where(bad, rng.integers(4, 7, n), rng.integers(8, 14, n))
+        vx = speed * np.cos(heading) + rng.normal(0, self.dop, n) * k
+        vy = speed * np.sin(heading) + rng.normal(0, self.dop, n) * k
+        gspeed = np.hypot(vx, vy)
+        course = (90.0 - np.degrees(np.arctan2(vy, vx))) % 360.0  # degrees clockwise from north
+        return mx, my, hdop, sats, gspeed, course, ~drop
+
+
+def sun_elevation(unix_s: float, lat: float, lon: float) -> float:
+    day = (unix_s / 86400.0) % 365.25
+    decl = -23.44 * math.cos(2 * math.pi * (day + 10) / 365.25)
+    solar_time = ((unix_s % 86400) / 3600.0 + lon / 15.0) % 24
+    ha = math.radians(15 * (solar_time - 12))
+    la, de = math.radians(lat), math.radians(decl)
+    return math.degrees(math.asin(math.sin(la) * math.sin(de) + math.cos(la) * math.cos(de) * math.cos(ha)))
+
+
+def local_hour(unix_s: float, lon: float) -> float:
+    return ((unix_s % 86400) / 3600.0 + lon / 15.0) % 24
