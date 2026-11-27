@@ -37,9 +37,9 @@ invariants, `opsim.run`, `opsim.ui`. `sim/opsim/backend.py` is a **stand-in** fo
 trained, stop on the sound then move off, just turn on a pulse, herd mates react to each other, a cow that's out
 walks back to the herd unless far out. Calibration target: ~5 % of warnings end in a pulse (REP). Now 1.3 %.
 
-**Firmware finding from it (not fixed, ties to #54):** a grazing cow (~0.1 m/s) is below MOVING_SPEED_MPS 0.3, so the
-collar never cues it and it can drift across the line silently (235 one-minute samples of collar-says-outside, idle, in
-3 days x 100 cows). Likely also why the pulse ratio is low.
+**Movement strategy (#54):** owner wants strategies tested in the sim. `opsim.run --motion doppler|track`;
+`opsim.compare` runs variants side by side; `--world NAME=VALUE` sweeps cow-model constants. First result in
+docs/cow-model.md: the first track strategy is worse than doppler on every herd. Next: doppler + audio-only slow-creep.
 
 **The sim's purpose (owner, 2026-11-26):** test the firmware and gather data; the cow model shouldn't be tuned toward
 perfection. Raw data per run: `track.csv`, `pulses.csv`, `events.csv`.

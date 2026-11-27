@@ -28,6 +28,12 @@ constexpr float MOVING_SPEED_MPS = 0.3f;
 constexpr float OUTWARD_FRACTION = 0.5f;
 constexpr uint32_t STATIONARY_MS = 10000;
 constexpr uint8_t HEADING_CONFIRM_FIXES = 2;
+// Track strategy (#54, under test): defaults; the sim sweeps window and distance.
+constexpr uint32_t TRACK_WINDOW_MS = 45000;
+constexpr float TRACK_DIST_M = 3.0f;
+constexpr uint32_t TRACK_SHORT_MS = 10000;
+constexpr float TRACK_BACK_M = 0.5f;
+constexpr uint32_t MOTION_QUIET_MS = 3000;  // accelerometer still this long = stopped
 
 // Escape and return.
 constexpr uint8_t ESCAPE_ZONES = 3;            // more than 3 x zone width outside -> ESCAPED

@@ -57,6 +57,10 @@ def parse_args(argv=None):
     ap.add_argument("--base-reboot", action="append", default=[], type=float, metavar="HOUR",
                     help="restart the base radio at this hour (its memory is lost; the Pi restores it)")
     ap.add_argument("--reboots-per-day", type=float, default=0.0, help="random collar resets per collar per day")
+    ap.add_argument("--motion", choices=["doppler", "track"], default="doppler",
+                    help="how the collar judges movement (#54): GNSS speed, or progress over a window")
+    ap.add_argument("--world", action="append", default=[], metavar="NAME=VALUE",
+                    help="cow model constant in sim/opsim/world.py, e.g. MEMORY_AVOID=0.3")
     ap.add_argument("--track-s", type=int, default=60, help="seconds between rows of track.csv; 0 = none")
     ap.add_argument("--keep-going", action="store_true", help="don't stop at the first safety violation")
     ap.add_argument("--set", action="append", default=[], metavar="NAME=VALUE", help="sim model parameter")
@@ -84,6 +88,12 @@ class Runner:
             (self.out / old).unlink(missing_ok=True)
         self.speed, self.paused = a.speed, False
 
+        from . import world as world_mod
+        for s in a.world:
+            name, value = s.split("=", 1)
+            if not hasattr(world_mod, name):
+                sys.exit(f"unknown cow model constant {name}")
+            setattr(world_mod, name, float(value))
         self.pasture = Pasture()
         self.herd = Herd(n, self.pasture, herd_rng, (5, 5, 200, self.pasture.height - 5), a.cow_response)
         self.gps = GpsModel(n, gps_rng)
@@ -96,6 +106,7 @@ class Runner:
             shutil.copy2(lib_src, lib_copy)
             os.environ["OPSIM_LIB"] = str(lib_copy)
         self.sim = NativeSim(n, a.seed, self.t0, net=0x4F50, ranch_key=key_rng.bytes(16))
+        self.sim.set_param("motion_mode", 1 if a.motion == "track" else 0)
         for s in a.set:
             name, value = s.split("=", 1)
             self.sim.set_param(name, float(value))
@@ -173,7 +184,10 @@ class Runner:
         if k % 60 == 0:
             self.data.flush()
         versions = o["fence_version"]
-        self.metrics.on_step(DT, self.book.inside(versions, herd.x, herd.y), o["state"], versions > 0)
+        inside = self.book.inside(versions, herd.x, herd.y)
+        self.metrics.on_step(DT, inside, o["state"], versions > 0)
+        # Out with no warning: really past the line while the collar is idle and silent.
+        self.metrics.silent_out_s += float(((~inside) & (versions > 0) & (o["state"] == 0) & (o["buzzer_hz"] == 0)).sum()) * DT
         if k % 60 == 0:
             self.owner.tick(self.now(), herd.x, self.backend.submit)
 
@@ -295,6 +309,13 @@ class Runner:
             "fence_state": self.backend.fence_state(), "reporting": self.backend.reporting(),
             "uplinks_received": self.backend.uplinks, "events_received": dict(self.backend.events),
             "pulse_energy_j_max": max(m.energies, default=0.0),
+            "decision": {"pulse_per_warning": round(m.pulses / max(int(self.sim.out["audio_cues"].sum()), 1), 4),
+                         "audio_per_cow_day": round(int(self.sim.out["audio_cues"].sum()) / (a.cows * sim_s / 86400), 2),
+                         "pulses_per_cow_day": round(m.pulses / (a.cows * sim_s / 86400), 3),
+                         "silent_out_min_per_cow_day": round(m.silent_out_s / 60 / (a.cows * sim_s / 86400), 2),
+                         "pulse_on_cow_heading_in": m.soft.get("pulse_while_truly_heading_in", 0),
+                         "escapes": m.escapes, "containment": round(m.containment(), 5),
+                         "safety_violations": len(m.violations)},
         }
         (self.out / "summary.json").write_text(json.dumps(summary, indent=1, default=float))
         self.data.flush()

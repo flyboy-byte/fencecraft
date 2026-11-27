@@ -5,6 +5,7 @@
 #include "op/cue.hpp"
 #include "op/geofence.hpp"
 #include "op/hal.hpp"
+#include "op/limits.hpp"
 #include "op/proto.hpp"
 #include "op/stim.hpp"
 
@@ -20,6 +21,10 @@ struct CollarIdentity {
   uint8_t species = SPECIES_CATTLE;
   uint32_t cap_nf = 10000;   // storage cap measured at provisioning
   uint32_t vmax_mv = 250000; // board V_MAX
+  // How movement is judged (#54, strategies under test in the sim): 0 = GNSS Doppler speed, 1 = track over a window.
+  uint8_t motion_mode = 0;
+  uint32_t track_window_ms = limits::TRACK_WINDOW_MS;
+  float track_dist_m = limits::TRACK_DIST_M;
 };
 
 enum NvKey : uint8_t { NV_FC = 1, NV_PULSES = 2, NV_FENCE = 3, NV_FENCE_PENDING = 4, NV_CONFIG = 5, NV_BASE_FC = 6, NV_EVENTS = 7 };
@@ -53,7 +58,7 @@ class Collar {
   uint16_t fence_version() const { return fence_.valid ? fence_.version : 0; }
   bool fence_pending() const { return pending_.valid; }
   const FenceEval& last_eval() const { return fe_; }
-  const HeadingFilter::Out& heading() const { return hd_.last(); }
+  const HeadingFilter::Out& heading() const { return id_.motion_mode == 1 ? trk_.last() : hd_.last(); }
   bool gnss_on() const { return gnss_on_; }
   uint16_t buzzer_hz() const { return buzzer_; }
   uint32_t audio_cues_total() const { return cue_.audio_cues(); }
@@ -100,6 +105,7 @@ class Collar {
   PulseHistory hist_;
   CueEngine cue_;
   HeadingFilter hd_;
+  TrackFilter trk_;
   PulseSequencer seq_;
   EventQueue evq_;
   GnssFix fix_;

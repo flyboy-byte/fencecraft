@@ -184,7 +184,11 @@ void Collar::handle_gnss(uint64_t now) {
     if (fence_.valid) {
       Vec2 p = fence_.frame.to_local(f.lat_e7, f.lon_e7);
       fe_ = fence_evaluate(fence_, p);
-      hd_.update(now, f.speed_mps, f.course_deg, fe_.outward);
+      if (id_.motion_mode == 1)
+        trk_.update(now, p, fe_.outward, now - last_motion_ms_ < limits::MOTION_QUIET_MS, id_.track_window_ms,
+                    id_.track_dist_m);
+      else
+        hd_.update(now, f.speed_mps, f.course_deg, fe_.outward);
     }
     if (gnss_on_ && !need_continuous_gnss()) {
       hal_->gnss_power(false);
@@ -214,6 +218,7 @@ void Collar::maybe_switch_fence(uint64_t now) {
   save_fence(NV_FENCE, fence_);
   save_fence(NV_FENCE_PENDING, pending_);
   hd_.reset();
+  trk_.reset();
   if (fix_.valid) fe_ = fence_evaluate(fence_, fence_.frame.to_local(fix_.lat_e7, fix_.lon_e7));
   else fe_ = FenceEval();
   if (seq_.busy()) seq_.abort(now);
@@ -269,7 +274,7 @@ void Collar::run_cues(uint64_t now) {
   in.time_s = now_time_s(now);
   in.fe = fence_.valid && fix_.valid ? fe_ : FenceEval();
   in.zone_w_m = fence_.valid ? fence_.zone_width_m() : 10.0f;
-  in.hd = hd_.last();
+  in.hd = heading();
   uint64_t fix_age = now - fix_.at_ms;
   if (!fix_.valid || fix_age > limits::PULSE_FIX_AGE_MAX_MS) {
     in.hd.outward = false;  // stale fix: never escalate on old data
@@ -416,7 +421,7 @@ void Collar::handle_tx(uint64_t now) {
     uint32_t a = cue_.audio_cues() - audio_at_day_start_;
     s.audio_today = uint8_t(a > 255 ? 255 : a);
     s.pulse_today = pulses_today_;
-    float sp = hd_.last().speed * 10.0f;
+    float sp = heading().speed * 10.0f;
     s.speed_dms = uint8_t(sp > 255 ? 255 : sp);
     s.evq_depth = evq_.n;
     uint16_t fl = 0;

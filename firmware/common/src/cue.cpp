@@ -36,6 +36,41 @@ HeadingFilter::Out HeadingFilter::update(uint64_t t_ms, float speed, float cours
   return out_;
 }
 
+const Vec2* TrackFilter::at_or_before(uint64_t t, uint64_t& found_t) const {
+  // Newest sample no newer than t; else the oldest held.
+  for (int k = 0; k < n_; ++k) {
+    int i = (head_ + kN - 1 - k) % kN;
+    if (t_[i] <= t) { found_t = t_[i]; return &p_[i]; }
+  }
+  if (!n_) return nullptr;
+  int oldest = (head_ + kN - n_) % kN;
+  found_t = t_[oldest];
+  return &p_[oldest];
+}
+
+HeadingFilter::Out TrackFilter::update(uint64_t t, Vec2 pos, Vec2 outward, bool imu_recent, uint32_t window_ms,
+                                       float dist_m) {
+  p_[head_] = pos;
+  t_[head_] = t;
+  head_ = uint8_t((head_ + 1) % kN);
+  if (n_ < kN) ++n_;
+  out_ = HeadingFilter::Out();
+  out_.stationary = !imu_recent;
+  uint64_t t_long = 0, t_short = 0;
+  const Vec2* a = at_or_before(t > window_ms ? t - window_ms : 0, t_long);
+  const Vec2* b = at_or_before(t > limits::TRACK_SHORT_MS ? t - limits::TRACK_SHORT_MS : 0, t_short);
+  if (!a || t - t_long < window_ms / 2) return out_;  // not enough track yet
+  const Vec2 d = pos - *a;
+  const float span = float(t - t_long) / 1000.0f;
+  out_.speed = length(d) / span;
+  const float out_long = dot(d, outward);
+  out_.out_component = out_long / span;
+  const float out_short = b ? dot(pos - *b, outward) : 0.0f;
+  // Not going back now (a cow that turned around clears within seconds, even with the long window still outward).
+  out_.outward = imu_recent && out_long >= dist_m && out_short >= -limits::TRACK_BACK_M;
+  return out_;
+}
+
 void PulseHistory::add(uint32_t now_s) {
   t[head] = now_s;
   head = uint8_t((head + 1) % limits::PULSE_MAX_PER_DAY);

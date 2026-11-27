@@ -69,3 +69,34 @@ the summary for the firmware, but they are not the point of these runs.
 
 The sim models herd mates within 15 m: they half as often fail to stop if one nearby has stopped, and half of them pause
 when one nearby is pulsed (both INF numbers).
+
+## Changes to the safety checker
+- 2026-11-26: "pulse on a standing cow" was mean speed under 0.1 m/s over 10 s. That counted a cow grazing in stop-go
+  steps as standing, so every grazing cow looked like a violation. Now: no movement at all for 10 s. Changed while
+  testing the track strategy (#54), which pulses slow grazers; recorded here so it isn't a quiet retune.
+
+## Spatial memory (added 2026-11-26)
+Each cow remembers the last 8 places it was warned, fading with a 2-day half-life, and grazing toward those places
+loses its appeal within 20 m. The direction is REP (approaches fall over days on a fixed line); the numbers are INF.
+
+## First strategy comparison (#54, 2026-11-26)
+`python -m opsim.compare` runs each setting on the same herd. "careful" = default cow model; "pushy" = weak memory
+of warnings and strong pull of grass (MEMORY_AVOID=0.2, GRASS_PULL=8); "poor" = pushy and worse trained.
+doppler = current firmware (GNSS speed over 0.3 m/s); track = progress toward the line over 45 s.
+
+100 cows x 4.0 days, 1 seed(s)
+
+| Strategy | Safety violations | Inside fence | Out with no warning, min/cow/day | Warnings/cow/day | Pulses/cow/day | Pulses per warning (studies ~0.05) | Pulses on a cow already turning back | Escapes |
+|---|---|---|---|---|---|---|---|---|
+| doppler-careful | 0 | 1 | 0.04 | 9.86 | 0.14 | 0.0142 | 3 | 0 |
+| track-careful | 0 | 1 | 0.04 | 69.64 | 2.277 | 0.0327 | 205 | 30 |
+| doppler-pushy | 0 | 0.9997 | 0.38 | 25.22 | 0.287 | 0.0114 | 4 | 0 |
+| track-pushy | 0 | 0.9993 | 0.53 | 76.71 | 2.63 | 0.0343 | 201 | 34 |
+| doppler-poor | 0 | 0.9995 | 0.62 | 32.9 | 0.573 | 0.0174 | 10 | 0 |
+| track-poor | 0 | 0.9998 | 0.16 | 80.76 | 2.705 | 0.0335 | 228 | 59 |
+
+Reading: the track strategy as first built warns 3-7x and pulses ~10x as often, pulses many cows already turning
+back, and doesn't reliably cut time out with no warning. Doppler stays the default. Silent drift with doppler is real
+but small here (0.04-0.6 min/cow/day). Next idea to test: doppler as now, plus audio only (never a pulse) for a slow
+creep detected over a longer window.
+

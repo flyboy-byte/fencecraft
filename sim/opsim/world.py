@@ -23,6 +23,11 @@ GRAZE_BOUT_MIN = 40.0  # mean grazing bout (INF)
 # joining feeds itself until the whole herd walks all day.
 JOIN_RATE = 0.0001
 WALK_MPS, WALK_SIGMA = 0.4, 0.15
+MEMORY_SPOTS = 8         # places a cow remembers being warned (INF)
+MEMORY_HALF_LIFE_S = 2 * 86400  # REP that approaches fall over days on a fixed line; the rate is INF
+MEMORY_AVOID = 1.0       # how much a remembered spot outweighs grass (INF; swept with --world)
+GRASS_PULL = 4.0         # how hard fresh grass pulls (INF; swept with --world)
+MEMORY_RADIUS_M = 20.0   # it grazes short of a remembered spot by about this much (INF)
 SOCIAL_M = 15.0  # herd mates this close notice a cow being cued (INF)
 FAR_FROM_HERD_M = 250.0  # past this a cow that's out doesn't find its way back on its own (INF)  # travel speed (INF): gives a few km a day
 
@@ -112,6 +117,9 @@ class Herd:
         if response == "poor":  # pessimistic herd for sensitivity runs (INF)
             self.trained *= 0.6
         self.boldness = rng.uniform(0.5, 1.5, n)      # pull toward fresh grass
+        self.mem_xy = np.full((n, MEMORY_SPOTS, 2), 1e9)  # where warnings happened
+        self.mem_w = np.zeros((n, MEMORY_SPOTS))           # how strongly remembered (0-1)
+        self.mem_k = np.zeros(n, dtype=int)
         self.heard = np.zeros(n, dtype=bool)          # sound on last second (to see when a cue starts)
         self.stop_in = np.full(n, -1.0)               # seconds until this cow stops for the sound; -1 none
         self.stop_left = np.zeros(n)                  # seconds standing still after stopping
@@ -125,6 +133,13 @@ class Herd:
         where it was walking (it doesn't know where the fence is). A cow that didn't stop keeps going."""
         rng, n = self.rng, self.n
         start = mask & ~self.heard
+        # Remember where the warning came (docs/cow-model.md §1): a place, so it's wrong once the fence moves.
+        idx = np.flatnonzero(start)
+        if idx.size:
+            k = self.mem_k[idx] % MEMORY_SPOTS
+            self.mem_xy[idx, k, 0], self.mem_xy[idx, k, 1] = self.x[idx], self.y[idx]
+            self.mem_w[idx, k] = self.trained[idx]
+            self.mem_k[idx] += 1
         self.heard = mask.copy()
         busy = (self.stop_left > 0) | (self.turned_left > 0) | (self.stop_in >= 0)
         decide = start & ~busy
@@ -173,7 +188,9 @@ class Herd:
         self.stop_left = np.maximum(self.stop_left, 0)
 
     def truly_standing(self) -> np.ndarray:
-        return self.v_hist.mean(axis=1) < 0.1
+        # No movement at all for 10 s. (Until 2026-11-26 this was "mean speed under 0.1 m/s", which counted a cow
+        # grazing in stop-go steps as standing; changed because a grazing cow is moving, see docs/cow-model.md.)
+        return self.v_hist.max(axis=1) < 0.03
 
     # --- motion ---
     def step(self, dt: float, hour: float):
@@ -217,6 +234,11 @@ class Herd:
         gy = self.y[:, None] + 25 * np.sin(angs)[None, :]
         g = self.p.grass_at(gx.ravel(), gy.ravel()).reshape(n, 8)
         here = self.p.grass_at(self.x, self.y)
+        # Places it was warned put it off going there.
+        self.mem_w *= 0.5 ** (dt / MEMORY_HALF_LIFE_S)
+        dm = np.hypot(gx[:, :, None] - self.mem_xy[:, None, :, 0], gy[:, :, None] - self.mem_xy[:, None, :, 1])
+        avoid = (self.mem_w[:, None, :] * np.clip(1 - dm / MEMORY_RADIUS_M, 0, 1)).max(axis=2)
+        g = g - MEMORY_AVOID * avoid
         best = np.argmax(g + rng.normal(0, 0.05, g.shape), axis=1)
         grass_dir = angs[best]
         grass_gain = (g[np.arange(n), best] - here) * self.boldness
@@ -232,8 +254,8 @@ class Herd:
         # 3) water when thirsty.
         water_dir = np.arctan2(dyw, dxw)
         water_w = np.where(self.thirst > 1.0, 3.0, 0.0)
-        vx = np.cos(grass_dir) * np.clip(grass_gain * 4, 0, 1.5) + np.cos(herd_dir) * herd_w + np.cos(water_dir) * water_w
-        vy = np.sin(grass_dir) * np.clip(grass_gain * 4, 0, 1.5) + np.sin(herd_dir) * herd_w + np.sin(water_dir) * water_w
+        vx = np.cos(grass_dir) * np.clip(grass_gain * GRASS_PULL, 0, 1.5) + np.cos(herd_dir) * herd_w + np.cos(water_dir) * water_w
+        vy = np.sin(grass_dir) * np.clip(grass_gain * GRASS_PULL, 0, 1.5) + np.sin(herd_dir) * herd_w + np.sin(water_dir) * water_w
         goal = np.arctan2(vy, vx)
         has_goal = np.hypot(vx, vy) > 0.05
 
@@ -273,7 +295,9 @@ class Herd:
         self.k += 1
 
     def imu_moving(self) -> np.ndarray:
-        return (self.speed > 0.03) | (self.state == GRAZE) | (self.rng.random(self.n) < 0.02)
+        # Head down grazing moves the collar even between steps; a cow stopped for the sound stands head up, still.
+        grazing = (self.state == GRAZE) & (self.stop_left <= 0)
+        return ((self.speed > 0.03) | grazing | (self.rng.random(self.n) < 0.01)) & (self.stop_left <= 0)
 
 
 class GpsModel:

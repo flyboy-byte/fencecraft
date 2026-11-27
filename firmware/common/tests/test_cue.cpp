@@ -358,3 +358,23 @@ TEST(sequencer_overshoot_drains_then_fires_or_faults) {
     }
   }
 }
+
+// #54 track strategy: a grazing cow creeping out at 0.1 m/s is seen as heading out; a stopped one is not.
+TEST(track_filter_sees_slow_grazing_and_stops) {
+  TrackFilter f;
+  Vec2 out{1, 0};
+  HeadingFilter::Out o;
+  for (int s = 0; s <= 60; ++s) o = f.update(uint64_t(s) * 1000, Vec2{0.1f * s, 0}, out, true, 45000, 3.0f);
+  CHECK(o.outward);
+  CHECK(!o.stationary);
+  o = f.update(61000, Vec2{6.1f, 0}, out, false, 45000, 3.0f);  // accelerometer still: stopped
+  CHECK(!o.outward);
+  CHECK(o.stationary);
+  TrackFilter g;  // turned around: clears even though the long window still points out
+  for (int s = 0; s <= 50; ++s) g.update(uint64_t(s) * 1000, Vec2{0.1f * s, 0}, out, true, 45000, 3.0f);
+  for (int s = 51; s <= 60; ++s) o = g.update(uint64_t(s) * 1000, Vec2{5.0f - 0.3f * (s - 50), 0}, out, true, 45000, 3.0f);
+  CHECK(!o.outward);
+  TrackFilter n;  // standing still with GPS wander of +-1 m: never outward
+  for (int s = 0; s <= 60; ++s) o = n.update(uint64_t(s) * 1000, Vec2{(s % 7) * 0.3f - 1.0f, 0}, out, true, 45000, 3.0f);
+  CHECK(!o.outward);
+}

@@ -27,6 +27,24 @@ class HeadingFilter {
   Out out_;
 };
 
+// Movement from where the animal actually went (#54, a strategy under test in the sim). Heading out = steady progress
+// toward the boundary over a window, however slow, while the accelerometer says it is moving. Stopped = accelerometer
+// still for MOTION_QUIET_MS. Shares HeadingFilter::Out so the cue engine doesn't care which one runs.
+class TrackFilter {
+ public:
+  void reset() { *this = TrackFilter(); }
+  HeadingFilter::Out update(uint64_t t_ms, Vec2 pos, Vec2 outward, bool imu_recent, uint32_t window_ms, float dist_m);
+  const HeadingFilter::Out& last() const { return out_; }
+
+ private:
+  static constexpr int kN = 64;
+  Vec2 p_[kN];
+  uint64_t t_[kN] = {0};
+  uint8_t head_ = 0, n_ = 0;
+  HeadingFilter::Out out_;
+  const Vec2* at_or_before(uint64_t t, uint64_t& found_t) const;
+};
+
 // Last PULSE_MAX_PER_DAY pulse times (GPS seconds). Persisted by the app; reloaded at boot (#35).
 struct PulseHistory {
   uint32_t t[limits::PULSE_MAX_PER_DAY] = {0};

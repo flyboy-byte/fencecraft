@@ -31,6 +31,8 @@ struct Params {
   double chg_w = 1.0, v_max = 250, v_ov = 265, tau_chg_off = 0.10, tau_chg_on = 0.005, interlock_below = 0.5;
   double dump_below = 0.3, tau_dump = 0.22, tau_bleed = 40, cap_meas_sigma = 0.02;
   double load_fraction = 0.8;  // share of stored energy that reaches the animal (INF)
+  // Movement strategy for collars created after this is set (#54).
+  double motion_mode = 0, track_window_s = 45, track_dist_m = 3;
 };
 
 struct Board {
@@ -336,7 +338,8 @@ int opsim_set_param(void* h, const char* name, double v) {
       {"batt_mah", &Params::batt_mah}, {"soc0", &Params::soc0}, {"chg_w", &Params::chg_w},
       {"v_max", &Params::v_max}, {"tau_chg_off", &Params::tau_chg_off}, {"interlock_below", &Params::interlock_below},
       {"dump_below", &Params::dump_below}, {"tau_dump", &Params::tau_dump}, {"tau_bleed", &Params::tau_bleed},
-      {"cap_meas_sigma", &Params::cap_meas_sigma}, {"load_fraction", &Params::load_fraction}};
+      {"cap_meas_sigma", &Params::cap_meas_sigma}, {"motion_mode", &Params::motion_mode},
+      {"track_window_s", &Params::track_window_s}, {"track_dist_m", &Params::track_dist_m}, {"load_fraction", &Params::load_fraction}};
   auto it = m.find(name);
   if (it == m.end()) return 0;
   P.*(it->second) = v;
@@ -363,6 +366,9 @@ void opsim_collar_init(void* h, uint32_t idx, uint32_t collar_id, uint8_t specie
   id.species = species;
   id.cap_nf = cap_nf;
   id.vmax_mv = uint32_t(w.P.v_max * 1000);
+  id.motion_mode = uint8_t(w.P.motion_mode);
+  id.track_window_ms = uint32_t(w.P.track_window_s * 1000);
+  id.track_dist_m = float(w.P.track_dist_m);
   w.ids[idx] = id;
   auto c = std::make_unique<Collar>();
   hal->collar = c.get();

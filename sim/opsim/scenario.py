@@ -131,6 +131,7 @@ class Metrics:
         self.day_inside = 0.0
         self.day_cow_s = 0.0
         self.escapes = 0
+        self.silent_out_s = 0.0
         self.prev_state = np.zeros(n, dtype=np.uint8)
         self.daily: list[dict] = []
         self.delivery: dict[int, dict] = {}
