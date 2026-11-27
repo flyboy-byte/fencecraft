@@ -21,6 +21,8 @@ PostgreSQL + PostGIS (geometry); time series in monthly native partitions with B
 | alert | id, ranch_id, collar_id, type, raised_at, acked_by, acked_at, sent_via (ntfy/email) |
 
 ## Time series (Timescale hypertables)
+> Superseded proposal: [backend-engine.md](backend-engine.md) proposes plain Postgres with monthly partitions instead of TimescaleDB. The tables stay.
+
 | Table | Fields |
 |---|---|
 | position | time, collar_id, geom (point), hdop, sats, speed, inside_fence |

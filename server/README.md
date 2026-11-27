@@ -1,3 +1,3 @@
-# Server
+# Server (engine)
 
-Ingest, PostgreSQL/PostGIS/TimescaleDB, FastAPI, jobs (heat maps, welfare flags), alerts. Docker Compose for self-host and hosted service. Data model: ../docs/data-model.md. Not started yet.
+One Python process (ingest, FastAPI, jobs, alerts) + Postgres/PostGIS, Docker Compose, Pi- and VPS-ready. **Not built.** Scope: [../docs/app-backend-scope.md](../docs/app-backend-scope.md) (pieces 3-8); proposal: [../docs/backend-engine.md](../docs/backend-engine.md); tables: [../docs/data-model.md](../docs/data-model.md).

@@ -89,12 +89,12 @@ A script that uses the engine's real API like a person would:
 - Note for deploying: the owner's VPS needs `vps-sudo` for root work (owner's environment notes). Docker installs or
   system changes wait for that.
 
-## 8. Build order inside this (suggested, not a gate)
-1. Firmware core + host unit tests (fence engine, cue state machine, limits, codecs).
-2. Sim HAL + one simulated cow walking a scripted track: the invariants hold.
-3. Cow model + GPS model + 10 cows; invariants hold, learning shows up.
-4. Radio model + sim base radio → real base agent → real engine; the map shows the herd.
-5. Fake owner; 100 cows; first long run locally.
+## 8. Build order inside this (suggested, not a gate; status 2026-11-27)
+1. ~~Firmware core + host unit tests~~ DONE.
+2. ~~Sim HAL~~ DONE (whole herds rather than one scripted cow).
+3. ~~Cow model + GPS model~~ DONE; herd behaviour and evidence in docs/cow-model.md.
+4. Radio model + sim base radio DONE → real base agent → real engine → ranch app: **scoped** in docs/app-backend-scope.md.
+5. ~~Fake owner; 100 cows; long local runs~~ DONE with the stand-in backend; fence plans and live edits (sim/README.md).
 6. Long run on the VPS (days to a week).
 7. Renode: the real nRF52840 binary on one emulated collar, same scenarios, same invariants.
 

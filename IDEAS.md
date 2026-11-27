@@ -128,3 +128,5 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-26 [sim] The first cow model had cows walking ~73 % of the time (~56 km/day) through a runaway "join the walkers" rule; fixed to ~18 % and ~7 km/day, pinned by tests/test_world.py. Earlier run numbers are void
 - 2026-11-26 [firmware] Owner: movement processing needs figuring out at some point, not necessarily now (#54)
 - 2026-11-26 [firmware] Owner: test movement strategies in the sim, lock nothing. Owner's idea: 5-10 min between decisive decisions with continuous GPS between. Results so far in docs/movement-strategies.md
+- 2026-11-27 [sim] Owner: accurate, useful cattle-on-ranch sim he can leave running; fence edits, shapes and sizes to watch relearning. Built: herd rhythm, leaders, water trips, shade, fence plans, live fence editing, relearn chart
+- 2026-11-27 [plan] Owner: next is the real ranch app + backend driven by the sim, run on the VPS (maybe Pi), then the shocker board. Scoped (not built): docs/app-backend-scope.md

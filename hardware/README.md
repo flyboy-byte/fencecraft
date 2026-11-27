@@ -3,4 +3,4 @@
 - `collar/`    collar enclosure, strap, solar, board choice (sheep and cattle variants)
 - `stimulus/`  pulse board project (pcb-design scaffold). Start at stimulus/STATE.md and stimulus/SCOPE.md. References: ../docs/stimulus-scope.md
 - `base/`      base station enclosure, antenna, power
-Not started yet. Licenses parked; repo is private.
+`stimulus/` is scoped (design proposal, no schematic yet); `collar/` and `base/` not started. Licenses parked; repo is private.

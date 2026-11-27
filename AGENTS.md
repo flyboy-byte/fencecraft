@@ -7,7 +7,7 @@ Read this first. It is the handoff from the scoping sessions (2026-11-26) to bui
 ## What this repo is
 Open-source virtual fencing + herd management for **sheep and cattle**: GPS collars with on-collar fence logic, audio then pulse cues, our own LoRa firmware/protocol, a Raspberry Pi base station, and a self-hostable backend (also sold as a hosted service). Owner: Logan (flyboy-byte). Private repo, no license yet.
 
-**Status (2026-11-26):** Scoping done; simulator runs end to end with a basic web page (backend still a stand-in). Next: **finish the simulator** (ROADMAP.md Scale 0, Order 1; `docs/simulator.md`), then the pulse board and go/no-go (Order 2). **Read `HANDOFF.md` first** when resuming.
+**Status (2026-11-27):** Firmware core + herd simulator built and running (37 C++ tests, Python herd test against published studies, web page, fence experiments). Ranch app and backend **scoped, not built** (`docs/app-backend-scope.md`). Next, in the owner's order: app + backend driven by the sim → leave it running on the VPS → pulse board and go/no-go (Order 2). **Read `HANDOFF.md` first** when resuming.
 
 ## Read in this order
 1. `SPEC.md` — one-page system spec (source of truth). For the big picture at each scale, `ROADMAP.md` (a picture, not a plan; no dates)
@@ -18,7 +18,7 @@ Open-source virtual fencing + herd management for **sheep and cattle**: GPS coll
 6. `docs/phase1-bench-plan.md` — cheap Phase 1 kit and tests (board OPEN; the Heltec kit there is a Claude option, not the owner's pick)
 7. `docs/prior-art-github.md` — existing open projects to reuse BEFORE building anything
 8. `docs/features.md` — full feature target (fencing, history, grazing, welfare, device health)
-Simulator plan (Order 1): `docs/simulator.md`. Electrical architecture (power, signals, comms, cost): `docs/electrical-architecture.md`. System integration (proposal): `docs/system-integration.md`. Hardware architecture (proposal): `docs/hardware-architecture.md`. Hardware menu (proposal, not decided): `docs/hardware-options.md`. Pulse stage scope + references (proposal): `docs/stimulus-scope.md`. Gap audit (Claude proposals #30-#42): `docs/gap-audit-2026-11-26.md`.
+Simulator: `docs/simulator.md` (plan), `sim/README.md` (how to run), `docs/cow-model.md` (herd behaviour + evidence), `docs/movement-strategies.md` (#54, open). App/backend scope: `docs/app-backend-scope.md`. Codex audit and response: `docs/codex-audit.md`, `docs/codex-response.md`. Electrical architecture (power, signals, comms, cost): `docs/electrical-architecture.md`. System integration (proposal): `docs/system-integration.md`. Hardware architecture (proposal): `docs/hardware-architecture.md`. Hardware menu (proposal, not decided): `docs/hardware-options.md`. Pulse stage scope + references (proposal): `docs/stimulus-scope.md`. Gap audit (Claude proposals #30-#42): `docs/gap-audit-2026-11-26.md`.
 Background/evidence: `SCOPE.md`, `docs/welfare-and-stimulus.md`, `docs/system-architecture.md`, `docs/architecture.md`, `docs/mesh-limits.md`, `docs/research.md`, `docs/market-and-funding.md`, `docs/validation.md`, `docs/regulations.md` (PARKED), `docs/regulatory-and-ip.md`, `IDEAS.md` (running idea log).
 `docs/architecture.md`, `docs/system-architecture.md` and `docs/mesh-limits.md` predate decision #22 (own firmware): their Meshtastic content is background, not spec.
 
@@ -33,18 +33,20 @@ Background/evidence: `SCOPE.md`, `docs/welfare-and-stimulus.md`, `docs/system-ar
 - **Own firmware, not Meshtastic** (decision #22). Meshtastic docs in the repo are background only.
 
 ## Current tech baseline (status of each in decisions.md)
-- Firmware: PlatformIO + Arduino + RadioLib, C++17, no heap after boot, host unit tests (`pio test -e native`; one suite: `pio test -e native -f <test_dir>`). Board OPEN: candidates in docs/hardware-options.md (nRF52840 boards such as the Seeed Wio Tracker L1 / RAK4631; ESP32-S3 Heltec/LilyGO as cheap bench options).
+- Firmware: C++17, no heap after boot, framework-agnostic core over a HAL; host build and tests with CMake (`cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests`). Board framework OPEN: Zephyr proposed (#51) vs the earlier PlatformIO + Arduino + RadioLib baseline. Board OPEN: candidates in docs/hardware-options.md (nRF52840 boards such as the Seeed Wio Tracker L1 / RAK4631; ESP32-S3 Heltec/LilyGO as cheap bench options).
 - Radio: US 915 MHz SX1262, star + max 1-2 repeater hops, GPS-time-slotted uplinks, start SF8/BW250.
 - Base: Raspberry Pi 4/5, base-radio board on USB serial (COBS + CRC16), store-and-forward, home internet / Starlink / LTE.
 - Backend (PROPOSED by Claude): one Python engine (serial ingest + FastAPI + jobs), PostgreSQL + PostGIS (no TimescaleDB), PWA map app, Docker Compose; must run fast on a Pi 4 (docs/backend-engine.md).
 - Region: Texas and New Mexico. Regulations PARKED while personal/friends only.
 
 ## Repo layout
-Partly built: `firmware/` builds with CMake (see `HANDOFF.md`); `sim/` and `tools/opcodec` are Python (`pip install -e .` in `.venv`). No `platformio.ini` yet, so the `pio` commands above don't run; the current build and tests are in `HANDOFF.md`. Target shape:
+Built: `firmware/common` + `firmware/sim` (CMake), `sim/opsim`, `tools/opcodec`, `tests/` (Python, `pip install -e '.[dev]'` in `.venv`, `pytest`). Scoped only: `base/`, `server/`, `app/`. No board support yet. Target shape:
 ```
 firmware/common   shared host-testable logic (codecs, crypto, geofence, state machine, log records)
 firmware/boards   HAL per board
-firmware/collar   PlatformIO project (collar / repeater / base-radio modes)
+firmware/sim      simulated HAL + libopsim (built)
+firmware/collar   board project (collar / repeater / base-radio modes); framework open (#51)
+sim/              herd simulator (Python) and its web page (built)
 base/             Pi software
 server/           ingest, DB, API, jobs, alerts
 app/              web/PWA

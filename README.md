@@ -1,7 +1,7 @@
 # Open Pasture (working name)
 
 > [!NOTE]
-> Private and pre-hardware. Specs, research and a first software simulator exist: no hardware yet. The spec is v0.1. Many
+> Private and pre-hardware. Specs, research, a host-tested firmware core and a herd simulator exist: no hardware yet. The spec is v0.1. Many
 > details are **proposals, not decisions**. [docs/decisions.md](docs/decisions.md) marks each one CHOSEN or LEANING (owner), PROPOSED
 > (Claude's suggestion) or OPEN, with why. Nothing is locked. The name collides with an existing project and will change before going public.
 
@@ -9,7 +9,7 @@ Open-source virtual fencing and herd management for **sheep and cattle**: solar 
 fence drawn on a map, using a rising audio cue and, only if the animal keeps going, a small capped pulse. A cheaper,
 repairable, subscription-optional alternative to Nofence, Halter, Vence, eShepherd and Monil.
 
-![phase](https://img.shields.io/badge/phase-0%20spec-lightgrey)
+![stage](https://img.shields.io/badge/stage-0%20simulator-lightgrey)
 ![species](https://img.shields.io/badge/species-sheep%20%2B%20cattle-6a994e)
 ![radio](https://img.shields.io/badge/radio-LoRa%20915%20MHz-blue)
 ![region](https://img.shields.io/badge/region-TX%20%2F%20NM-orange)
@@ -38,12 +38,13 @@ What exists, versus what is only written down.
 | | Area | State |
 |---|---|---|
 | ✅ | **System spec, firmware, protocol and data-model specs** | Written (v0.1). Gap audit done: [docs/gap-audit-2026-11-26.md](docs/gap-audit-2026-11-26.md) |
+| ✅ | **Codex audit** | Merged and answered: [docs/codex-response.md](docs/codex-response.md) |
 | ✅ | **Research** | Commercial systems, welfare evidence, prior open projects, stimulus references |
 | 🚧 | **Hardware choice** | Options and a recommendation in [docs/hardware-options.md](docs/hardware-options.md). Board not chosen |
 | 🚧 | **Pulse stage** | Scoped with references in [docs/stimulus-scope.md](docs/stimulus-scope.md). Owner's proposal: SCR fence-charger style, dialed back (owner leaning) |
-| 🚧 | **Collar firmware core** | Builds and passes host tests; runs in the simulator. Never run on a board |
-| 🚧 | **Herd simulator** | Real firmware + modelled cows, GPS, radio, power and pulse board ([sim/](sim/README.md)). Model numbers are guesses |
-| ❌ | **Base agent, backend, app** | Not started (the simulator uses a small stand-in) |
+| 🚧 | **Collar firmware core + base radio** | 37 host tests pass; runs unchanged in the simulator. Never run on a board |
+| 🚧 | **Herd simulator** | Real firmware + modelled cattle (daily rhythm, herd, trained responses), GPS, radio, power, pulse board; fence experiments and a web page ([sim/README.md](sim/README.md)). Herd figures checked against GPS-collar studies; most cue-response numbers are guesses |
+| 📝 | **Base agent, backend, ranch app** | Scoped, not built: [docs/app-backend-scope.md](docs/app-backend-scope.md). The simulator uses a small stand-in |
 | ❌ | **Bench or animal tests** | None yet. Plan in [docs/phase1-bench-plan.md](docs/phase1-bench-plan.md) |
 
 ---
@@ -73,16 +74,22 @@ Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, al
 
 ---
 
-## Phases
+## Try the simulator
 
-| Phase | Goal |
-|---|---|
-| **0** | Scoping and spec — *current* |
-| 1 | Bench and field prototype: GPS, power, radio, on-collar fence, pulse stage on the bench |
-| 2 | Animal sessions inside a physical fence: audio first, then capped pulse; base station and backend v0 |
-| 3 | Real collar: custom pulse board, sheep and cattle variants |
-| 4 | Small run for family and friends; hosted service |
-| 5 | Wider sales; licensing and certification |
+```sh
+cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests
+python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
+.venv/bin/python -m opsim.ui        # http://127.0.0.1:8787 → New run
+```
+Details, modes (fast / live real time) and experiments: [sim/README.md](sim/README.md).
+
+---
+
+## Where it's going
+
+The order (owner, [ROADMAP.md](ROADMAP.md) Scale 0): **simulator** (now) → **ranch app and backend driven by the sim**,
+left running on the VPS → **pulse board**: design, order 1-2, bench test, then a go/no-go on "works and profitable".
+Real collars on real animals only after that (Scales 1-3).
 
 ---
 
@@ -96,7 +103,11 @@ Start with **[SPEC.md](SPEC.md)**. For what it looks like at each scale (bench �
 | [docs/firmware-spec.md](docs/firmware-spec.md) | Collar firmware: HAL, geofence engine, cue state machine, hard limits, power |
 | [docs/protocol-spec.md](docs/protocol-spec.md) | Radio protocol: frames, messages, security, time slots, fence download |
 | [docs/data-model.md](docs/data-model.md) | Backend tables, time series, jobs, alerts |
-| [docs/simulator.md](docs/simulator.md) | Firmware + herd/GPS/radio simulator with the backend in the loop; VPS runs |
+| [docs/simulator.md](docs/simulator.md) | Firmware + herd/GPS/radio simulator plan; [sim/README.md](sim/README.md) to run it |
+| [docs/cow-model.md](docs/cow-model.md) | How the simulated cattle behave, with study evidence and the owner's answers |
+| [docs/movement-strategies.md](docs/movement-strategies.md) | How the collar judges movement: strategies tried (open, #54) |
+| [docs/app-backend-scope.md](docs/app-backend-scope.md) | Scope for the base agent, engine and ranch app (not built) |
+| [docs/codex-audit.md](docs/codex-audit.md) · [docs/codex-response.md](docs/codex-response.md) | Codex's audit and what was done about each finding |
 | [docs/backend-engine.md](docs/backend-engine.md) | Backend engine built to run fast on a Pi 4; performance targets |
 | [docs/electrical-architecture.md](docs/electrical-architecture.md) | Power tree, energy budget, buses, comms layers, link budget, per-ranch cost |
 | [docs/hardware-architecture.md](docs/hardware-architecture.md) | Collar pod layout, wiring, pin budget, heat, variants, base and test rig |
@@ -131,15 +142,17 @@ Start with **[SPEC.md](SPEC.md)**. For what it looks like at each scale (bench �
 ## Repo layout
 
 ```
-firmware/   common (host-testable logic), boards (HAL per board), collar (PlatformIO)
-base/       Raspberry Pi software
-server/     ingest, database, API, jobs, alerts
-app/        web / PWA
-hardware/   collar, stimulus, base
-tools/      airtime calc, provisioning, log decoders
-docs/       specs and research
+firmware/   common/ (firmware core + host tests), sim/ (simulated HAL, libopsim)   [built]
+sim/        opsim: herd world, runner, comparisons, web page                       [built]
+tools/      opcodec: Python codecs for radio payloads, fences and the USB link     [built]
+tests/      Python tests (herd behaviour vs studies)                               [built]
+base/       Raspberry Pi base agent                                               [scoped]
+server/     engine: ingest, database, API, jobs, alerts                           [scoped]
+app/        ranch app (PWA)                                                       [scoped]
+hardware/   stimulus/ pulse board project (pcb-design scaffold); collar, base     [scoping]
+docs/       specs, research, decisions
 ```
-Folders hold README stubs only for now.
+Board support (`firmware/boards`, `firmware/collar`) doesn't exist yet: the framework is open (#51).
 
 ## License
 
