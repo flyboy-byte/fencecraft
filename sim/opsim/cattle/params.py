@@ -44,6 +44,8 @@ class Params:
     graze_dusk: float = 1.15        #   before sunset
     graze_noon: float = 0.35        #   a midday bout
     graze_midnight: float = 0.18    #   a short bout after midnight
+    graze_afternoon: float = 0.0    #   an afternoon bout, 3 h after solar noon
+    starve_owed: float = 3.5        # kg behind on eating that gets a resting cow up, day or night
     dawn_after_h: float = 1.5       # dawn bout centre, hours after sunrise
     dusk_before_h: float = 1.3      # dusk bout centre, hours before sunset
     night_graze: float = 0.6        # night pull, times the day's

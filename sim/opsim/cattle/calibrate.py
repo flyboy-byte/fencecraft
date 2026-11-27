@@ -239,7 +239,7 @@ def fence_runs(a) -> list[tuple]:
             if j.result().returncode not in (0, 2):
                 sys.exit(f"run {k} failed: {j.result().stderr.decode()[-2000:]}")
     s = {k: json.loads((d / "summary.json").read_text()) for k, (d, _) in cmds.items()}
-    ratio, decline, inside, spread, settle, violations, ratio_fall = [], [], [], [], [], 0, []
+    ratio, decline, inside, spread, settle, violations, ratio_fall, near_line = [], [], [], [], [], 0, [], []
     for seed in (1, 2, 3):
         run = s[("static", seed)]
         late = run["daily"][2:]
@@ -249,10 +249,15 @@ def fence_runs(a) -> list[tuple]:
         ppw = lambda d: sum(x["pulses_per_cow_day"] for x in d) / max(sum(x["audio_per_cow_day"] for x in d), 1e-9)  # noqa: E731
         ratio_fall.append(ppw(run["daily"][4:7]) / max(ppw(run["daily"][:2]), 1e-9))
         inside.append(run["decision"]["containment"])
-        last = {}
+        last, xs = {}, []
         for line in (cmds[("static", seed)][0] / "track.csv").read_text().splitlines()[1:]:
             f = line.split(",")
             last[f[1]] = int(float(f[17]))
+            xs.append(float(f[2]))
+        # G1: use of the 25 m inside the virtual east edge (x = 305; the other sides are the pasture's own fence)
+        # over that strip's share of the paddock (300 m wide). Real cattle by a physical fence: 1.37 (CPER).
+        xs = np.array(xs)
+        near_line.append(float(((xs > 280) & (xs <= 305)).mean() / (25 / 300)))
         v = np.sort(np.array(list(last.values()), dtype=float))
         spread.append(v[-len(v) // 10:].mean() / max(np.median(v), 1))
         settle += [r["hours_to_settle"] for r in s[("shift", seed)]["relearn"]]
@@ -270,7 +275,9 @@ def fence_runs(a) -> list[tuple]:
             ("B5", f"Hours to settle after a move, median ({never} of {len(settle)} not settled)", worst, 0, 96,
              worst <= 96),
             ("B6", "Safety rule violations", float(violations), 0, 0, violations == 0),
-            ("B7", "Pulses per warning, days 5-7 over days 1-2", m(ratio_fall), 0, 1.0, m(ratio_fall) < 1.0)]
+            ("B7", "Pulses per warning, days 5-7 over days 1-2", m(ratio_fall), 0, 1.0, m(ratio_fall) < 1.0),
+            ("G1", "Use of 25 m inside the virtual line over its area share", m(near_line), 0.3, 1.5,
+             0.3 <= m(near_line) <= 1.5)]
 
 
 def main(argv=None):

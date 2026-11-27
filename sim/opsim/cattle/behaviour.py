@@ -21,7 +21,8 @@ def graze_clock(env, clock, par):
     return (par.graze_base + par.graze_dawn * _bump(env.hour, env.sunrise + par.dawn_after_h + clock, 1.7)
             + par.graze_dusk * _bump(env.hour, env.sunset - par.dusk_before_h + clock, 1.8)
             + par.graze_noon * _bump(env.hour, (env.sunrise + env.sunset) / 2 - 2.0, 1.6)
-            + par.graze_midnight * _bump(env.hour, 0.5 + clock, 1.2))
+            + par.graze_midnight * _bump(env.hour, 0.5 + clock, 1.2)
+            + par.graze_afternoon * _bump(env.hour, (env.sunrise + env.sunset) / 2 + 3.0, 2.0))
 
 
 def utilities(h, idx, env):
@@ -124,7 +125,7 @@ def update(h, dt: float, env):
         chewed = ((a == H.LIE_CHEW) | (a == H.STAND_CHEW)) & (h.unchewed <= 0.05)
         rested = h.lying() & (h.lie_need <= -1.0)
         # A very hungry cow gets up.
-        starving = ((a != H.GRAZE) & (a != H.WALK) & (a != H.DRINK) & (h.owed > 3.5)
+        starving = ((a != H.GRAZE) & (a != H.WALK) & (a != H.DRINK) & (h.owed > par.starve_owed)
                     & (rng.random(n) < check / 900))
         h.bout_left[full | chewed | rested | starving] = 0.0
 
