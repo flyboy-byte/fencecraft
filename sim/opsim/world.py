@@ -29,7 +29,16 @@ MEMORY_AVOID = 1.0       # how much a remembered spot outweighs grass (INF; swep
 GRASS_PULL = 4.0         # how hard fresh grass pulls (INF; swept with --world)
 MEMORY_RADIUS_M = 20.0   # it grazes short of a remembered spot by about this much (INF)
 SOCIAL_M = 15.0  # herd mates this close notice a cow being cued (INF)
-FAR_FROM_HERD_M = 250.0  # past this a cow that's out doesn't find its way back on its own (INF)  # travel speed (INF): gives a few km a day
+FAR_FROM_HERD_M = 250.0  # past this a cow that's out doesn't find its way back on its own (INF)
+# Herd rhythm (docs/cow-model.md §6). Chance the herd is grazing, by local solar hour: big bouts at dawn and late
+# afternoon, resting in the midday heat and most of the night (REP for the shape; the numbers are INF).
+GRAZE_BY_HOUR = np.array([0.15, 0.15, 0.25, 0.15, 0.2, 0.6, 0.8, 0.8, 0.7, 0.5, 0.4, 0.3,
+                          0.15, 0.1, 0.15, 0.3, 0.6, 0.8, 0.85, 0.7, 0.4, 0.3, 0.2, 0.15])
+SYNC = 0.75             # chance a cow follows the herd's activity when it changes what it's doing (INF; REP that cattle synchronise)
+LEADER_FRACTION = 0.1   # cows that start group moves (INF)
+TRIP_THIRST = 0.75      # mean herd thirst that sets off a group walk to water (INF; ~3 trips a day)
+SHADE_HOURS = (11, 16)  # midday: resting cows go to shade when it's hot (INF)
+SHADE_TEMP_C = 27.0
 
 
 def bout_means_s() -> np.ndarray:
@@ -47,6 +56,7 @@ class Pasture:
     height: float = 400.0
     cell: float = 10.0
     water: tuple[float, float] = (40.0, 200.0)
+    shade: tuple[tuple[float, float], ...] = ((150.0, 360.0), (330.0, 60.0), (520.0, 300.0))  # tree clumps
     base: tuple[float, float] = (-250.0, 150.0)  # base station mast, metres from the pasture origin
     origin_lat: float = 34.05
     origin_lon: float = -106.9
@@ -106,8 +116,15 @@ class Herd:
         self.bout = bout_means_s()
         self.state_left = rng.exponential(self.bout[self.state])
         self.speed = np.zeros(n)
-        self.thirst = rng.uniform(0, 1, n)
+        self.thirst = rng.uniform(0, 0.6, n)
         self.drinking = np.zeros(n)
+        self.leader = rng.random(n) < LEADER_FRACTION
+        self.leader[0] = True
+        self.herd_mode = GRAZE
+        self.mode_left = 0.0
+        self.trip = False                      # group walk to water under way
+        self.trip_delay = np.zeros(n)          # followers set off a while after the leaders
+        self.trip_left = 0.0
         # Response to cues (docs/cow-model.md). Cows arrive trained (a week in a pen, OWN): `trained` is the chance
         # they stop when the sound starts. Most are well trained, about 1 in 10 is weak (INF).
         self.trained = np.clip(rng.normal(0.78, 0.1, n), 0.4, 0.98)  # REP: 74.5 % of cues answered (Campbell 2018)
@@ -193,39 +210,69 @@ class Herd:
         return self.v_hist.max(axis=1) < 0.03
 
     # --- motion ---
-    def step(self, dt: float, hour: float):
+    def step(self, dt: float, hour: float, temp_c: float = 20.0):
         n, rng = self.n, self.rng
-        # Bout switching (night: rest longer).
+        # Herd activity: what the group is mostly doing now (re-drawn every ~30 min from the time of day).
+        self.mode_left -= dt
+        if self.mode_left <= 0:
+            self.mode_left = rng.uniform(1200, 2400)
+            new = GRAZE if rng.random() < GRAZE_BY_HOUR[int(hour) % 24] else REST
+            if new != self.herd_mode:
+                self.herd_mode = new
+                # Cows drift into the new activity over the next several minutes (synchrony).
+                follow = (self.state != WALK) & (rng.random(n) < SYNC)
+                self.state_left[follow] = np.minimum(self.state_left[follow], rng.exponential(300, follow.sum()))
+        # Bout switching: mostly join what the herd is doing, otherwise the cow's own rhythm.
         self.state_left -= dt
         sw = self.state_left <= 0
         if sw.any():
             cur = self.state[sw]
-            nxt = np.array([rng.choice(3, p=JUMP[c]) for c in cur])
+            own = np.array([rng.choice(3, p=JUMP[c]) for c in cur])
+            nxt = np.where(rng.random(sw.sum()) < SYNC, self.herd_mode, own)
             self.state[sw] = nxt
-            scale = np.where((nxt == REST) & ((hour < 5) | (hour > 21)), 2.0, 1.0)
+            scale = np.where(nxt == self.herd_mode, 1.5, 0.7)
             self.state_left[sw] = rng.exponential(self.bout[nxt]) * scale
-        # Social facilitation: a cow near many walkers starts walking too.
         cx, cy = np.median(self.x), np.median(self.y)
-        walking_frac = (self.state == WALK).mean()
-        join = (self.state != WALK) & (rng.random(n) < JOIN_RATE * walking_frac * dt)
-        self.state[join] = WALK
-        self.state_left[join] = rng.exponential(self.bout[WALK], join.sum())
-        # Thirst: ~3 trips a day.
+        # Thirst: ~3 trips a day, mostly as a group behind the leaders.
         self.thirst += dt / (8 * 3600.0)
         dxw, dyw = self.p.water[0] - self.x, self.p.water[1] - self.y
         dw = np.hypot(dxw, dyw)
         at_water = dw < 12
-        drink = at_water & (self.thirst > 0.6)
+        if not self.trip and self.thirst.mean() > TRIP_THIRST and self.herd_mode == GRAZE or (
+                not self.trip and self.thirst.mean() > 1.1):
+            self.trip, self.trip_left = True, 3600.0
+            self.trip_delay = np.where(self.leader, 0.0, rng.exponential(300, n))
+        if self.trip:
+            self.trip_left -= dt
+            self.trip_delay -= dt
+            if self.trip_left <= 0 or (self.thirst < 0.3).all():
+                self.trip = False
+        drink = at_water & (self.thirst > 0.4)
         self.drinking[drink] += dt
         self.drinking[~at_water] = 0  # pushed off the water: start again later
         done = self.drinking > 600
         self.thirst[done] = 0
         self.drinking[done] = 0
-        # Back to grazing after a drink, not walking out whatever bout was running before.
-        self.state[done] = GRAZE
+        self.state[done] = GRAZE  # back to grazing after a drink
         self.state_left[done] = rng.exponential(self.bout[GRAZE], done.sum())
-        thirsty = (self.thirst > 1.0) & ~at_water
-        self.state[thirsty & (self.state != WALK)] = WALK
+        to_water = (self.thirst > 0.4) & ~at_water & ((self.trip & (self.trip_delay <= 0)) | (self.thirst > 1.3))
+        self.state[to_water & (self.state != WALK)] = WALK
+        self.state_left[to_water] = np.maximum(self.state_left[to_water], 60)
+        # Midday heat: the resting herd goes to the shade nearest the group (it may be past the fence: pressure).
+        hot = SHADE_HOURS[0] <= hour < SHADE_HOURS[1] and temp_c >= SHADE_TEMP_C and self.herd_mode == REST
+        sx, sy = self.x * 0, self.y * 0
+        seek_shade = np.zeros(n, dtype=bool)
+        if hot and self.p.shade:
+            tx, ty = min(self.p.shade, key=lambda s: math.hypot(s[0] - cx, s[1] - cy))
+            sx, sy = tx - self.x, ty - self.y
+            ds = np.hypot(sx, sy)
+            # Walk there and lie down on arrival; a clump of trees shades ~35 m around (INF).
+            seek_shade = ((self.state == REST) | (self.state == WALK)) & (ds > 35) & ~to_water & (self.turned_left <= 0)
+            arrived = (self.state == WALK) & (ds <= 35) & ~to_water
+            self.state[seek_shade] = WALK
+            self.state_left[seek_shade] = np.maximum(self.state_left[seek_shade], 30)
+            self.state[arrived] = REST
+            self.state_left[arrived] = rng.exponential(1800, arrived.sum())
 
         # Goal direction per cow.
         # 1) best grass among 8 directions at 25 m, weighted by boldness (fresh grass past the fence pulls).
@@ -253,9 +300,15 @@ class Herd:
         self.state[lost & (self.state == REST)] = WALK
         # 3) water when thirsty.
         water_dir = np.arctan2(dyw, dxw)
-        water_w = np.where(self.thirst > 1.0, 3.0, 0.0)
-        vx = np.cos(grass_dir) * np.clip(grass_gain * GRASS_PULL, 0, 1.5) + np.cos(herd_dir) * herd_w + np.cos(water_dir) * water_w
-        vy = np.sin(grass_dir) * np.clip(grass_gain * GRASS_PULL, 0, 1.5) + np.sin(herd_dir) * herd_w + np.sin(water_dir) * water_w
+        water_w = np.where(to_water, 3.0, 0.0)
+        shade_dir = np.arctan2(sy, sx)
+        shade_w = np.where(seek_shade, 2.0, 0.0)
+        grass_w = np.where(to_water | seek_shade, 0.0, np.clip(grass_gain * GRASS_PULL, 0, 1.5))
+        herd_w = np.where(to_water, 0.0, herd_w)
+        vx = (np.cos(grass_dir) * grass_w + np.cos(herd_dir) * herd_w + np.cos(water_dir) * water_w
+              + np.cos(shade_dir) * shade_w)
+        vy = (np.sin(grass_dir) * grass_w + np.sin(herd_dir) * herd_w + np.sin(water_dir) * water_w
+              + np.sin(shade_dir) * shade_w)
         goal = np.arctan2(vy, vx)
         has_goal = np.hypot(vx, vy) > 0.05
 

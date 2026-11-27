@@ -141,7 +141,8 @@ class Runner:
         t = self.now()
         herd, inp = self.herd, self.sim.inp
         hour = local_hour(t, self.pasture.origin_lon)
-        herd.step(DT, hour)
+        temp = 24.0 + 10.0 * math.cos(2 * math.pi * (hour - 15) / 24)
+        herd.step(DT, hour, temp)
         mx, my, hdop, sats, speed, course, valid = self.gps.sample(herd.x, herd.y, herd.speed, herd.h, DT)
         inp["lat_e7"], inp["lon_e7"] = self.pasture.to_latlon_e7(mx, my)
         inp["hdop"], inp["sats"], inp["valid"] = hdop, sats, valid
@@ -155,7 +156,7 @@ class Runner:
                 self.cloud = float(self.rng.uniform(0.3, 1.0))
         elev = sun_elevation(t, self.pasture.origin_lat, self.pasture.origin_lon)
         inp["solar_ma"] = PANEL_PEAK_MA * max(0.0, math.sin(math.radians(elev))) * self.cloud * self.panel
-        inp["temp_c"] = 24.0 + 10.0 * math.cos(2 * math.pi * (hour - 15) / 24)
+        inp["temp_c"] = temp
 
         if any(k == int(hh * 3600 / DT) for hh in self.a.base_reboot):
             self.sim.base_reboot()

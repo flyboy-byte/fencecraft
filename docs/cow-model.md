@@ -100,3 +100,17 @@ back, and doesn't reliably cut time out with no warning. Doppler stays the defau
 but small here (0.04-0.6 min/cow/day). Next idea to test: doppler as now, plus audio only (never a pulse) for a slow
 creep detected over a longer window.
 
+## Herd rhythm (added 2026-11-27)
+The herd has an activity that follows the time of day (grazing peaks at dawn and late afternoon, rest in the midday
+heat and most of the night); 3 in 4 cows join what the herd is doing when they change activity. About 1 in 10 cows are
+leaders: when the herd gets thirsty they set off for water and the rest follow over the next few minutes, so the herd
+strings out. On hot middays the resting herd walks to the nearest shade, even if it's past the fence.
+
+Checked against studies by `tests/test_world.py` (3 days, 40 cows): sim 11.3 h rest, ~10 h grazing, 5.4 km/day.
+| Study | Reported |
+|---|---|
+| [Vandermark review](https://journals.uair.arizona.edu/index.php/jrm/article/download/19839/19466) (as summarised) | ~7 km/day, 7-9 h grazing, ~11 h rest |
+| [Cunningham et al. 2024, USDA-ARS](https://ars.usda.gov/ARSUserFiles/30123025/Publications/2024/Cunningham%20et%20al%202024_Smart%20Ag%20Tech_Optimal%20device%20for%20cattle%20activity%20budgets.pdf) | 8.3 h grazing; measured distance drops ~4 km as the GPS interval grows from 10 s to 15 min |
+| [Brennan et al. 2020](https://core.ac.uk/download/345015251.pdf) (as summarised) | 8.7-10.5 h grazing, heaviest morning and evening |
+| [Nebraska 2018](https://Beef.unl.edu/documents/2018-beef-report/2018-24-Effects-of-Movement-and-Activity-Behavior-in-a-Pasture-System-Compared-to-Time.pdf) | Daily distance falls the longer cattle are in a pasture (spatial memory) |
+
