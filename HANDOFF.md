@@ -60,12 +60,17 @@ Open findings:
 - ~8 % of pulses landed while the cow had truly turned back (GPS heading error).
 - Base radio tables are far too big for an nRF52840.
 
-## Next steps, in order (docs/simulator.md §8)
-0. Fix receiver counter recovery (audit finding 5); trace replay once GPX walks exist.
-1. Real base agent (`base/agent`) and engine (`server/engine`, FastAPI + Postgres/PostGIS) in the loop, replacing the
-   stand-in. Only empty packages so far. A local Postgres already listens on 5432: use Docker on another port.
-2. Fake owner through the engine's API; ranch map.
-3. Long run on the VPS (days to a week); maybe later a TWA web app for it (#53, owner leaning). Renode later.
+## Next steps (Claude's suggested order, 2026-11-26; owner picks)
+Behaviour (docs/cow-model.md, docs/movement-strategies.md):
+1. Group behaviour: leaders/followers, the herd walking to water together, dawn and dusk grazing peaks, midday shade.
+2. Strip-move pressure: rush to fresh grass when the fence moves; measure time to settle.
+3. Check the model against real cattle GPS tracks (public datasets) and the owner's GPX walks.
+4. More strategies: doppler + audio-only creep; settings sweeps (audio length, zone width, strip size); 3+ seeds.
+Pipeline:
+5. Real base agent + engine (FastAPI + Postgres/PostGIS) + ranch map replacing the stand-in; fake owner through the API.
+6. VPS run; TWA later (#53).
+Firmware/protocol leftovers: events with unknown time/position (audit 13), fence round-trip fixtures (14), trial
+checklist (11). Renode later.
 
 ## Behaviour added while coding, not yet in the specs or decisions.md (PROPOSED, Claude)
 - ESCAPED clears only past zone width + 5 m inside, and the cue event is kept for 60 s of calm (stops a pulse loop).
