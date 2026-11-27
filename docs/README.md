@@ -41,6 +41,7 @@ Numbered log. CHOSEN / LEANING are the owner's; PROPOSED is Claude's; OPEN; PARK
 | [simulator.md](sim/simulator.md) | Plan: firmware, herd, GPS, radio and backend with no hardware | plan; how to run is `sim/README.md` |
 | [cow-model.md](sim/cow-model.md) | How the cows work, the targets (A-G) and the scores | as built + targets |
 | [cow-fitting.md](sim/cow-fitting.md) | Fitting the cows to real cattle: how, results, when to redo | as built |
+| [cow-expansion-plan.md](sim/cow-expansion-plan.md) | Cow behaviour expansion plan: phases, data to get, gates | proposal |
 | [movement-strategies.md](sim/movement-strategies.md) | Ways to move a herd (#54) | information, nothing decided |
 
 ## hardware/ — hardware choices (board files live in the top-level `hardware/`)
