@@ -19,6 +19,10 @@ JUMP = np.array([[0.0, 0.8, 0.2],
                  [0.55, 0.0, 0.45],
                  [0.35, 0.65, 0.0]])
 GRAZE_BOUT_MIN = 40.0  # mean grazing bout (INF)
+# Chance per second that a cow joins in, per fraction of the herd walking (INF). Keep it well under 1 / walk bout, or
+# joining feeds itself until the whole herd walks all day.
+JOIN_RATE = 0.0001
+WALK_MPS, WALK_SIGMA = 0.4, 0.15  # travel speed (INF): gives a few km a day
 
 
 def bout_means_s() -> np.ndarray:
@@ -149,7 +153,7 @@ class Herd:
         # Social facilitation: a cow near many walkers starts walking too.
         cx, cy = np.median(self.x), np.median(self.y)
         walking_frac = (self.state == WALK).mean()
-        join = (self.state != WALK) & (rng.random(n) < 0.002 * walking_frac * dt)
+        join = (self.state != WALK) & (rng.random(n) < JOIN_RATE * walking_frac * dt)
         self.state[join] = WALK
         self.state_left[join] = rng.exponential(self.bout[WALK], join.sum())
         # Thirst: ~3 trips a day.
@@ -159,9 +163,13 @@ class Herd:
         at_water = dw < 12
         drink = at_water & (self.thirst > 0.6)
         self.drinking[drink] += dt
+        self.drinking[~at_water] = 0  # pushed off the water: start again later
         done = self.drinking > 600
         self.thirst[done] = 0
         self.drinking[done] = 0
+        # Back to grazing after a drink, not walking out whatever bout was running before.
+        self.state[done] = GRAZE
+        self.state_left[done] = rng.exponential(self.bout[GRAZE], done.sum())
         thirsty = (self.thirst > 1.0) & ~at_water
         self.state[thirsty & (self.state != WALK)] = WALK
 
@@ -198,7 +206,7 @@ class Herd:
         self.h = wrap(self.h + pull * wrap(goal - self.h) * dt + rng.normal(0, 1, n) * turn_sigma * math.sqrt(dt))
         graze_go = rng.random(n) < 0.6  # stop-go while grazing
         sp = np.where(self.state == GRAZE, np.where(graze_go, rng.lognormal(math.log(0.1), 0.4, n), 0.0), sp)
-        sp = np.where(self.state == WALK, np.clip(rng.normal(0.9, 0.15, n), 0.4, 1.4), sp)
+        sp = np.where(self.state == WALK, np.clip(rng.normal(WALK_MPS, WALK_SIGMA, n), 0.15, 1.2), sp)
         sp = np.where(self.drinking > 0, 0.0, sp)
         bolting = self.bolt_left > 0
         if bolting.any():

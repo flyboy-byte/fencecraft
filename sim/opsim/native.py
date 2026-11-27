@@ -56,7 +56,7 @@ assert INPUT_DT.itemsize == 40 and OUTPUT_DT.itemsize == 72, (INPUT_DT.itemsize,
 assert ctypes.sizeof(Pulse) == 40 and ctypes.sizeof(Stats) == 72
 
 
-def _find_lib() -> str:
+def find_lib() -> str:
     env = os.environ.get("OPSIM_LIB")
     if env:
         return env
@@ -73,7 +73,7 @@ _lib = None
 def lib():
     global _lib
     if _lib is None:
-        L = ctypes.CDLL(_find_lib())
+        L = ctypes.CDLL(find_lib())
         vp, u8p = ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint8)
         L.opsim_create.restype = vp
         L.opsim_create.argtypes = [ctypes.c_uint32, ctypes.c_uint64, ctypes.c_uint32, ctypes.c_uint16, u8p]

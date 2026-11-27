@@ -110,15 +110,16 @@ class Handler(BaseHTTPRequestHandler):
         d = self.runs / name
         if is_running(read_json(d / "live.json")):
             return self.reply(409, {"error": "that run is still going"})
-        cows, days = int(body.get("cows", 10)), float(body.get("days", 7))
-        speed = float(body.get("speed", 60))
-        if not (1 <= cows <= 500 and 0 < days <= 365 and speed >= 0):
+        live = body.get("mode", "live") == "live"
+        cows, days = int(body.get("cows", 20)), float(body.get("days", 2 if live else 7))
+        if not (1 <= cows <= 500 and 0 < days <= 365):
             return self.reply(400, {"error": "cows 1-500, days up to 365"})
         d.mkdir(parents=True, exist_ok=True)
         for old in ("live.json", "control.json", "summary.json"):
             (d / old).unlink(missing_ok=True)
-        cmd = [sys.executable, "-m", "opsim.run", "--cows", str(cows), "--days", str(days), "--speed", str(speed),
-               "--out", str(d)]
+        cmd = [sys.executable, "-m", "opsim.run", "--cows", str(cows), "--days", str(days), "--out", str(d)]
+        if live:
+            cmd.append("--live")
         if body.get("training"):
             cmd.append("--training")
         with open(d / "log.txt", "w") as log:  # its own session: it keeps running if this server stops

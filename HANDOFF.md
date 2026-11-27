@@ -8,6 +8,7 @@ cd ~/projects/open-pasture
 git status            # expect: clean, on main, up to date with origin/main
 cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests   # 29 tests, 0 failed
 .venv/bin/python -m opsim.run --cows 10 --days 1 --out runs/check    # ~1 min, exit 0 = no safety violations
+.venv/bin/python -m pytest -q         # cow movement test, ~1 min
 .venv/bin/python -m opsim.ui          # web page on http://127.0.0.1:8787 (see sim/README.md)
 ```
 
@@ -25,14 +26,25 @@ cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmw
 Done: firmware core + collar app + base radio (29 host tests), `firmware/sim`, Python world, fake owner, safety
 invariants, `opsim.run`, `opsim.ui`. `sim/opsim/backend.py` is a **stand-in** for the base agent and engine.
 
-First results (model numbers are guesses): 10 cows x 7 days, 0 safety violations, ~99 % time inside, all fences on
-time. Bugs the sim found, all fixed: false "uncommanded discharge" after an aborted pulse; capacitor overshoot latched
-as over-voltage; GPS-bad state flapping in and out of SAFE; (by test) a maximum-size fence never reached a collar.
+**Two modes (owner, #52):** fast, and `--live` (real time, 2 days). A live run named `live` (20 cows) was started
+2026-11-26 about 18:40 local and ends about 2 days later unless the machine reboots; the page server runs on
+127.0.0.1:8787. Check with `cat runs/live/status.json` (written each sim hour) or the page.
 
-Open observations, not yet explained:
-- 140-400 mAh/cow/day, well above electrical-architecture's estimate. Likely 1 Hz GPS near the fence (unconfirmed).
-- ~15 % of pulses landed while the cow had truly turned back (GPS heading error).
-- 100 cows: ~12-17 % of uplinks lost in the first hours (collisions + base busy sending); check a multi-day run.
+**Cow movement was wrong until late 2026-11-26** (73 % walking, ~56 km/day). Fixed: ~44/39/18 % rest/graze/walk,
+~7 km/day (`tests/test_world.py`). Any result from before that is void.
+
+Current result (model numbers are guesses): 100 cows x 7 days, 0 safety violations, 99.8 % time inside, 400 fence
+deliveries with none late, pulses/cow/day 1.3 -> 0.1.
+
+Bugs the sim found, all fixed: false "uncommanded discharge" after an aborted pulse; capacitor overshoot latched as
+over-voltage; GPS-bad state flapping in and out of SAFE; (by test) a maximum-size fence never reached a collar.
+
+Open findings, not fixed:
+- **Battery runs out.** 150-500 mAh/cow/day against ~200 solar; lowest collar 9 % after a week, 6 in SAFE. Likely cause
+  (unconfirmed): 1 Hz GPS for any animal within 3 zones of a fence, even resting.
+- **LOW_BATT flaps:** 2057 events in that week. No hysteresis on the low/critical battery thresholds.
+- ~8 % of pulses landed while the cow had truly turned back (GPS heading error).
+- 100 cows: ~3.5 % of uplinks lost (collisions + base busy sending).
 - Base radio's downlink frame counter isn't persisted (matters on a real board: nonce reuse); its tables are far too big
   for an nRF52840.
 
@@ -45,10 +57,11 @@ Open observations, not yet explained:
 - #3 short feasibility assessment doc.
 
 ## Next steps, in order (docs/simulator.md §8)
+0. Explain and fix the battery drain and the LOW_BATT flapping.
 1. Real base agent (`base/agent`) and engine (`server/engine`, FastAPI + Postgres/PostGIS) in the loop, replacing the
    stand-in. Only empty packages so far. A local Postgres already listens on 5432: use Docker on another port.
 2. Fake owner through the engine's API; ranch map.
-3. Long run on the VPS (days to a week). Renode later.
+3. Long run on the VPS (days to a week); maybe later a TWA web app for it (#53, owner leaning). Renode later.
 
 ## Behaviour added while coding, not yet in the specs or decisions.md (PROPOSED, Claude)
 - ESCAPED clears only past zone width + 5 m inside, and the cue event is kept for 60 s of calm (stops a pulse loop).

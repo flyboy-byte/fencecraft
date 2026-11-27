@@ -12,7 +12,7 @@
   }
   * { box-sizing: border-box; }
   body { margin:0; padding:12px 16px 32px; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui,sans-serif; }
-  main { max-width:900px; margin:0 auto; }
+  main { max-width:1100px; margin:0 auto; }
   h1 { font-size:18px; margin:0 0 8px; }
   .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0; }
   select, input, button { font:inherit; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:6px; padding:6px 10px; }
@@ -45,9 +45,10 @@
   <details id="newbox">
     <summary>New run</summary>
     <div class="row">
+      <label>Mode <select id="mode"><option value="live">Live (real time)</option><option value="fast">Fast</option></select></label>
       <label>Name <input type="text" id="name" placeholder="auto"></label>
       <label>Cows <input type="number" id="cows" value="20" min="1" max="500"></label>
-      <label>Days <input type="number" id="days" value="7" min="1" max="365"></label>
+      <label>Days <input type="number" id="days" value="2" min="1" max="365"></label>
       <label><input type="checkbox" id="training"> Audio only</label>
       <button id="start">Start</button>
     </div>
@@ -79,9 +80,10 @@ $("run").onchange = () => { userPickedRun = true; picked = null; refresh(); };
 $("pause").onclick = () => post(`/api/control/${$("run").value}`, {paused: !data.live.paused});
 $("speed").onchange = () => post(`/api/control/${$("run").value}`, {speed: +$("speed").value});
 $("stop").onclick = () => { if (confirm("Stop this run? Its results are kept.")) post(`/api/control/${$("run").value}`, {stop:true}); };
+$("mode").onchange = () => { $("days").value = $("mode").value === "live" ? 2 : 7; };
 $("start").onclick = async () => {
   const j = await post("/api/start", {name:$("name").value.trim(), cows:+$("cows").value, days:+$("days").value,
-    speed:60, training:$("training").checked});
+    mode:$("mode").value, training:$("training").checked});
   if (!j) return;
   $("newbox").open = false; userPickedRun = true; picked = null;
   $("run").add(new Option(j.name, j.name)); $("run").value = j.name;

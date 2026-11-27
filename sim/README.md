@@ -10,6 +10,16 @@ python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'      # once
 .venv/bin/python -m opsim.run --cows 10 --days 7 --out runs/week
 ```
 
+Two modes (also a choice in the web page's "New run"):
+
+| Mode | Command | What it does |
+|---|---|---|
+| Fast | `opsim.run --cows 100 --days 14` | As quick as the machine allows: 100 cows, 1 week in about 8 minutes |
+| Live | `opsim.run --live --cows 20` | Real time from the current time, 2 days by default, cows moving at normal pace |
+
+A live run keeps going if the page or terminal closes. A reboot ends it (no resume yet), and it pauses while the
+computer sleeps.
+
 Web page: live map, pause/speed/stop, start a run, daily results.
 
 ```sh
@@ -22,14 +32,14 @@ Long run in the background (survives closing the terminal):
 
 ```sh
 mkdir -p runs/long
-setsid nohup .venv/bin/python -m opsim.run --cows 100 --days 30 --out runs/long > runs/long/log.txt 2>&1 &
+setsid nohup .venv/bin/python -m opsim.run --live --cows 100 --days 2 --out runs/long > runs/long/log.txt 2>&1 &
 cat runs/long/status.json     # latest hour
 pkill -TERM -f opsim.run      # stop early; the summary is still written
 ```
 
 Output in the run folder: `metrics.jsonl` (hourly and daily lines), `status.json`, `summary.json`. A broken safety rule
 stops the run (exit code 2; `--keep-going` to carry on). `--help` lists the options; `--set name=value` changes a model
-parameter (names in `firmware/sim/sim.cpp`, `opsim_set_param`). Don't rebuild the firmware while a run is using it.
+parameter (names in `firmware/sim/sim.cpp`, `opsim_set_param`). Each run loads its own copy of the firmware library, so rebuilding is safe.
 
 Not built yet: the real base agent, engine and ranch app (the run uses `sim/opsim/backend.py` as a stand-in), sim speed
 control per collar, pulse-board fault injection from the command line, and the Renode tier.

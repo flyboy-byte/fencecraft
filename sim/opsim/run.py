@@ -1,6 +1,7 @@
 """Run a herd: the real firmware core (libopsim) + cows + GPS + sun + a fake owner (docs/simulator.md).
 
-    opsim --cows 10 --days 2 --out runs/first
+    opsim --cows 10 --days 7 --out runs/week     # fast: as quick as the machine allows
+    opsim --live --cows 20 --out runs/live       # live: real time, starting now, 2 days
 
 Writes hourly lines to <out>/metrics.jsonl, the latest numbers to <out>/status.json, the live picture for the web
 page (opsim.ui) to <out>/live.json and the result to <out>/summary.json. <out>/control.json ({"speed", "paused",
@@ -12,6 +13,7 @@ import argparse
 import json
 import math
 import os
+import shutil
 import signal
 import sys
 import time
@@ -23,7 +25,7 @@ import numpy as np
 from opcodec import Config
 
 from .backend import SimBackend
-from .native import NativeSim
+from .native import NativeSim, find_lib
 from .scenario import FakeOwner, FenceBook, Metrics
 from .world import GpsModel, Herd, Pasture, local_hour, sun_elevation
 
@@ -35,12 +37,13 @@ PANEL_PEAK_MA = 45.0
 def parse_args(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--cows", type=int, default=10)
-    ap.add_argument("--days", type=float, default=1.0)
+    ap.add_argument("--live", action="store_true", help="real time from the current time, 2 days unless --days says otherwise")
+    ap.add_argument("--days", type=float, help="default 1, or 2 with --live")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--species", choices=["cattle", "sheep"], default="cattle")
-    ap.add_argument("--start", default="2026-06-01T13:00:00", help="UTC start time")
+    ap.add_argument("--start", help="UTC start time; default 2026-06-01T13:00:00, or now with --live")
     ap.add_argument("--out", default="runs/latest")
-    ap.add_argument("--speed", type=float, default=0.0, help="times real time; 0 = as fast as possible")
+    ap.add_argument("--speed", type=float, help="times real time, 0 = as fast as possible; default 0, or 1 with --live")
     ap.add_argument("--audio-scale", type=int, default=10)
     ap.add_argument("--level", type=int, default=1)
     ap.add_argument("--training", action="store_true", help="audio only")
@@ -49,7 +52,14 @@ def parse_args(argv=None):
     ap.add_argument("--edits-per-week", type=float, default=3.0)
     ap.add_argument("--keep-going", action="store_true", help="don't stop at the first safety violation")
     ap.add_argument("--set", action="append", default=[], metavar="NAME=VALUE", help="sim model parameter")
-    return ap.parse_args(argv)
+    a = ap.parse_args(argv)
+    if a.days is None:
+        a.days = 2.0 if a.live else 1.0
+    if a.speed is None:
+        a.speed = 1.0 if a.live else 0.0
+    if a.start is None:
+        a.start = (datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S") if a.live else "2026-06-01T13:00:00")
+    return a
 
 
 class Runner:
@@ -71,6 +81,12 @@ class Runner:
         self.gps = GpsModel(n, gps_rng)
         species = 0 if a.species == "sheep" else 1
         self.species = np.full(n, species)
+        # Load a private copy of the firmware library, so rebuilding it can't crash a run that lasts days.
+        lib_src, lib_copy = Path(find_lib()).resolve(), (self.out / "libopsim.so").resolve()
+        if lib_src != lib_copy:
+            lib_copy.unlink(missing_ok=True)
+            shutil.copy2(lib_src, lib_copy)
+            os.environ["OPSIM_LIB"] = str(lib_copy)
         self.sim = NativeSim(n, a.seed, self.t0, net=0x4F50, ranch_key=key_rng.bytes(16))
         for s in a.set:
             name, value = s.split("=", 1)
