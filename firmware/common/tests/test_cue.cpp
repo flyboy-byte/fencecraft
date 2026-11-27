@@ -314,3 +314,47 @@ TEST(sequencer_abort_leaves_arm_off) {
   CHECK(f.v < 20);
   CHECK_EQ(f.fire_edges, 0);
 }
+
+// Found by the simulator: after an abort the collar sleeps ~1 s, the dump has emptied the cap by the next tick, and
+// that must not read as an uncommanded discharge.
+TEST(sequencer_dump_after_abort_is_not_a_fault) {
+  FakeStim f;
+  PulseSequencer q;
+  q.init(&f, 250000);
+  uint64_t t = 0;
+  q.arm(200000, t);
+  run_seq(q, f, t, 600);
+  CHECK(f.v > 100);
+  q.abort(t);
+  f.v = 1;
+  t += 1000;
+  q.tick(t);
+  CHECK(!q.faulted());
+  CHECK(q.arm(200000, t));
+}
+
+// Found by the simulator: the CHG node keeps the charger running briefly after ARM stops, so the cap overshoots.
+TEST(sequencer_overshoot_drains_then_fires_or_faults) {
+  for (int drains = 0; drains < 2; ++drains) {
+    FakeStim f;
+    PulseSequencer q;
+    q.init(&f, 250000);
+    uint64_t t = 0;
+    q.arm(141000, t);
+    q.request_fire(t);
+    while (q.state() == PulseSequencer::CHARGING && t < 2000) run_seq(q, f, t, 20);
+    CHECK_EQ(q.state(), PulseSequencer::SETTLE);
+    f.v = 185;
+    for (int i = 0; i < 10; ++i) q.tick(t += 20);
+    CHECK(!q.faulted());
+    CHECK_EQ(f.fire_edges, 0);
+    if (drains) {
+      f.v = 145;
+      q.tick(t += 20);
+      CHECK_EQ(f.fire_edges, 1);
+    } else {
+      for (int i = 0; i < 40; ++i) q.tick(t += 20);
+      CHECK_EQ(q.fault_reason(), STIM_FAULT_OVERVOLT);
+    }
+  }
+}

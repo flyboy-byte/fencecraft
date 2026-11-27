@@ -76,8 +76,11 @@ void PulseSequencer::tick(uint64_t now) {
     last_v_ = v;
     return;
   }
-  // A collapse with no FIRE is an uncommanded discharge (the dump is far slower than an SCR).
-  if (st_ != CHECK && st_ != FAULT && last_v_ > 50000 && v < uint32_t(float(last_v_) * limits::UNCOMMANDED_FRACTION)) {
+  // A collapse with no FIRE is an uncommanded discharge (the dump is far slower than an SCR). Only judged while a
+  // sequence is running (ticked every ~20 ms): after it ends the dump empties the cap on purpose, and the next tick
+  // may be a second later.
+  const bool running = st_ == CHARGING || st_ == HOLD || st_ == SETTLE;
+  if (running && last_v_ > 50000 && v < uint32_t(float(last_v_) * limits::UNCOMMANDED_FRACTION)) {
     latch_fault(STIM_FAULT_UNCOMMANDED);
     last_v_ = v;
     return;
@@ -122,7 +125,9 @@ void PulseSequencer::tick(uint64_t now) {
     case SETTLE:
       if (now - t_stop_ >= limits::ARM_OFF_SETTLE_MS) {
         if (v > target_mv_ + limits::VCAP_BAND_MV) {
-          latch_fault(STIM_FAULT_OVERVOLT);
+          // The charger runs on for as long as the CHG node holds up, so a small overshoot is normal: wait for the
+          // dump to bring it into band. Still high after the limit means the charger or the dump is broken.
+          if (now - t_stop_ >= limits::OVERSHOOT_DRAIN_MS) latch_fault(STIM_FAULT_OVERVOLT);
         } else if (v + limits::VCAP_BAND_MV < target_mv_) {
           if (now - t_fire_req_ > limits::FIRE_GRACE_MS) {
             finish(STIM_SKIPPED_BAND);

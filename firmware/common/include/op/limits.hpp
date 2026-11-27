@@ -43,6 +43,7 @@ constexpr uint16_t LEVEL_ENERGY_MJ[LEVEL_MAX + 1] = {0, 100, 200, 300};
 constexpr uint32_t ARM_LEAD_MS = 2000;         // ARM starts this long before the audio scale ends
 constexpr uint32_t CHARGE_TIMEOUT_MS = 3000;
 constexpr uint32_t ARM_OFF_SETTLE_MS = 80;     // wait after ARM stops before FIRE (CHG node decays, interlock opens)
+constexpr uint32_t OVERSHOOT_DRAIN_MS = 600;   // longest wait for an overshoot to drain into band before FAULT
 constexpr uint32_t FIRE_GRACE_MS = 1500;       // scale ended but still charging: wait this long, then skip the pulse
 constexpr float UNCOMMANDED_FRACTION = 0.3f;   // V_CAP fell below this fraction of the last reading with no FIRE
 constexpr uint32_t FIRE_CHECK_MS = 50;
