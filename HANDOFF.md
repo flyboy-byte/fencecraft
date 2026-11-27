@@ -27,7 +27,7 @@ Done: firmware core + collar app + base radio (32 host tests), `firmware/sim`, P
 invariants, `opsim.run`, `opsim.ui`. `sim/opsim/backend.py` is a **stand-in** for the base agent and engine.
 
 **Two modes (owner, #52):** fast, and `--live` (real time, 2 days). A live run named `live` (20 cows) was started
-2026-11-26 about 18:40 local and ends about 2 days later unless the machine reboots; the page server runs on
+2026-11-26 about 19:18 local and ends about 2 days later unless the machine reboots; the page server runs on
 127.0.0.1:8787. Check with `cat runs/live/status.json` (written each sim hour) or the page.
 
 **Cow movement was wrong until late 2026-11-26** (73 % walking, ~56 km/day). Fixed: ~44/39/18 % rest/graze/walk,
