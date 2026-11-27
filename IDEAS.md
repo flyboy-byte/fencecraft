@@ -149,3 +149,7 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - Heat and calving as sim states plus engine alerts; targets in docs/cow-model.md §4F.
 - Fence data: Norway Nofence raw GPS (open, browser download), review's per-day warning counts for B2, hot-wire baseline
   and a "knows hot wire" cow trait (§4G).
+
+## 2026-11-27 — firmware update path scoped (Claude, PROPOSED)
+- docs/firmware-update-scope.md: hard limits change only by a new image, so updates are a safety control; USB-only means every collar off the animal;
+  LoRa image transfer is days per collar at the current cadence (est.); no firmware version in STATUS. Scoping only.
