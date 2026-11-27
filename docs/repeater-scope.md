@@ -61,3 +61,22 @@ LoRa Alliance TS011-1.0.0: https://resources.lora-alliance.org/home/ts011-1-0-0-
 The Things Network relay guide: https://www.thethingsnetwork.org/docs/lorawan/lorawan-relay/ ·
 Semtech relay white paper: https://info.semtech.com/hubfs/LoRa-Basics%20Modem%20Relay%20A%20Low-Cost%20Battery%20Powered%20Network%20Extender-Whitepaper-F.pdf ·
 In the repo: `firmware/common/src/proto.cpp`, `firmware/common/src/base_radio.cpp`, `docs/protocol-spec.md`, `docs/electrical-architecture.md`, `docs/hardware-architecture.md`.
+
+## Research pass 2 (2026-11-27): numbers from outside sources
+Tags: **DOC** = datasheet/paper, **REP** = second-hand, **INF** = Claude's arithmetic. Several papers were read as excerpts only.
+
+- **Radio listening cost (DOC).** Semtech lists the SX1262 at about 4.2 mA active receive (DC-DC), and an older brochure says 4.6 mA; a third-party SX1262 module lists 90 mA transmitting at +14 dBm. So the radio alone is 4.2 to 4.6 mA of the 6 to 8 mA "always listening" estimate in `electrical-architecture.md` (INF: that leaves 2 to 4 mA for the MCU and everything else; plausible, still unmeasured). Semtech also has an RX duty-cycle mode (AN1200.36); a repeater that knew when collars transmit could use it, which ties it to the slot question (see the slot-timing scope).
+- **A repeater that transmits cannot receive (DOC, simulation).** Papers on LoRa relays with one radio note the relay is deaf while it sends, and with several nodes this adds collisions and losses. Our repeater with one SX1262 has the same limit. Not measured for our parameters.
+- **Hop delay (REP, small indoor test).** One Indonesian study found about 100 ms of delay per hop gave the best delivery and round-trip time. Our guard time is a separate unknown; this is a rough anchor only.
+- **Multi-hop gain is mostly simulated (DOC).** A 2025 paper reports packet delivery for nodes beyond 5.8 km rising from 40.2% to 73.78% with a mesh layer in an ns-3 simulation. The same paper says there is no standardised, commercial multi-hop LoRa network. Another model paper says duty-cycle limits make buffering at relays hurt delivery in dense networks; that limit is a European rule and does not apply to US915, where the FCC dwell rules matter only if we hop channels (see `lora-network-scope.md`).
+- **Field range varies wildly (DOC).**
+  - Line-of-sight links of 18 to 24 km were reported in an Italian rural test, but that was **2.4 GHz** LoRa, not 915 MHz.
+  - A review cites about 10 km line of sight at the highest spreading factor with over 80% delivery, and 1.7 to 2.5 km as a "longest reliable range" in other tests.
+  - In an orchard with 3 to 4 m trees, SF8 delivery fell from 100% at 20 m to 52% at 40 m, and SF10 reached 45% at 80 m (a small test; power and antenna not given in the excerpt).
+  - Mozambique farmland, 1 to 5 km with terrain and vegetation: the paper reports RSSI, SNR and delivery against distance and altitude (numbers not read).
+  - **None of these has a collar-height antenna on an animal.** That is the case that decides whether repeaters are needed (INF).
+- **A New Mexico ranch test exists (REP).** A 2020 trial in southwest New Mexico ran a LoRaWAN system for three months with 43 GPS trackers on beef cows plus a rain gauge and a trough sensor; one 915 MHz gateway used a high-gain antenna on a 30 m cable at a feed-mill tower (NMSU/USDA paper). The page that has coverage and delivery numbers would not load for me, so those are **not read**; worth reading in full before T5.
+
+Additional unknowns: coverage and delivery numbers from the NM trial (get the paper); whether a collar at ground level on a sheep meets a link budget at SF8/BW250 beyond 2 km (T5).
+
+Pass 2 sources: https://www.semtech.com/products/wireless-rf/lora-connect/sx1262 · https://www.semtech.com/uploads/common/LoRa_products_sx126x.pdf · https://www.mouser.com/datasheet/2/743/LPRS_11172023_eRIC_SX1262_HCI_DS_v1-3367738.pdf · https://arxiv.org/pdf/1811.06345 · https://arxiv.org/pdf/1811.05386 · https://journal.unnes.ac.id/nju/sji/article/download/21855/pdf · https://mdpi.com/1424-8220/25/5/1602 · https://repositorio.usp.br/directbitstream/478be5aa-3727-40bb-94b9-82de902ca333/make_or_break.pdf · https://iris.polito.it/retrieve/handle/11583/3002351/929312 · https://www.mdpi.com/2624-831X/6/1/2 · https://www.mdpi.com/1424-8220/25/19/6027 · https://pmc.ncbi.nlm.nih.gov/articles/PMC10451644 · https://pure.sruc.ac.uk/en/publications/deployment-of-a-lora-wan-near-real-time-precision-ranching-system/

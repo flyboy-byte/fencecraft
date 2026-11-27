@@ -153,3 +153,4 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 ## 2026-11-27 — repeater hop scoped (Claude, PROPOSED)
 - docs/repeater-scope.md: the `repeated` flag is inside the authenticated header so a keyless repeater cannot set it; repeater downlink would
   arrive before the collar window; open items and where to get the missing info. Scoping only, no design change.
+- 2026-11-27: second research pass added to docs/repeater-scope.md (measured numbers and sources).
