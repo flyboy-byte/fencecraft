@@ -106,6 +106,14 @@ The EVENT frame specifies GPS time and position even for GPS_LOST. The backend t
 | One backend process and PostgreSQL/PostGIS | Sensible for a first site. Keeping a single process reduces components, but ingest, API, and background jobs now share a failure domain. Spatial validation and history give PostGIS a concrete job. | Test a slow history job and a temporary database outage while the base is ingesting. Verify bounded buffering and recovery before splitting services. [Backend proposal](backend-engine.md#L15-L46) |
 | Same product on a Pi and in the cloud | Keep a shared data model and API. Prove a ranch-local deployment on the existing Pi first. The integration doc describes both local-first and cloud-front defaults, which imply different outage behavior. | Pick one reference deployment for the prototype and document which screens, alerts, and fence edits work during an internet outage. Add hosted deployment after that contract works. [Deployment alternatives](system-integration.md#L87-L117) |
 
+## Medium-depth design follow-up
+
+### 14. Prove a fence survives the map-to-collar round trip
+
+The backend stores polygon and multipolygon geometry, the collar works in local east/north decimeters, and the transport carries signed 16-bit vertex deltas. A polygon that passes validation on the server can still change when projected and rounded. The specs leave the delta reference, coordinate range, and the handling of collapsed edges and holes open. CRC protects the received bytes. Geometry also needs validation in the coordinates the collar actually uses.
+
+**Acceptance check.** Define a shared encoding contract and golden fixtures for a normal paddock, an exclusion, an edge that collapses during quantization, and a delta outside the supported range. Compare the map preview of the encoded geometry with the collar's classification at representative points. Keep the current fence if a candidate cannot be represented and validated. [Backend geometry](data-model.md#L15-L19) · [Fence validation](data-model.md#L49-L52) · [Collar geometry](firmware-spec.md#L35-L47) · [Wire format](protocol-spec.md#L45-L53)
+
 ## Recommended first milestone
 
 One native collar build, one polygon, a clock-controlled test harness, and a small checked-in trace set. Use that milestone to settle state precedence and measure boundary errors before expanding to modeled learning, week-long runs, and a full backend. Then exercise one end-to-end alert and one partially delivered fence update to settle the contracts between collar, base, and operator. [Simulator build order](simulator.md#L92-L101) · [Roadmap](../ROADMAP.md)
