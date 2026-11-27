@@ -149,3 +149,7 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - Heat and calving as sim states plus engine alerts; targets in docs/cow-model.md §4F.
 - Fence data: Norway Nofence raw GPS (open, browser download), review's per-day warning counts for B2, hot-wire baseline
   and a "knows hot wire" cow trait (§4G).
+
+## 2026-11-27 — business and regulation gaps scoped (Claude, PROPOSED)
+- docs/business-and-regulation-scope.md: 2026 FCC Covered List and test-lab rules, tariffs on the BOM, TX/NM tax on SaaS and the TX ranch exemption,
+  what EQIP pays, highway escape liability, and open business-model questions. Not legal or tax advice; regulations still PARKED.
