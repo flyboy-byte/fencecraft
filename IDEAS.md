@@ -153,3 +153,4 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 ## 2026-11-27 — base station power and uptime scoped (Claude, PROPOSED)
 - docs/base-station-scope.md: the uplink (Starlink about 25-40 W) dominates the base power budget, not the Pi (about 3-5 W); Pi storage and watchdog
   hardening not specified; restore untested. Scoping only.
+- 2026-11-27: second research pass added to docs/base-station-scope.md (measured numbers and sources).
