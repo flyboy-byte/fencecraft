@@ -66,7 +66,7 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-26 [sheep] Wool vs electrode contact: longer contact points or a shorn patch; daily skin checks
 - 2026-11-26 [stimulus] Owner: do not trigger dog collars over 433 MHz. Hardwire a hacked receiver through an optocoupler as a proof of concept, then build our own energy-capped pulse stage
 - 2026-11-26 [stimulus] Owner: build a control system designed for agriculture and large animals (sheep and cattle), not a repurposed dog collar. Dog-collar hack is optional bench PoC only
-- 2026-11-26 [scope] Owner: match commercial feature set — fencing, welfare, grazing history and intensity, movement/distance, battery and device logging. See docs/features.md
+- 2026-11-26 [scope] Owner: match commercial feature set — fencing, welfare, grazing history and intensity, movement/distance, battery and device logging. See docs/design/features.md
 - 2026-11-26 [regs] Publish our stimulus limits openly (most vendors don't) as a trust differentiator
 - 2026-11-26 [regs] Use IEC 60335-2-76 energizer limits as the outer safety envelope; stay far below
 - 2026-11-26 [regs] Market as interior/rotational fencing; require a physical perimeter in terms of use
@@ -94,43 +94,43 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-26 [sim] Test fence logic with herd simulations before animals
 
 ## 2026-11-26 (gap audit)
-- 2026-11-26 [audit] Gap audit of v0.1 specs: docs/gap-audit-2026-11-26.md. 22 gaps, defaults in decisions #30-#42
+- 2026-11-26 [audit] Gap audit of v0.1 specs: docs/audits/gap-audit-2026-11-26.md. 22 gaps, defaults in decisions #30-#42
 - 2026-11-26 [safety] Species not OTA-settable; floors on audio scale and zone width; max 2 pulses per event
 - 2026-11-26 [safety] Never pulse a standing animal; filtered heading-outward with hysteresis
 - 2026-11-26 [fence] Collars preload scheduled fences and switch on their own clock; OUTSIDE_ON_ACTIVATION state
 - 2026-11-26 [security] 32-bit persisted frame counter; per-collar keys derived from the ranch key
 - 2026-11-26 [alerts] ntfy for escape alerts (FOSS, self-hostable)
 - 2026-11-26 [test] Replay harness with recorded GPS tracks is Phase 1 test zero
-- 2026-11-26 [correction] Owner never chose the Heltec; earlier "Use Heltec" lines were Claude's pick. Board is OPEN (docs/hardware-options.md)
+- 2026-11-26 [correction] Owner never chose the Heltec; earlier "Use Heltec" lines were Claude's pick. Board is OPEN (docs/hardware/hardware-options.md)
 - 2026-11-26 [base] Owner has a Pi 4 on hand; base uses it. Antenna-site power still open
-- 2026-11-26 [stimulus] Scoped the pulse stage: docs/stimulus-scope.md. Halter ~0.1 J typical / 0.45 J max; low-voltage capacitor-discharge topology as a starting point (proposal)
-- 2026-11-26 [stimulus] Owner: SCR fence-charger topology, dialed back; control and trigger must be perfect (#43). Claude's proposed control design: docs/stimulus-scope.md §8
+- 2026-11-26 [stimulus] Scoped the pulse stage: docs/scope/stimulus-scope.md. Halter ~0.1 J typical / 0.45 J max; low-voltage capacitor-discharge topology as a starting point (proposal)
+- 2026-11-26 [stimulus] Owner: SCR fence-charger topology, dialed back; control and trigger must be perfect (#43). Claude's proposed control design: docs/scope/stimulus-scope.md §8
 - 2026-11-26 [correction] SCR topology is the owner's proposal, NOT locked (owner: "I'm not locking that in. Just proposing"). #43 set to OPEN
-- 2026-11-26 [stimulus] Research notes on SCR chargers, gate triggering, HV interference and open collars: docs/stimulus-scope.md §9. No open dog-collar output stage exists; current-controlled (TENS-style) stimulators are an open-design alternative to compare
+- 2026-11-26 [stimulus] Research notes on SCR chargers, gate triggering, HV interference and open collars: docs/scope/stimulus-scope.md §9. No open dog-collar output stage exists; current-controlled (TENS-style) stimulators are an open-design alternative to compare
 - 2026-11-26 [stimulus] Owner on SCR topology after research: "Open, but good". Perfboard first: "not a bad idea" (leaning, not locked)
 - 2026-11-26 [stimulus] Owner: lean hard SCR + cap with the discussed trigger; delegated design. Claude's proposed design v0: hardware/stimulus/DESIGN.md (250 V max, LT3750 charger, BT151 SCR, SMD electrolytic per variant, interlock, active dump, CDI coil on the bench)
-- 2026-11-26 [cost] Owner target ~$100 per collar. Claude estimate: ~$102 at batch 5, ~$74 at ~50 (docs/hardware-options.md)
-- 2026-11-26 [system] Proposed system integration doc: docs/system-integration.md (collar interfaces, timing priorities, end-to-end flows, server-on-Pi recommendation, failure table)
+- 2026-11-26 [cost] Owner target ~$100 per collar. Claude estimate: ~$102 at batch 5, ~$74 at ~50 (docs/hardware/hardware-options.md)
+- 2026-11-26 [system] Proposed system integration doc: docs/design/system-integration.md (collar interfaces, timing priorities, end-to-end flows, server-on-Pi recommendation, failure table)
 - 2026-11-26 [system] Owner: server on Pi or cloud, doesn't matter (#44). Stack must run on both; Pi first by default
-- 2026-11-26 [backend] Owner: design the engine to run fast on a Pi. Proposal: drop TimescaleDB and MQTT, one Python engine, own multi-arch Postgres+PostGIS image, SSD, pre-set targets P1-P7 (docs/backend-engine.md)
+- 2026-11-26 [backend] Owner: design the engine to run fast on a Pi. Proposal: drop TimescaleDB and MQTT, one Python engine, own multi-arch Postgres+PostGIS image, SSD, pre-set targets P1-P7 (docs/design/backend-engine.md)
 - 2026-11-26 [system] Owner: Starlink = no port forwarding, users need a forward-facing app. Proposal #45: outbound-only base; cloud front + Pi base agent by default
-- 2026-11-26 [hardware] Proposed hardware architecture: one sealed top pod + chain electrodes (Nofence pattern) + breakaway link; RF up / HV down; 8-pin budget; Wio Lite has no public schematic, so map one board before a batch; HIL test rig (docs/hardware-architecture.md)
-- 2026-11-26 [hardware] Owner's family (Monil users): Monil uses 2 electrodes on each side of the neck. Added layout option C (strap electrodes at neck sides) to docs/hardware-architecture.md
+- 2026-11-26 [hardware] Proposed hardware architecture: one sealed top pod + chain electrodes (Nofence pattern) + breakaway link; RF up / HV down; 8-pin budget; Wio Lite has no public schematic, so map one board before a batch; HIL test rig (docs/design/hardware-architecture.md)
+- 2026-11-26 [hardware] Owner's family (Monil users): Monil uses 2 electrodes on each side of the neck. Added layout option C (strap electrodes at neck sides) to docs/design/hardware-architecture.md
 - 2026-11-26 [hardware] Monil detail (owner's family): one electrode each side of the neck, pulse goes across the neck. Fits our single floating secondary
 - 2026-11-26 [hardware] Owner: collar layout (chains vs side electrodes vs split) waits until the box is designed
 - 2026-11-26 [hardware] Owner: the box (enclosure) is a long way off; don't scope it yet
-- 2026-11-26 [electrical] Proposed electrical architecture: ~45 mAh/day typical, ~53 days dark, solar 3-7x; LoRa ~130 dB budget, plan 2-5 km from a 10 m mast; base ~$165; 50 head all-in ~$79/head (docs/electrical-architecture.md)
+- 2026-11-26 [electrical] Proposed electrical architecture: ~45 mAh/day typical, ~53 days dark, solar 3-7x; LoRa ~130 dB budget, plan 2-5 km from a 10 m mast; base ~$165; 50 head all-in ~$79/head (docs/design/electrical-architecture.md)
 - 2026-11-26 [roadmap] ROADMAP.md: what the system looks like at each scale (bench, personal, friends, business, wider) plus the shocker track; no dates, not a plan (owner's ask)
 - 2026-11-26 [process] Owner: keep nothing locked, every decision says why. decisions.md rewritten: CHOSEN/LEANING/PROPOSED/OPEN/PARKED + Why column; lock wording removed from all docs. ROADMAP.md gains chunks C1-C12 to scope one by one
 - 2026-11-26 [roadmap] Owner: roadmap covers scales 0-3 only; scale 0 gets the most steps. Scale 4 and the business chunk removed; scale 0 now 14 steps (0.1-0.14)
-- 2026-11-26 [plan] Owner's two orders (#49): 1) firmware + simulator (fake cows, GPS, backend, VPS week runs, fake owner); 2) pulse board design, order 1-2, bench, go/no-go on works + profitable (#50). Claude proposes Zephyr for native_sim + Renode (#51). docs/simulator.md
+- 2026-11-26 [plan] Owner's two orders (#49): 1) firmware + simulator (fake cows, GPS, backend, VPS week runs, fake owner); 2) pulse board design, order 1-2, bench, go/no-go on works + profitable (#50). Claude proposes Zephyr for native_sim + Renode (#51). docs/sim/simulator.md
 - 2026-11-26 [sim] Owner: two sim modes, fast and a live 1-2 day run with normal cow movement, with a web page on the laptop (#52). Maybe later on the VPS with a TWA web app (#53)
 - 2026-11-26 [sim] The first cow model had cows walking ~73 % of the time (~56 km/day) through a runaway "join the walkers" rule; fixed to ~18 % and ~7 km/day, pinned by tests/test_world.py. Earlier run numbers are void
 - 2026-11-26 [firmware] Owner: movement processing needs figuring out at some point, not necessarily now (#54)
-- 2026-11-26 [firmware] Owner: test movement strategies in the sim, lock nothing. Owner's idea: 5-10 min between decisive decisions with continuous GPS between. Results so far in docs/movement-strategies.md
+- 2026-11-26 [firmware] Owner: test movement strategies in the sim, lock nothing. Owner's idea: 5-10 min between decisive decisions with continuous GPS between. Results so far in docs/sim/movement-strategies.md
 - 2026-11-27 [sim] Owner: accurate, useful cattle-on-ranch sim he can leave running; fence edits, shapes and sizes to watch relearning. Built: herd rhythm, leaders, water trips, shade, fence plans, live fence editing, relearn chart
-- 2026-11-27 [plan] Owner: next is the real ranch app + backend driven by the sim, run on the VPS (maybe Pi), then the shocker board. Scoped (not built): docs/app-backend-scope.md
-- 2026-11-27 [app] Owner: "keep building this all out fully" (#55). Built base agent, engine, fence pipeline, ranch app, alerts, sim radio port and resume, Compose files (docs/engine.md). Found and fixed on the way: a late Pi confirmation never ACKed the collar's alert; the GPS alert cried wolf after a restart
+- 2026-11-27 [plan] Owner: next is the real ranch app + backend driven by the sim, run on the VPS (maybe Pi), then the shocker board. Scoped (not built): docs/scope/app-backend-scope.md
+- 2026-11-27 [app] Owner: "keep building this all out fully" (#55). Built base agent, engine, fence pipeline, ranch app, alerts, sim radio port and resume, Compose files (docs/design/engine.md). Found and fixed on the way: a late Pi confirmation never ACKed the collar's alert; the GPS alert cried wolf after a restart
 - 2026-11-27 [plan] Owner: complete the simulator first, ahead of the VPS deploy and the pulse board (#56)
 - 2026-11-27 [sim] Owner: take the sim to the extreme; first dial cow behaviour to an over-engineered level (#57). Comes ahead of the other proposed sim pieces (S1 soak already started)
 - 2026-11-27 [plan] Owner: gamify it: a full ranch sim with geofencing as a public demo on the VPS, PWA + TWA, anyone can use it, cows live there, no commitment to hardware (#58). Accounts vs temporary browser IDs open (#59)
@@ -139,41 +139,41 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-27 [demo] Owner: one fully public editable ranch first, log visitor IPs; per-visitor ranches if strangers show up (#59)
 
 ## 2026-11-27 — hardware reference stored for later (PR #5)
-- `docs/ref/`: competitor collars side by side (Nofence, Halter, Gallagher eShepherd, Vence, Monil) and a Monil
-  collar file; `docs/ref/img/monil-collars-on-gate.jpg` is the owner's family photo (metadata stripped). Vendor figures
+- `docs/research/ref/`: competitor collars side by side (Nofence, Halter, Gallagher eShepherd, Vence, Monil) and a Monil
+  collar file; `docs/research/ref/img/monil-collars-on-gate.jpg` is the owner's family photo (metadata stripped). Vendor figures
   are claims; sources conflict on Monil band size and warranty and on eShepherd weight.
 - Flagged, not fixed: AGENTS.md pulse target (~0.7 J cattle) vs the firmware cattle ceiling (450 mJ). For when the
   hardware path resumes.
 
 ## 2026-11-27 — breeding states and fence data (Claude, PROPOSED #62)
-- Heat and calving as sim states plus engine alerts; targets in docs/cow-model.md §4F.
+- Heat and calving as sim states plus engine alerts; targets in docs/sim/cow-model.md §4F.
 - Fence data: Norway Nofence raw GPS (open, browser download), review's per-day warning counts for B2, hot-wire baseline
   and a "knows hot wire" cow trait (§4G).
 
 ## 2026-11-27 — LoRa network scope check; sensor network idea (owner, LEANING #63)
 - Owner idea: once collars are deployed the LoRa network exists, so water-level sensors, rain gauges, remote gate control
   and similar are a short step. Recorded as LEANING #63; design is separate work after the collar path.
-- Claude check (PROPOSED), `docs/lora-network-scope.md`: the star + fixed repeaters scope matches how LoRa vendors deploy;
+- Claude check (PROPOSED), `docs/scope/lora-network-scope.md`: the star + fixed repeaters scope matches how LoRa vendors deploy;
   repeater forwarding, timing, loops and slots are not yet specified; BW250 default falls outside the 500 kHz digital-modulation case.
-- 2026-11-27: second research pass added to docs/lora-network-scope.md (measured numbers and sources).
+- 2026-11-27: second research pass added to docs/scope/lora-network-scope.md (measured numbers and sources).
 ## 2026-11-27 — repeater hop scoped (Claude, PROPOSED)
-- docs/repeater-scope.md: the `repeated` flag is inside the authenticated header so a keyless repeater cannot set it; repeater downlink would
+- docs/scope/repeater-scope.md: the `repeated` flag is inside the authenticated header so a keyless repeater cannot set it; repeater downlink would
   arrive before the collar window; open items and where to get the missing info. Scoping only, no design change.
-- 2026-11-27: second research pass added to docs/repeater-scope.md (measured numbers and sources).
+- 2026-11-27: second research pass added to docs/scope/repeater-scope.md (measured numbers and sources).
 ## 2026-11-27 — firmware update path scoped (Claude, PROPOSED)
-- docs/firmware-update-scope.md: hard limits change only by a new image, so updates are a safety control; USB-only means every collar off the animal;
+- docs/scope/firmware-update-scope.md: hard limits change only by a new image, so updates are a safety control; USB-only means every collar off the animal;
   LoRa image transfer is days per collar at the current cadence (est.); no firmware version in STATUS. Scoping only.
-- 2026-11-27: second research pass added to docs/firmware-update-scope.md (measured numbers and sources).
+- 2026-11-27: second research pass added to docs/scope/firmware-update-scope.md (measured numbers and sources).
 ## 2026-11-27 — base station power and uptime scoped (Claude, PROPOSED)
-- docs/base-station-scope.md: the uplink (Starlink about 25-40 W) dominates the base power budget, not the Pi (about 3-5 W); Pi storage and watchdog
+- docs/scope/base-station-scope.md: the uplink (Starlink about 25-40 W) dominates the base power budget, not the Pi (about 3-5 W); Pi storage and watchdog
   hardening not specified; restore untested. Scoping only.
-- 2026-11-27: second research pass added to docs/base-station-scope.md (measured numbers and sources).
+- 2026-11-27: second research pass added to docs/scope/base-station-scope.md (measured numbers and sources).
 ## 2026-11-27 — business and regulation gaps scoped (Claude, PROPOSED)
-- docs/business-and-regulation-scope.md: 2026 FCC Covered List and test-lab rules, tariffs on the BOM, TX/NM tax on SaaS and the TX ranch exemption,
+- docs/scope/business-and-regulation-scope.md: 2026 FCC Covered List and test-lab rules, tariffs on the BOM, TX/NM tax on SaaS and the TX ranch exemption,
   what EQIP pays, highway escape liability, and open business-model questions. Not legal or tax advice; regulations still PARKED.
 ## 2026-11-27 — pulse stage (go/no-go evidence) scoped (Claude, PROPOSED)
-- docs/pulse-stage-evidence-scope.md: evidence, gaps and unknowns; research only, no design. See the doc.
+- docs/scope/pulse-stage-evidence-scope.md: evidence, gaps and unknowns; research only, no design. See the doc.
 ## 2026-11-27 — collar fit, loss and strap-off detection scoped (Claude, PROPOSED)
-- docs/collar-fit-scope.md: evidence, gaps and unknowns; research only, no design. See the doc.
+- docs/scope/collar-fit-scope.md: evidence, gaps and unknowns; research only, no design. See the doc.
 ## 2026-11-27 — uplink slots vs the GPS-time dependency scoped (Claude, PROPOSED)
-- docs/slot-timing-scope.md: evidence, gaps and unknowns; research only, no design. See the doc.
+- docs/scope/slot-timing-scope.md: evidence, gaps and unknowns; research only, no design. See the doc.

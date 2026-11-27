@@ -1,4 +1,4 @@
-"""Check the cow model against the targets fixed in docs/cow-model.md §4. A miss is reported as a miss.
+"""Check the cow model against the targets fixed in docs/sim/cow-model.md §4. A miss is reported as a miss.
 
     python -m opsim.cattle.calibrate                 # behaviour (A1-A18), no collars, a few minutes
     python -m opsim.cattle.calibrate --fence         # also the virtual fence (B1-B6): full firmware runs

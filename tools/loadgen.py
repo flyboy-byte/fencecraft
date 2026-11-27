@@ -1,4 +1,4 @@
-"""Load the engine with a synthetic herd and time the targets in docs/backend-engine.md §4.
+"""Load the engine with a synthetic herd and time the targets in docs/design/backend-engine.md §4.
 
     .venv/bin/python tools/loadgen.py --db postgresql://…/empty_database [--collars 300] [--year]
 

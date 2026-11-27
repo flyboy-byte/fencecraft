@@ -1,5 +1,5 @@
 """The herd has to move like cattle before any run result means something. A quick check of a few of the targets in
-docs/cow-model.md §4 (the whole set: python -m opsim.cattle.calibrate), plus what the owner has said a cow does."""
+docs/sim/cow-model.md §4 (the whole set: python -m opsim.cattle.calibrate), plus what the owner has said a cow does."""
 import numpy as np
 
 from opsim.cattle import DRINK, GRAZE, LIE, LIE_CHEW, STAND_CHEW, WALK, Herd, Weather

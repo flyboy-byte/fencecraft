@@ -1,6 +1,6 @@
 """Alert rules. One open alert per collar and type; ntfy pushes them to phones.
 
-The thresholds and the list itself are PROPOSED (Claude): see docs/engine.md.
+The thresholds and the list itself are PROPOSED (Claude): see docs/design/engine.md.
 """
 from __future__ import annotations
 

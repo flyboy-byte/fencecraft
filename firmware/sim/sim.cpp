@@ -1,4 +1,4 @@
-// Simulated HAL, pulse board, power and radio medium around the unchanged firmware core (docs/simulator.md §2, §4).
+// Simulated HAL, pulse board, power and radio medium around the unchanged firmware core (docs/sim/simulator.md §2, §4).
 // Model numbers are INF (Claude's estimates) until bench data replaces them; every one is a named parameter.
 #include <cmath>
 #include <cstring>

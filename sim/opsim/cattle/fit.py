@@ -1,4 +1,4 @@
-"""Fit the cows to real cattle (docs/cow-model.md §4E): run several settings at once and score each against the real
+"""Fit the cows to real cattle (docs/sim/cow-model.md §4E): run several settings at once and score each against the real
 measures.
 
     python -m opsim.cattle.fit --real runs/data/cper/real_trm.json \

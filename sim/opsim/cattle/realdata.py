@@ -1,4 +1,4 @@
-"""Real cattle against simulated cattle, measured the same way (docs/cow-audit-2026-11-27.md §3-§4).
+"""Real cattle against simulated cattle, measured the same way (docs/audits/cow-audit-2026-11-27.md §3-§4).
 
     python -m opsim.cattle.realdata summary runs/data/cper/CARM.csv runs/data/cper/TRM.csv
     python -m opsim.cattle.realdata compare --cattle yearlings --days 7

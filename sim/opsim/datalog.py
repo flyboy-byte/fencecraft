@@ -5,7 +5,7 @@ pulses.csv  every discharge, with what the cow was really doing
 events.csv  every event the base received, with how late it arrived
 
 gnss_s counts seconds the GPS receiver was on, mah_* are totals since the run started. Model values are guesses
-(docs/simulator.md): this data tests the firmware, it doesn't predict real cattle.
+(docs/sim/simulator.md): this data tests the firmware, it doesn't predict real cattle.
 """
 from __future__ import annotations
 

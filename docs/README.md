@@ -1,0 +1,102 @@
+# Docs index
+
+Every doc in the repo, by what it is for. Start at the top-level `SPEC.md` (what the system is) and
+[decisions.md](decisions.md) (every decision, its status and why). `AGENTS.md` gives the reading order for a new
+session; `HANDOFF.md` says what is in progress right now.
+
+Status words used in titles and rows: **as built** (describes code that exists), **spec** (what code must do),
+**proposal** (Claude's, not decided), **scope** (lists what is unknown, decides nothing), **research digest**
+(evidence gathered from outside), **background** (superseded; kept for history).
+
+## Top level (repo root)
+| File | What |
+|---|---|
+| `README.md` | Landing page |
+| `SPEC.md` | One-page system spec, the source of truth |
+| `ROADMAP.md` | Big picture at each scale; a picture, not a plan |
+| `AGENTS.md` | Rules and reading order for any coding agent (`CLAUDE.md` imports it) |
+| `HANDOFF.md` | What is in progress; replaced at each pause |
+| `IDEAS.md` | Running idea log, dated, appended |
+
+## [decisions.md](decisions.md)
+Numbered log. CHOSEN / LEANING are the owner's; PROPOSED is Claude's; OPEN; PARKED. Every row has a Why.
+
+## design/ — what we build to
+| Doc | What | Status |
+|---|---|---|
+| [firmware-spec.md](design/firmware-spec.md) | Collar firmware: HAL, geofence, cue state machine, hard limits | spec v0.1 |
+| [protocol-spec.md](design/protocol-spec.md) | LoRa frames, crypto, time slots, fence download | spec v0.1 |
+| [data-model.md](design/data-model.md) | Backend tables and jobs | spec v0.1 |
+| [engine.md](design/engine.md) | Base agent, engine and ranch app | as built |
+| [backend-engine.md](design/backend-engine.md) | Why one Python engine, sized for a Pi 4 | proposal |
+| [features.md](design/features.md) | Full feature target, parity with commercial systems | target |
+| [system-integration.md](design/system-integration.md) | How the pieces work together | proposal |
+| [electrical-architecture.md](design/electrical-architecture.md) | Power, signals, comms, cost end to end | proposal |
+| [hardware-architecture.md](design/hardware-architecture.md) | Collar, base, repeater, test rig | proposal |
+| [validation.md](design/validation.md) | How we prove it works | plan |
+
+## sim/ — the simulator and the cows
+| Doc | What | Status |
+|---|---|---|
+| [simulator.md](sim/simulator.md) | Plan: firmware, herd, GPS, radio and backend with no hardware | plan; how to run is `sim/README.md` |
+| [cow-model.md](sim/cow-model.md) | How the cows work, the targets (A-G) and the scores | as built + targets |
+| [cow-fitting.md](sim/cow-fitting.md) | Fitting the cows to real cattle: how, results, when to redo | as built |
+| [movement-strategies.md](sim/movement-strategies.md) | Ways to move a herd (#54) | information, nothing decided |
+
+## hardware/ — hardware choices (board files live in the top-level `hardware/`)
+| Doc | What | Status |
+|---|---|---|
+| [hardware-options.md](hardware/hardware-options.md) | Menu: collar, stimulus, base, repeater | proposal |
+| [phase1-bench-plan.md](hardware/phase1-bench-plan.md) | Cheap bench and field kit and tests | draft |
+
+## scope/ — what is unknown, per subject (decide nothing)
+| Doc | Subject |
+|---|---|
+| [app-backend-scope.md](scope/app-backend-scope.md) | Ranch app and backend |
+| [base-station-scope.md](scope/base-station-scope.md) | Base station power and uptime |
+| [business-and-regulation-scope.md](scope/business-and-regulation-scope.md) | Business and regulation gaps |
+| [collar-fit-scope.md](scope/collar-fit-scope.md) | Collar fit, loss, strap-off detection |
+| [firmware-update-scope.md](scope/firmware-update-scope.md) | Firmware update path |
+| [lora-network-scope.md](scope/lora-network-scope.md) | LoRa network vs existing designs; sensor network idea (#63) |
+| [pulse-stage-evidence-scope.md](scope/pulse-stage-evidence-scope.md) | Pulse stage go/no-go evidence |
+| [repeater-scope.md](scope/repeater-scope.md) | The repeater hop |
+| [slot-timing-scope.md](scope/slot-timing-scope.md) | Uplink slots vs GPS time |
+| [stimulus-scope.md](scope/stimulus-scope.md) | Pulse stage scope and references |
+
+## research/ — evidence from outside
+| Doc | What |
+|---|---|
+| [original-scope.md](research/original-scope.md) | The first scope note (was `SCOPE.md` at the root) |
+| [research.md](research/research.md) | Research notes |
+| [prior-art-github.md](research/prior-art-github.md) | Open projects to reuse before building |
+| [market-and-funding.md](research/market-and-funding.md) | Market, pricing, funding |
+| [welfare-and-stimulus.md](research/welfare-and-stimulus.md) | Welfare and stimulus design evidence |
+| [regulations.md](research/regulations.md) | Regulatory scope (PARKED) |
+| [regulatory-and-ip.md](research/regulatory-and-ip.md) | Regulatory and IP digest |
+| [ref/](research/ref/) | Competitor collar data and the owner's Monil photo |
+
+## background/ — superseded (predate decision #22, own firmware)
+[architecture.md](background/architecture.md), [system-architecture.md](background/system-architecture.md),
+[mesh-limits.md](background/mesh-limits.md). Meshtastic content here is history, not spec.
+
+## audits/ — reviews of the repo, kept as separate artifacts
+| Doc | By | What |
+|---|---|---|
+| [codex-audit.md](audits/codex-audit.md), [codex-feasibility-assessment.md](audits/codex-feasibility-assessment.md) | Codex | Audit and feasibility |
+| [codex-response.md](audits/codex-response.md) | Claude | Response to the Codex audit |
+| [gap-audit-2026-11-26.md](audits/gap-audit-2026-11-26.md) | Claude | Gaps in the v0.1 specs (#30-#42) |
+| [repo-audit-2026-11-27.md](audits/repo-audit-2026-11-27.md) | Claude | Whole-repo audit (R1-R10) |
+| [cow-audit-2026-11-27.md](audits/cow-audit-2026-11-27.md) | Claude | Cow model audit and real datasets |
+
+Findings from another model are input to check, not fact.
+
+## Where a new doc goes
+- **Pick the folder by job**, not by subject: building to it → `design/`; listing unknowns → `scope/`; outside
+  evidence → `research/`; a review → `audits/`; the sim → `sim/`. Add a row here in the same commit.
+- **Name:** lower-case-with-dashes. Scope docs end in `-scope.md`; audits end in the date (`-YYYY-MM-DD.md`); nothing
+  else carries a date in its name.
+- **First line:** `# Title (status, YYYY-MM-DD)` using a status word above.
+- **Decisions live only in [decisions.md](decisions.md).** A doc that needs one links the row number; it never
+  restates a decision as settled.
+- **Superseded docs move to `background/`** with a line at the top saying what replaced them; never deleted.
+- Data (downloads, run output) goes in `runs/` (git-ignored), never in `docs/`.

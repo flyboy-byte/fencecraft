@@ -20,7 +20,7 @@ Owner: "It's data and we need to train and make our cows actually follow data."
   `compare --cattle yearlings` samples sim cows like those collars (5-min fixes, GPS error) and prints both.
 - Next: run summary, run compare, then fit cow settings (`--cow name=value`, sim/opsim/cattle/params.py) to the real
   spread; hold out one treatment (CARM vs TRM) to check. Caveats: yearling steers, Colorado, big pastures; real times are
-  local clock (MDT), sim hours are solar (~1 h apart). Other datasets: docs/cow-audit-2026-11-27.md §3.
+  local clock (MDT), sim hours are solar (~1 h apart). Other datasets: docs/audits/cow-audit-2026-11-27.md §3.
 
 ## Queue after the fit (Claude's order, PROPOSED)
 1. Pass §4E (real steers). 2. Breeding states + heat/calving alerts (#62, §4F). 3. Fence vs outside numbers and
@@ -28,7 +28,7 @@ Owner: "It's data and we need to train and make our cows actually follow data."
 
 ## Cow model 2 (built today, #57)
 `sim/opsim/cattle/`: individual bodies, herd life, weather, fence memory, classes (dry, pairs with uncollared calves,
-yearlings, #60, #61). Scores in docs/cow-model.md §9:
+yearlings, #60, #61). Scores in docs/sim/cow-model.md §9:
 - Behaviour A: 20/20 for dry cows, 1 seed (tuned on that seed).
 - Fence B: 4/6. Misses: warnings on a fixed fence double over a week (should fall); cows differ less than in studies.
 - Classes C/D: not scored (`python -m opsim.cattle.calibrate --classes --fence-classes --skip-behaviour`). One-day trial
@@ -40,11 +40,11 @@ proposal, not decided). 3. App: move fences, move groups of cows, see what each 
 picks a web address, OKs going public. 5. TWA. 6. Game side: owner's ideas.
 
 ## Open findings
-- Hardware reference stored for later (PR #5 merged): `docs/ref/` competitor collars + owner's Monil photo. Flag:
+- Hardware reference stored for later (PR #5 merged): `docs/research/ref/` competitor collars + owner's Monil photo. Flag:
   pulse target ~0.7 J (AGENTS.md) vs firmware cattle ceiling 450 mJ, unresolved.
-- Radio loss 5.8 % with 100 collars, mostly collisions (soak, docs/engine.md).
+- Radio loss 5.8 % with 100 collars, mostly collisions (soak, docs/design/engine.md).
 - GPS error near the line raises false escape/outside alerts.
-- Repo audit R2 (stateless tokens, OP_SECRET may be empty), R4-R10: docs/repo-audit-2026-11-27.md. R1, R3 fixed.
+- Repo audit R2 (stateless tokens, OP_SECRET may be empty), R4-R10: docs/audits/repo-audit-2026-11-27.md. R1, R3 fixed.
 
 ## Running on the laptop
 Local ranch (`tools/local-ranch.sh status`, :8800) still on the old cows until restarted; old `runs/live` + `opsim.ui`

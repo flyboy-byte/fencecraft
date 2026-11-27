@@ -1,0 +1,129 @@
+# Base agent, engine and ranch app: as built (2026-11-27)
+
+The scope ([app-backend-scope.md](../scope/app-backend-scope.md)) pieces 1-7 are built and run against the simulator; piece 8
+(deploy) is written and tried on a laptop, not on the VPS; piece 9 (TWA) is not started. The owner asked for the build
+(decision #55); the technical choices inside it are still **PROPOSED (Claude)** and can change.
+
+## The pieces
+```
+base radio (or opsim --base-port)  --USB / TCP-->  base agent  --HTTPS + one WebSocket, outward-->  engine --> Postgres+PostGIS
+                                                    SQLite buffer                                    |--> ranch app (PWA)
+                                                                                                     |--> ntfy (alerts)
+```
+| Piece | Code | Run |
+|---|---|---|
+| Base agent | `base/agent` | `op-base-agent --radio /dev/ttyACM0 --engine https://…` (token in `OP_AGENT_TOKEN`) |
+| Engine | `server/engine` | `op-engine` (settings: `config.py`) |
+| Ranch app | `app/web` (served by the engine) | open the engine's address |
+| Simulated ranch | `sim/opsim/bridge.py` | `opsim --base-port 7700 --engine http://…` ([sim/README.md](../../sim/README.md)) |
+
+## Run it all on one computer
+`tools/local-ranch.sh up` does all of the below (app on http://127.0.0.1:8800; `up-lan` for a phone on the same
+network; `status`, `down`, `reset`). By hand:
+```sh
+.venv/bin/pip install -e '.[dev]'
+docker build -t openpasture-db -f deploy/db.Dockerfile deploy
+docker run -d --name op-db --network host -e POSTGRES_PASSWORD=dev openpasture-db -p 5433 -c listen_addresses=127.0.0.1
+export OP_DB=postgresql://postgres:dev@127.0.0.1:5433/postgres OP_PASSWORD=pick-a-password OP_AGENT_TOKEN=pick-a-token
+.venv/bin/op-engine &                                                              # http://127.0.0.1:8000
+.venv/bin/op-base-agent --radio tcp://127.0.0.1:7700 --db runs/agent.db &
+.venv/bin/opsim --base-port 7700 --engine http://127.0.0.1:8000 --cows 30 --days 2 --plan shift --resume --out runs/ranch
+```
+The app is meant for real time. The simulator can run faster (`--speed 60`); the app then shows the simulated clock.
+
+## What can be lost, and what can't
+| Event | What happens |
+|---|---|
+| Agent killed or power cut | Events heard while it was away were never ACKed, so collars send them again. Stored ones are on disk before the radio is told to ACK |
+| Base radio restarts or is replugged | Agent sends back the time, the frame counters it kept and every unfinished download |
+| Internet or engine down | Agent buffers in SQLite (no size cap yet) and uploads in order afterwards |
+| Same batch uploaded twice | Engine skips sequence numbers it has; a collar's resent event is stored once |
+| One unreadable message | Logged and skipped, so it can't block the queue |
+| Simulator restarts | `--resume`: collar flash, cows, grass and fences come back from `state.npz` (saved every sim minute) |
+
+## Fences
+- Checked in the collar's own coordinates (rounded to 0.1 m): 3-64 corners, up to 8 keep-outs inside and apart, no
+  self-crossing, at least 2 x zone + 5 m wide, zone 5-50 m, within 30 days. Warnings need a second tap: animals that
+  would be outside or in the zone, a zone too narrow for the sound length, a keep-out close to the edge.
+- Not checked yet: water and gates (there is nowhere to mark them).
+- Golden cases shared with the firmware (audit finding 14): `tests/test_fence_fixtures.py` and
+  `firmware/common/tests/test_fixtures.cpp`.
+- Delivery per collar: **running** (it says so), **stored** (it ACKed), **waiting**. A collar with neither the running
+  fence nor a scheduled next one is sent the running one first.
+- One herd: every non-retired collar gets every fence and setting. Groups are not built.
+
+## Alerts (thresholds PROPOSED)
+| Alert | Raised | Closes |
+|---|---|---|
+| Escaped | ESCAPE event | RETURN, or a later report in another state |
+| Outside new fence | event | a later report in another state |
+| Pulse board fault, misfire, collar off | event | when marked seen |
+| Low battery | LOW_BATT event | report with 20 % or more |
+| Too hot | event | report under 55 C |
+| No GPS | no valid position for over 1.5 report intervals | a valid position |
+| Many pulses | 5 in a day (`OP_PULSES_PER_DAY`) | next day |
+| Not heard | 45 min or 4 intervals (`OP_SILENT_MIN`), counted only while the base has been hearing others (not across a gap in listening) | heard again |
+| No collar heard | the same time with nothing at all from any collar: one alert, not one per animal | anything heard |
+| Base offline / radio unplugged | 3 min | back |
+| Fence not on every collar | around its start time | all have it |
+
+`OP_NTFY_URL` turns on pushes. Messages hold animal names and numbers, never positions. More than five at once become
+one message.
+
+## API
+Owner: `POST /api/login` returns a token and sets a cookie. `GET /api/state`, `collars/{id}`, `collars/{id}/track`,
+`events`, `alerts`, `fences`, `fences/{v}`, `config`, `stats/hourly`, `stats/animals`, `heatmap`,
+`export/{reports.csv,events.csv,fences.geojson}`; `POST collars/{id}`, `alerts/{id}/ack`, `fences/validate`, `fences`,
+`config`. Base agent (its own token): `POST /api/agent/ingest`, WebSocket `/api/agent/ws` (the engine pushes the whole
+list of what each collar should have).
+
+## Security as built
+One owner password, one agent token, both required (8+ characters). Login is rate limited. Session cookie is HttpOnly,
+SameSite=Strict, Secure over TLS. The engine holds no radio keys. It listens on this computer only unless told
+otherwise. Not built: user accounts and roles, encryption at rest, an audit log.
+
+## Speed (laptop, 2026-11-27; **not** a Pi 4)
+`tools/loadgen.py`, 300 collars, a year of data (15.8 M reports, database 2.1 GB):
+
+| # | Target ([backend-engine.md](backend-engine.md) §4) | Laptop |
+|---|---|---|
+| P1 | 100x real time, no backlog, p99 < 50 ms | kept up; p99 47 ms per message |
+| P2 | Live map < 100 ms | 18 ms |
+| P3 | One animal's day < 200 ms | 6 ms |
+| P4 | Heat map, one day < 60 s | 0.07 s |
+| P5 | All containers < 1 GB | engine 91 MB, database about 150 MB plus file cache |
+| P7 | Power cut | not tried |
+
+Also: history by animal takes 0.6 s over 4 days and 2.4 s over 31 days. P1 has little room: expect a Pi to miss it at
+100x (real load is 1x).
+
+## Soak results (laptop, 2026-11-27, `tools/soak.py`, 100 cows, 60x real time)
+| | Clean, 3 sim days | Restarts and outages, 2 sim days |
+|---|---|---|
+| Crashes | none | none (one logged error when the database was cut mid-query, on purpose) |
+| Events heard by the radio / stored / doubled | 941 / 941 / 0 | 694 / 694 / 0 |
+| False alerts | 2 of 8 | 1 of 9 (one more was caused by an injected outage) |
+| Escapes over 15 m for 10 min with no alert | 0 (none happened) | 0 (none happened) |
+| Engine / agent memory, growth per day | 92 / 43 MB, flat | 91 / 43 MB, flat |
+| Database growth | 2.9 MB per day (about 1.1 GB a year) | 2.4 MB per day |
+| Sim run folder growth | 24 MB per day | 23 MB per day |
+
+Made with the first cow model, at commit 9b75816. 60x tests growth per message, not weeks of wall time: a real-time
+run of days is still to do (`--speed 1`).
+
+Fixed because of it: an alert per animal after the agent restarted; "radio unplugged" raised at once instead of after
+3 minutes; a failed request after the database dropped its connections; "not heard" at 35 min fired on three lost
+reports in a row (now 45 min).
+
+Findings still open:
+- **Radio loss 5.8 % with 100 collars**, mostly collisions (2,425 of 47,115 uplinks), despite time slots. Not looked into.
+- **GPS error at the line causes false alerts:** two "escaped / outside" alerts were for cows truly inside. The collar
+  also declares ESCAPED after three ignored warnings (firmware-spec), so that alert doesn't always mean "past the fence".
+
+## Known gaps
+- Never run on a Pi or the VPS; arm64 images never built.
+- The agent has only met the simulator and a pseudo-terminal, never a real radio board.
+- No data retention job, no daily grazing jobs, no days-since-grazed, no paddocks or groups.
+- The map background is aerial imagery from the USGS National Map (public domain, USA only) or openstreetmap.org
+  (light personal use only), or plain. Whichever is on sees which area is viewed.
+- One animal per collar; the name lives on the collar (no animal records).

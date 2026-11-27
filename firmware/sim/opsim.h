@@ -1,4 +1,4 @@
-/* C ABI of the herd simulator (docs/simulator.md, tier A). The firmware core runs unchanged against a simulated
+/* C ABI of the herd simulator (docs/sim/simulator.md, tier A). The firmware core runs unchanged against a simulated
  * HAL; this library adds the physics the Python world doesn't own: pulse board, power, radio medium, base radio.
  * Keep these structs in sync with sim/opsim/native.py. */
 #ifndef OPSIM_H

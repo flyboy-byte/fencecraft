@@ -23,7 +23,7 @@ A fully open-source virtual fencing and herd management system for **sheep and c
 | Stimulus | Real pulse planned from Phase 1. Purpose-built for large animals (not a dog collar, no 433 MHz remote triggering). Hard energy cap in hardware; per-event and per-day pulse caps |
 | Energy envelope | Far below IEC 60335-2-76 energizer limits (5 J, 1 Hz, 10 ms). Reference targets: ~0.34 J sheep, ~0.7 J cattle (Nofence). Must be measured. The IEC limit is for fence energizers and does not by itself show a wearable pulse is safe; the commercial figures' measurement basis (stored vs delivered) isn't recorded |
 | Radio | LoRa, US 915 MHz, **own firmware and protocol** (not Meshtastic): star + 1-2 repeater hops, time-slotted uplinks, AES-128-CCM authenticated |
-| Collar board | Small MCU + LoRa + GPS on one board, LilyGO style, FCC grant preferred (#19). Exact board OPEN: options in docs/hardware-options.md |
+| Collar board | Small MCU + LoRa + GPS on one board, LilyGO style, FCC grant preferred (#19). Exact board OPEN: options in docs/hardware/hardware-options.md |
 | Power | Solar panel + small cell, no routine battery swaps |
 | Base station | Raspberry Pi 4/5 + base-radio LoRa board over USB, internet via home, Starlink or LTE, store-and-forward when offline |
 | Backend | Self-hostable open-source stack; also offered as a paid hosted service |
@@ -32,7 +32,7 @@ A fully open-source virtual fencing and herd management system for **sheep and c
 | Regulations | Minimal effort while personal/friends only. Basic safety and welfare limits stay in the design |
 | Phase 1 budget | Under $500; target kit ~$210 |
 
-## 4. Feature set (parity target; detail in docs/features.md)
+## 4. Feature set (parity target; detail in docs/design/features.md)
 1. **Fencing:** draw/move fences on a map, keep-out zones, scheduled fence moves to shift the herd, group separation, training mode.
 2. **Location history:** live map, tracks, distance per day, rest/graze/walk time.
 3. **Grazing:** heat maps of where and how intensely grazed, days since last grazed, rest periods, rotation planning, exportable grazing records.
@@ -40,7 +40,7 @@ A fully open-source virtual fencing and herd management system for **sheep and c
 5. **Device health:** battery, solar charge, GPS quality, last seen, mesh status, firmware version.
 6. **Platform:** multi-species account, multi-user, data export, offline-capable phone app.
 
-## 5. System overview (detail in docs/system-architecture.md)
+## 5. System overview (detail in docs/background/system-architecture.md)
 ```
 Collar: GPS + IMU + audio + pulse stage + solar/cell + LoRa
    | fence decision local; logs kept on collar
@@ -57,7 +57,7 @@ Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, al
 - Own STATUS frame: 46 B (incl. fix timestamp). At SF8/BW250 about 82 ms on air.
 - 100 head every 10 min: ~1.4% channel use, ~2.8% with one repeater hop. Keep total under ~25%.
 - Raw IMU and full GPS logs stay on the collar; bulk pulls only when the link is strong.
-- (Earlier Meshtastic preset numbers kept in docs/system-architecture.md for comparison.)
+- (Earlier Meshtastic preset numbers kept in docs/background/system-architecture.md for comparison.)
 - Internet: 300 head is about 12 MB/day (under 0.5 GB/month). Bandwidth is a LoRa problem, not a backhaul problem.
 
 ## 7. Safety and welfare rules (always on)
@@ -68,7 +68,7 @@ Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, al
 - Never pulse a standing animal. Max 2 pulses per event (zone 3 ends in escape). Hard limits are never OTA-settable.
 - Moving a fence onto an animal never cues it; it re-arms once the animal is back inside.
 - Stim hardware can't fire from a stuck pin or faster than its hardware rate limit (decision #36).
-- Gap audit and the defaults behind these: docs/gap-audit-2026-11-26.md (decisions #30-#42, all Claude proposals, not owner decisions).
+- Gap audit and the defaults behind these: docs/audits/gap-audit-2026-11-26.md (decisions #30-#42, all Claude proposals, not owner decisions).
 - Train inside a physical fence; audio-only sessions before any pulse.
 - Keep a physical perimeter, especially along roads; virtual fence for interior and rotation.
 - Measure pulse output before animal use; daily skin and fit checks early on (wool on sheep).
@@ -84,15 +84,15 @@ Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, al
 | 5 | Wider sales; revisit regulations, licensing, certification |
 
 ## 8b. Base specs to build from
-- docs/firmware-spec.md — HAL, loop, geofence engine, cue state machine, hard limits, power policy, logging
-- docs/protocol-spec.md — frames, message types, security, time slots, fence download, base radio link
-- docs/data-model.md — tables, time series, derived jobs, retention
+- docs/design/firmware-spec.md — HAL, loop, geofence engine, cue state machine, hard limits, power policy, logging
+- docs/design/protocol-spec.md — frames, message types, security, time slots, fence download, base radio link
+- docs/design/data-model.md — tables, time series, derived jobs, retention
 - Repo layout: firmware/ (common, boards, collar), base/, server/, app/, hardware/ (collar, stimulus, base), tools/
 
 ## 9. Open items
 | Item | Notes |
 |---|---|
-| Dev board | Not decided (the Heltec was a Claude pick, never the owner's). Options in docs/hardware-options.md |
+| Dev board | Not decided (the Heltec was a Claude pick, never the owner's). Options in docs/hardware/hardware-options.md |
 | Base power | Pi 4 on hand (owner, 2026-11-26). Open: is there power where the antenna goes, or does it need solar |
 | Report interval and LoRa params | 5/10/15 min; SF8/BW250 vs SF9/BW500 (same airtime, cleaner FCC path) after range tests |
 | Pulse stage design | Topology OPEN; owner's proposal is an SCR capacitor-discharge fence charger, dialed back (#43, owner leaning). Also open: energy target per species, electrode design (chains for cattle, through-wool for sheep), measurement method |
@@ -101,8 +101,8 @@ Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, al
 | Licenses | Parked |
 
 ## 10. Prior art
-See docs/prior-art-github.md. Closest: AgOpenCollar (AGPL, same backend stack), OpenPasture (grazing recommendations that output fence geometry; integration partner), Traccar, farmOS, RadioLib, cattle IMU datasets. Public livestock stimulus prototypes (OpenFence) and patent disclosures exist; we have not verified a complete, openly licensed stimulus hardware package validated for our species and use.
+See docs/research/prior-art-github.md. Closest: AgOpenCollar (AGPL, same backend stack), OpenPasture (grazing recommendations that output fence geometry; integration partner), Traccar, farmOS, RadioLib, cattle IMU datasets. Public livestock stimulus prototypes (OpenFence) and patent disclosures exist; we have not verified a complete, openly licensed stimulus hardware package validated for our species and use.
 
 ## 11. Context
-- People in the owner's wider network (not immediate family) use commercial systems, including Monil; good for customer interviews (docs/validation.md).
-- Evidence and sources: docs/research.md, docs/welfare-and-stimulus.md, docs/mesh-limits.md, docs/market-and-funding.md, docs/regulations.md, docs/regulatory-and-ip.md.
+- People in the owner's wider network (not immediate family) use commercial systems, including Monil; good for customer interviews (docs/design/validation.md).
+- Evidence and sources: docs/research/research.md, docs/research/welfare-and-stimulus.md, docs/background/mesh-limits.md, docs/research/market-and-funding.md, docs/research/regulations.md, docs/research/regulatory-and-ip.md.

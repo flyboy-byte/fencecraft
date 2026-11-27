@@ -5,6 +5,6 @@
 - `local-ranch.sh`: database, engine, agent and a simulated ranch on this computer, in the background.
 - `soak.py`: leaves a whole simulated ranch running, injects restarts and outages if asked, then reports crashes,
   lost events, memory and disk growth, and every alert checked against where the cows really were.
-- `loadgen.py`: loads the engine with a synthetic herd and times the speed targets (docs/engine.md).
+- `loadgen.py`: loads the engine with a synthetic herd and times the speed targets (docs/design/engine.md).
 
 Not built yet: airtime calculator, provisioning, log decoders.

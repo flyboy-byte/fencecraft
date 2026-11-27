@@ -1,4 +1,4 @@
-"""The kinds of cattle (docs/cow-model.md §4C): what differs between a dry cow, a cow with a calf at foot and a
+"""The kinds of cattle (docs/sim/cow-model.md §4C): what differs between a dry cow, a cow with a calf at foot and a
 yearling. Numbers are Claude's starting values."""
 from __future__ import annotations
 

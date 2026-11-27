@@ -1,0 +1,112 @@
+{
+  "schema": "open-pasture-reference-v1",
+  "id": "monil-cattle-collar",
+  "kind": "competitor_product_reference",
+  "status": "PROPOSED (Claude, 2026-11-27). Built from one owner photo plus public web pages. Nothing here is an Open Pasture decision.",
+  "how_to_read": "Every fact has a basis: observed (visible in the photo), documented (a web source, listed in sources), or inferred (Claude's reading, may be wrong). 'unknown' means neither the photo nor the sources say.",
+  "product": {
+    "vendor": "Monil",
+    "vendor_country": "Norway",
+    "name": "Monil Cattle Collar",
+    "related_products": ["Monil Sheep Collar (US availability announced 2026-11-16; about 30% lighter than the cattle collar, smaller band)"],
+    "us_launch": "2026-07-29",
+    "minimum_order": "6 collars",
+    "animal": "cattle 6 months and older"
+  },
+  "photo": {
+    "file": "docs/research/ref/img/monil-collars-on-gate.jpg",
+    "source": "owner (Logan), taken at a ranch; date and exact location unknown",
+    "format": "portrait phone image, about 739 x 1600 px, with a 'Crop' button overlay in the top right (a phone UI artifact, not part of the scene)",
+    "scene": "Collars hung side by side over the top pipe rail of a weathered, rust-coloured steel gate with welded wire mesh. Overcast sky, hills behind, pens, a pickup and a trailer in the distance, patchy grass and dirt.",
+    "scale_reference": "none usable. The wire mesh spacing is not known, so no real dimensions can be taken from the photo",
+    "legible_text": "none: no logo, label, serial number or QR code is legible",
+    "collars_visible": 5,
+    "collars_note": "The fifth is cut off at the right edge. A black strap end at the lower-left edge may be a sixth; unclear."
+  },
+  "observed_in_photo": {
+    "overall_form": {
+      "basis": "observed",
+      "text": "A rigid housing sits on top of a long flexible band. Hung by the housing over a rail, the band falls down both sides in two strands."
+    },
+    "housing": {
+      "basis": "observed",
+      "colour": "dark charcoal / black body",
+      "shape": "flat-topped, roughly rectangular block with chamfered top edges, about as wide as a hand-width relative to the band (width is about one-fifth of the front strand's hanging length, perspective-limited)",
+      "top_face": "pale, translucent or silvery cover, consistent with a solar panel behind a protective window (individual cells are not distinguishable)",
+      "underside": "not visible. Pulse contacts, speaker and antenna are not visible in the photo"
+    },
+    "band": {
+      "basis": "observed",
+      "material_look": "matte black flexible strap (rubber- or polymer-like; exact material unknown)",
+      "front_strand": "wide and smooth, with a moulded raised rib or spine along the upper part, hanging in a shallow S-curve; a faint transverse seam near mid-length on the nearest collar (low confidence)",
+      "rear_strand": "hangs behind the front one; shows a regular row of small rectangular holes or notches along its length (adjustment points) and ends in a rounded tip",
+      "approx_proportion": "front strand about 4 to 5 times the housing width from housing to lock (rough, perspective-limited)"
+    },
+    "lock": {
+      "basis": "observed",
+      "colour_and_finish": "pale grey, metallic-looking (aluminium-like), moulded body with several small openings",
+      "position": "at the lower end of the front strand",
+      "function_as_seen": "the black tail of the band emerges from it at an angle, consistent with the free end passing through a buckle or lock",
+      "material": "unknown (looks metallic, not confirmed)"
+    }
+  },
+  "documented": {
+    "basis": "documented (vendor and press pages, retrieved 2026-11-27)",
+    "mass": {"value_kg": 1.0, "value_lb": 2.2, "includes": "lock", "note": "UK page: just over 1 kg"},
+    "band_adjustment": {
+      "values": [
+        {"source_id": "monil-us-collar", "range": "26 to 50 in, called 'diameter'"},
+        {"source_id": "monil-us-product", "range": "29.5 to 51.2 in, called 'circumference'"},
+        {"source_id": "monil-uk-collar", "range": "75 to 130 cm 'diameter' in one place, 67 to 128 cm in another"}
+      ],
+      "conflict": true,
+      "note": "The pages disagree with each other and mix 'diameter' with 'circumference'. Treat as roughly 70 to 130 cm of band length until measured on a real collar."
+    },
+    "mounting": "top-mounted: electronics and solar panel on top of the neck, with less hardware hanging under it. Monil says this gives sky view, sun for charging and directed sound",
+    "power": "solar-charged battery sized for a full grazing season; ships at about 70% charge; may need charging in deep forest or winter. Ships with a charger and charging station",
+    "connectivity": {
+      "cellular": "4G, LTE-M and NB-IoT (a Nordic nRF9160 system-in-package)",
+      "local": "Bluetooth LE (a Nordic nRF52833)",
+      "planned": "collar-to-collar Bluetooth mesh relay in 2027 (announced, not shipping)"
+    },
+    "processor": "nRF9160: 64 MHz Arm Cortex-M33, 1 MB flash, 256 KB RAM",
+    "positioning": "multi-constellation GNSS (GPS, Galileo, GLONASS, BeiDou)",
+    "cues": "directional audio cue near the boundary. An electric pulse after the audio is documented for the Sheep Collar; the sources read did not state the cattle collar's pulse specification",
+    "sensing": ["GPS location", "daily activity level", "rumination (used for heat and illness alerts)", "calving alerts (added October 2026)"],
+    "software": "phone app to draw, move and rotate boundaries; cloud-based; first-year subscription included",
+    "warranty": "conflict: 10-year (Drovers warranty article) vs five-year (Drovers US launch article)",
+    "adoption_claim": "more than 3,000 ranchers (vendor claim)"
+  },
+  "unknown": [
+    "pulse energy and level count (no published figure found)",
+    "audio sound level and frequencies",
+    "GNSS fix interval and report interval",
+    "battery capacity and solar panel size",
+    "housing dimensions",
+    "ingress rating and operating temperature",
+    "band material and lock material",
+    "whether the lock's metal is aluminium"
+  ],
+  "relevance_to_open_pasture": {
+    "basis": "inferred (Claude); for the owner to accept or reject",
+    "points": [
+      "Closest commercial form factor to the plan here: solar, top-mounted, audio then pulse. A useful physical reference for collar size, mass (about 1 kg is a reasonable target to compare with) and mounting.",
+      "Differs on radio: Monil uses cellular (LTE-M/NB-IoT), so it needs no base station; Open Pasture uses LoRa plus a Pi base.",
+      "For the simulator (docs/sim/cow-model.md section 3, what the collar feels): a top-mounted unit has a clearer sky view than one hanging under the neck, but a rotating band could still let it slip sideways or end up beneath a lying cow. This is not documented either way; check before modelling.",
+      "The adjustable band with a lock and a long free tail suggests collars are fitted per animal at the neck; relevant to the pen training step the owner described."
+    ]
+  },
+  "sources": [
+    {"id": "monil-us-collar", "url": "https://monil.com/us/products/collar", "used_for": "mass, band range, solar charging"},
+    {"id": "monil-us-product", "url": "https://www.monil.com/us/product", "used_for": "band range (second figure), 70% battery on delivery, top-mounting"},
+    {"id": "monil-us-home", "url": "https://www.monil.com/us", "used_for": "6-collar minimum, cattle 6 months and older, sheep collar"},
+    {"id": "monil-intl", "url": "https://www.monil.com/international", "used_for": "top-mounted rationale, directional audio, 3,000 ranchers"},
+    {"id": "monil-uk-collar", "url": "https://monil.co.uk/products/collar", "used_for": "metric figures, cellular standards, GNSS constellations"},
+    {"id": "nordic", "url": "https://www.nordicsemi.com/Nordic-news/2024/11/Monil-Collar-employs-nRF9160-SiP-and-nRF52833-SoC", "used_for": "processors"},
+    {"id": "drovers-launch", "url": "https://www.drovers.com/news/monil-launches-lightweight-solar-powered-virtual-cattle-fencing-u-s", "used_for": "weight, sensors"},
+    {"id": "drovers-warranty", "url": "https://www.drovers.com/news/drovers-beef-biz-bimeda-launches-macrosyn-25-monil-announces-10-year-collar-warranty", "used_for": "10-year warranty, 2027 mesh roadmap"},
+    {"id": "agnavigator-sheep", "url": "https://www.agnavigator.com/Article/2026/11/18/livestock-monitoring-start-up-monil-expands-tech-with-sheep-collar/", "used_for": "sheep collar, audio then pulse, calving alerts"},
+    {"id": "beef-sheep", "url": "https://www.beefmagazine.com/livestock-management/monil-launches-virtual-fencing-collars-for-sheep", "used_for": "sheep collar about 30% lighter"}
+  ],
+  "provenance": "Photo from the owner. Specs paraphrased from the pages above on 2026-11-27; these are vendor and press claims, not measurements. Re-check before relying on any single number."
+}

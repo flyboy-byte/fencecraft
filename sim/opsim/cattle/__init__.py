@@ -1,4 +1,4 @@
-"""Cow behaviour model, version 2 (docs/cow-model.md)."""
+"""Cow behaviour model, version 2 (docs/sim/cow-model.md)."""
 from .herd import ACTIVITIES, DRINK, GRAZE, LIE, LIE_CHEW, PURPOSES, STAND, STAND_CHEW, WALK, Herd  # first
 from .calves import CALF_ACTIVITIES
 from .classes import NAMES as CATTLE

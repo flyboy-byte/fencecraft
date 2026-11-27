@@ -1,0 +1,134 @@
+{
+  "schema": "open-pasture-reference-v1",
+  "id": "virtual-fence-collars-by-manufacturer",
+  "kind": "competitor_landscape_reference",
+  "status": "PROPOSED (Claude, 2026-11-27). Vendor and press claims, not measurements. Nothing here is an Open Pasture decision.",
+  "how_to_read": "null means not found in the sources read, not 'does not exist'. Each value has a source id. Where sources disagree, both are listed under 'conflicts'.",
+  "images": {
+    "owner_photo": "docs/research/ref/img/monil-collars-on-gate.jpg (owner's own photo, Logan; metadata stripped)",
+    "other_manufacturers": "No third-party product photos are copied into this repo (copyright; the sandbox also cannot download from vendor sites). Image locations are linked in 'image_pages' for each vendor instead."
+  },
+  "manufacturers": [
+    {
+      "id": "nofence",
+      "name": "Nofence (Norway)",
+      "species": ["cattle", "sheep", "goats"],
+      "models": ["C2 / C25 cattle collar", "N3 cattle collar (launched 2026-09-02, lighter and stronger, satellite option)", "sheep and goat collar"],
+      "mount": "hangs under the neck on a chain with a swivel; strap is silicone; solar panel on one side of the housing",
+      "weight_kg": "up to 1.5 (DLG magazine); Arizona extension lists none",
+      "power": "removable lithium-ion battery with solar; full charge 11-12 h (cattle), up to 7 h (sheep/goat)",
+      "comms": "cellular only on C2 (2G/4G, auto-selects best network); Bluetooth LE for service; N3 adds satellite; satellite-backup collar pre-orders for spring 2027 (UNL)",
+      "gnss": "yes (u-blox modules per u-blox customer story)",
+      "cues": "audio cue, then electrical pulse delivered through the metal chains",
+      "pulse_energy_j": {"cattle_max": 0.7, "sheep_goat_max": 0.34, "source_id": "nofence-safety"},
+      "breakaway": "cattle above 200 kg load; sheep/goat above 100 kg",
+      "regulatory": "FCC ID 2A3V8C2 (C2 Cattle Collar, 2402-2480 MHz BLE)",
+      "commercial": "buy collar; about $309-349 including year-1 subscription (Arizona comparison, 2026)",
+      "extras": "collar-to-collar relay 'HerdNet' (retailer report)",
+      "image_pages": ["https://www.feedstuffs.com/agribusiness-news/nofence-launches-n3-virtual-fencing-cattle-collar", "https://www.drovers.com/news/nofence-unveils-lighter-more-durable-n3-cattle-collar-and-precision-platform", "https://fccid.io/2A3V8C2"],
+      "sources": ["nofence-safety", "nofence-manual", "arizona-ext", "fccid", "feedstuffs-n3", "dlg", "unl", "powerflex"]
+    },
+    {
+      "id": "halter",
+      "name": "Halter (New Zealand)",
+      "species": ["cattle only"],
+      "mount": "top-mounted solar housing; two-point belt-like strap, no metal chains; buckles rated 440 lb each",
+      "weight_kg": null,
+      "power": "solar, ships charged; runs up to about 10 weeks without sun (Stock Journal); lifespan about 5 years",
+      "comms": "LoRaWAN towers (base stations); newer collars add direct-to-satellite, no tower or cellular needed",
+      "cues": "dual speakers for left and right sound cues, vibration to signal 'go forward', low-energy pulse only after sound is ignored",
+      "pulse_energy_j": {"lowest": "under 0.1", "max_per_pulse": 0.45, "typical": "80-98% of cows at pasture get pulses under 0.2", "source_id": "halter-charter"},
+      "escalation_rules": "pulse only after primary cue reaches maximum and is ignored; sound and vibration never overlap; daily and time-bound shock limits exist but numbers not published; system disables for a set period when a limit is hit and the farmer can be alerted; re-enables only after the animal shows it responds to cues; stops pulses if the animal cannot keep moving",
+      "cue_exposure": "about 0.1% of the day (1.6 min) for a typical cow",
+      "training": "7-10 days for beef cattle",
+      "commercial": "leased, about 2-year contract; about $60-96/collar/yr (sources vary); towers about $3,000-4,500 each",
+      "image_pages": ["https://www.halterhq.com/en-us/how-it-works", "https://www.halterhq.com/en-us/halter-system"],
+      "sources": ["halter-charter", "halter-how", "halter-beef", "arizona-ext", "stockjournal"]
+    },
+    {
+      "id": "gallagher-eshepherd",
+      "name": "Gallagher eShepherd (New Zealand; technology from Agersens/CSIRO, Australia)",
+      "species": ["cattle only; animals over 200 kg / 440 lb"],
+      "mount": "neckband with weighted housing hanging below; silicone straps with metal chains; fit adjusted by chain links",
+      "weight_kg": {"manual": 2.7, "includes": "chains", "note": "other reports: about 1.5 (MDPI), 2.5 (Stock Journal)"},
+      "dimensions_mm": "210 L x 90 W x 350 H (user guide)",
+      "power": "solar; lithium 3.2 V nominal, 12 Ah; 30 mA current; full charge about 3 days sun (up to a week in winter); battery life claimed 7-10 years",
+      "comms": "two versions, a single collar cannot do both: cellular LTE-M, or LoRa to a base station (US/Canada 902-904 MHz; base station 2-4 miles) with 4G backhaul",
+      "environment": "IPX7; -10 to +70 C",
+      "cues": "audio beep, then pulse; escalation count and pulse energy not published",
+      "failsafe": "virtual paddocks stay active up to 24 h after network loss, then deactivate",
+      "commercial": "buy collar about $250-300; base station $5,000-6,000; $18-24/collar/yr (Arizona comparison)",
+      "image_pages": ["https://am.gallagher.com/en/Solutions/eShepherd"],
+      "sources": ["gallagher-guide", "gallagher-faq", "arizona-ext", "mdpi", "stockjournal"]
+    },
+    {
+      "id": "vence",
+      "name": "Vence (Merck Animal Health, acquired 2022)",
+      "species": ["cattle (small ruminants under research)"],
+      "mount": "chain-style collar; attachment options tested by Arizona: zip ties, shipping tags, twist-lock carabiner",
+      "weight_kg": null,
+      "power": "replaceable one-time-use battery, about 6-9 months",
+      "comms": "LoRaWAN base stations, 5,000-10,000 acres each (Arizona extension says up to 9 miles); collar holds the fence itself",
+      "cues": "sound cues, then an electric pulse; specification not published",
+      "limits": "stated minimum pasture about 200 acres (UNL)",
+      "commercial": "leased; base station $10,000-12,500 installed; about $289/cow",
+      "image_pages": ["https://www.merck-animal-health-usa.com/hub/vence/products/"],
+      "sources": ["arizona-ext", "merck-vence", "hpj", "unl"]
+    },
+    {
+      "id": "monil",
+      "name": "Monil (Norway)",
+      "detail": "see docs/research/ref/monil-cattle-collar.json",
+      "species": ["cattle", "sheep (US announced 2026-11)"],
+      "mount": "top-mounted housing on a band",
+      "weight_kg": 1.0,
+      "comms": "cellular LTE-M / NB-IoT, no towers",
+      "cues": "sound, then low-level pulse",
+      "pulse_energy_j": null,
+      "image_pages": ["https://www.drovers.com/news/monil-launches-lightweight-solar-powered-virtual-cattle-fencing-u-s"]
+    },
+    {
+      "id": "other",
+      "name": "Others named in the sources",
+      "notes": ["Corral Technologies: reported out of business as of 2024-08-18 (Arizona rangelands FAQ)", "Collie (Dutch start-up) offers virtual fencing (DLG)", "Digitanimal and others exist but were not researched"]
+    }
+  ],
+  "cross_vendor_patterns": {
+    "basis": "inferred (Claude)",
+    "cue_order": "every vendor with published detail uses sound first and a pulse only after sound is ignored",
+    "pulse_ceiling_j": "published maxima: Halter 0.45, Nofence cattle 0.7, Nofence sheep/goat 0.34. The fence-energizer legal maximum quoted by Halter is 5.0 J",
+    "fence_held_on_collar": "Vence and Gallagher state the collar keeps the fence, so it keeps working without the network (Gallagher: up to 24 h)",
+    "mount_split": "top-mounted (Halter, Monil) vs hanging weight under the neck with chains (Nofence, eShepherd, Vence)",
+    "comms_split": "cellular (Nofence, Monil, eShepherd cellular), LoRa base stations (Vence, Halter, eShepherd base), satellite (Halter, Nofence N3)",
+    "weights_kg": "roughly 1.0 (Monil) to 2.7 (eShepherd)"
+  },
+  "relevance_to_open_pasture": {
+    "basis": "inferred (Claude), for the owner to accept or reject",
+    "points": [
+      "AGENTS.md pulse targets (about 0.34 J sheep, about 0.7 J cattle) equal Nofence's published maxima. limits.hpp has a cattle ceiling of 450 mJ, which is Halter's max, not 0.7 J. Documented only; the owner decides which is intended.",
+      "Gallagher and Vence both use LoRa base stations, the same architecture as Open Pasture; Gallagher publishes US LoRa 902-904 MHz.",
+      "Gallagher's 24-hour fence-valid-after-network-loss window is a comparison point for the fence expiry rule in protocol-spec.md.",
+      "Halter's published safeguards (per-animal minimum effective energy, stop if the animal cannot move, daily limits that disable pulses, re-enable only after response) map onto Open Pasture's hard limits and escape state."
+    ]
+  },
+  "sources": [
+    {"id": "arizona-ext", "url": "https://extension.arizona.edu/publication/foundations-virtual-fencing-specifics-collar-deployment-company"},
+    {"id": "nofence-safety", "url": "https://www.manula.com/manuals/nofence-as/master-user-guide/1/en/topic/safety-instructions"},
+    {"id": "nofence-manual", "url": "https://www.manula.com/manuals/nofence-as/master-user-guide/1/en/topic/c2"},
+    {"id": "fccid", "url": "https://fccid.io/2A3V8C2"},
+    {"id": "feedstuffs-n3", "url": "https://www.feedstuffs.com/agribusiness-news/nofence-launches-n3-virtual-fencing-cattle-collar"},
+    {"id": "dlg", "url": "https://www.dlg.org/en/magazine/virtual-fences-the-technology-is-ready-for-practical-use"},
+    {"id": "unl", "url": "https://beef.unl.edu/what-virtual-fencing-system-makes-sense-you/"},
+    {"id": "powerflex", "url": "https://powerflexfence.com/blogs/news/nofence-vs-halter-vs-vence-vs-eshepherd"},
+    {"id": "halter-charter", "url": "https://www.halterhq.com/animal-welfare-charter/system-overview"},
+    {"id": "halter-how", "url": "https://www.halterhq.com/en-us/how-it-works"},
+    {"id": "halter-beef", "url": "https://halterhq.com/en-us/beef"},
+    {"id": "stockjournal", "url": "https://www.stockjournal.com.au/story/9373003/farmers-embrace-virtual-fencing-whos-who-in-the-digital-paddock/"},
+    {"id": "gallagher-guide", "url": "https://media.gallagher.com/m/79c25c6ab0572c21/original/eShepherd-User-Guide.pdf"},
+    {"id": "gallagher-faq", "url": "https://www.am.gallagher.com/Solutions/eShepherd/FAQ"},
+    {"id": "mdpi", "url": "https://www.mdpi.com/2673-933X/5/2/21"},
+    {"id": "merck-vence", "url": "https://www.merck-animal-health-usa.com/hub/vence/how-it-works/"},
+    {"id": "hpj", "url": "https://hpj.com/?p=6316"}
+  ],
+  "provenance": "Compiled 2026-11-27 from the pages above. Read via search snippets and page fetches; the Nofence technical-description page returned no spec text, so Nofence weight, battery capacity and sound level are not confirmed."
+}

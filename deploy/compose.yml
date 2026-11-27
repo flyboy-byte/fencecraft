@@ -18,7 +18,7 @@ services:
       POSTGRES_USER: op
       POSTGRES_PASSWORD: ${OP_DB_PASSWORD:?run ./make-env.sh}
       POSTGRES_DB: openpasture
-    # Small on purpose (docs/backend-engine.md): it has to fit a Pi.
+    # Small on purpose (docs/design/backend-engine.md): it has to fit a Pi.
     command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=30"]
     volumes: ["db:/var/lib/postgresql/data"]
     healthcheck:

@@ -1,4 +1,4 @@
-"""Fences, the fake owner's plan, and the metrics + safety invariants a run reports (docs/simulator.md §5-§6)."""
+"""Fences, the fake owner's plan, and the metrics + safety invariants a run reports (docs/sim/simulator.md §5-§6)."""
 from __future__ import annotations
 
 import json

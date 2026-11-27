@@ -257,7 +257,7 @@ class Herd:
             self.shaded(), self.par.shade_gps_penalty, 1.0)
 
     def truly_standing(self) -> np.ndarray:
-        # No body movement at all for 10 s (docs/cow-model.md §8).
+        # No body movement at all for 10 s (docs/sim/cow-model.md §8).
         return self.v_hist.max(axis=1) < 0.03
 
     # ---------------------------------------------------------------- saving

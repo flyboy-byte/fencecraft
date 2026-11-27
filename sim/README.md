@@ -2,7 +2,7 @@
 
 The real firmware core (`firmware/common`) built for the host, with a simulated radio, GPS receiver, battery and pulse
 board (`firmware/sim`), driven by Python models of cows, GPS error, sun, pasture and a fake owner who moves fences
-(`sim/opsim`). Plan: [docs/simulator.md](../docs/simulator.md). Every model number is a guess until bench data replaces it.
+(`sim/opsim`). Plan: [docs/sim/simulator.md](../docs/sim/simulator.md). Every model number is a guess until bench data replaces it.
 
 ```sh
 cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests
@@ -41,7 +41,7 @@ pkill -TERM -f opsim.run      # stop early; the summary is still written
 agent, and `--engine URL` makes the fake owner move fences through the engine's API (password in `OP_PASSWORD`). It
 starts from the current time at speed 1, waits `--wait-base` seconds for the agent, and `--resume` carries on from
 `<out>/state.npz` after a restart. This page (`opsim.ui`) shows where the cows really are; the ranch app shows only what
-the radio told it. Full commands: [docs/engine.md](../docs/engine.md).
+the radio told it. Full commands: [docs/design/engine.md](../docs/design/engine.md).
 
 `--origin LAT,LON` puts the pasture's south-west corner somewhere else (default: empty rangeland in eastern New
 Mexico). A saved run can't be resumed somewhere else.
@@ -61,7 +61,7 @@ plus `metrics.jsonl` (hourly and daily lines), `status.json`, `summary.json`. A 
 stops the run (exit code 2; `--keep-going` to carry on). `--help` lists the options; `--set name=value` changes a model
 parameter (names in `firmware/sim/sim.cpp`, `opsim_set_param`).
 
-**The cows** ([docs/cow-model.md](../docs/cow-model.md)): each is an individual with a gut, thirst, heat, a need to lie,
+**The cows** ([docs/sim/cow-model.md](../docs/sim/cow-model.md)): each is an individual with a gut, thirst, heat, a need to lie,
 friends, rank, memory of where she was warned and her own habits. `--weather summer|hot|mild|wet|winter` sets the
 days, `--cow name=value` changes a model setting (`sim/opsim/cattle/params.py`), `summary.json` →
 `warnings_by_purpose` says what cows were doing when they met the fence, and
