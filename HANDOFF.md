@@ -6,7 +6,7 @@ Last updated 2026-11-26. Simulator runs end to end, with a basic web page.
 ```sh
 cd ~/projects/open-pasture
 git status            # expect: clean, on main, up to date with origin/main
-cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests   # 29 tests, 0 failed
+cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests   # 32 tests, 0 failed
 .venv/bin/python -m opsim.run --cows 10 --days 1 --out runs/check    # ~1 min, exit 0 = no safety violations
 .venv/bin/python -m pytest -q         # cow movement test, ~1 min
 .venv/bin/python -m opsim.ui          # web page on http://127.0.0.1:8787 (see sim/README.md)
@@ -23,7 +23,7 @@ cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmw
 - Real hardware (power, GPS accuracy, range) only after both orders.
 
 ## Simulator state
-Done: firmware core + collar app + base radio (29 host tests), `firmware/sim`, Python world, fake owner, safety
+Done: firmware core + collar app + base radio (32 host tests), `firmware/sim`, Python world, fake owner, safety
 invariants, `opsim.run`, `opsim.ui`. `sim/opsim/backend.py` is a **stand-in** for the base agent and engine.
 
 **Two modes (owner, #52):** fast, and `--live` (real time, 2 days). A live run named `live` (20 cows) was started
@@ -33,31 +33,27 @@ invariants, `opsim.run`, `opsim.ui`. `sim/opsim/backend.py` is a **stand-in** fo
 **Cow movement was wrong until late 2026-11-26** (73 % walking, ~56 km/day). Fixed: ~44/39/18 % rest/graze/walk,
 ~7 km/day (`tests/test_world.py`). Any result from before that is void.
 
-Current result (model numbers are guesses): 100 cows x 7 days, 0 safety violations, 99.8 % time inside, 400 fence
-deliveries with none late, pulses/cow/day 1.3 -> 0.1.
+**The sim's purpose (owner, 2026-11-26):** test the firmware and gather data; the cow model shouldn't be tuned toward
+perfection. Raw data per run: `track.csv`, `pulses.csv`, `events.csv`.
 
-Bugs the sim found, all fixed: false "uncommanded discharge" after an aborted pulse; capacitor overshoot latched as
-over-voltage; GPS-bad state flapping in and out of SAFE; (by test) a maximum-size fence never reached a collar.
+Current results and the Codex audit status: **`docs/codex-response.md`** (all 3 Codex PRs merged 2026-11-26).
 
-Open findings, not fixed:
-- **Battery runs out.** 150-500 mAh/cow/day against ~200 solar; lowest collar 9 % after a week, 6 in SAFE. Likely cause
-  (unconfirmed): 1 Hz GPS for any animal within 3 zones of a fence, even resting.
-- **LOW_BATT flaps:** 2057 events in that week. No hysteresis on the low/critical battery thresholds.
+Bugs found by the sim or audit, fixed: false "uncommanded discharge" after an aborted pulse; capacitor overshoot latched
+as over-voltage; GPS-bad flapping in and out of SAFE; low-battery flapping; a maximum-size fence never reached a collar;
+base ACKed events it couldn't queue.
+
+Open findings:
+- **Battery:** 20 cows x 3 days used ~346 mAh/cow/day, nearly all GPS (on 58 % of the time; 99 % of samples when within
+  45 m of a fence, 14 % beyond). 64 % of GPS-on samples were a near-fence cow under 0.05 m/s. Proposed (Claude, owner to
+  decide): relax 1 Hz near the fence while the accelerometer says still. The sim's accelerometer counts all grazing as
+  motion, and whether a real one can tell grazing from walking needs data.
+- Receiver counter state isn't saved on either side (audit finding 5, a real protocol bug).
+- Base ACKs before the Pi has stored the event (finding 4).
 - ~8 % of pulses landed while the cow had truly turned back (GPS heading error).
-- 100 cows: ~3.5 % of uplinks lost (collisions + base busy sending).
-- Base radio's downlink frame counter isn't persisted (matters on a real board: nonce reuse); its tables are far too big
-  for an nRF52840.
-
-## Open pull requests (from Codex, owner opened them; not merged as of 2026-11-26)
-- #1 audit doc (written against f3d7160/b49d8fd). Sim-relevant asks: recorded GPS traces replayed through the host
-  build; show staged vs active fence per collar; durable alert hand-off; receiver restart rules; per-collar longest
-  report gap.
-- #2 two small fixes (`hardware/stimulus/checks/release.py`, `Herd` grazing outside the pasture). Read, compiles,
-  merges cleanly as of c9030ee; Codex's fixtures not rerun.
-- #3 short feasibility assessment doc.
+- Base radio tables are far too big for an nRF52840.
 
 ## Next steps, in order (docs/simulator.md §8)
-0. Explain and fix the battery drain and the LOW_BATT flapping.
+0. Owner's call on the battery fix; fix receiver counter recovery (finding 5); trace replay once GPX walks exist.
 1. Real base agent (`base/agent`) and engine (`server/engine`, FastAPI + Postgres/PostGIS) in the loop, replacing the
    stand-in. Only empty packages so far. A local Postgres already listens on 5432: use Docker on another port.
 2. Fake owner through the engine's API; ranch map.

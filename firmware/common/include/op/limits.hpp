@@ -57,6 +57,7 @@ constexpr uint32_t VCAP_IDLE_HIGH_MS = 2000;
 
 // Power (firmware-spec §7).
 constexpr uint8_t BATT_LOW_PCT = 20, BATT_CRIT_PCT = 10, BATT_PULSE_MIN_PCT = 15;
+constexpr uint8_t BATT_CRIT_CLEAR_PCT = 13;  // leave low-battery SAFE only from here, so it can't flap
 constexpr int8_t BATT_SAFE_TEMP_C = 60;
 
 }  // namespace op::limits

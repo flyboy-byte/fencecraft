@@ -40,7 +40,7 @@ Background/evidence: `SCOPE.md`, `docs/welfare-and-stimulus.md`, `docs/system-ar
 - Region: Texas and New Mexico. Regulations PARKED while personal/friends only.
 
 ## Repo layout
-Partly built: `firmware/` builds with CMake (see `HANDOFF.md`); `sim/` and `tools/opcodec` are Python (`pip install -e .` in `.venv`). No `platformio.ini` yet, so the `pio` commands above don't run. Target shape:
+Partly built: `firmware/` builds with CMake (see `HANDOFF.md`); `sim/` and `tools/opcodec` are Python (`pip install -e .` in `.venv`). No `platformio.ini` yet, so the `pio` commands above don't run; the current build and tests are in `HANDOFF.md`. Target shape:
 ```
 firmware/common   shared host-testable logic (codecs, crypto, geofence, state machine, log records)
 firmware/boards   HAL per board

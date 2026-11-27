@@ -1,5 +1,10 @@
 # Phase 1: bench and field prototype (draft, 2026-11-26)
 
+> [!WARNING]
+> **Superseded in part.** Do not buy or build from this page without checking [SPEC.md](../SPEC.md) and
+> [decisions.md](decisions.md): the dog-collar receiver step is ruled out, and the current order is simulator first, then
+> the pulse board (ROADMAP.md Scale 0).
+
 Goal: prove GPS accuracy, power, mesh behavior, on-collar geofence logic **and a real pulse cue**, as cheaply as possible.
 
 > **Correction 2026-11-26 (owner):** the owner never chose the Heltec. The kit below is Claude's pick, kept as one option. Board is OPEN: see docs/hardware-options.md.

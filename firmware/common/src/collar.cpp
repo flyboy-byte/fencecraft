@@ -73,6 +73,7 @@ void Collar::boot(CollarHal* hal, const CollarIdentity& id) {
   gps_bad_ = true;             // until the first good fix
   gps_bad_since_ = now;
   cont_since_ = 0;
+  batt_crit_ = false;
   next_status_at_ = now + (hal_->rand32() % 60000);
   queue_event(EV_BOOT, 0, now);
 }
@@ -232,7 +233,9 @@ void Collar::run_cues(uint64_t now) {
   if (!fence_.valid) safe |= SAFE_NO_FENCE;
   update_gps_bad(now);
   if (gps_bad_) safe |= SAFE_GPS_BAD;
-  if (batt < limits::BATT_CRIT_PCT) safe |= SAFE_LOW_BATT;
+  if (batt < limits::BATT_CRIT_PCT) batt_crit_ = true;
+  else if (batt >= limits::BATT_CRIT_CLEAR_PCT) batt_crit_ = false;
+  if (batt_crit_) safe |= SAFE_LOW_BATT;
   if (seq_.faulted()) safe |= SAFE_STIM_FAULT;
   if (hal_->temp_c() > limits::BATT_SAFE_TEMP_C) safe |= SAFE_OVERTEMP;
   if ((safe & SAFE_GPS_BAD) && !(last_safe_ & SAFE_GPS_BAD) && !gps_lost_sent_ && fence_.valid) {

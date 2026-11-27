@@ -139,7 +139,9 @@ function show() {
   for (const id of ["pause", "speed", "stop"]) $(id).disabled = !data.running;
   if (document.activeElement !== $("speed")) $("speed").value = String(L.speed);
   const tiles = [["Safety violations", s.violations, s.violations > 0], ["Time inside fence", (100 * s.containment).toFixed(1) + "%"],
-    ["Pulses", s.pulses], ["Audio cues", s.audio_cues], ["Escapes", s.escapes], ["Collars on latest fence", `${s.on_latest}/${L.cows.length}`],
+    ["Pulses", s.pulses], ["Audio cues", s.audio_cues], ["Escapes", s.escapes], ["Running latest fence (sim truth)", `${s.on_latest}/${L.cows.length}`],
+    ["Reports show: running / stored / unknown", L.operator ? `${L.operator.active} / ${L.operator.staged} / ${L.operator.unconfirmed}` : "–"],
+    ["Longest silence now or earlier", L.silence_s == null ? "–" : Math.round(L.silence_s / 60) + " min"],
     ["In safe mode", s.safe], ["Lowest battery", Math.round(100 * s.soc_min) + "%"], ["Collar faults", s.stim_faults, s.stim_faults > 0],
     ["Reports lost", L.lost_pct + "%"]];
   $("tiles").innerHTML = tiles.map(t => `<div class="tile"><b class="${t[2] ? "bad" : ""}">${t[1]}</b><span>${t[0]}</span></div>`).join("");

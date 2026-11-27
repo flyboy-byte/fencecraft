@@ -8,6 +8,7 @@ Own firmware, not Meshtastic (decision #22). Items marked **[default]** are Clau
 - Own NMEA/UBX parser (small) or TinyGPSPlus for a start.
 - C++17, no dynamic allocation after boot, no exceptions.
 - Unit tests for pure logic (geofence, state machine, codecs) run on the host (`pio test -e native`).
+  *Today:* the host build is CMake ([sim/README.md](../sim/README.md)); the board framework is open (#51).
 
 ## 2. Hardware abstraction (HAL)
 One interface per peripheral so boards are swappable:

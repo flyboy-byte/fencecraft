@@ -57,12 +57,13 @@ BaseRadio::Collar* BaseRadio::find(uint32_t id, bool create) {
   return nullptr;
 }
 
-void BaseRadio::usb_push(const uint8_t* msg, size_t n) {
+bool BaseRadio::usb_push(const uint8_t* msg, size_t n) {
   if (usb_out_n_ + n + n / 254 + 8 > sizeof usb_out_) {
     ++usb_dropped_;
-    return;
+    return false;
   }
   usb_out_n_ += usb_encode(msg, n, usb_out_ + usb_out_n_);
+  return true;
 }
 
 size_t BaseRadio::usb_take(uint8_t* out, size_t max) {
@@ -116,9 +117,10 @@ void BaseRadio::on_rx(const uint8_t* frame, size_t len, const RxMeta& meta, uint
   m[18] = 0;  // via repeater
   m[19] = uint8_t(n);
   std::memcpy(m + 20, pl, size_t(n));
-  usb_push(m, 20 + size_t(n));
-  // Local handling the Pi can't do in time.
-  if (h.type == MT_EVENT && (h.flags & F_ACK_REQ) && n >= 8) {
+  const bool queued = usb_push(m, 20 + size_t(n));
+  // Local handling the Pi can't do in time. An event that couldn't be queued for the Pi is not ACKed, so the collar
+  // keeps it. (Queued is still not stored: see docs/codex-response.md, finding 4.)
+  if (queued && h.type == MT_EVENT && (h.flags & F_ACK_REQ) && n >= 8) {
     c->ack_event = true;
     c->ack_seq = get_u16(pl + 6);
   }

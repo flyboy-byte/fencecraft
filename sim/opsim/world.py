@@ -88,7 +88,8 @@ def wrap(a: np.ndarray) -> np.ndarray:
 class Herd:
     """N cows. Vectorised: one numpy op per rule per step."""
 
-    def __init__(self, n: int, pasture: Pasture, rng: np.random.Generator, start_box: tuple[float, float, float, float]):
+    def __init__(self, n: int, pasture: Pasture, rng: np.random.Generator, start_box: tuple[float, float, float, float],
+                 response: str = "normal"):
         self.n, self.p, self.rng = n, pasture, rng
         x0, y0, x1, y1 = start_box
         self.x = rng.uniform(x0 + 10, x1 - 10, n)
@@ -105,6 +106,9 @@ class Herd:
         self.alpha = rng.uniform(0.12, 0.3, n)        # learning rate per audio->pulse pairing
         stubborn = rng.random(n) < 0.1
         self.alpha[stubborn] = 0.03
+        if response == "poor":  # pessimistic herd for sensitivity runs (INF)
+            self.compliance *= 0.4
+            self.alpha *= 0.4
         self.boldness = rng.uniform(0.5, 1.5, n)      # pull toward fresh grass
         self.bolt_left = np.zeros(n)                  # seconds of fleeing after a cue
         self.bolt_dir = np.zeros(n)

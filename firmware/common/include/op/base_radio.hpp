@@ -89,7 +89,7 @@ class BaseRadio {
   };
 
   Collar* find(uint32_t id, bool create);
-  void usb_push(const uint8_t* msg, size_t n);
+  bool usb_push(const uint8_t* msg, size_t n);  // false: no room, dropped
   void handle_usb(const uint8_t* m, size_t n);
   static bool eligible(const Group& g, uint64_t now);
   bool build_next(Collar& c, uint64_t now, Frame& fr, bool& more);

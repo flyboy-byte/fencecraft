@@ -23,6 +23,14 @@ class SimBackend:
         self.events: Counter = Counter()
         self.uplinks = 0
         self.fences: dict[int, dict] = {}  # version -> {created, active_from, acks: {idx: (t, status)}}
+        n = len(collar_ids)
+        self.last_rx = [clock()] * n  # base receive time of each collar's latest report
+        self.max_gap = [0] * n
+        self.reported: list[int] = [0] * n  # fence version each collar last said it is running
+        self.latency: dict[str, list[int]] = {}  # event name -> seconds from the collar's clock to the base
+        self.seen: set = set()
+        self.duplicates = self.untimed = 0
+        self.on_event = None  # called with (rx_time, collar index, Event) for each new event
 
     def send_config(self, cfg: Config):
         for cid in self.ids:
@@ -47,14 +55,52 @@ class SimBackend:
             if m["kind"] == "uplink":
                 self.uplinks += 1
                 body = decode_payload(m["type"], bytes.fromhex(m["payload"]))
+                i = self.index[m["collar"]]
+                self.max_gap[i] = max(self.max_gap[i], m["rx_time"] - self.last_rx[i])
+                self.last_rx[i] = m["rx_time"]
                 if isinstance(body, Status):
-                    self.status[self.index[m["collar"]]] = body
+                    self.status[i] = body
+                    self.reported[i] = body.fence_version
                 elif isinstance(body, Event):
+                    key = (i, body.seq, body.time_s, body.code)  # seq restarts at reboot, so time is part of it
+                    if key in self.seen:  # a resend after a lost ACK: one event
+                        self.duplicates += 1
+                        continue
+                    self.seen.add(key)
                     self.events[body.name] += 1
+                    if self.on_event:
+                        self.on_event(m["rx_time"], i, body)
+                    if body.time_s:
+                        self.latency.setdefault(body.name, []).append(m["rx_time"] - body.time_s)
+                    else:
+                        self.untimed += 1
+                    if body.name == "FENCE_ACTIVE":
+                        newer = [v for v in self.fences if v & 0xFF == body.value]
+                        if newer:
+                            self.reported[i] = max(newer)
             elif m["kind"] == "downlink_acked" and m["group"] == DG_FENCE:
                 f = self.fences.get(m["tag"])
                 if f is not None:
                     f["acks"].setdefault(self.index[m["collar"]], (self.clock(), m["status"]))
+
+    def fence_state(self) -> dict:
+        """What an operator can know about the latest fence: confirmed running, stored but not confirmed, or nothing."""
+        v = self.version
+        acks = self.fences[v]["acks"] if v else {}
+        active = {i for i, r in enumerate(self.reported) if r == v}
+        staged = {i for i, (_, s) in acks.items() if s == ACK_OK} - active
+        return {"version": v, "active": len(active), "staged": len(staged),
+                "unconfirmed": len(self.ids) - len(active) - len(staged)}
+
+    def reporting(self) -> dict:
+        now = self.clock()
+        gaps = sorted(max(g, now - last) for g, last in zip(self.max_gap, self.last_rx))
+        lat = {}
+        for name, v in self.latency.items():
+            v = sorted(v)
+            lat[name] = {"n": len(v), "median_s": v[len(v) // 2], "p95_s": v[int(0.95 * (len(v) - 1))], "max_s": v[-1]}
+        return {"longest_silence_s": {"median_collar": gaps[len(gaps) // 2], "worst_collar": gaps[-1]},
+                "event_latency": lat, "duplicate_events": self.duplicates, "events_without_time": self.untimed}
 
     def delivery(self) -> list[dict]:
         """Per fence: how many collars acked it, how long it took, and how many missed active_from."""

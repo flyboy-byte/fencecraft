@@ -41,7 +41,8 @@ struct FakeCollarHal : CollarHal, RadioHal, StimHal {
   RadioHal& radio() override { return *this; }
   StimHal& stim() override { return *this; }
   void buzzer(uint16_t) override {}
-  uint8_t battery_pct() override { return 90; }
+  uint8_t batt = 90;
+  uint8_t battery_pct() override { return batt; }
   uint16_t solar_mv() override { return 0; }
   int8_t temp_c() override { return 20; }
   bool charging() override { return false; }
@@ -156,4 +157,39 @@ TEST(collar_fence_switch_with_receiver_off_is_not_gps_loss) {
   r.go(600);
   CHECK_EQ(r.c.fence_version(), 2);
   CHECK_EQ(r.gps_safe_entries, 0);
+}
+
+// Found by the simulator: 2057 low-battery events in a week from a reading that hovers at the threshold.
+TEST(collar_low_battery_does_not_flap) {
+  static Run r;
+  r.h.store_fence(NV_FENCE, 100, 1, 0);
+  r.h.x_m = 80;  // near the edge, so the collar wakes every second
+  r.boot();
+  r.go(60);
+  r.h.batt = 9;
+  r.go(5);
+  CHECK(r.c.safe_reason() & SAFE_LOW_BATT);
+  const int depth = r.c.event_queue_depth();
+  for (int i = 0; i < 20; ++i) {
+    r.h.batt = i % 2 ? 9 : 10;
+    r.go(2);
+    CHECK(r.c.safe_reason() & SAFE_LOW_BATT);
+  }
+  CHECK_EQ(int(r.c.event_queue_depth()), depth);
+  r.h.batt = 13;
+  r.go(60);  // in SAFE it only wakes every 30 s
+  CHECK(!(r.c.safe_reason() & SAFE_LOW_BATT));
+}
+
+// Codex audit finding 3: a reboot across the activation time still switches to the staged fence.
+TEST(collar_reboot_after_activation_time_switches_fence) {
+  static Run r;
+  r.h.store_fence(NV_FENCE, 100, 1, 0);
+  r.h.store_fence(NV_FENCE_PENDING, 80, 2, 1000000 + 300);
+  r.h.now = 600000;  // powered up well after the switch time
+  r.boot();
+  CHECK_EQ(r.c.fence_version(), 1);  // no clock yet
+  r.go(30);
+  CHECK_EQ(r.c.fence_version(), 2);
+  CHECK(!r.c.fence_pending());
 }

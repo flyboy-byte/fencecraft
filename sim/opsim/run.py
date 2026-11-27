@@ -25,6 +25,7 @@ import numpy as np
 from opcodec import Config
 
 from .backend import SimBackend
+from .datalog import DataLog
 from .native import NativeSim, find_lib
 from .scenario import FakeOwner, FenceBook, Metrics
 from .world import GpsModel, Herd, Pasture, local_hour, sun_elevation
@@ -50,6 +51,10 @@ def parse_args(argv=None):
     ap.add_argument("--report-min", type=int, default=10)
     ap.add_argument("--move-days", type=float, default=2.0)
     ap.add_argument("--edits-per-week", type=float, default=3.0)
+    ap.add_argument("--cow-response", choices=["normal", "poor"], default="normal",
+                    help="poor: cows that respond to audio less and learn slower")
+    ap.add_argument("--outage", action="append", default=[], metavar="START_H:HOURS", help="base radio off for a while")
+    ap.add_argument("--track-s", type=int, default=60, help="seconds between rows of track.csv; 0 = none")
     ap.add_argument("--keep-going", action="store_true", help="don't stop at the first safety violation")
     ap.add_argument("--set", action="append", default=[], metavar="NAME=VALUE", help="sim model parameter")
     a = ap.parse_args(argv)
@@ -77,7 +82,7 @@ class Runner:
         self.speed, self.paused = a.speed, False
 
         self.pasture = Pasture()
-        self.herd = Herd(n, self.pasture, herd_rng, (5, 5, 200, self.pasture.height - 5))
+        self.herd = Herd(n, self.pasture, herd_rng, (5, 5, 200, self.pasture.height - 5), a.cow_response)
         self.gps = GpsModel(n, gps_rng)
         species = 0 if a.species == "sheep" else 1
         self.species = np.full(n, species)
@@ -91,6 +96,8 @@ class Runner:
         for s in a.set:
             name, value = s.split("=", 1)
             self.sim.set_param(name, float(value))
+        self.outages = [tuple(float(v) for v in o.split(":")) for o in a.outage]
+        self.base_down = False
         ids = [1000 + i for i in range(n)]
         for i, cid in enumerate(ids):
             self.sim.collar_init(i, cid, species, 6800 if species == 0 else 10000)
@@ -99,6 +106,9 @@ class Runner:
 
         self.book = FenceBook()
         self.backend = SimBackend(self.sim, self.pasture, ids, self.book, self.now)
+        self.data = DataLog(self.out, n, a.track_s)
+        self.backend.on_event = lambda rx, i, e: self.data.row(
+            "events", [rx - self.t0, e.time_s - self.t0 if e.time_s else "", i, e.name, e.value, e.seq])
         cfg = Config(1, a.audio_scale, a.level, int(a.training), a.report_min, 5)
         if errs := cfg.validate():
             sys.exit("; ".join(errs))
@@ -133,13 +143,25 @@ class Runner:
         inp["solar_ma"] = PANEL_PEAK_MA * max(0.0, math.sin(math.radians(elev))) * self.cloud * self.panel
         inp["temp_c"] = 24.0 + 10.0 * math.cos(2 * math.pi * (hour - 15) / 24)
 
+        down = any(start <= k * DT / 3600 < start + hours for start, hours in self.outages)
+        if down != self.base_down:
+            self.base_down = down
+            self.sim.set_param("base_down", down)
         self.sim.step(int(DT * 1000))
         self.backend.poll()
         o = self.sim.out
         for p in self.sim.pulses():
             self.metrics.on_pulse(p, p.t_ms / 1000.0, herd, o)
+            i = p.collar
+            heading_in = (math.cos(herd.h[i]) * o["out_x"][i] + math.sin(herd.h[i]) * o["out_y"][i]) * herd.speed[i] < 0
+            self.data.row("pulses", [f"{p.t_ms / 1000.0:.2f}", i, p.commanded, f"{p.energy_j:.4f}", p.audio_ms, p.state,
+                                     p.zone, p.event_id, f"{herd.x[i]:.1f}", f"{herd.y[i]:.1f}", f"{herd.speed[i]:.2f}",
+                                     int(herd.truly_standing()[i]), int(heading_in)])
             herd.feel_pulse(p.collar)
         herd.hear_audio(o["buzzer_hz"] > 0, self.a.audio_scale)
+        self.data.track(k, o, herd, mx, my, valid)
+        if k % 60 == 0:
+            self.data.flush()
         versions = o["fence_version"]
         self.metrics.on_step(DT, self.book.inside(versions, herd.x, herd.y), o["state"], versions > 0)
         if k % 60 == 0:
@@ -210,7 +232,8 @@ class Runner:
             "wall": time.time(), "done": done, "paused": self.paused, "speed": self.speed, "days": self.a.days,
             "local_unix": now + p.origin_lon * 240,  # solar time at the pasture
             "pasture": {"width": p.width, "height": p.height, "water": p.water},
-            "fences": fences, "cows": cows, "stats": self.snapshot(sim_s, wall_s),
+            "fences": fences, "cows": cows, "operator": self.backend.fence_state(),
+            "silence_s": self.backend.reporting()["longest_silence_s"]["worst_collar"], "stats": self.snapshot(sim_s, wall_s),
             "lost_pct": round(100 * (1 - st["up_rx_ok"] / st["up_tx"]), 1) if st["up_tx"] else 0.0})
 
     def run(self) -> int:
@@ -259,10 +282,12 @@ class Runner:
             "violations": m.violations[:50], "soft": dict(m.soft), "radio": st,
             "channel_busy_fraction": round((st["airtime_ms_up"] + st["airtime_ms_down"]) / (sim_s * 1000), 4),
             "fences": self.backend.delivery(), "owner": self.owner.log,
+            "fence_state": self.backend.fence_state(), "reporting": self.backend.reporting(),
             "uplinks_received": self.backend.uplinks, "events_received": dict(self.backend.events),
             "pulse_energy_j_max": max(m.energies, default=0.0),
         }
         (self.out / "summary.json").write_text(json.dumps(summary, indent=1, default=float))
+        self.data.flush()
         self.write_live(sim_s, time.monotonic() - t_wall, done=True)
         print(f"done: {sim_s / 3600:.1f} sim h, {len(m.violations)} safety violations -> {self.out}/summary.json")
         return 2 if m.violations else 0

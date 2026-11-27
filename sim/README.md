@@ -37,7 +37,12 @@ cat runs/long/status.json     # latest hour
 pkill -TERM -f opsim.run      # stop early; the summary is still written
 ```
 
-Output in the run folder: `metrics.jsonl` (hourly and daily lines), `status.json`, `summary.json`. A broken safety rule
+The cows only need to be believable enough to push the firmware into awkward situations; the runs test the firmware
+and collect data, they don't predict real cattle. `--cow-response poor` runs a herd that responds worse, and
+`--outage 20:6` turns the base radio off at hour 20 for 6 hours.
+
+Output in the run folder: raw data in `track.csv`, `pulses.csv` and `events.csv` (columns in `sim/opsim/datalog.py`),
+plus `metrics.jsonl` (hourly and daily lines), `status.json`, `summary.json`. A broken safety rule
 stops the run (exit code 2; `--keep-going` to carry on). `--help` lists the options; `--set name=value` changes a model
 parameter (names in `firmware/sim/sim.cpp`, `opsim_set_param`). Each run loads its own copy of the firmware library, so rebuilding is safe.
 

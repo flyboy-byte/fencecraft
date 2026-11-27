@@ -20,6 +20,7 @@ namespace {
 struct Params {
   // Radio (US915, SX1262). Log-distance path loss with per-frame log-normal shadowing.
   double sf = 8, bw_hz = 250000;
+  double base_down = 0;  // 1: the base radio is off (outage scenario)
   double tx_dbm_collar = 20, tx_dbm_base = 20, gain_collar_dbi = -2, gain_base_dbi = 5;
   double pl_1m_db = 40, pl_exp = 2.9, shadow_db = 6, sens_dbm = -124, capture_db = 6;
   // Power, mA unless noted (INF; replace with T3/T4 measurements).
@@ -265,6 +266,7 @@ void World::resolve(uint64_t t) {
     a.resolved = true;
     if (a.from >= 0) {
       // Uplink to the base.
+      if (P.base_down > 0.5) continue;
       if (base_tx_end > a.start) { st.up_lost_base_busy++; continue; }
       if (a.rssi < P.sens_dbm) { st.up_lost_range++; continue; }
       bool lost = false;
@@ -317,7 +319,7 @@ void opsim_destroy(void* h) { delete static_cast<World*>(h); }
 int opsim_set_param(void* h, const char* name, double v) {
   Params& P = static_cast<World*>(h)->P;
   static const std::map<std::string, double Params::*> m = {
-      {"sf", &Params::sf}, {"bw_hz", &Params::bw_hz}, {"tx_dbm_collar", &Params::tx_dbm_collar},
+      {"sf", &Params::sf}, {"bw_hz", &Params::bw_hz}, {"base_down", &Params::base_down}, {"tx_dbm_collar", &Params::tx_dbm_collar},
       {"tx_dbm_base", &Params::tx_dbm_base}, {"gain_collar_dbi", &Params::gain_collar_dbi},
       {"gain_base_dbi", &Params::gain_base_dbi}, {"pl_1m_db", &Params::pl_1m_db}, {"pl_exp", &Params::pl_exp},
       {"shadow_db", &Params::shadow_db}, {"sens_dbm", &Params::sens_dbm}, {"capture_db", &Params::capture_db},
@@ -419,7 +421,7 @@ void opsim_step(void* h, uint32_t dt_ms, const OpSimInput* in, OpSimOutput* out)
     w.base->set_time(w.t0 + uint32_t(w.now / 1000));
     w.resolve(w.now);
     // Base transmits queued downlinks when its radio is free.
-    if (w.now >= w.base_tx_end) {
+    if (w.now >= w.base_tx_end && P.base_down < 0.5) {
       uint8_t fr[kMaxFrame];
       size_t len = 0;
       if (w.base->poll_tx(w.now, fr, len) && len) {

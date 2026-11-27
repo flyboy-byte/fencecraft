@@ -108,6 +108,7 @@ class Collar {
   uint64_t gnss_on_since_ = 0, next_fix_at_ = 0, last_good_fix_ms_ = 0, last_motion_ms_ = 0;
   bool gps_lost_sent_ = false;
   bool gps_bad_ = true;
+  bool batt_crit_ = false;
   uint64_t gps_bad_since_ = 0, cont_since_ = 0;
   uint8_t safe_ = SAFE_NONE, last_safe_ = SAFE_NONE;
   uint16_t buzzer_ = 0;

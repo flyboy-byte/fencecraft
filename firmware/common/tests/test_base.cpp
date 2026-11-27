@@ -69,3 +69,32 @@ TEST(base_max_size_fence_reaches_the_collar_across_windows) {
   }
   CHECK_EQ(int(got.size()), frames);
 }
+
+// Codex audit finding 4: if the Pi isn't draining USB, an event must stay on the collar.
+TEST(base_does_not_ack_an_event_it_could_not_queue) {
+  static BaseRadio base;
+  const uint8_t ranch[16] = {9};
+  base.init(5, 1, ranch);
+  uint8_t k[16];
+  derive_collar_key(ranch, 42, k);
+  Aes128 key;
+  key.set_key(k);
+  int acked = 0, sent = 0;
+  uint64_t now = 1000;
+  for (uint32_t fc = 1; fc <= 2000; ++fc, now += 5000) {
+    FrameHeader h;
+    h.type = MT_EVENT;
+    h.flags = F_ACK_REQ;
+    h.net = 5;
+    h.src = 42;
+    h.dst = 1;
+    uint8_t pl[16] = {0}, fr[kMaxFrame];
+    size_t n = frame_seal(key, h, fc, DIR_UP, pl, sizeof pl, fr);
+    base.on_rx(fr, n, RxMeta(), now);
+    ++sent;
+    size_t len = 0;
+    if (base.poll_tx(now + 1020, fr, len)) ++acked;
+  }
+  CHECK(acked > 0);
+  CHECK(acked < sent);  // the 64 KB USB buffer filled and ACKs stopped
+}
