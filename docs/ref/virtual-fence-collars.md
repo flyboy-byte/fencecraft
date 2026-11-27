@@ -51,3 +51,12 @@ Logan, metadata stripped). Third-party product photos are not copied (copyright)
 [DLG](https://www.dlg.org/en/magazine/virtual-fences-the-technology-is-ready-for-practical-use) ·
 [MDPI review](https://www.mdpi.com/2673-933X/5/2/21) ·
 [Stock Journal](https://www.stockjournal.com.au/story/9373003/farmers-embrace-virtual-fencing-whos-who-in-the-digital-paddock/)
+
+## Breeding and calving sensing (added 2026-11-27, vendor claims)
+| Maker | Heat | Calving | How (as they describe it) | Source |
+|---|---|---|---|---|
+| Halter | yes | after calving: alerts if grazing and rumination don't return to pre-calving levels (3 weeks) | movement and resting compared with the cow's own baseline, her mob and the farm | [health and heat](https://halterhq.com/health-and-heat-detection), [mating](https://www.halterhq.com/mating-with-halter) |
+| Monil | not stated | calving alerts | activity, rumination | monil-cattle-collar.md |
+| eShepherd, Nofence, Vence | not found | not found | sold as fencing only (NZ evaluation lists eShepherd as fencing) | [NZ cow collar evaluation](https://ourlandandwater.nz/wp-content/uploads/2024/06/Cow-collar-evaluation.pdf) |
+
+No independent accuracy figures found; Halter gives none. Farmer testimonials only.
