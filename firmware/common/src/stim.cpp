@@ -1,0 +1,145 @@
+#include "op/stim.hpp"
+
+#include "op/limits.hpp"
+
+namespace op {
+
+void PulseSequencer::init(StimHal* hal, uint32_t ceiling_mv) {
+  hal_ = hal;
+  ceiling_mv_ = ceiling_mv;
+  st_ = IDLE;
+  hal_->set_arm(false);
+  last_v_ = hal_->vcap_mv();
+}
+
+void PulseSequencer::finish(StimResult r) {
+  hal_->set_arm(false);
+  fire_req_ = false;
+  result_ = r;
+  st_ = IDLE;
+}
+
+void PulseSequencer::latch_fault(StimResult r) {
+  hal_->set_arm(false);
+  fire_req_ = false;
+  result_ = r;
+  fault_ = r;
+  st_ = FAULT;
+}
+
+StimResult PulseSequencer::take_result() {
+  StimResult r = result_;
+  result_ = STIM_NONE;
+  return r;
+}
+
+bool PulseSequencer::arm(uint32_t target_mv, uint64_t now) {
+  if (st_ == FAULT || !hal_) return false;
+  if (st_ != IDLE) return true;  // already running
+  const uint32_t v = hal_->vcap_mv();
+  if (v > ceiling_mv_) {  // self-test: a cap above the ceiling before we even start
+    latch_fault(STIM_FAULT_OVERVOLT);
+    return false;
+  }
+  if (target_mv > ceiling_mv_) target_mv = ceiling_mv_;
+  target_mv_ = target_mv;
+  fire_req_ = false;
+  first_charge_ = true;
+  t0_ = now;
+  last_v_ = v;
+  hal_->set_arm(true);
+  st_ = CHARGING;
+  return true;
+}
+
+void PulseSequencer::request_fire(uint64_t now) {
+  if (st_ == CHARGING || st_ == HOLD || st_ == SETTLE) {
+    fire_req_ = true;
+    t_fire_req_ = now;
+  } else if (st_ == IDLE) {
+    result_ = STIM_ABORTED;
+  }
+}
+
+void PulseSequencer::abort(uint64_t) {
+  if (st_ == FAULT) return;
+  if (st_ != IDLE) finish(STIM_ABORTED);
+  hal_->set_arm(false);
+}
+
+void PulseSequencer::tick(uint64_t now) {
+  if (!hal_) return;
+  const uint32_t v = hal_->vcap_mv();
+  // Over the ceiling at any time: latch.
+  if (v > ceiling_mv_ + limits::VCAP_BAND_MV && st_ != FAULT) {
+    latch_fault(STIM_FAULT_OVERVOLT);
+    last_v_ = v;
+    return;
+  }
+  // A collapse with no FIRE is an uncommanded discharge (the dump is far slower than an SCR).
+  if (st_ != CHECK && st_ != FAULT && last_v_ > 50000 && v < uint32_t(float(last_v_) * limits::UNCOMMANDED_FRACTION)) {
+    latch_fault(STIM_FAULT_UNCOMMANDED);
+    last_v_ = v;
+    return;
+  }
+  switch (st_) {
+    case IDLE:
+    case FAULT:
+      break;
+    case CHARGING:
+      if (v >= target_mv_) {
+        hal_->set_arm(false);
+        uint32_t took = uint32_t(now - t0_);
+        if (first_charge_) charge_ms_est_ = (charge_ms_est_ + took) / 2;
+        first_charge_ = false;
+        t_stop_ = now;
+        st_ = fire_req_ ? SETTLE : HOLD;
+      } else if (now - t0_ > limits::CHARGE_TIMEOUT_MS) {
+        latch_fault(STIM_FAULT_TIMEOUT);
+      } else if (fire_req_ && now - t_fire_req_ > limits::FIRE_GRACE_MS) {
+        finish(STIM_SKIPPED_BAND);
+      }
+      break;
+    case HOLD:
+      if (fire_req_) {
+        st_ = SETTLE;
+      } else if (v + limits::VCAP_BAND_MV < target_mv_) {
+        // Drained while waiting for the scale to end: top up (the dump runs whenever CHG is low).
+        ++topups_;
+        t0_ = now;
+        hal_->set_arm(true);
+        st_ = CHARGING;
+      }
+      break;
+    case SETTLE:
+      if (now - t_stop_ >= limits::ARM_OFF_SETTLE_MS) {
+        if (v > target_mv_ + limits::VCAP_BAND_MV) {
+          latch_fault(STIM_FAULT_OVERVOLT);
+        } else if (v + limits::VCAP_BAND_MV < target_mv_) {
+          if (now - t_fire_req_ > limits::FIRE_GRACE_MS) {
+            finish(STIM_SKIPPED_BAND);
+          } else {
+            ++topups_;
+            t0_ = now;
+            hal_->set_arm(true);
+            st_ = CHARGING;
+          }
+        } else {
+          v_before_ = v;
+          hal_->fire_edge();
+          t_fire_ = now;
+          st_ = CHECK;
+        }
+      }
+      break;
+    case CHECK:
+      if (now - t_fire_ >= limits::FIRE_CHECK_MS) {
+        v_after_ = v;
+        finish(v_before_ >= v + limits::VCAP_DROP_MV ? STIM_FIRED : STIM_MISFIRE);
+      }
+      break;
+  }
+  last_v_ = v;
+}
+
+}  // namespace op

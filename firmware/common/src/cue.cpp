@@ -1,0 +1,227 @@
+#include "op/cue.hpp"
+
+#include <cmath>
+
+#include "op/proto.hpp"
+
+namespace op {
+
+void HeadingFilter::reset() { *this = HeadingFilter(); }
+
+HeadingFilter::Out HeadingFilter::update(uint64_t t_ms, float speed, float course_deg, Vec2 outward) {
+  const float rad = course_deg * 3.14159265f / 180.0f;
+  Vec2 v{speed * std::sin(rad), speed * std::cos(rad)};
+  ema_ = have_ ? 0.5f * ema_ + 0.5f * speed : speed;
+  have_ = true;
+  out_.speed = ema_;
+  out_.out_component = dot(v, outward);
+  const bool moving = ema_ >= limits::MOVING_SPEED_MPS;
+  const bool cond = moving && out_.out_component >= limits::OUTWARD_FRACTION * speed;
+  if (cond) {
+    in_n_ = 0;
+    if (out_n_ < 255) ++out_n_;
+    if (out_n_ >= limits::HEADING_CONFIRM_FIXES) out_.outward = true;
+  } else {
+    out_n_ = 0;
+    if (in_n_ < 255) ++in_n_;
+    if (in_n_ >= limits::HEADING_CONFIRM_FIXES) out_.outward = false;
+  }
+  if (moving) {
+    slow_since_ = 0;
+    out_.stationary = false;
+  } else {
+    if (slow_since_ == 0) slow_since_ = t_ms ? t_ms : 1;
+    out_.stationary = (t_ms - slow_since_) >= limits::STATIONARY_MS;
+  }
+  return out_;
+}
+
+void PulseHistory::add(uint32_t now_s) {
+  t[head] = now_s;
+  head = uint8_t((head + 1) % limits::PULSE_MAX_PER_DAY);
+  if (n < limits::PULSE_MAX_PER_DAY) ++n;
+}
+
+uint8_t PulseHistory::count_24h(uint32_t now_s) const {
+  uint8_t c = 0;
+  for (uint8_t i = 0; i < n; ++i) {
+    uint8_t k = uint8_t((head + limits::PULSE_MAX_PER_DAY - 1 - i) % limits::PULSE_MAX_PER_DAY);
+    // A pulse "in the future" (clock went backwards) counts, so a bad clock can never free up pulses.
+    if (t[k] > now_s || now_s - t[k] < limits::PULSE_WINDOW_S) ++c;
+  }
+  return c;
+}
+
+uint32_t PulseHistory::last() const {
+  return n ? t[(head + limits::PULSE_MAX_PER_DAY - 1) % limits::PULSE_MAX_PER_DAY] : 0;
+}
+
+void CueEngine::reset(CueState s) {
+  *this = CueEngine();
+  state_ = s;
+}
+
+void CueEngine::enter_idle(const CueInputs& in, bool keep_event) {
+  state_ = CueState::IDLE;
+  armed_ = false;
+  idle_since_ms_ = in.now_ms;
+  if (!keep_event) {
+    zone_ = 0;
+    event_pulses_ = 0;
+  }
+}
+
+void CueEngine::start_audio(const CueInputs& in) {
+  state_ = CueState::WARN;
+  audio_start_ms_ = in.now_ms;
+  armed_ = false;
+  ++audio_cues_;
+}
+
+bool CueEngine::pulse_allowed(const CueInputs& in, const PulseHistory& hist) const {
+  if (in.training || in.level == 0 || in.level > limits::LEVEL_MAX) return false;
+  if (in.safe != SAFE_NONE || !in.battery_ok_for_pulse || !in.pulse_grade_fix) return false;
+  if (!in.hd.outward || in.hd.stationary) return false;
+  if (zone_ == 0 || zone_ >= limits::ZONES_MAX) return false;
+  if (event_pulses_ >= limits::PULSE_MAX_PER_EVENT) return false;
+  if (hist.count_24h(in.time_s) >= limits::PULSE_MAX_PER_DAY) return false;
+  if (hist.n && (hist.last() > in.time_s || in.time_s - hist.last() < limits::PULSE_MIN_INTERVAL_S)) return false;
+  return true;
+}
+
+void CueEngine::on_fence_switch(const FenceEval& fe) {
+  armed_ = false;
+  zone_ = 0;
+  event_pulses_ = 0;
+  if (state_ == CueState::SAFE) return;
+  state_ = (fe.ok && fe.margin_m < 0) ? CueState::OUTSIDE_ON_ACTIVATION : CueState::IDLE;
+}
+
+void CueEngine::on_pulse_result(bool fired, uint32_t time_s, PulseHistory& hist) {
+  if (state_ != CueState::PULSING) return;
+  if (fired) {
+    hist.add(time_s);
+    ++event_pulses_;
+  }
+  armed_ = false;
+  // Next zone starts its own full audio cycle on the next step.
+  if (zone_ < limits::ZONES_MAX) ++zone_;
+  state_ = CueState::WARN;
+  audio_start_ms_ = 0;  // marker: restart audio at next step
+}
+
+CueOutputs CueEngine::step(const CueInputs& in, PulseHistory& hist) {
+  CueOutputs out;
+  const float w = in.zone_w_m;
+  const float escape = -float(limits::ESCAPE_ZONES) * w;
+
+  if (in.safe != SAFE_NONE) {
+    if (state_ != CueState::SAFE) {
+      if (armed_ || state_ == CueState::PULSING) out.stim_cmd = CMD_ABORT;
+      state_ = CueState::SAFE;
+      armed_ = false;
+      zone_ = 0;
+      event_pulses_ = 0;
+    }
+    return out;
+  }
+  if (state_ == CueState::SAFE) {
+    // Leaving SAFE never cues an animal that is already outside.
+    if (in.fe.ok && in.fe.margin_m < 0) {
+      state_ = CueState::OUTSIDE_ON_ACTIVATION;
+      out.event = EV_OUTSIDE_ON_ACTIVATION;
+    } else {
+      enter_idle(in, false);
+    }
+    return out;
+  }
+  if (!in.fe.ok) return out;  // no fence: the app also raises SAFE_NO_FENCE
+
+  switch (state_) {
+    case CueState::IDLE: {
+      if (zone_ && in.now_ms - idle_since_ms_ >= limits::EVENT_RESET_MS) {
+        zone_ = 0;
+        event_pulses_ = 0;
+      }
+      if (in.fe.margin_m < escape) {
+        state_ = CueState::ESCAPED;
+        out.event = EV_ESCAPE;
+        break;
+      }
+      if (in.fe.margin_m < w && in.hd.outward && !in.hd.stationary) {
+        if (zone_ == 0) {
+          zone_ = 1;
+          event_pulses_ = 0;
+          ++event_id_;
+        }
+        start_audio(in);
+        out.buzzer_hz = 2000;
+      }
+      break;
+    }
+    case CueState::WARN: {
+      if (audio_start_ms_ == 0) start_audio(in);
+      const uint32_t scale_ms = uint32_t(in.audio_scale_s) * 1000u;
+      const uint64_t el = in.now_ms - audio_start_ms_;
+      if (in.fe.margin_m < escape) {
+        if (armed_) out.stim_cmd = CMD_ABORT;
+        armed_ = false;
+        state_ = CueState::ESCAPED;
+        out.event = EV_ESCAPE;
+        break;
+      }
+      if (in.hd.stationary || !in.hd.outward || in.fe.margin_m >= w + 1.0f) {
+        if (armed_) out.stim_cmd = CMD_ABORT;
+        enter_idle(in, true);
+        break;
+      }
+      out.buzzer_hz = uint16_t(2000 + (el >= scale_ms ? 2000 : 2000 * el / scale_ms));
+      if (!armed_ && zone_ < limits::ZONES_MAX && el + in.arm_lead_ms >= scale_ms && pulse_allowed(in, hist)) {
+        armed_ = true;
+        out.stim_cmd = CMD_ARM;
+      }
+      if (el >= scale_ms) {
+        if (zone_ >= limits::ZONES_MAX) {
+          if (armed_) out.stim_cmd = CMD_ABORT;
+          armed_ = false;
+          state_ = CueState::ESCAPED;
+          out.event = EV_ESCAPE;
+          out.buzzer_hz = 0;
+        } else if (armed_ && pulse_allowed(in, hist)) {
+          state_ = CueState::PULSING;
+          fire_at_ms_ = in.now_ms;
+          out.stim_cmd = CMD_FIRE;
+        } else {
+          // No pulse this zone (training, caps, fix quality): next zone, audio only.
+          if (armed_) out.stim_cmd = CMD_ABORT;
+          ++zone_;
+          start_audio(in);
+        }
+      }
+      break;
+    }
+    case CueState::PULSING:
+      out.buzzer_hz = 4000;  // hold the top tone until the pulse lands, so the pairing is tight
+      if (in.now_ms - fire_at_ms_ > limits::FIRE_GRACE_MS + 500) {
+        out.stim_cmd = CMD_ABORT;
+        on_pulse_result(false, in.time_s, hist);
+      }
+      break;
+    case CueState::ESCAPED:
+      // Clearly back inside, past the zone. The event is kept until EVENT_RESET_MS of calm, so an animal that ran
+      // all three zones gets audio only (zone 3) if it pushes again straight away: no fresh pulses from a loop.
+      if (in.fe.margin_m >= w + limits::RETURN_MARGIN_M) {
+        enter_idle(in, true);
+        out.event = EV_RETURN;
+      }
+      break;
+    case CueState::OUTSIDE_ON_ACTIVATION:
+      if (in.fe.margin_m >= limits::RETURN_MARGIN_M) enter_idle(in, false);
+      break;
+    case CueState::SAFE:
+      break;
+  }
+  return out;
+}
+
+}  // namespace op

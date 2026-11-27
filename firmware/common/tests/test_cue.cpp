@@ -1,0 +1,316 @@
+// Heading filter, pulse history, cue state machine and pulse sequencer: the safety rules.
+#include "op/cue.hpp"
+#include "op/stim.hpp"
+#include "op/proto.hpp"
+#include "test.hpp"
+
+using namespace op;
+
+TEST(heading_filter_needs_two_fixes_and_movement) {
+  HeadingFilter h;
+  Vec2 east{1, 0};
+  auto o = h.update(1000, 1.0f, 90.0f, east);
+  CHECK(!o.outward);
+  o = h.update(2000, 1.0f, 90.0f, east);
+  CHECK(o.outward);
+  CHECK(!o.stationary);
+  o = h.update(3000, 1.0f, 270.0f, east);  // one fix back: still outward (hysteresis)
+  CHECK(o.outward);
+  o = h.update(4000, 1.0f, 270.0f, east);
+  CHECK(!o.outward);
+  // Slow for 10 s -> stationary.
+  HeadingFilter s;
+  for (int i = 0; i <= 12; ++i) o = s.update(uint64_t(i) * 1000 + 1, 0.05f, 90.0f, east);
+  CHECK(o.stationary);
+  CHECK(!o.outward);
+  // Sideways (along the fence) is not outward.
+  HeadingFilter side;
+  side.update(1000, 1.0f, 0.0f, east);
+  o = side.update(2000, 1.0f, 0.0f, east);
+  CHECK(!o.outward);
+}
+
+TEST(pulse_history_rolling_24h) {
+  PulseHistory p;
+  for (int i = 0; i < 25; ++i) p.add(1000u + uint32_t(i) * 100u);
+  CHECK_EQ(p.n, limits::PULSE_MAX_PER_DAY);
+  CHECK_EQ(p.count_24h(4000), limits::PULSE_MAX_PER_DAY);
+  CHECK_EQ(p.last(), 1000u + 24u * 100u);
+  CHECK_EQ(p.count_24h(1000 + 2400 + 86400), 0);
+  // Clock going backwards keeps the pulses counted.
+  CHECK_EQ(p.count_24h(10), limits::PULSE_MAX_PER_DAY);
+}
+
+namespace {
+
+struct Sim {
+  CueEngine cue;
+  PulseHistory hist;
+  CueInputs in;
+  uint64_t t = 1000;
+  int pulses = 0, arms = 0, aborts = 0, fires = 0;
+  uint8_t last_event = 0;
+  Sim() {
+    in.fe.ok = true;
+    in.zone_w_m = 10;
+    in.audio_scale_s = 6;
+    in.level = 1;
+    in.pulse_grade_fix = true;
+    in.arm_lead_ms = 2000;
+  }
+  // Animal at margin m, heading out or not, moving or not, for dt_ms (100 ms steps). fire_ok: pulse lands.
+  void run(float margin, bool out, bool moving, uint32_t dt_ms, bool fire_ok = true) {
+    for (uint32_t e = 0; e < dt_ms; e += 100) {
+      t += 100;
+      in.now_ms = t;
+      in.time_s = uint32_t(t / 1000) + 100000;
+      in.fe.margin_m = margin;
+      in.hd.outward = out;
+      in.hd.stationary = !moving;
+      CueOutputs o = cue.step(in, hist);
+      if (o.event) last_event = o.event;
+      if (o.stim_cmd == CMD_ARM) ++arms;
+      if (o.stim_cmd == CMD_ABORT) ++aborts;
+      if (o.stim_cmd == CMD_FIRE) {
+        ++fires;
+        if (fire_ok) ++pulses;
+        cue.on_pulse_result(fire_ok, in.time_s, hist);
+      }
+    }
+  }
+};
+
+}  // namespace
+
+TEST(cue_full_escalation_two_pulses_then_escaped) {
+  Sim s;
+  s.run(50, false, true, 1000);
+  CHECK(s.cue.state() == CueState::IDLE);
+  s.run(8, true, true, 200);
+  CHECK(s.cue.state() == CueState::WARN);
+  CHECK_EQ(s.cue.zone(), 1);
+  s.run(8, true, true, 5000);  // under the 6 s scale: no pulse yet
+  CHECK_EQ(s.pulses, 0);
+  CHECK_EQ(s.arms, 1);
+  s.run(5, true, true, 1200);
+  CHECK_EQ(s.pulses, 1);
+  CHECK_EQ(s.cue.zone(), 2);
+  s.run(2, true, true, 6200);
+  CHECK_EQ(s.pulses, 2);
+  CHECK_EQ(s.cue.zone(), 3);
+  s.run(-2, true, true, 6200);  // zone 3 ends in ESCAPED, never a third pulse
+  CHECK_EQ(s.pulses, 2);
+  CHECK(s.cue.state() == CueState::ESCAPED);
+  CHECK_EQ(s.last_event, EV_ESCAPE);
+  s.run(-5, true, true, 20000);
+  CHECK(s.cue.state() == CueState::ESCAPED);
+  s.run(8, false, true, 2000);  // inside but still in the zone: stays ESCAPED (no ESCAPE/RETURN spam)
+  CHECK(s.cue.state() == CueState::ESCAPED);
+  s.run(16, false, true, 200);  // past zone width + RETURN_MARGIN
+  CHECK(s.cue.state() == CueState::IDLE);
+  CHECK_EQ(s.last_event, EV_RETURN);
+  s.run(8, true, true, 7000);  // pushes again at once: zone 3 audio, then ESCAPED, no pulse
+  CHECK_EQ(s.pulses, 2);
+}
+
+TEST(cue_turn_back_and_standing_never_pulse) {
+  Sim s;
+  s.run(8, true, true, 4000);
+  CHECK(s.cue.state() == CueState::WARN);
+  s.run(8, false, true, 500);  // turned back
+  CHECK(s.cue.state() == CueState::IDLE);
+  s.run(8, true, false, 10000);  // heading "out" but standing
+  CHECK(s.cue.state() == CueState::IDLE);
+  CHECK_EQ(s.pulses, 0);
+  // Standing mid-scale stops the audio and the ARM.
+  s.run(8, true, true, 5500);
+  CHECK(s.cue.state() == CueState::WARN);
+  CHECK(s.arms >= 1);
+  s.run(8, true, false, 2000);
+  CHECK(s.cue.state() == CueState::IDLE);
+  CHECK(s.aborts >= 1);
+  CHECK_EQ(s.pulses, 0);
+}
+
+TEST(cue_jiggling_does_not_reset_the_event) {
+  Sim s;
+  for (int k = 0; k < 6; ++k) {
+    s.run(8, true, true, 6300);  // a full zone, pulse
+    s.run(8, false, true, 1000);  // turn back briefly
+  }
+  CHECK(s.pulses <= int(limits::PULSE_MAX_PER_EVENT));
+  // After a calm minute the event ends and a new one may pulse again (still under the caps).
+  s.run(20, false, true, 61000);
+  int before = s.pulses;
+  s.run(8, true, true, 6300);
+  CHECK_EQ(s.pulses, before + 1);
+}
+
+TEST(cue_daily_cap_and_min_interval) {
+  Sim s;
+  // Fill the history with 20 recent pulses.
+  for (int i = 0; i < 20; ++i) s.hist.add(100000u + uint32_t(i));
+  s.run(50, false, true, 61000);
+  s.run(8, true, true, 6300);
+  CHECK_EQ(s.pulses, 0);  // capped: audio continues to the next zone
+  CHECK_EQ(s.cue.zone(), 2);
+}
+
+TEST(cue_training_mode_is_audio_only) {
+  Sim s;
+  s.in.training = true;
+  s.run(8, true, true, 20000);
+  CHECK_EQ(s.pulses, 0);
+  CHECK_EQ(s.arms, 0);
+  CHECK(s.cue.state() == CueState::ESCAPED);
+}
+
+TEST(cue_safe_and_bad_fix) {
+  Sim s;
+  s.in.pulse_grade_fix = false;
+  s.run(8, true, true, 6300);
+  CHECK_EQ(s.pulses, 0);
+  s.in.pulse_grade_fix = true;
+  s.in.safe = SAFE_GPS_BAD;
+  s.run(8, true, true, 7000);
+  CHECK(s.cue.state() == CueState::SAFE);
+  CHECK_EQ(s.pulses, 0);
+  // Leaving SAFE while outside goes to OUTSIDE_ON_ACTIVATION, not straight into cues.
+  s.in.safe = SAFE_NONE;
+  s.run(-3, true, true, 7000);
+  CHECK(s.cue.state() == CueState::OUTSIDE_ON_ACTIVATION);
+  CHECK_EQ(s.pulses, 0);
+}
+
+TEST(cue_fence_moved_onto_animal) {
+  Sim s;
+  FenceEval fe;
+  fe.ok = true;
+  fe.margin_m = -4;
+  s.cue.on_fence_switch(fe);
+  CHECK(s.cue.state() == CueState::OUTSIDE_ON_ACTIVATION);
+  s.run(-4, true, true, 30000);
+  CHECK_EQ(s.pulses, 0);
+  CHECK_EQ(s.arms, 0);
+  s.run(6, false, true, 200);
+  CHECK(s.cue.state() == CueState::IDLE);
+}
+
+TEST(cue_backstop_far_outside) {
+  Sim s;
+  s.run(8, true, true, 2000);
+  s.run(-31, true, true, 200);  // beyond 3 x zone width
+  CHECK(s.cue.state() == CueState::ESCAPED);
+  CHECK_EQ(s.pulses, 0);
+}
+
+namespace {
+
+// Pulse board model for unit tests: ARM charges at a fixed rate, CHG decays with tau 100 ms after ARM stops,
+// FIRE is blocked while CHG > 0.5 (interlock), the dump drains with tau 220 ms once CHG < 0.3.
+struct FakeStim : StimHal {
+  bool arm_on = false;
+  double v = 0, chg = 0;  // volts, CHG node 0..1
+  int fire_edges = 0, discharges = 0;
+  bool dead_scr = false;
+  void set_arm(bool on) override { arm_on = on; }
+  void fire_edge() override {
+    ++fire_edges;
+    if (chg < 0.5 && !dead_scr && v > 5) { v = 0; ++discharges; }
+  }
+  uint32_t vcap_mv() override { return uint32_t(v * 1000); }
+  void advance(double dt) {
+    if (arm_on) {
+      chg = 1;
+      v += 400.0 * dt;  // 400 V/s
+      if (v > 250) v = 250;
+    } else {
+      chg *= std::exp(-dt / 0.1);
+      if (chg < 0.3) v *= std::exp(-dt / 0.22);
+    }
+  }
+};
+
+void run_seq(PulseSequencer& q, FakeStim& f, uint64_t& t, uint32_t ms) {
+  for (uint32_t e = 0; e < ms; e += 10) {
+    t += 10;
+    f.advance(0.01);
+    q.tick(t);
+  }
+}
+
+}  // namespace
+
+TEST(sequencer_clean_pulse) {
+  FakeStim f;
+  PulseSequencer q;
+  q.init(&f, 250000);
+  uint64_t t = 0;
+  CHECK(q.arm(141000, t));
+  run_seq(q, f, t, 600);  // ~0.35 s to reach 141 V, then hold
+  CHECK(q.state() == PulseSequencer::HOLD || q.state() == PulseSequencer::CHARGING);
+  q.request_fire(t);
+  run_seq(q, f, t, 800);
+  CHECK_EQ(q.take_result(), STIM_FIRED);
+  CHECK_EQ(f.discharges, 1);
+  CHECK(q.topups() >= 1);  // the dump drained the hold: a finding for the board design
+}
+
+TEST(sequencer_misfire_and_uncommanded) {
+  FakeStim f;
+  f.dead_scr = true;
+  PulseSequencer q;
+  q.init(&f, 250000);
+  uint64_t t = 0;
+  q.arm(200000, t);
+  q.request_fire(t);
+  run_seq(q, f, t, 2000);
+  CHECK_EQ(q.take_result(), STIM_MISFIRE);
+  CHECK_EQ(f.discharges, 0);
+  // Uncommanded discharge: the cap collapses with no FIRE.
+  FakeStim g;
+  PulseSequencer r;
+  r.init(&g, 250000);
+  t = 0;
+  r.arm(200000, t);
+  run_seq(r, g, t, 600);
+  g.v = 0;  // SCR fires on its own
+  run_seq(r, g, t, 20);
+  CHECK(r.faulted());
+  CHECK_EQ(r.fault_reason(), STIM_FAULT_UNCOMMANDED);
+  CHECK(!g.arm_on);
+  CHECK(!r.arm(150000, t));  // latched until serviced
+}
+
+TEST(sequencer_charge_timeout_and_overvolt) {
+  struct Stuck : FakeStim { void set_arm(bool on) override { arm_on = false; (void)on; } };
+  Stuck s;
+  PulseSequencer q;
+  q.init(&s, 250000);
+  uint64_t t = 0;
+  q.arm(150000, t);
+  run_seq(q, s, t, 3500);
+  CHECK(q.faulted());
+  CHECK_EQ(q.fault_reason(), STIM_FAULT_TIMEOUT);
+  FakeStim o;
+  o.v = 300;
+  PulseSequencer r;
+  r.init(&o, 250000);
+  CHECK(!r.arm(150000, 0));
+  CHECK_EQ(r.fault_reason(), STIM_FAULT_OVERVOLT);
+}
+
+TEST(sequencer_abort_leaves_arm_off) {
+  FakeStim f;
+  PulseSequencer q;
+  q.init(&f, 250000);
+  uint64_t t = 0;
+  q.arm(200000, t);
+  run_seq(q, f, t, 200);
+  q.abort(t);
+  CHECK(!f.arm_on);
+  CHECK_EQ(q.take_result(), STIM_ABORTED);
+  run_seq(q, f, t, 2000);
+  CHECK(f.v < 20);
+  CHECK_EQ(f.fire_edges, 0);
+}

@@ -1,0 +1,56 @@
+// Hard limits: compile-time constants, never settable over the air (AGENTS.md core rules; firmware-spec §5).
+// Values are PROPOSED (Claude, gap audit) and change only with the owner and a dated why in docs/decisions.md.
+#pragma once
+#include <cstdint>
+
+namespace op::limits {
+
+constexpr uint8_t PULSE_MAX_PER_EVENT = 2;     // zones 1 and 2 only (#31)
+constexpr uint8_t PULSE_MAX_PER_DAY = 20;      // rolling 24 h, persisted (#35)
+constexpr uint32_t PULSE_WINDOW_S = 86400;
+constexpr uint16_t PULSE_MIN_INTERVAL_S = 5;
+constexpr uint8_t ZONES_MAX = 3;               // zone 3 ends in ESCAPED, not a pulse
+constexpr uint8_t AUDIO_MIN_S = 5;             // floors for OTA values (#30)
+constexpr uint8_t AUDIO_MAX_S = 20;
+constexpr uint16_t ZONE_MIN_DM = 50;           // 5 m
+constexpr uint16_t ZONE_MAX_DM = 500;          // 50 m
+constexpr uint8_t LEVEL_MAX = 3;               // level 0 = no pulse; levels map to energy below the hardware cap
+constexpr uint8_t REPORT_MIN_MIN = 1, REPORT_MAX_MIN = 60;
+constexpr uint8_t FIX_MIN_MIN = 1, FIX_MAX_MIN = 30;
+
+// Fix quality needed before any pulse (firmware-spec §6).
+constexpr float PULSE_HDOP_MAX = 2.0f;
+constexpr uint8_t PULSE_SATS_MIN = 6;
+constexpr uint32_t PULSE_FIX_AGE_MAX_MS = 5000;
+
+// Heading filter (#32).
+constexpr float MOVING_SPEED_MPS = 0.3f;
+constexpr float OUTWARD_FRACTION = 0.5f;
+constexpr uint32_t STATIONARY_MS = 10000;
+constexpr uint8_t HEADING_CONFIRM_FIXES = 2;
+
+// Escape and return.
+constexpr uint8_t ESCAPE_ZONES = 3;            // more than 3 x zone width outside -> ESCAPED
+constexpr float RETURN_MARGIN_M = 5.0f;        // back inside by this much to clear ESCAPED / OUTSIDE_ON_ACTIVATION
+constexpr uint32_t EVENT_RESET_MS = 60000;     // calm this long (or back out of the zone) ends a cue event
+
+// Stimulus energy ceilings per species variant, millijoules (hardware sets the real cap; firmware only goes lower).
+constexpr uint16_t ENERGY_CEILING_MJ_SHEEP = 340;
+constexpr uint16_t ENERGY_CEILING_MJ_CATTLE = 450;
+constexpr uint16_t LEVEL_ENERGY_MJ[LEVEL_MAX + 1] = {0, 100, 200, 300};
+
+// Pulse sequencing (stimulus-scope §8, hardware/stimulus/DESIGN.md §4).
+constexpr uint32_t ARM_LEAD_MS = 2000;         // ARM starts this long before the audio scale ends
+constexpr uint32_t CHARGE_TIMEOUT_MS = 3000;
+constexpr uint32_t ARM_OFF_SETTLE_MS = 80;     // wait after ARM stops before FIRE (CHG node decays, interlock opens)
+constexpr uint32_t FIRE_GRACE_MS = 1500;       // scale ended but still charging: wait this long, then skip the pulse
+constexpr float UNCOMMANDED_FRACTION = 0.3f;   // V_CAP fell below this fraction of the last reading with no FIRE
+constexpr uint32_t FIRE_CHECK_MS = 50;
+constexpr uint16_t VCAP_BAND_MV = 15000;       // V_CAP must be within this of target at FIRE (15 V)
+constexpr uint16_t VCAP_DROP_MV = 50000;       // V_CAP must fall at least this much after FIRE
+
+// Power (firmware-spec §7).
+constexpr uint8_t BATT_LOW_PCT = 20, BATT_CRIT_PCT = 10, BATT_PULSE_MIN_PCT = 15;
+constexpr int8_t BATT_SAFE_TEMP_C = 60;
+
+}  // namespace op::limits

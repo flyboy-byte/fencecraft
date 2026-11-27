@@ -1,0 +1,104 @@
+// Heading filter, pulse history and the cue state machine (firmware-spec §4-§6).
+#pragma once
+#include <cstdint>
+
+#include "op/geofence.hpp"
+#include "op/limits.hpp"
+
+namespace op {
+
+class HeadingFilter {
+ public:
+  struct Out {
+    bool outward = false;     // confirmed heading out of the allowed area
+    bool stationary = true;   // slow for STATIONARY_MS: a standing animal is never pulsed
+    float speed = 0;          // smoothed, m/s
+    float out_component = 0;  // velocity . outward, m/s
+  };
+  void reset();
+  Out update(uint64_t t_ms, float speed_mps, float course_deg, Vec2 outward);
+  const Out& last() const { return out_; }
+
+ private:
+  bool have_ = false;
+  float ema_ = 0;
+  uint8_t out_n_ = 0, in_n_ = 0;
+  uint64_t slow_since_ = 0;
+  Out out_;
+};
+
+// Last PULSE_MAX_PER_DAY pulse times (GPS seconds). Persisted by the app; reloaded at boot (#35).
+struct PulseHistory {
+  uint32_t t[limits::PULSE_MAX_PER_DAY] = {0};
+  uint8_t n = 0;  // valid entries (ring, newest at head-1)
+  uint8_t head = 0;
+  void add(uint32_t now_s);
+  uint8_t count_24h(uint32_t now_s) const;
+  uint32_t last() const;
+};
+
+enum class CueState : uint8_t { IDLE = 0, WARN = 1, PULSING = 2, ESCAPED = 3, OUTSIDE_ON_ACTIVATION = 4, SAFE = 5 };
+
+enum SafeReason : uint8_t {
+  SAFE_NONE = 0, SAFE_NO_FENCE = 1, SAFE_GPS_BAD = 2, SAFE_LOW_BATT = 4, SAFE_STIM_FAULT = 8, SAFE_OVERTEMP = 16,
+  SAFE_WATCHDOG = 32,
+};
+
+struct CueInputs {
+  uint64_t now_ms = 0;
+  uint32_t time_s = 0;      // GPS seconds of the current fix
+  bool new_fix = false;     // a fresh fix arrived this step
+  FenceEval fe;
+  float zone_w_m = 10;
+  HeadingFilter::Out hd;
+  bool pulse_grade_fix = false;  // HDOP/sats/age good enough to pulse
+  uint8_t safe = SAFE_NONE;      // non-zero -> SAFE: no cues at all
+  uint32_t arm_lead_ms = limits::ARM_LEAD_MS;  // from the sequencer's learned charge time
+  bool battery_ok_for_pulse = true;
+  uint8_t audio_scale_s = 10;
+  uint8_t level = 1;
+  bool training = false;
+};
+
+enum CueCmd : uint8_t { CMD_NONE = 0, CMD_ARM = 1, CMD_FIRE = 2, CMD_ABORT = 3 };
+
+struct CueOutputs {
+  uint16_t buzzer_hz = 0;  // 0 = silent
+  uint8_t stim_cmd = CMD_NONE;
+  uint8_t event = 0;       // EventCode to queue, 0 = none
+  uint8_t event_value = 0;
+};
+
+class CueEngine {
+ public:
+  void reset(CueState s = CueState::IDLE);
+  CueOutputs step(const CueInputs& in, PulseHistory& hist);
+  // Called by the app after the sequencer finishes a FIRE: fired=true means V_CAP dropped.
+  void on_pulse_result(bool fired, uint32_t time_s, PulseHistory& hist);
+  // New fence switched in: animal outside -> OUTSIDE_ON_ACTIVATION.
+  void on_fence_switch(const FenceEval& fe);
+
+  CueState state() const { return state_; }
+  uint8_t zone() const { return zone_; }
+  uint8_t event_pulses() const { return event_pulses_; }
+  uint16_t event_id() const { return event_id_; }
+  uint32_t audio_cues() const { return audio_cues_; }
+  // Pulse permission (all caps and preconditions), exposed for tests and the sim's invariant checks.
+  bool pulse_allowed(const CueInputs& in, const PulseHistory& hist) const;
+
+ private:
+  void enter_idle(const CueInputs& in, bool keep_event);
+  void start_audio(const CueInputs& in);
+
+  CueState state_ = CueState::IDLE;
+  uint8_t zone_ = 0;  // current zone in this event, 1..ZONES_MAX (0 = no event)
+  uint8_t event_pulses_ = 0;
+  uint16_t event_id_ = 0;
+  uint64_t audio_start_ms_ = 0;
+  uint64_t idle_since_ms_ = 0;
+  bool armed_ = false;
+  uint64_t fire_at_ms_ = 0;
+  uint32_t audio_cues_ = 0;
+};
+
+}  // namespace op

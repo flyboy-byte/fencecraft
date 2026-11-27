@@ -22,3 +22,4 @@ secrets.h
 .DS_Store
 .vscode/
 .idea/
+firmware/compile_commands.json
