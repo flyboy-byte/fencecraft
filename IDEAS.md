@@ -137,3 +137,10 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-27 [sim] Owner: support all cattle classes, dry cows, cow-calf pairs and yearlings (#60)
 - 2026-11-27 [design] Owner: calves never get collars ("just not worth it"); yearlings and older can (#61)
 - 2026-11-27 [demo] Owner: one fully public editable ranch first, log visitor IPs; per-visitor ranches if strangers show up (#59)
+
+## 2026-11-27 — hardware reference stored for later (PR #5)
+- `docs/ref/`: competitor collars side by side (Nofence, Halter, Gallagher eShepherd, Vence, Monil) and a Monil
+  collar file; `docs/ref/img/monil-collars-on-gate.jpg` is the owner's family photo (metadata stripped). Vendor figures
+  are claims; sources conflict on Monil band size and warranty and on eShepherd weight.
+- Flagged, not fixed: AGENTS.md pulse target (~0.7 J cattle) vs the firmware cattle ceiling (450 mJ). For when the
+  hardware path resumes.

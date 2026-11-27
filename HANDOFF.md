@@ -36,6 +36,8 @@ proposal, not decided). 3. App: move fences, move groups of cows, see what each 
 picks a web address, OKs going public. 5. TWA. 6. Game side: owner's ideas.
 
 ## Open findings
+- Hardware reference stored for later (PR #5 merged): `docs/ref/` competitor collars + owner's Monil photo. Flag:
+  pulse target ~0.7 J (AGENTS.md) vs firmware cattle ceiling 450 mJ, unresolved.
 - Radio loss 5.8 % with 100 collars, mostly collisions (soak, docs/engine.md).
 - GPS error near the line raises false escape/outside alerts.
 - Repo audit R2 (stateless tokens, OP_SECRET may be empty), R4-R10: docs/repo-audit-2026-11-27.md. R1, R3 fixed.

@@ -23,6 +23,7 @@ from pathlib import Path
 import numpy as np
 
 FIX_S = 300
+MAX_STEP_M = 450
 REAL_JSON = Path("runs/data/cper/real.json")
 
 
@@ -39,7 +40,8 @@ def measures(tracks: dict) -> dict:
             continue
         step = np.hypot(np.diff(tr["x"]), np.diff(tr["y"]))
         gap = np.diff(tr["t"])
-        ok = (gap > 0.5 * FIX_S) & (gap < 1.5 * FIX_S)
+        # Steps over 450 m in 5 min (1.5 m/s held) are GPS jumps or the herd trucked to a new pasture, not grazing.
+        ok = (gap > 0.5 * FIX_S) & (gap < 1.5 * FIX_S) & (step < MAX_STEP_M)
         g = tr["graze"][1:][ok].astype(bool)
         steps["graze"] += list(step[ok][g])
         steps["rest"] += list(step[ok][~g])
