@@ -8,7 +8,7 @@ import logging
 
 import httpx
 
-from .db import ranch_now
+from .db import get_meta, ranch_now, set_meta
 
 log = logging.getLogger("engine.alerts")
 
@@ -22,6 +22,7 @@ KINDS = {
     "overtemp": ("Collar too hot", 3), "low_battery": ("Low battery", 3), "gps_lost": ("No GPS", 2),
     "many_pulses": ("Many pulses today", 4), "collar_silent": ("Collar not heard", 3),
     "base_offline": ("Base station offline", 5), "radio_offline": ("Base radio unplugged", 5),
+    "herd_silent": ("No collar heard", 5),
     "fence_behind": ("Fence not on every collar", 3),
 }
 
@@ -80,6 +81,25 @@ def heard(conn, collar: int):
     clear(conn, "collar_silent", collar)
 
 
+def report_interval_min(conn) -> int:
+    cfg = conn.execute("SELECT settings FROM config ORDER BY seq DESC LIMIT 1").fetchone()
+    return cfg["settings"]["report_interval_min"] if cfg else 10
+
+
+def note_heard(conn, times: list[int]):
+    """Keep track of since when the base has been hearing the herd without a break (ranch time). After a gap (agent
+    or radio down) a collar's silence only counts from when listening started again."""
+    if not times:
+        return
+    gap = (2 * report_interval_min(conn) + 5) * 60
+    h = get_meta(conn, "listening")
+    for t in sorted(times):
+        if not h or t - h["last"] > gap:
+            h = {"since": t, "last": t}
+        h["last"] = max(h["last"], t)
+    set_meta(conn, "listening", h)
+
+
 def tick(conn, settings, wall_now: float):
     """Rules about things that did not happen. Run every few seconds."""
     now = ranch_now(conn)
@@ -94,18 +114,28 @@ def tick(conn, settings, wall_now: float):
         radio = conn.execute("SELECT bool_or((stats->>'radio_connected')::bool) AS ok FROM base_station "
                              "WHERE last_seen > now() - make_interval(secs => %s)",
                              (settings.base_offline_s,)).fetchone()
-        if radio["ok"] is False:
-            raise_alert(conn, "radio_offline", "The base station can't reach its radio")
+        if radio["ok"] is False:  # a replug or restart takes seconds: only say so if it stays away
+            since = get_meta(conn, "radio_down_since")
+            if since is None:
+                set_meta(conn, "radio_down_since", wall_now)
+            elif wall_now - since >= settings.base_offline_s:
+                raise_alert(conn, "radio_offline", "The base station can't reach its radio")
         elif radio["ok"]:
+            set_meta(conn, "radio_down_since", None)
             clear(conn, "radio_offline")
-    cfg = conn.execute("SELECT settings FROM config ORDER BY seq DESC LIMIT 1").fetchone()
-    interval = cfg["settings"]["report_interval_min"] if cfg else 10
+    interval = report_interval_min(conn)
     silent_s = max(settings.silent_min, 3 * interval + 5) * 60
-    if base_ok:  # with the base down every collar is silent: one alert says that
-        for c in conn.execute("SELECT id, name, last_rx FROM collar WHERE NOT retired AND last_rx < %s",
-                              (now - silent_s,)).fetchall():
-            raise_alert(conn, "collar_silent",
-                        f"{c['name']} not heard for {(now - c['last_rx']) // 60} min", c["id"])
+    hearing = get_meta(conn, "listening")
+    if base_ok and hearing:  # with the base down every collar is silent: one alert says that
+        quiet = now - hearing["last"]
+        if quiet > silent_s:  # nothing at all: one alert about the radio, not one per animal
+            raise_alert(conn, "herd_silent", f"No collar heard for {quiet // 60} min: check the radio and antenna")
+        else:
+            clear(conn, "herd_silent")
+            for c in conn.execute("SELECT id, name, last_rx FROM collar WHERE NOT retired AND last_rx < %s AND %s < %s",
+                                  (now - silent_s, hearing["since"], now - silent_s)).fetchall():
+                raise_alert(conn, "collar_silent",
+                            f"{c['name']} not heard for {(now - c['last_rx']) // 60} min", c["id"])
     # Reports without a position over more than one report interval (a collar reports at once after a restart,
     # before its receiver has a fix, so counting reports alone would cry wolf).
     for c in conn.execute("SELECT id, name, last_status - no_fix_since AS s FROM collar WHERE NOT retired "

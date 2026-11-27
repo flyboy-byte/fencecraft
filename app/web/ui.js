@@ -78,5 +78,5 @@ export const ALERT_TITLES = {
   escape: "Escaped", outside_fence: "Outside the new fence", stim_fault: "Pulse board fault", misfire: "Misfire",
   collar_off: "Collar off", overtemp: "Too hot", low_battery: "Low battery", gps_lost: "No GPS",
   many_pulses: "Many pulses", collar_silent: "Not heard", base_offline: "Base station offline",
-  radio_offline: "Base radio unplugged", fence_behind: "Fence not on every collar",
+  radio_offline: "Base radio unplugged", herd_silent: "No collar heard", fence_behind: "Fence not on every collar",
 };

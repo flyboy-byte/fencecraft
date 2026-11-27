@@ -27,7 +27,9 @@ class Database:
                 if time.monotonic() > deadline:
                     raise
                 time.sleep(1)
-        self.pool = ConnectionPool(dsn, min_size=1, max_size=8, kwargs={"row_factory": dict_row}, open=True)
+        # Checked before use, so a database that restarted doesn't turn into failed requests.
+        self.pool = ConnectionPool(dsn, min_size=1, max_size=8, kwargs={"row_factory": dict_row}, open=True,
+                                   check=ConnectionPool.check_connection)
         self.partitions: set[tuple[int, int]] = set()
 
     def close(self):

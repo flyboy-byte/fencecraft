@@ -132,7 +132,7 @@ def ingest(db, base_id: str, store_id: str, stats: dict, items: list[dict]) -> i
         conn.execute("INSERT INTO base_station (id) VALUES (%s) ON CONFLICT DO NOTHING", (base_id,))
         b = conn.execute("SELECT * FROM base_station WHERE id=%s FOR UPDATE", (base_id,)).fetchone()
         done = b["last_seq"] if b["store_id"] == store_id else 0
-        clock = None
+        clock, heard = None, []
         for it in sorted(items, key=lambda i: i["seq"]):
             if it["seq"] <= done:
                 continue
@@ -143,11 +143,14 @@ def ingest(db, base_id: str, store_id: str, stats: dict, items: list[dict]) -> i
                 t = m.get("rx_time") or m.get("time")
                 if t and EARLIEST <= t <= MAX_BASE_CLOCK:
                     clock = t
+                    if m["kind"] == "uplink":
+                        heard.append(t)
             except Exception:
                 log.exception("message %s from %s could not be applied: %s", it["seq"], base_id, json.dumps(m)[:300])
             done = it["seq"]
         if clock:
             set_ranch_clock(conn, clock)
+        alerts.note_heard(conn, heard)
         conn.execute("UPDATE base_station SET store_id=%s, last_seq=%s, last_seen=now(), stats=%s WHERE id=%s",
                      (store_id, done, json.dumps(stats), base_id))
     return done

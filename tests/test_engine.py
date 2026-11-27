@@ -214,7 +214,9 @@ def test_alerts(app):
     assert ("escape", 1000) not in open_alerts(app, h)
     feed.send(feed.status(1000, T0 + 600, pulses=6, batt=8), feed.event(1000, T0 + 601, 6, 13, 8),
               feed.event(1000, T0 + 602, 5, 14, 2))
-    feed.send(feed.status(1001, T0 + 3600 * 2))  # two hours on: 1000 has gone quiet
+    for k in range(1, 7):  # an hour on, only 1001 is still being heard: 1000 has gone quiet
+        feed.send(feed.status(1001, T0 + 602 + 600 * k))
+    feed.send(feed.status(1001, T0 + 3600 * 2 - 3000))
     tick(app)
     got = open_alerts(app, h)
     assert {("low_battery", 1000), ("stim_fault", 1000), ("many_pulses", 1000), ("collar_silent", 1000)} <= got
@@ -228,6 +230,60 @@ def test_alerts(app):
     feed.send(feed.status(1000, T0 + 7300, batt=60))
     got = open_alerts(app, h)
     assert not got & {("stim_fault", 1000), ("collar_silent", 1000), ("low_battery", 1000)}
+
+
+def test_silence_after_a_gap_is_not_the_collars_fault(app):
+    h, feed = login(app), Feed(app)
+    herd = (1000, 1001, 1002)
+    feed.send(*[feed.status(c, T0) for c in herd])
+    # The agent was down for an hour; the first thing heard afterwards is one collar.
+    feed.send(feed.status(1001, T0 + 3600))
+    tick(app)
+    assert not open_alerts(app, h)
+    for k in range(1, 5):  # 1002 stays quiet while the others are heard: now it is its fault
+        feed.send(feed.status(1000, T0 + 3600 + 600 * k), feed.status(1001, T0 + 3601 + 600 * k))
+    tick(app)
+    assert open_alerts(app, h) == {("collar_silent", 1002)}
+
+
+def test_nothing_heard_at_all_is_one_alert(app):
+    h, feed = login(app), Feed(app)
+    feed.send(*[feed.status(c, T0) for c in (1000, 1001, 1002)])
+    with app.app.state.db.connection() as conn:
+        from engine.db import set_ranch_clock
+        set_ranch_clock(conn, T0 + 3600)  # time passes, the agent is there, no collar is heard
+    tick(app)
+    assert open_alerts(app, h) == {("herd_silent", None)}
+    feed.send(feed.status(1000, T0 + 3700))
+    tick(app)
+    assert not open_alerts(app, h)
+
+
+def test_radio_unplugged_only_after_a_while(app):
+    h, feed = login(app), Feed(app)
+    body = {"store_id": feed.store, "stats": {"radio_connected": False}, "items": []}
+    assert app.post("/api/agent/ingest", json=body, headers=AGENT).status_code == 200
+    now = time.time()
+    tick(app, now)
+    assert not open_alerts(app, h)
+    app.settings.base_offline_s = 60
+    tick(app, now + 61)  # the agent's last word is 61 s old: that counts as the base offline instead
+    assert ("base_offline", None) in open_alerts(app, h)
+    with app.app.state.db.connection() as conn:
+        conn.execute("UPDATE base_station SET last_seen = now() + interval '61 seconds'")
+    tick(app, now + 62)
+    assert open_alerts(app, h) == {("radio_offline", None)}
+
+
+def test_a_database_restart_fails_no_request(app, fresh_db):
+    h, feed = login(app), Feed(app)
+    feed.send(feed.status(1000, T0))
+    import psycopg
+    with psycopg.connect(fresh_db, autocommit=True) as c:
+        c.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
+                  "WHERE datname = current_database() AND pid <> pg_backend_pid()")
+    feed.send(feed.status(1000, T0 + 600))
+    assert app.get("/api/state", headers=h).status_code == 200
 
 
 def test_gps_alert_needs_time_not_just_reports(app):

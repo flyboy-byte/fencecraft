@@ -62,7 +62,8 @@ The app is meant for real time. The simulator can run faster (`--speed 60`); the
 | Too hot | event | report under 55 C |
 | No GPS | no valid position for over 1.5 report intervals | a valid position |
 | Many pulses | 5 in a day (`OP_PULSES_PER_DAY`) | next day |
-| Not heard | 35 min or 3 intervals (`OP_SILENT_MIN`) | heard again |
+| Not heard | 35 min or 3 intervals (`OP_SILENT_MIN`), counted only while the base has been hearing others (not across a gap in listening) | heard again |
+| No collar heard | the same time with nothing at all from any collar: one alert, not one per animal | anything heard |
 | Base offline / radio unplugged | 3 min | back |
 | Fence not on every collar | around its start time | all have it |
 
