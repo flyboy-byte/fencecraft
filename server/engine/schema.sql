@@ -102,3 +102,14 @@ CREATE TABLE IF NOT EXISTS alert (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS alert_open ON alert (coalesce(collar_id, 0), type) WHERE cleared_at IS NULL;
 CREATE INDEX IF NOT EXISTS alert_recent ON alert (raised_at DESC);
+
+-- Public demo only (server/engine/public.py): one row per visitor address per day, deleted after OP_VISITOR_DAYS.
+CREATE TABLE IF NOT EXISTS visitor (
+    ip text NOT NULL,
+    day date NOT NULL,
+    hits int NOT NULL DEFAULT 0,
+    edits int NOT NULL DEFAULT 0,
+    browser text NOT NULL DEFAULT '',
+    last_seen timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (ip, day)
+);

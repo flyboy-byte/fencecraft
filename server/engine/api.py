@@ -25,6 +25,7 @@ from . import alerts, fences
 from .config import Settings
 from .db import Database, ranch_now
 from .ingest import ingest, when
+from .public import Visitors
 
 log = logging.getLogger("engine")
 COOKIE = "op_session"
@@ -79,6 +80,7 @@ def create_app(settings: Settings) -> FastAPI:
     secret = (settings.secret or hashlib.sha256(b"op-session:" + settings.password.encode()).hexdigest()).encode()
     state = {"rev": 0}
     failures: dict[str, deque] = defaultdict(deque)
+    visitors = Visitors(settings)
 
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -96,6 +98,8 @@ def create_app(settings: Settings) -> FastAPI:
     def run_jobs(db):
         with db.connection() as conn:
             alerts.tick(conn, settings, time.time())
+            if settings.public:
+                visitors.flush(conn)
         alerts.send_pending(db, settings)
 
     async def jobs(db):
@@ -143,10 +147,29 @@ def create_app(settings: Settings) -> FastAPI:
         h = headers.get("authorization", "")
         return h[7:] if h.startswith("Bearer ") else ""
 
-    def owner(request: Request):
+    def is_owner(request: Request) -> bool:
         token = bearer(request.headers) or request.cookies.get(COOKIE, "")
-        if not token or not valid(token):
+        return bool(token) and valid(token)
+
+    def owner(request: Request):
+        if not is_owner(request):
             raise HTTPException(401, "log in")
+
+    def viewer(request: Request):
+        """Watching the ranch: the owner, or anyone on a public demo."""
+        if settings.public and not is_owner(request):
+            visitors.seen(request)
+            return
+        owner(request)
+
+    def editor(request: Request):
+        """Fences and names: the owner, or anyone on a public demo within the edit limit."""
+        if settings.public and not is_owner(request):
+            visitors.seen(request, edit=True)
+            if not visitors.allow_edit(request):
+                raise HTTPException(429, f"Edit limit: {settings.public_edits} changes per 10 minutes. Try again soon.")
+            return
+        owner(request)
 
     def is_agent(headers) -> bool:
         return hmac.compare_digest(bearer(headers).encode(), settings.agent_token.encode())
@@ -231,7 +254,19 @@ def create_app(settings: Settings) -> FastAPI:
                 await ws.close()
 
     # ---- the ranch app ----
-    app_api = [Depends(owner)]
+    app_api = [Depends(viewer)]
+    edit_api = [Depends(editor)]
+    owner_api = [Depends(owner)]
+
+    @app.get("/api/me")
+    def me(request: Request):
+        return {"public": settings.public, "owner": is_owner(request), "edits_per_10min": settings.public_edits}
+
+    @app.get("/api/visitors", dependencies=owner_api)
+    def get_visitors(d: Database = Depends(db)):
+        with d.connection() as conn:
+            visitors.flush(conn)
+            return visitors.summary(conn)
 
     def fence_json(f: dict) -> dict:
         return {"version": f["version"], "name": f["name"], "zone_width_m": f["zone_width_m"], "rings": f["rings"],
@@ -292,8 +327,10 @@ def create_app(settings: Settings) -> FastAPI:
                                          "AND time>%s", (cid, when(now - 86400))).fetchone()["n"]
         return {**c, "events": events, "last24h": day, "ranch_time": now}
 
-    @app.post("/api/collars/{cid}", dependencies=app_api)
-    def set_collar(cid: int, body: CollarIn, d: Database = Depends(db)):
+    @app.post("/api/collars/{cid}", dependencies=edit_api)
+    def set_collar(cid: int, body: CollarIn, request: Request, d: Database = Depends(db)):
+        if body.retired is not None and not is_owner(request):
+            raise HTTPException(403, "Only the owner can retire a collar")
         with d.connection() as conn:
             collar_or_404(conn, cid)
             if body.name is not None:
@@ -331,7 +368,7 @@ def create_app(settings: Settings) -> FastAPI:
                 "acked_at IS NOT NULL AS acked, sent_at IS NOT NULL AS sent FROM alert "
                 "ORDER BY (cleared_at IS NULL AND acked_at IS NULL) DESC, raised_at DESC LIMIT 200").fetchall()
 
-    @app.post("/api/alerts/{aid}/ack", dependencies=app_api)
+    @app.post("/api/alerts/{aid}/ack", dependencies=edit_api)
     def ack(aid: int, d: Database = Depends(db)):
         with d.connection() as conn:
             if not conn.execute("UPDATE alert SET acked_at=coalesce(acked_at, now()), cleared_at=CASE WHEN type = ANY(%s) "
@@ -369,7 +406,7 @@ def create_app(settings: Settings) -> FastAPI:
                 return {"ok": False, "errors": e.errors, "warnings": []}
         return {"ok": True, "errors": [], "warnings": warnings}
 
-    @app.post("/api/fences", dependencies=app_api)
+    @app.post("/api/fences", dependencies=edit_api)
     def new_fence(body: FenceIn, d: Database = Depends(db)):
         with d.connection() as conn:
             out = fences.create(conn, body.inclusion, body.exclusions, body.zone_width_m, body.active_from,
@@ -394,7 +431,7 @@ def create_app(settings: Settings) -> FastAPI:
                 "WHERE NOT retired", (cfg["version"],)).fetchone()
             return {"version": cfg["version"], "settings": cfg["settings"], **n}
 
-    @app.post("/api/config", dependencies=app_api)
+    @app.post("/api/config", dependencies=owner_api)
     def new_config(body: ConfigIn, d: Database = Depends(db)):
         with d.connection() as conn:
             version = fences.set_config(conn, body.model_dump())

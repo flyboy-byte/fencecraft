@@ -22,6 +22,8 @@ export class ApiError extends Error {
 }
 
 export let onLoggedOut = () => {};
+// From /api/me: on a public demo a 401 means "owner only", not "your login ran out".
+export const session = { public: false, owner: false, edits: 0 };
 export const setLoggedOut = (f) => { onLoggedOut = f; };
 
 export async function api(path, body) {
@@ -30,7 +32,10 @@ export async function api(path, body) {
   };
   const r = await fetch(`/api/${path}`, { credentials: "same-origin", ...opts });
   const data = await r.json().catch(() => null);
-  if (r.status === 401 && path !== "login") onLoggedOut();
+  if (r.status === 401 && path !== "login") {
+    if (session.public) throw new ApiError(401, { detail: "Only the ranch owner can change this" });
+    onLoggedOut();
+  }
   if (!r.ok) throw new ApiError(r.status, data);
   return data;
 }

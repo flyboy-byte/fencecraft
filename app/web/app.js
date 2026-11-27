@@ -1,4 +1,4 @@
-import { KINDS, api, h, kind, setLoggedOut, toast, when } from "./ui.js";
+import { KINDS, api, h, kind, session, setLoggedOut, toast, when } from "./ui.js";
 import { RanchMap } from "./map.js";
 import { FenceTab } from "./fence.js";
 import { alertsView, animalSheet, herdView, moreView } from "./views.js";
@@ -126,7 +126,14 @@ function showLogin() {
   $("login").hidden = false;
 }
 
+async function whoAmI() {
+  try { Object.assign(session, await api("me")); } catch { /* an older engine: owner-only */ }
+  $("demo").hidden = !(session.public && !session.owner);
+  $("back-to-demo").hidden = !session.public;
+}
+
 async function start() {
+  await whoAmI();
   $("login").hidden = true;
   $("app").hidden = false;
   if (!app.map) {
@@ -163,5 +170,7 @@ $("login").addEventListener("submit", async (e) => {
 });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && app.timer) app.refresh(); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-api("state").then(start, showLogin);
+$("owner-login").addEventListener("click", showLogin);
+$("back-to-demo").addEventListener("click", () => start());
+whoAmI().then(() => api("state")).then(start, showLogin);
 window.openPasture = app; // for poking at it from the console

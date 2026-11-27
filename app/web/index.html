@@ -18,6 +18,7 @@
     <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
     <button class="primary">Log in</button>
     <p id="login-error" class="bad" role="alert"></p>
+    <button id="back-to-demo" type="button" hidden>Back to the ranch</button>
   </form>
 
   <div id="app" hidden>
@@ -26,6 +27,10 @@
       <span id="summary"></span>
       <span id="clock" class="muted"></span>
     </header>
+    <div id="demo" hidden>
+      <span>Live demo ranch: simulated cows, real collar firmware. Anyone can draw a fence; the cows learn it.</span>
+      <button id="owner-login" type="button">Owner</button>
+    </div>
     <main>
       <div id="mapwrap">
         <div id="map"></div>

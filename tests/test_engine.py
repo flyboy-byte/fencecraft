@@ -337,3 +337,23 @@ def test_ntfy(app):
     alerts.send_pending(db, app.settings, client)  # sent once it worked
     assert got == [("Animal escaped", "#1000 went past the fence")] * 2
     assert "34.0" not in got[0][1]
+
+
+def test_public_demo(fresh_db):
+    """OP_PUBLIC: anyone watches and edits fences within a limit; settings stay with the owner; visitors logged."""
+    settings = Settings(db=fresh_db, password="ranch-password", agent_token="agent-token-123", tick_s=3600,
+                        public=True, public_edits=3)
+    with TestClient(create_app(settings)) as c:
+        assert c.get("/api/me").json() == {"public": True, "owner": False, "edits_per_10min": 3}
+        assert c.get("/api/state").status_code == 200
+        assert c.post("/api/collars/1000", json={"retired": True}).status_code == 403  # counts as one edit
+        body = {"inclusion": square(), "accept_warnings": True}
+        assert [c.post("/api/fences", json=body).status_code for _ in range(3)] == [200, 200, 429]
+        assert c.post("/api/config", json={"audio_scale_s": 10, "level": 1, "training": False,
+                                           "report_interval_min": 5, "fix_interval_min": 1}).status_code == 401
+        assert c.get("/api/visitors").status_code == 401
+        h = login(c)
+        assert c.get("/api/me", headers=h).json()["owner"]
+        assert c.post("/api/fences", json=body, headers=h).status_code == 200  # the owner has no limit
+        v = c.get("/api/visitors", headers=h).json()
+        assert v["keep_days"] == 30 and v["by_day"][0]["edits"] == 4 and v["recent"][0]["ip"] == "testclient"
