@@ -102,13 +102,34 @@ a target needs a dated line in §10 saying why.
 | B5 | After a fence edge moves, warnings return to within 1.5x of before, hours | ≤96 | REP-s adapts in days |
 | B6 | Safety rule violations by the firmware | 0 (else a finding about the firmware, not a tuning knob) | spec |
 
+### C. Cattle classes (written 2026-11-27, before the code; #60: all are to be supported)
+Three kinds of collared animal, plus calves. `--cattle dry`, `pairs`, `yearlings`, `mixed` or counts.
+
+| Kind | How it differs (PROPOSED) |
+|---|---|
+| Dry cow | ~560 kg, eats ~2 % of body mass |
+| Cow with calf | ~540 kg, eats ~2.6 %, drinks much more, goes to her calf, will cross a line for it |
+| Yearling | ~330 kg, bolder, bunches tighter, learns faster and forgets faster, tests the line more |
+| Calf | **no collar** (REP-s: usual practice), nurses, lies in a group of calves, wanders with age, ignores the fence |
+
+| # | Measure (summer, one class per herd) | Pass | Based on |
+|---|---|---|---|
+| C1 | Grazing hours, cows with calves minus dry cows | ≥0.5 | REP-s lactating cows graze longer |
+| C2 | Water drunk, cows with calves over dry cows | ≥1.25 | REP-s 38-80 vs 20-60 L a day |
+| C3 | Distance, cows with calves over dry cows | <1.0 | REP-s dry cows travelled further (7.3 vs 4.3 km) |
+| C4 | Yearlings: grazing h/day | 7-12.5 | as A1 |
+| C5 | Calf suckling bouts per day | 3-9 | REP-s 4 (older) to 9-11 (newborn) |
+| C6 | Calf lying hours over cow lying hours | ≥1.0 | INF |
+| C7 | Calf's median distance from her dam when not nursing, m | 2-60 | INF |
+| D1 | Time inside, pairs' cows over dry cows (calves uncollared) | <1.0 | REP-s 80.6 % vs 98.5 % (Oregon fuel-break trial) |
+| D2 | Time inside, pairs' cows | ≥0.80 | same trial |
+
 ## 5. Not modelled
-Calves and cow-calf pairs, bulls, slope and terrain, flies as a herd driver, predators and startles, weight gain and
-reproduction beyond oestrus days, sheep (the species switch changes only collar limits). Each is a candidate for later.
+Bulls, slope and terrain, flies as a herd driver, predators and startles, weight gain and
+reproduction beyond oestrus days, calving, weaning, sheep (the species switch changes only collar limits). Each is a candidate for later.
 
 ## 6. For the owner to correct
-Anything in §2 that looks wrong from the saddle. Questions that would change the model: which cattle (dry cows, pairs,
-yearlings)? how the real water looks (one tank, several)? how a herd actually goes to water?
+Anything in §2 that looks wrong from the saddle. Questions that would change the model: how the real water looks (one tank, several)? how a herd actually goes to water?
 
 ## 7. What a run must report for decisions
 Per setting: warnings and pulses per cow per day (and how fast they fall), cows at the daily cap, escapes and how long
@@ -138,4 +159,8 @@ None.
   [graded leadership](https://www.sciencedirect.com/science/article/abs/pii/S0003347210000412) ·
   [water points, RFID](https://www.sciencedirect.com/science/article/abs/pii/S0168169918306707) ·
   [simulated wind and rain](https://www.researchgate.net/publication/263077739) ·
-  [consistent grazing individuals](https://sciencedirect.com/science/article/pii/S0168159124000248)
+  [consistent grazing individuals](https://sciencedirect.com/science/article/pii/S0168159124000248) ·
+  [calf behaviour review](https://doi.org/10.3390/ani11082446) ·
+  [suckling frequency](https://www.frontiersin.org/journals/veterinary-science/articles/10.3389/fvets.2025.1617158/full) ·
+  [fuel-break trial with uncollared calves](https://www.sciencedaily.com/releases/2022/09/220927102342.htm) ·
+  [dry vs lactating travel](https://www.researchgate.net/publication/11877644)
