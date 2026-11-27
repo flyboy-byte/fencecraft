@@ -1,0 +1,65 @@
+# LoRa network: scope check against existing designs, and a sensor-network idea (2026-11-27)
+
+Status: **PROPOSED** (Claude) for the review and gaps; the sensor idea in section 5 is the **owner's** (LEANING, decision #63).
+Nothing here changes a design rule. Sources at the end are claims from vendors, standards bodies and community write-ups.
+
+## 1. What is built vs what is designed (checked in the repo)
+- **Built, tested in simulation:** star link: slotted uplinks, acks, burst fence download, base radio over USB. 39 firmware tests pass.
+- **Not built:** repeater mode. `F_REPEATED` exists in `proto.hpp` but nothing sets or reads it; `base_radio.cpp` writes a "via repeater"
+  byte as 0. The simulator has no repeater hop, though `docs/simulator.md` plans one.
+- **Not specified:** `protocol-spec.md` has three lines on repeaters (section 1) and nothing on forwarding.
+- **Not run:** the real-radio range test (T5 in `phase1-bench-plan.md`). No board code exists (#51 open).
+
+## 2. How existing designs do it
+| Design | Topology | Fits herd collars? |
+|---|---|---|
+| **LoRaWAN** | star of stars, gateways to a network server, single wireless hop | Closest match to ours. Halter, Vence and Gallagher's base-station version use LoRa/LoRaWAN towers |
+| **LoRaWAN Relay (TS011-1.0.0)** | optional one-hop extender for gaps in gateway coverage; the relay is itself a Class A end device, one relay serves up to 16 devices, gateways need no change | The standard version of our "1 to 2 repeater hops". Worth reading before specifying ours |
+| **Meshtastic** | managed flood, hop limit 3 to 7; next-hop routing only for direct messages since 2.6, broadcasts still flood | Rejected in #22; the reasons still hold |
+| **MeshCore** | flood once to find a path, then source-route through dedicated repeaters; clients never repeat; up to 64 hops | Nearer our "repeaters only" idea than Meshtastic, but built for messaging |
+| **Nofence HerdNet** | Bluetooth LE collar-to-collar; one connected collar passes updates to the others | Solves a different problem (collars with no cell signal); short range |
+
+**Verdict:** the scope (a star plus a few fixed repeaters, no flooding) matches how the LoRa-based vendors deploy. Nothing in current mesh designs says
+a herd needs a general mesh. Fence logic and the stored fence stay on the collar, so a gap in coverage loses reports, not containment (NRCS says the
+same of the commercial systems).
+
+## 3. Gaps to specify before any repeater hardware is bought (PROPOSED)
+1. **Forwarding rules:** what a repeater forwards, in which direction, and what `F_REPEATED` means.
+2. **Loops and duplicates:** how a repeater avoids re-sending its own or a repeated frame; counter and replay handling when a frame arrives twice.
+3. **Window timing:** the collar listens 500 ms starting 1 s after its uplink. Collar to repeater to base and back must fit, or the window must move.
+4. **Acks and beacons:** do repeaters relay acks, the `more` burst for fences, and TIME_BEACON.
+5. **Collisions:** repeaters share the airtime; SPEC.md already estimates about 2.8% channel use with one hop. Needs a slot plan.
+6. **Power:** a repeater listens all day, unlike a collar. Budget it on the solar node (hardware-architecture section 8).
+7. **Test it in the simulator first:** add the hop to `firmware/sim` and measure delivery and latency with and without it.
+
+## 4. Radio rules to know before choosing parameters (not a legal opinion; regulations are PARKED)
+- FCC Part 15.247 allows digital modulation on 902 to 928 MHz with a minimum 6 dB bandwidth of 500 kHz; hopping systems fall under separate channel and dwell-time limits.
+- The current default is SF8 / BW250. By the digital-modulation rule above, BW250 would be treated as a hopping system, not a 500 kHz one. The bench plan already tests SF9 / BW500 (T5), which is the clean case.
+- LoRaWAN US gateways send downlinks on 500 kHz channels in this mode.
+- Before sale, confirm with a test lab or the chip vendor's FCC notes.
+
+## 5. Idea (owner): the network can carry more than collars
+Owner, 2026-11-27 (paraphrased): if this becomes a business and ranches get deployed, the LoRa network is already there, star or mesh; sensing
+modules for water, remote gate control, rain gauges and similar would then be a short step. The real design is a separate piece of work; he wants it recorded as an idea.
+- **It matches what LoRaWAN is used for on ranches:** stock-tank and trough water level, rain gauges (NDSU), gate and fence-voltage sensors and
+  valve actuators (Robustel), and out-block water and fence checks (Agriculture Victoria). An Australian trial used four solar LoRaWAN base stations
+  for 5 trough sensors, 5 tank sensors, 5 gate sensors and 2 rain gauges (MLA).
+- **Airtime is cheap for sensors:** a tank level every 15 minutes is far lighter than a collar report; it would fit inside the current budget.
+- **The one-codebase plan already helps:** ROADMAP says one firmware with collar, repeater and base-radio modes; a sensor mode is a fourth.
+- **Open questions, not decided:**
+  - *Protocol:* our own (sensors must run our firmware) vs also speaking LoRaWAN so off-the-shelf sensors join. Our protocol is deliberately not LoRaWAN (#22), and a single-channel base radio is not a LoRaWAN gateway. Both are Claude readings, to check.
+  - *Gate control:* anything that moves a gate must follow the same rule as the pulse: authenticated, within compile-time limits, with the state confirmed back (PROPOSED).
+  - *Sensor trade-off:* off-the-shelf sensors are cheap and tested; own-firmware sensors are more work but fit the one authenticated network.
+  - *Power and certification:* each new device type needs its own power budget and its own radio testing.
+- **Where it sits:** after the collar path (Order 2); no code or spec changes now.
+
+## Sources (read 2026-11-27)
+LoRa Alliance TS011-1.0.0 Relay: https://resources.lora-alliance.org/home/ts011-1-0-0-relay · The Things Network on relays: https://www.thethingsnetwork.org/docs/lorawan/lorawan-relay/ ·
+Limits of LoRaWAN (star of stars): https://arxiv.org/pdf/1607.08011 ·
+Meshtastic managed flood: https://meshtastic.org/blog/why-meshtastic-uses-managed-flood-routing/ · Meshtastic 2.6 next-hop: https://meshtastic.org/blog/meshtastic-2-6-preview/ ·
+MeshCore vs Meshtastic: https://xebia.com/blog/meshtastic-to-meshcore/ · https://d-central.tech/meshtastic-vs-meshcore/ ·
+Nofence HerdNet: https://www.agtechnavigator.com/Article/2025/09/03/nofence-upgrades-virtual-fencing-tech-to-collar-rural-area-connectivity · https://www.beefmagazine.com/livestock-management/nofence-launches-n3-virtual-fencing-cattle-collar ·
+NRCS virtual fence factsheet: https://www.nrcs.usda.gov/sites/default/files/2024-12/NRCS_Virtual%20Fence%20Systems%20for%20Managing%20Livestock_Factsheet_111224.pdf ·
+FCC 15.247: https://www.law.cornell.edu/cfr/text/47/15.247 · https://www.ecfr.gov/current/title-47/chapter-I/subchapter-A/part-15/subpart-C/subject-group-ECFR2f2e5828339709e/section-15.247 · Helium FCC notes: https://docs.helium.com/hotspot-makers/fcc-compliance ·
+NDSU LoRa for ranching: https://www.ndsu.edu/agriculture/ag-hub/publications/basics-lora-technology-crop-and-livestock-management · MLA Goanna Ag: https://www.mla.com.au/contentassets/c8b28959d9aa41f993e4e15251cf7458/v.dig.2022-goanna-ag-windy-final-report.pdf ·
+Robustel: https://robustel.com/?p=28216 · Agriculture Victoria: https://agriculture.vic.gov.au/support-and-resources/funds-grants-programs/on-farm-demonstrations-program/lorawan
