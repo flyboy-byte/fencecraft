@@ -275,6 +275,26 @@ def test_radio_unplugged_only_after_a_while(app):
     assert open_alerts(app, h) == {("radio_offline", None)}
 
 
+def test_odd_token_is_refused_not_a_crash(app):
+    assert app.get("/api/state", headers={"Authorization": "Bearer \u00b2.x".encode()}).status_code == 401
+
+
+def test_a_database_error_mid_batch_keeps_the_batch(app, monkeypatch):
+    import psycopg
+    from engine import ingest as ing
+    feed = Feed(app)
+    real = ing.apply_one
+
+    def flaky(conn, m):
+        raise psycopg.OperationalError("connection lost")
+    monkeypatch.setattr(ing, "apply_one", flaky)
+    body = {"store_id": feed.store, "stats": {}, "items": [{"seq": 1, "msg": feed.status(1000, T0)}]}
+    r = app.post("/api/agent/ingest", json=body, headers=AGENT)
+    assert r.status_code == 503
+    monkeypatch.setattr(ing, "apply_one", real)
+    assert app.post("/api/agent/ingest", json=body, headers=AGENT).json()["acked"] == 1
+
+
 def test_a_database_restart_fails_no_request(app, fresh_db):
     h, feed = login(app), Feed(app)
     feed.send(feed.status(1000, T0))

@@ -122,6 +122,11 @@ def create_app(settings: Settings) -> FastAPI:
             response.headers.setdefault("Cache-Control", "no-store")
         return response
 
+    @app.exception_handler(psycopg.OperationalError)
+    async def db_down(_, e):  # the agent and the app retry; nothing was acknowledged
+        log.warning("database: %s", e)
+        return JSONResponse({"error": "database unavailable, try again"}, status_code=503)
+
     @app.exception_handler(fences.Invalid)
     async def invalid(_, e: fences.Invalid):
         return JSONResponse({"errors": e.errors}, status_code=422)
@@ -132,7 +137,7 @@ def create_app(settings: Settings) -> FastAPI:
 
     def valid(token: str) -> bool:
         expires = token.split(".", 1)[0]
-        return expires.isdigit() and int(expires) > time.time() and hmac.compare_digest(sign(int(expires)), token)
+        return expires.isascii() and expires.isdecimal() and int(expires) > time.time() and hmac.compare_digest(sign(int(expires)), token)
 
     def bearer(headers) -> str:
         h = headers.get("authorization", "")

@@ -6,6 +6,8 @@ import logging
 import struct
 from datetime import datetime, timezone
 
+import psycopg
+
 from opcodec import ACK_OK, DG_CONFIG, DG_FENCE, MT_EVENT, MT_STATUS, Event, Status
 
 from . import alerts
@@ -145,6 +147,8 @@ def ingest(db, base_id: str, store_id: str, stats: dict, items: list[dict]) -> i
                     clock = t
                     if m["kind"] == "uplink":
                         heard.append(t)
+            except psycopg.OperationalError:
+                raise  # the database, not the message: fail the batch so the agent sends it again (audit R1)
             except Exception:
                 log.exception("message %s from %s could not be applied: %s", it["seq"], base_id, json.dumps(m)[:300])
             done = it["seq"]
