@@ -54,6 +54,8 @@ void Collar::boot(CollarHal* hal, const CollarIdentity& id) {
   fc_ = saved + 16;
   put_u32(b, fc_);
   hal_->nv_save(NV_FC, b, 4);
+  // Last downlink counter accepted from the base: without it a reboot would accept a replayed old downlink.
+  if (hal_->nv_load(NV_BASE_FC, b, 4)) base_guard_.accept(get_u32(b));
   // Pulse history survives resets (#35).
   if (!hal_->nv_load(NV_PULSES, reinterpret_cast<uint8_t*>(&hist_), sizeof hist_)) hist_ = PulseHistory();
   uint8_t cb[Config::kLen];
@@ -75,6 +77,16 @@ void Collar::boot(CollarHal* hal, const CollarIdentity& id) {
   cont_since_ = 0;
   batt_crit_ = false;
   next_status_at_ = now + (hal_->rand32() % 60000);
+  // Event numbers start from this boot's frame counter, so (collar, seq) stays unique across reboots even when the
+  // collar has no clock yet: the backend can drop resends without merging two boots' events.
+  // Alerts not yet ACKed survive a reset (PROPOSED: a few small flash writes per alert).
+  EventQueue old_q;
+  if (hal_->nv_load(NV_EVENTS, reinterpret_cast<uint8_t*>(&old_q), sizeof old_q) && old_q.n <= EventQueue::kCap &&
+      old_q.head < EventQueue::kCap) {
+    for (uint8_t k = 0; k < old_q.n; ++k) evq_.push(old_q.e[(old_q.head + k) % EventQueue::kCap]);
+    if (evq_.n) next_event_try_ = now + 5000 + hal_->rand32() % 5000;
+  }
+  evq_.next_seq = uint16_t(fc_) ? uint16_t(fc_) : 1;
   queue_event(EV_BOOT, 0, now);
 }
 
@@ -121,11 +133,16 @@ void Collar::queue_event(uint8_t code, uint8_t value, uint64_t now) {
   e.lat_e7 = fix_.lat_e7;
   e.lon_e7 = fix_.lon_e7;
   evq_.push(e);
+  save_events();
   if (!awaiting_ack_) {
     event_tries_ = 0;
     uint64_t t = now + 200 + hal_->rand32() % 2000;  // random backoff (protocol-spec §3)
     if (next_event_try_ == 0 || t < next_event_try_) next_event_try_ = t;
   }
+}
+
+void Collar::save_events() {
+  hal_->nv_save(NV_EVENTS, reinterpret_cast<const uint8_t*>(&evq_), sizeof evq_);
 }
 
 bool Collar::need_continuous_gnss() const {
@@ -423,6 +440,7 @@ void Collar::on_downlink(const FrameHeader& h, const uint8_t* p, size_t n, uint6
       if (a.decode(p, n) && a.type == MT_EVENT && awaiting_ack_ && a.id == awaiting_seq_ && evq_.n &&
           evq_.front()->seq == a.id) {
         evq_.pop();
+        save_events();
         awaiting_ack_ = false;
         event_tries_ = 0;
         next_event_try_ = now + 1500 + hal_->rand32() % 1000;  // next queued event soon after
@@ -488,6 +506,9 @@ void Collar::handle_rx(uint64_t now) {
     int pn = frame_open(key_, buf, size_t(n), fc, DIR_DOWN, pl);
     if (pn < 0) continue;
     base_guard_.accept(fc);
+    uint8_t fb[4];  // downlinks are rare (a few an hour), so saving each one is cheap on flash
+    put_u32(fb, fc);
+    hal_->nv_save(NV_BASE_FC, fb, 4);
     if (h.flags & F_MORE) radio.extend_rx(400);
     on_downlink(h, pl, size_t(pn), now);
   }

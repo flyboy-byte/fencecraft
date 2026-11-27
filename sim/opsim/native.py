@@ -78,6 +78,7 @@ def lib():
         L.opsim_create.restype = vp
         L.opsim_create.argtypes = [ctypes.c_uint32, ctypes.c_uint64, ctypes.c_uint32, ctypes.c_uint16, u8p]
         L.opsim_destroy.argtypes = [vp]
+        L.opsim_base_reboot.argtypes = [vp]
         L.opsim_set_param.restype = ctypes.c_int
         L.opsim_set_param.argtypes = [vp, ctypes.c_char_p, ctypes.c_double]
         L.opsim_collar_init.argtypes = [vp, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint8, ctypes.c_uint32]
@@ -109,6 +110,9 @@ class NativeSim:
         if self.h:
             self.L.opsim_destroy(self.h)
             self.h = None
+
+    def base_reboot(self):
+        self.L.opsim_base_reboot(self.h)
 
     def set_param(self, name: str, value: float):
         if not self.L.opsim_set_param(self.h, name.encode(), float(value)):

@@ -316,6 +316,13 @@ void* opsim_create(uint32_t n, uint64_t seed, uint32_t t0_unix, uint16_t net, co
 
 void opsim_destroy(void* h) { delete static_cast<World*>(h); }
 
+void opsim_base_reboot(void* h) {
+  World& w = *static_cast<World*>(h);
+  w.base = std::make_unique<BaseRadio>();  // RAM gone; the Pi restores counters over USB
+  w.base->init(w.net, 1, w.ranch);
+  w.base_tx_end = 0;
+}
+
 int opsim_set_param(void* h, const char* name, double v) {
   Params& P = static_cast<World*>(h)->P;
   static const std::map<std::string, double Params::*> m = {

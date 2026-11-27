@@ -70,31 +70,124 @@ TEST(base_max_size_fence_reaches_the_collar_across_windows) {
   CHECK_EQ(int(got.size()), frames);
 }
 
-// Codex audit finding 4: if the Pi isn't draining USB, an event must stay on the collar.
-TEST(base_does_not_ack_an_event_it_could_not_queue) {
-  static BaseRadio base;
-  const uint8_t ranch[16] = {9};
-  base.init(5, 1, ranch);
-  uint8_t k[16];
-  derive_collar_key(ranch, 42, k);
+namespace {
+const uint8_t kRanch[16] = {9, 8, 7};
+
+struct Sender {  // a collar's uplink side
   Aes128 key;
-  key.set_key(k);
-  int acked = 0, sent = 0;
-  uint64_t now = 1000;
-  for (uint32_t fc = 1; fc <= 2000; ++fc, now += 5000) {
-    FrameHeader h;
-    h.type = MT_EVENT;
-    h.flags = F_ACK_REQ;
-    h.net = 5;
-    h.src = 42;
-    h.dst = 1;
-    uint8_t pl[16] = {0}, fr[kMaxFrame];
-    size_t n = frame_seal(key, h, fc, DIR_UP, pl, sizeof pl, fr);
-    base.on_rx(fr, n, RxMeta(), now);
-    ++sent;
-    size_t len = 0;
-    if (base.poll_tx(now + 1020, fr, len)) ++acked;
+  uint32_t id;
+  explicit Sender(uint32_t cid) : id(cid) {
+    uint8_t k[16];
+    derive_collar_key(kRanch, cid, k);
+    key.set_key(k);
   }
-  CHECK(acked > 0);
-  CHECK(acked < sent);  // the 64 KB USB buffer filled and ACKs stopped
+  size_t frame(uint8_t type, uint8_t flags, uint32_t fc, uint16_t seq, uint8_t* fr) {
+    FrameHeader h;
+    h.type = type;
+    h.flags = flags;
+    h.net = 5;
+    h.src = id;
+    h.dst = 1;
+    uint8_t pl[16] = {0};
+    put_u16(pl + 6, seq);
+    return frame_seal(key, h, fc, DIR_UP, pl, type == MT_EVENT ? 16 : 16, fr);
+  }
+};
+
+void usb_send(BaseRadio& b, const std::vector<uint8_t>& m) {
+  std::vector<uint8_t> w(m.size() + m.size() / 254 + 8);
+  size_t n = usb_encode(m.data(), m.size(), w.data());
+  b.usb_feed(w.data(), n);
+}
+
+void stored(BaseRadio& b, uint32_t id, uint16_t seq) {
+  std::vector<uint8_t> m = {USB_EVENT_STORED, 0, 0, 0, 0, 0, 0};
+  put_u32(m.data() + 1, id);
+  put_u16(m.data() + 5, seq);
+  usb_send(b, m);
+}
+
+int acks_in_window(BaseRadio& b, uint64_t uplink_end) {
+  uint8_t fr[kMaxFrame];
+  size_t len = 0;
+  int n = 0;
+  for (uint64_t t = uplink_end + 1020; t < uplink_end + 1500; t += 10)
+    if (b.poll_tx(t, fr, len)) ++n;
+  return n;
+}
+}  // namespace
+
+// Codex audit finding 4: the collar keeps an event until the Pi has stored it.
+TEST(base_acks_an_event_only_after_the_pi_stored_it) {
+  static BaseRadio base;
+  base.init(5, 1, kRanch);
+  Sender s(42);
+  uint8_t fr[kMaxFrame];
+  uint64_t now = 1000;
+  base.on_rx(fr, s.frame(MT_EVENT, F_ACK_REQ, 1, 7, fr), RxMeta(), now);
+  CHECK_EQ(acks_in_window(base, now), 0);  // no confirmation: no ACK
+  now += 10000;
+  base.on_rx(fr, s.frame(MT_EVENT, F_ACK_REQ, 2, 7, fr), RxMeta(), now);
+  stored(base, 42, 6);  // wrong event
+  CHECK_EQ(acks_in_window(base, now), 0);
+  now += 10000;
+  base.on_rx(fr, s.frame(MT_EVENT, F_ACK_REQ, 3, 7, fr), RxMeta(), now);
+  stored(base, 42, 7);
+  CHECK_EQ(acks_in_window(base, now), 1);
+}
+
+// Codex audit finding 5: a restarted radio still hears collars whose counter is past 65535, and with the Pi's saved
+// state it rejects a replay and never reuses a downlink counter.
+TEST(base_restart_recovers_counters) {
+  static BaseRadio base;
+  base.init(5, 1, kRanch);
+  Sender s(42);
+  uint8_t fr[kMaxFrame], old[kMaxFrame];
+  size_t old_n = s.frame(MT_STATUS, 0, 70000, 0, old);
+  base.on_rx(old, old_n, RxMeta(), 1000);
+  CHECK_EQ(base.rx_ok(), 1u);
+  // Restart with no saved state: found by searching the high counter word.
+  base = BaseRadio();
+  base.init(5, 1, kRanch);
+  base.on_rx(fr, s.frame(MT_STATUS, 0, 70100, 0, fr), RxMeta(), 2000);
+  CHECK_EQ(base.rx_ok(), 1u);
+  CHECK_EQ(base.resyncs(), 1u);
+  // Restart with the Pi's state: an old frame is a replay.
+  base = BaseRadio();
+  base.init(5, 1, kRanch);
+  std::vector<uint8_t> m = {USB_RESTORE, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0};
+  put_u32(m.data() + 1, 5000);
+  put_u32(m.data() + 6, 42);
+  put_u32(m.data() + 10, 70100);
+  usb_send(base, m);
+  base.on_rx(old, old_n, RxMeta(), 3000);
+  CHECK_EQ(base.rx_ok(), 0u);
+  CHECK_EQ(base.rx_replay(), 1u);
+  CHECK(base.frame_counter() >= 5000u);
+  base.on_rx(fr, s.frame(MT_STATUS, 0, 70101, 0, fr), RxMeta(), 4000);
+  CHECK_EQ(base.rx_ok(), 1u);
+}
+
+TEST(base_shares_one_copy_of_a_herd_fence_and_fits_an_nrf52840) {
+  CHECK(sizeof(BaseRadio) < 120 * 1024);
+  static BaseRadio base;
+  base.init(5, 1, kRanch);
+  std::vector<uint8_t> m = {USB_DOWNLINK, 0, 0, 0, 0, DG_FENCE, 3, 0, 2, MT_FENCE_CHUNK, 4, 1, 2, 3, 4,
+                            MT_FENCE_COMMIT, 2, 9, 9};
+  for (uint32_t id = 1; id <= 300; ++id) {  // a whole herd on one fence
+    put_u32(m.data() + 1, id);
+    usb_send(base, m);
+  }
+  // Nine more distinct contents: one slot holds the herd fence, so seven fit and two are refused.
+  uint8_t out[1024];
+  base.usb_take(out, sizeof out);
+  int full = 0;
+  for (int k = 0; k < 9; ++k) {
+    m[11] = uint8_t(k + 10);
+    put_u32(m.data() + 1, 1000 + uint32_t(k));
+    usb_send(base, m);
+    size_t n = base.usb_take(out, sizeof out);
+    if (n) ++full;
+  }
+  CHECK_EQ(full, 2);
 }

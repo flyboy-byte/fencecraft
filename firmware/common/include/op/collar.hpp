@@ -22,7 +22,7 @@ struct CollarIdentity {
   uint32_t vmax_mv = 250000; // board V_MAX
 };
 
-enum NvKey : uint8_t { NV_FC = 1, NV_PULSES = 2, NV_FENCE = 3, NV_FENCE_PENDING = 4, NV_CONFIG = 5 };
+enum NvKey : uint8_t { NV_FC = 1, NV_PULSES = 2, NV_FENCE = 3, NV_FENCE_PENDING = 4, NV_CONFIG = 5, NV_BASE_FC = 6, NV_EVENTS = 7 };
 
 struct EventQueue {
   static constexpr int kCap = 64;
@@ -82,6 +82,7 @@ class Collar {
   void on_downlink(const FrameHeader& h, const uint8_t* p, size_t n, uint64_t now);
   bool send(uint8_t type, uint8_t flags, const uint8_t* p, size_t n);
   void queue_event(uint8_t code, uint8_t value, uint64_t now);
+  void save_events();
   void save_fence(uint8_t key, const Fence& f);
   bool load_fence(uint8_t key, Fence& f);
   void schedule_status(uint64_t now);

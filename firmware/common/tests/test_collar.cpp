@@ -63,7 +63,15 @@ struct FakeCollarHal : CollarHal, RadioHal, StimHal {
   void listen_after_tx(uint32_t d, uint32_t w) override { rx_end = tx_end + d + w; }
   void extend_rx(uint32_t) override {}
   bool rx_open() override { return now < rx_end; }
-  int recv(uint8_t*, size_t, RxMeta&) override { return 0; }
+  std::vector<std::vector<uint8_t>> rxq;
+  int recv(uint8_t* b, size_t max, RxMeta&) override {
+    if (rxq.empty()) return 0;
+    auto f = rxq.front();
+    rxq.erase(rxq.begin());
+    size_t n = f.size() < max ? f.size() : max;
+    std::memcpy(b, f.data(), n);
+    return int(n);
+  }
   void set_arm(bool) override {}
   void fire_edge() override {}
   uint32_t vcap_mv() override { return 0; }
@@ -192,4 +200,52 @@ TEST(collar_reboot_after_activation_time_switches_fence) {
   r.go(30);
   CHECK_EQ(r.c.fence_version(), 2);
   CHECK(!r.c.fence_pending());
+}
+
+// Codex audit finding 5: a rebooted collar must not accept a replayed old downlink.
+TEST(collar_reboot_rejects_replayed_downlink) {
+  static Run r;
+  r.h.store_fence(NV_FENCE, 100, 1, 0);
+  r.boot();
+  r.go(10);
+  Aes128 key;
+  const uint8_t zero[16] = {0};  // the test collar's key
+  key.set_key(zero);
+  auto config_frame = [&](uint16_t version, uint32_t fc) {
+    Config c;
+    c.version = version;
+    uint8_t pl[Config::kLen], fr[kMaxFrame];
+    c.encode(pl);
+    FrameHeader h;
+    h.type = MT_CONFIG;
+    h.net = 0;
+    h.src = 1;
+    h.dst = 7;
+    size_t n = frame_seal(key, h, fc, DIR_DOWN, pl, sizeof pl, fr);
+    return std::vector<uint8_t>(fr, fr + n);
+  };
+  auto old = config_frame(2, 100);
+  r.h.rxq.push_back(old);
+  r.h.rxq.push_back(config_frame(3, 101));
+  r.go(5);
+  CHECK_EQ(r.c.config().version, 3);
+  r.c = Collar();
+  r.boot();
+  r.go(5);
+  r.h.rxq.push_back(old);
+  r.go(5);
+  CHECK_EQ(r.c.config().version, 3);
+}
+
+// Found by the reboot scenario: a reset used to lose every alert not yet ACKed.
+TEST(collar_unsent_alerts_survive_a_reset) {
+  static Run r;
+  r.h.store_fence(NV_FENCE, 100, 1, 0);
+  r.boot();
+  r.go(30);  // BOOT and FENCE events queue; nothing ever ACKs them here
+  const int before = r.c.event_queue_depth();
+  CHECK(before >= 1);
+  r.c = Collar();
+  r.boot();
+  CHECK_EQ(int(r.c.event_queue_depth()), before + 1);  // the old ones plus this boot's
 }

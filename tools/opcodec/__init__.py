@@ -205,7 +205,8 @@ class FenceSpec:
 
 # ---- USB link to the base radio (COBS + CRC16) ----
 USB_UPLINK, USB_BASE_STATUS, USB_DOWNLINK_ACKED = 0x01, 0x02, 0x03
-USB_DOWNLINK, USB_CLEAR, USB_SET_TIME = 0x10, 0x11, 0x12
+USB_DOWNLINK, USB_CLEAR, USB_SET_TIME, USB_EVENT_STORED, USB_RESTORE = 0x10, 0x11, 0x12, 0x13, 0x14
+DL_STATUS_FULL = 0xFF
 DG_FENCE, DG_CONFIG, DG_OTHER = 0, 1, 2
 
 
@@ -288,9 +289,9 @@ def usb_parse(m: bytes) -> dict:
         return {"kind": "uplink", "rx_time": rx_time, "collar": collar, "type": mtype, "flags": flags, "fc": fc,
                 "rssi": rssi, "snr": snr / 4.0, "via": via, "payload": m[20:20 + plen].hex()}
     if t == USB_BASE_STATUS:
-        time_s, ok, bad, replay, tx, dropped = struct.unpack("<IIIIII", m[1:25])
+        time_s, ok, bad, replay, tx, dropped, fc = struct.unpack("<IIIIIII", m[1:29])
         return {"kind": "base_status", "time": time_s, "rx_ok": ok, "rx_bad_auth": bad, "rx_replay": replay,
-                "tx": tx, "usb_dropped": dropped}
+                "tx": tx, "usb_dropped": dropped, "fc": fc}
     if t == USB_DOWNLINK_ACKED:
         collar, group, tag, status = struct.unpack("<IBHB", m[1:9])
         return {"kind": "downlink_acked", "collar": collar, "group": group, "tag": tag, "status": status}
@@ -302,6 +303,20 @@ def usb_downlink(collar: int, group: int, tag: int, frames: list[tuple[int, byte
     for mtype, payload in frames:
         b += struct.pack("<BB", mtype, len(payload)) + payload
     return bytes(b)
+
+
+def usb_event_stored(collar: int, seq: int) -> bytes:
+    return struct.pack("<BIH", USB_EVENT_STORED, collar, seq)
+
+
+def usb_restore(base_fc: int, collars: list[tuple[int, int]]) -> list[bytes]:
+    """Counters the Pi kept, for a restarted base radio. One message per 200 collars."""
+    out = []
+    for k in range(0, max(len(collars), 1), 200):
+        part = collars[k:k + 200]
+        out.append(struct.pack("<BIB", USB_RESTORE, base_fc, len(part)) +
+                   b"".join(struct.pack("<II", c, fc) for c, fc in part))
+    return out
 
 
 def usb_set_time(t: int) -> bytes:

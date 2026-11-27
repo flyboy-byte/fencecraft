@@ -54,6 +54,9 @@ def parse_args(argv=None):
     ap.add_argument("--cow-response", choices=["normal", "poor"], default="normal",
                     help="poor: cows that respond to audio less and learn slower")
     ap.add_argument("--outage", action="append", default=[], metavar="START_H:HOURS", help="base radio off for a while")
+    ap.add_argument("--base-reboot", action="append", default=[], type=float, metavar="HOUR",
+                    help="restart the base radio at this hour (its memory is lost; the Pi restores it)")
+    ap.add_argument("--reboots-per-day", type=float, default=0.0, help="random collar resets per collar per day")
     ap.add_argument("--track-s", type=int, default=60, help="seconds between rows of track.csv; 0 = none")
     ap.add_argument("--keep-going", action="store_true", help="don't stop at the first safety violation")
     ap.add_argument("--set", action="append", default=[], metavar="NAME=VALUE", help="sim model parameter")
@@ -143,6 +146,13 @@ class Runner:
         inp["solar_ma"] = PANEL_PEAK_MA * max(0.0, math.sin(math.radians(elev))) * self.cloud * self.panel
         inp["temp_c"] = 24.0 + 10.0 * math.cos(2 * math.pi * (hour - 15) / 24)
 
+        if any(k == int(hh * 3600 / DT) for hh in self.a.base_reboot):
+            self.sim.base_reboot()
+            self.backend.base_restarted()
+        if self.a.reboots_per_day:
+            reset = self.rng.random(self.a.cows) < self.a.reboots_per_day * DT / 86400
+            self.sim.inp["reboot"] = reset
+            self.metrics.boots += reset
         down = any(start <= k * DT / 3600 < start + hours for start, hours in self.outages)
         if down != self.base_down:
             self.base_down = down

@@ -50,6 +50,8 @@ typedef struct {
 
 void* opsim_create(uint32_t n_collars, uint64_t seed, uint32_t t0_unix, uint16_t net, const uint8_t ranch_key[16]);
 void opsim_destroy(void* h);
+/* Restart the base radio: all its RAM state is lost. */
+void opsim_base_reboot(void* h);
 /* Parameter by name (radio, power, pulse board, timing); returns 0 if unknown. */
 int opsim_set_param(void* h, const char* name, double value);
 void opsim_collar_init(void* h, uint32_t idx, uint32_t collar_id, uint8_t species, uint32_t cap_nf);

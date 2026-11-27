@@ -135,6 +135,7 @@ class Metrics:
         self.daily: list[dict] = []
         self.delivery: dict[int, dict] = {}
         self.energies: list[float] = []
+        self.boots = np.zeros(n, dtype=int)  # event ids restart at a collar reset
 
     def emit(self, rec: dict):
         if self.out:
@@ -162,7 +163,7 @@ class Metrics:
             self.violation("pulse_without_full_audio", collar=i, t=t_s, audio_ms=p.audio_ms)
         if p.state != STATE_PULSING:
             self.violation("pulse_outside_pulsing_state", collar=i, t=t_s, state=p.state)
-        key = (i, p.event_id)
+        key = (i, int(self.boots[i]), p.event_id)
         self.event_pulses[key] += 1
         if self.event_pulses[key] > 2:
             self.violation("over_event_cap", collar=i, t=t_s, event=p.event_id, n=self.event_pulses[key])

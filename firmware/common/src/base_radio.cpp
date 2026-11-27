@@ -3,11 +3,12 @@
 #include <cstring>
 
 #include "op/bytes.hpp"
+#include "op/crypto.hpp"
 
 namespace op {
 
 size_t usb_encode(const uint8_t* msg, size_t n, uint8_t* out) {
-  uint8_t tmp[kUsbMaxMsg + 2];
+  static uint8_t tmp[kUsbMaxMsg + 2];
   if (n > kUsbMaxMsg) return 0;
   std::memcpy(tmp, msg, n);
   put_u16(tmp + n, crc16(msg, n));
@@ -46,11 +47,10 @@ BaseRadio::Collar* BaseRadio::find(uint32_t id, bool create) {
     if (c.used && c.id == id) return &c;
     if (!c.used) {
       if (!create) return nullptr;
+      c = Collar();
       c.used = true;
       c.id = id;
-      uint8_t k[16];
-      derive_collar_key(ranch_, id, k);
-      c.key.set_key(k);
+      derive_collar_key(ranch_, id, c.key);
       return &c;
     }
   }
@@ -83,21 +83,43 @@ void BaseRadio::emit_status() {
   put_u32(m + 13, rx_replay_);
   put_u32(m + 17, tx_);
   put_u32(m + 21, usb_dropped_);
-  usb_push(m, 25);
+  put_u32(m + 25, fc_);
+  usb_push(m, 29);
+}
+
+void BaseRadio::schedule(Collar& c) {
+  if (c.burst_at || !c.window_at || now_ > c.window_at + 400) return;  // nothing to add to, or the window has gone
+  c.burst_at = c.window_at;
+  c.burst_left = kMaxBurst;
+  c.burst_group = 0;
 }
 
 void BaseRadio::on_rx(const uint8_t* frame, size_t len, const RxMeta& meta, uint64_t now) {
+  now_ = now;
   FrameHeader h;
   if (!header_read(frame, len, h) || h.net != net_ || h.dst != id_) return;
   Collar* c = find(h.src, true);
   if (!c) return;
-  uint32_t fc = c->guard.candidate(h.fc_lo);
-  if (!c->guard.fresh(fc)) {
-    ++rx_replay_;
-    return;
-  }
+  Aes128 key;
+  key.set_key(c->key);
   uint8_t pl[kMaxPayload];
-  int n = frame_open(c->key, frame, len, fc, DIR_UP, pl);
+  uint32_t fc = 0;
+  int n = -1;
+  if (c->guard.seen) {
+    fc = c->guard.candidate(h.fc_lo);
+    if (!c->guard.fresh(fc)) {
+      ++rx_replay_;
+      return;
+    }
+    n = frame_open(key, frame, len, fc, DIR_UP, pl);
+  } else {
+    // No state for this collar (new, or the radio restarted without a USB_RESTORE): find the high counter word.
+    for (uint32_t hi = 0; hi < kResyncHi && n < 0; ++hi) {
+      fc = (hi << 16) | h.fc_lo;
+      n = frame_open(key, frame, len, fc, DIR_UP, pl);
+    }
+    if (n >= 0 && fc > 0xFFFFu) ++resyncs_;
+  }
   if (n < 0) {
     ++rx_bad_;
     return;
@@ -118,18 +140,20 @@ void BaseRadio::on_rx(const uint8_t* frame, size_t len, const RxMeta& meta, uint
   m[19] = uint8_t(n);
   std::memcpy(m + 20, pl, size_t(n));
   const bool queued = usb_push(m, 20 + size_t(n));
-  // Local handling the Pi can't do in time. An event that couldn't be queued for the Pi is not ACKed, so the collar
-  // keeps it. (Queued is still not stored: see docs/codex-response.md, finding 4.)
+  // The downlink window opens 1 s after the uplink ends (protocol-spec §3).
+  c->window_at = now + 1020;
+  c->burst_at = 0;
+  // An event is ACKed only once the Pi says it's stored (USB_EVENT_STORED); until then the collar keeps it.
   if (queued && h.type == MT_EVENT && (h.flags & F_ACK_REQ) && n >= 8) {
-    c->ack_event = true;
-    c->ack_seq = get_u16(pl + 6);
+    c->event_waiting = true;
+    c->event_seq = get_u16(pl + 6);
   }
   if (h.type == MT_ACK) {
     Ack a;
     if (a.decode(pl, size_t(n))) {
       int g = a.type == MT_FENCE_COMMIT ? DG_FENCE : (a.type == MT_CONFIG ? DG_CONFIG : -1);
       if (g >= 0 && c->g[g].active && c->g[g].tag == a.id && (a.status == ACK_OK || g == DG_CONFIG)) {
-        c->g[g].active = false;
+        drop_group(c->g[g]);
         uint8_t r[9];
         r[0] = USB_DOWNLINK_ACKED;
         put_u32(r + 1, c->id);
@@ -140,15 +164,13 @@ void BaseRadio::on_rx(const uint8_t* frame, size_t len, const RxMeta& meta, uint
       }
     }
   }
-  // Downlink window opens 1 s after the uplink ends (protocol-spec §3).
-  bool any = c->ack_event;
   for (int g = 0; g < DG_COUNT; ++g)
-    if (eligible(c->g[g], now)) any = true;
-  if (any) {
-    c->burst_at = now + 1020;
-    c->burst_left = kMaxBurst;
-    c->burst_group = 0;
-  }
+    if (eligible(c->g[g], now)) schedule(*c);
+}
+
+void BaseRadio::drop_group(Group& g) {
+  if (g.blob >= 0 && blobs_[g.blob].refs) --blobs_[g.blob].refs;
+  g = Group();
 }
 
 // Part-way through, never sent, or sent long enough ago without an ACK.
@@ -167,14 +189,14 @@ bool BaseRadio::build_next(Collar& c, uint64_t now, Frame& fr, bool& more) {
     while (c.burst_group < DG_COUNT && !eligible(c.g[c.burst_group], now)) ++c.burst_group;
     if (c.burst_group >= DG_COUNT) return false;
     Group& g = c.g[c.burst_group];
-    fr = g.f[g.next++];
-    if (g.next >= g.n) {
+    const Blob& b = blobs_[g.blob];
+    fr = b.f[g.next++];
+    if (g.next >= b.n) {
       g.next = 0;
       g.last_sent_ms = now;
       ++c.burst_group;
     }
   }
-  // More to come in this burst?
   more = false;
   if (c.burst_left > 1)
     for (int gi = c.burst_group; gi < DG_COUNT && !more; ++gi) more = eligible(c.g[gi], now);
@@ -182,6 +204,7 @@ bool BaseRadio::build_next(Collar& c, uint64_t now, Frame& fr, bool& more) {
 }
 
 bool BaseRadio::poll_tx(uint64_t now, uint8_t* out, size_t& len) {
+  now_ = now;
   Collar* best = nullptr;
   for (auto& c : collars_)
     if (c.used && c.burst_at && c.burst_at <= now && (!best || c.burst_at < best->burst_at)) best = &c;
@@ -204,7 +227,10 @@ bool BaseRadio::poll_tx(uint64_t now, uint8_t* out, size_t& len) {
   h.net = net_;
   h.src = id_;
   h.dst = c.id;
-  len = frame_seal(c.key, h, fc_++, DIR_DOWN, fr.p, fr.len, out);
+  Aes128 key;
+  key.set_key(c.key);
+  len = frame_seal(key, h, fc_++, DIR_DOWN, fr.p, fr.len, out);
+  if (fc_ % kFcReportEvery == 0) emit_status();  // the Pi keeps it, so a restart never reuses a counter
   ++tx_;
   if (more && c.burst_left > 1) {
     --c.burst_left;
@@ -233,35 +259,78 @@ void BaseRadio::handle_usb(const uint8_t* m, size_t n) {
       Collar* c = find(id, true);
       if (!c) return;
       Group& g = c->g[gi];
-      g.active = false;
+      drop_group(g);
       g.tag = get_u16(m + 6);
-      g.n = 0;
-      g.next = 0;
-      g.last_sent_ms = 0;
-      uint8_t count = m[8];
-      size_t o = 9;
-      for (uint8_t k = 0; k < count && g.n < kMaxGroupFrames; ++k) {
-        if (o + 2 > n) return;
-        uint8_t type = m[o], len = m[o + 1];
-        if (len > kMaxPayload || o + 2 + len > n) return;
-        Frame& f = g.f[g.n++];
-        f.type = type;
-        f.len = len;
-        std::memcpy(f.p, m + o + 2, len);
-        o += 2 + len;
+      const uint8_t count = m[8];
+      if (count == 0 || count > kMaxGroupFrames) return;
+      // Same content already held (the herd's fence)? Share it.
+      const uint32_t crc = crc32(m + 8, n - 8);
+      int slot = -1;
+      for (int b = 0; b < kBlobs && slot < 0; ++b)
+        if (blobs_[b].refs && blobs_[b].crc == crc && blobs_[b].n == count) slot = b;
+      if (slot < 0) {
+        for (int b = 0; b < kBlobs && slot < 0; ++b)
+          if (!blobs_[b].refs) slot = b;
+        if (slot < 0) {  // full: tell the Pi to try again later
+          uint8_t r[9] = {USB_DOWNLINK_ACKED};
+          put_u32(r + 1, id);
+          r[5] = gi;
+          put_u16(r + 6, g.tag);
+          r[8] = DL_STATUS_FULL;
+          usb_push(r, 9);
+          return;
+        }
+        Blob& b = blobs_[slot];
+        b.n = 0;
+        b.crc = crc;
+        size_t o = 9;
+        for (uint8_t k = 0; k < count; ++k) {
+          if (o + 2 > n) return;
+          uint8_t type = m[o], len = m[o + 1];
+          if (len > kMaxPayload || o + 2 + len > n) return;
+          Frame& f = b.f[b.n++];
+          f.type = type;
+          f.len = len;
+          std::memcpy(f.p, m + o + 2, len);
+          o += 2 + len;
+        }
       }
-      g.active = g.n > 0;
+      ++blobs_[slot].refs;
+      g.blob = int8_t(slot);
+      g.active = true;
       break;
     }
     case USB_CLEAR: {
       if (n < 6) return;
       Collar* c = find(get_u32(m + 1), false);
-      if (c && m[5] < DG_COUNT) c->g[m[5]].active = false;
+      if (c && m[5] < DG_COUNT) drop_group(c->g[m[5]]);
       break;
     }
     case USB_SET_TIME:
       if (n >= 5) time_s_ = get_u32(m + 1);
       break;
+    case USB_EVENT_STORED: {
+      if (n < 7) return;
+      Collar* c = find(get_u32(m + 1), false);
+      if (!c || !c->event_waiting || c->event_seq != get_u16(m + 5)) return;
+      c->event_waiting = false;
+      c->ack_event = true;
+      c->ack_seq = c->event_seq;
+      schedule(*c);
+      break;
+    }
+    case USB_RESTORE: {
+      if (n < 6) return;
+      uint32_t fc = get_u32(m + 1);
+      if (fc > fc_) fc_ = fc;
+      uint8_t count = m[5];
+      for (size_t k = 0, o = 6; k < count && o + 8 <= n; ++k, o += 8) {
+        Collar* c = find(get_u32(m + o), true);
+        uint32_t last = get_u32(m + o + 4);
+        if (c && (!c->guard.seen || last > c->guard.last)) c->guard.accept(last);
+      }
+      break;
+    }
     default:
       break;
   }

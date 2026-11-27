@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections import Counter
 
-from opcodec import (ACK_OK, DG_CONFIG, DG_FENCE, MT_CONFIG, Config, Event, FenceSpec, Status, UsbDeframer,
+from opcodec import (ACK_OK, DG_CONFIG, DG_FENCE, DL_STATUS_FULL, F_ACK_REQ, usb_event_stored, usb_restore, MT_CONFIG, Config, Event, FenceSpec, Status, UsbDeframer,
                      decode_payload, e7, usb_downlink, usb_frame, usb_parse)
 
 from .scenario import FenceRecord
@@ -30,11 +30,26 @@ class SimBackend:
         self.latency: dict[str, list[int]] = {}  # event name -> seconds from the collar's clock to the base
         self.seen: set = set()
         self.duplicates = self.untimed = 0
+        self.refused = 0
+        # What the Pi keeps for a restarted base radio (protocol: USB_RESTORE).
+        self.last_fc: dict[int, int] = {}
+        self.base_fc = 0
+        self.queued: dict[tuple[int, int], bytes] = {}  # (collar, group) -> latest downlink, dropped once acked
         self.on_event = None  # called with (rx_time, collar index, Event) for each new event
 
     def send_config(self, cfg: Config):
         for cid in self.ids:
-            self.sim.usb_write(usb_frame(usb_downlink(cid, DG_CONFIG, cfg.version, [(MT_CONFIG, cfg.encode())])))
+            msg = usb_downlink(cid, DG_CONFIG, cfg.version, [(MT_CONFIG, cfg.encode())])
+            self.queued[(cid, DG_CONFIG)] = msg
+            self.sim.usb_write(usb_frame(msg))
+
+    def base_restarted(self):
+        """The base radio lost its memory: give back its counters and re-queue the latest fence and config."""
+        margin = 2 * 256  # the radio reports its counter every 256 downlinks
+        for msg in usb_restore(self.base_fc + margin, sorted(self.last_fc.items())):
+            self.sim.usb_write(usb_frame(msg))
+        for msg in self.queued.values():
+            self.sim.usb_write(usb_frame(msg))
 
     def submit(self, rings_local, zone_w: float, active_from: int) -> int:
         self.version += 1
@@ -44,7 +59,9 @@ class SimBackend:
                          origin=(e7(self.p.origin_lat), e7(self.p.origin_lon)))
         frames = spec.downlink_frames()
         for cid in self.ids:  # one write per collar: the radio's USB output buffer is small
-            self.sim.usb_write(usb_frame(usb_downlink(cid, DG_FENCE, v, frames)))
+            msg = usb_downlink(cid, DG_FENCE, v, frames)
+            self.queued[(cid, DG_FENCE)] = msg
+            self.sim.usb_write(usb_frame(msg))
         self.book.add(FenceRecord(v, rings_local, active_from, self.clock()))
         self.fences[v] = {"created": self.clock(), "active_from": active_from, "acks": {}}
         return v
@@ -56,13 +73,16 @@ class SimBackend:
                 self.uplinks += 1
                 body = decode_payload(m["type"], bytes.fromhex(m["payload"]))
                 i = self.index[m["collar"]]
+                self.last_fc[m["collar"]] = m["fc"]
                 self.max_gap[i] = max(self.max_gap[i], m["rx_time"] - self.last_rx[i])
                 self.last_rx[i] = m["rx_time"]
                 if isinstance(body, Status):
                     self.status[i] = body
                     self.reported[i] = body.fence_version
                 elif isinstance(body, Event):
-                    key = (i, body.seq, body.time_s, body.code)  # seq restarts at reboot, so time is part of it
+                    if m["flags"] & F_ACK_REQ:  # stored (here: in memory) -> the radio may ACK it
+                        self.sim.usb_write(usb_frame(usb_event_stored(m["collar"], body.seq)))
+                    key = (i, body.seq, body.code)  # seq is unique per collar across reboots (starts from the boot fc)
                     if key in self.seen:  # a resend after a lost ACK: one event
                         self.duplicates += 1
                         continue
@@ -78,8 +98,13 @@ class SimBackend:
                         newer = [v for v in self.fences if v & 0xFF == body.value]
                         if newer:
                             self.reported[i] = max(newer)
+            elif m["kind"] == "base_status":
+                self.base_fc = max(self.base_fc, m["fc"])
+            elif m["kind"] == "downlink_acked" and m["status"] == DL_STATUS_FULL:
+                self.refused += 1
             elif m["kind"] == "downlink_acked" and m["group"] == DG_FENCE:
                 f = self.fences.get(m["tag"])
+                self.queued.pop((m["collar"], DG_FENCE), None)
                 if f is not None:
                     f["acks"].setdefault(self.index[m["collar"]], (self.clock(), m["status"]))
 
@@ -100,7 +125,8 @@ class SimBackend:
             v = sorted(v)
             lat[name] = {"n": len(v), "median_s": v[len(v) // 2], "p95_s": v[int(0.95 * (len(v) - 1))], "max_s": v[-1]}
         return {"longest_silence_s": {"median_collar": gaps[len(gaps) // 2], "worst_collar": gaps[-1]},
-                "event_latency": lat, "duplicate_events": self.duplicates, "events_without_time": self.untimed}
+                "event_latency": lat, "duplicate_events": self.duplicates, "events_without_time": self.untimed,
+                "downlinks_refused_full": self.refused}
 
     def delivery(self) -> list[dict]:
         """Per fence: how many collars acked it, how long it took, and how many missed active_from."""

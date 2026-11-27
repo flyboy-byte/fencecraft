@@ -1,5 +1,8 @@
 // Base radio mode (protocol-spec §9, #41): holds the ranch key, derives collar keys, decrypts uplinks, ACKs events
 // and answers inside the 1 s downlink window from per-collar queues the Pi fills over USB (COBS + CRC16).
+//
+// The Pi is the durable side: it confirms each event is stored before the radio ACKs it to the collar, and it keeps
+// the counters the radio needs after a restart (USB_RESTORE). Sized to fit an nRF52840 (256 KB RAM).
 #pragma once
 #include <cstddef>
 #include <cstdint>
@@ -11,13 +14,16 @@ namespace op {
 
 enum UsbType : uint8_t {
   USB_UPLINK = 0x01,          // radio -> Pi: a decrypted uplink
-  USB_BASE_STATUS = 0x02,     // radio -> Pi: counters
-  USB_DOWNLINK_ACKED = 0x03,  // radio -> Pi: a queued group was acked by the collar
+  USB_BASE_STATUS = 0x02,     // radio -> Pi: counters, including the downlink frame counter the Pi must keep
+  USB_DOWNLINK_ACKED = 0x03,  // radio -> Pi: a queued group was acked by the collar (status 0xFF: radio full, retry)
   USB_DOWNLINK = 0x10,        // Pi -> radio: replace one downlink group for a collar
   USB_CLEAR = 0x11,           // Pi -> radio: drop a group
   USB_SET_TIME = 0x12,        // Pi -> radio: network time
+  USB_EVENT_STORED = 0x13,    // Pi -> radio: collar u32, seq u16. The event is durable: ACK it to the collar
+  USB_RESTORE = 0x14,         // Pi -> radio: base fc u32, count u8, then count x (collar u32, last uplink fc u32)
 };
 enum DownlinkGroup : uint8_t { DG_FENCE = 0, DG_CONFIG = 1, DG_OTHER = 2, DG_COUNT = 3 };
+constexpr uint8_t DL_STATUS_FULL = 0xFF;
 
 constexpr size_t kUsbMaxMsg = 4096;  // a maximum-size fence download is ~2.8 KB
 // msg -> COBS(msg + crc16 LE) + 0x00. Returns bytes written to out (needs n + n/254 + 4).
@@ -44,6 +50,9 @@ class BaseRadio {
   static constexpr int kMaxCollars = 512;
   static constexpr int kMaxGroupFrames = 64;
   static constexpr int kMaxBurst = 16;
+  static constexpr int kBlobs = 8;            // distinct downlink contents held at once (a herd shares one fence)
+  static constexpr uint32_t kFcReportEvery = 256;  // BASE_STATUS each time the downlink counter passes a multiple
+  static constexpr uint32_t kResyncHi = 32;   // unknown collar after a restart: search this many high counter words
 
   void init(uint16_t net, uint32_t base_id, const uint8_t ranch_key[16]);
   void set_time(uint32_t time_s) { time_s_ = time_s; }
@@ -60,30 +69,39 @@ class BaseRadio {
   uint32_t rx_bad_auth() const { return rx_bad_; }
   uint32_t rx_replay() const { return rx_replay_; }
   uint32_t tx_count() const { return tx_; }
+  uint32_t resyncs() const { return resyncs_; }
+  uint32_t frame_counter() const { return fc_; }
 
  private:
   struct Frame {
     uint8_t type, len;
     uint8_t p[kMaxPayload];
   };
+  struct Blob {  // one downlink content, shared by every collar queued with it
+    uint16_t refs = 0;
+    uint8_t n = 0;
+    uint32_t crc = 0;
+    Frame f[kMaxGroupFrames];
+  };
   struct Group {
     bool active = false;
+    int8_t blob = -1;
     uint16_t tag = 0;
-    uint8_t n = 0;
     uint8_t next = 0;  // first unsent frame: a long download continues in the next window
     uint64_t last_sent_ms = 0;
-    Frame f[kMaxGroupFrames];
   };
   struct Collar {
     bool used = false;
     uint32_t id = 0;
-    Aes128 key;
+    uint8_t key[16];  // expanded per use: 16 B here instead of 176
     ReplayGuard guard;
+    bool event_waiting = false;  // forwarded to the Pi, not yet confirmed stored
+    uint16_t event_seq = 0;
     bool ack_event = false;
     uint16_t ack_seq = 0;
+    uint64_t window_at = 0;  // start of the collar's current downlink window
     Group g[DG_COUNT];
     uint64_t burst_at = 0;  // 0 = none scheduled
-    // burst progress
     uint8_t burst_left = 0;
     uint8_t burst_group = 0;
   };
@@ -91,6 +109,8 @@ class BaseRadio {
   Collar* find(uint32_t id, bool create);
   bool usb_push(const uint8_t* msg, size_t n);  // false: no room, dropped
   void handle_usb(const uint8_t* m, size_t n);
+  void drop_group(Group& g);
+  void schedule(Collar& c);
   static bool eligible(const Group& g, uint64_t now);
   bool build_next(Collar& c, uint64_t now, Frame& fr, bool& more);
 
@@ -99,11 +119,13 @@ class BaseRadio {
   uint8_t ranch_[16] = {0};
   uint32_t fc_ = 1;
   uint32_t time_s_ = 0;
+  uint64_t now_ = 0;
   Collar collars_[kMaxCollars];
+  Blob blobs_[kBlobs];
   UsbDeframer deframer_;
-  uint8_t usb_out_[64 * 1024];
+  uint8_t usb_out_[16 * 1024];
   size_t usb_out_n_ = 0;
-  uint32_t rx_ok_ = 0, rx_bad_ = 0, rx_replay_ = 0, tx_ = 0, usb_dropped_ = 0;
+  uint32_t rx_ok_ = 0, rx_bad_ = 0, rx_replay_ = 0, tx_ = 0, usb_dropped_ = 0, resyncs_ = 0;
 };
 
 }  // namespace op
