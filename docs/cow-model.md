@@ -124,6 +124,26 @@ Three kinds of collared animal, plus calves. `--cattle dry`, `pairs`, `yearlings
 | D1 | Time inside, pairs' cows over dry cows (calves uncollared) | <1.0 | REP-s 80.6 % vs 98.5 % (Oregon fuel-break trial) |
 | D2 | Time inside, pairs' cows | ≥0.80 | same trial |
 
+### E. Real cattle (PROPOSED by Claude, 2026-11-27, written before any fitting; the "good enough" gate)
+Real: USDA CPER steers, `opsim.cattle.realdata` (5-min fixes, steps over 450 m dropped). Fit on TRM (11,695
+animal-days), then score once on CARM (5,858), which the fit never saw. Sim: yearlings, 40 head, 7 days, 3 seeds, sampled
+like the collars. **The cow is good enough when every row passes on CARM for all 3 seeds.** Failing on CARM after passing
+on TRM means overfit: change the model, not the target.
+
+| # | Measure | Real TRM / CARM | Pass band |
+|---|---|---|---|
+| E1 | Distance km/day, median | 6.28 / 6.45 | within ±15 % of real |
+| E2 | Distance, 10th-90th percentile | (see real_*.json) | sim p10 and p90 each within ±25 % |
+| E3 | Grazing h/day, median | 9.42 / 9.38 | within ±1.0 h |
+| E4 | 5-min step while grazing, m, median | 28.1 / 25.2 | within ±25 % |
+| E5 | 5-min step while resting, m, median | 2.0 / 2.2 | 1-4 m (mostly GPS error) |
+| E6 | Spread between animals (CV of km/day) | 0.19 / 0.20 | 0.12-0.30 |
+| E7 | Same animals walk far (rank corr.) | 0.82 / 0.58 | ≥0.4 (the two halves disagree, so loose) |
+| E8 | Grazing share by hour vs real | — | correlation ≥0.8, after shifting sim solar hours to MDT |
+
+Caveat: CPER pastures are far larger than the sim's 24 ha, which can cap distance. If E1 fails low only because the cows
+hit the edge, run the sim on a CPER-sized pasture rather than tuning walking up.
+
 ## 5. Not modelled
 Bulls, slope and terrain, flies as a herd driver, predators and startles, weight gain and
 reproduction beyond oestrus days, calving, weaning, sheep (the species switch changes only collar limits). Each is a candidate for later.
