@@ -239,13 +239,15 @@ def fence_runs(a) -> list[tuple]:
             if j.result().returncode not in (0, 2):
                 sys.exit(f"run {k} failed: {j.result().stderr.decode()[-2000:]}")
     s = {k: json.loads((d / "summary.json").read_text()) for k, (d, _) in cmds.items()}
-    ratio, decline, inside, spread, settle, violations = [], [], [], [], [], 0
+    ratio, decline, inside, spread, settle, violations, ratio_fall = [], [], [], [], [], 0, []
     for seed in (1, 2, 3):
         run = s[("static", seed)]
         late = run["daily"][2:]
         ratio.append(sum(x["pulses_per_cow_day"] for x in late) / max(sum(x["audio_per_cow_day"] for x in late), 1e-9))
         first = np.mean([x["audio_per_cow_day"] for x in run["daily"][:2]])
         decline.append(np.mean([x["audio_per_cow_day"] for x in run["daily"][4:7]]) / max(first, 1e-9))
+        ppw = lambda d: sum(x["pulses_per_cow_day"] for x in d) / max(sum(x["audio_per_cow_day"] for x in d), 1e-9)  # noqa: E731
+        ratio_fall.append(ppw(run["daily"][4:7]) / max(ppw(run["daily"][:2]), 1e-9))
         inside.append(run["decision"]["containment"])
         last = {}
         for line in (cmds[("static", seed)][0] / "track.csv").read_text().splitlines()[1:]:
@@ -262,12 +264,13 @@ def fence_runs(a) -> list[tuple]:
                       "top_tenth_over_median": spread, "hours_to_settle": settle, "violations": violations}
     m = lambda v: float(np.mean(v))  # noqa: E731
     return [("B1", "Pulses per warning, days 3-7", m(ratio), 0.025, 0.09, 0.025 <= m(ratio) <= 0.09),
-            ("B2", "Warnings, days 5-7 over days 1-2", m(decline), 0, 0.9, m(decline) < 0.9),
+            ("B2", "Warnings, days 5-7 over days 1-2", m(decline), 0.5, 1.3, 0.5 <= m(decline) <= 1.3),
             ("B3", "Time inside the fence", m(inside), 0.99, 1, m(inside) >= 0.99),
             ("B4", "Top tenth of cows over the median", m(spread), 1.8, 1e9, m(spread) >= 1.8),
             ("B5", f"Hours to settle after a move, median ({never} of {len(settle)} not settled)", worst, 0, 96,
              worst <= 96),
-            ("B6", "Safety rule violations", float(violations), 0, 0, violations == 0)]
+            ("B6", "Safety rule violations", float(violations), 0, 0, violations == 0),
+            ("B7", "Pulses per warning, days 5-7 over days 1-2", m(ratio_fall), 0, 1.0, m(ratio_fall) < 1.0)]
 
 
 def main(argv=None):

@@ -96,10 +96,11 @@ a target needs a dated line in §10 saying why.
 | # | Measure | Pass | Based on |
 |---|---|---|---|
 | B1 | Pulses per warning, days 3-7, fixed fence | 0.025-0.09 | REP-s trained, grazing 0.052 |
-| B2 | Warnings per cow per day, days 5-7 over days 1-2 | <0.9 | REP-s fewer approaches over days |
+| B2 | Warnings per cow per day, days 5-7 over days 1-2 | 0.5-1.3 (was <0.9; §10) | REP Wilms 2024: no change with days |
 | B3 | Time inside the fence | ≥0.99 | REP-s (99.8 %) |
 | B4 | Warnings, top tenth of cows over the median cow | ≥1.8 | REP Campbell 2019 spread |
 | B5 | After a fence edge moves, warnings return to within 1.5x of before, hours | ≤96 | REP-s adapts in days |
+| B7 | Pulses per warning, days 5-7 over days 1-2 (added 2026-11-27, §10) | <1.0 | REP Wilms 2024 review |
 | B6 | Safety rule violations by the firmware | 0 (else a finding about the firmware, not a tuning knob) | spec |
 
 ### C. Cattle classes (written 2026-11-27, before the code; #60: all are to be supported)
@@ -248,7 +249,12 @@ numbers seen only in summaries (REP-s). A10a is 0 because a resting cow in the s
 Not scored yet. One-day trials suggest C3 (cows with calves walk less than dry cows) will miss.
 
 ## 10. Changes to targets
-None.
+- **2026-11-27, B2 and new B7 (PROPOSED by Claude, before any fence tuning).** B2 said warnings on a fixed fence should
+  fall (days 5-7 over days 1-2 < 0.9), from single studies. The pooled review (Wilms 2024, J Anim Sci skae108, 13
+  studies, mean 20.8 d) found audio counts did **not** change with days in training (F14,52 = 0.6, P = 0.83); what
+  falls is pulses per warning (F14,52 = 2.8, P = 0.0014). So: B2 becomes "roughly flat": 0.5-1.3 (the sim's 2.0
+  still fails it). New B7: pulses per warning, days 5-7 over days 1-2, < 1.0. Why the change is not retuning past a
+  gate: it was made on outside evidence before any fence setting was changed, and the old miss still fails the new band.
 
 ## Sources
 - REP: [Davis et al. 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7754230/) ·

@@ -116,7 +116,8 @@ def update(h, dt: float, env):
     h.set_off += dt
     free = ~h.busy_with_cue()
 
-    if h.k % CHECK_EVERY_S == 0:
+    check = h.due("check", CHECK_EVERY_S)
+    if check:
         a = h.activity
         # Bouts that have lost their reason.
         full = (a == H.GRAZE) & ((h.fill >= h.fill_max - 0.2) | (h.owed <= -1.0))
@@ -124,7 +125,7 @@ def update(h, dt: float, env):
         rested = h.lying() & (h.lie_need <= -1.0)
         # A very hungry cow gets up.
         starving = ((a != H.GRAZE) & (a != H.WALK) & (a != H.DRINK) & (h.owed > 3.5)
-                    & (rng.random(n) < CHECK_EVERY_S / 900))
+                    & (rng.random(n) < check / 900))
         h.bout_left[full | chewed | rested | starving] = 0.0
 
         walking_far = (a == H.WALK) & ((h.goal == H.TO_WATER) | (h.goal == H.TO_SHADE))
@@ -132,20 +133,20 @@ def update(h, dt: float, env):
         # Thirst. Bold, high-ranking cows start trips sooner; at night cows put it off.
         # A cow in milk drinks more at a time rather than walking in much more often.
         need = par.thirst_trip_l * (1.0 + h.milk_water / 55.0) * (1.0 - 0.12 * h.rank - 0.06 * h.bold) * (2.6 if env.night or not 6 <= env.hour < 19 else 1.0)
-        want = idle & (h.water_owed > need) & (rng.random(n) < CHECK_EVERY_S / 600 * np.where(h.lying(), 0.4, 1.0))
+        want = idle & (h.water_owed > need) & (rng.random(n) < check / 600 * np.where(h.lying(), 0.4, 1.0))
         parched = idle & (h.water_owed > 2.5 * par.thirst_trip_l)
         go_for(h, np.flatnonzero(want | parched), H.TO_WATER)
         # Heat: off to the trees.
         if h.p.shade and not env.night:
             hot = (idle & ~want & ~parched & (h.heat > 0.9) & ~h.shaded()
-                   & (rng.random(n) < CHECK_EVERY_S / 2400 * (h.heat - 0.5)))
+                   & (rng.random(n) < check / 2400 * (h.heat - 0.5)))
             go_for(h, np.flatnonzero(hot), H.TO_SHADE)
         # Cut off from the others: go back, through the line if need be, unless she is far out (OWN).
         if n > 3:
             d = np.hypot(h.x - h.cx, h.y - h.cy)
             lost = (free & (h.third > par.lost_m * h.sociable) & (d > par.lost_m) & (d < par.far_from_herd_m)
                     & ((a != H.WALK) | (h.goal == H.TO_PATCH)) & (a != H.DRINK)
-                    & (rng.random(n) < CHECK_EVERY_S / np.where(h.lying(), 900, 120)))
+                    & (rng.random(n) < check / np.where(h.lying(), 900, 120)))
             idx = np.flatnonzero(lost)
             if len(idx):
                 set_walk(h, idx, H.TO_HERD, h.cx, h.cy, spread=10.0)
@@ -153,18 +154,19 @@ def update(h, dt: float, env):
         apart, cdx, cdy = h.calf_apart()
         fetch = np.flatnonzero(free & (apart > 90) & (apart < par.far_from_herd_m) & (a != H.DRINK)
                                & ((a != H.WALK) | (h.goal == H.TO_PATCH))
-                               & (rng.random(n) < CHECK_EVERY_S / np.where(h.lying(), 2400, 600)))
+                               & (rng.random(n) < check / np.where(h.lying(), 2400, 600)))
         if len(fetch):
             set_walk(h, fetch, H.TO_CALF, h.x[fetch] + cdx[fetch], h.y[fetch] + cdy[fetch], limit_s=600)
         # In heat she can't settle.
         restless = np.flatnonzero(h.in_heat & free & (a != H.WALK) & (a != H.DRINK)
-                                  & (rng.random(n) < CHECK_EVERY_S / 900))
+                                  & (rng.random(n) < check / 900))
         if len(restless):
             set_walk(h, restless, H.TO_PATCH, h.x[restless] + rng.normal(0, 60, len(restless)),
                      h.y[restless] + rng.normal(0, 60, len(restless)), limit_s=300)
 
     # Following: a cow that just set off close by takes others with her.
-    if h.k % H.SOCIAL_EVERY_S == 0:
+    social = h.due("follow", H.SOCIAL_EVERY_S)
+    if social:
         leaving = np.flatnonzero((h.set_off < 600) & (h.activity == H.WALK))
         if len(leaving):
             for goal, ready in ((H.TO_WATER, h.water_owed > 0.55 * par.thirst_trip_l), (H.TO_SHADE, h.heat > 0.6)):
@@ -178,7 +180,7 @@ def update(h, dt: float, env):
                 d = h.dist[np.ix_(can, who)]
                 friend = (h.group[can][:, None] == h.group[who][None, :])
                 pull = ((d < 60) * (0.5 + h.rank[who])[None, :] * np.where(friend, 2.0, 1.0)).sum(axis=1)
-                p = par.follow_rate * H.SOCIAL_EVERY_S * np.minimum(pull, 5.0) * np.where(h.lame[can], 0.4, 1.0)
+                p = par.follow_rate * social * np.minimum(pull, 5.0) * np.where(h.lame[can], 0.4, 1.0)
                 go_for(h, can[rng.random(len(can)) < p], goal)
 
     # Bouts that ended.

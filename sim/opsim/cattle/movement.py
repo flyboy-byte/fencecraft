@@ -122,7 +122,9 @@ def update(h, dt: float, env):
             find_patch(h, poor)
     graze = (h.activity == H.GRAZE) & ~cued
     stepping = graze & (h.step_left > 0)
-    sp[stepping] = np.clip(rng.normal(par.step_mps, 0.08, int(stepping.sum())), 0.1, 0.7) * h.pace[stepping]
+    # A step shorter than the sim step only moves for its share of it.
+    sp[stepping] = (np.clip(rng.normal(par.step_mps, 0.08, int(stepping.sum())), 0.1, 0.7) * h.pace[stepping]
+                    * np.minimum(1.0, h.step_left[stepping] / dt))
     h.step_left[stepping] -= dt
 
     # ---- walking somewhere ----

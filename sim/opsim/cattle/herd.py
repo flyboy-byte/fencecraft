@@ -126,6 +126,8 @@ class Herd:
         self.v_hist = np.zeros((n, 10))              # true body speed, last 10 s
         self.moved = np.zeros(n, dtype=bool)         # what the motion sensor would say
         self.k = 0
+        self.t_s = 0.0                               # simulated seconds; timers below run on this, not steps
+        self._last: dict[str, float] = {}
         self._social()
         self.calves = Calves(np.flatnonzero(kind == classes.PAIR), self, np.random.default_rng(rng.integers(2**63)))
 
@@ -162,10 +164,20 @@ class Herd:
         self.cx, self.cy = float(np.median(self.x)), float(np.median(self.y))
 
     # ---------------------------------------------------------------- one second
+    def due(self, name: str, period: float) -> float:
+        """Seconds since this timer last fired, if at least `period` has passed (it fires now), else 0. Chances that
+        run on a timer scale with the seconds returned, so the step size doesn't change what a cow does."""
+        last = self._last.get(name, self.t_s - period)
+        if self.t_s - last >= period - 1e-9:
+            self._last[name] = self.t_s
+            return self.t_s - last
+        return 0.0
+
     def step(self, dt: float, env: Env):
-        if self.k % SOCIAL_EVERY_S == 0:
+        social = self.due("herd_social", SOCIAL_EVERY_S)
+        if social:
             self._social()
-            learning.fade(self, dt * SOCIAL_EVERY_S)
+            learning.fade(self, social)
         self._body(dt, env)
         learning.react(self, dt)
         behaviour.update(self, dt, env)
@@ -173,6 +185,7 @@ class Herd:
         self.calves.step(self, dt, env)
         self._senses(dt, env)
         self.k += 1
+        self.t_s += dt
 
     def _body(self, dt: float, env: Env):
         par, a = self.par, self.activity

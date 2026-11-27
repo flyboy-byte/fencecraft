@@ -60,8 +60,8 @@ def loss(real: dict, sim: dict) -> float:
 
 def _one(args):
     settings, cattle, cows, days, seed, dt, size = args
-    sim = measures(simulate(cattle, cows, days, seed, "plains", settings, dt, size))
-    return settings, sim
+    tracks = simulate(cattle, cows, days, seed, "plains", settings, dt, size)
+    return " ".join(settings), {(f"{seed}-{k[0]}", k[1]): v for k, v in tracks.items()}
 
 
 def main(argv=None):
@@ -70,16 +70,23 @@ def main(argv=None):
     ap.add_argument("--try", dest="tries", action="append", default=[])
     ap.add_argument("--cattle", default="yearlings")
     ap.add_argument("--cows", type=int, default=40)
-    ap.add_argument("--days", type=int, default=3)
+    ap.add_argument("--days", type=int, default=7)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--dt", type=int, default=5)
+    ap.add_argument("--seeds", type=int, default=3, help="seeds per try, pooled")
     ap.add_argument("--size", default="1160,1160", help="pasture W,H, m (CPER pastures are about 135 ha)")
     ap.add_argument("--out", help="append results here (jsonl)")
     a = ap.parse_args(argv)
     real = json.loads(Path(a.real).read_text())
-    jobs = [(t.split(), a.cattle, a.cows, a.days, a.seed, a.dt, tuple(float(v) for v in a.size.split(","))) for t in (a.tries or [""])]
-    with ProcessPoolExecutor(max_workers=min(len(jobs), 11)) as ex:
-        results = list(ex.map(_one, jobs))
+    size = tuple(float(v) for v in a.size.split(","))
+    tries = a.tries or [""]
+    jobs = [(t.split(), a.cattle, a.cows, a.days, a.seed + k, a.dt, size) for t in tries for k in range(a.seeds)]
+    with ProcessPoolExecutor(max_workers=min(len(jobs), 12)) as ex:
+        pooled = {}
+        for key, tracks in ex.map(_one, jobs):  # seeds of one try are pooled, like many real herd-weeks
+            pooled.setdefault(key, {}).update(tracks)
+    results = [(t.split(), measures(pooled[" ".join(t.split())])) for t in tries]
+    print("   real  " + " ".join(f"{100 * v:.0f}" for v in real["graze_by_hour"]))
     for settings, sim in sorted(results, key=lambda r: loss(real, r[1])):
         rows = score(real, sim)
         passed = sum(ok for _, ok in rows.values())
@@ -87,9 +94,11 @@ def main(argv=None):
         print("   " + "  ".join(f"{k.split()[0]}{'' if ok else '!'}={v:.2f}" for k, (v, ok) in rows.items()))
         print(f"   km grazing {sim['km_graze']:.2f} (real {real['km_graze']:.2f}), not grazing {sim['km_rest']:.2f}"
               f" (real {real['km_rest']:.2f})")
+        sh = np.roll(np.array(sim["graze_by_hour"]), MDT_MINUS_SOLAR_H)
+        print("   hours " + " ".join(f"{100 * v:.0f}" for v in sh))
         if a.out:
             with open(a.out, "a") as f:
-                f.write(json.dumps({"settings": settings, "seed": a.seed, "days": a.days, "dt": a.dt, "size": a.size,
+                f.write(json.dumps({"settings": settings, "seed": a.seed, "seeds": a.seeds, "days": a.days, "dt": a.dt, "size": a.size,
                                     "loss": loss(real, sim), "sim": sim}) + "\n")
 
 
