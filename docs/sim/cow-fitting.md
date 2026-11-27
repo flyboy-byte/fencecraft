@@ -62,9 +62,19 @@ and fast grazers), `copy_drive` 1.6 → 2.2, `thirst_trip_l` 20 → 12, `water_r
 `night_graze` 0.6 → 0.2, `night_makeup` 0.3 → 0, `starve_owed` 3.5 → 5.
 
 ## Side effects
-The fit changes every cow, not only yearlings in Colorado. After making it the default, the behaviour targets (§4A,
-dry cows, New Mexico summer) and the cow tests were re-run: results in [cow-model.md](cow-model.md) §9. The fence
-targets (§4B) have **not** been re-run on the fitted cows yet; that is the next step.
+The fit changes every cow, not only yearlings in Colorado. Re-run after making it the default:
+- **Cow tests: 5 of 5** after two fixes the fit exposed. A far-out cow walked or grazed back to the herd from any
+  distance (the owner's rule: she doesn't find her own way back); walks and grazing no longer steer to a herd more than
+  `far_from_herd_m` away. The far-out test now runs on a mild day (on a hot one she can walk to a shade tree that sits
+  near the herd).
+- **Behaviour targets A (dry cows, New Mexico summer, seed 1): 15 of 20, was 20 of 20.** Misses: A2 resting 13.5 h
+  (band 9-13), A4 lying bouts 5.3 (7-15), A8 distance 7.6 km (3.5-7.5), A11 drinking visits 4.6 (1-3.5, a guess),
+  A14 night share of grazing in heat 0.06 (should rise above the mild day's 0.23).
+  Reading: the steers pulled night grazing, drink size and walking toward Colorado yearlings; A is dry cows in New
+  Mexico heat. A14 is the real loss: hot cattle do shift grazing into the night, and the fit removed the path for it
+  (`night_makeup`). The fix is probably to tie night grazing to heat rather than set it flat, then re-check E and A
+  together; not done.
+- **Fence targets B and G1 not re-run yet**; next step.
 
 ## Also measured: how real cattle use a real fence
 `realdata fence` traces each CPER pasture's fence from the steers' own fixes (34 clean pasture-years, median 135 ha)

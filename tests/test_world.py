@@ -62,6 +62,9 @@ def test_a_trained_cow_stops_for_the_sound_and_turns_on_a_pulse():
 
 def test_a_cow_cut_off_comes_back_unless_she_is_way_out():
     pasture, herd, weather = make(20)
+    # Mild day: on a hot one she may walk to a shade tree that happens to sit near the herd, which tests the trees,
+    # not whether she can find the herd.
+    weather = Weather(1, pasture.origin_lat, pasture.origin_lon, "mild")
     for _ in run(pasture, herd, weather, 3600):
         pass
     herd.x[:], herd.y[:] = 100 + herd.rng.uniform(-10, 10, 20), 100 + herd.rng.uniform(-10, 10, 20)

@@ -45,7 +45,7 @@ def look_around(h, idx, env):
     cx, cy = h.cx - h.x[idx], h.cy - h.y[idx]
     dc = np.hypot(cx, cy) + 1e-9
     free_range = np.clip(35.0 * h.sociable[idx] + 15.0 * h.ranging[idx], 15, 90) + 2.0 * math.sqrt(h.n)
-    w = np.clip((dc - free_range) / 50.0, 0, 2.0)
+    w = np.clip((dc - free_range) / 50.0, 0, 2.0) * (dc < par.far_from_herd_m)  # past this she can't tell where they are
     # Far from water, thirsty-ish cows drift back that way.
     wx, wy = h.p.water[0] - h.x[idx], h.p.water[1] - h.y[idx]
     dw = np.hypot(wx, wy) + 1e-9
@@ -85,7 +85,9 @@ def find_patch(h, idx):
     # Anywhere along the way that she remembers being warned counts against the place.
     worry = np.max([learning.dread(h, idx, h.x[idx][:, None] + f * (gx - h.x[idx][:, None]),
                                    h.y[idx][:, None] + f * (gy - h.y[idx][:, None])) for f in (0.35, 0.7, 1.0)], axis=0)
-    score = grass - r / 600.0 - from_herd / 500.0 - 0.4 * par.memory_avoid * worry
+    # Nearer the herd is better, if she can tell where the herd is (owner: far out, she can't).
+    knows = (np.hypot(h.x[idx] - h.cx, h.y[idx] - h.cy) < par.far_from_herd_m)[:, None]
+    score = grass - r / 600.0 - knows * from_herd / 500.0 - 0.4 * par.memory_avoid * worry
     best = np.argmax(score, axis=1)
     rows = np.arange(m)
     gain = (grass[rows, best] - 0.4 * par.memory_avoid * worry[rows, best]
@@ -131,6 +133,12 @@ def update(h, dt: float, env):
     walk = (h.activity == H.WALK) & ~cued
     if walk.any():
         to_herd = walk & (h.goal == H.TO_HERD)
+        # Owner: a cow far out doesn't find her own way back, even one that had set off for the herd.
+        lost = to_herd & (np.hypot(h.cx - h.x, h.cy - h.y) > par.far_from_herd_m)
+        if lost.any():
+            h.activity[lost], h.goal[lost], h.bout_left[lost] = H.STAND, H.NOWHERE, 0.0
+            to_herd &= ~lost
+            walk &= ~lost
         h.tx[to_herd] = h.cx + (h.tx[to_herd] - h.cx) * 0.99
         h.ty[to_herd] = h.cy + (h.ty[to_herd] - h.cy) * 0.99
         dx, dy = h.tx - h.x, h.ty - h.y
