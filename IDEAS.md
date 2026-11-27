@@ -160,3 +160,7 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - docs/repeater-scope.md: the `repeated` flag is inside the authenticated header so a keyless repeater cannot set it; repeater downlink would
   arrive before the collar window; open items and where to get the missing info. Scoping only, no design change.
 - 2026-11-27: second research pass added to docs/repeater-scope.md (measured numbers and sources).
+## 2026-11-27 — firmware update path scoped (Claude, PROPOSED)
+- docs/firmware-update-scope.md: hard limits change only by a new image, so updates are a safety control; USB-only means every collar off the animal;
+  LoRa image transfer is days per collar at the current cadence (est.); no firmware version in STATUS. Scoping only.
+- 2026-11-27: second research pass added to docs/firmware-update-scope.md (measured numbers and sources).
