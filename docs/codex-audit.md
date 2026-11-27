@@ -82,6 +82,20 @@ The repo proposes a physical fence for early trials and a buffer near water and 
 
 **Acceptance check.** A trial checklist identifies the physical perimeter and access to water and shade, who responds when telemetry is stale or an animal escapes, how staff recover animals, and who can stop the trial. Track outcomes per animal alongside herd averages. The sheep study cited by the simulator does report that 19% of audio cues were followed by electrical stimulus in a small group. Use that as a study observation and vary the assumed response across simulation runs. [Sheep study](https://pmc.ncbi.nlm.nih.gov/articles/PMC5867519/) · [Simulator](simulator.md#L38-L52)
 
+## Additional fleet reliability checks
+
+### 12. Measure per-collar coverage under slot contention
+
+The proposed hash maps a given collar to the same reporting slot each interval. Collars that share a slot can repeatedly contend, despite the timing jitter. The headline airtime estimate covers routine STATUS traffic and does not establish per-collar delivery under correlated alerts, scheduled fence downloads, or repeater forwarding.
+
+**Acceptance check.** Simulate a known same-slot pair and a herd reconnecting after an outage while a fence update is pending. Track the longest report gap per collar, tail alert latency, and missed activation deadlines. Use those results to decide whether fixed slot assignment needs a recovery mechanism. [Medium access and airtime estimate](protocol-spec.md#L15-L21) · [Airtime and fence delivery](protocol-spec.md#L60-L67)
+
+### 13. Record events even when device time or position is unknown
+
+The EVENT frame specifies GPS time and position even for GPS_LOST. The backend time model assumes GPS event time. A brief loss of fix may still leave a reliable clock, while a cold start can leave the collar with neither a verified time nor a fresh position. The format needs to represent each case explicitly.
+
+**Acceptance check.** Distinguish occurrence time, receipt time, and their validity. Mark last-known positions with their age. Exercise a cold boot with no fix, a short dropout with a reliable clock, and a delayed upload. The map should show uncertainty and an old event should never make the device appear newly located. [EVENT frame](protocol-spec.md#L45-L54) · [Backend timestamps](data-model.md#L43-L47)
+
 ## Recommended first milestone
 
 One native collar build, one polygon, a clock-controlled test harness, and a small checked-in trace set. Use that milestone to settle state precedence and measure boundary errors before expanding to modeled learning, week-long runs, and a full backend. Then exercise one end-to-end alert and one partially delivered fence update to settle the contracts between collar, base, and operator. [Simulator build order](simulator.md#L92-L101) · [Roadmap](../ROADMAP.md)
