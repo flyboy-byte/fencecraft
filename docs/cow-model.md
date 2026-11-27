@@ -169,8 +169,23 @@ Read with care: the model's guessed numbers were tuned against these targets usi
 this shows the model can meet them, not that it predicts cattle. Other seeds are not run yet. Several targets rest on
 numbers seen only in summaries (REP-s). A10a is 0 because a resting cow in the sim doesn't move at all.
 
-### B (virtual fence), C and D (cattle classes)
-Not complete yet.
+### B. Virtual fence, 2026-11-27, commit 50c87e8, 40 dry cows, 7 days, 3 seeds: 4 of 6 pass
+| # | Measure | Result | Pass if | |
+|---|---|---|---|---|
+| B1 | Pulses per warning, days 3-7 | 0.0524 | 0.025-0.09 | pass |
+| B2 | Warnings, days 5-7 over days 1-2 | 2.01 | 0-0.9 | **MISS** |
+| B3 | Time inside the fence | 1 | 0.99-1 | pass |
+| B4 | Top tenth of cows over the median | 1.58 | ≥ 1.8 | **MISS** |
+| B5 | Hours to settle after a move, median (2 of 9 not settled) | 23 | 0-96 | pass |
+| B6 | Safety rule violations | 0 | 0-0 | pass |
+
+- **B2 misses badly:** on a fence that never moves, warnings about doubled over the week (1.6x to 2.5x by seed) where
+  studies report fewer approaches. Most warnings came from grazing and walks to a better patch. Guess, not tested: the
+  paddock grazes down while the grass outside stays tall, so the pull outward grows faster than the cows' memory.
+- **B4 misses:** cows differ less than in the one trial it is based on.
+
+### C and D (cattle classes)
+Not scored yet. One-day trials suggest C3 (cows with calves walk less than dry cows) will miss.
 
 ## 10. Changes to targets
 None.
