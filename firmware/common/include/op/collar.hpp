@@ -76,6 +76,7 @@ class Collar {
   void evaluate(uint64_t now);
   void maybe_switch_fence(uint64_t now);
   void run_cues(uint64_t now);
+  void update_gps_bad(uint64_t now);
   void handle_rx(uint64_t now);
   void handle_tx(uint64_t now);
   void on_downlink(const FrameHeader& h, const uint8_t* p, size_t n, uint64_t now);
@@ -106,6 +107,8 @@ class Collar {
   bool gnss_on_ = false;
   uint64_t gnss_on_since_ = 0, next_fix_at_ = 0, last_good_fix_ms_ = 0, last_motion_ms_ = 0;
   bool gps_lost_sent_ = false;
+  bool gps_bad_ = true;
+  uint64_t gps_bad_since_ = 0, cont_since_ = 0;
   uint8_t safe_ = SAFE_NONE, last_safe_ = SAFE_NONE;
   uint16_t buzzer_ = 0;
   // radio

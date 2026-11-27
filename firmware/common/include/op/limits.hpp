@@ -40,6 +40,9 @@ constexpr uint16_t ENERGY_CEILING_MJ_CATTLE = 450;
 constexpr uint16_t LEVEL_ENERGY_MJ[LEVEL_MAX + 1] = {0, 100, 200, 300};
 
 // Pulse sequencing (stimulus-scope §8, hardware/stimulus/DESIGN.md §4).
+constexpr uint32_t GPS_STALE_CONT_MS = 30000;        // no good fix this long while the fence needs 1 Hz
+constexpr uint32_t GPS_IDLE_INTERVAL_MS = 15u * 60000u;  // fix interval when still or low on battery
+constexpr uint32_t GPS_STALE_MARGIN_MS = 120000;     // grace past the longest scheduled gap
 constexpr uint32_t ARM_LEAD_MS = 2000;         // ARM starts this long before the audio scale ends
 constexpr uint32_t CHARGE_TIMEOUT_MS = 3000;
 constexpr uint32_t ARM_OFF_SETTLE_MS = 80;     // wait after ARM stops before FIRE (CHG node decays, interlock opens)

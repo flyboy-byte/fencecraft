@@ -70,6 +70,9 @@ void Collar::boot(CollarHal* hal, const CollarIdentity& id) {
   gnss_on_since_ = now;
   last_motion_ms_ = now;
   last_safe_ = SAFE_GPS_BAD;  // no GPS_LOST alert just for booting
+  gps_bad_ = true;             // until the first good fix
+  gps_bad_since_ = now;
+  cont_since_ = 0;
   next_status_at_ = now + (hal_->rand32() % 60000);
   queue_event(EV_BOOT, 0, now);
 }
@@ -139,7 +142,7 @@ uint32_t Collar::fix_interval_ms() const {
   if (s == CueState::ESCAPED || s == CueState::OUTSIDE_ON_ACTIVATION) return 30000;  // watch for the return
   if (s == CueState::SAFE && fence_.valid) return 30000;
   uint64_t now = hal_->now_ms();
-  if (now - last_motion_ms_ > 30u * 60000u || hal_->battery_pct() < limits::BATT_LOW_PCT) base = 15u * 60000u;
+  if (now - last_motion_ms_ > 30u * 60000u || hal_->battery_pct() < limits::BATT_LOW_PCT) base = limits::GPS_IDLE_INTERVAL_MS;
   if (fence_.valid && fe_.ok) {
     // Never let a walking animal (1.5 m/s) cross into the near zone between fixes (PROPOSED).
     float room = fe_.margin_m - 3.0f * fence_.zone_width_m();
@@ -201,14 +204,34 @@ void Collar::maybe_switch_fence(uint64_t now) {
   if (cue_.state() == CueState::OUTSIDE_ON_ACTIVATION) queue_event(EV_OUTSIDE_ON_ACTIVATION, 0, now);
 }
 
+// GPS bad: no usable fix for 30 s while the fence needs 1 Hz (counted from when it started needing it), or for longer
+// than the longest scheduled gap while periodic. Once bad, only a new good fix clears it: SAFE changes which limit
+// applies, so the limit alone would flap.
+void Collar::update_gps_bad(uint64_t now) {
+  const bool cont = need_continuous_gnss();
+  if (!cont) cont_since_ = 0;
+  else if (!cont_since_) cont_since_ = now;
+  uint64_t ref = last_good_fix_ms_;
+  if (cont && cont_since_ > ref) ref = cont_since_;
+  uint32_t periodic = uint32_t(cfg_.fix_interval_min) * 60000u;
+  if (periodic < limits::GPS_IDLE_INTERVAL_MS) periodic = limits::GPS_IDLE_INTERVAL_MS;
+  const uint32_t limit = cont ? limits::GPS_STALE_CONT_MS : periodic + limits::GPS_STALE_MARGIN_MS;
+  if (last_good_fix_ms_ && now - ref > limit) {
+    if (!gps_bad_) {
+      gps_bad_ = true;
+      gps_bad_since_ = now;
+    }
+  } else if (gps_bad_ && last_good_fix_ms_ > gps_bad_since_) {
+    gps_bad_ = false;
+  }
+}
+
 void Collar::run_cues(uint64_t now) {
   uint8_t safe = SAFE_NONE;
   uint8_t batt = hal_->battery_pct();
   if (!fence_.valid) safe |= SAFE_NO_FENCE;
-  // GPS bad: no usable fix for 15 min while periodic, or 30 s while the fence needs 1 Hz.
-  uint64_t age = now - last_good_fix_ms_;
-  bool gps_bad = last_good_fix_ms_ == 0 || age > (need_continuous_gnss() ? 30000u : 15u * 60000u);
-  if (gps_bad) safe |= SAFE_GPS_BAD;
+  update_gps_bad(now);
+  if (gps_bad_) safe |= SAFE_GPS_BAD;
   if (batt < limits::BATT_CRIT_PCT) safe |= SAFE_LOW_BATT;
   if (seq_.faulted()) safe |= SAFE_STIM_FAULT;
   if (hal_->temp_c() > limits::BATT_SAFE_TEMP_C) safe |= SAFE_OVERTEMP;

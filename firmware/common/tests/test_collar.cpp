@@ -1,0 +1,159 @@
+// The collar app over a scripted HAL: GPS staleness and SAFE behaviour.
+#include <cstring>
+#include <map>
+#include <vector>
+
+#include "op/bytes.hpp"
+#include "op/collar.hpp"
+#include "test.hpp"
+
+using namespace op;
+
+namespace {
+
+constexpr int32_t LAT0 = 340000000, LON0 = -1060000000;
+
+struct FakeCollarHal : CollarHal, RadioHal, StimHal {
+  uint64_t now = 1000, rx_end = 0, tx_end = 0;
+  bool gnss = false, dropout = false, moving = true;
+  uint64_t on_at = 0, last_fix = 0;
+  float x_m = 0, y_m = 0;
+  std::map<uint8_t, std::vector<uint8_t>> nv;
+
+  uint64_t now_ms() override { return now; }
+  void gnss_power(bool on) override {
+    if (on && !gnss) on_at = now;
+    gnss = on;
+  }
+  bool gnss_poll(GnssFix& f) override {
+    if (!gnss || dropout || now - on_at < 3000 || now - last_fix < 1000) return false;
+    last_fix = now;
+    f = GnssFix();
+    f.valid = true;
+    f.time_s = 1000000 + uint32_t(now / 1000);
+    f.lat_e7 = LAT0 + int32_t(y_m / 0.0111195f);
+    f.lon_e7 = LON0 + int32_t(x_m / (0.0111195f * 0.8290f));
+    f.hdop = 0.9f;
+    f.sats = 10;
+    f.at_ms = now;
+    return true;
+  }
+  RadioHal& radio() override { return *this; }
+  StimHal& stim() override { return *this; }
+  void buzzer(uint16_t) override {}
+  uint8_t battery_pct() override { return 90; }
+  uint16_t solar_mv() override { return 0; }
+  int8_t temp_c() override { return 20; }
+  bool charging() override { return false; }
+  bool imu_moved() override { return moving; }
+  bool nv_load(uint8_t k, uint8_t* b, size_t n) override {
+    auto it = nv.find(k);
+    if (it == nv.end() || it->second.size() < n) return false;
+    std::memcpy(b, it->second.data(), n);
+    return true;
+  }
+  void nv_save(uint8_t k, const uint8_t* b, size_t n) override { nv[k].assign(b, b + n); }
+  uint32_t rand32() override { return 12345; }
+  bool send(const uint8_t*, size_t) override {
+    tx_end = now + 100;
+    return true;
+  }
+  bool busy() override { return now < tx_end; }
+  void listen_after_tx(uint32_t d, uint32_t w) override { rx_end = tx_end + d + w; }
+  void extend_rx(uint32_t) override {}
+  bool rx_open() override { return now < rx_end; }
+  int recv(uint8_t*, size_t, RxMeta&) override { return 0; }
+  void set_arm(bool) override {}
+  void fire_edge() override {}
+  uint32_t vcap_mv() override { return 0; }
+
+  // A square fence of the given half size, active now, stored as a collar would have saved it.
+  void store_fence(uint8_t key, float half_m, uint16_t version, uint32_t active_from) {
+    static Fence f;
+    f = Fence();
+    f.origin_lat = LAT0;
+    f.origin_lon = LON0;
+    f.zone_width_dm = 150;
+    f.active_from = active_from;
+    f.n_polys = 1;
+    const int32_t h = int32_t(half_m * 10);
+    const int32_t xs[] = {-h, h, h, -h}, ys[] = {-h, -h, h, h};
+    f.poly[0].n = 4;
+    for (int i = 0; i < 4; ++i) { f.poly[0].x_dm[i] = xs[i]; f.poly[0].y_dm[i] = ys[i]; }
+    f.frame.init(LAT0, LON0);
+    f.valid = true;
+    std::vector<uint8_t> b(8 + kMaxFenceBlob);
+    size_t n = fence_encode(f, b.data() + 8, kMaxFenceBlob);
+    put_u16(b.data(), version);
+    put_u16(b.data() + 2, uint16_t(n));
+    put_u32(b.data() + 4, crc32(b.data() + 8, n));
+    b.resize(8 + n);
+    nv[key] = b;
+  }
+};
+
+struct Run {
+  FakeCollarHal h;
+  Collar c;
+  uint64_t next = 0;
+  int gps_safe_entries = 0;
+  bool was_bad = false;
+  void boot() {
+    CollarIdentity id;
+    id.id = 7;
+    c.boot(&h, id);
+    next = h.now;
+  }
+  void go(uint32_t seconds) {
+    for (uint64_t end = h.now + uint64_t(seconds) * 1000; h.now < end; h.now += 10) {
+      if (h.now < next) continue;
+      next = c.wake();
+      const bool bad = c.safe_reason() & SAFE_GPS_BAD;
+      if (bad && !was_bad) ++gps_safe_entries;
+      was_bad = bad;
+    }
+  }
+};
+
+}  // namespace
+
+// Found by reading the sim's GPS_LOST count: SAFE changed which staleness limit applied, so it flapped.
+TEST(collar_gps_dropout_near_fence_is_one_safe_period) {
+  static Run r;
+  r.h.store_fence(NV_FENCE, 100, 1, 0);
+  r.h.x_m = 80;  // within 3 zones of the edge: 1 Hz
+  r.boot();
+  r.go(60);
+  CHECK_EQ(r.c.safe_reason(), SAFE_NONE);
+  r.gps_safe_entries = 0;
+  r.h.dropout = true;
+  r.go(180);
+  CHECK(r.c.safe_reason() & SAFE_GPS_BAD);
+  CHECK_EQ(r.gps_safe_entries, 1);
+  r.h.dropout = false;
+  r.go(60);
+  CHECK_EQ(r.c.safe_reason(), SAFE_NONE);
+}
+
+TEST(collar_long_fix_interval_is_not_gps_loss) {
+  static Run r;
+  r.h.store_fence(NV_FENCE, 2000, 1, 0);  // deep inside: periodic fixes
+  r.h.moving = false;
+  r.boot();
+  r.go(60);
+  r.gps_safe_entries = 0;
+  r.go(2 * 3600);
+  CHECK_EQ(r.gps_safe_entries, 0);
+}
+
+TEST(collar_fence_switch_with_receiver_off_is_not_gps_loss) {
+  static Run r;
+  r.h.store_fence(NV_FENCE, 2000, 1, 0);
+  r.h.store_fence(NV_FENCE_PENDING, 20, 2, 1000000 + 400);  // the new edge is right next to the animal
+  r.boot();
+  r.go(60);
+  r.gps_safe_entries = 0;
+  r.go(600);
+  CHECK_EQ(r.c.fence_version(), 2);
+  CHECK_EQ(r.gps_safe_entries, 0);
+}
