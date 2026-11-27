@@ -55,15 +55,115 @@ def rect(x0, y0, x1, y1):
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
 
-class FakeOwner:
+def circle(cx, cy, r, n=24):
+    return [(cx + r * math.cos(2 * math.pi * k / n), cy + r * math.sin(2 * math.pi * k / n)) for k in range(n)]
+
+
+def l_shape(x0, y0, x1, y1, fx=0.5, fy=0.5):
+    """Rectangle with the top-right quarter cut out."""
+    xm, ym = x0 + (x1 - x0) * fx, y0 + (y1 - y0) * fy
+    return [(x0, y0), (x1, y0), (x1, ym), (xm, ym), (xm, y1), (x0, y1)]
+
+
+def triangle(x0, y0, x1, y1):
+    return [(x0, y0), (x1, y0), (x0, y1)]
+
+
+class FencePlan:
+    """A fixed paddock (the learning baseline). Subclasses change it on a schedule; every change goes through
+    `submit(rings_local, zone_w, active_from) -> version` like an owner using the app."""
+    name = "static"
+
+    def __init__(self, pasture, rng, move_days=2.0, zone_w=15.0, lead_s=1800, size=1.0, **_):
+        self.p, self.rng = pasture, rng
+        self.move_s, self.zone_w, self.lead, self.size = move_days * 86400, zone_w, lead_s, size
+        self.next_move = None
+        self.log: list[dict] = []
+        self.k = 0
+
+    def box(self):
+        """Paddock box scaled by size, on the west side where the water is."""
+        w, h = 300 * self.size, 390 * self.size
+        x0, y0 = 5.0, max(5.0, 200 - h / 2)
+        return x0, y0, min(x0 + w, self.p.width - 5), min(y0 + h, self.p.height - 5)
+
+    def rings(self):
+        return [rect(*self.box())]
+
+    def initial(self, now_s, submit):
+        self.next_move = now_s + self.move_s
+        v = submit(self.rings(), self.zone_w, now_s)
+        self.log.append({"t": now_s, "action": "initial", "version": v})
+
+    def change(self):
+        return None
+
+    def tick(self, now_s, herd_x, submit):
+        if self.next_move is None or now_s < self.next_move:
+            return
+        self.next_move = now_s + self.move_s
+        self.k += 1
+        what = self.change()
+        if what:
+            v = submit(self.rings(), self.zone_w, now_s + self.lead)
+            self.log.append({"t": now_s, "action": what, "version": v})
+
+
+class ShiftPlan(FencePlan):
+    """Same paddock, one edge moved in and out by shift_m each time: watch the herd relearn a line it knew."""
+    name = "shift"
+
+    def __init__(self, *a, shift_m=30.0, **kw):
+        super().__init__(*a, **kw)
+        self.shift_m, self.dx = shift_m, 0.0
+
+    def rings(self):
+        x0, y0, x1, y1 = self.box()
+        return [rect(x0, y0, min(x1 + self.dx, self.p.width - 5), y1)]
+
+    def change(self):
+        self.dx = -self.shift_m if self.dx >= 0 else self.shift_m
+        return f"edge {'in' if self.dx < 0 else 'out'} {self.shift_m:.0f} m"
+
+
+class ShapesPlan(FencePlan):
+    """A different paddock shape each time, about the same area."""
+    name = "shapes"
+    SHAPES = ["rectangle", "L", "circle", "triangle", "rectangle + shade exclusion"]
+
+    def rings(self):
+        x0, y0, x1, y1 = self.box()
+        kind = self.SHAPES[self.k % len(self.SHAPES)]
+        if kind == "L":
+            return [l_shape(x0, y0, min(x0 + (x1 - x0) * 1.15, self.p.width - 5), y1)]
+        if kind == "circle":
+            r = min(math.sqrt((x1 - x0) * (y1 - y0) / math.pi), (y1 - y0) / 2)
+            return [circle((x0 + x1) / 2 + 20, (y0 + y1) / 2, r)]
+        if kind == "triangle":
+            return [triangle(x0, y0, min(x0 + (x1 - x0) * 1.4, self.p.width - 5), y1)]
+        rings = [rect(x0, y0, x1, y1)]
+        if kind.endswith("exclusion"):
+            inside = [s for s in self.p.shade if x0 + 30 < s[0] < x1 - 30 and y0 + 30 < s[1] < y1 - 30]
+            if inside:
+                sx, sy = inside[0]
+                rings.append(rect(sx - 25, sy - 25, sx + 25, sy + 25))
+        return rings
+
+    def change(self):
+        return "shape: " + self.SHAPES[self.k % len(self.SHAPES)]
+
+
+class FakeOwner(FencePlan):
     """Strip-grazing: move the front fence forward every `move_days`, plus occasional random edits.
 
     Edits it makes on purpose: add an exclusion, shrink the paddock, and move a fence onto some animals (tests
     OUTSIDE_ON_ACTIVATION). It acts through `submit(rings_local, zone_w, active_from)` -> version.
     """
+    name = "strip"
 
     def __init__(self, pasture, rng: np.random.Generator, move_days: float = 2.0, step_m: float = 40.0,
-                 first_front: float = 200.0, lead_s: int = 1800, zone_w: float = 15.0, edits_per_week: float = 3.0):
+                 first_front: float = 200.0, lead_s: int = 1800, zone_w: float = 15.0, edits_per_week: float = 3.0,
+                 **_):
         self.p, self.rng = pasture, rng
         self.move_s = move_days * 86400
         self.step_m, self.front, self.lead, self.zone_w = step_m, first_front, lead_s, zone_w
@@ -77,11 +177,6 @@ class FakeOwner:
         if self.exclusion:
             r.append(self.exclusion)
         return r
-
-    def initial(self, now_s: int, submit):
-        self.next_move = now_s + self.move_s
-        v = submit(self.rings(), self.zone_w, now_s)
-        self.log.append({"t": now_s, "action": "initial", "version": v, "front": self.front})
 
     def tick(self, now_s: int, herd_x: np.ndarray, submit):
         if self.next_move and now_s >= self.next_move:
@@ -199,3 +294,25 @@ class Metrics:
 
     def containment(self) -> float:
         return self.inside_s / self.cow_s if self.cow_s else float("nan")
+
+
+PLANS = {"static": FencePlan, "shift": ShiftPlan, "shapes": ShapesPlan, "strip": FakeOwner}
+
+
+def relearn(hourly_warnings, changes_h, cows):
+    """After each fence change: warning rate before, the peak after, and hours until it's back near the old rate."""
+    out = []
+    w = np.asarray(hourly_warnings, dtype=float) / max(cows, 1)
+    for c in changes_h:
+        k = int(math.ceil(c))
+        before = w[max(0, k - 24):k]
+        if len(before) < 6 or k >= len(w):
+            continue
+        base = max(float(np.median(before)), 0.05)
+        after = w[k:]
+        peak = int(np.argmax(after[:24])) if len(after) else 0  # cows may meet the new line hours later
+        hours = next((peak + h for h in range(len(after) - peak - 5) if after[peak + h:peak + h + 6].mean() <= 1.5 * base),
+                     None)
+        out.append({"at_h": round(c, 1), "warnings_per_cow_h_before": round(base, 3),
+                    "peak_after": round(float(after[:24].max()), 3), "peak_at_h": peak, "hours_to_settle": hours})
+    return out

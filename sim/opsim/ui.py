@@ -86,10 +86,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(415, {"error": "send application/json"})
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            body = json.loads(self.rfile.read(min(length, 4096)) or b"{}")
+            body = json.loads(self.rfile.read(min(length, 16384)) or b"{}")
             parts = self.path.strip("/").split("/")
             if parts == ["api", "start"]:
                 return self.start(body)
+            if len(parts) == 3 and parts[:2] == ["api", "fence"] and (d := self.run_dir(parts[2])):
+                if body.get("action") not in ("grow", "shrink", "move", "shape", "exclusion", "clear_exclusions", "draw"):
+                    return self.reply(400, {"error": "unknown fence action"})
+                (d / "fence_request.json").write_text(json.dumps(body))
+                return self.reply(200, {"queued": True})
             if len(parts) == 3 and parts[:2] == ["api", "control"] and (d := self.run_dir(parts[2])):
                 ctl = read_json(d / "control.json") or {}
                 if "speed" in body:
@@ -122,6 +127,10 @@ class Handler(BaseHTTPRequestHandler):
             cmd.append("--live")
         if body.get("training"):
             cmd.append("--training")
+        plan = body.get("plan", "static")
+        if plan not in ("static", "shift", "shapes", "strip"):
+            return self.reply(400, {"error": "unknown plan"})
+        cmd += ["--plan", plan]
         with open(d / "log.txt", "w") as log:  # its own session: it keeps running if this server stops
             subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
         self.reply(200, {"name": name})

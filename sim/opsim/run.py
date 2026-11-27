@@ -27,7 +27,7 @@ from opcodec import Config
 from .backend import SimBackend
 from .datalog import DataLog
 from .native import NativeSim, find_lib
-from .scenario import FakeOwner, FenceBook, Metrics
+from .scenario import PLANS, FenceBook, Metrics, relearn
 from .world import GpsModel, Herd, Pasture, local_hour, sun_elevation
 
 DT = 1.0  # world step, seconds
@@ -49,6 +49,11 @@ def parse_args(argv=None):
     ap.add_argument("--level", type=int, default=1)
     ap.add_argument("--training", action="store_true", help="audio only")
     ap.add_argument("--report-min", type=int, default=10)
+    ap.add_argument("--plan", choices=["static", "shift", "shapes", "strip"], default="strip",
+                    help="how the fake owner changes the fence: never, an edge in/out, shapes, or strip grazing")
+    ap.add_argument("--size", type=float, default=1.0, help="paddock size factor (static/shift/shapes)")
+    ap.add_argument("--zone-w", type=float, default=15.0, help="warning zone width, m (5-50)")
+    ap.add_argument("--shift-m", type=float, default=30.0, help="edge move for --plan shift")
     ap.add_argument("--move-days", type=float, default=2.0)
     ap.add_argument("--edits-per-week", type=float, default=3.0)
     ap.add_argument("--cow-response", choices=["normal", "poor"], default="normal",
@@ -128,7 +133,10 @@ class Runner:
             sys.exit("; ".join(errs))
         if cfg != Config(1):
             self.backend.send_config(cfg)
-        self.owner = FakeOwner(self.pasture, owner_rng, move_days=a.move_days, edits_per_week=a.edits_per_week)
+        self.owner = PLANS[a.plan](self.pasture, owner_rng, move_days=a.move_days, edits_per_week=a.edits_per_week,
+                                   size=a.size, zone_w=a.zone_w, shift_m=a.shift_m)
+        self.hourly_warnings: list[int] = []
+        self.last_audio = 0
         self.owner.initial(self.now(), self.backend.submit)
         self.metrics = Metrics(n, self.species, a.audio_scale, str(self.out / "metrics.jsonl"), not a.keep_going)
         self.stop = False
@@ -236,6 +244,59 @@ class Runner:
         self.paused = bool(c.get("paused", False))
         self.stop = self.stop or bool(c.get("stop", False))
 
+    def fence_request(self):
+        """A fence change from the web page (<out>/fence_request.json), handled like an owner using the app."""
+        path = self.out / "fence_request.json"
+        try:
+            req = json.loads(path.read_text())
+        except (OSError, ValueError):
+            return
+        path.unlink(missing_ok=True)
+        from shapely import affinity
+        from shapely.geometry import Polygon
+        from .scenario import circle, l_shape, rect, triangle
+        p = self.pasture
+        cur = self.book.by_version.get(self.backend.version)
+        rings = [list(r) for r in cur.rings_local] if cur else [rect(5, 5, 300, 395)]
+        zone_w = float(req.get("zone_w") or (cur and getattr(cur, "zone_w", None)) or self.a.zone_w)
+        act = req.get("action")
+        poly = Polygon(rings[0])
+        if act in ("grow", "shrink"):
+            f = 1.1 if act == "grow" else 1 / 1.1
+            rings = [list(affinity.scale(Polygon(r), f, f, origin=poly.centroid).exterior.coords)[:-1] for r in rings[:1]] + rings[1:]
+        elif act == "move":
+            dx, dy = float(req.get("dx", 0)), float(req.get("dy", 0))
+            rings = [[(x + dx, y + dy) for x, y in r] for r in rings]
+        elif act == "shape":
+            x0, y0, x1, y1 = poly.bounds
+            kind = req.get("shape")
+            if kind == "rectangle":
+                rings[0] = rect(x0, y0, x1, y1)
+            elif kind == "L":
+                rings[0] = l_shape(x0, y0, x1, y1)
+            elif kind == "circle":
+                rings[0] = circle((x0 + x1) / 2, (y0 + y1) / 2, min(x1 - x0, y1 - y0) / 2)
+            elif kind == "triangle":
+                rings[0] = triangle(x0, y0, x1, y1)
+        elif act == "exclusion":
+            x, y, s = float(req["x"]), float(req["y"]), float(req.get("size", 50)) / 2
+            rings.append(rect(x - s, y - s, x + s, y + s))
+        elif act == "clear_exclusions":
+            rings = rings[:1]
+        elif act == "draw":
+            rings = [[(float(x), float(y)) for x, y in req["points"]]] + rings[1:]
+        else:
+            return
+        # Keep it inside the real perimeter fence and valid.
+        rings[0] = [(min(max(x, 3), p.width - 3), min(max(y, 3), p.height - 3)) for x, y in rings[0]]
+        rings = [[(round(x, 1), round(y, 1)) for x, y in r] for r in rings if len(r) >= 3][:9]
+        if not rings or not Polygon(rings[0]).is_valid or Polygon(rings[0]).area < 400:
+            self.owner.log.append({"t": self.now(), "action": f"page: {act} rejected (bad shape)"})
+            return
+        zone_w = min(max(zone_w, 5.0), 50.0)
+        v = self.backend.submit(rings, zone_w, self.now() + int(req.get("delay_s", 0)))
+        self.owner.log.append({"t": self.now(), "action": f"page: {act}", "version": v})
+
     def write_json(self, name: str, data: dict):
         tmp = self.out / (name + ".tmp")
         tmp.write_text(json.dumps(data, separators=(",", ":"), default=float))
@@ -256,8 +317,11 @@ class Runner:
         self.write_json("live.json", {
             "wall": time.time(), "done": done, "paused": self.paused, "speed": self.speed, "days": self.a.days,
             "local_unix": now + p.origin_lon * 240,  # solar time at the pasture
-            "pasture": {"width": p.width, "height": p.height, "water": p.water},
-            "fences": fences, "cows": cows, "operator": self.backend.fence_state(),
+            "pasture": {"width": p.width, "height": p.height, "water": p.water, "shade": p.shade},
+            "fences": fences, "cows": cows, "zone_w": self.a.zone_w,
+            "hourly": self.hourly_warnings[-96:], "hour_now": len(self.hourly_warnings),
+            "changes_h": [round((f.active_from - self.t0) / 3600, 2) for v, f in self.book.by_version.items() if v > 1],
+            "log": [{"h": round((e["t"] - self.t0) / 3600, 1), "what": e["action"]} for e in self.owner.log[-8:]], "operator": self.backend.fence_state(),
             "silence_s": self.backend.reporting()["longest_silence_s"]["worst_collar"], "stats": self.snapshot(sim_s, wall_s),
             "lost_pct": round(100 * (1 - st["up_rx_ok"] / st["up_tx"]), 1) if st["up_tx"] else 0.0})
 
@@ -274,6 +338,7 @@ class Runner:
             if wall >= next_ui:
                 next_ui = wall + 0.5
                 self.read_control()
+                self.fence_request()
                 self.write_live(sim_s, wall - t_wall)
             if self.paused:
                 anchor = (wall, sim_s, self.speed)
@@ -291,6 +356,10 @@ class Runner:
             sim_s = k * DT
             if m.violations and m.stop_on_violation:
                 break
+            if k % 3600 == 0:
+                audio = int(self.sim.out["audio_cues"].sum())
+                self.hourly_warnings.append(audio - self.last_audio)
+                self.last_audio = audio
             if k % 3600 == 0 or k == steps:
                 snap = self.snapshot(sim_s, time.monotonic() - t_wall)
                 m.emit(snap)
@@ -307,7 +376,10 @@ class Runner:
             "violations": m.violations[:50], "soft": dict(m.soft), "radio": st,
             "channel_busy_fraction": round((st["airtime_ms_up"] + st["airtime_ms_down"]) / (sim_s * 1000), 4),
             "fences": self.backend.delivery(), "owner": self.owner.log,
-            "fence_state": self.backend.fence_state(), "reporting": self.backend.reporting(),
+            "fence_state": self.backend.fence_state(),
+            "relearn": relearn(self.hourly_warnings, [(f.active_from - self.t0) / 3600 for v, f in self.book.by_version.items()
+                                                       if v > 1], a.cows),
+            "hourly_warnings": self.hourly_warnings, "reporting": self.backend.reporting(),
             "uplinks_received": self.backend.uplinks, "events_received": dict(self.backend.events),
             "pulse_energy_j_max": max(m.energies, default=0.0),
             "decision": {"pulse_per_warning": round(m.pulses / max(int(self.sim.out["audio_cues"].sum()), 1), 4),

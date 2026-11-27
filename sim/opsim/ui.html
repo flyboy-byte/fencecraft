@@ -49,6 +49,8 @@
       <label>Name <input type="text" id="name" placeholder="auto"></label>
       <label>Cows <input type="number" id="cows" value="20" min="1" max="500"></label>
       <label>Days <input type="number" id="days" value="2" min="1" max="365"></label>
+      <label>Fence plan <select id="plan"><option value="static">Fixed (I'll edit it)</option><option value="shift">Edge in/out every 2 days</option>
+        <option value="shapes">New shape every 2 days</option><option value="strip">Strip grazing</option></select></label>
       <label><input type="checkbox" id="training"> Audio only</label>
       <button id="start">Start</button>
     </div>
@@ -58,6 +60,27 @@
   <canvas id="map" width="900" height="600" aria-label="Pasture map"></canvas>
   <div class="legend" id="legend"></div>
   <div id="cow" style="color:var(--dim)">Tap a cow for its collar.</div>
+  <details id="fencebox" open>
+    <summary>Change the fence (takes effect now; watch the herd relearn below)</summary>
+    <div class="row">
+      <button data-f='{"action":"grow"}'>Grow 10%</button><button data-f='{"action":"shrink"}'>Shrink 10%</button>
+      <button data-f='{"action":"move","dx":-20}'>◀ 20 m</button><button data-f='{"action":"move","dx":20}'>20 m ▶</button>
+      <button data-f='{"action":"move","dy":20}'>▲ 20 m</button><button data-f='{"action":"move","dy":-20}'>▼ 20 m</button>
+    </div>
+    <div class="row">
+      <button data-f='{"action":"shape","shape":"rectangle"}'>Rectangle</button><button data-f='{"action":"shape","shape":"L"}'>L shape</button>
+      <button data-f='{"action":"shape","shape":"circle"}'>Circle</button><button data-f='{"action":"shape","shape":"triangle"}'>Triangle</button>
+      <button id="excl">Keep-out square (then tap map)</button><button data-f='{"action":"clear_exclusions"}'>Clear keep-outs</button>
+    </div>
+    <div class="row">
+      <button id="draw">Draw a fence (tap corners)</button><button id="drawdone" hidden>Done</button><button id="drawcancel" hidden>Cancel</button>
+      <span id="fmsg" style="color:var(--dim)"></span>
+    </div>
+  </details>
+  <h2 style="font-size:15px;margin:14px 0 4px">Warnings per cow per hour <span style="color:var(--dim);font-weight:400">(dashed line = fence changed)</span></h2>
+  <div style="position:relative"><canvas id="chart" height="140" aria-label="Warnings per cow per hour"></canvas>
+    <div id="tip" role="tooltip" style="position:absolute;display:none;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:12px"></div></div>
+  <div id="log" style="color:var(--dim);font-size:13px;margin:6px 0"></div>
   <div class="tiles" id="tiles"></div>
   <div class="scroll"><table id="daily"></table></div>
   <div id="viol" class="bad"></div>
@@ -83,7 +106,7 @@ $("stop").onclick = () => { if (confirm("Stop this run? Its results are kept."))
 $("mode").onchange = () => { $("days").value = $("mode").value === "live" ? 2 : 7; };
 $("start").onclick = async () => {
   const j = await post("/api/start", {name:$("name").value.trim(), cows:+$("cows").value, days:+$("days").value,
-    mode:$("mode").value, training:$("training").checked});
+    mode:$("mode").value, plan:$("plan").value, training:$("training").checked});
   if (!j) return;
   $("newbox").open = false; userPickedRun = true; picked = null;
   $("run").add(new Option(j.name, j.name)); $("run").value = j.name;
@@ -103,6 +126,10 @@ function draw() {
     f.rings.forEach((r, i) => { ring(r); if (i && !f.pending) { g.fillStyle = css("--out"); g.fill(); } g.stroke(); });
   }
   g.setLineDash([]);
+  g.fillStyle = "#3d6b35"; for (const s of p.shade || []) { g.globalAlpha = 0.35; g.beginPath(); g.arc(X(s[0]), Y(s[1]), 35 * k, 0, 7); g.fill(); }
+  g.globalAlpha = 1;
+  if (drawing) { g.strokeStyle = "#d03b3b"; g.lineWidth = 2; g.beginPath(); drawing.forEach((q, i) => i ? g.lineTo(X(q[0]), Y(q[1])) : g.moveTo(X(q[0]), Y(q[1]))); g.stroke();
+    drawing.forEach(q => { g.fillStyle = "#d03b3b"; g.beginPath(); g.arc(X(q[0]), Y(q[1]), 4, 0, 7); g.fill(); }); }
   g.fillStyle = "#2a78d6"; g.beginPath(); g.arc(X(p.water[0]), Y(p.water[1]), 7, 0, 7); g.fill();
   const rad = L.cows.length > 150 ? 2.5 : 4.5;
   L.cows.forEach((cow, i) => {
@@ -122,8 +149,24 @@ function cowText() {
   return `Cow ${picked + 1}: ${STATES[st][0]} · fence v${fence} · ${margin >= 0 ? margin + " m inside" : -margin + " m outside"}` +
     ` · battery ${soc}% · ${audio} audio cues, ${pulses} pulses${buzz ? " · buzzing " + buzz + " Hz" : ""}`;
 }
+let drawing = null, exclMode = false;
+async function fence(body) {
+  const j = await post(`/api/fence/${$("run").value}`, body);
+  $("fmsg").textContent = j ? "Sent. The collars get it on their next report (up to ~10 min)." : "";
+}
+document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => fence(JSON.parse(b.dataset.f)));
+$("draw").onclick = () => { drawing = []; $("drawdone").hidden = $("drawcancel").hidden = false; $("fmsg").textContent = "Tap the corners in order, then Done."; };
+$("drawcancel").onclick = () => { drawing = null; $("drawdone").hidden = $("drawcancel").hidden = true; $("fmsg").textContent = ""; draw(); };
+$("drawdone").onclick = () => { if (drawing && drawing.length >= 3) fence({action:"draw", points:drawing}); $("drawcancel").onclick(); };
+$("excl").onclick = () => { exclMode = true; $("fmsg").textContent = "Tap where the keep-out square goes."; };
+function toLocal(e) {
+  const r = $("map").getBoundingClientRect(), k = r.width / data.live.pasture.width;
+  return [Math.round((e.clientX - r.left) / k), Math.round((r.height - (e.clientY - r.top)) / k)];
+}
 $("map").onclick = e => {
   if (!data) return;
+  if (drawing) { drawing.push(toLocal(e)); draw(); return; }
+  if (exclMode) { exclMode = false; const [x, y] = toLocal(e); fence({action:"exclusion", x, y, size:50}); return; }
   const r = $("map").getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
   let best = null, d = 20;
   data.live.cows.forEach((c, i) => { const q = Math.hypot(view.X(c[0]) - mx, view.Y(c[1]) - my); if (q < d) { d = q; best = i; } });
@@ -149,6 +192,8 @@ function show() {
     ["escapes", "Escapes"], ["mah_used_per_cow_day", "mAh used"], ["mah_solar_per_cow_day", "mAh solar"]];
   $("daily").innerHTML = data.daily.length ? "<tr>" + cols.map(c => `<th>${c[1]}</th>`).join("") + "</tr>" +
     data.daily.slice().reverse().map(d => "<tr>" + cols.map(c => `<td>${c[0] === "containment" && d[c[0]] != null ? (100 * d[c[0]]).toFixed(1) : d[c[0]]}</td>`).join("") + "</tr>").join("") : "";
+  chart(L);
+  $("log").textContent = (L.log || []).slice().reverse().map(e => `hour ${e.h}: ${e.what}`).join(" · ");
   $("viol").textContent = data.violations.map(v => `${v.kind} (cow ${v.collar + 1})`).join(", ");
   $("cow").textContent = cowText();
   draw();
@@ -167,6 +212,33 @@ async function refresh() {
 }
 let busy = false;
 setInterval(async () => { if (busy || document.hidden || document.activeElement === $("run")) return; busy = true; await refresh(); busy = false; }, 700);
+let bars = [];
+function chart(L) {
+  const c = $("chart"), g = c.getContext("2d"), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = 140;
+  c.width = w * dpr; c.height = h * dpr; c.style.height = h + "px"; g.scale(dpr, dpr);
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n);
+  const v = (L.hourly || []).map(x => x / L.cows.length), first = (L.hour_now || 0) - v.length;
+  g.clearRect(0, 0, w, h); bars = [];
+  if (!v.length) { g.fillStyle = css("--dim"); g.font = "13px system-ui"; g.fillText("Fills in after the first sim hour.", 8, 70); return; }
+  const top = Math.max(0.5, ...v) * 1.1, left = 34, bw = (w - left) / Math.max(v.length, 24), base = h - 18;
+  g.strokeStyle = css("--line"); g.lineWidth = 1; g.fillStyle = css("--dim"); g.font = "11px system-ui";
+  for (const t of [0, top / 2, top]) { const y = base - (t / top) * (base - 6); g.beginPath(); g.moveTo(left, y); g.lineTo(w, y); g.stroke(); g.fillText(t.toFixed(1), 2, y + 4); }
+  v.forEach((x, i) => {
+    const bh = (x / top) * (base - 6), bx = left + i * bw + 1, bwid = Math.max(1, bw - 2);
+    g.fillStyle = "#2f7d4f"; g.beginPath(); g.roundRect ? g.roundRect(bx, base - bh, bwid, bh, [Math.min(4, bwid / 2), Math.min(4, bwid / 2), 0, 0]) : g.rect(bx, base - bh, bwid, bh); g.fill();
+    bars.push({x0: bx - 1, x1: bx + bw, hour: first + i, v: x});
+  });
+  g.strokeStyle = css("--ink"); g.setLineDash([4, 3]);
+  for (const ch of L.changes_h || []) { const i = ch - first; if (i < 0 || i > v.length) continue; const x = left + i * bw; g.beginPath(); g.moveTo(x, 4); g.lineTo(x, base); g.stroke(); }
+  g.setLineDash([]); g.fillStyle = css("--dim"); g.fillText(`sim hour ${first}`, left, h - 4); g.fillText(`${first + v.length}`, w - 24, h - 4);
+}
+$("chart").onmousemove = e => {
+  const r = $("chart").getBoundingClientRect(), x = e.clientX - r.left, b = bars.find(q => x >= q.x0 && x < q.x1);
+  if (!b) { $("tip").style.display = "none"; return; }
+  $("tip").textContent = `Hour ${b.hour}: ${b.v.toFixed(2)} warnings per cow`;
+  $("tip").style.display = "block"; $("tip").style.left = Math.min(x + 8, r.width - 170) + "px"; $("tip").style.top = "4px";
+};
+$("chart").onmouseleave = () => { $("tip").style.display = "none"; };
 addEventListener("resize", () => data && draw());
 refresh();
 </script>

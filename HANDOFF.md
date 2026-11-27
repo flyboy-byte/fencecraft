@@ -62,9 +62,9 @@ Open findings:
 
 ## Next steps (Claude's suggested order, 2026-11-26; owner picks)
 Behaviour (docs/cow-model.md, docs/movement-strategies.md):
-1. Group behaviour: leaders/followers, the herd walking to water together, dawn and dusk grazing peaks, midday shade.
-2. Strip-move pressure: rush to fresh grass when the fence moves; measure time to settle.
-3. Check the model against real cattle GPS tracks (public datasets) and the owner's GPX walks.
+1. ~~Group behaviour~~ DONE 2026-11-27 (rhythm, leaders, group water trips, shade; tests/test_world.py vs studies).
+2. ~~Fence changes and relearning~~ DONE 2026-11-27 (--plan, page fence editing, relearn metric).
+3. Check against real cattle GPS tracks (summary stats done; raw public datasets and the owner's GPX walks not yet).
 4. More strategies: doppler + audio-only creep; settings sweeps (audio length, zone width, strip size); 3+ seeds.
 Pipeline:
 5. Real base agent + engine (FastAPI + Postgres/PostGIS) + ranch map replacing the stand-in; fake owner through the API.

@@ -37,6 +37,12 @@ cat runs/long/status.json     # latest hour
 pkill -TERM -f opsim.run      # stop early; the summary is still written
 ```
 
+Fence experiments: `--plan static` (one paddock; change it yourself from the page), `shift` (one edge in/out every
+`--move-days`), `shapes` (rectangle, L, circle, triangle, keep-out around shade), `strip` (strip grazing). `--size`
+scales the paddock, `--zone-w` sets the warning zone. On the page: grow/shrink/move the fence, pick a shape, add a
+keep-out square, or draw a fence by tapping corners; the warnings-per-hour chart shows the herd relearning.
+`summary.json` → `relearn` gives, for each change, the warning rate before, the peak and hours to settle.
+
 The cows only need to be believable enough to push the firmware into awkward situations; the runs test the firmware
 and collect data, they don't predict real cattle. `--cow-response poor` runs a herd that responds worse, and
 `--outage 20:6` turns the base radio off at hour 20 for 6 hours.
