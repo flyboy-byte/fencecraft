@@ -149,3 +149,7 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - Heat and calving as sim states plus engine alerts; targets in docs/cow-model.md §4F.
 - Fence data: Norway Nofence raw GPS (open, browser download), review's per-day warning counts for B2, hot-wire baseline
   and a "knows hot wire" cow trait (§4G).
+
+## 2026-11-27 — repeater hop scoped (Claude, PROPOSED)
+- docs/repeater-scope.md: the `repeated` flag is inside the authenticated header so a keyless repeater cannot set it; repeater downlink would
+  arrive before the collar window; open items and where to get the missing info. Scoping only, no design change.
