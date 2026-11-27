@@ -173,3 +173,5 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
   what EQIP pays, highway escape liability, and open business-model questions. Not legal or tax advice; regulations still PARKED.
 ## 2026-11-27 — pulse stage (go/no-go evidence) scoped (Claude, PROPOSED)
 - docs/pulse-stage-evidence-scope.md: evidence, gaps and unknowns; research only, no design. See the doc.
+## 2026-11-27 — collar fit, loss and strap-off detection scoped (Claude, PROPOSED)
+- docs/collar-fit-scope.md: evidence, gaps and unknowns; research only, no design. See the doc.
