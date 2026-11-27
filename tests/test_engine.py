@@ -240,7 +240,7 @@ def test_silence_after_a_gap_is_not_the_collars_fault(app):
     feed.send(feed.status(1001, T0 + 3600))
     tick(app)
     assert not open_alerts(app, h)
-    for k in range(1, 5):  # 1002 stays quiet while the others are heard: now it is its fault
+    for k in range(1, 7):  # 1002 stays quiet while the others are heard: now it is its fault
         feed.send(feed.status(1000, T0 + 3600 + 600 * k), feed.status(1001, T0 + 3601 + 600 * k))
     tick(app)
     assert open_alerts(app, h) == {("collar_silent", 1002)}

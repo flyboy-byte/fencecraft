@@ -13,6 +13,7 @@ import math
 import time
 from collections import defaultdict, deque
 
+import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -102,6 +103,8 @@ def create_app(settings: Settings) -> FastAPI:
         while True:
             try:
                 await asyncio.to_thread(run_jobs, db)
+            except psycopg.OperationalError as e:  # the database went away mid-run: the next round catches up
+                log.warning("alert job: %s", e)
             except Exception:
                 log.exception("alert job failed")
             await asyncio.sleep(settings.tick_s)

@@ -62,7 +62,7 @@ The app is meant for real time. The simulator can run faster (`--speed 60`); the
 | Too hot | event | report under 55 C |
 | No GPS | no valid position for over 1.5 report intervals | a valid position |
 | Many pulses | 5 in a day (`OP_PULSES_PER_DAY`) | next day |
-| Not heard | 35 min or 3 intervals (`OP_SILENT_MIN`), counted only while the base has been hearing others (not across a gap in listening) | heard again |
+| Not heard | 45 min or 4 intervals (`OP_SILENT_MIN`), counted only while the base has been hearing others (not across a gap in listening) | heard again |
 | No collar heard | the same time with nothing at all from any collar: one alert, not one per animal | anything heard |
 | Base offline / radio unplugged | 3 min | back |
 | Fence not on every collar | around its start time | all have it |
@@ -96,6 +96,29 @@ otherwise. Not built: user accounts and roles, encryption at rest, an audit log.
 
 Also: history by animal takes 0.6 s over 4 days and 2.4 s over 31 days. P1 has little room: expect a Pi to miss it at
 100x (real load is 1x).
+
+## Soak results (laptop, 2026-11-27, `tools/soak.py`, 100 cows, 60x real time)
+| | Clean, 3 sim days | Restarts and outages, 2 sim days |
+|---|---|---|
+| Crashes | none | none (one logged error when the database was cut mid-query, on purpose) |
+| Events heard by the radio / stored / doubled | 941 / 941 / 0 | 694 / 694 / 0 |
+| False alerts | 2 of 8 | 1 of 9 (one more was caused by an injected outage) |
+| Escapes over 15 m for 10 min with no alert | 0 (none happened) | 0 (none happened) |
+| Engine / agent memory, growth per day | 92 / 43 MB, flat | 91 / 43 MB, flat |
+| Database growth | 2.9 MB per day (about 1.1 GB a year) | 2.4 MB per day |
+| Sim run folder growth | 24 MB per day | 23 MB per day |
+
+Made with the first cow model, at commit 9b75816. 60x tests growth per message, not weeks of wall time: a real-time
+run of days is still to do (`--speed 1`).
+
+Fixed because of it: an alert per animal after the agent restarted; "radio unplugged" raised at once instead of after
+3 minutes; a failed request after the database dropped its connections; "not heard" at 35 min fired on three lost
+reports in a row (now 45 min).
+
+Findings still open:
+- **Radio loss 5.8 % with 100 collars**, mostly collisions (2,425 of 47,115 uplinks), despite time slots. Not looked into.
+- **GPS error at the line causes false alerts:** two "escaped / outside" alerts were for cows truly inside. The collar
+  also declares ESCAPED after three ignored warnings (firmware-spec), so that alert doesn't always mean "past the fence".
 
 ## Known gaps
 - Never run on a Pi or the VPS; arm64 images never built.

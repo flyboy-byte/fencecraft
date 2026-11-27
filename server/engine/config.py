@@ -18,7 +18,7 @@ class Settings:
     session_days: int = 30
     tick_s: float = 15.0         # how often the alert rules run
     # Alert thresholds (PROPOSED, Claude: tune with real use)
-    silent_min: int = 35         # a collar silent this long (at least 3 report intervals)
+    silent_min: int = 45         # a collar silent this long (at least 4 report intervals)
     base_offline_s: int = 180
     pulses_per_day: int = 5      # welfare flag
 

@@ -124,7 +124,7 @@ def tick(conn, settings, wall_now: float):
             set_meta(conn, "radio_down_since", None)
             clear(conn, "radio_offline")
     interval = report_interval_min(conn)
-    silent_s = max(settings.silent_min, 3 * interval + 5) * 60
+    silent_s = max(settings.silent_min, 4 * interval + 5) * 60
     hearing = get_meta(conn, "listening")
     if base_ok and hearing:  # with the base down every collar is silent: one alert says that
         quiet = now - hearing["last"]
