@@ -149,3 +149,6 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - Heat and calving as sim states plus engine alerts; targets in docs/cow-model.md §4F.
 - Fence data: Norway Nofence raw GPS (open, browser download), review's per-day warning counts for B2, hot-wire baseline
   and a "knows hot wire" cow trait (§4G).
+
+## 2026-11-27 — uplink slots vs the GPS-time dependency scoped (Claude, PROPOSED)
+- docs/slot-timing-scope.md: evidence, gaps and unknowns; research only, no design. See the doc.
