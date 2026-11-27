@@ -10,6 +10,7 @@ Refuses (exit 1, every reason listed) unless:
   - checks/drift.py reports no hand edits waiting to be folded into the generator;
   - the latest round in AUDIT.md (the highest round number, wherever it sits in the file) names a commit after which only
     notes (*.md), check scripts and reviewers' audit folders changed, and has no open BLOCKER or BUG;
+  - every release input has a matching hash in a passing check and a unique output name;
   - REV is not already used (fab/REV/ absent, REV not in STATE.md's "Revisions used" line).
 On success writes fab/REV/RELEASE.json (commit, hashes, checks) and reminds you what to record."""
 import datetime, hashlib, json, os, re, shutil, subprocess, sys
@@ -60,7 +61,12 @@ def main(rev, files):
         why.append('working tree has uncommitted changes:\n    ' + dirty.replace('\n', '\n    '))
     if not files:
         why.append('no fab files given')
+    output_names = {'RELEASE.json'}
     for f in files:
+        name = os.path.basename(f)
+        if name in output_names:
+            why.append(f'{f}: duplicate or reserved output name {name}')
+        output_names.add(name)
         if not os.path.isfile(f):
             why.append(f'{f}: not found')
     try:
@@ -69,15 +75,23 @@ def main(rev, files):
         if moved is None or moved:
             why.append(f"design files changed since checks ran at {run.get('git_head')}: run checks/run_all.py"
                        + (f" ({', '.join(moved[:5])})" if moved else ''))
+        if not isinstance(run['results'], list) or not run['results']:
+            why.append('no check results: configure and run checks/run_all.py')
+        verified_files = {}
         for x in run['results']:
             if x['status'] == 'fail' and x.get('advisory'):
                 print(f"note: advisory check failed (does not block): {x['name']}: {x['advisory']}")
             elif x['status'] != 'pass':
                 why.append(f"check {x['status']}: {x['name']}: {x['summary']}")
             for f, h in x['files'].items():
-                if sha(f) != h:
-                    why.append(f"{f} changed after check '{x['name']}' ran")
-    except (OSError, ValueError, KeyError):
+                if h == 'missing' or sha(f) != h:
+                    why.append(f"{f} is missing or changed after check '{x['name']}' ran")
+                elif x['status'] == 'pass':
+                    verified_files[os.path.abspath(f)] = h
+        for f in files:
+            if os.path.abspath(f) not in verified_files:
+                why.append(f'{f}: no matching hash from a passing check')
+    except (OSError, ValueError, KeyError, TypeError):
         why.append('no valid checks/last_run.json: run checks/run_all.py')
     if os.path.exists('checks/generated.json'):
         rc, out = sh(sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'drift.py'), 'check')
@@ -113,7 +127,7 @@ def main(rev, files):
     for f in files:
         shutil.copy2(f, dst)
     json.dump({'revision': rev, 'date': datetime.date.today().isoformat(), 'commit': head,
-               'files': {os.path.basename(f): sha(f) for f in files}, 'checks': run['results']},
+               'files': {os.path.basename(f): verified_files[os.path.abspath(f)] for f in files}, 'checks': run['results']},
               open(os.path.join(dst, 'RELEASE.json'), 'w'), indent=1)
     print(f'RELEASED {rev} at {head} to {dst}/')
     print(f'Now: fill {dst}/README.md, add {rev} to "Revisions used" in STATE.md, add the order to ORDERS.md, commit today.')
