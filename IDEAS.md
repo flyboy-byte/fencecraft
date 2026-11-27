@@ -168,3 +168,6 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - docs/base-station-scope.md: the uplink (Starlink about 25-40 W) dominates the base power budget, not the Pi (about 3-5 W); Pi storage and watchdog
   hardening not specified; restore untested. Scoping only.
 - 2026-11-27: second research pass added to docs/base-station-scope.md (measured numbers and sources).
+## 2026-11-27 — business and regulation gaps scoped (Claude, PROPOSED)
+- docs/business-and-regulation-scope.md: 2026 FCC Covered List and test-lab rules, tariffs on the BOM, TX/NM tax on SaaS and the TX ranch exemption,
+  what EQIP pays, highway escape liability, and open business-model questions. Not legal or tax advice; regulations still PARKED.
