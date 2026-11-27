@@ -1,42 +1,54 @@
 # HANDOFF — open-pasture (replaced at each pause point, not appended)
 
-Last updated 2026-11-26. Written at the end of a long scoping session, just before starting the simulator build.
+Last updated 2026-11-26. Simulator runs end to end, with a basic web page.
 
 ## Verify first
 ```sh
 cd ~/projects/open-pasture
 git status            # expect: clean, on main, up to date with origin/main
-git log --oneline -4  # 6d58136 "WIP simulator..." plus a handoff fix commit on top
-cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests   # 23 tests, 0 failed
+cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests   # 29 tests, 0 failed
+.venv/bin/python -m opsim.run --cows 10 --days 1 --out runs/check    # ~1 min, exit 0 = no safety violations
+.venv/bin/python -m opsim.ui          # web page on http://127.0.0.1:8787 (see sim/README.md)
 ```
 
 ## Where things stand
-- Scoping docs are done. **Simulator code is partly written** (see below).
 - **Current plan (owner, decisions #49/#50):** ROADMAP.md Scale 0, two orders:
-  1. **Build the whole simulator first and get it running well in the background** (owner's latest words: "focus on
-     building the whole simulator completely and then get it running in the background and get it running good, then we'll
-     look into designing the shock board"). Plan: `docs/simulator.md`.
+  1. **Build the whole simulator first and get it running well in the background** (owner: "focus on building the whole
+     simulator completely and then get it running in the background and get it running good, then we'll look into
+     designing the shock board"). Plan: `docs/simulator.md`. Owner also asked for **a basic UI for the sim** (done,
+     first version) and for work to stay on the sim rather than drifting into other firmware.
   2. Then the pulse board: design through the pcb-design flow, order 1-2, bench test, **go/no-go on "works and
      profitable"**.
 - Real hardware (power, GPS accuracy, range) only after both orders.
 
-## The one thing in progress (updated 2026-11-26, paused mid-build)
-Simulator build started. Done:
-- `firmware/common`: codecs, AES-CCM (RFC 3610 vectors pass), geofence, cue state machine, pulse sequencer, collar app
-  over a HAL, and the base-radio mode. Build: `cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build
-  && firmware/build/op_tests` (23 tests pass).
-- `firmware/sim`: libopsim.so with the sim HAL, pulse-board/power/radio models and a C ABI. It builds; not yet run end to end.
-- Python: `pyproject.toml` (`pip install -e .` into `.venv`), `tools/opcodec`, `sim/opsim/{native,world,scenario}.py`.
-Next: `sim/opsim/run.py` (runner + a built-in backend stand-in), a first 10-cow run, then base agent → engine → VPS.
-Sim finding to carry into Order 2: the active dump and the FIRE interlock both key off the CHG node, so a charged cap
-can't be held. Firmware tops it up and FIREs inside a narrow window after ARM stops. Proposed fix: give the dump its own
-slower delay.
+## Simulator state
+Done: firmware core + collar app + base radio (29 host tests), `firmware/sim`, Python world, fake owner, safety
+invariants, `opsim.run`, `opsim.ui`. `sim/opsim/backend.py` is a **stand-in** for the base agent and engine.
+
+First results (model numbers are guesses): 10 cows x 7 days, 0 safety violations, ~99 % time inside, all fences on
+time. Bugs the sim found, all fixed: false "uncommanded discharge" after an aborted pulse; capacitor overshoot latched
+as over-voltage; GPS-bad state flapping in and out of SAFE; (by test) a maximum-size fence never reached a collar.
+
+Open observations, not yet explained:
+- 140-400 mAh/cow/day, well above electrical-architecture's estimate. Likely 1 Hz GPS near the fence (unconfirmed).
+- ~15 % of pulses landed while the cow had truly turned back (GPS heading error).
+- 100 cows: ~12-17 % of uplinks lost in the first hours (collisions + base busy sending); check a multi-day run.
+- Base radio's downlink frame counter isn't persisted (matters on a real board: nonce reuse); its tables are far too big
+  for an nRF52840.
+
+## Open pull requests (from Codex, owner opened them; not merged as of 2026-11-26)
+- #1 audit doc (written against f3d7160/b49d8fd). Sim-relevant asks: recorded GPS traces replayed through the host
+  build; show staged vs active fence per collar; durable alert hand-off; receiver restart rules; per-collar longest
+  report gap.
+- #2 two small fixes (`hardware/stimulus/checks/release.py`, `Herd` grazing outside the pasture). Read, compiles,
+  merges cleanly as of c9030ee; Codex's fixtures not rerun.
+- #3 short feasibility assessment doc.
 
 ## Next steps, in order (docs/simulator.md §8)
-1. `sim/opsim/run.py`: runner + built-in backend stand-in; first 10-cow run.
-2. Tests for the collar app and base radio (`collar.cpp`, `base_radio.cpp` compile but have **no tests**).
-3. Real base agent (`base/agent`) and engine (`server/engine`, FastAPI + Postgres/PostGIS) and a map. Only empty packages so far.
-4. Fake owner through the API, 100 cows, then the long VPS run. Renode later.
+1. Real base agent (`base/agent`) and engine (`server/engine`, FastAPI + Postgres/PostGIS) in the loop, replacing the
+   stand-in. Only empty packages so far. A local Postgres already listens on 5432: use Docker on another port.
+2. Fake owner through the engine's API; ranch map.
+3. Long run on the VPS (days to a week). Renode later.
 
 ## Behaviour added while coding, not yet in the specs or decisions.md (PROPOSED, Claude)
 - ESCAPED clears only past zone width + 5 m inside, and the cue event is kept for 60 s of calm (stops a pulse loop).
@@ -65,8 +77,8 @@ slower delay.
 ## Tool notes (checked 2026-11-26 on this machine)
 - Available: g++ 16, clang++, cmake, ninja, python 3.14, docker (running), PlatformIO (`~/.local/bin/pio`), psql. 12 cores,
   14 GB RAM.
-- **Missing:** Python packages fastapi, sqlalchemy, psycopg, numpy, shapely. Use a venv (`python3 -m venv .venv`), and
-  keep `.venv/` gitignored (it already is).
+- `.venv` (gitignored) has the Python packages; the project is installed editable. Don't rebuild `firmware/build` while
+  a run is using `libopsim.so`. Screenshots: Playwright in `~/projects/disc-tracker/node_modules` + system Chrome.
 - On the VPS: the official postgis image is amd64, so it works there. Root/Docker work needs the owner to run `vps-sudo`
   first.
 - The `pcbparts` MCP works for JLC part lookups. Its parametric query parser misreads free text: search by exact part

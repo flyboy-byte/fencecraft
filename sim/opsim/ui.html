@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Herd Simulator</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg:#f6f5f0; --card:#fff; --ink:#1d2320; --dim:#667068; --line:#d9d8d0; --grass:#e3ead5; --out:#cfcdc2; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#131614; --card:#1c211e; --ink:#e8ece8; --dim:#98a39b; --line:#333a35; --grass:#27331f; --out:#1a1d1b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:12px 16px 32px; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui,sans-serif; }
+  main { max-width:900px; margin:0 auto; }
+  h1 { font-size:18px; margin:0 0 8px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:8px 0; }
+  select, input, button { font:inherit; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:6px; padding:6px 10px; }
+  input[type=number] { width:76px; } input[type=text] { width:120px; }
+  button { cursor:pointer; } label { color:var(--dim); font-size:13px; display:flex; gap:4px; align-items:center; }
+  canvas { width:100%; display:block; border:1px solid var(--line); border-radius:8px; touch-action:manipulation; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:8px; margin:10px 0; }
+  .tile { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+  .tile b { display:block; font-size:20px; font-variant-numeric:tabular-nums; } .tile span { color:var(--dim); font-size:12px; }
+  .bad { color:#d03b3b; }
+  .legend { display:flex; flex-wrap:wrap; gap:12px; font-size:13px; color:var(--dim); margin:6px 0; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; }
+  .scroll { overflow-x:auto; } table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; font-size:13px; }
+  th, td { text-align:right; padding:5px 8px; border-bottom:1px solid var(--line); white-space:nowrap; } th { color:var(--dim); font-weight:500; }
+  details { margin:8px 0; } summary { cursor:pointer; color:var(--dim); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Herd Simulator</h1>
+  <div class="row">
+    <select id="run" aria-label="Run"></select>
+    <button id="pause">Pause</button>
+    <select id="speed" aria-label="Speed">
+      <option value="1">1× real time</option><option value="10">10×</option><option value="60">60×</option>
+      <option value="600">600×</option><option value="0">Max speed</option>
+    </select>
+    <button id="stop">Stop run</button>
+  </div>
+  <details id="newbox">
+    <summary>New run</summary>
+    <div class="row">
+      <label>Name <input type="text" id="name" placeholder="auto"></label>
+      <label>Cows <input type="number" id="cows" value="20" min="1" max="500"></label>
+      <label>Days <input type="number" id="days" value="7" min="1" max="365"></label>
+      <label><input type="checkbox" id="training"> Audio only</label>
+      <button id="start">Start</button>
+    </div>
+  </details>
+  <div id="msg" class="bad" role="status"></div>
+  <div id="clock" style="color:var(--dim)">No runs yet. Open “New run”.</div>
+  <canvas id="map" width="900" height="600" aria-label="Pasture map"></canvas>
+  <div class="legend" id="legend"></div>
+  <div id="cow" style="color:var(--dim)">Tap a cow for its collar.</div>
+  <div class="tiles" id="tiles"></div>
+  <div class="scroll"><table id="daily"></table></div>
+  <div id="viol" class="bad"></div>
+</main>
+<script>
+const STATES = [["Grazing, fine","#2f7d4f"],["Audio cue","#e0a100"],["Pulse","#d03b3b"],["Escaped","#8e44ad"],
+  ["Outside new fence","#2a78d6"],["Safe mode","#8a8f8b"]];
+const $ = id => document.getElementById(id);
+let data = null, picked = null, view = null, userPickedRun = false;
+$("legend").innerHTML = STATES.map(s => `<span><i class="dot" style="background:${s[1]}"></i>${s[0]}</span>`).join("") +
+  "<span>— fence now &nbsp; ┄ fence coming</span>";
+
+async function post(url, body) {
+  const r = await fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+  const j = await r.json();
+  $("msg").textContent = r.ok ? "" : j.error;
+  return r.ok ? j : null;
+}
+$("run").onchange = () => { userPickedRun = true; picked = null; refresh(); };
+$("pause").onclick = () => post(`/api/control/${$("run").value}`, {paused: !data.live.paused});
+$("speed").onchange = () => post(`/api/control/${$("run").value}`, {speed: +$("speed").value});
+$("stop").onclick = () => { if (confirm("Stop this run? Its results are kept.")) post(`/api/control/${$("run").value}`, {stop:true}); };
+$("start").onclick = async () => {
+  const j = await post("/api/start", {name:$("name").value.trim(), cows:+$("cows").value, days:+$("days").value,
+    speed:60, training:$("training").checked});
+  if (!j) return;
+  $("newbox").open = false; userPickedRun = true; picked = null;
+  $("run").add(new Option(j.name, j.name)); $("run").value = j.name;
+};
+
+function draw() {
+  const c = $("map"), g = c.getContext("2d"), L = data.live, p = L.pasture;
+  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = w * p.height / p.width;
+  c.width = w * dpr; c.height = h * dpr; c.style.height = h + "px"; g.scale(dpr, dpr);
+  const k = w / p.width, X = x => x * k, Y = y => h - y * k;
+  view = {X, Y};
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n);
+  g.fillStyle = css("--grass"); g.fillRect(0, 0, w, h);
+  const ring = r => { g.beginPath(); r.forEach((q, i) => i ? g.lineTo(X(q[0]), Y(q[1])) : g.moveTo(X(q[0]), Y(q[1]))); g.closePath(); };
+  for (const f of L.fences) {
+    g.setLineDash(f.pending ? [6, 5] : []); g.lineWidth = 2; g.strokeStyle = css("--ink");
+    f.rings.forEach((r, i) => { ring(r); if (i && !f.pending) { g.fillStyle = css("--out"); g.fill(); } g.stroke(); });
+  }
+  g.setLineDash([]);
+  g.fillStyle = "#2a78d6"; g.beginPath(); g.arc(X(p.water[0]), Y(p.water[1]), 7, 0, 7); g.fill();
+  const rad = L.cows.length > 150 ? 2.5 : 4.5;
+  L.cows.forEach((cow, i) => {
+    const [x, y, hd, st] = cow;
+    g.fillStyle = STATES[st][1];
+    g.beginPath(); g.arc(X(x), Y(y), rad, 0, 7); g.fill();
+    g.strokeStyle = STATES[st][1]; g.lineWidth = 2; g.beginPath(); g.moveTo(X(x), Y(y));
+    g.lineTo(X(x) + Math.cos(hd) * rad * 2.2, Y(y) - Math.sin(hd) * rad * 2.2); g.stroke();
+    if (i === picked) { g.strokeStyle = css("--ink"); g.beginPath(); g.arc(X(x), Y(y), rad + 5, 0, 7); g.stroke(); }
+  });
+}
+
+function cowText() {
+  const c = data.live.cows[picked];
+  if (!c) return "Tap a cow for its collar.";
+  const [, , , st, fence, buzz, soc, audio, pulses, margin] = c;
+  return `Cow ${picked + 1}: ${STATES[st][0]} · fence v${fence} · ${margin >= 0 ? margin + " m inside" : -margin + " m outside"}` +
+    ` · battery ${soc}% · ${audio} audio cues, ${pulses} pulses${buzz ? " · buzzing " + buzz + " Hz" : ""}`;
+}
+$("map").onclick = e => {
+  if (!data) return;
+  const r = $("map").getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  let best = null, d = 20;
+  data.live.cows.forEach((c, i) => { const q = Math.hypot(view.X(c[0]) - mx, view.Y(c[1]) - my); if (q < d) { d = q; best = i; } });
+  picked = best; draw(); $("cow").textContent = cowText();
+};
+
+function show() {
+  const L = data.live, s = L.stats;
+  const when = new Date(L.local_unix * 1000).toISOString().slice(0, 16).replace("T", " ");
+  const state = L.done ? "finished" : !data.running ? "not running" : L.paused ? "paused" : "running";
+  $("clock").textContent = `${state} · ${when} (pasture time) · day ${(s.sim_h / 24).toFixed(2)} of ${L.days}`;
+  $("pause").textContent = L.paused ? "Resume" : "Pause";
+  for (const id of ["pause", "speed", "stop"]) $(id).disabled = !data.running;
+  if (document.activeElement !== $("speed")) $("speed").value = String(L.speed);
+  const tiles = [["Safety violations", s.violations, s.violations > 0], ["Time inside fence", (100 * s.containment).toFixed(1) + "%"],
+    ["Pulses", s.pulses], ["Audio cues", s.audio_cues], ["Escapes", s.escapes], ["Collars on latest fence", `${s.on_latest}/${L.cows.length}`],
+    ["In safe mode", s.safe], ["Lowest battery", Math.round(100 * s.soc_min) + "%"], ["Collar faults", s.stim_faults, s.stim_faults > 0],
+    ["Reports lost", L.lost_pct + "%"]];
+  $("tiles").innerHTML = tiles.map(t => `<div class="tile"><b class="${t[2] ? "bad" : ""}">${t[1]}</b><span>${t[0]}</span></div>`).join("");
+  const cols = [["day", "Day"], ["containment", "Inside %"], ["audio_per_cow_day", "Audio / cow"], ["pulses_per_cow_day", "Pulses / cow"],
+    ["escapes", "Escapes"], ["mah_used_per_cow_day", "mAh used"], ["mah_solar_per_cow_day", "mAh solar"]];
+  $("daily").innerHTML = data.daily.length ? "<tr>" + cols.map(c => `<th>${c[1]}</th>`).join("") + "</tr>" +
+    data.daily.slice().reverse().map(d => "<tr>" + cols.map(c => `<td>${c[0] === "containment" && d[c[0]] != null ? (100 * d[c[0]]).toFixed(1) : d[c[0]]}</td>`).join("") + "</tr>").join("") : "";
+  $("viol").textContent = data.violations.map(v => `${v.kind} (cow ${v.collar + 1})`).join(", ");
+  $("cow").textContent = cowText();
+  draw();
+}
+
+async function refresh() {
+  try {
+    const runs = await (await fetch("/api/runs")).json(), sel = $("run"), cur = sel.value;
+    if (!runs.length) return;
+    sel.innerHTML = runs.map(r => `<option value="${r.name}">${r.running ? "● " : ""}${r.name}</option>`).join("");
+    sel.value = userPickedRun && runs.some(r => r.name === cur) ? cur : runs[0].name;
+    const d = await (await fetch(`/api/run/${sel.value}`)).json();
+    if (d.live) { data = d; show(); }
+    $("msg").textContent = "";
+  } catch (e) { $("msg").textContent = "Can't reach the simulator page server."; }
+}
+let busy = false;
+setInterval(async () => { if (busy || document.hidden || document.activeElement === $("run")) return; busy = true; await refresh(); busy = false; }, 700);
+addEventListener("resize", () => data && draw());
+refresh();
+</script>
+</body>
+</html>

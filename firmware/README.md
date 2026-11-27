@@ -6,4 +6,5 @@ Own firmware (not Meshtastic). Spec: ../docs/firmware-spec.md, protocol: ../docs
 - `boards/`  HAL implementations per board (heltec_tracker_v11, wio_tracker_l1, ...)
 - `collar/`  PlatformIO project: collar, repeater and base-radio modes from one codebase
 
-Toolchain: PlatformIO + Arduino framework + RadioLib. Not started yet.
+`sim/` is the simulated HAL ([../sim/README.md](../sim/README.md)). State: `common/` builds with CMake and has host tests;
+`boards/` and `collar/` don't exist yet (Zephyr vs Arduino is open, decision #51).

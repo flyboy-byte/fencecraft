@@ -1,8 +1,8 @@
 # Open Pasture (working name)
 
 > [!NOTE]
-> Private and pre-build. Only specs and research exist so far: no code, no hardware. The spec is v0.1. Many details are
-> **proposals, not decisions**. [docs/decisions.md](docs/decisions.md) marks each one CHOSEN or LEANING (owner), PROPOSED
+> Private and pre-hardware. Specs, research and a first software simulator exist: no hardware yet. The spec is v0.1. Many
+> details are **proposals, not decisions**. [docs/decisions.md](docs/decisions.md) marks each one CHOSEN or LEANING (owner), PROPOSED
 > (Claude's suggestion) or OPEN, with why. Nothing is locked. The name collides with an existing project and will change before going public.
 
 Open-source virtual fencing and herd management for **sheep and cattle**: solar GPS collars that keep animals inside a
@@ -41,8 +41,9 @@ What exists, versus what is only written down.
 | ✅ | **Research** | Commercial systems, welfare evidence, prior open projects, stimulus references |
 | 🚧 | **Hardware choice** | Options and a recommendation in [docs/hardware-options.md](docs/hardware-options.md). Board not chosen |
 | 🚧 | **Pulse stage** | Scoped with references in [docs/stimulus-scope.md](docs/stimulus-scope.md). Owner's proposal: SCR fence-charger style, dialed back (owner leaning) |
-| ❌ | **Collar firmware + simulator** | Not started. Next up (Order 1): firmware core, then the herd simulator in docs/simulator.md |
-| ❌ | **Base station, backend, app** | Not started |
+| 🚧 | **Collar firmware core** | Builds and passes host tests; runs in the simulator. Never run on a board |
+| 🚧 | **Herd simulator** | Real firmware + modelled cows, GPS, radio, power and pulse board ([sim/](sim/README.md)). Model numbers are guesses |
+| ❌ | **Base agent, backend, app** | Not started (the simulator uses a small stand-in) |
 | ❌ | **Bench or animal tests** | None yet. Plan in [docs/phase1-bench-plan.md](docs/phase1-bench-plan.md) |
 
 ---

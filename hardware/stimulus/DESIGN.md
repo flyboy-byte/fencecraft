@@ -129,3 +129,11 @@ collar transformer.
 - Small solar fence chargers (0.04-0.15 J, $170-200): https://www.tractorsupply.com/tsc/product/power-wizard-pw50s-electric-fence-controller-1059144 ; https://www.tractorsupply.com/tsc/product/obriens-015-joule-solar-fence-energizer-electric-fence-charger-for-up-to-10-miles-or-30-ac-6086245
 - SCR gate/snubber notes and HV/EMI research: `../../docs/stimulus-scope.md` §9
 - Part data: JLC/LCSC catalogue via pcbparts, snapshot 2026-11-26 (LCSC numbers in the tables)
+
+## Findings from the simulator (2026-11-26; model values are guesses, not measurements)
+- **Overshoot.** The charger keeps running while the CHG node holds up after ARM stops (about 70 ms with the modelled
+  values, ~70 mJ at 1 W). At the lowest level that took 141 V to about 185 V. Firmware now waits for the dump to bring it
+  into band (600 ms limit, else FAULT). Better on the board: switch the charger off fast, separately from the interlock.
+- **No holding.** Dump and FIRE interlock both key off CHG, so a charged cap can't be held: firmware tops it up and fires
+  in a narrow window. Proposed fix (Claude): give the dump its own, slower delay.
+

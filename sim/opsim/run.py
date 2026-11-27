@@ -2,14 +2,16 @@
 
     opsim --cows 10 --days 2 --out runs/first
 
-Writes hourly lines to <out>/metrics.jsonl, the latest numbers to <out>/status.json and the result to
-<out>/summary.json. Exit code 2 means a safety invariant was broken.
+Writes hourly lines to <out>/metrics.jsonl, the latest numbers to <out>/status.json, the live picture for the web
+page (opsim.ui) to <out>/live.json and the result to <out>/summary.json. <out>/control.json ({"speed", "paused",
+"stop"}) is read while running. Exit code 2 means a safety invariant was broken.
 """
 from __future__ import annotations
 
 import argparse
 import json
 import math
+import os
 import signal
 import sys
 import time
@@ -60,7 +62,9 @@ class Runner:
         self.rng = misc_rng
         self.out = Path(a.out)
         self.out.mkdir(parents=True, exist_ok=True)
-        (self.out / "metrics.jsonl").unlink(missing_ok=True)
+        for old in ("metrics.jsonl", "control.json", "summary.json"):
+            (self.out / old).unlink(missing_ok=True)
+        self.speed, self.paused = a.speed, False
 
         self.pasture = Pasture()
         self.herd = Herd(n, self.pasture, herd_rng, (5, 5, 200, self.pasture.height - 5))
@@ -160,12 +164,64 @@ class Runner:
         m.emit({"daily": line})
         return line
 
+    def read_control(self):
+        try:
+            c = json.loads((self.out / "control.json").read_text())
+        except (OSError, ValueError):
+            return
+        self.speed = float(c.get("speed", self.speed))
+        self.paused = bool(c.get("paused", False))
+        self.stop = self.stop or bool(c.get("stop", False))
+
+    def write_json(self, name: str, data: dict):
+        tmp = self.out / (name + ".tmp")
+        tmp.write_text(json.dumps(data, separators=(",", ":"), default=float))
+        os.replace(tmp, self.out / name)  # a reader never sees half a file
+
+    def write_live(self, sim_s: float, wall_s: float, done: bool = False):
+        o, h, p = self.sim.out, self.herd, self.pasture
+        now = self.now()
+        cows = [[round(float(h.x[i]), 1), round(float(h.y[i]), 1), round(float(h.h[i]), 2), int(o["state"][i]),
+                 int(o["fence_version"][i]), int(o["buzzer_hz"][i]), round(100 * float(o["soc"][i])),
+                 int(o["audio_cues"][i]), int(o["pulses"][i]), round(float(o["margin_m"][i]))]
+                for i in range(self.a.cows)]
+        versions = [v for v, f in self.book.by_version.items() if f.active_from <= now]
+        current = max(versions, default=0)
+        fences = [{"version": v, "pending": v > current, "rings": f.rings_local}
+                  for v, f in self.book.by_version.items() if v >= current]
+        st = self.sim.stats()
+        self.write_json("live.json", {
+            "wall": time.time(), "done": done, "paused": self.paused, "speed": self.speed, "days": self.a.days,
+            "local_unix": now + p.origin_lon * 240,  # solar time at the pasture
+            "pasture": {"width": p.width, "height": p.height, "water": p.water},
+            "fences": fences, "cows": cows, "stats": self.snapshot(sim_s, wall_s),
+            "lost_pct": round(100 * (1 - st["up_rx_ok"] / st["up_tx"]), 1) if st["up_tx"] else 0.0})
+
     def run(self) -> int:
         a, m = self.a, self.metrics
         steps = int(a.days * 86400 / DT)
         t_wall = time.monotonic()
+        anchor = (t_wall, 0.0, self.speed)  # wall, sim time and speed the pacing counts from
+        next_ui = 0.0
         k = 0
         while k < steps and not self.stop:
+            wall = time.monotonic()
+            sim_s = k * DT
+            if wall >= next_ui:
+                next_ui = wall + 0.5
+                self.read_control()
+                self.write_live(sim_s, wall - t_wall)
+            if self.paused:
+                anchor = (wall, sim_s, self.speed)
+                time.sleep(0.2)
+                continue
+            if self.speed != anchor[2]:
+                anchor = (wall, sim_s, self.speed)
+            if self.speed > 0:
+                ahead = (sim_s - anchor[1]) / self.speed - (wall - anchor[0])
+                if ahead > 0:
+                    time.sleep(min(ahead, 0.2))
+                    continue
             self.step(k)
             k += 1
             sim_s = k * DT
@@ -174,14 +230,10 @@ class Runner:
             if k % 3600 == 0 or k == steps:
                 snap = self.snapshot(sim_s, time.monotonic() - t_wall)
                 m.emit(snap)
-                (self.out / "status.json").write_text(json.dumps(snap, indent=1))
+                self.write_json("status.json", snap)
                 print(json.dumps(snap), flush=True)
             if k % 86400 == 0:
                 print(json.dumps(self.day_line(k // 86400, sim_s)), flush=True)
-            if a.speed > 0:
-                ahead = sim_s / a.speed - (time.monotonic() - t_wall)
-                if ahead > 0:
-                    time.sleep(ahead)
         sim_s = k * DT
         if k % 86400:
             self.day_line(k // 86400 + 1, sim_s)
@@ -195,6 +247,7 @@ class Runner:
             "pulse_energy_j_max": max(m.energies, default=0.0),
         }
         (self.out / "summary.json").write_text(json.dumps(summary, indent=1, default=float))
+        self.write_live(sim_s, time.monotonic() - t_wall, done=True)
         print(f"done: {sim_s / 3600:.1f} sim h, {len(m.violations)} safety violations -> {self.out}/summary.json")
         return 2 if m.violations else 0
 

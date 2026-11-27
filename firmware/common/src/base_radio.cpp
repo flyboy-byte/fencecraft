@@ -141,13 +141,17 @@ void BaseRadio::on_rx(const uint8_t* frame, size_t len, const RxMeta& meta, uint
   // Downlink window opens 1 s after the uplink ends (protocol-spec §3).
   bool any = c->ack_event;
   for (int g = 0; g < DG_COUNT; ++g)
-    if (c->g[g].active && (c->g[g].last_sent_ms == 0 || now - c->g[g].last_sent_ms > 20000)) any = true;
+    if (eligible(c->g[g], now)) any = true;
   if (any) {
     c->burst_at = now + 1020;
     c->burst_left = kMaxBurst;
-    c->burst_group = -1;
-    c->burst_idx = 0;
+    c->burst_group = 0;
   }
+}
+
+// Part-way through, never sent, or sent long enough ago without an ACK.
+bool BaseRadio::eligible(const Group& g, uint64_t now) {
+  return g.active && (g.next > 0 || g.last_sent_ms == 0 || now - g.last_sent_ms > 20000);
 }
 
 bool BaseRadio::build_next(Collar& c, uint64_t now, Frame& fr, bool& more) {
@@ -157,33 +161,21 @@ bool BaseRadio::build_next(Collar& c, uint64_t now, Frame& fr, bool& more) {
     fr.len = uint8_t(a.encode(fr.p));
     c.ack_event = false;
   } else {
-    // Walk groups in order, sending each frame once per burst.
-    bool found = false;
-    while (!found) {
-      if (c.burst_group < 0) { c.burst_group = 0; c.burst_idx = 0; }
-      if (c.burst_group >= DG_COUNT) return false;
-      Group& g = c.g[c.burst_group];
-      bool eligible = g.active && (g.last_sent_ms == 0 || now - g.last_sent_ms > 20000 || c.burst_idx > 0);
-      if (eligible && c.burst_idx < g.n) {
-        fr = g.f[c.burst_idx++];
-        if (c.burst_idx == g.n) g.last_sent_ms = now;
-        found = true;
-      } else {
-        ++c.burst_group;
-        c.burst_idx = 0;
-      }
+    // Walk groups in order; each frame goes out once per pass.
+    while (c.burst_group < DG_COUNT && !eligible(c.g[c.burst_group], now)) ++c.burst_group;
+    if (c.burst_group >= DG_COUNT) return false;
+    Group& g = c.g[c.burst_group];
+    fr = g.f[g.next++];
+    if (g.next >= g.n) {
+      g.next = 0;
+      g.last_sent_ms = now;
+      ++c.burst_group;
     }
   }
   // More to come in this burst?
   more = false;
-  if (c.burst_left > 1) {
-    for (int gi = c.burst_group < 0 ? 0 : c.burst_group; gi < DG_COUNT && !more; ++gi) {
-      Group& g = c.g[gi];
-      uint8_t from = gi == c.burst_group ? c.burst_idx : 0;
-      bool eligible = g.active && (gi == c.burst_group ? true : (g.last_sent_ms == 0 || now - g.last_sent_ms > 20000));
-      if (eligible && from < g.n) more = true;
-    }
-  }
+  if (c.burst_left > 1)
+    for (int gi = c.burst_group; gi < DG_COUNT && !more; ++gi) more = eligible(c.g[gi], now);
   return true;
 }
 
@@ -242,6 +234,7 @@ void BaseRadio::handle_usb(const uint8_t* m, size_t n) {
       g.active = false;
       g.tag = get_u16(m + 6);
       g.n = 0;
+      g.next = 0;
       g.last_sent_ms = 0;
       uint8_t count = m[8];
       size_t o = 9;

@@ -1,0 +1,35 @@
+# Simulator (tier A)
+
+The real firmware core (`firmware/common`) built for the host, with a simulated radio, GPS receiver, battery and pulse
+board (`firmware/sim`), driven by Python models of cows, GPS error, sun, pasture and a fake owner who moves fences
+(`sim/opsim`). Plan: [docs/simulator.md](../docs/simulator.md). Every model number is a guess until bench data replaces it.
+
+```sh
+cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests
+python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'      # once
+.venv/bin/python -m opsim.run --cows 10 --days 7 --out runs/week
+```
+
+Web page: live map, pause/speed/stop, start a run, daily results.
+
+```sh
+.venv/bin/python -m opsim.ui          # then open http://127.0.0.1:8787
+```
+
+`--host 0.0.0.0` makes it reachable from a phone on the same network; anyone on that network can then control runs.
+
+Long run in the background (survives closing the terminal):
+
+```sh
+mkdir -p runs/long
+setsid nohup .venv/bin/python -m opsim.run --cows 100 --days 30 --out runs/long > runs/long/log.txt 2>&1 &
+cat runs/long/status.json     # latest hour
+pkill -TERM -f opsim.run      # stop early; the summary is still written
+```
+
+Output in the run folder: `metrics.jsonl` (hourly and daily lines), `status.json`, `summary.json`. A broken safety rule
+stops the run (exit code 2; `--keep-going` to carry on). `--help` lists the options; `--set name=value` changes a model
+parameter (names in `firmware/sim/sim.cpp`, `opsim_set_param`). Don't rebuild the firmware while a run is using it.
+
+Not built yet: the real base agent, engine and ranch app (the run uses `sim/opsim/backend.py` as a stand-in), sim speed
+control per collar, pulse-board fault injection from the command line, and the Renode tier.

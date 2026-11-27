@@ -17,6 +17,7 @@ dev = ["pytest>=8", "cryptography>=42"]
 
 [project.scripts]
 opsim = "opsim.run:main"
+opsim-ui = "opsim.ui:main"
 op-base-agent = "base_agent.main:main"
 op-engine = "engine.main:main"
 
@@ -25,6 +26,7 @@ package-dir = {opcodec = "tools/opcodec", opsim = "sim/opsim", engine = "server/
 packages = ["opcodec", "opsim", "engine", "base_agent"]
 
 [tool.setuptools.package-data]
+opsim = ["ui.html"]
 engine = ["schema.sql", "static/*"]
 
 [tool.pytest.ini_options]

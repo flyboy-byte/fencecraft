@@ -19,7 +19,7 @@ enum UsbType : uint8_t {
 };
 enum DownlinkGroup : uint8_t { DG_FENCE = 0, DG_CONFIG = 1, DG_OTHER = 2, DG_COUNT = 3 };
 
-constexpr size_t kUsbMaxMsg = 1024;
+constexpr size_t kUsbMaxMsg = 4096;  // a maximum-size fence download is ~2.8 KB
 // msg -> COBS(msg + crc16 LE) + 0x00. Returns bytes written to out (needs n + n/254 + 4).
 size_t usb_encode(const uint8_t* msg, size_t n, uint8_t* out);
 
@@ -70,6 +70,7 @@ class BaseRadio {
     bool active = false;
     uint16_t tag = 0;
     uint8_t n = 0;
+    uint8_t next = 0;  // first unsent frame: a long download continues in the next window
     uint64_t last_sent_ms = 0;
     Frame f[kMaxGroupFrames];
   };
@@ -84,13 +85,13 @@ class BaseRadio {
     uint64_t burst_at = 0;  // 0 = none scheduled
     // burst progress
     uint8_t burst_left = 0;
-    int8_t burst_group = -1;
-    uint8_t burst_idx = 0;
+    uint8_t burst_group = 0;
   };
 
   Collar* find(uint32_t id, bool create);
   void usb_push(const uint8_t* msg, size_t n);
   void handle_usb(const uint8_t* m, size_t n);
+  static bool eligible(const Group& g, uint64_t now);
   bool build_next(Collar& c, uint64_t now, Frame& fr, bool& more);
 
   uint16_t net_ = 0;
