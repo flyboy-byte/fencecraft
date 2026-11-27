@@ -424,7 +424,7 @@ def create_app(settings: Settings) -> FastAPI:
                 "WITH r AS (SELECT collar_id, warnings, batt, geom, lag(geom) OVER (PARTITION BY collar_id "
                 "  ORDER BY time) AS prev FROM report WHERE time>%(since)s), "
                 "s AS (SELECT collar_id, sum(warnings)::int AS warnings, min(batt)::int AS batt_min, "
-                "  coalesce(sum(ST_Distance(geom::geography, prev::geography)),0)::int AS distance_m "
+                "  coalesce(sum(ST_DistanceSphere(geom, prev)),0)::int AS distance_m "
                 "  FROM r GROUP BY collar_id), "
                 "e AS (SELECT collar_id, count(*) FILTER (WHERE name='PULSE')::int AS pulses, "
                 "  count(*) FILTER (WHERE name='ESCAPE')::int AS escapes FROM event WHERE time>%(since)s GROUP BY 1) "

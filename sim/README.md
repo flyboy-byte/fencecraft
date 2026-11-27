@@ -37,6 +37,12 @@ cat runs/long/status.json     # latest hour
 pkill -TERM -f opsim.run      # stop early; the summary is still written
 ```
 
+**A ranch for the real app:** `--base-port 7700` puts the simulated base radio's USB stream on a TCP port for the base
+agent, and `--engine URL` makes the fake owner move fences through the engine's API (password in `OP_PASSWORD`). It
+starts from the current time at speed 1, waits `--wait-base` seconds for the agent, and `--resume` carries on from
+`<out>/state.npz` after a restart. This page (`opsim.ui`) shows where the cows really are; the ranch app shows only what
+the radio told it. Full commands: [docs/engine.md](../docs/engine.md).
+
 Fence experiments: `--plan static` (one paddock; change it yourself from the page), `shift` (one edge in/out every
 `--move-days`), `shapes` (rectangle, L, circle, triangle, keep-out around shade), `strip` (strip grazing). `--size`
 scales the paddock, `--zone-w` sets the warning zone. On the page: grow/shrink/move the fence, pick a shape, add a
@@ -52,5 +58,6 @@ plus `metrics.jsonl` (hourly and daily lines), `status.json`, `summary.json`. A 
 stops the run (exit code 2; `--keep-going` to carry on). `--help` lists the options; `--set name=value` changes a model
 parameter (names in `firmware/sim/sim.cpp`, `opsim_set_param`). Each run loads its own copy of the firmware library, so rebuilding is safe.
 
-Not built yet: the real base agent, engine and ranch app (the run uses `sim/opsim/backend.py` as a stand-in), sim speed
-control per collar, pulse-board fault injection from the command line, and the Renode tier.
+Without `--base-port` a small stand-in (`sim/opsim/backend.py`) plays the Pi, so runs need no database.
+
+Not built yet: sim speed control per collar, pulse-board fault injection from the command line, and the Renode tier.

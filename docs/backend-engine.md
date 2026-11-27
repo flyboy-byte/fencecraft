@@ -33,6 +33,8 @@ downlinks). No inbound ports on the ranch side, ever: Starlink/LTE are CGNAT (do
 ```
 
 ## 4. Performance targets (set before building, so results can't be argued later)
+_Built 2026-11-27. Laptop results (not a Pi): [engine.md](engine.md). The targets are unchanged and still need a Pi 4._
+
 Measured on a Pi 4 with a USB SSD, using a synthetic load generator that replays **300 collars at 10-min reports, sped
 up 100×** (~50 msg/s, about 100× real load). Pass all of them, or write down why with a date before changing one.
 

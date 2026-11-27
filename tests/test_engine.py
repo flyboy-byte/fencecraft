@@ -183,6 +183,8 @@ def test_fence_delivery_pipeline(app):
         feed.send({"kind": "downlink_acked", "collar": 1002, "group": DG_FENCE, "tag": 1, "status": 0})
         while ({i["collar"]: i["tag"] for i in ws.receive_json()["items"]}) != {1000: 2, 1001: 1, 1002: 2}:
             pass
+    feed.send(feed.event(1002, T0 + 900, 13, 40, 1))  # FENCE_ACTIVE shows without waiting for the next report
+    assert {c["id"]: c["fence_running"] for c in app.get("/api/state", headers=h).json()["collars"]}[1002] == 1
     detail = app.get("/api/fences/1", headers=h).json()
     assert {c["id"]: c["status"] for c in detail["collars"]}[1000] == "running"
     gj = app.get("/api/export/fences.geojson", headers=h).json()
@@ -226,6 +228,18 @@ def test_alerts(app):
     feed.send(feed.status(1000, T0 + 7300, batt=60))
     got = open_alerts(app, h)
     assert not got & {("stim_fault", 1000), ("collar_silent", 1000), ("low_battery", 1000)}
+
+
+def test_gps_alert_needs_time_not_just_reports(app):
+    h, feed = login(app), Feed(app)
+    feed.send(feed.status(1000, T0, valid=False), feed.status(1000, T0 + 20, valid=False))  # just restarted
+    tick(app)
+    assert not open_alerts(app, h)
+    feed.send(feed.status(1000, T0 + 1200, valid=False))
+    tick(app)
+    assert ("gps_lost", 1000) in open_alerts(app, h)
+    feed.send(feed.status(1000, T0 + 1800))
+    assert ("gps_lost", 1000) not in open_alerts(app, h)
 
 
 def test_ntfy(app):

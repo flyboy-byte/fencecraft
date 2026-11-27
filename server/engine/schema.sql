@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS collar (
   fence_running int NOT NULL DEFAULT 0,
   audio_today int NOT NULL DEFAULT 0, pulse_today int NOT NULL DEFAULT 0,
   rssi smallint, snr real,
-  bad_fixes int NOT NULL DEFAULT 0   -- consecutive reports without a valid position
+  no_fix_since bigint          -- collar time of the first report in the current run without a valid position
 );
 
 -- One row per STATUS: position, health and cue counters.

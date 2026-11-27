@@ -71,5 +71,9 @@ SF8 / BW250 is about 82 ms per frame (computed, preamble 8, explicit header, CR 
 - Serial link to the Pi: framed messages (COBS + CRC16). The base radio holds the ranch key, derives collar keys, does encrypt/decrypt, sends ACKs and holds per-collar downlink queues, so it can answer inside the 1 s window without a USB round trip. The Pi queues plaintext payloads and does all logic (#41).
 - A SPI HAT on the Pi is an alternative later.
 
+- As built: the radio ACKs an event only after the Pi confirms it stored it; a confirmation that misses the collar's
+  window goes out after its next uplink. On every (re)connect the Pi sends the time, `USB_RESTORE` with the counters it
+  kept, and every download the collar hasn't answered.
+
 ## 10. Versioning
 - Protocol version in every frame. Base supports current and previous version so collars can be updated gradually.

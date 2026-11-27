@@ -1,7 +1,8 @@
 # Open Pasture (working name)
 
 > [!NOTE]
-> Private and pre-hardware. Specs, research, a host-tested firmware core and a herd simulator exist: no hardware yet. The spec is v0.1. Many
+> Private and pre-hardware. A firmware core, a herd simulator, a base agent, a backend and a ranch app run together in
+> software: no hardware yet. The spec is v0.1. Many
 > details are **proposals, not decisions**. [docs/decisions.md](docs/decisions.md) marks each one CHOSEN or LEANING (owner), PROPOSED
 > (Claude's suggestion) or OPEN, with why. Nothing is locked. The name collides with an existing project and will change before going public.
 
@@ -42,9 +43,11 @@ What exists, versus what is only written down.
 | ✅ | **Research** | Commercial systems, welfare evidence, prior open projects, stimulus references |
 | 🚧 | **Hardware choice** | Options and a recommendation in [docs/hardware-options.md](docs/hardware-options.md). Board not chosen |
 | 🚧 | **Pulse stage** | Scoped with references in [docs/stimulus-scope.md](docs/stimulus-scope.md). Owner's proposal: SCR fence-charger style, dialed back (owner leaning) |
-| 🚧 | **Collar firmware core + base radio** | 37 host tests pass; runs unchanged in the simulator. Never run on a board |
+| 🚧 | **Collar firmware core + base radio** | 39 host tests pass; runs unchanged in the simulator. Never run on a board |
 | 🚧 | **Herd simulator** | Real firmware + modelled cattle (daily rhythm, herd, trained responses), GPS, radio, power, pulse board; fence experiments and a web page ([sim/README.md](sim/README.md)). Herd figures checked against GPS-collar studies; most cue-response numbers are guesses |
-| 📝 | **Base agent, backend, ranch app** | Scoped, not built: [docs/app-backend-scope.md](docs/app-backend-scope.md). The simulator uses a small stand-in |
+| 🚧 | **Base agent + backend** | Built and tested against the simulator, including an agent kill and a radio restart ([docs/engine.md](docs/engine.md)). Never met a real radio |
+| 🚧 | **Ranch app** | Phone web app: map, fence drawing and delivery, alerts, herd, history, settings. Checked in desktop Chrome, not on a phone |
+| 🚧 | **Deployment** | Docker Compose written and tried on a laptop ([deploy/README.md](deploy/README.md)). Not on the VPS or a Pi |
 | ❌ | **Bench or animal tests** | None yet. Plan in [docs/phase1-bench-plan.md](docs/phase1-bench-plan.md) |
 
 ---
@@ -81,14 +84,15 @@ cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmw
 python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 .venv/bin/python -m opsim.ui        # http://127.0.0.1:8787 → New run
 ```
-Details, modes (fast / live real time) and experiments: [sim/README.md](sim/README.md).
+Details, modes (fast / live real time) and experiments: [sim/README.md](sim/README.md). With the real app on top of it:
+`tools/local-ranch.sh up` ([docs/engine.md](docs/engine.md)), or all in containers: [deploy/README.md](deploy/README.md).
 
 ---
 
 ## Where it's going
 
-The order (owner, [ROADMAP.md](ROADMAP.md) Scale 0): **simulator** (now) → **ranch app and backend driven by the sim**,
-left running on the VPS → **pulse board**: design, order 1-2, bench test, then a go/no-go on "works and profitable".
+The order (owner, [ROADMAP.md](ROADMAP.md) Scale 0): **simulator** (done) → **ranch app and backend driven by the sim**
+(built), **left running on the VPS** (next) → **pulse board**: design, order 1-2, bench test, then a go/no-go on "works and profitable".
 Real collars on real animals only after that (Scales 1-3).
 
 ---
@@ -106,7 +110,8 @@ Start with **[SPEC.md](SPEC.md)**. For what it looks like at each scale (bench �
 | [docs/simulator.md](docs/simulator.md) | Firmware + herd/GPS/radio simulator plan; [sim/README.md](sim/README.md) to run it |
 | [docs/cow-model.md](docs/cow-model.md) | How the simulated cattle behave, with study evidence and the owner's answers |
 | [docs/movement-strategies.md](docs/movement-strategies.md) | How the collar judges movement: strategies tried (open, #54) |
-| [docs/app-backend-scope.md](docs/app-backend-scope.md) | Scope for the base agent, engine and ranch app (not built) |
+| [docs/engine.md](docs/engine.md) | Base agent, engine and ranch app as built: running, behaviour, alerts, API, speed |
+| [docs/app-backend-scope.md](docs/app-backend-scope.md) | The scope they were built from |
 | [docs/codex-audit.md](docs/codex-audit.md) · [docs/codex-response.md](docs/codex-response.md) | Codex's audit and what was done about each finding |
 | [docs/backend-engine.md](docs/backend-engine.md) | Backend engine built to run fast on a Pi 4; performance targets |
 | [docs/electrical-architecture.md](docs/electrical-architecture.md) | Power tree, energy budget, buses, comms layers, link budget, per-ranch cost |
@@ -144,11 +149,12 @@ Start with **[SPEC.md](SPEC.md)**. For what it looks like at each scale (bench �
 ```
 firmware/   common/ (firmware core + host tests), sim/ (simulated HAL, libopsim)   [built]
 sim/        opsim: herd world, runner, comparisons, web page                       [built]
-tools/      opcodec: Python codecs for radio payloads, fences and the USB link     [built]
-tests/      Python tests (herd behaviour vs studies)                               [built]
-base/       Raspberry Pi base agent                                               [scoped]
-server/     engine: ingest, database, API, jobs, alerts                           [scoped]
-app/        ranch app (PWA)                                                       [scoped]
+tools/      opcodec (radio, fence and USB codecs), load generator                  [built]
+tests/      Python tests: herd vs studies, agent, engine, whole chain              [built]
+base/       Raspberry Pi base agent                                                [built]
+server/     engine: ingest, database, API, fence pipeline, alerts                  [built]
+app/        ranch app (PWA)                                                        [built]
+deploy/     Docker Compose and helpers                                             [untried on a server]
 hardware/   stimulus/ pulse board project (pcb-design scaffold); collar, base     [scoping]
 docs/       specs, research, decisions
 ```

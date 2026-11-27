@@ -1,0 +1,21 @@
+# At the ranch: only the base agent, next to the base radio. It connects outward to the engine, so Starlink and LTE work.
+#   OP_ENGINE_URL=https://ranch.example.com OP_AGENT_TOKEN=... docker compose -f compose.pi.yml up -d --build
+name: openpasture-base
+services:
+  agent:
+    build: { context: .., dockerfile: deploy/Dockerfile, target: agent }
+    image: openpasture-agent
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    environment:
+      OP_RADIO: /dev/base-radio
+      OP_ENGINE_URL: ${OP_ENGINE_URL:?the engine's https address}
+      OP_AGENT_TOKEN: ${OP_AGENT_TOKEN:?from the engine's .env}
+    # The by-id path survives replugging into another socket: ls -l /dev/serial/by-id/
+    devices: ["${OP_RADIO_DEVICE:-/dev/ttyACM0}:/dev/base-radio"]
+    group_add: ["${OP_SERIAL_GID:-20}"]   # the group that owns the serial port (dialout)
+    volumes: ["agent:/data"]
+volumes:
+  agent:

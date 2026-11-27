@@ -1,0 +1,115 @@
+# The whole ranch backend on one machine. See deploy/README.md.
+#   docker compose up -d --build                      engine + database
+#   docker compose --profile sim up -d --build        plus a simulated ranch (sim + base agent)
+# Settings and secrets come from deploy/.env (make it with ./make-env.sh).
+name: openpasture
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+services:
+  db:
+    build: { context: ., dockerfile: db.Dockerfile }
+    image: openpasture-db
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_USER: op
+      POSTGRES_PASSWORD: ${OP_DB_PASSWORD:?run ./make-env.sh}
+      POSTGRES_DB: openpasture
+    # Small on purpose (docs/backend-engine.md): it has to fit a Pi.
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=30"]
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "op", "-d", "openpasture"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  engine:
+    build: { context: .., dockerfile: deploy/Dockerfile, target: engine }
+    image: openpasture-engine
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      OP_DB: postgresql://op:${OP_DB_PASSWORD}@db:5432/openpasture
+      OP_PASSWORD: ${OP_PASSWORD:?run ./make-env.sh}
+      OP_AGENT_TOKEN: ${OP_AGENT_TOKEN:?run ./make-env.sh}
+      OP_SECRET: ${OP_SECRET:-}
+      OP_NTFY_URL: ${OP_NTFY_URL:-}
+      OP_NTFY_TOKEN: ${OP_NTFY_TOKEN:-}
+      # Only the proxy on this machine can reach the port, so its X-Forwarded headers are believed.
+      OP_PROXY_IPS: "*"
+    # This machine only. Put a TLS web server in front (nginx-site.conf, or the caddy profile below).
+    ports: ["127.0.0.1:${OP_LOCAL_PORT:-8790}:8000"]
+
+  # For a machine with no web server yet: TLS and a certificate for OP_DOMAIN.
+  caddy:
+    profiles: [caddy]
+    image: caddy:2
+    restart: unless-stopped
+    logging: *logging
+    command: ["caddy", "reverse-proxy", "--from", "${OP_DOMAIN:-localhost}", "--to", "engine:8000"]
+    ports: ["80:80", "443:443"]
+    volumes: ["caddy:/data"]
+    depends_on: [engine]
+
+  # Optional self-hosted push server; point OP_NTFY_URL at http://ntfy/<a long random topic>.
+  ntfy:
+    profiles: [ntfy]
+    image: binwiederhier/ntfy
+    restart: unless-stopped
+    logging: *logging
+    command: ["serve"]
+    ports: ["127.0.0.1:${NTFY_LOCAL_PORT:-8791}:80"]
+    volumes: ["ntfy:/var/cache/ntfy"]
+    environment:
+      NTFY_CACHE_FILE: /var/cache/ntfy/cache.db
+
+  # ---- a simulated ranch, in place of real collars ----
+  sim:
+    profiles: [sim]
+    build: { context: .., dockerfile: deploy/Dockerfile, target: sim }
+    image: openpasture-sim
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      engine: { condition: service_healthy }
+    environment:
+      OP_PASSWORD: ${OP_PASSWORD}   # the fake owner logs in like you do
+    command:
+      - opsim
+      - --base-host=0.0.0.0
+      - --base-port=7700
+      - --engine=http://engine:8000
+      - --cows=${SIM_COWS:-30}
+      - --plan=${SIM_PLAN:-shift}
+      - --days=3650
+      - --resume
+      - --keep-going
+      - --track-s=0
+      - --out=/data/run
+    volumes: ["sim:/data"]
+    stop_grace_period: 30s
+
+  sim-agent:
+    profiles: [sim]
+    build: { context: .., dockerfile: deploy/Dockerfile, target: agent }
+    image: openpasture-agent
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      OP_RADIO: tcp://sim:7700
+      OP_ENGINE_URL: http://engine:8000
+      OP_AGENT_TOKEN: ${OP_AGENT_TOKEN}
+    volumes: ["agent:/data"]
+
+volumes:
+  db:
+  caddy:
+  ntfy:
+  sim:
+  agent:

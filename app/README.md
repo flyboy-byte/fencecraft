@@ -1,3 +1,8 @@
 # Ranch app
 
-Phone-first PWA: herd map, fences, alerts, collar health. **Not built.** Scope: [../docs/app-backend-scope.md](../docs/app-backend-scope.md) (piece 5); features: [../docs/features.md](../docs/features.md).
+`web/`: a phone-first PWA in plain JavaScript (no build step), served by the engine. Tabs: map (herd, one animal's
+track, grazing heat map), fence (draw, edit, check, send, delivery), alerts, herd, more (history charts, collar
+settings, export). Map library: MapLibre GL JS 5.24.0, bundled in `web/vendor/` with its licence.
+
+Checked by screenshot against the simulator in desktop Chrome at phone and desktop sizes; not yet used on a real phone.
+Not built: the TWA wrapper, offline data, satellite imagery. Features wanted: [../docs/features.md](../docs/features.md).

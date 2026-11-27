@@ -30,8 +30,8 @@ whether the whole project goes on. Real-hardware power and accuracy work comes a
 | 1.1 | ~~**Firmware core** with host unit tests~~ DONE 2026-11-26/27 (37 tests) | Every safety rule holds in tests |
 | 1.2 | ~~**Sim HAL**~~ DONE (libopsim; whole herds, not one scripted cow) | The firmware runs unchanged against simulated GPS, buzzer and pulse board |
 | 1.3 | ~~**Cow model** + **GPS model**~~ DONE 2026-11-27: herd rhythm, leaders, trained responses, memory; checked vs studies (docs/cow-model.md). Plus fence experiments and a web page | Learning shows up; invariants hold |
-| 1.4 | Radio model + sim base radio DONE. **Real base agent → real engine → ranch app**: scoped (docs/app-backend-scope.md), not built | The backend runs on real frames from the firmware |
-| 1.5 | Fake owner + 100 cows DONE in the sim (stand-in backend). Through the real API: with 1.4 | Fence delivery, acks and alerts under real airtime |
+| 1.4 | ~~Radio model + sim base radio; **base agent → engine → ranch app**~~ DONE in software 2026-11-27 (docs/engine.md). Not yet left running on the VPS | The backend runs on real frames from the firmware |
+| 1.5 | ~~Fake owner + 100 cows; fake owner through the real API~~ DONE 2026-11-27 (10-30 cows through the API; 100 only with the stand-in). Long VPS runs: next | Fence delivery, acks and alerts under real airtime |
 | 1.6 | **Long run on the VPS**: days to a week, 100 cows | Containment, pulses per cow over time, 0 safety violations, engine load, early mAh/day |
 | 1.7 | **Renode**: the real nRF52840 binary on an emulated collar, same scenarios | Chip-level bugs the host build can't show |
 Detail: `docs/simulator.md`. Spend: $0 (the VPS is already running).

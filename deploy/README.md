@@ -1,0 +1,41 @@
+# Deploy
+
+One Compose file: database, engine, and optionally a TLS proxy, a push server and a simulated ranch.
+**Tried on a laptop only** (images build; the stack ran on the host network, survived a sim restart, and was backed up).
+Not tried: Docker's own container network (broken on that laptop at the time), the VPS, a Pi, arm64.
+
+```sh
+cd deploy
+./make-env.sh                                  # random secrets into .env (kept out of git)
+docker compose --profile sim up -d --build     # engine + database + a simulated ranch
+docker compose ps
+curl -s http://127.0.0.1:8790/healthz
+grep OP_PASSWORD .env                          # the app's password
+```
+The engine listens on `127.0.0.1:8790` only. Put TLS in front of it:
+
+| The machine | Do |
+|---|---|
+| already runs nginx (the VPS does) | copy `nginx-site.conf`, set the name, enable, certbot |
+| has no web server | set `OP_DOMAIN` in `.env`, add `--profile caddy` |
+
+Phone alerts: set `OP_NTFY_URL` in `.env` to an ntfy topic (add `--profile ntfy` to host your own), then
+`docker compose up -d`. A long random topic name is the only thing protecting a public topic.
+
+## On the VPS (owner runs `vps-sudo` first)
+1. Check Docker, memory and disk on the box, and that ports 8790/8791 are free.
+2. Clone the repo (it is private), `./make-env.sh`, `docker compose --profile sim up -d --build`.
+3. DNS name, nginx site, certificate.
+4. Nightly `./backup.sh /some/folder` from a timer; copy the dumps off the box.
+
+## At a real ranch
+Only the base agent runs there: `compose.pi.yml` (it connects outward, so Starlink and LTE work).
+
+## Looking after it
+| | |
+|---|---|
+| Logs | `docker compose logs -f engine` |
+| Update | `git pull && docker compose --profile sim up -d --build` |
+| Backup / restore | `./backup.sh` / `docker compose exec -T db pg_restore -U op -d openpasture --clean < file.dump` (restore not tried) |
+| Stop the sim | `docker compose --profile sim stop sim sim-agent` |
+| Start the sim ranch over | stop it, then remove the `sim` volume; also empty the database, or old fences and counters remain |

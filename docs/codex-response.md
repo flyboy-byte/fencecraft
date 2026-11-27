@@ -19,7 +19,7 @@ decision. Run numbers come from the simulator, whose model values are guesses.
 | 11 | Where it can be used, failure response | Partly | Poor-responding herd run (below). Left: trial checklist, before any animal use |
 | 12 | Per-collar coverage | Done in sim | Longest silence, event delay and a base-outage scenario are in every summary |
 | 13 | Events with unknown time or position | Open | Protocol change. The sim counts events with no time (the boot events) |
-| 14 | Fence round trip, map to collar | Open | Goes with the real backend: golden fence fixtures |
+| 14 | Fence round trip, map to collar | Done (2026-11-27) | Golden fences: the engine encodes them, the collar's code must read each test point within 10 cm (`tests/test_fence_fixtures.py`, `test_fixtures.cpp`) |
 
 ## Scenario runs, 100 cows (2026-11-26)
 | Run | Safety violations | Inside fence | Pulses | Escapes | Note |

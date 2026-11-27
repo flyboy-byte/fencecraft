@@ -106,8 +106,11 @@ def tick(conn, settings, wall_now: float):
                               (now - silent_s,)).fetchall():
             raise_alert(conn, "collar_silent",
                         f"{c['name']} not heard for {(now - c['last_rx']) // 60} min", c["id"])
-    for c in conn.execute("SELECT id, name, bad_fixes FROM collar WHERE NOT retired AND bad_fixes >= 2").fetchall():
-        raise_alert(conn, "gps_lost", f"{c['name']}: no GPS fix in its last {c['bad_fixes']} reports", c["id"])
+    # Reports without a position over more than one report interval (a collar reports at once after a restart,
+    # before its receiver has a fix, so counting reports alone would cry wolf).
+    for c in conn.execute("SELECT id, name, last_status - no_fix_since AS s FROM collar WHERE NOT retired "
+                          "AND last_status - no_fix_since >= %s", (interval * 90,)).fetchall():
+        raise_alert(conn, "gps_lost", f"{c['name']}: no GPS position for {c['s'] // 60} min", c["id"])
     for c in conn.execute("SELECT id, name, pulse_today, last_status FROM collar WHERE NOT retired").fetchall():
         if c["last_status"] is None:
             continue

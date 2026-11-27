@@ -18,6 +18,7 @@ enable_testing()
 file(GLOB OP_TEST_SRC common/tests/test_*.cpp)
 add_executable(op_tests common/tests/main.cpp ${OP_TEST_SRC})
 target_link_libraries(op_tests op_core)
+target_compile_definitions(op_tests PRIVATE OP_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/common/tests/fixtures")
 add_test(NAME op_tests COMMAND op_tests)
 
 # Simulator: the core + a simulated HAL, as a shared library driven from Python (sim/).

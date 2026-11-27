@@ -44,7 +44,7 @@ def apply_status(conn, m: dict, s: Status):
                         "WHERE collar_id=%s AND time<%s ORDER BY time DESC LIMIT 1", (cid, when(t))).fetchone()
     # The collar counts warnings since its UTC midnight. The first report heard only sets the baseline.
     warnings = 0
-    if prev:
+    if prev and prev["audio_today"] is not None:
         same_day = prev["t"] // 86400 == t // 86400
         warnings = max(0, s.audio_today - prev["audio_today"]) if same_day else s.audio_today
     added = conn.execute(
@@ -59,9 +59,10 @@ def apply_status(conn, m: dict, s: Status):
         return
     conn.execute(
         "UPDATE collar SET last_status=%s, batt=%s, temp=%s, solar_mv=%s, state=%s, zone=%s, speed=%s, flags=%s, "
-        "fence_running=%s, audio_today=%s, pulse_today=%s, bad_fixes=%s WHERE id=%s",
+        "fence_running=%s, audio_today=%s, pulse_today=%s, "
+        "no_fix_since=CASE WHEN %s THEN NULL ELSE coalesce(no_fix_since, %s) END WHERE id=%s",
         (t, s.batt_pct, s.temp_c, s.solar_mv, s.state, s.zone, s.speed_dms / 10, s.flags, s.fence_version,
-         s.audio_today, s.pulse_today, 0 if valid else c["bad_fixes"] + 1, cid))
+         s.audio_today, s.pulse_today, bool(valid), t, cid))
     if valid:
         conn.execute("UPDATE collar SET lat=%s, lon=%s, last_fix=%s WHERE id=%s", (lat, lon, t, cid))
     alerts.on_status(conn, cid, t, s, bool(valid))
@@ -80,6 +81,10 @@ def apply_event(conn, m: dict, e: Event):
         "INSERT INTO event (time, rx_time, collar_time, collar_id, code, name, value, seq, geom) "
         "VALUES (%s,%s,%s,%s,%s,%s,%s,%s, CASE WHEN %s THEN ST_SetSRID(ST_MakePoint(%s,%s),4326) END)",
         (when(t), when(rx), e.time_s, cid, e.code, e.name, e.value, e.seq, has_pos, e.lon_e7 / 1e7, e.lat_e7 / 1e7))
+    if e.name == "FENCE_ACTIVE":
+        # Sent the moment a collar switches: don't wait for its next report. The event carries the version's low byte.
+        conn.execute("UPDATE collar SET fence_running = f.version FROM (SELECT version FROM fence WHERE version %% 256 = %s "
+                     "ORDER BY seq DESC LIMIT 1) f WHERE id=%s AND coalesce(last_status, 0) <= %s", (e.value, cid, t))
     alerts.on_event(conn, cid, t, e)
 
 

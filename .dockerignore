@@ -1,0 +1,14 @@
+# Only what the images need: no virtualenv, run data, build output, secrets or git history.
+**
+!pyproject.toml
+!tools/opcodec/*.py
+!sim/opsim/*.py
+!sim/opsim/ui.html
+!server/engine/*.py
+!server/engine/*.sql
+!base/agent/*.py
+!app/web/**
+!firmware/CMakeLists.txt
+!firmware/common/**
+!firmware/sim/**
+**/__pycache__

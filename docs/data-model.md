@@ -2,6 +2,11 @@
 
 PostgreSQL + PostGIS (geometry); time series in monthly native partitions with BRIN indexes [default, revised 2026-11-26: TimescaleDB dropped, see docs/backend-engine.md]. "Hypertables" below = partitioned tables.
 
+> **As built (2026-11-27, `server/engine/schema.sql`):** only what is used. One ranch and one herd, so no ranch, user,
+> group, paddock, repeater, activity, cue or raw_log tables yet. `position` and `status` are one table, `report` (one row
+> per STATUS, monthly partitions). The animal's name is on `collar`. `collar_fence_state`/`collar_config_state` are one
+> `delivery` table. The tables below remain the target.
+
 ## Core entities
 | Table | Key fields |
 |---|---|

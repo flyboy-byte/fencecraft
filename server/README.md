@@ -1,3 +1,5 @@
 # Server (engine)
 
-One Python process (ingest, FastAPI, jobs, alerts) + Postgres/PostGIS, Docker Compose, Pi- and VPS-ready. **Not built.** Scope: [../docs/app-backend-scope.md](../docs/app-backend-scope.md) (pieces 3-8); proposal: [../docs/backend-engine.md](../docs/backend-engine.md); tables: [../docs/data-model.md](../docs/data-model.md).
+`engine/`: one Python process (ingest, FastAPI, fence pipeline, alerts) on Postgres + PostGIS. **Built**, driven by the
+simulator; not deployed. How it works, API, alerts and measured speed: [../docs/engine.md](../docs/engine.md).
+Deploy: [../deploy/README.md](../deploy/README.md). Tests: `pytest tests/test_engine.py` (starts a throwaway database).
