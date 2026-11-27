@@ -10,7 +10,7 @@ python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'      # once
 .venv/bin/python -m opsim.run --cows 10 --days 7 --out runs/week
 ```
 
-**Knobs: describe any ranch in a file.** About 140 settings (pasture, troughs, trees, grass, herd and cattle kinds,
+**Knobs: describe any ranch in a file.** 150 settings (pasture, troughs, trees, grass, herd and cattle kinds,
 the cow model, weather, GPS quality, radio, power, battery, solar, pulse board, collar settings, fence plan, faults)
 live in one TOML ranch file. Stack files to combine a ranch with a hardware option; flags on the command line win.
 

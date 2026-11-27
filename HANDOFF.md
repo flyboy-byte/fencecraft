@@ -22,6 +22,12 @@ Docs were reorganised into folders on 2026-11-27: **`docs/README.md` lists every
   `docs/audits/cow-audit-2026-11-27.md` and `docs/research/ref/virtual-fence-collars.md`.
 - PRs #5-#13 merged (competitor collars; 8 scope docs; #63 sensor network, owner LEANING).
 
+## Sim knobs (2026-11-27)
+Ranch files (`sim/ranches/`, `opsim --ranch FILE`, stackable): 150 knobs across pasture, troughs, trees, grass, herd,
+cow model, weather, GPS, radio, power, battery, solar, pulse board, collar settings, fence plan, faults.
+`python -m opsim.ranchfile knobs`. Presets: demo, nm-dry-cows, cper-yearlings, big-rangeland, plus collar/radio/GPS
+layers. The VPS sim runs `SIM_RANCH` (default demo.toml).
+
 ## Deploy (in progress)
 - Public mode built and tested (`OP_PUBLIC=1`, server/engine/public.py; engine tests 16/16). Local ranch runs in
   public mode at :8800.
