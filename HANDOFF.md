@@ -1,6 +1,7 @@
 # HANDOFF — open-pasture (replaced at each pause point, not appended)
 
-Last updated 2026-11-27. Simulator, base agent, engine and ranch app built and working together. Not deployed.
+Last updated 2026-11-27, at a pause before compacting. Simulator, base agent, engine and ranch app built and working
+together. Not deployed. **Next: complete the simulator (owner, #56).**
 
 ## Verify first
 ```sh
@@ -13,16 +14,28 @@ Run the app against the sim: `tools/local-ranch.sh up` (http://127.0.0.1:8800, p
 An older stand-in live run (`runs/live`) and its page may still be running (`pgrep -af opsim`); `runs/` is gitignored.
 
 ## The owner's plan (in order; nothing locked)
-1. ~~Simulator decent~~. 2. ~~Real ranch app + backend, driven by the sim~~ (built, #55). 3. **Leave it running on its
-own on the VPS** (maybe the Pi, "prob the vps"): next. 4. Pulse board: design, order 1-2, bench, go/no-go on "works and
-profitable" (#50).
+1. ~~Simulator decent~~. ~~Real ranch app + backend, driven by the sim~~ (built, #55).
+2. **Complete the simulator** (owner, 2026-11-27, #56: "we're going to complete the simulator first"): now.
+3. Leave it running on its own on the VPS (maybe the Pi, "prob the vps").
+4. Pulse board: requirements, design, order 1-2, bench, go/no-go on "works and profitable" (#50).
 
-## Next steps
-1. VPS deploy (deploy/README.md). Needs from the owner: `vps-sudo`, and a hostname for the site. The box runs nginx with
-   other apps (read `~/projects/extraction/docs/flyboybyte-vps-architecture.md` first); the Compose engine binds
-   127.0.0.1:8790. Not checked: whether Docker is installed there, its free memory and disk.
-2. The owner tries the app on his phone; fix what bothers him.
-3. Then Order 2.
+His earlier words on what the sim is for: "accurate and useful cattle on ranch simulator, something I could let run
+myself for a time"; tweak the border, shapes and sizes and watch cows relearn; "an engine that we can actually make some
+decisions from"; "the sim's purpose is to test the firmware, and gathering data, we can't program perfect cows".
+
+## Next: what "complete" could cover (PROPOSED, Claude; he hasn't defined it or seen this list)
+Show him this in a few lines, then start from the top unless he changes it.
+
+| # | Piece | Where it stands | Done when |
+|---|---|---|---|
+| S1 | Long unattended ranch run through the real app | 10-30 cows for hours; 100 only with the stand-in | 100 cows for days: no crash, no false alerts, memory and disk growth measured |
+| S2 | Cow realism | Pulses per warning 0.6-4 % vs ~5 % in studies; cue-response numbers are guesses; only published daily figures compared | Checked against raw cattle GPS tracks (open sets; his GPX walks would help) and tuned openly (docs/cow-model.md) |
+| S3 | Decision reports | `opsim.compare` compares settings; no summary over seeds for audio length, zone width, level, training, strip size, report interval; docs/cow-model.md §7 lists what a run should report | One command gives a readable answer with the spread across seeds |
+| S4 | Movement (#54, his to decide) | doppler beat the first track rule; "audio-only for slow creep" not built; battery ~350 mAh/cow/day, nearly all GPS near the fence | Strategies compared and written up in docs/movement-strategies.md; nothing locked |
+| S5 | Faults and awkward cases | Outage, base restart, collar resets built; pulse-board faults exist in the library but have no command-line option; no terrain or weather | Each fault runnable from the command line, safety rules still hold |
+| S6 | Seeing truth next to the app | `opsim.ui --runs runs/ranch` should show the local ranch's truth (not tried); the two pages are separate | He can compare where cows are with what the app says |
+
+Not in it unless he says: Renode (needs the board framework, #51), the VPS long run (step 3).
 
 ## What exists
 | Area | State | Read |
@@ -33,6 +46,20 @@ profitable" (#50).
 | Deploy | Compose + nginx example + env/backup scripts; laptop only | deploy/README.md |
 | TWA (#53) | Not started (needs the public https address) | |
 | Movement strategy (#54, OPEN) | doppler beat the first track strategy | docs/movement-strategies.md |
+
+## For the VPS step, later
+Deploy per deploy/README.md. Needs from the owner: `vps-sudo`, and a hostname. The box runs nginx with other apps (read
+`~/projects/extraction/docs/flyboybyte-vps-architecture.md` first); the Compose engine binds 127.0.0.1:8790. Not
+checked: whether Docker is installed there, its free memory and disk.
+
+## Running on the laptop now (2026-11-27)
+The local ranch (`tools/local-ranch.sh status`, app on :8800, pasture on rangeland at 34.30,-104.95) and an older
+stand-in run (`runs/live` with `opsim.ui` on :8787). A reboot stops both.
+
+## Pulse board (waits)
+Stage 0/1: `hardware/stimulus/STATE.md`; design is Claude's proposal, no schematic, requirements unanswered. His to
+decide then: how to measure the output (meter only on his bench), perfboard first or straight to an ordered board
+(#48 leaning vs the roadmap), go/no-go criteria (#50).
 
 ## Open findings (not fixed)
 - Battery ~350 mAh/cow/day in the sim, nearly all GPS near the fence (#54).

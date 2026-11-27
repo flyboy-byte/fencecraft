@@ -92,7 +92,7 @@ Details, modes (fast / live real time) and experiments: [sim/README.md](sim/READ
 ## Where it's going
 
 The order (owner, [ROADMAP.md](ROADMAP.md) Scale 0): **simulator** (done) → **ranch app and backend driven by the sim**
-(built), **left running on the VPS** (next) → **pulse board**: design, order 1-2, bench test, then a go/no-go on "works and profitable".
+(built) → **complete the simulator** (next) → **left running on the VPS** → **pulse board**: design, order 1-2, bench test, then a go/no-go on "works and profitable".
 Real collars on real animals only after that (Scales 1-3).
 
 ---

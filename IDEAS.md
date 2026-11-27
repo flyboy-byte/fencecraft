@@ -131,3 +131,4 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-27 [sim] Owner: accurate, useful cattle-on-ranch sim he can leave running; fence edits, shapes and sizes to watch relearning. Built: herd rhythm, leaders, water trips, shade, fence plans, live fence editing, relearn chart
 - 2026-11-27 [plan] Owner: next is the real ranch app + backend driven by the sim, run on the VPS (maybe Pi), then the shocker board. Scoped (not built): docs/app-backend-scope.md
 - 2026-11-27 [app] Owner: "keep building this all out fully" (#55). Built base agent, engine, fence pipeline, ranch app, alerts, sim radio port and resume, Compose files (docs/engine.md). Found and fixed on the way: a late Pi confirmation never ACKed the collar's alert; the GPS alert cried wolf after a restart
+- 2026-11-27 [plan] Owner: complete the simulator first, ahead of the VPS deploy and the pulse board (#56)
