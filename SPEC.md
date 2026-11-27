@@ -3,6 +3,9 @@
 _Status: scoping. Spec v0.1 reflects current choices as of 2026-11-26; nothing is locked (see decisions.md for status and why). Building happens later on the owner's own machines; this repo holds the idea, context and spec._
 _Decision history: docs/decisions.md. Ideas: IDEAS.md. Evidence: docs/._
 
+> **Direction, 2026-11-27 (owner, #58):** build this out as a full ranch sim with geofencing, run as a public demo on the
+> VPS (PWA + TWA). No commitment to hardware: the hardware parts below describe the design if it is ever built.
+
 ## 1. What it is
 A fully open-source virtual fencing and herd management system for **sheep and cattle**: GPS collars with on-collar fence logic, audio and pulse cues, a LoRa mesh, a Raspberry Pi base station with internet backhaul, and a backend that records where the herd has been, what has been grazed, animal welfare and device health. A cheaper, repairable, subscription-optional alternative to Halter, Nofence, Vence, eShepherd and Monil.
 
