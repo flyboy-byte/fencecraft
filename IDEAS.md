@@ -135,3 +135,4 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-27 [sim] Owner: take the sim to the extreme; first dial cow behaviour to an over-engineered level (#57). Comes ahead of the other proposed sim pieces (S1 soak already started)
 - 2026-11-27 [plan] Owner: gamify it: a full ranch sim with geofencing as a public demo on the VPS, PWA + TWA, anyone can use it, cows live there, no commitment to hardware (#58). Accounts vs temporary browser IDs open (#59)
 - 2026-11-27 [sim] Owner: support all cattle classes, dry cows, cow-calf pairs and yearlings (#60)
+- 2026-11-27 [design] Owner: calves never get collars ("just not worth it"); yearlings and older can (#61)

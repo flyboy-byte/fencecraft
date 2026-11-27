@@ -110,7 +110,7 @@ Three kinds of collared animal, plus calves. `--cattle dry`, `pairs`, `yearlings
 | Dry cow | ~560 kg, eats ~2 % of body mass |
 | Cow with calf | ~540 kg, eats ~2.6 %, drinks much more, goes to her calf, will cross a line for it |
 | Yearling | ~330 kg, bolder, bunches tighter, learns faster and forgets faster, tests the line more |
-| Calf | **no collar** (REP-s: usual practice), nurses, lies in a group of calves, wanders with age, ignores the fence |
+| Calf | **no collar, ever** (OWN, #61), nurses, lies in a group of calves, wanders with age, ignores the fence |
 
 | # | Measure (summer, one class per herd) | Pass | Based on |
 |---|---|---|---|
@@ -141,7 +141,36 @@ firmware.
   standing. Now: no body movement at all for 10 s.
 
 ## 9. Results
-Not run yet.
+### A. Behaviour, 2026-11-27, commit 50c87e8 (before the cattle classes), 60 cows, seed 1: 20 of 20 pass
+| # | Measure | Result | Pass if | |
+|---|---|---|---|---|
+| A1 | Grazing h/day | 10.2 | 8.3-12.5 | pass |
+| A2 | Lying + standing h/day | 12.7 | 9-13 | pass |
+| A3 | Lying h/day | 10.4 | 8.5-12 | pass |
+| A4 | Lying bouts/day | 9.09 | 7-15 | pass |
+| A5 | Median lying bout, min | 53.9 | 35-100 | pass |
+| A6 | Rumination h/day | 6.75 | 5-9 | pass |
+| A7 | Walking h/day | 0.955 | 0.7-3.3 | pass |
+| A8 | Distance km/day | 5.58 | 3.5-7.5 | pass |
+| A9 | Grazing windows at 2.3-25 m/min, % | 83.1 | 80-100 | pass |
+| A10a | 10-min step lying, m | 0 | 0-8 | pass |
+| A10b | 10-min step grazing, m | 28.3 | 10-45 | pass |
+| A10c | 10-min step walking, m | 235 | ≥ 60 | pass |
+| A11 | Drinking visits/day | 2.58 | 1-3.5 | pass |
+| A12 | Visits 06-19 h, % | 100 | 70-100 | pass |
+| A13 | Grazing, dawn+dusk over midday | 1.98 | ≥ 1.5 | pass |
+| A14 | Night share of grazing, hot (mild: 0.43) | 0.502 | 0.434-1 | pass |
+| A15 | Lying h, wet and windy (mild: 10.4) | 7.97 | 0-10.4 | pass |
+| A16 | Nearest neighbour, grazing / resting | 1.48 | ≥ 1.1 | pass |
+| A17 | Herd in the same activity | 0.658 | 0.55-1 | pass |
+| A18 | Distance rank repeats | 0.683 | 0.4-1 | pass |
+
+Read with care: the model's guessed numbers were tuned against these targets using short runs of **the same seed**, so
+this shows the model can meet them, not that it predicts cattle. Other seeds are not run yet. Several targets rest on
+numbers seen only in summaries (REP-s). A10a is 0 because a resting cow in the sim doesn't move at all.
+
+### B (virtual fence), C and D (cattle classes)
+Not complete yet.
 
 ## 10. Changes to targets
 None.

@@ -9,7 +9,8 @@ import math
 
 import numpy as np
 
-from . import behaviour, learning, movement
+from . import behaviour, classes, learning, movement
+from .calves import Calves
 from .params import Params
 from .weather import Env
 
@@ -17,8 +18,8 @@ from .weather import Env
 LIE, LIE_CHEW, STAND, STAND_CHEW, GRAZE, WALK, DRINK = range(7)
 ACTIVITIES = ["lie", "lie_chew", "stand", "stand_chew", "graze", "walk", "drink"]
 # Where a walking cow is headed.
-NOWHERE, TO_WATER, TO_SHADE, TO_HERD, TO_PATCH = range(5)
-PURPOSES = ["grazing", "to water", "to shade", "to the herd", "to a patch", "other"]
+NOWHERE, TO_WATER, TO_SHADE, TO_HERD, TO_PATCH, TO_CALF = range(6)
+PURPOSES = ["grazing", "to water", "to shade", "to the herd", "to a patch", "to her calf", "other"]
 MEMORY_SPOTS = 48          # places remembered for a warning or pulse
 SAME_SPOT_M = 8.0          # a warning this close to a remembered one refreshes it
 SHADE_RADIUS_M = 25.0
@@ -29,7 +30,7 @@ MODEL = 2
 
 class Herd:
     def __init__(self, n: int, pasture, rng: np.random.Generator, start_box: tuple[float, float, float, float],
-                 response: str = "normal", params: Params | None = None):
+                 response: str = "normal", params: Params | None = None, cattle: str = "dry"):
         self.n, self.p, self.rng = n, pasture, rng
         self.par = par = params or Params()
         x0, y0, x1, y1 = start_box
@@ -39,14 +40,22 @@ class Herd:
         self.speed = np.zeros(n)
 
         # ---- who she is ----
-        self.mass = np.clip(rng.normal(545, 50, n), 420, 680)
-        self.age = rng.integers(2, 11, n).astype(float)
+        self.kind = kind = classes.parse(cattle, n, rng)
+        of = lambda field: classes.table(kind, field)  # noqa: E731
+        self.mass = of("mass") + np.clip(rng.normal(0, 1, n), -2.4, 2.6) * of("mass_sd")
+        lo = np.array([k.ages[0] for k in classes.KINDS])[kind]
+        hi = np.array([k.ages[1] for k in classes.KINDS])[kind]
+        self.age = rng.integers(lo, hi + 1).astype(float)
+        self.need_frac = of("need_frac") * (par.need_frac / 0.022)  # --cow need_frac scales every kind
+        self.intake = of("intake")
+        self.fill_max = par.fill_max_kg * of("gut")
+        self.milk_water = of("milk_water_l")
         score = 0.5 * (self.age - 6) / 2.6 + 0.4 * (self.mass - 545) / 50 + rng.normal(0, 0.7, n)
         self.rank = np.argsort(np.argsort(score)) / max(n - 1, 1)   # 0 lowest, 1 boss
-        self.bold = rng.normal(0, 1, n)
-        self.sociable = rng.lognormal(0, 0.25, n)    # spacing: low = stays close
+        self.bold = rng.normal(0, 1, n) + of("bold")
+        self.sociable = rng.lognormal(0, 0.25, n) * of("spacing")  # low = stays close
         self.ranging = rng.normal(0, 1, n)           # how far from water and herd she likes to graze
-        self.pace = np.clip(rng.normal(1.0, 0.1, n), 0.75, 1.3)
+        self.pace = np.clip(rng.normal(1.0, 0.1, n), 0.75, 1.3) * of("pace")
         self.heat_tol = rng.normal(0, 1.5, n)
         self.thirsty_kind = rng.lognormal(0, 0.12, n)
         self.appetite = rng.lognormal(0, 0.07, n)
@@ -67,7 +76,7 @@ class Herd:
         self.in_heat = np.zeros(n, dtype=bool)
 
         # ---- body ----
-        self.fill = rng.normal(9, 1, n)              # kg dry matter in the gut
+        self.fill = rng.normal(9, 1, n) * of("gut")  # kg dry matter in the gut
         self.owed = rng.uniform(0, 2, n)             # kg of today's appetite not yet eaten
         self.unchewed = rng.uniform(0, 3, n)         # kg waiting to be chewed
         self.water_owed = rng.uniform(0, par.thirst_trip_l, n)
@@ -86,14 +95,15 @@ class Herd:
         self.departed = np.zeros(n, dtype=int)       # what she set off for
 
         # ---- virtual fence ----
-        self.assoc = np.clip(rng.normal(par.assoc_mean, par.assoc_sd, n), 0.4, 0.99)
+        self.assoc = np.clip(rng.normal(par.assoc_mean, par.assoc_sd, n) + of("assoc"), 0.4, 0.99)
         weak = rng.random(n) < par.weak_share
         self.assoc[weak] = rng.uniform(0.4, 0.7, int(weak.sum()))
         if response == "poor":                       # pessimistic herd for sensitivity runs
             self.assoc *= 0.7
         self.assoc_floor = 0.6 * self.assoc
-        self.learn_rate = rng.uniform(0.1, 0.3, n)
-        self.persist = rng.lognormal(0, 0.5, n)      # how much she tests a line she wants to cross
+        self.learn_rate = rng.uniform(0.1, 0.3, n) * of("learn")
+        self.forget = of("forget")
+        self.persist = rng.lognormal(0, 0.5, n) * of("persist")  # how much she tests a line she wants to cross
         self.mem_x = np.full((n, MEMORY_SPOTS), 1e9)
         self.mem_y = np.full((n, MEMORY_SPOTS), 1e9)
         self.mem_w = np.zeros((n, MEMORY_SPOTS))
@@ -111,10 +121,12 @@ class Herd:
 
         # ---- senses ----
         self.shake_left = np.zeros(n)
+        self.drunk_l = np.zeros(n)                   # water drunk since the start
         self.v_hist = np.zeros((n, 10))              # true body speed, last 10 s
         self.moved = np.zeros(n, dtype=bool)         # what the motion sensor would say
         self.k = 0
         self._social()
+        self.calves = Calves(np.flatnonzero(kind == classes.PAIR), self, np.random.default_rng(rng.integers(2**63)))
 
     # ---------------------------------------------------------------- helpers the other modules share
     def lying(self) -> np.ndarray:
@@ -157,6 +169,7 @@ class Herd:
         learning.react(self, dt)
         behaviour.update(self, dt, env)
         movement.update(self, dt, env)
+        self.calves.step(self, dt, env)
         self._senses(dt, env)
         self.k += 1
 
@@ -167,17 +180,18 @@ class Herd:
         grazing = (a == GRAZE) & (self.stop_left <= 0) & (self.away_left <= 0)
         grass = self.p.grass_at(self.x, self.y)
         quality = self.p.quality_at(self.x, self.y)
-        rate = par.intake_max_kg_h * size * grass / (grass + par.intake_half_biomass) * quality / 3600.0
+        rate = par.intake_max_kg_h * self.intake * size * grass / (grass + par.intake_half_biomass) * quality / 3600.0
         eaten = np.where(grazing, rate * dt, 0.0)
         self.p.graze(self.x, self.y, eaten / self.p.cell_kg)
-        need = par.need_frac * self.mass * self.appetite / 86400.0
+        need = self.need_frac * self.mass * self.appetite / 86400.0
         self.owed = np.clip(self.owed + need * dt - eaten, -1.5, 6.0)
         self.fill = np.maximum(self.fill + eaten - self.fill * par.passage_per_h * dt / 3600.0, 0.0)
         self.unchewed = np.clip(self.unchewed + par.chew_share * eaten, 0.0, 8.0)
         chewing = (a == LIE_CHEW) | (a == STAND_CHEW)
         self.unchewed = np.maximum(self.unchewed - np.where(chewing, par.chew_kg_h * dt / 3600.0, 0.0), 0.0)
         # Water.
-        per_day = (par.water_base_l_day + par.water_per_degree_l * max(0.0, env.temp_c - 15)) * self.thirsty_kind * size
+        per_day = ((par.water_base_l_day + par.water_per_degree_l * max(0.0, env.temp_c - 15)) * size
+                   + self.milk_water) * self.thirsty_kind
         walking = np.where(a == WALK, 1.3, 1.0)
         self.water_owed = np.minimum(self.water_owed + per_day * walking * dt / 86400.0, 80.0)
         # Heat: humidity and sun add, wind and shade take away.
@@ -235,22 +249,34 @@ class Herd:
     # ---------------------------------------------------------------- saving
     _NOT_SAVED = ("dist", "near", "nn", "third")
 
+    def calf_apart(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Per cow: metres to her calf (0 without one) and the direction to it."""
+        d, dx, dy = np.zeros(self.n), np.zeros(self.n), np.zeros(self.n)
+        c = self.calves
+        if c.m:
+            dx[c.dam], dy[c.dam] = c.x - self.x[c.dam], c.y - self.y[c.dam]
+            d[c.dam] = np.hypot(dx[c.dam], dy[c.dam])
+        return d, dx, dy
+
     def save(self) -> dict:
         data = {k: v for k, v in vars(self).items() if isinstance(v, np.ndarray) and k not in self._NOT_SAVED}
         data["k"] = np.array(self.k)
         data["model"] = np.array(MODEL)
+        data |= {f"calf.{k}": v for k, v in self.calves.save().items()}
         return data
 
     def load(self, data: dict) -> bool:
         """Carry on from saved arrays. From an older model only the positions carry over (returns False)."""
         same = int(data.get("model", 0)) == MODEL
         for key, value in data.items():
-            if key == "model" or (not same and key not in ("x", "y", "h")):
+            if key == "model" or key.startswith("calf.") or (not same and key not in ("x", "y", "h")):
                 continue
             if key == "k":
                 self.k = int(value)
             elif getattr(self, key, None) is not None and getattr(self, key).shape == value.shape:
                 setattr(self, key, value.copy())
+        if same:
+            self.calves.load({k[5:]: v for k, v in data.items() if k.startswith("calf.")})
         self._social()
         return same
 

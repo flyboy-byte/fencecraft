@@ -30,7 +30,7 @@ def utilities(h, idx, env):
     heat = h.heat[idx]
     wet = 1.0 if env.raining else 0.0
     cold_wind = max(0.0, env.wind_mps - 4) / 6 * (1.0 if env.temp_c < 15 else 0.3)
-    hunger = np.clip(h.owed[idx] / 2.5 + 0.35, 0.0, 2.0) * np.clip((par.fill_max_kg - h.fill[idx]) / 2.0, 0.0, 1.0)
+    hunger = np.clip(h.owed[idx] / 2.5 + 0.35, 0.0, 2.0) * np.clip((h.fill_max[idx] - h.fill[idx]) / 2.0, 0.0, 1.0)
     clock = graze_clock(env, h.clock[idx])
     if env.night:  # cattle graze mostly by day; a shortfall is made up in the cool
         clock = 0.6 * clock + 0.3 * np.clip((h.owed[idx] - 1.0) / 3.0, 0, 1)
@@ -119,7 +119,7 @@ def update(h, dt: float, env):
     if h.k % CHECK_EVERY_S == 0:
         a = h.activity
         # Bouts that have lost their reason.
-        full = (a == H.GRAZE) & ((h.fill >= par.fill_max_kg - 0.2) | (h.owed <= -1.0))
+        full = (a == H.GRAZE) & ((h.fill >= h.fill_max - 0.2) | (h.owed <= -1.0))
         chewed = ((a == H.LIE_CHEW) | (a == H.STAND_CHEW)) & (h.unchewed <= 0.05)
         rested = h.lying() & (h.lie_need <= -1.0)
         # A very hungry cow gets up.
@@ -130,7 +130,8 @@ def update(h, dt: float, env):
         walking_far = (a == H.WALK) & ((h.goal == H.TO_WATER) | (h.goal == H.TO_SHADE))
         idle = free & ~walking_far & (a != H.DRINK)
         # Thirst. Bold, high-ranking cows start trips sooner; at night cows put it off.
-        need = par.thirst_trip_l * (1.0 - 0.12 * h.rank - 0.06 * h.bold) * (2.6 if env.night or not 6 <= env.hour < 19 else 1.0)
+        # A cow in milk drinks more at a time rather than walking in much more often.
+        need = par.thirst_trip_l * (1.0 + h.milk_water / 55.0) * (1.0 - 0.12 * h.rank - 0.06 * h.bold) * (2.6 if env.night or not 6 <= env.hour < 19 else 1.0)
         want = idle & (h.water_owed > need) & (rng.random(n) < CHECK_EVERY_S / 600 * np.where(h.lying(), 0.4, 1.0))
         parched = idle & (h.water_owed > 2.5 * par.thirst_trip_l)
         go_for(h, np.flatnonzero(want | parched), H.TO_WATER)
@@ -148,6 +149,13 @@ def update(h, dt: float, env):
             idx = np.flatnonzero(lost)
             if len(idx):
                 set_walk(h, idx, H.TO_HERD, h.cx, h.cy, spread=10.0)
+        # Her calf is a long way off: go to it.
+        apart, cdx, cdy = h.calf_apart()
+        fetch = np.flatnonzero(free & (apart > 90) & (apart < par.far_from_herd_m) & (a != H.DRINK)
+                               & ((a != H.WALK) | (h.goal == H.TO_PATCH))
+                               & (rng.random(n) < CHECK_EVERY_S / np.where(h.lying(), 2400, 600)))
+        if len(fetch):
+            set_walk(h, fetch, H.TO_CALF, h.x[fetch] + cdx[fetch], h.y[fetch] + cdy[fetch], limit_s=600)
         # In heat she can't settle.
         restless = np.flatnonzero(h.in_heat & free & (a != H.WALK) & (a != H.DRINK)
                                   & (rng.random(n) < CHECK_EVERY_S / 900))
@@ -187,6 +195,7 @@ def update(h, dt: float, env):
         inside, outside = order[:par.trough_places], order[par.trough_places:]
         h.activity[inside] = H.DRINK
         h.water_owed[inside] -= par.drink_l_min * dt / 60.0
+        h.drunk_l[inside] += par.drink_l_min * dt / 60.0
         new = outside[h.activity[outside] == H.WALK]
         h.activity[outside] = H.STAND  # waits at the edge for room
         h.bout_left[new] = rng.uniform(600, 1200, len(new))  # and gives up if it takes too long

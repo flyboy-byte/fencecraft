@@ -27,7 +27,7 @@ from opcodec import Config
 from . import state
 from .backend import SimBackend
 from .bridge import BridgeBackend, EngineClient, RadioPort
-from .cattle import PURPOSES, SEASONS, Herd, Params, Weather
+from .cattle import CATTLE, PURPOSES, SEASONS, Herd, Params, Weather
 from .datalog import DataLog
 from .native import NativeSim, find_lib
 from .scenario import PLANS, FenceBook, Metrics, relearn
@@ -71,6 +71,8 @@ def parse_args(argv=None):
     ap.add_argument("--cow", action="append", default=[], metavar="NAME=VALUE",
                     help="cow model setting (sim/opsim/cattle/params.py), e.g. memory_avoid=0.3")
     ap.add_argument("--weather", choices=sorted(SEASONS), default="summer")
+    ap.add_argument("--cattle", default="dry", help="dry, pairs (calves at foot, uncollared), yearlings, mixed, "
+                    "or counts like dry=10,pairs=20,yearlings=10")
     ap.add_argument("--track-s", type=int, default=60, help="seconds between rows of track.csv; 0 = none")
     ap.add_argument("--base-port", type=int, help="act as a ranch: the base radio's USB stream on this TCP port, "
                     "for a real base agent (default speed 1)")
@@ -123,7 +125,13 @@ class Runner:
         self.resumed = state.load(self.out, n, a.seed, self.pasture) if a.resume else None
         for old in ("control.json", "summary.json") + (() if self.resumed else ("metrics.jsonl", "state.npz")):
             (self.out / old).unlink(missing_ok=True)
-        self.herd = Herd(n, self.pasture, herd_rng, (5, 5, 200, self.pasture.height - 5), a.cow_response, cow_params)
+        try:
+            self.herd = Herd(n, self.pasture, herd_rng, (5, 5, 200, self.pasture.height - 5), a.cow_response,
+                             cow_params, a.cattle)
+        except ValueError as e:
+            sys.exit(str(e))
+        self.inside_s, self.fenced_s = np.zeros(n), np.zeros(n)  # per animal, for the split by kind
+        self.calf_inside_s = self.calf_fenced_s = 0.0
         self.weather = Weather(a.seed, self.pasture.origin_lat, self.pasture.origin_lon, a.weather)
         self.gps = GpsModel(n, gps_rng)
         species = 0 if a.species == "sheep" else 1
@@ -229,10 +237,31 @@ class Runner:
         versions = o["fence_version"]
         inside = self.book.inside(versions, herd.x, herd.y)
         self.metrics.on_step(DT, inside, o["state"], versions > 0)
+        self.inside_s += inside * (versions > 0) * DT
+        self.fenced_s += (versions > 0) * DT
+        calves = herd.calves
+        if calves.m and k % 10 == 0:  # no collars: judged against the fence their mothers run
+            theirs = versions[calves.dam]
+            self.calf_inside_s += float(self.book.inside(theirs, calves.x, calves.y)[theirs > 0].sum()) * 10 * DT
+            self.calf_fenced_s += float((theirs > 0).sum()) * 10 * DT
         # Out with no warning: really past the line while the collar is idle and silent.
         self.metrics.silent_out_s += float(((~inside) & (versions > 0) & (o["state"] == 0) & (o["buzzer_hz"] == 0)).sum()) * DT
         if k % 60 == 0:
             self.owner.tick(self.now(), herd.x, self.backend.submit)
+
+    def by_kind(self, days: float) -> dict:
+        o, out = self.sim.out, {}
+        for k, name in enumerate(CATTLE):
+            m = self.herd.kind == k
+            if m.any():
+                out[name] = {"head": int(m.sum()),
+                             "containment": round(float(self.inside_s[m].sum() / max(self.fenced_s[m].sum(), 1)), 5),
+                             "audio_per_cow_day": round(float(o["audio_cues"][m].mean()) / days, 2),
+                             "pulses_per_cow_day": round(float(o["pulses"][m].mean()) / days, 3)}
+        if self.herd.calves.m:
+            out["calves"] = {"head": self.herd.calves.m, "collared": False,
+                             "containment": round(self.calf_inside_s / max(self.calf_fenced_s, 1), 5)}
+        return out
 
     def _totals(self) -> dict:
         o = self.sim.out
@@ -349,7 +378,11 @@ class Runner:
                   for v, f in self.book.by_version.items() if v >= current]
         st = self.sim.stats()
         env = self.weather.sample(now)
+        c = h.calves
         self.write_json("live.json", {
+            "kinds": h.kind.tolist(),
+            "calves": [[round(float(c.x[i]), 1), round(float(c.y[i]), 1), round(float(c.h[i]), 2), int(c.activity[i]),
+                        int(c.dam[i])] for i in range(c.m)],
             "weather": {"temp_c": round(env.temp_c), "wind_mps": round(env.wind_mps), "rain": env.raining,
                         "night": env.night},
             "wall": time.time(), "done": done, "paused": self.paused, "speed": self.speed, "days": self.a.days,
@@ -437,6 +470,7 @@ class Runner:
                                                        if v > 1], a.cows),
             "hourly_warnings": self.hourly_warnings, "reporting": self.backend.reporting(),
             "warnings_by_purpose": {name: int(c) for name, c in zip(PURPOSES, self.herd.warned_why)},
+            "by_kind": self.by_kind(sim_s / 86400),
             "uplinks_received": self.backend.uplinks, "events_received": dict(self.backend.events),
             "pulse_energy_j_max": max(m.energies, default=0.0),
             "decision": {"pulse_per_warning": round(m.pulses / max(int(self.sim.out["audio_cues"].sum()), 1), 4),

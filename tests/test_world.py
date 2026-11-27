@@ -86,3 +86,19 @@ def test_a_saved_herd_carries_on():
     third = make(10, seed=9)[1]
     assert not third.load(data)
     assert np.array_equal(third.x, herd.x) and not np.array_equal(third.fill, herd.fill)
+
+
+def test_calves_stay_by_their_mothers_and_nurse():
+    pasture = Pasture()
+    herd = Herd(12, pasture, np.random.default_rng(2), (5, 5, 595, 395), cattle="pairs=6,dry=3,yearlings=3")
+    weather = Weather(2, pasture.origin_lat, pasture.origin_lon)
+    calves = herd.calves
+    assert calves.m == 6 and herd.mass[herd.kind == 2].mean() < herd.mass[herd.kind == 0].mean() - 100
+    far = []
+    for k in run(pasture, herd, weather, 43200):
+        if k % 600 == 0:
+            far.append(np.hypot(calves.x - herd.x[calves.dam], calves.y - herd.y[calves.dam]))
+    assert calves.bouts.min() >= 1 and np.median(far) < 60
+    data = {k: np.asarray(v) for k, v in herd.save().items()}
+    other = Herd(12, Pasture(), np.random.default_rng(5), (5, 5, 595, 395), cattle="pairs=6,dry=3,yearlings=3")
+    assert other.load(data) and np.array_equal(other.calves.x, calves.x)

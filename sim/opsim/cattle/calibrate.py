@@ -2,6 +2,7 @@
 
     python -m opsim.cattle.calibrate                 # behaviour (A1-A18), no collars, a few minutes
     python -m opsim.cattle.calibrate --fence         # also the virtual fence (B1-B6): full firmware runs
+    python -m opsim.cattle.calibrate --classes --skip-behaviour [--fence-classes]    # cattle classes (C1-C7, D1-D2)
     python -m opsim.cattle.calibrate --cow walk_mps=0.9 --seed 4
 
 Writes <out>/results.md and results.json. Exit code 1 if anything misses.
@@ -19,6 +20,7 @@ import numpy as np
 
 from ..world import Pasture
 from .herd import DRINK, GRAZE, LIE, LIE_CHEW, STAND_CHEW, WALK, Herd
+from .calves import C_NURSE
 from .params import Params
 from .weather import Weather
 
@@ -26,13 +28,16 @@ T0 = 1780318800  # 2026-06-01 13:00 UTC
 CLASS = np.array([0, 0, 1, 1, 2, 3, 3])
 
 
-def observe(season: str, days: int, cows: int, seed: int, cow: list[str]) -> dict:
+def observe(season: str, days: int, cows: int, seed: int, cow: list[str], cattle: str = "dry") -> dict:
     """Run a herd with no collars on the open pasture and measure it. The first day is thrown away."""
     par = Params()
     for s in cow:
         par.set(s)
     pasture = Pasture()
-    herd = Herd(cows, pasture, np.random.default_rng(seed), (5, 5, 595, 395), params=par)
+    herd = Herd(cows, pasture, np.random.default_rng(seed), (5, 5, 595, 395), params=par, cattle=cattle)
+    calf_lying = 0
+    calf_apart: list[float] = []
+    start_water = start_bouts = None
     weather = Weather(seed, pasture.origin_lat, pasture.origin_lon, season)
     total = (days + 1) * 86400
     act = np.zeros((days, cows, 7))           # seconds
@@ -65,6 +70,13 @@ def observe(season: str, days: int, cows: int, seed: int, cow: list[str]) -> dic
             lie_start[:] = np.where(lying, k, -1)
             win_xy5 = win_xy10 = (herd.x.copy(), herd.y.copy())
             continue
+        if start_water is None:
+            start_water, start_bouts = herd.drunk_l.copy(), herd.calves.bouts.copy()
+        calves = herd.calves
+        if calves.m:
+            calf_lying += calves.lying().sum()
+            if k % 60 == 0:
+                calf_apart += list(herd.calf_apart()[0][calves.dam][calves.activity != C_NURSE])
         rows = np.arange(cows)
         act[d, rows, a] += 1
         dist[d] += herd.speed
@@ -117,7 +129,11 @@ def observe(season: str, days: int, cows: int, seed: int, cow: list[str]) -> dic
     med = lambda v: float(np.median(v)) if len(v) else float("nan")  # noqa: E731
     moving = np.asarray(graze_windows)
     return {
-        "season": season,
+        "season": season, "cattle": cattle,
+        "water_l": float((herd.drunk_l - start_water).mean()) / days,
+        "calf_bouts": float((herd.calves.bouts - start_bouts).mean()) / days if herd.calves.m else float("nan"),
+        "calf_lie_h": calf_lying / max(herd.calves.m, 1) / 3600 / days if herd.calves.m else float("nan"),
+        "calf_apart_m": med(calf_apart),
         "graze_h": hours[GRAZE], "nonactive_h": hours[:4].sum(), "lie_h": hours[LIE] + hours[LIE_CHEW],
         "lie_bouts": bout_count / (cows * days), "lie_bout_min": med(bouts),
         "rum_h": hours[LIE_CHEW] + hours[STAND_CHEW], "walk_h": hours[WALK], "drink_h": hours[DRINK],
@@ -165,6 +181,47 @@ def behaviour(a) -> list[tuple]:
                      wet["lie_h"] < mild["lie_h"]))
     a.raw = got
     return rows
+
+
+def classes(a) -> list[tuple]:
+    with ProcessPoolExecutor(max_workers=3) as pool:
+        jobs = {c: pool.submit(observe, "summer", a.short_days, a.cows, a.seed, a.cow, c)
+                for c in ("dry", "pairs", "yearlings")}
+        got = {c: j.result() for c, j in jobs.items()}
+    a.raw_classes = got
+    dry, pairs, young = got["dry"], got["pairs"], got["yearlings"]
+    graze = pairs["graze_h"] - dry["graze_h"]
+    water = pairs["water_l"] / dry["water_l"]
+    km = pairs["km"] / dry["km"]
+    lie = pairs["calf_lie_h"] / pairs["lie_h"]
+    return [("C1", "Grazing h, with calves minus dry", graze, 0.5, 1e9, graze >= 0.5),
+            ("C2", "Water, with calves over dry", water, 1.25, 1e9, water >= 1.25),
+            ("C3", "Distance, with calves over dry", km, 0, 1.0, km < 1.0),
+            ("C4", "Yearlings grazing h/day", young["graze_h"], 7, 12.5, 7 <= young["graze_h"] <= 12.5),
+            ("C5", "Calf suckling bouts/day", pairs["calf_bouts"], 3, 9, 3 <= pairs["calf_bouts"] <= 9),
+            ("C6", "Calf lying over cow lying", lie, 1.0, 1e9, lie >= 1.0),
+            ("C7", "Calf median m from dam", pairs["calf_apart_m"], 2, 60, 2 <= pairs["calf_apart_m"] <= 60)]
+
+
+def fence_classes(a) -> list[tuple]:
+    out = Path(a.out)
+    cmds = {(c, seed): [sys.executable, "-m", "opsim.run", "--cows", "30", "--days", "5", "--seed", str(seed), "--plan",
+                        "static", "--cattle", c, "--keep-going", "--track-s", "0", "--out", str(out / f"{c}-s{seed}"),
+                        *[x for s in a.cow for x in ("--cow", s)]]
+            for c in ("dry", "pairs") for seed in (1, 2, 3)}
+    with ProcessPoolExecutor(max_workers=6) as pool:
+        done = {k: pool.submit(subprocess.run, c, capture_output=True) for k, c in cmds.items()}
+        for k, j in done.items():
+            if j.result().returncode not in (0, 2):
+                sys.exit(f"run {k} failed: {j.result().stderr.decode()[-2000:]}")
+    s = {(c, seed): json.loads((out / f"{c}-s{seed}" / "summary.json").read_text()) for c, seed in cmds}
+    inside = {c: float(np.mean([s[(c, n)]["by_kind"][c]["containment"] for n in (1, 2, 3)])) for c in ("dry", "pairs")}
+    a.fence_class_detail = {f"{c}-s{n}": s[(c, n)]["by_kind"] for c, n in cmds}
+    r = inside["pairs"] / inside["dry"]
+    violations = sum(x["decision"]["safety_violations"] for x in s.values())
+    return [("D1", f"Time inside, with calves over dry (dry {inside['dry']:.4f})", r, 0, 1.0, r < 1.0),
+            ("D2", "Time inside, cows with calves", inside["pairs"], 0.8, 1, inside["pairs"] >= 0.8),
+            ("B6", "Safety rule violations", float(violations), 0, 0, violations == 0)]
 
 
 def fence_runs(a) -> list[tuple]:
@@ -222,12 +279,18 @@ def main(argv=None):
     ap.add_argument("--cow", action="append", default=[], metavar="NAME=VALUE")
     ap.add_argument("--fence", action="store_true", help="also B1-B6 (needs a firmware build)")
     ap.add_argument("--skip-behaviour", action="store_true")
+    ap.add_argument("--classes", action="store_true", help="cattle classes C1-C7")
+    ap.add_argument("--fence-classes", action="store_true", help="D1-D2: dry cows against pairs behind the fence")
     ap.add_argument("--out", default="runs/calibrate")
     a = ap.parse_args(argv)
     Path(a.out).mkdir(parents=True, exist_ok=True)
     rows = [] if a.skip_behaviour else behaviour(a)
     if a.fence:
         rows += fence_runs(a)
+    if a.classes:
+        rows += classes(a)
+    if a.fence_classes:
+        rows += fence_classes(a)
 
     def band(lo, hi):
         return f"≥ {lo:g}" if hi >= 1e9 else f"{lo:.3g}-{hi:.3g}"
@@ -239,7 +302,8 @@ def main(argv=None):
     (Path(a.out) / "results.md").write_text(text)
     (Path(a.out) / "results.json").write_text(json.dumps(
         {"rows": [list(r) for r in rows], "behaviour": getattr(a, "raw", None),
-         "fence": getattr(a, "fence_detail", None)}, indent=1, default=float))
+         "fence": getattr(a, "fence_detail", None), "classes": getattr(a, "raw_classes", None),
+         "fence_classes": getattr(a, "fence_class_detail", None)}, indent=1, default=float))
     print(text)
     sys.exit(0 if all(r[5] for r in rows) else 1)
 

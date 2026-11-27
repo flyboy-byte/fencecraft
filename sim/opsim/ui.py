@@ -17,7 +17,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from .cattle import SEASONS
+from .cattle import CATTLE, SEASONS
 
 NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,40}$")
 PAGE = Path(__file__).with_name("ui.html")
@@ -135,7 +135,10 @@ class Handler(BaseHTTPRequestHandler):
         weather = body.get("weather", "summer")
         if weather not in SEASONS:
             return self.reply(400, {"error": "unknown weather"})
-        cmd += ["--plan", plan, "--weather", weather]
+        cattle = body.get("cattle", "dry")
+        if cattle not in (*CATTLE, "mixed"):
+            return self.reply(400, {"error": "unknown cattle"})
+        cmd += ["--plan", plan, "--weather", weather, "--cattle", cattle]
         with open(d / "log.txt", "w") as log:  # its own session: it keeps running if this server stops
             subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
         self.reply(200, {"name": name})

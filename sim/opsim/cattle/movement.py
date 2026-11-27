@@ -53,6 +53,11 @@ def look_around(h, idx, env):
         h.water_owed[idx] / par.thirst_trip_l, 0.2, 1.0)
     pull_x += w * cx / dc + ww * wx / dw
     pull_y += w * cy / dc + ww * wy / dw
+    if h.calves.m:  # keeping an eye on her calf
+        apart, kx, ky = h.calf_apart()
+        cw = np.clip((apart[idx] - 40.0) / 40.0, 0, 1.0) / (apart[idx] + 1e-9)
+        pull_x += cw * kx[idx]
+        pull_y += cw * ky[idx]
     if h.p.shade:  # a hot cow doesn't stray far from the trees
         spots = np.array(h.p.shade)
         sdx = spots[None, :, 0] - h.x[idx][:, None]
@@ -146,7 +151,8 @@ def update(h, dt: float, env):
         h.bout_left[walk] = np.maximum(h.bout_left[walk], 1.0)
         arrive_at = np.where(h.goal == H.TO_SHADE, 10.0, np.where(h.goal == H.TO_HERD, 14.0, 6.0))
         near_herd = (h.goal == H.TO_HERD) & (h.third < 12)
-        arrived = walk & (h.goal != H.TO_WATER) & ((d < arrive_at) | near_herd | (h.walk_left <= 0))
+        near_calf = (h.goal == H.TO_CALF) & (h.calf_apart()[0] < 8) if h.calves.m else False
+        arrived = walk & (h.goal != H.TO_WATER) & ((d < arrive_at) | near_herd | near_calf | (h.walk_left <= 0))
         gave_up = walk & (h.goal == H.TO_WATER) & (h.walk_left <= 0)
         done = arrived | gave_up
         if done.any():

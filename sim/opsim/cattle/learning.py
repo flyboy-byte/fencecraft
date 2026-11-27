@@ -39,7 +39,7 @@ def fade(h, dt: float):
     h.mem_w = np.where(near & quiet[:, None] & (h.wary_left <= 0)[:, None], h.mem_w * 0.998 ** (dt / 2.0), h.mem_w)
     h.shade_fear *= 0.5 ** (dt / (par.memory_half_life_d * 86400))
     # The link between sound and pulse weakens slowly without reminders.
-    k = 1 - 0.5 ** (dt / (par.forget_half_life_d * 86400))
+    k = 1 - 0.5 ** (dt * h.forget / (par.forget_half_life_d * 86400))
     h.assoc -= (h.assoc - h.assoc_floor) * k
 
 
@@ -54,7 +54,11 @@ def motive(h, idx):
     along = dx * cos[:, None] + dy * sin[:, None]
     company = ((along > 5) & (np.hypot(dx, dy) < 60)).sum(axis=1) / max(h.n - 1, 1)
     to_water = (h.goal[idx] == H.TO_WATER) * np.clip(h.water_owed[idx] / (2 * h.par.thirst_trip_l), 0, 1)
-    return np.clip(0.4 * hungry + 1.5 * better + 1.0 * company + 0.8 * to_water + 0.3 * h.in_heat[idx], 0, 1)
+    apart, kx, ky = h.calf_apart()
+    ahead = (kx[idx] * cos + ky[idx] * sin) / (apart[idx] + 1e-9)  # 1: her calf lies straight ahead
+    calf = np.clip((apart[idx] - 10.0) / 30.0, 0, 1) * np.clip(ahead, 0, 1)
+    return np.clip(0.4 * hungry + 1.5 * better + 1.0 * company + 0.8 * to_water + 1.5 * calf
+                   + 0.3 * h.in_heat[idx], 0, 1)
 
 
 def hear(h, mask: np.ndarray, scale_s: float, dt: float = 1.0):
@@ -66,7 +70,7 @@ def hear(h, mask: np.ndarray, scale_s: float, dt: float = 1.0):
     if len(new):
         remember(h, new, h.assoc[new])
         why = np.where(h.activity[new] == H.GRAZE, 0,
-                       np.where((h.activity[new] == H.WALK) & (h.goal[new] > 0), h.goal[new], 5))
+                       np.where((h.activity[new] == H.WALK) & (h.goal[new] > 0), h.goal[new], len(H.PURPOSES) - 1))
         np.add.at(h.warned_why, why, 1)
         # Warned on the way somewhere: that place is part of what she remembers.
         for i in new[(h.goal[new] == H.TO_PATCH) & (h.activity[new] == H.WALK)]:
