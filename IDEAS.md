@@ -175,3 +175,5 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - docs/pulse-stage-evidence-scope.md: evidence, gaps and unknowns; research only, no design. See the doc.
 ## 2026-11-27 — collar fit, loss and strap-off detection scoped (Claude, PROPOSED)
 - docs/collar-fit-scope.md: evidence, gaps and unknowns; research only, no design. See the doc.
+## 2026-11-27 — uplink slots vs the GPS-time dependency scoped (Claude, PROPOSED)
+- docs/slot-timing-scope.md: evidence, gaps and unknowns; research only, no design. See the doc.
