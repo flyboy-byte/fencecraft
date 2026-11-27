@@ -10,6 +10,7 @@ import numpy as np
 SEASONS = {
     "summer": (17.0, 32.0, 40.0, 0.3, 3.5, 0.15, 1.0),   # eastern New Mexico summer, rough (INF)
     "hot": (24.0, 40.0, 40.0, 0.1, 2.0, 0.0, 1.0),
+    "plains": (12.0, 29.0, 50.0, 0.3, 4.0, 0.15, 1.0),  # Colorado shortgrass summer, rough (INF), for CPER
     "mild": (8.0, 22.0, 45.0, 0.3, 3.5, 0.1, 1.0),
     "wet": (11.0, 17.0, 90.0, 0.9, 7.5, 7.0, 3.0),
     "winter": (-7.0, 9.0, 50.0, 0.35, 4.5, 0.1, 2.0),

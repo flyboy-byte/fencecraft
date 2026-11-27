@@ -55,11 +55,12 @@ class Herd:
         self.bold = rng.normal(0, 1, n) + of("bold")
         self.sociable = rng.lognormal(0, 0.25, n) * of("spacing")  # low = stays close
         self.ranging = rng.normal(0, 1, n)           # how far from water and herd she likes to graze
-        self.pace = np.clip(rng.normal(1.0, 0.1, n), 0.75, 1.3) * of("pace")
+        self.pace = np.clip(rng.normal(1.0, par.pace_sd, n), 0.6, 1.5) * of("pace")
         self.heat_tol = rng.normal(0, 1.5, n)
         self.thirsty_kind = rng.lognormal(0, 0.12, n)
         self.appetite = rng.lognormal(0, 0.07, n)
         self.clock = rng.normal(0, 0.4, n)           # early or late riser, hours
+        self.station_mult = np.exp(rng.normal(0, par.station_sd, n)) if par.station_sd else np.ones(n)
         order = rng.permutation(n)                   # friends: kin and old pen mates, groups of 2-5
         group, i, g = np.zeros(n, dtype=int), 0, 0
         while i < n:

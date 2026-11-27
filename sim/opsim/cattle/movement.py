@@ -49,7 +49,7 @@ def look_around(h, idx, env):
     # Far from water, thirsty-ish cows drift back that way.
     wx, wy = h.p.water[0] - h.x[idx], h.p.water[1] - h.y[idx]
     dw = np.hypot(wx, wy) + 1e-9
-    ww = np.clip((dw - 280.0 - 90.0 * h.ranging[idx]) / 150.0, 0, 1.0) * np.clip(
+    ww = np.clip((dw - par.water_range_m - 90.0 * h.ranging[idx]) / 150.0, 0, 1.0) * np.clip(
         h.water_owed[idx] / par.thirst_trip_l, 0.2, 1.0)
     pull_x += w * cx / dc + ww * wx / dw
     pull_y += w * cy / dc + ww * wy / dw
@@ -113,7 +113,7 @@ def update(h, dt: float, env):
         far = rng.random(len(leave)) < 0.08  # now and then a longer move
         h.step_left[leave] = np.where(far, rng.uniform(8, 25, len(leave)), rng.uniform(1.5, 5, len(leave)))
         grass = h.p.grass_at(h.x[leave], h.y[leave])
-        h.station_left[leave] = rng.gamma(2.0, par.station_s / 2.0, len(leave)) * (0.4 + grass)
+        h.station_left[leave] = rng.gamma(2.0, par.station_s / 2.0, len(leave)) * (0.4 + grass) * h.station_mult[leave]
         # Is it worth moving on to a better patch?
         around = np.stack([h.p.grass_at(h.x[leave] + dx, h.y[leave] + dy)
                            for dx, dy in ((40, 0), (-40, 0), (0, 40), (0, -40))]).max(axis=0)

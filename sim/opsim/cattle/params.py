@@ -20,6 +20,7 @@ class Params:
     water_per_degree_l: float = 2.0  # extra per degree C above 15
     drink_l_min: float = 10.0
     thirst_trip_l: float = 20.0     # water owed that sends a cow to the trough
+    water_range_m: float = 280.0    # past this from water, a thirsty-ish grazing cow drifts back
     trough_places: int = 8
     # ---- lying, heat ----
     lie_h_day: float = 10.0         # hours of lying she builds a need for
@@ -36,6 +37,17 @@ class Params:
     stand_bout_min: float = 12.0
     # ---- moving ----
     station_s: float = 12.0         # mean time biting at one spot
+    station_sd: float = 0.0         # spread between cows in time per spot (log sd): slow and fast grazers
+    pace_sd: float = 0.1            # spread between cows in walking pace
+    graze_base: float = 0.12        # time-of-day pull to graze: always
+    graze_dawn: float = 1.0         #   after sunrise
+    graze_dusk: float = 1.15        #   before sunset
+    graze_noon: float = 0.35        #   a midday bout
+    graze_midnight: float = 0.18    #   a short bout after midnight
+    dawn_after_h: float = 1.5       # dawn bout centre, hours after sunrise
+    dusk_before_h: float = 1.3      # dusk bout centre, hours before sunset
+    night_graze: float = 0.6        # night pull, times the day's
+    night_makeup: float = 0.3       # extra night pull when well behind on eating
     step_mps: float = 0.3          # between spots
     walk_mps: float = 0.75          # cattle walk; the owner says they don't trot
     forage_pull: float = 4.0        # how hard better grass pulls

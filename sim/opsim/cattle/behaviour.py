@@ -16,12 +16,12 @@ def _bump(hour, centre, width):
     return np.exp(-0.5 * (d / width) ** 2)
 
 
-def graze_clock(env, clock):
+def graze_clock(env, clock, par):
     """How much the time of day says "eat": after sunrise and before sunset most, a short bout in the night (REP-s)."""
-    return (0.12 + 1.0 * _bump(env.hour, env.sunrise + 1.5 + clock, 1.7)
-            + 1.15 * _bump(env.hour, env.sunset - 1.3 + clock, 1.8)
-            + 0.35 * _bump(env.hour, (env.sunrise + env.sunset) / 2 - 2.0, 1.6)
-            + 0.18 * _bump(env.hour, 0.5 + clock, 1.2))
+    return (par.graze_base + par.graze_dawn * _bump(env.hour, env.sunrise + par.dawn_after_h + clock, 1.7)
+            + par.graze_dusk * _bump(env.hour, env.sunset - par.dusk_before_h + clock, 1.8)
+            + par.graze_noon * _bump(env.hour, (env.sunrise + env.sunset) / 2 - 2.0, 1.6)
+            + par.graze_midnight * _bump(env.hour, 0.5 + clock, 1.2))
 
 
 def utilities(h, idx, env):
@@ -31,9 +31,9 @@ def utilities(h, idx, env):
     wet = 1.0 if env.raining else 0.0
     cold_wind = max(0.0, env.wind_mps - 4) / 6 * (1.0 if env.temp_c < 15 else 0.3)
     hunger = np.clip(h.owed[idx] / 2.5 + 0.35, 0.0, 2.0) * np.clip((h.fill_max[idx] - h.fill[idx]) / 2.0, 0.0, 1.0)
-    clock = graze_clock(env, h.clock[idx])
+    clock = graze_clock(env, h.clock[idx], par)
     if env.night:  # cattle graze mostly by day; a shortfall is made up in the cool
-        clock = 0.6 * clock + 0.3 * np.clip((h.owed[idx] - 1.0) / 3.0, 0, 1)
+        clock = par.night_graze * clock + par.night_makeup * np.clip((h.owed[idx] - 1.0) / 3.0, 0, 1)
     else:
         clock = clock * (1.0 / (1.0 + 0.6 * heat * np.where(h.shaded()[idx], 1.5, 1.0)))
     graze = par.graze_drive * hunger * clock * (1 - 0.25 * wet)
