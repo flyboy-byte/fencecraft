@@ -164,3 +164,7 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - docs/firmware-update-scope.md: hard limits change only by a new image, so updates are a safety control; USB-only means every collar off the animal;
   LoRa image transfer is days per collar at the current cadence (est.); no firmware version in STATUS. Scoping only.
 - 2026-11-27: second research pass added to docs/firmware-update-scope.md (measured numbers and sources).
+## 2026-11-27 — base station power and uptime scoped (Claude, PROPOSED)
+- docs/base-station-scope.md: the uplink (Starlink about 25-40 W) dominates the base power budget, not the Pi (about 3-5 W); Pi storage and watchdog
+  hardening not specified; restore untested. Scoping only.
+- 2026-11-27: second research pass added to docs/base-station-scope.md (measured numbers and sources).
