@@ -120,7 +120,10 @@ firmware.
   standing. Now: no body movement at all for 10 s.
 
 ## 9. Results
-Not run yet.
+Baseline on the v1 cows (three states), 2026-11-27, `python -m opsim.cattle.calibrate` (60 cows, 7 days, seed 1):
+10 pass, 4 miss (A10b, A10c, A12, A18), 6 not modelled (A3-A6, A14, A15). Details, causes and the real datasets that could
+replace the guessed numbers: [cow-audit-2026-11-27.md](cow-audit-2026-11-27.md). The §4B virtual-fence targets have not
+been run (pulses per warning measured ~0.012 in a short 20-cow run, below B1).
 
 ## 10. Changes to targets
 None.
