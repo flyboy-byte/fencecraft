@@ -1,116 +1,141 @@
-# Cow behaviour model (draft for the owner to correct, 2026-11-26)
+# Cow behaviour model, version 2
 
-Why this exists: the first model got the mechanics wrong. Its cows turned 180° on a coin flip when they heard audio,
-started untrained, and had no reason to push the fence beyond "better grass over there". The owner's correction:
-cows are simple animals, they don't know where a virtual fence is, they are **trained before going on pasture** to
-**stop when they hear the sound** (it means a pulse is coming), and they stop even though nothing is in front of them.
+Status: design and targets written 2026-11-27, before the code. Results against the targets are in §9.
 
-Goal: a herd model good enough to make decisions from (audio length, zone width, pulse level, training days, strip
-size, report interval) by comparing runs, not by trusting one run's absolute numbers.
+Owner (2026-11-27, #57): "take it to the extreme. First we dial cow behavior to a over engineered level". Everything
+below is Claude's design (**PROPOSED**) except what is tagged **OWN**. Version 1 (three activities, one herd mood, one
+"trained" number per cow) is in git history before this date; earlier comparison tables (#54) were made with it.
 
-Evidence tags: **REP** reported in a study (check the paper before relying on the number), **INF** Claude's guess,
-**OWN** the owner's knowledge. Owner: anything wrong here, say so and it changes.
+Evidence tags: **OWN** the owner's knowledge · **REP** reported in a study, read in full here · **REP-s** a number seen
+only in a search or machine summary (check the paper before relying on it) · **INF** Claude's guess.
 
-## 1. What a cow knows
-- Nothing about the fence. It only hears the audio and feels the pulse (OWN).
-- It can learn *where* cues happened and graze short of that line (REP: cattle approach the boundary less over days
-  on a fixed virtual fence). That memory is about a place, so it is wrong after the fence moves (INF).
+## 1. What the owner has said (these override studies)
+- Cows arrive trained (a week in a pen). On the sound a trained cow stops; on a pulse it just turns. Cows don't bolt or
+  trot.
+- A cow knows nothing about the fence, only the sound and the pulse.
+- A cow that is out finds her way back to the herd, unless she is far out.
+- The sim exists to test the firmware and gather data to make decisions with.
 
-## Owner's answers (2026-11-26)
-- Training is a week in a pen. **The sim assumes cows are already trained.**
-- On a pulse a trained cow **just turns**. Cows don't bolt or trot.
-- A cow that's out finds her way back to the herd, unless she's far out.
+## 2. How the model is built
+Each cow is an individual with fixed **traits**, a changing **body**, a **memory** and the **herd around her**. Nothing
+tells the herd what to do: shared rhythm comes from the sun, the weather and cows copying their neighbours.
 
-## 2. Training, before pasture (OWN, REP)
-- A few days in a small paddock with a real fence and a virtual line inside it.
-- Every audio that ends in a pulse teaches the pairing. After training most cows stop on audio alone (REP: cattle and
-  sheep studies report most cues ending without a pulse within ~3 days; sheep ~19 % of cues followed by a pulse).
-- About 1 in 10 learn slowly or never (INF; REP that individuals vary a lot).
-- Model: each cow has a learned strength 0-1 that rises with each pairing and fades slowly without reminders (INF).
+| Layer | What it holds | Rate |
+|---|---|---|
+| Weather | air temperature, humidity, sun, cloud, wind, rain; season presets | 1 s |
+| Forage | standing grass and quality per 10 m cell, regrowth | graze 1 s |
+| Traits | mass, age, rank, boldness, sociability, ranging, heat tolerance, thirst, walking pace, friends, learning | fixed |
+| Body | gut fill, appetite owed today, food still to chew, water owed, heat load, need to lie | 1 s |
+| Behaviour | lie (resting or chewing), stand (idle or chewing), graze, walk, drink; bout lengths | 1 s |
+| Movement | feeding stations and steps, trips to water, shade, patches, herd and bed ground | 1 s |
+| Social | spacing by activity, friends, rank at water and shade, copying, following a departure | 2 s |
+| Virtual fence | strength of the sound-pulse link, attention, motivation to cross, memory of places | 1 s |
+| Health (optional) | a few lame cows (slow, lie more); heat (oestrus) days with extra walking | hours |
+| What the collar feels | motion sensor, head movement shaking the GPS antenna, worse GPS lying down or under trees | 1 s |
 
-## 3. What a cow does when it hears the sound (OWN, REP)
-1. **Stops** (freezes, head up) within a second or two, with probability = learned strength.
-2. Then stands or grazes in place, and after a short while moves off **away from the direction it was walking**
-   (not a clean 180°; it doesn't know where the fence is).
-3. If it doesn't stop, it keeps walking: the audio rises, then the pulse. After a pulse most move away fast; a few
-   bolt forward through the line (REP: rare, but it is how escapes happen).
-- An untrained or slow-learning cow mostly ignores the sound until pulsed.
+### Body to behaviour (INF in form; targets below pin the totals)
+- **Eating:** appetite builds all day; intake per hour depends on the grass where she stands, so thin grass means longer
+  grazing. A full gut stops her. Grazing peaks after sunrise and before sunset (REP-s), measured from the actual sunrise.
+- **Chewing:** eaten grass queues for rumination, mostly lying, mostly night and midday.
+- **Lying:** a need that builds while upright; rain and wind cut lying (REP-s, dairy).
+- **Water:** debt rises with heat and walking; mostly daytime visits (REP-s); a trough has limited places, rank decides
+  who waits.
+- **Heat:** temperature-humidity index and sun against her own tolerance; hot cows seek shade, stand more, graze less at
+  midday and more at night (REP-s, THI above ~68).
 
-## 4. Why a cow pushes the line (pressure)
-- **Fresh feed past the line**, strongest right after a strip move or when the paddock is grazed down (OWN/INF).
-- **Herd mates on the other side**: a cow that is outside pulls others; cattle follow (REP: social facilitation;
-  followers through a virtual fence is a known escape route).
-- **Water, shade at midday, being pushed by a dominant cow** (INF).
-- Normal grazing walks a cow into the zone now and then with no motive at all.
+### Copying and following
+A cow weighs what cows near her are doing when she picks her next activity. A cow that sets off for water or shade can
+draw others after her; older, higher-ranked and bolder cows start more moves (REP-s, graded leadership). Grazing herds
+spread wider than resting ones (REP-s).
 
-## 5. Outside the line
-- An escaped cow wants back to the herd: it walks along the line toward the group (INF). The collar does not cue it
-  while it heads back in (firmware rule), so it can come back through.
-- If several are out, the group outside can pull more out (INF).
+### Virtual fence
+- On the sound she notices after a delay (longer head down), then stops or turns with a chance set by her learned link,
+  how much she wants to cross (hunger, better grass, herd mates, water on the far side) and what neighbours just did
+  (REP: most cues in group events were socially helped, Keshavarzi 2020). A later part of the rising sound gives her
+  another chance.
+- A pulse strengthens the link, turns her around at a walk (OWN) and leaves her wary for a while.
+- She remembers places where she was cued. Memories fade, and faster when she passes one in silence, so a moved line is
+  learned again.
+- Individuals differ widely (REP: from fewer than 10 to over 45 cues a day in one trial; Campbell 2019).
 
-## 6. Normal day (REP for cattle on pasture)
-- Grazing ~8-10 h a day in bouts, biggest at dawn and late afternoon; resting and chewing cud midday and at night.
-- Walking a few km a day; trips to water 2-4 times a day, often as a group.
-- The herd keeps loosely together; leaders start moves, others follow.
+## 3. What the collar feels (why this matters for the firmware)
+| Real effect | In the sim |
+|---|---|
+| Grazing is stop and step, not a steady walk | feeding stations of seconds, then a few steps |
+| The neck moves when the body doesn't | motion sensor and Doppler speed see head movement |
+| Chewing, head shakes, flies | bursts of motion on a cow that isn't going anywhere |
+| Lying covers the antenna; trees block sky | more GPS error and dropouts |
+
+## 4. Targets, fixed before tuning
+`python -m opsim.cattle.calibrate` checks A; `--fence` also checks B from full runs. A miss is reported as a miss. Changing
+a target needs a dated line in §10 saying why.
+
+### A. Behaviour (60 cows, 7 summer days, no virtual fence)
+| # | Measure | Pass | Based on |
+|---|---|---|---|
+| A1 | Grazing, h/day | 8.3-12.5 | REP Davis 2020 (12.2-12.9, winter); REP-s Sprinkle 2021 (10.2-11.6); 8.3 USDA steers |
+| A2 | Not grazing or walking (lying + standing), h/day | 9-13 | REP Davis 2020 (9.1-9.4); REP-s Sprinkle 2021 (10.3-11.4) |
+| A3 | Lying, h/day | 8.5-12 | REP Wilms 2024 review (9.2); REP-s fattening bulls (11.4) |
+| A4 | Lying bouts per day | 7-15 | REP Wilms 2024 (10); REP-s (9.5) |
+| A5 | Median lying bout, min | 35-100 | REP-s (71) |
+| A6 | Rumination, h/day | 5-9 | REP-s USDA steers (6.5) |
+| A7 | Walking, h/day | 0.7-3.3 | REP-s Sprinkle 2021 (2.2-3.3) |
+| A8 | Distance, km/day | 3.5-7.5 | REP Davis 2020 (5.2-6.9); REP-s Sprinkle (4.9-7.2) |
+| A9 | Grazing 5-min windows moving 2.3-25 m/min, % | 80-100 | REP-s speed bands (Jornada) |
+| A10 | Median 10-min step, lying / grazing / walking, m | <8 / 10-45 / >60 | REP-s Hendler 2026 (3.4 / 17 / 124) |
+| A11 | Drinking visits per cow per day | 1-3.5 | INF |
+| A12 | Visits between 06 and 19 h, % | 70-100 | REP-s northern Australia |
+| A13 | Grazing share, dawn and dusk over midday | ≥1.5 | REP-s |
+| A14 | Hot week vs mild: share of grazing done at night | higher | REP-s |
+| A15 | Wet windy day vs dry: lying hours | lower | REP-s (dairy) |
+| A16 | Nearest neighbour, grazing over resting | >1.1 | REP-s |
+| A17 | Share of herd in the same activity class (mean) | ≥0.55 | INF (cattle synchronise) |
+| A18 | Same cows walk far week after week (rank correlation) | ≥0.4 | REP-s consistent individuals |
+
+### B. Virtual fence (full firmware, 40 cows, 7 days, 3 seeds)
+| # | Measure | Pass | Based on |
+|---|---|---|---|
+| B1 | Pulses per warning, days 3-7, fixed fence | 0.025-0.09 | REP-s trained, grazing 0.052 |
+| B2 | Warnings per cow per day, days 5-7 over days 1-2 | <0.9 | REP-s fewer approaches over days |
+| B3 | Time inside the fence | ≥0.99 | REP-s (99.8 %) |
+| B4 | Warnings, top tenth of cows over the median cow | ≥1.8 | REP Campbell 2019 spread |
+| B5 | After a fence edge moves, warnings return to within 1.5x of before, hours | ≤96 | REP-s adapts in days |
+| B6 | Safety rule violations by the firmware | 0 (else a finding about the firmware, not a tuning knob) | spec |
+
+## 5. Not modelled
+Calves and cow-calf pairs, bulls, slope and terrain, flies as a herd driver, predators and startles, weight gain and
+reproduction beyond oestrus days, sheep (the species switch changes only collar limits). Each is a candidate for later.
+
+## 6. For the owner to correct
+Anything in §2 that looks wrong from the saddle. Questions that would change the model: which cattle (dry cows, pairs,
+yearlings)? how the real water looks (one tank, several)? how a herd actually goes to water?
 
 ## 7. What a run must report for decisions
-Per setting: audio cues and pulses per cow per day (and how fast they fall), cows pulsed at the daily cap, escapes per
-week and how long out, time to settle after a strip move, cows that never learn. Battery and radio numbers stay in
-the summary for the firmware, but they are not the point of these runs.
+Per setting: warnings and pulses per cow per day (and how fast they fall), cows at the daily cap, escapes and how long
+out, time to settle after a strip move, cows that never learn. Battery and radio numbers stay in the summary for the
+firmware.
 
-## Checked against published studies (2026-11-26, web search; numbers as the papers or summaries report them)
-| Claim | Evidence |
-|---|---|
-| Trained cattle get a pulse on ~5 % of warnings | Pulse-to-warning ratio fell from 17.9 % in training to 5.2 % grazing ([review, MDPI 2025](https://www.mdpi.com/2673-933X/5/2/21)). **Calibration target for the sim** |
-| Cattle respond correctly to most warnings | 74.5 % of 4,378 audio cues over 44 days, 20 head ([Campbell et al. 2018](https://www.sciencedirect.com/science/article/abs/pii/S0168159117303295)) |
-| Learning takes a few days | Most learn in the first 3 days ([Nofence manual](https://www.manula.com/manuals/nofence-as/master-user-guide/1/en/topic/learning)); 2-4 days ([MDPI Animals](https://www.mdpi.com/2076-2615/16/17/2732)) |
-| Herd mates react to each other | Steers stopped or turned on ~3.8 cues before their first pulse; one cow's pulse made the group retreat ([Colusso et al. 2020](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7554306/); [riparian trial](https://doi.org/10.3390/ani9010005)) |
-| Wanting to stay with the group helps them turn back | Same papers; [CSIRO summary](https://research.csiro.au/livestock/our-focus/behaviour-and-welfare/social-facilitation-of-virtual-fencing/) |
+## 8. Changes to the safety checker
+- 2026-11-26: "pulse on a standing cow" was mean speed under 0.1 m/s over 10 s, which counted stop-go grazing as
+  standing. Now: no body movement at all for 10 s.
 
-The sim models herd mates within 15 m: they half as often fail to stop if one nearby has stopped, and half of them pause
-when one nearby is pulsed (both INF numbers).
+## 9. Results
+Not run yet.
 
-## Changes to the safety checker
-- 2026-11-26: "pulse on a standing cow" was mean speed under 0.1 m/s over 10 s. That counted a cow grazing in stop-go
-  steps as standing, so every grazing cow looked like a violation. Now: no movement at all for 10 s. Changed while
-  testing the track strategy (#54), which pulses slow grazers; recorded here so it isn't a quiet retune.
+## 10. Changes to targets
+None.
 
-## Spatial memory (added 2026-11-26)
-Each cow remembers the last 8 places it was warned, fading with a 2-day half-life, and grazing toward those places
-loses its appeal within 20 m. The direction is REP (approaches fall over days on a fixed line); the numbers are INF.
-
-## First strategy comparison (#54, 2026-11-26)
-`python -m opsim.compare` runs each setting on the same herd. "careful" = default cow model; "pushy" = weak memory
-of warnings and strong pull of grass (MEMORY_AVOID=0.2, GRASS_PULL=8); "poor" = pushy and worse trained.
-doppler = current firmware (GNSS speed over 0.3 m/s); track = progress toward the line over 45 s.
-
-100 cows x 4.0 days, 1 seed(s)
-
-| Strategy | Safety violations | Inside fence | Out with no warning, min/cow/day | Warnings/cow/day | Pulses/cow/day | Pulses per warning (studies ~0.05) | Pulses on a cow already turning back | Escapes |
-|---|---|---|---|---|---|---|---|---|
-| doppler-careful | 0 | 1 | 0.04 | 9.86 | 0.14 | 0.0142 | 3 | 0 |
-| track-careful | 0 | 1 | 0.04 | 69.64 | 2.277 | 0.0327 | 205 | 30 |
-| doppler-pushy | 0 | 0.9997 | 0.38 | 25.22 | 0.287 | 0.0114 | 4 | 0 |
-| track-pushy | 0 | 0.9993 | 0.53 | 76.71 | 2.63 | 0.0343 | 201 | 34 |
-| doppler-poor | 0 | 0.9995 | 0.62 | 32.9 | 0.573 | 0.0174 | 10 | 0 |
-| track-poor | 0 | 0.9998 | 0.16 | 80.76 | 2.705 | 0.0335 | 228 | 59 |
-
-Reading: the track strategy as first built warns 3-7x and pulses ~10x as often, pulses many cows already turning
-back, and doesn't reliably cut time out with no warning. Doppler stays the default. Silent drift with doppler is real
-but small here (0.04-0.6 min/cow/day). Next idea to test: doppler as now, plus audio only (never a pulse) for a slow
-creep detected over a longer window.
-
-## Herd rhythm (added 2026-11-27)
-The herd has an activity that follows the time of day (grazing peaks at dawn and late afternoon, rest in the midday
-heat and most of the night); 3 in 4 cows join what the herd is doing when they change activity. About 1 in 10 cows are
-leaders: when the herd gets thirsty they set off for water and the rest follow over the next few minutes, so the herd
-strings out. On hot middays the resting herd walks to the nearest shade, even if it's past the fence.
-
-Checked against studies by `tests/test_world.py` (3 days, 40 cows): sim 11.3 h rest, ~10 h grazing, 5.4 km/day.
-| Study | Reported |
-|---|---|
-| [Vandermark review](https://journals.uair.arizona.edu/index.php/jrm/article/download/19839/19466) (as summarised) | ~7 km/day, 7-9 h grazing, ~11 h rest |
-| [Cunningham et al. 2024, USDA-ARS](https://ars.usda.gov/ARSUserFiles/30123025/Publications/2024/Cunningham%20et%20al%202024_Smart%20Ag%20Tech_Optimal%20device%20for%20cattle%20activity%20budgets.pdf) | 8.3 h grazing; measured distance drops ~4 km as the GPS interval grows from 10 s to 15 min |
-| [Brennan et al. 2020](https://core.ac.uk/download/345015251.pdf) (as summarised) | 8.7-10.5 h grazing, heaviest morning and evening |
-| [Nebraska 2018](https://Beef.unl.edu/documents/2018-beef-report/2018-24-Effects-of-Movement-and-Activity-Behavior-in-a-Pasture-System-Compared-to-Time.pdf) | Daily distance falls the longer cattle are in a pasture (spatial memory) |
-
+## Sources
+- REP: [Davis et al. 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7754230/) ·
+  [Keshavarzi et al. 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7554306/) ·
+  [Campbell et al. 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6356224/) ·
+  [Wilms et al. 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11088281/)
+- REP-s: [Sprinkle et al. 2021](https://academic.oup.com/tas/article/5/2/txab063/6213910) ·
+  [Hendler et al. 2026](https://link.springer.com/article/10.1186/s13717-026-00674-9) ·
+  [Jornada GPS speed bands](https://jornada.nmsu.edu/files/bibliography/21-053.pdf) ·
+  [virtual fence over years](https://pubmed.ncbi.nlm.nih.gov/40185024/) ·
+  [Campbell 2018](https://www.sciencedirect.com/science/article/abs/pii/S0168159117303295) ·
+  [graded leadership](https://www.sciencedirect.com/science/article/abs/pii/S0003347210000412) ·
+  [water points, RFID](https://www.sciencedirect.com/science/article/abs/pii/S0168169918306707) ·
+  [simulated wind and rain](https://www.researchgate.net/publication/263077739) ·
+  [consistent grazing individuals](https://sciencedirect.com/science/article/pii/S0168159124000248)
