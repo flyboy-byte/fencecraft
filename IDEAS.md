@@ -144,3 +144,8 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
   are claims; sources conflict on Monil band size and warranty and on eShepherd weight.
 - Flagged, not fixed: AGENTS.md pulse target (~0.7 J cattle) vs the firmware cattle ceiling (450 mJ). For when the
   hardware path resumes.
+
+## 2026-11-27 — breeding states and fence data (Claude, PROPOSED #62)
+- Heat and calving as sim states plus engine alerts; targets in docs/cow-model.md §4F.
+- Fence data: Norway Nofence raw GPS (open, browser download), review's per-day warning counts for B2, hot-wire baseline
+  and a "knows hot wire" cow trait (§4G).

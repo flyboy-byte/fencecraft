@@ -144,6 +144,35 @@ on TRM means overfit: change the model, not the target.
 Caveat: CPER pastures are far larger than the sim's 24 ha, which can cap distance. If E1 fails low only because the cows
 hit the edge, run the sim on a CPER-sized pasture rather than tuning walking up.
 
+### F. Breeding states (PROPOSED by Claude, 2026-11-27, #62; from paper figures, no open data yet)
+Each cow a yearling or older gets a breeding state: open -> in heat (about 18 h every 21 days until bred) -> pregnant
+-> close to calving (last 2 weeks) -> calving day -> fresh (calf hidden for 1-3 days) -> pair. Why it matters: these
+are what a rancher wants from collars (heat and calving alerts), they are the times a cow is most likely to cross a
+fence or wander, and the demo gets events worth watching. The engine gets two new alerts to test against sim truth:
+"may be in heat" and "may be calving".
+
+| # | Measure | Pass band | Source |
+|---|---|---|---|
+| F1 | Heat: walking over her own usual, same hours | 2-4x | REP (pedometer heat studies; ear-tag study, CSIRO) |
+| F2 | Heat: lying hours that day over her usual | 0.6-0.9 | REP |
+| F3 | Calving day: distance to nearest herdmate over her usual | ≥2x | REP-s (GNSS calving study, 57 cows) |
+| F4 | Calving day: grazing hours over her usual | 0.4-0.8 | REP (calving indicator review) |
+| F5 | Fresh cow: hours a day within 50 m of the hidden calf, days 1-2 | ≥16 | INF |
+| F6 | Engine "may be calving" alert: share of calvings flagged within 24 h | ≥0.7, false alerts ≤1 per 100 cow-days | INF (what a rancher would put up with) |
+| F7 | Engine "may be in heat" alert: share of heats flagged | ≥0.6, false ≤1 per 100 cow-days | INF |
+
+Real data to replace F1-F5 if an author shares it: docs/cow-audit-2026-11-27.md §3.
+
+### G. Fence learning against outside numbers (PROPOSED by Claude, 2026-11-27)
+- **Norway Nofence set** (DataverseNO doi:10.18710/TUCMOJ; 125 cattle, 4 herds, raw GPS + code, open). Site refuses
+  scripts (403), so download in a browser into `runs/data/nofence-no/`. Use: GPS error under trees (our GpsModel) and
+  how often collared cattle end up outside.
+- **Warnings per cow per day over time**: the virtual-fence review (PMC11088281) pooled per-day audio and pulse counts
+  across studies. Read its figures into a curve and score B2 (warnings fall over a week) against it.
+- **Hot-wire baseline**: naive cattle on a new electric fence take most shocks on day 1, none more than 3 (review,
+  agriculture.gov.au). Cattle that know a hot wire learn a virtual fence faster. Add a "knows hot wire" trait
+  (starting sound-pulse link) and check: hot-wire-wise cows reach day-3 warning rates by day 2.
+
 ## 5. Not modelled
 Bulls, slope and terrain, flies as a herd driver, predators and startles, weight gain and
 reproduction beyond oestrus days, calving, weaning, sheep (the species switch changes only collar limits). Each is a candidate for later.

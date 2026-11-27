@@ -22,6 +22,10 @@ Owner: "It's data and we need to train and make our cows actually follow data."
   spread; hold out one treatment (CARM vs TRM) to check. Caveats: yearling steers, Colorado, big pastures; real times are
   local clock (MDT), sim hours are solar (~1 h apart). Other datasets: docs/cow-audit-2026-11-27.md §3.
 
+## Queue after the fit (Claude's order, PROPOSED)
+1. Pass §4E (real steers). 2. Breeding states + heat/calving alerts (#62, §4F). 3. Fence vs outside numbers and
+   hot-wire trait (§4G); Norway Nofence set needs a browser download (site 403s scripts). 4. Demo.
+
 ## Cow model 2 (built today, #57)
 `sim/opsim/cattle/`: individual bodies, herd life, weather, fence memory, classes (dry, pairs with uncollared calves,
 yearlings, #60, #61). Scores in docs/cow-model.md §9:
