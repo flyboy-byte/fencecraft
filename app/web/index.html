@@ -28,9 +28,28 @@
       <span id="clock" class="muted"></span>
     </header>
     <div id="demo" hidden>
-      <span>Live demo ranch: simulated cows wearing real collar firmware, New Mexico. The ranch moves its strip fence each day; draw your own and watch the herd learn it.</span>
+      <span>Demo ranch: simulated cows, real collar software.</span>
+      <button id="demo-help" type="button">What is this?</button>
       <button id="owner-login" type="button">Owner</button>
     </div>
+    <dialog id="help">
+      <h2>What you're looking at</h2>
+      <p>A made-up ranch in eastern New Mexico: 30 cows (dry cows, cows with calves, yearlings) on rangeland. The cows
+        are simulated, but each wears a collar running the same software a real collar would, and their reports come in
+        over a simulated radio to a base station, as they would on a real place. The clock is real time.</p>
+      <p><b>The fence is virtual.</b> The green line is where the cows should stay. The yellow band inside it is the
+        warning zone: a cow walking into it hears a rising tone from her collar. If she keeps going out, she gets a mild
+        pulse; if she turns back, nothing. Cows learn the tone in a day or two and mostly stop at the sound.</p>
+      <p><b>The ranch strip-grazes:</b> every day the front fence moves forward onto fresh grass. You can draw your own
+        fence too (Fence tab); it takes a few minutes to reach every collar over the radio, and lasts until the next move.</p>
+      <p><b>Dots:</b> green, grazing inside; yellow, hearing a warning; red, outside the fence; purple, the collar needs
+        a look (no fence yet, poor GPS, low battery); grey, not heard from lately. Tap a cow for her battery, warnings
+        and track. <b>Alerts</b> lists what a rancher would get a notice for. <b>More</b> has history: warnings drop
+        after each fence move as the herd learns the new line.</p>
+      <p class="muted">Calves aren't collared. Collars report every 10 minutes to save battery, so dots move in steps.
+        Open Pasture is an open project building low-cost virtual fence collars; there's no hardware for sale.</p>
+      <form method="dialog"><button>Got it</button></form>
+    </dialog>
     <main>
       <div id="mapwrap">
         <div id="map"></div>

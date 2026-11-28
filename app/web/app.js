@@ -129,6 +129,12 @@ function showLogin() {
 async function whoAmI() {
   try { Object.assign(session, await api("me")); } catch { /* an older engine: owner-only */ }
   $("demo").hidden = !(session.public && !session.owner);
+  try {  // first visit: explain the page once
+    if (session.public && !session.owner && !localStorage.getItem("seen-help")) {
+      localStorage.setItem("seen-help", "1");
+      $("help").showModal();
+    }
+  } catch (e) { /* no storage: skip */ }
   $("back-to-demo").hidden = !session.public;
 }
 
@@ -172,5 +178,6 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && ap
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 $("owner-login").addEventListener("click", showLogin);
 $("back-to-demo").addEventListener("click", () => start());
+$("demo-help").addEventListener("click", () => $("help").showModal());
 whoAmI().then(() => api("state")).then(start, showLogin);
 window.openPasture = app; // for poking at it from the console
