@@ -38,7 +38,7 @@ layers. The VPS sim runs `SIM_RANCH` (default demo.toml).
   report. install.sh now restarts the sim only when sim/opsim, sim/ranches or firmware changed (FORCE_SIM=1 forces).
 - **Live data pipeline:** `tools/vps-pull.sh` -> runs/vps/<stamp>/ + report (per day, per fence learning, B1/B2/B7
   after 5 full days). Sim writes true positions every 5 min (sim-track.csv). See sim/README.md.
-- To check next pull: sim's lost_pct read ~52 % right after a restart (local long run: 4 %); see if it settles.
+- Radio loss is ~30-50 % in the first hour after a sim start (all collars boot and fetch the fence together), ~4 % after.
 - PR #14 merged without the owner's review (Claude's slip); its Phase 0 (0.1 dry-cow drop, 0.2 score pairs C/D,
   0.3 explain B2 via items 1.1/1.2) is the proposed order for tuning.
 - Visitor IP log kept 30 days (Claude's placeholder, OP_VISITOR_DAYS in /etc/open-pasture/env).
