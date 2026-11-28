@@ -28,18 +28,15 @@ cow model, weather, GPS, radio, power, battery, solar, pulse board, collar setti
 `python -m opsim.ranchfile knobs`. Presets: demo, nm-dry-cows, cper-yearlings, big-rangeland, plus collar/radio/GPS
 layers. The VPS sim runs `SIM_RANCH` (default demo.toml).
 
-## Deploy (in progress)
-- **Installed on the VPS 2026-11-28** (ssh flyboybyte): engine, sim (demo ranch, 30 collars) and agent active,
-  served by nginx as ranch.flyboybyte.com over http. Logged in the box's ~/security/hardening-log.md.
-- **Not reachable yet: no DNS record.** The Spaceship API key went with the removed DNS filter (/etc/dns-cert gone);
-  owner adds A `ranch` -> 51.81.80.126 (or gives a key), then `sudo certbot --nginx -d ranch.flyboybyte.com`.
-  Don't dig the name before the record exists (an hour of cached NXDOMAIN).
+## Deploy — LIVE (2026-11-28)
+- **https://ranch.flyboybyte.com is public** (owner OK 2026-11-28). Engine, sim (demo ranch, 30 collars) and agent on
+  the VPS (ssh flyboybyte), nginx + Let's Encrypt (certbot timer renews). Logged in the box's ~/security/hardening-log.md.
+- Owner password: `sudo grep OP_PASSWORD /etc/open-pasture/env` on the box.
 - Visitor IP log kept 30 days (Claude's placeholder, OP_VISITOR_DAYS in /etc/open-pasture/env).
 - Redeploy: `deploy/vps/push.sh`, then `ssh flyboybyte 'bash ~/open-pasture/deploy/vps/install.sh ranch.flyboybyte.com'`.
 - Fence check on the fitted cows: 5 of 8, 0 violations, 100 % inside (cow-model.md §9).
 
 ## Next (Claude's order, PROPOSED)
-1. **Go live:** DNS record, then certbot (above).
 2. Demo polish: tap a cow to see what she's doing; "what am I looking at" panel; move a group of cows (needs a sim
    control channel; nothing built); optional nightly fence reset.
 3. TWA (Android app wrapper) once the address is fixed.
