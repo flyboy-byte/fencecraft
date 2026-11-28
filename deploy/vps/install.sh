@@ -87,7 +87,7 @@ curl -fsS http://127.0.0.1:$PORT/healthz >/dev/null && echo "RESULT engine healt
     sudo journalctl -u open-pasture-engine -n 30 --no-pager; exit 1; }
 # Restarting the sim reboots every collar: they report "Check collar" (no GPS fix, no fence yet) until their next
 # report, about 10 minutes. So restart it only when its code or ranch changed (or FORCE_SIM=1).
-SIMHASH=$(cd $OPT && find sim firmware/common firmware/sim -type f -not -name '*.pyc' | sort | xargs sha1sum | sha1sum)
+SIMHASH=$(cd $OPT && find sim/opsim sim/ranches firmware/common firmware/sim -type f -not -name '*.pyc' | sort | xargs sha1sum | sha1sum)
 if [ "${FORCE_SIM:-0}" = 1 ] || ! sudo test -f $VAR/sim-code.sha || [ "$(sudo cat $VAR/sim-code.sha)" != "$SIMHASH" ] \
         || ! systemctl is-active -q open-pasture-sim; then
     sudo systemctl restart open-pasture-sim open-pasture-agent
