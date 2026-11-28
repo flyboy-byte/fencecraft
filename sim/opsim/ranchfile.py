@@ -25,12 +25,14 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import inspect
+import os
 import re
 import sys
 import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+# The repo; OPSIM_ROOT when installed as a package (the VPS installs to /opt, not editable).
+ROOT = Path(os.environ.get("OPSIM_ROOT") or Path(__file__).resolve().parents[2])
 FIRMWARE_SRC = ROOT / "firmware" / "sim" / "sim.cpp"
 
 # Keys in these sections become command-line options of opsim.run (the dest name), so the file and the flags are
