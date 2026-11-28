@@ -419,7 +419,9 @@ class Runner:
             "changes_h": [round((f.active_from - self.t0) / 3600, 2) for v, f in self.book.by_version.items() if v > 1],
             "log": [{"h": round((e["t"] - self.t0) / 3600, 1), "what": e["action"]} for e in self.owner.log[-8:]], "operator": self.backend.fence_state(),
             "silence_s": self.backend.reporting()["longest_silence_s"]["worst_collar"], "stats": self.snapshot(sim_s, wall_s),
-            "lost_pct": round(100 * (1 - st["up_rx_ok"] / st["up_tx"]), 1) if st["up_tx"] else 0.0})
+            "lost_pct": round(100 * (1 - st["up_rx_ok"] / st["up_tx"]), 1) if st["up_tx"] else 0.0,
+            "radio": {k: st[k] for k in ("up_tx", "up_rx_ok", "up_lost_collision", "up_lost_base_busy", "up_lost_range",
+                                         "down_rx_ok", "down_lost_closed", "down_lost_range")}})
 
     def run(self) -> int:
         a, m = self.a, self.metrics

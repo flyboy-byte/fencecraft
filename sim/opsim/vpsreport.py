@@ -161,6 +161,8 @@ def analyse(d: Path) -> str:
                   f"time inside the fence {st.get('containment')}; safety violations {st.get('violations')}; "
                   f"audio cues {st.get('audio_cues')}, pulses {st.get('pulses')}, escapes {st.get('escapes')}; "
                   f"collars on the latest fence {st.get('on_latest')}, in safe mode {st.get('safe')}.", ""]
+        if "radio" in s:
+            lines += ["Radio since the sim started: " + ", ".join(f"{k} {v}" for k, v in s["radio"].items()), ""]
     alerts = _rows(d, "alert")
     if alerts:
         kinds = defaultdict(int)
