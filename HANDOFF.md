@@ -1,6 +1,6 @@
 # HANDOFF — open-pasture (replaced at each pause point, not appended)
 
-Last updated 2026-11-27. **Direction (owner, #58): a full ranch sim with geofencing as a public demo on the VPS,
+Last updated 2026-11-28. **Direction (owner, #58): a full ranch sim with geofencing as a public demo on the VPS,
 PWA + TWA, cows living there; no commitment to hardware.** Hardware path paused, not cancelled.
 
 ## Verify first
@@ -52,12 +52,18 @@ layers. The VPS sim runs `SIM_RANCH` (default demo.toml).
 - Redeploy: `deploy/vps/push.sh`, then `ssh flyboybyte 'bash ~/open-pasture/deploy/vps/install.sh ranch.flyboybyte.com'`.
 - Fence check on the fitted cows: 5 of 8, 0 violations, 100 % inside (cow-model.md §9).
 
-## Next (Claude's order, PROPOSED)
-2. Demo polish: tap a cow to see what she's doing; "what am I looking at" panel; move a group of cows (needs a sim
-   control channel; nothing built); optional nightly fence reset.
-3. TWA (Android app wrapper) once the address is fixed.
-4. Modelling, when the owner wants it: fence fit (B2, B4, G1 miss), cow misses (E2, E5, E8; A14 night grazing in
-   heat), breeding states (#62).
+## Next: build the sandbox (owner, 2026-11-28: "lets save it all ... then ill start on it")
+Follow docs/scope/sandbox-scope.md §10, one phase per session or two, each ending in something that works:
+1. **P1 schema per ranch**: the engine resolves a ranch per request and sets `search_path`; the live ranch moves into
+   schema `ranch_live` with no visible change. Single-ranch spots to change: `db.ranch_now`/`meta` (already per
+   schema), `api.py` 223 `"base1"`, agent token and WebSocket, alert/ntfy jobs (loop over ranches; ntfy off for
+   sandboxes). `visitor`, `feedback` and the new `ranch` registry stay in `public`. Done when every engine test passes
+   against `ranch_live` and a redeploy leaves the live demo unchanged (check with tools/vps-pull.sh).
+2. P2 registry + browser-id cookie (hash only) + create/reset/delete + per-IP limit.
+3. P3 sandbox runner (start/sleep/wake/speed, in-process agent), 8 awake at 60x for an hour on the laptop.
+4. P4 app: "Make your own ranch", Ranch tab generated from `opsim.ranchfile.all_knobs()`.
+5. P5 limits, retention, VPS load test, docs (PLAN.md, engine.md).
+Open questions keep their defaults (scope §11). Other tracks wait (PLAN.md §7).
 
 ## Open findings
 - Radio loss 5.8 % with 100 collars (soak, docs/design/engine.md). GPS error near the line raises false escape alerts.
