@@ -185,3 +185,4 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - Claude idea (PROPOSED): a replay slider on the real-time demo (play back the last day fast, for the viewer only).
 - 2026-11-28 owner: sandbox owned by a browser id (#65).
 - 2026-11-28 owner: sandbox is the next chapter; scope fully, build later (#66). Scope rewritten in full.
+- 2026-11-28: sandbox on the same subdomain, open to anyone (#67); only tuning knobs to match commercial systems (#68); drop the owner login from the public demo (#69, PROPOSED).

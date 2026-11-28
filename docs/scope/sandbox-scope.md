@@ -1,6 +1,6 @@
 # Sandbox ranches (scope, 2026-11-28)
 
-Status: **scope, expanded** (§2a, §4.1-§4.6, §5.1-§5.4, §3a, §10a, §13 added; checked against the code at 2d31c19). Owner direction: the sandbox is the next chapter; scope it fully now, build later (#66). Everything
+Status: **scope, expanded; owner answers #67-#69 folded in 2026-11-28** (§2a, §4.1-§4.6, §5.1-§5.4, §3a, §10a, §13 added; checked against the code at 2d31c19). Owner direction: the sandbox is the next chapter; scope it fully now, build later (#66). Everything
 below marked PROPOSED is Claude's; the owner's choices are #64 (real-time demo stays, sandbox can change everything,
 accounts and separate herds belong here), #65 (a sandbox belongs to a browser id) and #66.
 
@@ -21,7 +21,7 @@ Not in scope: payments, real-ranch onboarding, sheep behaviour (no sheep model y
 ## 2. What exists to build on (checked in the code 2026-11-28)
 | Piece | State | What the sandbox needs from it |
 |---|---|---|
-| Ranch files (`sim/ranches/`, `opsim.ranchfile`) | 150 knobs, presets, checks (`load` rejects unknown keys and bad types) | A sandbox's settings are a ranch file; the knobs panel is generated from `all_knobs()` |
+| Ranch files (`sim/ranches/`, `opsim.ranchfile`) | 150 knobs, presets, checks (`load` rejects unknown keys and bad types) | A sandbox's settings are a ranch file; the tuning settings (§3a) are a subset of `all_knobs()` |
 | Sim speed, pause | `--speed`, and live changes through `<run>/control.json` (`opsim.ui`) | Speed slider and pause without a restart |
 | Save game | `--resume` from `state.npz` (every sim minute); collars report within a minute of rebooting (firmware 2026-11-28) | Sleep and wake a sandbox |
 | Engine | One ranch: one clock (`meta.ranch_clock`, `db.ranch_now`), base id hard-coded `"base1"` (`api.py` 223, audit R6), one agent token, one owner password, one herd | Many ranches (§4) |
@@ -66,18 +66,28 @@ Which changes apply live and which need a reset:
 |---|---|
 | speed, pause, skip ahead · fences · collar settings · names · base outage on/off | herd size and mix · pasture · weather season · GPS and radio models · cow model knobs · firmware sim knobs |
 
-## 3a. The Ranch tab, from the knob list (PROPOSED)
-`all_knobs()` today: run 7, pasture 13, herd 3, cows 69, weather 2, gps 7, firmware 35, collar 5, fence 6, faults 3
-(150). Showing all 150 to a rancher is noise, so two layers:
-- **Simple (default):** about 15 controls in plain words. Clock (speed, pause, skip day) · cows (count, mix,
-  "how well trained" = `herd.response`) · pasture (size, `water`, `shade`, `biomass0` as "grass") · season ·
-  GPS (good / average / poor = presets over `gps.*`) · radio (flat / hilly = `radio-hilly.toml`) · collar
-  (`audio_scale`, `level`, `training`, `report_min`) · fence helper on/off (`fence.plan`) · trouble (`faults.*`).
-- **All knobs (expert, collapsed):** every knob, generated from `all_knobs()` with its comment as help text and its
-  range from the per-knob range table (new, §8). Grouped as in the ranch file. Changing one marks the sandbox
-  "needs reset" if it's in the right-hand column of the table in §3.
-- **Export / import:** download the sandbox's ranch file (TOML); paste one in to start from it. It goes through
-  `ranchfile.load` plus the range table like any other change.
+## 3a. The Ranch tab: tuning knobs only (owner, #68)
+Owner, 2026-11-28: "all the knobs dont need to be exposed. just parts that would tune it so that we could attempt to
+match commerical geofencing apps and their ui's". So there is no expert panel and no list of all 150 knobs. The
+tab shows only the settings that make the system behave like a commercial one, so a visitor can compare. Proposed
+set (Claude), each mapped to what the competitor sheet publishes (`docs/research/ref/virtual-fence-collars.md`,
+PLAN.md §4):
+| Setting | Knob(s) | Why it matters for matching |
+|---|---|---|
+| Report interval | `collar.report_min` | cellular collars report on their own schedule; the map's freshness is the first thing a rancher sees |
+| Fence delivery speed | `collar.report_min` plus `firmware.sf`/`bw_hz` as "link: fast / normal / long range" | how fast a moved fence reaches the herd (ours "within about 10 minutes") |
+| Warning sound length | `collar.audio_scale` | vendors differ in how long the sound runs before a pulse |
+| Pulse level | `collar.level` (inside the compile-time caps) | published caps differ by vendor; ours never exceed the hard limits |
+| Training mode | `collar.training` | Halter and Monil train over 7-10 days (PLAN.md §5) |
+| Warning zone width | `fence.zone_w` | how far before the line the sound starts |
+| Herd training level | `herd.response` | a fresh herd against a trained one: shows the learning curve |
+| GPS quality | `gps.*` preset good / average / poor | false escapes near the line (an open finding of ours) |
+| Herd size | `run.cows` (≤ 50) | the map and lists at scale |
+| Speed | `run.speed` (≤ 60x) | see a week of learning in an evening |
+Plus pause, skip a day and reset. Everything else stays at the preset's value. "Match their UI" is mostly app
+work, not knobs: views like groups, schedules and days-since-grazed (PLAN.md §4 gaps) are Track rows, and the
+sandbox is where they get tried first. No vendor names or branding in the public page: settings are worded plainly
+("reports every 15 min"), so nothing reads as another company's product.
 
 ## 4. How the engine serves many ranches (options; recommendation PROPOSED)
 | | Option | Change | Good | Bad |
@@ -102,7 +112,7 @@ Engine changes for B:
 ### 4.1 Which ranch a request is for (PROPOSED)
 The cookie says who you are; it must not silently decide what you're looking at, or someone with a sandbox can't
 watch the live ranch. So:
-- App URLs: `/` is the live ranch, `/mine` is your sandbox (same app files; the page sets `ranch` from the path).
+- Same subdomain (owner, #67): `/` is the live ranch, `/mine` is your sandbox (same app files; the page sets `ranch` from the path).
 - API: the app sends `X-Ranch: live` or `X-Ranch: mine`. `mine` resolves through the browser-id cookie to a
   `public.ranch` row; no cookie or no row → 404 "no sandbox". Never a raw schema name from the client.
 - The engine maps the row to its schema name (`sbx_` + 12 hex chars it generated itself) and runs
@@ -128,15 +138,20 @@ right at 60x. Skip-ahead-a-day = run the sim at max speed until ranch time + 864
 - Partitions: monthly `report` partitions per schema, as now. A sandbox at 60x makes a month in 12 h, so the
   60-ranch-day cap (§7) means at most 3 partitions per sandbox; the retention job drops the oldest.
 
-### 4.4 Who may do what
+### 4.4 Who may do what (no logins on the demo, #69)
+Anyone who finds the site can make a sandbox; no sign-up, no login (#65). The browser id is the only identity.
 | | Live ranch | Your sandbox |
 |---|---|---|
-| Watch | anyone (today) | only the browser with the cookie |
-| Fences, names | anyone within the edit limit (today) | the cookie holder, no edit limit |
-| Collar settings (`/api/config`) | owner login only (today) | the cookie holder, within the knob ranges |
-| Speed, knobs, reset, delete | nobody (it's real time) | the cookie holder |
-| Agent ingest / WebSocket | `OP_AGENT_TOKEN` (today) | the runner's own token plus the ranch id; the engine checks the ranch is a sandbox |
-| Owner login | today's password | the live ranch's owner login also sees a list of sandboxes (count, size, last seen), never their contents by default |
+| Watch | anyone | only the browser that made it |
+| Fences, names | anyone, within the edit limit | that browser, no edit limit |
+| Collar settings | nobody from the web (fixed at the demo's values) | that browser, within the ranges |
+| Speed, settings, reset, delete | nobody (real time) | that browser |
+| Agent ingest / WebSocket | `OP_AGENT_TOKEN` | the runner's token plus the ranch id |
+Why there was an owner login, and what replaces it (#69): the engine is built for a real ranch, where the login
+stops strangers from moving your fence. On the demo it only does three things: read feedback, read the visitor
+list, change the live collar settings. All three can happen over ssh (`tools/vps-pull.sh` already copies
+feedback), so the demo can hide the login button and drop the owner-only web calls in public mode. The login stays
+in the code for real ranches (Scale 2), where it's needed.
 
 ### 4.5 New API (PROPOSED)
 | Call | Does |
@@ -147,7 +162,7 @@ right at 60x. Skip-ahead-a-day = run the sim at max speed until ranch time + 864
 | `PATCH /api/sandbox/settings {knob: value}` | checked against `ranchfile.load` plus ranges; says which need a reset |
 | `POST /api/sandbox/reset {preset?, keep_history?}` | stop the sim, new settings, clear the schema or keep it, start |
 | `DELETE /api/sandbox` | gone now: schema, run folder, row; the cookie is cleared |
-| `GET /api/sandbox/knobs` | the knob list with help text, ranges, live/reset column (for the Ranch tab) |
+| `GET /api/sandbox/knobs` | the tuning settings of §3a with help text, ranges, live/reset column |
 | `GET /api/sandbox/export.toml` | the ranch file |
 Everything else (`/api/state`, fences, alerts, stats, exports) is today's API under `X-Ranch: mine`.
 
@@ -268,8 +283,7 @@ no cows yet); per-IP create limit; tests for create / 409 / reset / delete / ano
 WebSocket, sleep/wake, crash backoff, systemd slice. Test: 8 sandboxes at 60x for 1 h on the laptop; record CPU,
 memory, engine latency, DB growth into this doc.
 
-**P4, app**: `/mine` route, `X-Ranch` header in `api()`, "Make your own ranch", the Ranch tab (simple, then the
-expert list from `/api/sandbox/knobs`), banner, waking screen, export/import. Test: on a phone, make, speed to 60x,
+**P4, app**: `/mine` route, `X-Ranch` header in `api()`, "Make your own ranch", the Ranch tab (the §3a settings from `/api/sandbox/knobs`), banner, waking screen, export/import. Test: on a phone, make, speed to 60x,
 move a fence, change a knob that needs a reset, reset, delete.
 
 **P5, caps and launch**: retention job (60 ranch-days, 14-day delete, partition drops), the load test on the VPS,
@@ -285,10 +299,7 @@ appears on the live ranch.
 | Sandbox lifetime and data kept | §7 numbers (Claude's placeholders, like the IP log's 30 days) |
 | Max speed | 60x |
 | Visitors on the live ranch: keep fence editing there, or make the live ranch watch-only once sandboxes exist? | keep editing |
-| URL for your sandbox: `/mine` or a subdomain (`sandbox.` needs DNS at Spaceship, done by hand) | `/mine` |
 | The fake owner (daily strip moves) on in a new sandbox? | on for the Demo preset, off for the rest |
-| Show the expert "All knobs" panel to everyone, or behind a tap? | behind a tap |
-| Can the owner login open someone's sandbox (to debug from feedback)? | no by default; only if the visitor shares it from the app |
 
 ## 12. Unknowns to measure before opening it
 CPU per sandbox at 10x and 60x on the VPS · how the app's per-day counters and charts read at 60x · disk per sandbox
