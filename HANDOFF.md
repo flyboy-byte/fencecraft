@@ -1,6 +1,6 @@
 # HANDOFF — open-pasture (replaced at each pause point, not appended)
 
-Last updated 2026-11-27. **Direction (owner, #58): a full ranch sim with geofencing as a public demo on the VPS,
+Last updated 2026-11-28. **Direction (owner, #58): a full ranch sim with geofencing as a public demo on the VPS,
 PWA + TWA, cows living there; no commitment to hardware.** Hardware path paused, not cancelled.
 
 ## Verify first
@@ -60,8 +60,10 @@ across the repo, commit; next 5. Rounds: 1 direction · 2 product (sandbox, matc
 out) · 3 docs and tech (merge or move to background, which Claude proposals to accept) · 4 leftovers. Superseded docs
 move to `background/`, never deleted; no code behaviour changes during the rounds.
 Done 2026-11-27: every doc read; stale facts, broken paths and UTC-dated entries fixed.
-**Round 1 sent, awaiting answers:** end product (#50 vs #58 vs #8) · who the sandbox serves first · what a win looks
-like in a month, and whether the demo link has gone out · sheep now or later (#5) · name (#10).
+**Round 1 answered 2026-11-28** (#70-#73, #10): real collars to sell, demo as proving ground · rancher beats fun ·
+all three month goals · cattle first · rename now (name pick pending). Whether the demo link has gone out: unanswered.
+**Round 2 sent, awaiting answers:** which app the sandbox copies first · first missing feature · public editing of the
+live ranch once sandboxes exist · what "believable cows" means · which month goal goes first.
 Later-round material found in the read: no research yet on commercial apps' screens although #68 aims to match them;
 22 PROPOSED rows, several already built into firmware (#30-#35); pulse ceiling docs vs code (R7); ROADMAP and SPEC
 phases still describe the hardware order; three superseded background docs and the Phase 1 bench plan still in the

@@ -16,6 +16,9 @@ everything, and sandbox is where we scope and add the whole element of accounts 
 - It is also the first step to **real accounts and real ranches** (Scale 2): a sandbox is a ranch with a simulated
   herd; a real ranch is the same thing with a real base station. Built right, the second comes almost free.
 
+Who it's for (owner, #71): when realism and fun clash, a rancher judging virtual fencing wins. Cattle only (#73). It
+is part of proving the product before real collars (#70), and one of the month's three goals (#72).
+
 Not in scope: payments, real-ranch onboarding, sheep behaviour (no sheep model yet), multiplayer in one sandbox.
 
 ## 2. What exists to build on (checked in the code 2026-11-27)

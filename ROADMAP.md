@@ -1,7 +1,8 @@
 # Roadmap: what Open Pasture looks like at each realistic scale
 
 > **Direction, 2026-11-27 (owner, #58, #66):** current work is the public demo and its sandbox
-> ([PLAN.md](PLAN.md)). The scales below picture the hardware path, which is paused, not cancelled.
+> ([PLAN.md](PLAN.md)). The scales below picture the hardware path, which is paused, not cancelled. It is still where
+> this is headed: real collars to sell, cattle first (owner, 2026-11-28, #70, #73).
 >
 > Scales 0-3 only (owner: thinking past that is too big). Scale 0 carries the most steps.
 > A picture, not a plan. It doesn't set gates, deadlines or dates. It shows what the whole thing looks like at each

@@ -1,6 +1,6 @@
 # PLAN — where Open Pasture is, what's left, and what comes next
 
-Status: **public demo live at https://ranch.flyboybyte.com (2026-11-27) with a feedback form; sandbox scoped (#64); hardware paused (#58).** Last updated 2026-11-27.
+Status: **public demo live at https://ranch.flyboybyte.com (2026-11-27) with a feedback form; sandbox scoped (#64); hardware paused (#58).** Goal: real collars to sell, demo as proving ground (#70); cattle first (#73). Last updated 2026-11-28.
 
 Written by Claude from the repo's own docs (sources linked in each section). Everything under "Next" and every order or
 recommendation here is **PROPOSED (Claude)**; owner choices are marked CHOSEN / LEANING with their row in
@@ -57,7 +57,7 @@ What commercial systems do ([virtual-fence-collars](docs/research/ref/virtual-fe
 
 | Feature | Nofence | Halter | eShepherd | Vence | Monil | Us |
 |---|---|---|---|---|---|---|
-| Species | cattle, sheep, goats | cattle | cattle >200 kg | cattle | cattle, sheep | cattle in sim; sheep = limits only (no sheep model) 🚧 |
+| Species | cattle, sheep, goats | cattle | cattle >200 kg | cattle | cattle, sheep | cattle first (#73); sheep later (limits only, no sheep model) |
 | Draw / move fences on a phone | ✓ | ✓ | ✓ | ✓ | ✓ | ✅ |
 | Keep-out zones | n/p | n/p | n/p | n/p | n/p | ✅ (up to 8) |
 | Sound first, pulse last, capped | ✓ | ✓ (+vibration, L/R) | ✓ | ✓ | ✓ | ✅ firmware; pulse hardware ❌ |
@@ -109,7 +109,7 @@ The bar the commercial systems set, and where we stand. Sources: competitor shee
 ### 6a. Waiting on the owner (decisions only he makes)
 | # | Item | Default until answered |
 |---|---|---|
-| 10 | **Product name.** "Open Pasture" collides with codybmenefee/openPasture; the decision says rename before going public, and the demo is now public under that name | keep for now; flag before sharing widely |
+| 10 | **Product name.** Rename now (owner, 2026-11-28); pick from Driftfence, Nightherd, Rangesong, Tonefence (Claude's) or another | old name stays until picked |
 | — | Visitor IP log retention | 30 days (placeholder) |
 | R7 | Pulse ceiling: docs say ~0.7 J cattle / 0.34 J sheep; code has 450 / 340 mJ | code values stay |
 | #54 | How the collar judges movement (GPS cadence near the fence) | current firmware rules |
@@ -153,6 +153,9 @@ trial the board. Each has a "where to get it" in its scope doc ([docs/scope/](do
 ---
 
 ## 7. What comes next (PROPOSED, Claude)
+**Goals for the next month (owner, #72):** sandbox live (A10) · ranchers have tried the demo and told us something (E1)
+· cows behave believably (Track B). Order not set yet.
+
 Five tracks that can run in any order. The near-term weight is on A and E, because the demo is live and ranchers are
 about to see it, and feedback costs nothing.
 
@@ -170,7 +173,7 @@ about to see it, and feedback costs nothing.
 | A10 | **Sandbox: the next chapter** (#64-#68): own ranch per browser on the same address (`/mine`), full app, speed and a short list of tuning settings. Being scoped, build later: schema per ranch (also the Scale 2 account path), sandbox runner, phases P1-P5 (~2 weeks) | owner direction; [sandbox-scope](docs/scope/sandbox-scope.md) | L |
 | A11 | Replay slider on the real-time demo (last day, fast, viewer only) | speed without breaking the shared ranch | M |
 | A8 | TWA (Android app wrapper) for the demo | #53, #58 | S-M |
-| A9 | Rename (if the owner picks a name) before sharing past friends | #10 | S |
+| A9 | Rename: owner says now; waiting on the pick, then app, docs and repo | #10 | S |
 
 ### Track B — sim fidelity ("dial it in")
 From [cow-expansion-plan](docs/sim/cow-expansion-plan.md) Phase 0, now with live data:
@@ -195,6 +198,8 @@ the 10 questions in validation.md · E3 ask the TX and NM NRCS offices whether a
 E4 re-price the BOM with 2026 tariffs · E5 name and licence when going past friends.
 
 ## 8. Sending the demo to ranchers (tonight / tomorrow)
+2026-11-28: asked whether the link has gone to anyone; not answered yet.
+
 **As of 2026-11-27, about 8:45 pm:** 0 feedback entries and no fence edits by visitors. The visitor log shows about a dozen
 addresses (including ours and a script); whether the link has gone to anyone is not recorded.
 

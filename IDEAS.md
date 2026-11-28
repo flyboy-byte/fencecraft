@@ -187,3 +187,5 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-27 owner: sandbox is the next chapter; scope fully, build later (#66). Scope rewritten in full.
 - 2026-11-27: sandbox on the same subdomain, open to anyone (#67); only tuning knobs to match commercial systems (#68); drop the owner login from the public demo (#69, PROPOSED).
 - 2026-11-27 owner: do rounds of 5 questions to narrow direction and tidy the docs, then keep scoping the sandbox. Every doc read and stale facts fixed first.
+- 2026-11-28 owner: end goal is real collars to sell, demo and sim as the proving ground (#70); a rancher's needs beat fun in the sandbox (#71).
+- 2026-11-28 owner: month goals are sandbox live, rancher feedback and believable cows (#72); cattle only for now, "bc more immediate data on cows" (#73); rename now (#10).

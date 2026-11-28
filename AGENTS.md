@@ -5,9 +5,9 @@ Authoritative for all agents. `CLAUDE.md` imports this file; edit here, not ther
 Read this first. It is the handoff from the scoping sessions (2026-11-26) to build sessions.
 
 ## What this repo is
-Open-source virtual fencing + herd management for **sheep and cattle**: GPS collars with on-collar fence logic, audio then pulse cues, our own LoRa firmware/protocol, a Raspberry Pi base station, and a self-hostable backend (also sold as a hosted service). Owner: Logan (flyboy-byte). Private repo, no license yet.
+Open-source virtual fencing + herd management for **sheep and cattle**: GPS collars with on-collar fence logic, audio then pulse cues, our own LoRa firmware/protocol, a Raspberry Pi base station, and a self-hostable backend (also sold as a hosted service). End goal: real collars to sell (#70); cattle first, sheep later (#73). Owner: Logan (flyboy-byte). Private repo, no license yet.
 
-**Status (2026-11-27):** Direction (owner, #58): a full ranch sim with geofencing as a public demo on the VPS (PWA + TWA); hardware paused, not cancelled. Built: firmware core (40 C++ tests), herd simulator with cow model 2 fitted to real USDA steer collars (`docs/sim/cow-fitting.md`: 6 of 9 on held-out steers), base agent, engine and ranch app running against the sim (`docs/design/engine.md`). Public demo live at https://ranch.flyboybyte.com (2026-11-27, #59). **Read `HANDOFF.md` first** when resuming; `PLAN.md` is the whole picture (status, parity, open items, next tracks).
+**Status (2026-11-27):** Direction (owner, #58): a full ranch sim with geofencing as a public demo on the VPS (PWA + TWA); the demo and sim are the proving ground (#70); hardware paused, not cancelled. Built: firmware core (40 C++ tests), herd simulator with cow model 2 fitted to real USDA steer collars (`docs/sim/cow-fitting.md`: 6 of 9 on held-out steers), base agent, engine and ranch app running against the sim (`docs/design/engine.md`). Public demo live at https://ranch.flyboybyte.com (2026-11-27, #59). **Read `HANDOFF.md` first** when resuming; `PLAN.md` is the whole picture (status, parity, open items, next tracks).
 
 ## Where state lives (keep these current; a stale one is a bug)
 | When this happens | Update |
@@ -88,4 +88,4 @@ docs/             design, sim, hardware, scope, research, background, audits (in
 - Commit style: short imperative subject.
 
 ## Open items (from SPEC.md)
-Dev board (open; see docs/hardware/hardware-options.md), base power at the antenna site (Pi 4 on hand), report interval and LoRa params, pulse stage design, name (current "Open Pasture" collides with github.com/codybmenefee/openPasture), licenses (parked), owner time commitment.
+Dev board (open; see docs/hardware/hardware-options.md), base power at the antenna site (Pi 4 on hand), report interval and LoRa params, pulse stage design, name (rename decided, not yet picked, #10; "Open Pasture" collides with github.com/codybmenefee/openPasture), licenses (parked), owner time commitment.

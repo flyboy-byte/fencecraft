@@ -1,5 +1,7 @@
 # Feature scope (parity target with commercial systems)
 
+_Cattle first, sheep later (owner, 2026-11-28, #73)._
+
 _2026-11-26. Owner wants the full feature set commercial vendors offer, not just fencing._
 Tags: **[collar]** runs on the collar, **[server]** runs in the hosted/self-hosted app. Vendor names show where the feature is seen today.
 

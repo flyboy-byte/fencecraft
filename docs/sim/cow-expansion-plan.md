@@ -72,6 +72,8 @@ These change what the fence has to cope with. Highest value for the firmware wor
 | 3.5 | Herd splitting and rejoining; subgroups with leaders | Groups of 5-10 dominate real grazing; matters for who gets the collar | Movebank herd data (cow-audit §3) | M |
 
 ### Phase 4: other animals
+Sheep come later (owner, 2026-11-28, #73: more data to hand on cows).
+
 | # | Item | Why | Evidence | Effort |
 |---|---|---|---|---|
 | 4.1 | **Sheep as a real species** (smaller flock distances, tighter bunching, flee response, different learning) | The product is for sheep and cattle; today the species switch only changes collar limits, so any sheep claim is unsupported | Essex upland sheep set (about 100 Nofence collars, cow-audit §3); the 2025 sheep trial in `pulse-stage-evidence-scope.md` | L |

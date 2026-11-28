@@ -5,9 +5,12 @@ _Decision history: docs/decisions.md. Ideas: IDEAS.md. Evidence: docs/._
 
 > **Direction, 2026-11-27 (owner, #58):** build this out as a full ranch sim with geofencing, run as a public demo on the
 > VPS (PWA + TWA). No commitment to hardware: the hardware parts below describe the design if it is ever built.
+>
+> **2026-11-28 (owner):** the end goal is real collars to sell, with the demo and sim as the proving ground (#70).
+> Cattle first, sheep later (#73). Hardware work stays paused for now.
 
 ## 1. What it is
-A fully open-source virtual fencing and herd management system for **sheep and cattle**: GPS collars with on-collar fence logic, audio and pulse cues, our own LoRa radio network (star with repeaters), a Raspberry Pi base station with internet backhaul, and a backend that records where the herd has been, what has been grazed, animal welfare and device health. A cheaper, repairable, subscription-optional alternative to Halter, Nofence, Vence, eShepherd and Monil.
+A fully open-source virtual fencing and herd management system for **cattle** first and **sheep** later (#73): GPS collars with on-collar fence logic, audio and pulse cues, our own LoRa radio network (star with repeaters), a Raspberry Pi base station with internet backhaul, and a backend that records where the herd has been, what has been grazed, animal welfare and device health. A cheaper, repairable, subscription-optional alternative to Halter, Nofence, Vence, eShepherd and Monil.
 
 ## 2. Who it's for (now)
 - Owner's own operation, family and friends in **Texas and New Mexico**.
@@ -16,7 +19,7 @@ A fully open-source virtual fencing and herd management system for **sheep and c
 ## 3. Current requirements (owner choices unless marked; changeable with a dated why)
 | Area | Requirement |
 |---|---|
-| Species | Sheep and cattle from the start. Two collar variants, shared electronics and firmware |
+| Species | Cattle first, sheep later (#73; was both from the start). Two collar variants, shared electronics and firmware |
 | Openness | FOSS end goal; commercial use allowed. License chosen later; repo private until then |
 | Fence logic | Runs on the collar. The network is never in the cue loop |
 | Cues | Rising audio warning, then pulse only if the animal keeps heading out. Escape state after 3 zones, re-enabled when back inside |

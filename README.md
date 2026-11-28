@@ -4,14 +4,14 @@
 > Private and pre-hardware. A firmware core, a herd simulator, a base agent, a backend and a ranch app run together in
 > software, and run as a public demo at https://ranch.flyboybyte.com: no hardware yet. The spec is v0.1. Many
 > details are **proposals, not decisions**. [docs/decisions.md](docs/decisions.md) marks each one CHOSEN or LEANING (owner), PROPOSED
-> (Claude's suggestion) or OPEN, with why. Nothing is locked. The name collides with an existing project (decision #10, open); the demo currently uses it.
+> (Claude's suggestion) or OPEN, with why. Nothing is locked. The name collides with an existing project and is being changed (decision #10, new name not picked); the demo currently uses it.
 
-Open-source virtual fencing and herd management for **sheep and cattle**: solar GPS collars that keep animals inside a
+Open-source virtual fencing and herd management for **cattle** first, **sheep** later: solar GPS collars that keep animals inside a
 fence drawn on a map, using a rising audio cue and, only if the animal keeps going, a small capped pulse. A cheaper,
 repairable, subscription-optional alternative to Nofence, Halter, Vence, eShepherd and Monil.
 
 ![stage](https://img.shields.io/badge/stage-0%20simulator-lightgrey)
-![species](https://img.shields.io/badge/species-sheep%20%2B%20cattle-6a994e)
+![species](https://img.shields.io/badge/species-cattle%20first-6a994e)
 ![radio](https://img.shields.io/badge/radio-LoRa%20915%20MHz-blue)
 ![region](https://img.shields.io/badge/region-TX%20%2F%20NM-orange)
 
@@ -68,7 +68,7 @@ Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, al
 
 | Owner's current choices | Still open or proposed |
 |---|---|
-| Sheep and cattle, two collar variants, shared electronics | Exact collar board (proposal: nRF52840 board with LoRa + GPS on it) |
+| Cattle first, sheep later; two collar variants, shared electronics | Exact collar board (proposal: nRF52840 board with LoRa + GPS on it) |
 | Fence logic on the collar; own firmware and radio protocol, not Meshtastic | Pulse circuit and energy targets |
 | LoRa, US 915 MHz | Radio parameters, report interval |
 | Raspberry Pi base station (a Pi 4 is on hand) | Base power at the antenna site |
@@ -91,7 +91,7 @@ Details, modes (fast / live real time) and experiments: [sim/README.md](sim/READ
 
 ## Where it's going
 
-Current direction (owner, #58 and #66): a full ranch sim with geofencing as a public demo. The shared real-time demo is
+The end goal (owner, #70) is real collars to sell, with the demo and sim as the proving ground. Current direction (#58, #66): a full ranch sim with geofencing as a public demo. The shared real-time demo is
 **live**; the next chapter is a **sandbox** where each visitor gets a ranch of their own to tune
 ([scope](docs/scope/sandbox-scope.md), not built). The hardware path (pulse board, then a go/no-go, then real collars)
 is **paused**, not cancelled; [ROADMAP.md](ROADMAP.md) pictures it, [PLAN.md](PLAN.md) says where things stand.
