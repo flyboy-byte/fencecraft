@@ -34,8 +34,13 @@ layers. The VPS sim runs `SIM_RANCH` (default demo.toml).
 - Owner password: `sudo grep OP_PASSWORD /etc/open-pasture/env` on the box.
 - 2026-11-28 polish for ranchers: demo ranch now strip-grazes (fence front moves daily, plus ~3 random edits/week)
   so the herd meets the line; "What is this?" explainer (shown once on first visit); PR #14 (cow expansion plan) merged.
-- A fresh sim start takes ~15 min: collars boot in safe mode ("Check collar", purple) until the fence reaches them at
-  their next 10-min report. Not a bug; avoid redeploying the sim right before showing it.
+- A sim restart reboots every collar: ~10 min of "Check collar" (no GPS fix, no fence yet) until each one's next
+  report. install.sh now restarts the sim only when sim/opsim, sim/ranches or firmware changed (FORCE_SIM=1 forces).
+- **Live data pipeline:** `tools/vps-pull.sh` -> runs/vps/<stamp>/ + report (per day, per fence learning, B1/B2/B7
+  after 5 full days). Sim writes true positions every 5 min (sim-track.csv). See sim/README.md.
+- To check next pull: sim's lost_pct read ~52 % right after a restart (local long run: 4 %); see if it settles.
+- PR #14 merged without the owner's review (Claude's slip); its Phase 0 (0.1 dry-cow drop, 0.2 score pairs C/D,
+  0.3 explain B2 via items 1.1/1.2) is the proposed order for tuning.
 - Visitor IP log kept 30 days (Claude's placeholder, OP_VISITOR_DAYS in /etc/open-pasture/env).
 - Redeploy: `deploy/vps/push.sh`, then `ssh flyboybyte 'bash ~/open-pasture/deploy/vps/install.sh ranch.flyboybyte.com'`.
 - Fence check on the fitted cows: 5 of 8, 0 violations, 100 % inside (cow-model.md §9).
