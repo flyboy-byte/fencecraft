@@ -183,3 +183,4 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - Owner: keep the live demo in real time; add a sandbox where visitors change everything, with their own herds and
   fences; accounts get scoped there. Per IP or link: open (owner leans IP). Scope: docs/scope/sandbox-scope.md.
 - Claude idea (PROPOSED): a replay slider on the real-time demo (play back the last day fast, for the viewer only).
+- 2026-11-28 owner: sandbox owned by a browser id (#65).

@@ -30,7 +30,11 @@ day at 100 collars. The VPS has 4 cores and ~6 GB free, shared with the owner's 
 Claude's reading (PROPOSED): S1 first gives a working sandbox in days and teaches what people actually change; S3 is
 the lasting answer because Scale 2 needs it anyway. S2 is a dead end (resources).
 
-## 3. Who owns a sandbox: IP, link, or account (owner prefers IP, unsure)
+## 3. Who owns a sandbox: IP, link, or account
+
+**Answered 2026-11-28 (#65, CHOSEN): a browser id**, a random id made on first visit and kept in that browser (a
+cookie). The IP only limits how many new sandboxes one address can make. The table below is kept for the reasoning.
+
 | | IP address | Private link (+ remembered in the browser) | Account (email or passkey) |
 |---|---|---|---|
 | Effort for the visitor | none | none; bookmark or keep the tab | sign-up |
@@ -67,7 +71,7 @@ interval) · faults (base outage, collar resets) · reset to a preset. Not chang
 | Data kept per sandbox, and for how long | privacy and disk | owner decision (like the IP log retention) |
 
 ## 7. Suggested order (PROPOSED, none started)
-1. Owner picks: IP or link (§3), S1 first or straight to S3 (§2).
+1. ~~Owner picks IP or link~~ browser id (#65). Still open: S1 first or straight to S3 (§2).
 2. S1: "Open a sandbox" button on the demo → a sandbox sim with the sim page, speed slider, knobs panel, fence drawing.
 3. Watch what people do for a couple of weeks (visitor log, feedback).
 4. S3: multi-ranch engine, so sandboxes get the full ranch app, and Scale 2 ranches come for free.

@@ -120,7 +120,7 @@ The bar the commercial systems set, and where we stand. Sources: competitor shee
 | #62 | Breeding states and alerts in the sim | PROPOSED, not started |
 | #9 | Licences | PARKED, repo private |
 | — | Who gets the demo link, and what to ask them | see §8 |
-| #64 | Sandbox: per IP or per link; S1 first or straight to the multi-ranch engine | link (Claude); S1 first (Claude) |
+| #64 | Sandbox: S1 first or straight to the multi-ranch engine (owner by browser id: #65 CHOSEN) | S1 first (Claude) |
 | PR #14 | Merged without his review; Phase 0 order is a proposal | revert if he wants it reviewed |
 
 ### 6b. Known problems (found, not fixed)
