@@ -29,15 +29,17 @@ cow model, weather, GPS, radio, power, battery, solar, pulse board, collar setti
 layers. The VPS sim runs `SIM_RANCH` (default demo.toml).
 
 ## Deploy (in progress)
-- Public mode built and tested (`OP_PUBLIC=1`, server/engine/public.py; engine tests 16/16). Local ranch runs in
-  public mode at :8800.
-- VPS kit `deploy/vps/` (native systemd like the rest of the box; no Docker there): tested in an Ubuntu 24.04
-  container, **not run on the VPS**. Waiting on the owner: `vps-sudo`, the web address (Claude suggests
-  ranch.flyboybyte.com), DNS record, OK to go public. Steps: deploy/vps/README.md.
+- **Installed on the VPS 2026-11-28** (ssh flyboybyte): engine, sim (demo ranch, 30 collars) and agent active,
+  served by nginx as ranch.flyboybyte.com over http. Logged in the box's ~/security/hardening-log.md.
+- **Not reachable yet: no DNS record.** The Spaceship API key went with the removed DNS filter (/etc/dns-cert gone);
+  owner adds A `ranch` -> 51.81.80.126 (or gives a key), then `sudo certbot --nginx -d ranch.flyboybyte.com`.
+  Don't dig the name before the record exists (an hour of cached NXDOMAIN).
+- Visitor IP log kept 30 days (Claude's placeholder, OP_VISITOR_DAYS in /etc/open-pasture/env).
+- Redeploy: `deploy/vps/push.sh`, then `ssh flyboybyte 'bash ~/open-pasture/deploy/vps/install.sh ranch.flyboybyte.com'`.
 - Fence check on the fitted cows: 5 of 8, 0 violations, 100 % inside (cow-model.md §9).
 
 ## Next (Claude's order, PROPOSED)
-1. **Go live** when the owner gives the three things above: `deploy/vps/push.sh`, then install, DNS, certbot.
+1. **Go live:** DNS record, then certbot (above).
 2. Demo polish: tap a cow to see what she's doing; "what am I looking at" panel; move a group of cows (needs a sim
    control channel; nothing built); optional nightly fence reset.
 3. TWA (Android app wrapper) once the address is fixed.
