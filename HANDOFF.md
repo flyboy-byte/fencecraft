@@ -62,8 +62,13 @@ move to `background/`, never deleted; no code behaviour changes during the round
 Done 2026-11-27: every doc read; stale facts, broken paths and UTC-dated entries fixed.
 **Round 1 answered 2026-11-28** (#70-#73, #10): real collars to sell, demo as proving ground · rancher beats fun ·
 all three month goals · cattle first · rename now (name pick pending). Whether the demo link has gone out: unanswered.
-**Round 2 sent, awaiting answers:** which app the sandbox copies first · first missing feature · public editing of the
-live ranch once sandboxes exist · what "believable cows" means · which month goal goes first.
+**Round 2 answered 2026-11-28** (#74-#78): best of each app from public pages (leaning) · walk-the-herd first · live
+ranch view only once sandboxes exist · believable = fix doubling warnings plus on-screen oddities (leaning) · sandbox
+and cows first; demo link not sent to anyone.
+**Name:** waiting on an OK for Linecamp (#10); nothing renamed yet.
+**Round 3 sent, awaiting answers (docs and tech):** 11 old docs to background · 12 trim overlapping state docs ·
+13 accept built safety proposals #30-#35 · 14 mark paused hardware docs · 15 hide demo login (#69).
+**Next scoping step after the rounds:** research public app screens (sandbox-scope §3b), design walk-the-herd.
 Later-round material found in the read: no research yet on commercial apps' screens although #68 aims to match them;
 22 PROPOSED rows, several already built into firmware (#30-#35); pulse ceiling docs vs code (R7); ROADMAP and SPEC
 phases still describe the hardware order; three superseded background docs and the Phase 1 bench plan still in the

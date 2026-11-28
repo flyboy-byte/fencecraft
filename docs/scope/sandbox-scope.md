@@ -87,6 +87,14 @@ work, not knobs: views like groups, schedules and days-since-grazed (PLAN.md §4
 sandbox is where they get tried first. No vendor names or branding in the public page: settings are worded plainly
 ("reports every 15 min"), so nothing reads as another company's product.
 
+## 3b. What the sandbox app takes from commercial apps (owner, #74 LEANING, #75)
+- Best of each, from public pages. **Not researched yet:** the repo has hardware and price data on vendors, nothing on
+  their app screens. Next scoping step: public app-store pages, help centres and videos for Halter, Nofence, Monil,
+  eShepherd and Vence; list screens and flows, mark what our app lacks, copy ideas and no artwork, names or layouts
+  pixel for pixel.
+- First new feature: **walking the herd** (#75): draw a destination paddock, pick a time span, and the fence steps there
+  on a schedule. Design not written. The collar already holds a current and a scheduled next fence (firmware-spec §4).
+
 ## 4. How the engine serves many ranches (options; recommendation PROPOSED)
 | | Option | Change | Good | Bad |
 |---|---|---|---|---|
@@ -140,7 +148,7 @@ Anyone who finds the site can make a sandbox; no sign-up, no login (#65). The br
 | | Live ranch | Your sandbox |
 |---|---|---|
 | Watch | anyone | only the browser that made it |
-| Fences, names | anyone, within the edit limit | that browser, no edit limit |
+| Fences, names | view only once sandboxes launch (owner, #76); until then anyone, within the edit limit | that browser, no edit limit |
 | Collar settings | nobody from the web (fixed at the demo's values) | that browser, within the ranges |
 | Speed, settings, reset, delete | nobody (real time) | that browser |
 | Agent ingest / WebSocket | `OP_AGENT_TOKEN` | the runner's token plus the ranch id |
@@ -285,7 +293,7 @@ move a fence, change a knob that needs a reset, reset, delete.
 
 **P5, caps and launch**: retention job (60 ranch-days, 14-day delete, partition drops), the load test on the VPS,
 docs (`engine.md`, `PLAN.md`, `HANDOFF.md`), a hardening-log entry, then the owner says go before the button
-appears on the live ranch.
+appears on the live ranch; the same release makes the live ranch view only (#76).
 
 ## 11. Open questions (with the default until answered)
 | Question | Default |
@@ -295,7 +303,7 @@ appears on the live ranch.
 | Show other people's sandboxes (a gallery)? | no |
 | Sandbox lifetime and data kept | §7 numbers (Claude's placeholders, like the IP log's 30 days) |
 | Max speed | 60x |
-| Visitors on the live ranch: keep fence editing there, or make the live ranch watch-only once sandboxes exist? | keep editing |
+| ~~Visitors on the live ranch: keep fence editing, or watch-only?~~ | answered: view only once sandboxes exist (#76) |
 | The fake owner (daily strip moves) on in a new sandbox? | on for the Demo preset, off for the rest |
 
 ## 12. Unknowns to measure before opening it

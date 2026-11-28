@@ -109,7 +109,7 @@ The bar the commercial systems set, and where we stand. Sources: competitor shee
 ### 6a. Waiting on the owner (decisions only he makes)
 | # | Item | Default until answered |
 |---|---|---|
-| 10 | **Product name.** Rename now (owner, 2026-11-28); pick from Driftfence, Nightherd, Rangesong, Tonefence (Claude's) or another | old name stays until picked |
+| 10 | **Product name.** Rename now (owner); Claude's pick **Linecamp** awaits an OK (first four rejected) | old name stays until confirmed |
 | — | Visitor IP log retention | 30 days (placeholder) |
 | R7 | Pulse ceiling: docs say ~0.7 J cattle / 0.34 J sheep; code has 450 / 340 mJ | code values stay |
 | #54 | How the collar judges movement (GPS cadence near the fence) | current firmware rules |
@@ -120,7 +120,7 @@ The bar the commercial systems set, and where we stand. Sources: competitor shee
 | #62 | Breeding states and alerts in the sim | PROPOSED, not started |
 | #9 | Licences | PARKED, repo private |
 | — | Who gets the demo link, and what to ask them | see §8 |
-| #66 | Sandbox open questions (one per browser? keep history on reset? lifetime? live ranch watch-only later?) | defaults in sandbox-scope §11 |
+| #66 | Sandbox open questions (one per browser? keep history on reset? lifetime?) | defaults in sandbox-scope §11 |
 | PR #14 | Merged without his review; Phase 0 order is a proposal | revert if he wants it reviewed |
 | #69 | Hide the owner login on the public demo | login button stays |
 
@@ -154,7 +154,8 @@ trial the board. Each has a "where to get it" in its scope doc ([docs/scope/](do
 
 ## 7. What comes next (PROPOSED, Claude)
 **Goals for the next month (owner, #72):** sandbox live (A10) · ranchers have tried the demo and told us something (E1)
-· cows behave believably (Track B). Order not set yet.
+· cows behave believably (Track B). Order (#78): sandbox and cows first, rancher feedback after. "Believable" (#77,
+leaning): warnings stop doubling over a week, plus anything a rancher would notice on screen.
 
 Five tracks that can run in any order. The near-term weight is on A and E, because the demo is live and ranchers are
 about to see it, and feedback costs nothing.
@@ -168,7 +169,7 @@ about to see it, and feedback costs nothing.
 | A3 | "Fence on its way: 12 of 30 collars" in plain words on the map while delivering | explains the 10-minute wait | S |
 | A4 | Tap-a-cow: what she's doing (grazing / resting / walking from speed and position), her calf, days on the ranch | makes the cows feel alive | S |
 | A5 | A day-one history: start the demo with a few days already run so charts aren't empty | first impression | M |
-| A6 | Move-the-herd: draw a new paddock and let the fence walk the herd there over a day (Halter's headline feature) | parity, and the most "wow" thing a demo can show | M |
+| A6 | **First missing feature (owner, #75).** Move-the-herd: draw a new paddock and let the fence walk the herd there over a day (Halter's headline feature) | parity, and the most "wow" thing a demo can show | M |
 | A7 | Groups: put some cows on a different fence (e.g. pairs vs dry) | parity (#4 in §4) | L |
 | A10 | **Sandbox: the next chapter** (#64-#68): own ranch per browser on the same address (`/mine`), full app, speed and a short list of tuning settings. Being scoped, build later: schema per ranch (also the Scale 2 account path), sandbox runner, phases P1-P5 (~2 weeks) | owner direction; [sandbox-scope](docs/scope/sandbox-scope.md) | L |
 | A11 | Replay slider on the real-time demo (last day, fast, viewer only) | speed without breaking the shared ranch | M |
@@ -198,7 +199,7 @@ the 10 questions in validation.md · E3 ask the TX and NM NRCS offices whether a
 E4 re-price the BOM with 2026 tariffs · E5 name and licence when going past friends.
 
 ## 8. Sending the demo to ranchers (tonight / tomorrow)
-2026-11-28: asked whether the link has gone to anyone; not answered yet.
+2026-11-28 (owner): the link has **not** been sent to anyone. Sandbox and cows go first (#78).
 
 **As of 2026-11-27, about 8:45 pm:** 0 feedback entries and no fence edits by visitors. The visitor log shows about a dozen
 addresses (including ours and a script); whether the link has gone to anyone is not recorded.
