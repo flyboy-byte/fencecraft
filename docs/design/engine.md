@@ -123,6 +123,7 @@ Findings still open:
   also declares ESCAPED after three ignored warnings (firmware-spec), so that alert doesn't always mean "past the fence".
 
 ## Known gaps
+- ACTIVITY, LOG_REQUEST, LOG_CHUNK and TIME_BEACON messages are in the protocol but not built (checked 2026-11-28).
 - Never run on a Pi; arm64 images never built.
 - The agent has only met the simulator and a pseudo-terminal, never a real radio board.
 - No data retention job, no daily grazing jobs, no days-since-grazed, no paddocks or groups.

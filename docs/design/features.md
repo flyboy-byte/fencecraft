@@ -1,60 +1,73 @@
-# Feature scope (parity target with commercial systems)
+# Features: target and where each stands (status checked 2026-11-28)
 
-_Cattle first, sheep later (owner, 2026-11-28, #73)._
+The owner wants the full feature set commercial vendors offer, not just fencing (2026-11-26). Cattle first, sheep later
+(#73). Vendor names show where a feature is seen. This page says what exists; **what's next is only in
+[PLAN.md](../../PLAN.md) §7** (#79).
 
-_2026-11-26. Owner wants the full feature set commercial vendors offer, not just fencing._
-Tags: **[collar]** runs on the collar, **[server]** runs in the hosted/self-hosted app. Vendor names show where the feature is seen today.
+✅ built, tested in software (sim and demo only, never on hardware) · 🚧 partial · ❌ not built
+**[collar]** runs on the collar, **[server]** in the app and engine.
 
 ## 1. Fencing and movement control
-- Draw, edit and move fences on satellite maps from a phone (all vendors)
-- Inclusion and exclusion zones (keep out of creeks, saplings, roads)
-- Boundary zone buffer sized from measured GPS error **[collar]**
-- Escalating cues: audio, then pulse; vibration for non-aversive prompts (Halter) **[collar]**
-- Escape state after N zones, auto re-enable on return (Nofence) **[collar]**
-- Remote shifting / moving fences on a schedule to walk the herd to new feed (Halter)
-- Herd and group separation: sick, weaning, breeding groups (Halter)
-- Training mode: audio only, inside a physical fence
+| | Feature | Where it stands | Plan |
+|---|---|---|---|
+| ✅ | Draw, edit, move fences on an aerial map from a phone (all vendors) | Fence editor, USGS aerial photos, delivery shown per collar, earlier fences can be reused | |
+| ✅ | Keep-out zones | Up to 8, checked before sending | |
+| ✅ | Switch a fence on later | One scheduled fence; the collar switches on its own clock | |
+| 🚧 | Boundary zone sized from measured GPS error **[collar]** | Zone width is set per fence (5-50 m); no GPS measurements yet | |
+| 🚧 | Audio, then pulse; vibration prompts (Halter) **[collar]** | Audio and pulse logic in firmware; no pulse hardware; no vibration | |
+| ✅ | Escape state, re-enables when back inside **[collar]** | | |
+| ✅ | Training mode, sound only | A setting from the app | |
+| ✅ | Warning sound length, pulse level, report and GPS intervals from the app | Admin login on the demo | |
+| ❌ | **Walk the herd** to a new paddock on a schedule (Halter) | First missing feature (#75); design not written | A6 |
+| ❌ | Groups: sick, weaning, breeding (Halter) | One herd: every collar gets every fence | A7 |
 
 ## 2. Location and movement history
-- Live position of every animal on a map and list (all vendors)
-- Track history per animal and per herd
-- Distance travelled per day, speed, time resting vs grazing vs walking **[collar IMU + GPS]**
-- Lost / stationary-too-long alerts
-- Collar-off / strap-broken detection
+| | Feature | Where it stands | Plan |
+|---|---|---|---|
+| ✅ | Live position of every animal, map and list | | |
+| ✅ | Track per animal | | |
+| 🚧 | Distance per day | Point to point between reports, so it reads low | |
+| ❌ | Time resting, grazing, walking **[collar IMU + GPS]** | The protocol has an ACTIVITY message; nothing sends it | A4 (from positions), #54 |
+| 🚧 | Lost or stationary too long | "Not heard" alerts only | |
+| ❌ | Collar off or strap broken | The app has the alert; the firmware never raises it | C5 |
 
 ## 3. Grazing management
-- Grazing heat maps: where the herd has been and how intensely (eShepherd grazing frequency areas, Monil planned)
-- Time on each paddock, days since last grazed, rest-time tracking (Monil planned)
-- Rotation planning and schedules (Monil planned, Halter)
-- Pasture/biomass estimates and forecasting (Halter Pro tools, Vence) — later, may need satellite or drone imagery
-- Exportable grazing records for NRCS / EQIP grazing plans
+| | Feature | Where it stands | Plan |
+|---|---|---|---|
+| ✅ | Heat map of where the herd has grazed | Last 24 h | |
+| ❌ | Time per paddock, days since grazed, rest tracking | No paddocks | |
+| ❌ | Rotation planning and schedules | | with A6 |
+| ❌ | Pasture and biomass estimates (Halter, Vence) | Later; may need satellite or drone imagery | |
+| 🚧 | Grazing records for NRCS / EQIP plans | CSV and GeoJSON export; no report format | E3 |
 
 ## 4. Animal welfare and health
-- Per-animal cue log: audio count, pulse count, per-day caps hit **[collar]**
-- Welfare alerts: animal getting repeated pulses, stuck at a boundary, separated from herd
-- Activity and rumination proxies from IMU; unusual-behavior alerts (Halter, Monil)
-- Heat (estrus) detection from activity and rumination (Monil)
-- Body temperature / heat stress indicator (collar temp sensor; limited accuracy)
-- Water access check: time since last visit to water point (Vence water monitoring)
+| | Feature | Where it stands | Plan |
+|---|---|---|---|
+| ✅ | Warnings and pulses per animal, with caps **[collar]** | Counted on the collar and shown in the app | |
+| 🚧 | Welfare alerts: repeated pulses, stuck at a line, separated from herd | "Many pulses today" and "escaped" only | A2 |
+| ❌ | Activity and rumination alerts (Halter, Monil) | | #62 |
+| ❌ | Heat and calving alerts (Halter heat; Monil calving) | Targets written (cow-model §4F) | #62 |
+| 🚧 | Heat stress | Collar over-temperature alert; no body temperature | |
+| ❌ | Time since last water visit (Vence) | Water can't be marked on the map | |
 
 ## 5. Device and system health
-- Battery voltage, state of charge, solar charge rate per collar **[collar]**
-- GPS fix quality, last-seen time, radio signal strength
-- Mesh health: router status, packet delivery rate
-- Firmware version and OTA updates
-- Logs kept on the collar when out of range, synced later **[collar]**
+| | Feature | Where it stands | Plan |
+|---|---|---|---|
+| ✅ | Battery and solar per collar **[collar]** | Simulated values | |
+| ✅ | GPS quality, last heard, signal strength | | |
+| ✅ | Alerts, with phone push through ntfy | Push is not turned on for the demo | |
+| 🚧 | Network health | Base and radio offline alerts; no repeater | C6 |
+| ❌ | Firmware version and remote updates | | C1, C7 |
+| 🚧 | Records kept on the collar when out of range **[collar]** | Events queue (64) and resend; no full log or bulk pull | |
 
-## 6. Data and platform
-- Self-hostable server + optional paid hosted service (business model)
-- Open API and data export (CSV, GeoJSON)
-- Multi-species in one account: sheep and cattle together (Nofence, Monil)
-- Multiple users per ranch, roles
-- Offline-first phone app for areas with no service
-
-## Build order (proposal)
-1. Fencing + escape state + cue logging + battery logging (Phase 1)
-2. Live map, track history, distance, collar health (Phase 1-2)
-3. Grazing heat maps, days-since-grazed, rest tracking (Phase 2)
-4. Activity/rumination, welfare alerts, separation alerts (Phase 2-3)
-5. Rotation planning, remote shifting, heat detection (Phase 3+)
-6. Pasture biomass, water monitoring (later)
+## 6. App and platform
+| | Feature | Where it stands | Plan |
+|---|---|---|---|
+| ✅ | Self-hostable server | Docker Compose (laptop) and native VPS install (live) | |
+| ✅ | Open API and export (CSV, GeoJSON) | | |
+| ✅ | Public demo with explainer and feedback form | ranch.flyboybyte.com | |
+| ❌ | **Sandbox: your own ranch per browser** (#64-#68) | Scoped ([sandbox-scope](../scope/sandbox-scope.md)) | A10 |
+| ❌ | Multiple users and roles; accounts and several real ranches | One admin password | after the sandbox |
+| 🚧 | Works with poor signal | The app opens offline; herd data is not cached | |
+| ❌ | Android app (TWA) | | A8 |
+| ❌ | Sheep and cattle in one account (Nofence, Monil) | Sheep later (#73) | |

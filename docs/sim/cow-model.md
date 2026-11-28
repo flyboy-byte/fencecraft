@@ -164,8 +164,9 @@ fence or wander, and the demo gets events worth watching. The engine gets two ne
 
 Real data to replace F1-F5 if an author shares it: docs/audits/cow-audit-2026-11-27.md §3.
 How the engine should flag them (same idea as Halter's): each cow against her own last 7-14 days, her herd today, and
-the time of day, from the ACTIVITY frame the collar already sends (rest/graze/walk minutes, motion index); no new
-firmware. Halter and Monil also use rumination; our collar does not report chewing yet. Makers' feature list:
+the time of day. ~~From the ACTIVITY frame the collar already sends; no new firmware~~ Corrected 2026-11-28: the ACTIVITY
+frame (rest/graze/walk minutes, motion index) is in the protocol but nothing builds or reads it, so this needs new
+firmware and engine work, or alerts that work from positions. Halter and Monil also use rumination; our collar does not report chewing yet. Makers' feature list:
 docs/research/ref/virtual-fence-collars.md (breeding section).
 
 ### G. Fence learning against outside numbers (PROPOSED by Claude, 2026-11-27)

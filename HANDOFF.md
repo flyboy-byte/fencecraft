@@ -1,7 +1,7 @@
 # HANDOFF — open-pasture (replaced at each pause point, not appended)
 
-Last updated 2026-11-28. **Direction (owner, #58): a full ranch sim with geofencing as a public demo on the VPS,
-PWA + TWA, cows living there; no commitment to hardware.** Hardware path paused, not cancelled.
+Last updated 2026-11-28. **Goal: real collars to sell; the software demo and sim are the proving ground (#70).** Now:
+sandbox and believable cows (#78). Hardware paused. `PLAN.md` is the whole picture; this page is how to pick it up.
 
 ## Verify first
 ```sh
@@ -9,94 +9,66 @@ cd ~/projects/open-pasture
 git status && git log --oneline -3   # clean, main = origin/main
 cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests   # 40 tests
 .venv/bin/python -m pytest -q        # 39 passed, ~6.5 min (needs docker)
+tools/vps-pull.sh                    # live data and report (needs sudo on the box)
 ```
-Docs were reorganised into folders on 2026-11-27: **`docs/README.md` lists every doc** and says where new ones go.
 
-## Done today
-- **Cows fitted to real USDA steer collars** (`docs/sim/cow-fitting.md`): 6 of 9 on held-out steers (was ~4 and
-  grazing all night). Fitted settings are now the defaults (`params.py`, marked `fit 2026-11-27`).
-- Bug fixed: cow timers counted steps, not seconds (`Herd.due`); fast 5 s runs now match 1 s runs.
-- Fence targets changed on outside evidence before tuning (`docs/sim/cow-model.md` §10): B2 "roughly flat", new B7
-  (pulses per warning fall), new G1 (use of the strip by the virtual line vs a real fence: CPER steers 1.37×).
-- Breeding states planned (#62, §4F); data leads for calving, heat, fenced cattle in
-  `docs/audits/cow-audit-2026-11-27.md` and `docs/research/ref/virtual-fence-collars.md`.
-- PRs #5-#13 merged (competitor collars; 8 scope docs; #63 sensor network, owner LEANING).
+## Where everything is lined out
+| Question | File |
+|---|---|
+| Direction, status, parity, expectations, open items, what's next, backlog, gates | `PLAN.md` (§1-§9) |
+| Every feature, built or not | `docs/design/features.md` |
+| Decisions and why | `docs/decisions.md` (#1-#81) |
+| Sandbox design, phases, tasks, open questions | `docs/scope/sandbox-scope.md` |
+| Hardware picture, later | `ROADMAP.md`; paused docs listed in `docs/README.md` |
 
-## Sim knobs (2026-11-27)
-Ranch files (`sim/ranches/`, `opsim --ranch FILE`, stackable): 150 knobs across pasture, troughs, trees, grass, herd,
-cow model, weather, GPS, radio, power, battery, solar, pulse board, collar settings, fence plan, faults.
-`python -m opsim.ranchfile knobs`. Presets: demo, nm-dry-cows, cper-yearlings, big-rangeland, plus collar/radio/GPS
-layers. The VPS sim runs `SIM_RANCH` (default demo.toml).
+## What the last session did (2026-11-27/28)
+Expanded the sandbox scope; read every doc and fixed stale facts; three rounds of questions (#67-#81) applied across the
+repo; lined up PLAN, features, README and roadmap. **No code changed.** The VPS runs commit 6564171; everything since is
+docs.
 
-## Deploy — LIVE (2026-11-27)
-- **https://ranch.flyboybyte.com is public** (owner OK 2026-11-27). Engine, sim (demo ranch, 30 collars) and agent on
-  the VPS (ssh flyboybyte), nginx + Let's Encrypt (certbot timer renews). Logged in the box's ~/security/hardening-log.md.
-- Owner password: `sudo grep OP_PASSWORD /etc/open-pasture/env` on the box.
-- 2026-11-27 polish for ranchers: demo ranch now strip-grazes (fence front moves daily, plus ~3 random edits/week)
-  so the herd meets the line; "What is this?" explainer (shown once on first visit); PR #14 (cow expansion plan) merged.
-- A sim restart reboots every collar: ~10 min of "Check collar" (no GPS fix, no fence yet) until each one's next
-  report. install.sh now restarts the sim only when sim/opsim, sim/ranches or firmware changed (FORCE_SIM=1 forces).
-- **Live data pipeline:** `tools/vps-pull.sh` -> runs/vps/<stamp>/ + report (per day, per fence learning, B1/B2/B7
-  after 5 full days). Sim writes true positions every 5 min (sim-track.csv). See sim/README.md.
-- Radio loss is ~30-50 % in the first hour after a sim start (all collars boot and fetch the fence together), ~4 % after.
-- PR #14 merged without the owner's review (Claude's slip); its Phase 0 (0.1 dry-cow drop, 0.2 score pairs C/D,
-  0.3 explain B2 via items 1.1/1.2) is the proposed order for tuning.
-- Feedback form live (demo bar "Feedback"; owner reads GET /api/feedback; included in tools/vps-pull.sh report).
-- Firmware: a collar reports within a minute of leaving safe mode (test collar_reports_soon_after_leaving_safe, 40 tests).
-  Live restart 2026-11-27: all 30 green after 2.5 min (was 10+).
-- **Sandbox (#64, owner LEANING):** real-time demo stays; sandbox per visitor with speed and every knob. Scope:
-  docs/scope/sandbox-scope.md. Owned by a browser id (#65). #66 CHOSEN: the next chapter, scoped fully, build later. Design (PROPOSED): schema per
-  ranch, one sandbox runner, phases P1-P5 in the scope doc.
-- **PLAN.md is the whole picture** (status, parity, expectations, open items, tracks); keep it current with HANDOFF.
-- Visitor IP log kept 30 days (Claude's placeholder, OP_VISITOR_DAYS in /etc/open-pasture/env).
+## Next (order: PLAN.md §7)
+1. Research the commercial apps' screens from public pages (#74; sandbox-scope §3b). Not started.
+2. Design walking the herd (#75).
+3. Build the sandbox P1-P5 (sandbox-scope §10, §10a). P1: schema per ranch, live ranch moved to `ranch_live` with no
+   visible change; the clock must carry speed and paused (§4.2). Compare `tools/vps-pull.sh` before and after.
+4. Cows: warnings stop doubling over a week (B2), then what a rancher would notice on screen (#77). Can run beside 1-3.
+The owner had not said "go" on 1 when this was written; they asked to log state and compact.
+
+## Open with the owner (full table: PLAN.md §6a)
+- **Name (#10):** rename wanted, nothing renamed. Rejected: Driftfence, Nightherd, Rangesong, Tonefence, Linecamp. On
+  Claude's Dryline: "Idk". Offered: send any product name they like, to match its style.
+- **Safety rules #30-#35:** "dumb"; which and why not said. Unchanged.
+- Leanings to confirm when they matter: best-of-each apps (#74), believable cows (#77), admin login and autonomy (#69).
+- The owner is tiring of question rounds ("Idk just log the state"): don't open another round unprompted.
+
+## Live demo
+- https://ranch.flyboybyte.com. Engine, sim (30 collars, daily strip grazing) and agent on the VPS (`ssh flyboybyte`),
+  nginx + Let's Encrypt. Checked 2026-11-28: services active, no collar outside or in safe mode, 0 feedback. Link not sent
+  to anyone.
+- Admin password: `sudo grep OP_PASSWORD /etc/open-pasture/env` on the box. Visitor IP log 30 days (placeholder).
+  Feedback: `GET /api/feedback` (admin), also in the vps-pull report. Box-level changes go in the VPS's
+  `~/security/hardening-log.md`.
 - Redeploy: `deploy/vps/push.sh`, then `ssh flyboybyte 'bash ~/open-pasture/deploy/vps/install.sh ranch.flyboybyte.com'`.
-- Fence check on the fitted cows: 5 of 8, 0 violations, 100 % inside (cow-model.md §9).
+  The sim restarts only when sim/opsim, sim/ranches or firmware changed (comments count; FORCE_SIM=1 forces). Collars
+  then recover in ~1-3 min; radio loss is 30-50 % in the first hour after a start, ~4 % after.
+- Dates in docs are the owner's local date (MST); the VPS logs in UTC.
 
-## Next: question rounds, then more sandbox scoping (owner, 2026-11-27)
-The owner asked for rounds of 5 questions to narrow direction and tidy the docs ("do it. then we'll prob keep scoping
-the next big plan here with sandbox"). Process: ask 5 (options plus Claude's recommendation); read the intent back and
-follow up only where it changes an edit; "idk" is logged as open; log decisions with the owner's words as Why, apply
-across the repo, commit; next 5. Rounds: 1 direction · 2 product (sandbox, matching commercial apps, what to leave
-out) · 3 docs and tech (merge or move to background, which Claude proposals to accept) · 4 leftovers. Superseded docs
-move to `background/`, never deleted; no code behaviour changes during the rounds.
-Done 2026-11-27: every doc read; stale facts, broken paths and UTC-dated entries fixed.
-**Round 1 answered 2026-11-28** (#70-#73, #10): real collars to sell, demo as proving ground · rancher beats fun ·
-all three month goals · cattle first · rename now (name pick pending).
-**Round 2 answered 2026-11-28** (#74-#78): best of each app from public pages (leaning) · walk-the-herd first · live
-ranch view only once sandboxes exist · believable = fix doubling warnings plus on-screen oddities (leaning) · sandbox
-and cows first; demo link not sent to anyone.
-**Round 3 answered 2026-11-28** (#79-#81, #69, #30-#35, #16): short reading list, nothing moved · only PLAN says
-what's next · safety rules stay proposals ("dumb"; which ones was asked) · hardware docs stay, listed as paused ·
-admin login stays (leaning), ranch mostly autonomous · region mainly Texas panhandle to Midland.
-**Open with the owner:** OK on the name **Dryline** (#10, nothing renamed yet) · which safety rule bugs them. Claude
-suggested ending the rounds here.
-**Next:** research public app screens (sandbox-scope §3b), design walk-the-herd (order: PLAN.md §7).
-Still unraised from the read: pulse ceiling in docs vs code (R7); no rancher interviews logged (validation.md target 5+).
-
-## Sandbox build plan (when the owner says build)
-Phases and task lists: docs/scope/sandbox-scope.md §10 and §10a. Start with P1 (schema per ranch, live ranch moved to
-`ranch_live` with no visible change; the clock must carry speed and paused, §4.2). Compare tools/vps-pull.sh before and
-after.
-
-## Open findings
-- Radio loss 5.8 % with 100 collars (soak, docs/design/engine.md). GPS error near the line raises false escape alerts.
-- Pulse target ~0.7 J (AGENTS.md) vs firmware cattle ceiling 450 mJ, unresolved (from PR #5).
-- Repo audit R2, R4-R10: docs/audits/repo-audit-2026-11-27.md.
-- Norway Nofence raw GPS (doi:10.18710/TUCMOJ) needs a browser download into `runs/data/nofence-no/` (the site
-  refuses scripts).
-
-## Running on the laptop
-The laptop was rebooted 2026-11-27 evening. Not re-checked since: the local ranch (`tools/local-ranch.sh status`, :8800;
-it was on the old cows) and Docker port publishing (was broken before the reboot; `--network host` worked).
+## Open findings (more in PLAN.md §6b)
+- ACTIVITY, LOG and TIME_BEACON messages are not built, so activity, heat and calving alerts need new work.
+- GPS error near the line raises false escape alerts. Radio loss 5.8 % at 100 collars.
+- Pulse target ~0.7 J (docs) vs firmware cattle ceiling 450 mJ (R7).
+- Norway Nofence raw GPS (doi:10.18710/TUCMOJ) needs a browser download into `runs/data/nofence-no/`.
 
 ## Facts a cold session would otherwise re-derive
-- Fit tool: `python -m opsim.cattle.fit --try "<settings>" ...` (3 seeds × 7 days pooled, 5 s steps, ~10 min per 4
-  tries). Real measures in `runs/data/cper/real_{trm,carm}.json`. Never tune on CARM.
+- The laptop rebooted 2026-11-27 evening: local ranch (`tools/local-ranch.sh status`, :8800) and Docker port
+  publishing not re-checked since.
+- Fit tool: `python -m opsim.cattle.fit --try "<settings>" ...` (3 seeds x 7 days, 5 s steps, ~10 min per 4 tries).
+  Real measures in `runs/data/cper/real_{trm,carm}.json`. Never tune on CARM.
 - A 40-cow sim week at 1 s steps is ~13 min; at 5 s ~3 min.
-- zsh doesn't split `$VAR` into words: use a function or array for commands in variables.
-- Foreground `sleep` is blocked in Claude Code. `pkill -f` with a pattern from the same command line kills the shell.
+- zsh doesn't split `$VAR` into words. Foreground `sleep` is blocked in Claude Code. `pkill -f` with a pattern from the
+  same command line kills the shell.
 
 ## Do not re-raise
 Lambs; collar mass; species over the air; Heltec as the owner's pick; enclosure/collar layout; regulations; the
 collaborator; where the server runs; anything past Scale 3. Sim cows are trained and don't bolt or trot. Calves never
-get collars.
+get collars. Cattle first (#73). Sandbox identity is a browser id (#65). Only PLAN says what's next (#79).

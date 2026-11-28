@@ -30,7 +30,7 @@ Numbered log. CHOSEN / LEANING are the owner's; PROPOSED is Claude's; OPEN; PARK
 | [data-model.md](design/data-model.md) | Backend tables and jobs | spec v0.1 |
 | [engine.md](design/engine.md) | Base agent, engine and ranch app | as built |
 | [backend-engine.md](design/backend-engine.md) | Why one Python engine, sized for a Pi 4 | proposal |
-| [features.md](design/features.md) | Full feature target, parity with commercial systems | target |
+| [features.md](design/features.md) | Every feature: target and whether it is built | status 2026-11-28 |
 | [system-integration.md](design/system-integration.md) | How the pieces work together | proposal |
 | [electrical-architecture.md](design/electrical-architecture.md) | Power, signals, comms, cost end to end | proposal |
 | [hardware-architecture.md](design/hardware-architecture.md) | Collar, base, repeater, test rig | proposal |

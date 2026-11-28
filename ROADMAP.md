@@ -37,7 +37,7 @@ whether the whole project goes on. Real-hardware power and accuracy work comes a
 | 1.2 | ~~**Sim HAL**~~ DONE (libopsim; whole herds, not one scripted cow) | The firmware runs unchanged against simulated GPS, buzzer and pulse board |
 | 1.3 | ~~**Cow model** + **GPS model**~~ DONE 2026-11-27: herd rhythm, leaders, trained responses, memory; checked vs studies (docs/sim/cow-model.md). Plus fence experiments and a web page | Learning shows up; invariants hold |
 | 1.4 | ~~Radio model + sim base radio; **base agent → engine → ranch app**~~ DONE in software 2026-11-27 (docs/design/engine.md). Not yet left running on the VPS | The backend runs on real frames from the firmware |
-| 1.5 | ~~Fake owner + 100 cows; fake owner through the real API~~ DONE 2026-11-27 (10-30 cows through the API; 100 only with the stand-in). Long VPS runs: next | Fence delivery, acks and alerts under real airtime |
+| 1.5 | ~~Fake owner + 100 cows; fake owner through the real API~~ DONE 2026-11-27 (10-30 cows through the API; 100 only with the stand-in). Long VPS runs: started with the live demo | Fence delivery, acks and alerts under real airtime |
 | 1.6 | **Long run on the VPS**: days to a week, 100 cows | Containment, pulses per cow over time, 0 safety violations, engine load, early mAh/day. Started: 30-cow live demo since 2026-11-27 |
 | 1.7 | **Renode**: the real nRF52840 binary on an emulated collar, same scenarios | Chip-level bugs the host build can't show |
 Detail: `docs/sim/simulator.md`. Spend: $0 (the VPS is already running).
@@ -176,3 +176,12 @@ First build steps (was in AGENTS.md):
 3. Collar to base-radio link with the frame format and AES-CCM.
 4. Pi base: serial reader, local buffer, simple map.
 5. Bench stimulus stage in `hardware/stimulus` (measure before any animal use).
+
+Feature build order (was in docs/design/features.md):
+
+1. Fencing + escape state + cue logging + battery logging (Phase 1)
+2. Live map, track history, distance, collar health (Phase 1-2)
+3. Grazing heat maps, days-since-grazed, rest tracking (Phase 2)
+4. Activity/rumination, welfare alerts, separation alerts (Phase 2-3)
+5. Rotation planning, remote shifting, heat detection (Phase 3+)
+6. Pasture biomass, water monitoring (later)

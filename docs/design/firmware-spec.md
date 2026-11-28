@@ -87,6 +87,8 @@ Settable over the air (within the hard limits): audio scale length, zone width, 
 - Charging disabled below 0 °C and above 45 °C. Battery above 60 °C -> SAFE + alert (#37).
 
 ## 8. Logging
+_Not built (checked 2026-11-28): only the event queue and counters are kept in flash. §9 activity is not built either._
+
 Flash ring buffer, fixed 16-byte records (types: FIX, CUE, PULSE, STATE, POWER, ACTIVITY, FAULT). Oldest overwritten. Summaries go over the radio; full logs are pulled in bulk later (near base or over BLE at the barn).
 
 ## 8b. Persistent state

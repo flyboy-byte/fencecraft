@@ -10,12 +10,12 @@ Open-source virtual fencing and herd management for **cattle** first, **sheep** 
 fence drawn on a map, using a rising audio cue and, only if the animal keeps going, a small capped pulse. A cheaper,
 repairable, subscription-optional alternative to Nofence, Halter, Vence, eShepherd and Monil.
 
-![stage](https://img.shields.io/badge/stage-0%20simulator-lightgrey)
+![stage](https://img.shields.io/badge/stage-live%20software%20demo-lightgrey)
 ![species](https://img.shields.io/badge/species-cattle%20first-6a994e)
 ![radio](https://img.shields.io/badge/radio-LoRa%20915%20MHz-blue)
 ![region](https://img.shields.io/badge/region-TX%20%2F%20NM-orange)
 
-[Spec](SPEC.md) · [Roadmap](ROADMAP.md) · [Decisions](docs/decisions.md) · [Status](#status) · [How it works](#how-it-works) ·
+[Plan](PLAN.md) · [Features](docs/design/features.md) · [Spec](SPEC.md) · [Roadmap](ROADMAP.md) · [Decisions](docs/decisions.md) · [Status](#status) · [How it works](#how-it-works) ·
 [Docs](#docs) · [For coding agents](AGENTS.md)
 
 ---
@@ -34,21 +34,18 @@ fire a pulse or raise a limit.
 
 ## Status
 
-What exists, versus what is only written down.
+What exists, versus what is only written down. Feature by feature: [docs/design/features.md](docs/design/features.md).
 
 | | Area | State |
 |---|---|---|
-| ✅ | **System spec, firmware, protocol and data-model specs** | Written (v0.1). Gap audit done: [docs/audits/gap-audit-2026-11-26.md](docs/audits/gap-audit-2026-11-26.md) |
-| ✅ | **Codex audit** | Merged and answered: [docs/audits/codex-response.md](docs/audits/codex-response.md) |
-| ✅ | **Research** | Commercial systems, welfare evidence, prior open projects, stimulus references |
-| 🚧 | **Hardware choice** | Options and a recommendation in [docs/hardware/hardware-options.md](docs/hardware/hardware-options.md). Board not chosen |
-| 🚧 | **Pulse stage** | Scoped with references in [docs/scope/stimulus-scope.md](docs/scope/stimulus-scope.md). Owner's proposal: SCR fence-charger style, dialed back (owner leaning) |
-| 🚧 | **Collar firmware core + base radio** | 40 host tests pass; runs unchanged in the simulator. Never run on a board |
-| 🚧 | **Herd simulator** | Real firmware + modelled cattle (daily rhythm, herd, trained responses), GPS, radio, power, pulse board; fence experiments and a web page ([sim/README.md](sim/README.md)). Cows fitted to 17,553 days of real USDA steer collars: 6 of 9 checks pass on steers held out of the fit ([docs/sim/cow-fitting.md](docs/sim/cow-fitting.md)). Fence-response numbers come from published studies, not raw data |
-| 🚧 | **Base agent + backend** | Built and tested against the simulator, including an agent kill and a radio restart ([docs/design/engine.md](docs/design/engine.md)). Never met a real radio |
-| 🚧 | **Ranch app** | Phone web app: map, fence drawing and delivery, alerts, herd, history, settings. Live on the public demo, with an explainer and a feedback form |
-| 🚧 | **Deployment** | Public demo live on a VPS since 2026-11-27 ([deploy/vps/README.md](deploy/vps/README.md)). Docker Compose tried on a laptop only ([deploy/README.md](deploy/README.md)). Not on a Pi |
-| ❌ | **Bench or animal tests** | None yet. Plan in [docs/hardware/phase1-bench-plan.md](docs/hardware/phase1-bench-plan.md) |
+| ✅ | **Public demo** | Live: 30 simulated cows running the real collar firmware, daily strip grazing, explainer, feedback form ([deploy/vps/](deploy/vps/README.md)) |
+| ✅ | **Ranch app and engine** | Map, fences with keep-outs and delivery, alerts, herd, history, grazing heat map, settings, export; tested against the simulator ([engine.md](docs/design/engine.md)) |
+| 🚧 | **Collar firmware core and base radio** | 40 host tests; runs unchanged in the simulator. Never run on a board |
+| 🚧 | **Herd simulator** | Cattle fitted to 17,553 days of real USDA steer collars: 6 of 9 checks pass on held-out steers; warnings still double over a week where studies show them flat ([cow-fitting](docs/sim/cow-fitting.md)) |
+| 🚧 | **Base agent** | Tested against the simulator, including kills and restarts. Never met a real radio or a Pi |
+| 🚧 | **Sandbox** (your own ranch per browser) | Scoped, not built ([sandbox-scope](docs/scope/sandbox-scope.md)) |
+| ❌ | **Hardware** | Paused. No board chosen, no pulse board built |
+| ❌ | **Bench or animal tests** | None |
 
 ---
 
@@ -68,6 +65,7 @@ Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, al
 
 | Owner's current choices | Still open or proposed |
 |---|---|
+| Real collars to sell; software demo first | Product name |
 | Cattle first, sheep later; two collar variants, shared electronics | Exact collar board (proposal: nRF52840 board with LoRa + GPS on it) |
 | Fence logic on the collar; own firmware and radio protocol, not Meshtastic | Pulse circuit and energy targets |
 | LoRa, US 915 MHz | Radio parameters, report interval |
@@ -91,8 +89,9 @@ Details, modes (fast / live real time) and experiments: [sim/README.md](sim/READ
 
 ## Where it's going
 
-The goal is real collars to sell, with the demo and sim as the proving ground. Hardware is paused, not cancelled.
-What's next: [PLAN.md](PLAN.md). The hardware picture for later: [ROADMAP.md](ROADMAP.md).
+The goal is real collars to sell, with the demo and sim as the proving ground. Now: a **sandbox** where anyone gets a
+ranch of their own, and cows that behave believably; after that, ranchers' feedback. Hardware is paused, not cancelled.
+Next steps and open items: [PLAN.md](PLAN.md). The hardware picture for later: [ROADMAP.md](ROADMAP.md).
 
 ---
 
@@ -104,6 +103,9 @@ Big picture at each scale: **[ROADMAP.md](ROADMAP.md)**. Coding agents: **[AGENT
 
 | Most used | |
 |---|---|
+| [PLAN.md](PLAN.md) | Direction, status, parity, open items, what's next |
+| [docs/design/features.md](docs/design/features.md) | Every feature and where it stands |
+| [docs/scope/sandbox-scope.md](docs/scope/sandbox-scope.md) | The sandbox |
 | [docs/design/firmware-spec.md](docs/design/firmware-spec.md) | Collar firmware: geofence, cue state machine, hard limits |
 | [docs/design/protocol-spec.md](docs/design/protocol-spec.md) | Radio protocol |
 | [docs/design/engine.md](docs/design/engine.md) | Base agent, engine and ranch app as built |

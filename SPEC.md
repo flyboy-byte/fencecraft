@@ -35,7 +35,7 @@ A fully open-source virtual fencing and herd management system for **cattle** fi
 | Regulations | Minimal effort while personal/friends only. Basic safety and welfare limits stay in the design |
 | Phase 1 budget | Under $500; target kit ~$210 |
 
-## 4. Feature set (parity target; detail in docs/design/features.md)
+## 4. Feature set (parity target; what is built: docs/design/features.md)
 1. **Fencing:** draw/move fences on a map, keep-out zones, scheduled fence moves to shift the herd, group separation, training mode.
 2. **Location history:** live map, tracks, distance per day, rest/graze/walk time.
 3. **Grazing:** heat maps of where and how intensely grazed, days since last grazed, rest periods, rotation planning, exportable grazing records.
@@ -93,7 +93,7 @@ What's next lives in [PLAN.md](PLAN.md) §7 (#79). The older hardware phase tabl
 | Report interval and LoRa params | 5/10/15 min; SF8/BW250 vs SF9/BW500 (same airtime, cleaner FCC path) after range tests |
 | Pulse stage design | Topology OPEN; owner's proposal is an SCR capacitor-discharge fence charger, dialed back (#43, owner leaning). Also open: energy target per species, electrode design (chains for cattle, through-wool for sheep), measurement method |
 | Time commitment | Owner unsure |
-| Name | "Open Pasture" collides with an existing Apache-2.0 GitHub project (codybmenefee/openPasture); rename before going public. The public demo uses it since 2026-11-27 (#10) |
+| Name | Rename decided, new name not picked (#10). "Open Pasture" is another project's, and the public demo still uses it |
 | Licenses | Parked |
 
 ## 10. Prior art

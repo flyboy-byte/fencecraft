@@ -193,3 +193,4 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-28 owner: believable cows = no doubling warnings plus on-screen oddities (#77, leaning); sandbox and cows first (#78); link not sent yet; first name list rejected.
 - 2026-11-28 owner: region is mainly the Texas panhandle south toward Midland (#16); admin login stays and the ranch runs mostly on its own (#69, leaning).
 - 2026-11-28 owner: only PLAN says what's next (#79); short reading list without moving files (#80); hardware docs stay, documented as paused (#81); safety rules #30-#35 stay proposals, "dumb"; "Linecamp" rejected.
+- 2026-11-28 owner: "Idk just log the state": name still undecided; parity, features, plan and roadmap lined up.
