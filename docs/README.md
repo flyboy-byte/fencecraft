@@ -64,6 +64,7 @@ Ranch files (every sim knob, presets): `sim/ranches/README.md`.
 | [lora-network-scope.md](scope/lora-network-scope.md) | LoRa network vs existing designs; sensor network idea (#63) |
 | [pulse-stage-evidence-scope.md](scope/pulse-stage-evidence-scope.md) | Pulse stage go/no-go evidence |
 | [repeater-scope.md](scope/repeater-scope.md) | The repeater hop |
+| [sandbox-scope.md](scope/sandbox-scope.md) | Sandbox ranches: per-visitor herds, speed, accounts (#64) |
 | [slot-timing-scope.md](scope/slot-timing-scope.md) | Uplink slots vs GPS time |
 | [stimulus-scope.md](scope/stimulus-scope.md) | Pulse stage scope and references |
 

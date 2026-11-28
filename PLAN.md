@@ -1,6 +1,6 @@
 # PLAN — where Open Pasture is, what's left, and what comes next
 
-Status: **public demo live at https://ranch.flyboybyte.com (2026-11-28); hardware paused (#58).** Last updated 2026-11-28.
+Status: **public demo live at https://ranch.flyboybyte.com (2026-11-28) with a feedback form; sandbox scoped (#64); hardware paused (#58).** Last updated 2026-11-28.
 
 Written by Claude from the repo's own docs (sources linked in each section). Everything under "Next" and every order or
 recommendation here is **PROPOSED (Claude)**; owner choices are marked CHOSEN / LEANING with their row in
@@ -10,7 +10,7 @@ each scale, [HANDOFF.md](HANDOFF.md) the session-to-session notes. Update this f
 ---
 
 ## 1. Where we are, in one paragraph
-The whole system exists **in software**: real collar firmware (C++, 39 tests) runs on simulated cows in a simulated
+The whole system exists **in software**: real collar firmware (C++, 40 tests) runs on simulated cows in a simulated
 pasture, talks over a simulated radio to a real base agent, engine, database and phone app, and that whole chain now
 runs live on the VPS as a public demo anyone can open and draw fences on. The cows are fitted to real USDA steer GPS
 collars (6 of 9 measures on held-out animals). **No hardware exists**: no collar board chosen, no pulse board built,
@@ -23,7 +23,7 @@ valuable input we can get.
 
 | | Layer | State | Evidence |
 |---|---|---|---|
-| ✅ | Collar firmware core | Fence check, cue state machine (audio → pulse → escape), hard limits, crypto, protocol, fence download, event log | 39 C++ tests; [firmware-spec](docs/design/firmware-spec.md); repo audit "checked and fine" |
+| ✅ | Collar firmware core | Fence check, cue state machine (audio → pulse → escape), hard limits, crypto, protocol, fence download, event log | 40 C++ tests; [firmware-spec](docs/design/firmware-spec.md); repo audit "checked and fine" |
 | ✅ | Simulator | Firmware unchanged on simulated GPS, radio, battery, solar, pulse board; 30-100 cows; 150 knobs in ranch files | [sim/README.md](sim/README.md), [sim/ranches/](sim/ranches/) |
 | 🚧 | Cow model | Fitted to CPER steers: E 6/9 held out; A 15/20 (dropped from 20/20 by the fit); fence B+G 5/8; classes C/D never scored | [cow-fitting](docs/sim/cow-fitting.md), [cow-model §9](docs/sim/cow-model.md) |
 | ✅ | Base agent, engine, app | Ingest, Postgres+PostGIS, alerts, fence editor with keep-outs, delivery tracking, history, heat map, exports | [engine.md](docs/design/engine.md); engine tests; laptop soak |
@@ -120,6 +120,7 @@ The bar the commercial systems set, and where we stand. Sources: competitor shee
 | #62 | Breeding states and alerts in the sim | PROPOSED, not started |
 | #9 | Licences | PARKED, repo private |
 | — | Who gets the demo link, and what to ask them | see §8 |
+| #64 | Sandbox: per IP or per link; S1 first or straight to the multi-ranch engine | link (Claude); S1 first (Claude) |
 | PR #14 | Merged without his review; Phase 0 order is a proposal | revert if he wants it reviewed |
 
 ### 6b. Known problems (found, not fixed)
@@ -132,7 +133,7 @@ The bar the commercial systems set, and where we stand. Sources: competitor shee
 | Radio loss 5.8 % at 100 collars, mostly collisions despite slots | engine.md soak | medium; matters at scale |
 | GPS error near the line raises false "escaped / outside" alerts | engine.md soak | **rancher-facing** |
 | Fence takes up to ~10 min to reach every collar (one report interval) | demo | expected by design; say so in the app |
-| A sim restart makes every collar "Check collar" for ~10 min | demo 2026-11-28 | fixed by not restarting; boot path could be smoother |
+| ~~A sim restart makes every collar "Check collar" for ~10 min~~ | demo 2026-11-28 | fixed 2026-11-28 (firmware + no needless restarts) |
 | Events before the first GPS fix are stamped 0 | slot-timing scope | welfare log gap |
 | No firmware version in STATUS; no remote update path | firmware-update scope | blocks any fleet |
 | Session tokens can't be revoked; OP_SECRET optional in compose (R2) | repo audit | security, before multi-user |
@@ -156,13 +157,16 @@ about to see it, and feedback costs nothing.
 ### Track A — the demo ranchers see (now)
 | # | Item | Why | Size |
 |---|---|---|---|
-| A1 | **Feedback button** in the app: a short form (who, how many head, what they'd want), stored in the engine | turns every visit into a validation interview (validation.md target: 5+) | S |
+| A1 | ~~**Feedback button**~~ DONE 2026-11-28: form in the demo bar, stored without IP, owner reads `GET /api/feedback`, in `tools/vps-pull.sh` report | turns every visit into a validation interview (validation.md target: 5+) | S |
 | A2 | Quieter false alerts near the line (require two reports or a distance past the line before "escaped") | the alert ranchers will notice first | M |
+| A2b | ~~Collars stuck on "Check collar" for 10 min after a restart~~ DONE 2026-11-28: firmware reports within a minute of leaving safe mode; live restart: all green in 2.5 min | first impression | S |
 | A3 | "Fence on its way: 12 of 30 collars" in plain words on the map while delivering | explains the 10-minute wait | S |
 | A4 | Tap-a-cow: what she's doing (grazing / resting / walking from speed and position), her calf, days on the ranch | makes the cows feel alive | S |
 | A5 | A day-one history: start the demo with a few days already run so charts aren't empty | first impression | M |
 | A6 | Move-the-herd: draw a new paddock and let the fence walk the herd there over a day (Halter's headline feature) | parity, and the most "wow" thing a demo can show | M |
 | A7 | Groups: put some cows on a different fence (e.g. pairs vs dry) | parity (#4 in §4) | L |
+| A10 | **Sandbox** (#64, LEANING): per-visitor ranch with speed and every knob; S1 sim-page version first, then the multi-ranch engine (S3, also Scale 2) | owner direction; [sandbox-scope](docs/scope/sandbox-scope.md) | M then L |
+| A11 | Replay slider on the real-time demo (last day, fast, viewer only) | speed without breaking the shared ranch | M |
 | A8 | TWA (Android app wrapper) for the demo | #53, #58 | S-M |
 | A9 | Rename (if the owner picks a name) before sharing past friends | #10 | S |
 

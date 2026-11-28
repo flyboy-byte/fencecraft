@@ -7,7 +7,7 @@ PWA + TWA, cows living there; no commitment to hardware.** Hardware path paused,
 ```sh
 cd ~/projects/open-pasture
 git status && git log --oneline -3   # clean, main = origin/main
-cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests   # 39 tests
+cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests   # 40 tests
 .venv/bin/python -m pytest -q        # 24 passed, ~6 min (needs docker)
 ```
 Docs were reorganised into folders on 2026-11-27: **`docs/README.md` lists every doc** and says where new ones go.
@@ -41,6 +41,12 @@ layers. The VPS sim runs `SIM_RANCH` (default demo.toml).
 - Radio loss is ~30-50 % in the first hour after a sim start (all collars boot and fetch the fence together), ~4 % after.
 - PR #14 merged without the owner's review (Claude's slip); its Phase 0 (0.1 dry-cow drop, 0.2 score pairs C/D,
   0.3 explain B2 via items 1.1/1.2) is the proposed order for tuning.
+- Feedback form live (demo bar "Feedback"; owner reads GET /api/feedback; included in tools/vps-pull.sh report).
+- Firmware: a collar reports within a minute of leaving safe mode (test collar_reports_soon_after_leaving_safe, 40 tests).
+  Live restart 2026-11-28: all 30 green after 2.5 min (was 10+).
+- **Sandbox (#64, owner LEANING):** real-time demo stays; sandbox per visitor with speed and every knob. Scope:
+  docs/scope/sandbox-scope.md. Owner to pick: IP or link (Claude: link), S1 sim-page first or multi-ranch engine.
+- **PLAN.md is the whole picture** (status, parity, expectations, open items, tracks); keep it current with HANDOFF.
 - Visitor IP log kept 30 days (Claude's placeholder, OP_VISITOR_DAYS in /etc/open-pasture/env).
 - Redeploy: `deploy/vps/push.sh`, then `ssh flyboybyte 'bash ~/open-pasture/deploy/vps/install.sh ranch.flyboybyte.com'`.
 - Fence check on the fitted cows: 5 of 8, 0 violations, 100 % inside (cow-model.md §9).

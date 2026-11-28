@@ -179,3 +179,7 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - docs/scope/slot-timing-scope.md: evidence, gaps and unknowns; research only, no design. See the doc.
 ## 2026-11-27 — cow behaviour expansion plan (Claude, PROPOSED)
 - docs/sim/cow-expansion-plan.md: phased plan (close open items, fence behaviours, classes and breeding, environment, sheep), data to get, gates. Plan only, nothing coded.
+## 2026-11-28 — real-time demo + sandbox (owner, LEANING #64)
+- Owner: keep the live demo in real time; add a sandbox where visitors change everything, with their own herds and
+  fences; accounts get scoped there. Per IP or link: open (owner leans IP). Scope: docs/scope/sandbox-scope.md.
+- Claude idea (PROPOSED): a replay slider on the real-time demo (play back the last day fast, for the viewer only).

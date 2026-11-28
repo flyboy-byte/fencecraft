@@ -7,7 +7,18 @@ Read this first. It is the handoff from the scoping sessions (2026-11-26) to bui
 ## What this repo is
 Open-source virtual fencing + herd management for **sheep and cattle**: GPS collars with on-collar fence logic, audio then pulse cues, our own LoRa firmware/protocol, a Raspberry Pi base station, and a self-hostable backend (also sold as a hosted service). Owner: Logan (flyboy-byte). Private repo, no license yet.
 
-**Status (2026-11-27):** Direction (owner, #58): a full ranch sim with geofencing as a public demo on the VPS (PWA + TWA); hardware paused, not cancelled. Built: firmware core (39 C++ tests), herd simulator with cow model 2 fitted to real USDA steer collars (`docs/sim/cow-fitting.md`: 6 of 9 on held-out steers), base agent, engine and ranch app running against the sim (`docs/design/engine.md`). Public demo live at https://ranch.flyboybyte.com (2026-11-28, #59). **Read `HANDOFF.md` first** when resuming; `PLAN.md` is the whole picture (status, parity, open items, next tracks).
+**Status (2026-11-28):** Direction (owner, #58): a full ranch sim with geofencing as a public demo on the VPS (PWA + TWA); hardware paused, not cancelled. Built: firmware core (40 C++ tests), herd simulator with cow model 2 fitted to real USDA steer collars (`docs/sim/cow-fitting.md`: 6 of 9 on held-out steers), base agent, engine and ranch app running against the sim (`docs/design/engine.md`). Public demo live at https://ranch.flyboybyte.com (2026-11-28, #59). **Read `HANDOFF.md` first** when resuming; `PLAN.md` is the whole picture (status, parity, open items, next tracks).
+
+## Where state lives (keep these current; a stale one is a bug)
+| When this happens | Update |
+|---|---|
+| Anything ships, breaks or is found | `PLAN.md` (status table, open items, track rows: strike through when done, with the date) |
+| A session pauses | `HANDOFF.md` (replace, don't append) and offer the paste-back |
+| A decision is made or changes | `docs/decisions.md` row with status and Why; then `SPEC.md` if it changes the system; a dated line in `IDEAS.md` |
+| A new doc | a row in `docs/README.md` in the same commit |
+| Live demo changes (deploy, restart, settings) | `PLAN.md` §2 and the VPS's `~/security/hardening-log.md` for box-level changes |
+| Owner feedback from ranchers | `docs/interviews/` (no names unless they agree); summary line in `PLAN.md` §8 |
+Test counts, scores and dates quoted in these files must match the code; check before writing them.
 
 ## Read in this order
 **Every doc, by folder, with status: `docs/README.md`** (also where a new doc goes). The list below is the core path.
