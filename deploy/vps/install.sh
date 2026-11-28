@@ -31,9 +31,10 @@ PGPORT=$(pg_lsclusters -h | awk '$1=="16" && $2=="main" {print $3}')
 pg() { sudo -u postgres psql -p "$PGPORT" "$@"; }
 # Small on purpose: it shares the box.
 PGCONF=$(pg -tAc "SHOW config_file")
-grep -q "open-pasture" "$PGCONF" || printf '\n# open-pasture\nshared_buffers = 128MB\nmax_connections = 40\n' \
-    | sudo tee -a "$PGCONF" >/dev/null
-sudo systemctl restart postgresql
+if ! grep -q "open-pasture" "$PGCONF"; then
+    printf '\n# open-pasture\nshared_buffers = 128MB\nmax_connections = 40\n' | sudo tee -a "$PGCONF" >/dev/null
+    sudo systemctl restart postgresql
+fi
 
 say "user $U, folders"
 id $U >/dev/null 2>&1 || sudo useradd --system --home-dir $VAR --no-create-home --shell /usr/sbin/nologin $U
@@ -79,11 +80,12 @@ for f in $OPT/deploy/vps/*.service; do
     sed "s/@PORT@/$PORT/g" "$f" | sudo tee /etc/systemd/system/$(basename "$f") >/dev/null
 done
 sudo systemctl daemon-reload
-sudo systemctl enable --now open-pasture-engine
+sudo systemctl enable open-pasture-engine open-pasture-sim open-pasture-agent >/dev/null 2>&1
+sudo systemctl restart open-pasture-engine   # a redeploy must load the new code
 for i in $(seq 30); do curl -fsS http://127.0.0.1:$PORT/healthz >/dev/null 2>&1 && break; sleep 1; done
 curl -fsS http://127.0.0.1:$PORT/healthz >/dev/null && echo "RESULT engine healthy" || { echo "RESULT engine failed";
     sudo journalctl -u open-pasture-engine -n 30 --no-pager; exit 1; }
-sudo systemctl enable --now open-pasture-sim open-pasture-agent
+sudo systemctl restart open-pasture-sim open-pasture-agent   # the sim resumes from its saved state
 
 say "nginx site $NAME (http; the certificate step is below)"
 if [ ! -f /etc/nginx/sites-available/$NAME ]; then
