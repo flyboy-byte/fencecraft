@@ -1,4 +1,5 @@
-# The public demo ranch (deploy/vps). Mixed herd so visitors see every kind; static fence so visitors move it.
+# The public demo ranch (deploy/vps). Mixed herd so visitors see every kind. Strip grazing: the ranch moves the front
+# fence forward every day, so the herd keeps meeting a new line; a visitor's fence lasts until the next move.
 [run]
 cows = 30
 
@@ -12,4 +13,6 @@ cattle = "dry=12,pairs=10,yearlings=8"   # pairs have uncollared calves at foot 
 season = "summer"
 
 [fence]
-plan = "static"
+plan = "strip"
+move_days = 1.0
+edits_per_week = 3.0
