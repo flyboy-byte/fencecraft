@@ -1,7 +1,7 @@
 # Ranch app and backend: scope
 
 > **Update 2026-11-27:** the owner said to build it ("Sure let's keep building this all out fully", #55). Pieces 1-7
-> are built, 8 is written but not on the VPS, 9 is not started. What was actually built, and where it differs:
+> are built, 8 is live on the VPS (2026-11-27), 9 is not started. What was actually built, and where it differs:
 > [engine.md](../design/engine.md). The text below is the scope as written before building.
 
 > **Status: PROPOSED (Claude, 2026-11-27). Scope only.** Owner: "Scope it sure. But don't build." Nothing here is

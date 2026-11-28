@@ -1,13 +1,13 @@
 # Open Pasture: system specification v0.1
 
-_Status: scoping. Spec v0.1 reflects current choices as of 2026-11-26; nothing is locked (see decisions.md for status and why). Building happens later on the owner's own machines; this repo holds the idea, context and spec._
+_Status: scoping. Spec v0.1 reflects current choices as of 2026-11-26; nothing is locked (see decisions.md for status and why). The software parts (firmware core, simulator, base agent, engine, app) are built and run as a public demo; no hardware exists. Where things stand: PLAN.md._
 _Decision history: docs/decisions.md. Ideas: IDEAS.md. Evidence: docs/._
 
 > **Direction, 2026-11-27 (owner, #58):** build this out as a full ranch sim with geofencing, run as a public demo on the
 > VPS (PWA + TWA). No commitment to hardware: the hardware parts below describe the design if it is ever built.
 
 ## 1. What it is
-A fully open-source virtual fencing and herd management system for **sheep and cattle**: GPS collars with on-collar fence logic, audio and pulse cues, a LoRa mesh, a Raspberry Pi base station with internet backhaul, and a backend that records where the herd has been, what has been grazed, animal welfare and device health. A cheaper, repairable, subscription-optional alternative to Halter, Nofence, Vence, eShepherd and Monil.
+A fully open-source virtual fencing and herd management system for **sheep and cattle**: GPS collars with on-collar fence logic, audio and pulse cues, our own LoRa radio network (star with repeaters), a Raspberry Pi base station with internet backhaul, and a backend that records where the herd has been, what has been grazed, animal welfare and device health. A cheaper, repairable, subscription-optional alternative to Halter, Nofence, Vence, eShepherd and Monil.
 
 ## 2. Who it's for (now)
 - Owner's own operation, family and friends in **Texas and New Mexico**.
@@ -40,7 +40,7 @@ A fully open-source virtual fencing and herd management system for **sheep and c
 5. **Device health:** battery, solar charge, GPS quality, last seen, mesh status, firmware version.
 6. **Platform:** multi-species account, multi-user, data export, offline-capable phone app.
 
-## 5. System overview (detail in docs/background/system-architecture.md)
+## 5. System overview (as built: docs/design/engine.md; proposal: docs/design/system-integration.md)
 ```
 Collar: GPS + IMU + audio + pulse stage + solar/cell + LoRa
    | fence decision local; logs kept on collar
@@ -74,6 +74,8 @@ Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, al
 - Measure pulse output before animal use; daily skin and fit checks early on (wool on sheep).
 
 ## 8. Phases
+_The older hardware outline. Current direction: #58 (demo first, hardware paused); see PLAN.md._
+
 | Phase | Goal |
 |---|---|
 | 0 | Scoping and spec (this repo) — in progress |
@@ -97,7 +99,7 @@ Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, al
 | Report interval and LoRa params | 5/10/15 min; SF8/BW250 vs SF9/BW500 (same airtime, cleaner FCC path) after range tests |
 | Pulse stage design | Topology OPEN; owner's proposal is an SCR capacitor-discharge fence charger, dialed back (#43, owner leaning). Also open: energy target per species, electrode design (chains for cattle, through-wool for sheep), measurement method |
 | Time commitment | Owner unsure |
-| Name | "Open Pasture" collides with an existing Apache-2.0 GitHub project (codybmenefee/openPasture); rename before going public |
+| Name | "Open Pasture" collides with an existing Apache-2.0 GitHub project (codybmenefee/openPasture); rename before going public. The public demo uses it since 2026-11-27 (#10) |
 | Licenses | Parked |
 
 ## 10. Prior art

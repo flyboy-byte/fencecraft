@@ -1,6 +1,6 @@
 # HANDOFF — open-pasture (replaced at each pause point, not appended)
 
-Last updated 2026-11-28. **Direction (owner, #58): a full ranch sim with geofencing as a public demo on the VPS,
+Last updated 2026-11-27. **Direction (owner, #58): a full ranch sim with geofencing as a public demo on the VPS,
 PWA + TWA, cows living there; no commitment to hardware.** Hardware path paused, not cancelled.
 
 ## Verify first
@@ -8,7 +8,7 @@ PWA + TWA, cows living there; no commitment to hardware.** Hardware path paused,
 cd ~/projects/open-pasture
 git status && git log --oneline -3   # clean, main = origin/main
 cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests   # 40 tests
-.venv/bin/python -m pytest -q        # 24 passed, ~6 min (needs docker)
+.venv/bin/python -m pytest -q        # 39 passed, ~6.5 min (needs docker)
 ```
 Docs were reorganised into folders on 2026-11-27: **`docs/README.md` lists every doc** and says where new ones go.
 
@@ -28,11 +28,11 @@ cow model, weather, GPS, radio, power, battery, solar, pulse board, collar setti
 `python -m opsim.ranchfile knobs`. Presets: demo, nm-dry-cows, cper-yearlings, big-rangeland, plus collar/radio/GPS
 layers. The VPS sim runs `SIM_RANCH` (default demo.toml).
 
-## Deploy — LIVE (2026-11-28)
-- **https://ranch.flyboybyte.com is public** (owner OK 2026-11-28). Engine, sim (demo ranch, 30 collars) and agent on
+## Deploy — LIVE (2026-11-27)
+- **https://ranch.flyboybyte.com is public** (owner OK 2026-11-27). Engine, sim (demo ranch, 30 collars) and agent on
   the VPS (ssh flyboybyte), nginx + Let's Encrypt (certbot timer renews). Logged in the box's ~/security/hardening-log.md.
 - Owner password: `sudo grep OP_PASSWORD /etc/open-pasture/env` on the box.
-- 2026-11-28 polish for ranchers: demo ranch now strip-grazes (fence front moves daily, plus ~3 random edits/week)
+- 2026-11-27 polish for ranchers: demo ranch now strip-grazes (fence front moves daily, plus ~3 random edits/week)
   so the herd meets the line; "What is this?" explainer (shown once on first visit); PR #14 (cow expansion plan) merged.
 - A sim restart reboots every collar: ~10 min of "Check collar" (no GPS fix, no fence yet) until each one's next
   report. install.sh now restarts the sim only when sim/opsim, sim/ranches or firmware changed (FORCE_SIM=1 forces).
@@ -43,7 +43,7 @@ layers. The VPS sim runs `SIM_RANCH` (default demo.toml).
   0.3 explain B2 via items 1.1/1.2) is the proposed order for tuning.
 - Feedback form live (demo bar "Feedback"; owner reads GET /api/feedback; included in tools/vps-pull.sh report).
 - Firmware: a collar reports within a minute of leaving safe mode (test collar_reports_soon_after_leaving_safe, 40 tests).
-  Live restart 2026-11-28: all 30 green after 2.5 min (was 10+).
+  Live restart 2026-11-27: all 30 green after 2.5 min (was 10+).
 - **Sandbox (#64, owner LEANING):** real-time demo stays; sandbox per visitor with speed and every knob. Scope:
   docs/scope/sandbox-scope.md. Owned by a browser id (#65). #66 CHOSEN: the next chapter, scoped fully, build later. Design (PROPOSED): schema per
   ranch, one sandbox runner, phases P1-P5 in the scope doc.
@@ -52,16 +52,30 @@ layers. The VPS sim runs `SIM_RANCH` (default demo.toml).
 - Redeploy: `deploy/vps/push.sh`, then `ssh flyboybyte 'bash ~/open-pasture/deploy/vps/install.sh ranch.flyboybyte.com'`.
 - Fence check on the fitted cows: 5 of 8, 0 violations, 100 % inside (cow-model.md §9).
 
-## Next: build the sandbox (owner, 2026-11-28: "lets save it all ... then ill start on it")
-Follow docs/scope/sandbox-scope.md §10, one phase per session or two, each ending in something that works:
+## Next: question rounds, then more sandbox scoping (owner, 2026-11-27)
+The owner asked for rounds of 5 questions to narrow direction and tidy the docs ("do it. then we'll prob keep scoping
+the next big plan here with sandbox"). Process: ask 5 (options plus Claude's recommendation); read the intent back and
+follow up only where it changes an edit; "idk" is logged as open; log decisions with the owner's words as Why, apply
+across the repo, commit; next 5. Rounds: 1 direction · 2 product (sandbox, matching commercial apps, what to leave
+out) · 3 docs and tech (merge or move to background, which Claude proposals to accept) · 4 leftovers. Superseded docs
+move to `background/`, never deleted; no code behaviour changes during the rounds.
+Done 2026-11-27: every doc read; stale facts, broken paths and UTC-dated entries fixed.
+**Round 1 sent, awaiting answers:** end product (#50 vs #58 vs #8) · who the sandbox serves first · what a win looks
+like in a month, and whether the demo link has gone out · sheep now or later (#5) · name (#10).
+Later-round material found in the read: no research yet on commercial apps' screens although #68 aims to match them;
+22 PROPOSED rows, several already built into firmware (#30-#35); pulse ceiling docs vs code (R7); ROADMAP and SPEC
+phases still describe the hardware order; three superseded background docs and the Phase 1 bench plan still in the
+reading list; 0 rancher interviews logged (validation.md target 5+).
+
+## Sandbox build plan (when the owner says build)
+docs/scope/sandbox-scope.md §10 and §10a, one phase per session or two:
 1. **P1 schema per ranch**: the engine resolves a ranch per request and sets `search_path`; the live ranch moves into
-   schema `ranch_live` with no visible change. Single-ranch spots to change: `db.ranch_now`/`meta` (already per
-   schema), `api.py` 223 `"base1"`, agent token and WebSocket, alert/ntfy jobs (loop over ranches; ntfy off for
-   sandboxes). `visitor`, `feedback` and the new `ranch` registry stay in `public`. Done when every engine test passes
-   against `ranch_live` and a redeploy leaves the live demo unchanged (check with tools/vps-pull.sh).
+   schema `ranch_live` with no visible change. Every single-ranch spot is listed in scope §2a. The clock must carry
+   speed and paused (§4.2). Done when every engine test passes against `ranch_live` and a redeploy leaves the live demo
+   unchanged (check with tools/vps-pull.sh).
 2. P2 registry + browser-id cookie (hash only) + create/reset/delete + per-IP limit.
 3. P3 sandbox runner (start/sleep/wake/speed, in-process agent), 8 awake at 60x for an hour on the laptop.
-4. P4 app: "Make your own ranch", Ranch tab generated from `opsim.ranchfile.all_knobs()`.
+4. P4 app: "Make your own ranch" at `/mine`, Ranch tab with the §3a tuning settings only (#68).
 5. P5 limits, retention, VPS load test, docs (PLAN.md, engine.md).
 Open questions keep their defaults (scope §11). Other tracks wait (PLAN.md §7).
 
@@ -73,8 +87,8 @@ Open questions keep their defaults (scope §11). Other tracks wait (PLAN.md §7)
   refuses scripts).
 
 ## Running on the laptop
-Local ranch (`tools/local-ranch.sh status`, :8800) still on the old cows until restarted. Docker port publishing
-broken until reboot: use `--network host`.
+The laptop was rebooted 2026-11-27 evening. Not re-checked since: the local ranch (`tools/local-ranch.sh status`, :8800;
+it was on the old cows) and Docker port publishing (was broken before the reboot; `--network host` worked).
 
 ## Facts a cold session would otherwise re-derive
 - Fit tool: `python -m opsim.cattle.fit --try "<settings>" ...` (3 seeds × 7 days pooled, 5 s steps, ~10 min per 4

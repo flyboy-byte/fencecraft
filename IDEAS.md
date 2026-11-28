@@ -179,10 +179,11 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - docs/scope/slot-timing-scope.md: evidence, gaps and unknowns; research only, no design. See the doc.
 ## 2026-11-27 — cow behaviour expansion plan (Claude, PROPOSED)
 - docs/sim/cow-expansion-plan.md: phased plan (close open items, fence behaviours, classes and breeding, environment, sheep), data to get, gates. Plan only, nothing coded.
-## 2026-11-28 — real-time demo + sandbox (owner, LEANING #64)
+## 2026-11-27 — real-time demo + sandbox (owner, LEANING #64)
 - Owner: keep the live demo in real time; add a sandbox where visitors change everything, with their own herds and
   fences; accounts get scoped there. Per IP or link: open (owner leans IP). Scope: docs/scope/sandbox-scope.md.
 - Claude idea (PROPOSED): a replay slider on the real-time demo (play back the last day fast, for the viewer only).
-- 2026-11-28 owner: sandbox owned by a browser id (#65).
-- 2026-11-28 owner: sandbox is the next chapter; scope fully, build later (#66). Scope rewritten in full.
-- 2026-11-28: sandbox on the same subdomain, open to anyone (#67); only tuning knobs to match commercial systems (#68); drop the owner login from the public demo (#69, PROPOSED).
+- 2026-11-27 owner: sandbox owned by a browser id (#65).
+- 2026-11-27 owner: sandbox is the next chapter; scope fully, build later (#66). Scope rewritten in full.
+- 2026-11-27: sandbox on the same subdomain, open to anyone (#67); only tuning knobs to match commercial systems (#68); drop the owner login from the public demo (#69, PROPOSED).
+- 2026-11-27 owner: do rounds of 5 questions to narrow direction and tidy the docs, then keep scoping the sandbox. Every doc read and stale facts fixed first.

@@ -96,7 +96,7 @@ A script that uses the engine's real API like a person would:
 4. ~~Radio model + sim base radio → base agent → engine → ranch app~~ DONE 2026-11-27 (docs/design/engine.md).
 5. ~~Fake owner; 100 cows; long local runs~~ DONE with the stand-in backend; fence plans and live edits (sim/README.md).
    The fake owner also works through the engine's API (`--engine`).
-6. Long run on the VPS (days to a week).
+6. Long run on the VPS (days to a week). Started: the 30-cow live demo, 2026-11-27.
 7. Renode: the real nRF52840 binary on one emulated collar, same scenarios, same invariants.
 
 ## Sources

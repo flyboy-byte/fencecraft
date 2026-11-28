@@ -1,7 +1,6 @@
 # Public demo ranch on the flyboybyte VPS
 
-Status 2026-11-27: **written and tested in an Ubuntu 24.04 container, not yet run on the VPS.** Needs the owner for
-three things: a `vps-sudo` window, the web address, and the OK to go public.
+Status 2026-11-27: **live** at https://ranch.flyboybyte.com. Root steps need `sudo` on the box (`vps-sudo`).
 
 Built to the box's own pattern (`~/projects/extraction/docs/flyboybyte-vps-architecture.md`): a `pasture` system
 user, code in `/opt/open-pasture`, state in `/var/lib/open-pasture`, secrets in `/etc/open-pasture/env` (root:pasture
@@ -11,7 +10,7 @@ user, code in `/opt/open-pasture`, state in `/var/lib/open-pasture`, secrets in 
 |---|---|
 | Postgres 16 + PostGIS | Ubuntu packages (the box had none; checked read-only 2026-11-27). 128 MB buffers |
 | Engine (API + app), public mode on | `open-pasture-engine.service`, `127.0.0.1:5763` (5762 is reserved for ffbackend) |
-| Simulated ranch: 30 cows, real collar firmware, real time, static fence | `open-pasture-sim.service`, state in `/var/lib/open-pasture/sim` (resumes after restarts) |
+| Simulated ranch: 30 cows, real collar firmware, real time, strip grazing | `open-pasture-sim.service`, state in `/var/lib/open-pasture/sim` (resumes after restarts) |
 | Base agent | `open-pasture-agent.service` |
 | nginx site | 10 requests/s per address, burst 40; `/api/agent/` closed from outside |
 
@@ -43,6 +42,6 @@ ssh -t flyboybyte 'sudo certbot --nginx -d ranch.flyboybyte.com'
 | Start the herd over | stop the sim, delete `/var/lib/open-pasture/sim/run`, start it |
 
 ## Not done yet
-- Never run on the VPS. The units' sandbox settings are the box's usual ones but untested under systemd.
 - No backup timer (the demo's data is simulated; the database can be rebuilt).
-- No nightly reset of fences a visitor left in a bad state; the cows' collars cope (hard limits, escape state).
+- No nightly reset of fences a visitor left in a bad state; the cows' collars cope (hard limits, escape state), and
+  the daily strip move replaces the fence.

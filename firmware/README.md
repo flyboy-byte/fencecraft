@@ -1,6 +1,6 @@
 # Firmware
 
-Own firmware (not Meshtastic). Spec: ../docs/firmware-spec.md, protocol: ../docs/protocol-spec.md.
+Own firmware (not Meshtastic). Spec: ../docs/design/firmware-spec.md, protocol: ../docs/design/protocol-spec.md.
 
 - `common/`  shared, host-testable logic: protocol codecs, crypto wrapper, geofence engine, cue state machine, log records
 - `boards/`  HAL implementations per board (heltec_tracker_v11, wio_tracker_l1, ...)

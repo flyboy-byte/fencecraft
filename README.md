@@ -2,9 +2,9 @@
 
 > [!NOTE]
 > Private and pre-hardware. A firmware core, a herd simulator, a base agent, a backend and a ranch app run together in
-> software: no hardware yet. The spec is v0.1. Many
+> software, and run as a public demo at https://ranch.flyboybyte.com: no hardware yet. The spec is v0.1. Many
 > details are **proposals, not decisions**. [docs/decisions.md](docs/decisions.md) marks each one CHOSEN or LEANING (owner), PROPOSED
-> (Claude's suggestion) or OPEN, with why. Nothing is locked. The name collides with an existing project and will change before going public.
+> (Claude's suggestion) or OPEN, with why. Nothing is locked. The name collides with an existing project (decision #10, open); the demo currently uses it.
 
 Open-source virtual fencing and herd management for **sheep and cattle**: solar GPS collars that keep animals inside a
 fence drawn on a map, using a rising audio cue and, only if the animal keeps going, a small capped pulse. A cheaper,
@@ -43,11 +43,11 @@ What exists, versus what is only written down.
 | ✅ | **Research** | Commercial systems, welfare evidence, prior open projects, stimulus references |
 | 🚧 | **Hardware choice** | Options and a recommendation in [docs/hardware/hardware-options.md](docs/hardware/hardware-options.md). Board not chosen |
 | 🚧 | **Pulse stage** | Scoped with references in [docs/scope/stimulus-scope.md](docs/scope/stimulus-scope.md). Owner's proposal: SCR fence-charger style, dialed back (owner leaning) |
-| 🚧 | **Collar firmware core + base radio** | 39 host tests pass; runs unchanged in the simulator. Never run on a board |
+| 🚧 | **Collar firmware core + base radio** | 40 host tests pass; runs unchanged in the simulator. Never run on a board |
 | 🚧 | **Herd simulator** | Real firmware + modelled cattle (daily rhythm, herd, trained responses), GPS, radio, power, pulse board; fence experiments and a web page ([sim/README.md](sim/README.md)). Cows fitted to 17,553 days of real USDA steer collars: 6 of 9 checks pass on steers held out of the fit ([docs/sim/cow-fitting.md](docs/sim/cow-fitting.md)). Fence-response numbers come from published studies, not raw data |
 | 🚧 | **Base agent + backend** | Built and tested against the simulator, including an agent kill and a radio restart ([docs/design/engine.md](docs/design/engine.md)). Never met a real radio |
-| 🚧 | **Ranch app** | Phone web app: map, fence drawing and delivery, alerts, herd, history, settings. Checked in desktop Chrome, not on a phone |
-| 🚧 | **Deployment** | Docker Compose written and tried on a laptop ([deploy/README.md](deploy/README.md)). Not on the VPS or a Pi |
+| 🚧 | **Ranch app** | Phone web app: map, fence drawing and delivery, alerts, herd, history, settings. Live on the public demo, with an explainer and a feedback form |
+| 🚧 | **Deployment** | Public demo live on a VPS since 2026-11-27 ([deploy/vps/README.md](deploy/vps/README.md)). Docker Compose tried on a laptop only ([deploy/README.md](deploy/README.md)). Not on a Pi |
 | ❌ | **Bench or animal tests** | None yet. Plan in [docs/hardware/phase1-bench-plan.md](docs/hardware/phase1-bench-plan.md) |
 
 ---
@@ -91,9 +91,10 @@ Details, modes (fast / live real time) and experiments: [sim/README.md](sim/READ
 
 ## Where it's going
 
-The order (owner, [ROADMAP.md](ROADMAP.md) Scale 0): **simulator** (done) → **ranch app and backend driven by the sim**
-(built) → **complete the simulator** (next) → **left running on the VPS** → **pulse board**: design, order 1-2, bench test, then a go/no-go on "works and profitable".
-Real collars on real animals only after that (Scales 1-3).
+Current direction (owner, #58 and #66): a full ranch sim with geofencing as a public demo. The shared real-time demo is
+**live**; the next chapter is a **sandbox** where each visitor gets a ranch of their own to tune
+([scope](docs/scope/sandbox-scope.md), not built). The hardware path (pulse board, then a go/no-go, then real collars)
+is **paused**, not cancelled; [ROADMAP.md](ROADMAP.md) pictures it, [PLAN.md](PLAN.md) says where things stand.
 
 ---
 
@@ -124,7 +125,7 @@ tests/      Python tests: herd vs studies, agent, engine, whole chain           
 base/       Raspberry Pi base agent                                                [built]
 server/     engine: ingest, database, API, fence pipeline, alerts                  [built]
 app/        ranch app (PWA)                                                        [built]
-deploy/     Docker Compose and helpers                                             [untried on a server]
+deploy/     VPS install (live) and Docker Compose (laptop only)                    [built]
 hardware/   stimulus/ pulse board project (pcb-design scaffold); collar, base     [scoping]
 docs/       design, sim, hardware, scope, research, background, audits
             (index: docs/README.md)

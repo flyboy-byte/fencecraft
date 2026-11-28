@@ -1,6 +1,6 @@
 # PLAN — where Open Pasture is, what's left, and what comes next
 
-Status: **public demo live at https://ranch.flyboybyte.com (2026-11-28) with a feedback form; sandbox scoped (#64); hardware paused (#58).** Last updated 2026-11-28.
+Status: **public demo live at https://ranch.flyboybyte.com (2026-11-27) with a feedback form; sandbox scoped (#64); hardware paused (#58).** Last updated 2026-11-27.
 
 Written by Claude from the repo's own docs (sources linked in each section). Everything under "Next" and every order or
 recommendation here is **PROPOSED (Claude)**; owner choices are marked CHOSEN / LEANING with their row in
@@ -46,7 +46,7 @@ valuable input we can get.
 | 2026-11-27 | Cow model 2 (#57), cattle classes (#60, #61), cows fitted to real USDA data; fence targets revised on outside evidence |
 | 2026-11-27 | Docs reorganised into folders with an index; 8 scope docs (PRs #5-#13); competitor reference data |
 | 2026-11-27 | Public demo mode; VPS kit; ranch files (150 knobs) |
-| 2026-11-28 | **Live** at ranch.flyboybyte.com; strip-grazing demo ranch; explainer; live-data pipeline; cow expansion plan (PR #14) |
+| 2026-11-27 | **Live** at ranch.flyboybyte.com; strip-grazing demo ranch; explainer; live-data pipeline; cow expansion plan (PR #14) |
 
 ---
 
@@ -122,6 +122,7 @@ The bar the commercial systems set, and where we stand. Sources: competitor shee
 | — | Who gets the demo link, and what to ask them | see §8 |
 | #66 | Sandbox open questions (one per browser? keep history on reset? lifetime? live ranch watch-only later?) | defaults in sandbox-scope §11 |
 | PR #14 | Merged without his review; Phase 0 order is a proposal | revert if he wants it reviewed |
+| #69 | Hide the owner login on the public demo | login button stays |
 
 ### 6b. Known problems (found, not fixed)
 | Problem | Where found | Size |
@@ -133,7 +134,7 @@ The bar the commercial systems set, and where we stand. Sources: competitor shee
 | Radio loss 5.8 % at 100 collars, mostly collisions despite slots | engine.md soak | medium; matters at scale |
 | GPS error near the line raises false "escaped / outside" alerts | engine.md soak | **rancher-facing** |
 | Fence takes up to ~10 min to reach every collar (one report interval) | demo | expected by design; say so in the app |
-| ~~A sim restart makes every collar "Check collar" for ~10 min~~ | demo 2026-11-28 | fixed 2026-11-28 (firmware + no needless restarts) |
+| ~~A sim restart makes every collar "Check collar" for ~10 min~~ | demo 2026-11-27 | fixed 2026-11-27 (firmware + no needless restarts) |
 | Events before the first GPS fix are stamped 0 | slot-timing scope | welfare log gap |
 | No firmware version in STATUS; no remote update path | firmware-update scope | blocks any fleet |
 | Session tokens can't be revoked; OP_SECRET optional in compose (R2) | repo audit | security, before multi-user |
@@ -141,6 +142,7 @@ The bar the commercial systems set, and where we stand. Sources: competitor shee
 | Never run on a Pi; arm64 never built | engine.md | blocks Scale 1 base |
 | Repeater forwarding, timing and loops unspecified | repeater scope | before any repeater |
 | BW250 default is outside the FCC 500 kHz digital-modulation case | lora-network scope | pick SF9/BW500 after T5 |
+| Ranch clock assumes 1x speed and never pauses; a paused ranch would raise "base offline" | sandbox-scope §2a, §4.2 | blocks the sandbox (P1); no effect on the live demo |
 
 ### 6c. Unknowns only the outside world can answer
 Hide and wool impedance (sets real pulse energy) · real collar loss rates and breakaway forces · TX/NM NRCS payment
@@ -157,15 +159,15 @@ about to see it, and feedback costs nothing.
 ### Track A — the demo ranchers see (now)
 | # | Item | Why | Size |
 |---|---|---|---|
-| A1 | ~~**Feedback button**~~ DONE 2026-11-28: form in the demo bar, stored without IP, owner reads `GET /api/feedback`, in `tools/vps-pull.sh` report | turns every visit into a validation interview (validation.md target: 5+) | S |
+| A1 | ~~**Feedback button**~~ DONE 2026-11-27: form in the demo bar, stored without IP, owner reads `GET /api/feedback`, in `tools/vps-pull.sh` report | turns every visit into a validation interview (validation.md target: 5+) | S |
 | A2 | Quieter false alerts near the line (require two reports or a distance past the line before "escaped") | the alert ranchers will notice first | M |
-| A2b | ~~Collars stuck on "Check collar" for 10 min after a restart~~ DONE 2026-11-28: firmware reports within a minute of leaving safe mode; live restart: all green in 2.5 min | first impression | S |
+| A2b | ~~Collars stuck on "Check collar" for 10 min after a restart~~ DONE 2026-11-27: firmware reports within a minute of leaving safe mode; live restart: all green in 2.5 min | first impression | S |
 | A3 | "Fence on its way: 12 of 30 collars" in plain words on the map while delivering | explains the 10-minute wait | S |
 | A4 | Tap-a-cow: what she's doing (grazing / resting / walking from speed and position), her calf, days on the ranch | makes the cows feel alive | S |
 | A5 | A day-one history: start the demo with a few days already run so charts aren't empty | first impression | M |
 | A6 | Move-the-herd: draw a new paddock and let the fence walk the herd there over a day (Halter's headline feature) | parity, and the most "wow" thing a demo can show | M |
 | A7 | Groups: put some cows on a different fence (e.g. pairs vs dry) | parity (#4 in §4) | L |
-| A10 | **Sandbox: the next chapter** (#64-#66): own ranch per browser, full app, speed and every knob. Scoped 2026-11-28, build later: schema per ranch (also the Scale 2 account path), sandbox runner, phases P1-P5 (~2 weeks) | owner direction; [sandbox-scope](docs/scope/sandbox-scope.md) | L |
+| A10 | **Sandbox: the next chapter** (#64-#68): own ranch per browser on the same address (`/mine`), full app, speed and a short list of tuning settings. Being scoped, build later: schema per ranch (also the Scale 2 account path), sandbox runner, phases P1-P5 (~2 weeks) | owner direction; [sandbox-scope](docs/scope/sandbox-scope.md) | L |
 | A11 | Replay slider on the real-time demo (last day, fast, viewer only) | speed without breaking the shared ranch | M |
 | A8 | TWA (Android app wrapper) for the demo | #53, #58 | S-M |
 | A9 | Rename (if the owner picks a name) before sharing past friends | #10 | S |
@@ -193,6 +195,9 @@ the 10 questions in validation.md · E3 ask the TX and NM NRCS offices whether a
 E4 re-price the BOM with 2026 tariffs · E5 name and licence when going past friends.
 
 ## 8. Sending the demo to ranchers (tonight / tomorrow)
+**As of 2026-11-27, about 8:45 pm:** 0 feedback entries and no fence edits by visitors. The visitor log shows about a dozen
+addresses (including ours and a script); whether the link has gone to anyone is not recorded.
+
 **Before sending:** don't redeploy the sim within 15 minutes of sharing (collars reboot and show "Check collar").
 Check `tools/vps-pull.sh` or the map: all green, fence delivered. History charts fill over the first day.
 

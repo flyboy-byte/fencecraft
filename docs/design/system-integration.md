@@ -9,8 +9,8 @@
 ```
 COLLAR (per animal)                                   BASE (per ranch)                 SERVER (self-host or hosted)
 ┌───────────────────────────────────────────┐        ┌──────────────────────────┐     ┌──────────────────────────────┐
-│ Brain board: nRF52840 + SX1262 + GPS      │ LoRa   │ Base radio (same board,  │ USB │ ingest -> Postgres/PostGIS/  │
-│  - fence engine, cue state machine        │◄──────►│ base mode): keys, ACKs,  │◄───►│ Timescale -> API -> app      │
+│ Brain board: nRF52840 + SX1262 + GPS      │ LoRa   │ Base radio (same board,  │ USB │ ingest -> Postgres/PostGIS   │
+│  - fence engine, cue state machine        │◄──────►│ base mode): keys, ACKs,  │◄───►│  -> API -> app               │
 │  - power policy, logging, radio slots     │ 915MHz │ per-collar downlink queue│     │ jobs (heat maps, welfare)    │
 │ Pulse board: ARM/FIRE in, VCAP out        │        │ Raspberry Pi 4: logic,   │     │ alerts -> ntfy -> phones     │
 │ Buzzer, accelerometer, 18650, solar       │        │ buffer, sync             │     │ fence editor, provisioning   │

@@ -1,7 +1,7 @@
 # Pulse board: proposed design v0 (2026-11-26)
 
 > **Provenance.** The owner leans hard toward an **SCR + storage cap stage with the trigger rules in
-> `../../docs/stimulus-scope.md` §8** ("lean hard scr and cap with the discussed trigger", 2026-11-26), and asked Claude to
+> `../../docs/scope/stimulus-scope.md` §8** ("lean hard scr and cap with the discussed trigger", 2026-11-26), and asked Claude to
 > "keep deciding best design for all of that". So the choices below are **Claude's, delegated, PROPOSED**. They are not
 > owner choices and can be changed freely. Tags: **DOC** datasheet/catalogue, **REP** reported, **INF** Claude's estimate
 > or arithmetic. Part numbers are JLC/LCSC snapshot 2026-11-26 (pcbparts): re-check stock and datasheets at the parts stage.
@@ -127,7 +127,7 @@ collar transformer.
 - LT3750 and the ADI capacitor-charger article: https://www.analog.com/en/resources/technical-articles/tiny-controller-makes-it-easy-to-charge-large-capacitors.html ; datasheet https://www.mouser.com/datasheet/2/609/lt3750a-2489181.pdf ; Würth LT3750A flyback: https://www.we-online.com/en/components/icref/analog-devices/LT3750A-Flyback
 - TPS61170: https://www.ti.com/product/TPS61170
 - Small solar fence chargers (0.04-0.15 J, $170-200): https://www.tractorsupply.com/tsc/product/power-wizard-pw50s-electric-fence-controller-1059144 ; https://www.tractorsupply.com/tsc/product/obriens-015-joule-solar-fence-energizer-electric-fence-charger-for-up-to-10-miles-or-30-ac-6086245
-- SCR gate/snubber notes and HV/EMI research: `../../docs/stimulus-scope.md` §9
+- SCR gate/snubber notes and HV/EMI research: `../../docs/scope/stimulus-scope.md` §9
 - Part data: JLC/LCSC catalogue via pcbparts, snapshot 2026-11-26 (LCSC numbers in the tables)
 
 ## Findings from the simulator (2026-11-26; model values are guesses, not measurements)

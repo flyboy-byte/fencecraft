@@ -79,7 +79,7 @@ Settable over the air (within the hard limits): audio scale length, zone width, 
 ## 7. Power policy [default]
 - Normal: fix every 5 min, uplink every 10 min.
 - After a STATUS that said SAFE (often a reboot: no fix or fence yet), the next STATUS goes within 5-60 s of SAFE
-  clearing instead of a full interval later; once per safe spell (2026-11-28, PROPOSED; test `collar_reports_soon_after_leaving_safe`).
+  clearing instead of a full interval later; once per safe spell (2026-11-27, PROPOSED; test `collar_reports_soon_after_leaving_safe`).
 - Near boundary (within 3x zone width of any edge): 1 Hz fixes until clear (#33; a trotting cow covers 90 m in 30 s).
 - In WARN/PULSE: continuous fix.
 - Stationary (IMU quiet 30 min): fix every 15 min.

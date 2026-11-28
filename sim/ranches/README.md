@@ -18,7 +18,7 @@ A key you leave out keeps its default. A misspelt key or a word where a number b
 | File | What | Kind |
 |---|---|---|
 | [ALL-KNOBS.toml](ALL-KNOBS.toml) | Every knob at its default, with a note on each. Generated; a test fails if it goes stale | reference |
-| [demo.toml](demo.toml) | The public demo: 30 mixed cattle (dry, pairs with calves, yearlings), NM summer, fence left to visitors | ranch |
+| [demo.toml](demo.toml) | The public demo: 30 mixed cattle (dry, pairs with calves, yearlings), NM summer, strip-grazed daily; visitors can edit the fence | ranch |
 | [nm-dry-cows.toml](nm-dry-cows.toml) | The cow model's home case: 40 dry cows, 600 × 400 m, one trough | ranch |
 | [cper-yearlings.toml](cper-yearlings.toml) | What the cows were fitted to: yearlings on a 135 ha Colorado pasture | ranch |
 | [big-rangeland.toml](big-rangeland.toml) | 300 ha, three troughs, five tree clumps, 80 mixed cattle | ranch |

@@ -29,7 +29,7 @@ Two modes (also a choice in the web page's "New run"):
 | Fast | `opsim.run --cows 100 --days 14` | As quick as the machine allows: 40 cows, 1 week in about 10 minutes on the laptop |
 | Live | `opsim.run --live --cows 20` | Real time from the current time, 2 days by default, cows moving at normal pace |
 
-A live run keeps going if the page or terminal closes. A reboot ends it (no resume yet), and it pauses while the
+A live run keeps going if the page or terminal closes. After a reboot, `--resume` carries on from the last saved minute; it pauses while the
 computer sleeps.
 
 Web page: live map, pause/speed/stop, start a run, daily results.

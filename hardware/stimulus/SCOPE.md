@@ -3,7 +3,7 @@
 > **Status:** scoping. Nothing decided. The owner's current idea (2026-11-26, decision #43 LEANING) is an SCR
 > capacitor-discharge stage, fence-charger style, dialed back to collar energy. Everything else is PROPOSED (Claude).
 > Tags: **DOC** datasheet/vendor/standard, **REP** reported (another project, forum, press), **INF** Claude's
-> estimate. Background, references and the control/trigger design: [`../../docs/stimulus-scope.md`](../../docs/scope/stimulus-scope.md).
+> estimate. Background, references and the control/trigger design: [`../../docs/scope/stimulus-scope.md`](../../docs/scope/stimulus-scope.md).
 
 ## 1. What this board is
 A small add-on board in the collar that turns two logic signals from the collar's main board (ARM, FIRE) into one

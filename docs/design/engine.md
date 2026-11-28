@@ -1,7 +1,7 @@
 # Base agent, engine and ranch app: as built (2026-11-27)
 
 The scope ([app-backend-scope.md](../scope/app-backend-scope.md)) pieces 1-7 are built and run against the simulator; piece 8
-(deploy) is written and tried on a laptop, not on the VPS; piece 9 (TWA) is not started. The owner asked for the build
+(deploy) runs on the VPS as the public demo since 2026-11-27 ([deploy/vps](../../deploy/vps/README.md)); piece 9 (TWA) is not started. The owner asked for the build
 (decision #55); the technical choices inside it are still **PROPOSED (Claude)** and can change.
 
 ## The pieces
@@ -74,7 +74,9 @@ one message.
 Owner: `POST /api/login` returns a token and sets a cookie. `GET /api/state`, `collars/{id}`, `collars/{id}/track`,
 `events`, `alerts`, `fences`, `fences/{v}`, `config`, `stats/hourly`, `stats/animals`, `heatmap`,
 `export/{reports.csv,events.csv,fences.geojson}`; `POST collars/{id}`, `alerts/{id}/ack`, `fences/validate`, `fences`,
-`config`. Base agent (its own token): `POST /api/agent/ingest`, WebSocket `/api/agent/ws` (the engine pushes the whole
+`config`. Public demo mode (`OP_PUBLIC=1`): anyone may view, and edit fences and names within a per-visitor limit;
+`POST /api/feedback` is open, `GET /api/feedback` and `/api/visitors` are owner only; collar settings stay owner only.
+Base agent (its own token): `POST /api/agent/ingest`, WebSocket `/api/agent/ws` (the engine pushes the whole
 list of what each collar should have).
 
 ## Security as built
@@ -121,7 +123,7 @@ Findings still open:
   also declares ESCAPED after three ignored warnings (firmware-spec), so that alert doesn't always mean "past the fence".
 
 ## Known gaps
-- Never run on a Pi or the VPS; arm64 images never built.
+- Never run on a Pi; arm64 images never built.
 - The agent has only met the simulator and a pseudo-terminal, never a real radio board.
 - No data retention job, no daily grazing jobs, no days-since-grazed, no paddocks or groups.
 - The map background is aerial imagery from the USGS National Map (public domain, USA only) or openstreetmap.org

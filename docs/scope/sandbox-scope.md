@@ -1,29 +1,29 @@
-# Sandbox ranches (scope, 2026-11-28)
+# Sandbox ranches (scope, 2026-11-27)
 
-Status: **scope, expanded; owner answers #67-#69 folded in 2026-11-28** (§2a, §4.1-§4.6, §5.1-§5.4, §3a, §10a, §13 added; checked against the code at 2d31c19). Owner direction: the sandbox is the next chapter; scope it fully now, build later (#66). Everything
+Status: **scope, expanded; owner answers #67-#69 folded in 2026-11-27** (§2a, §4.1-§4.6, §5.1-§5.4, §3a, §10a, §13 added; checked against the code at 2d31c19). Owner direction: the sandbox is the next chapter; scope it fully now, build later (#66). Everything
 below marked PROPOSED is Claude's; the owner's choices are #64 (real-time demo stays, sandbox can change everything,
 accounts and separate herds belong here), #65 (a sandbox belongs to a browser id) and #66.
 
-Owner's words, 2026-11-28: "If not speed up, then we keep a real time demo, and a sandbox, sandbox can change
+Owner's words, 2026-11-27: "If not speed up, then we keep a real time demo, and a sandbox, sandbox can change
 everything, and sandbox is where we scope and add the whole element of accounts and separate herds and fences" ·
 "Browser id" · "Scope fully build later. This imo is the next page in this".
 
 ## 1. What the sandbox is
 - **The live ranch** (ranch.flyboybyte.com today) stays one shared ranch in real time. Nothing about it changes.
-- **A sandbox** is a ranch of your own: pick a starting ranch, then change anything (speed, herd, pasture, weather,
-  GPS, radio, collar settings, faults, fences), break it, reset it. It is the full ranch app, not a toy view.
+- **A sandbox** is a ranch of your own: pick a starting ranch, tune the settings in §3a (owner, #68), move fences,
+  reset it. It is the full ranch app, not a toy view.
 - It belongs to your browser (#65): no sign-up. Another browser or cleared site data means a new sandbox.
 - It is also the first step to **real accounts and real ranches** (Scale 2): a sandbox is a ranch with a simulated
   herd; a real ranch is the same thing with a real base station. Built right, the second comes almost free.
 
 Not in scope: payments, real-ranch onboarding, sheep behaviour (no sheep model yet), multiplayer in one sandbox.
 
-## 2. What exists to build on (checked in the code 2026-11-28)
+## 2. What exists to build on (checked in the code 2026-11-27)
 | Piece | State | What the sandbox needs from it |
 |---|---|---|
 | Ranch files (`sim/ranches/`, `opsim.ranchfile`) | 150 knobs, presets, checks (`load` rejects unknown keys and bad types) | A sandbox's settings are a ranch file; the tuning settings (§3a) are a subset of `all_knobs()` |
 | Sim speed, pause | `--speed`, and live changes through `<run>/control.json` (`opsim.ui`) | Speed slider and pause without a restart |
-| Save game | `--resume` from `state.npz` (every sim minute); collars report within a minute of rebooting (firmware 2026-11-28) | Sleep and wake a sandbox |
+| Save game | `--resume` from `state.npz` (every sim minute); collars report within a minute of rebooting (firmware 2026-11-27) | Sleep and wake a sandbox |
 | Engine | One ranch: one clock (`meta.ranch_clock`, `db.ranch_now`), base id hard-coded `"base1"` (`api.py` 223, audit R6), one agent token, one owner password, one herd | Many ranches (§4) |
 | Base agent | A separate process per ranch (~43 MB), buffers in SQLite | Something lighter per sandbox (§5) |
 | Public mode | Edit limits per IP, visitor log, feedback | Limits on making sandboxes |
@@ -51,23 +51,18 @@ The VPS has 4 cores and ~6 GB free, shared with other apps.
 1. On the live ranch, a button: **"Make your own ranch"**.
 2. Pick a start: *Demo ranch* (30 mixed, NM), *Dry cows, NM summer*, *Yearlings (CPER)*, *Big rangeland*, or *Empty*
    (the presets in `sim/ranches/`). It's ready in seconds, running at 10x.
-3. The same app as the live ranch (map, Fence, Alerts, Herd, More) plus a **Ranch** tab:
-   - **Clock:** pause · 1x · 10x · 60x · (max while watching) and "skip ahead 1 day".
-   - **Herd:** how many, mix of dry / pairs / yearlings, how well they respond.
-   - **Pasture and weather:** size, troughs, shade, season, GPS quality, radio.
-   - **Collars:** sound length, level, training mode, report interval (live, through the engine like a real owner).
-   - **Trouble:** base station outage, collar resets, a bad GPS day.
-   - **Reset** (same start or a new one) · **Delete**.
+3. The same app as the live ranch (map, Fence, Alerts, Herd, More) plus a **Ranch** tab: pause, skip ahead a day,
+   the tuning settings of §3a, **Reset** (same start or a new one) and **Delete**.
 4. A banner says it's theirs, on this browser only, and how long it's kept.
 5. The live ranch is always one tap away.
 
 Which changes apply live and which need a reset:
 | Live (no restart) | Needs a new start (reset with the new settings, history kept or cleared) |
 |---|---|
-| speed, pause, skip ahead · fences · collar settings · names · base outage on/off | herd size and mix · pasture · weather season · GPS and radio models · cow model knobs · firmware sim knobs |
+| speed, pause, skip ahead · fences · collar settings · names | herd size · herd training level · GPS quality · warning zone width · radio link |
 
 ## 3a. The Ranch tab: tuning knobs only (owner, #68)
-Owner, 2026-11-28: "all the knobs dont need to be exposed. just parts that would tune it so that we could attempt to
+Owner, 2026-11-27: "all the knobs dont need to be exposed. just parts that would tune it so that we could attempt to
 match commerical geofencing apps and their ui's". So there is no expert panel and no list of all 150 knobs. The
 tab shows only the settings that make the system behave like a commercial one, so a visitor can compare. Proposed
 set (Claude), each mapped to what the competitor sheet publishes (`docs/research/ref/virtual-fence-collars.md`,
@@ -106,8 +101,7 @@ Engine changes for B:
 - The ranch clock is already per-schema (`meta` lives in the schema), so each ranch keeps its own time and speed.
 - Jobs (alert tick, ntfy, retention) loop over awake ranches; **ntfy is off for sandboxes**.
 - Agent ingest and the agent WebSocket carry a ranch id (one token per ranch, or the runner's own token).
-- Login: the sandbox's browser id makes the visitor that sandbox's owner (collar settings allowed there); the live
-  ranch keeps today's rules.
+- Who may do what: §4.4 (no logins on the demo; the browser id is the identity).
 
 ### 4.1 Which ranch a request is for (PROPOSED)
 The cookie says who you are; it must not silently decide what you're looking at, or someone with a sandbox can't
@@ -205,7 +199,7 @@ frames, AES-CCM and store-and-forward all stay in the path, which is what makes 
   the sim exits. It saves `state.npz` every sim minute, not on stop (checked), so P3 adds a save on stop; the
   agent store stays on disk.
 - Wake: the next request marks it waking. The runner starts `opsim --resume`. The app shows "waking up, collars
-  booting" until the first reports come in (measured on the live ranch: about 1-3 min, firmware 2026-11-28). The ranch
+  booting" until the first reports come in (measured on the live ranch: about 1-3 min, firmware 2026-11-27). The ranch
   clock is paused while asleep, so the cows don't skip time.
 - Over the awake cap: the longest-idle awake sandbox goes to sleep first; if all 8 are in use, the visitor waits in
   a queue with their place shown.
@@ -261,7 +255,7 @@ has to be redone, which is the reason to prefer option B over a sandbox-only sho
 | P1 | Schema per ranch: engine resolves a ranch per request; the live ranch moves to `ranch_live` | all engine tests pass against `ranch_live`; the live demo unchanged after a redeploy |
 | P2 | `ranch` registry, browser-id cookie, create / reset / delete, per-IP limit | a sandbox can be made and deleted through the API (tests) |
 | P3 | Sandbox runner: start, sleep, wake, speed, crash handling; in-process agent | 8 sandboxes awake at 60x for an hour on the laptop: no crash, CPU and memory measured |
-| P4 | App: "Make your own ranch", the Ranch tab (generated from the knobs list), banner, back to live | a visitor on a phone can make, change, speed up and reset a ranch |
+| P4 | App: "Make your own ranch", the Ranch tab (the §3a settings), banner, back to live | a visitor on a phone can make, change, speed up and reset a ranch |
 | P5 | Limits, retention jobs, load test on the VPS, docs | caps hold; disk and CPU inside the numbers in §7; PLAN.md and engine.md updated |
 Rough size (INF): P1 M, P2 S-M, P3 M, P4 M, P5 S. Roughly two weeks of focused sessions.
 
