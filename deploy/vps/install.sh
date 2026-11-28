@@ -85,7 +85,18 @@ sudo systemctl restart open-pasture-engine   # a redeploy must load the new code
 for i in $(seq 30); do curl -fsS http://127.0.0.1:$PORT/healthz >/dev/null 2>&1 && break; sleep 1; done
 curl -fsS http://127.0.0.1:$PORT/healthz >/dev/null && echo "RESULT engine healthy" || { echo "RESULT engine failed";
     sudo journalctl -u open-pasture-engine -n 30 --no-pager; exit 1; }
-sudo systemctl restart open-pasture-sim open-pasture-agent   # the sim resumes from its saved state
+# Restarting the sim reboots every collar: they report "Check collar" (no GPS fix, no fence yet) until their next
+# report, about 10 minutes. So restart it only when its code or ranch changed (or FORCE_SIM=1).
+SIMHASH=$(cd $OPT && find sim firmware/common firmware/sim -type f -not -name '*.pyc' | sort | xargs sha1sum | sha1sum)
+if [ "${FORCE_SIM:-0}" = 1 ] || ! sudo test -f $VAR/sim-code.sha || [ "$(sudo cat $VAR/sim-code.sha)" != "$SIMHASH" ] \
+        || ! systemctl is-active -q open-pasture-sim; then
+    sudo systemctl restart open-pasture-sim open-pasture-agent
+    echo "$SIMHASH" | sudo tee $VAR/sim-code.sha >/dev/null
+    echo "RESULT sim restarted (collars show Check collar for ~10 min)"
+else
+    sudo systemctl restart open-pasture-agent
+    echo "RESULT sim left running"
+fi
 
 say "nginx site $NAME (http; the certificate step is below)"
 if [ ! -f /etc/nginx/sites-available/$NAME ]; then

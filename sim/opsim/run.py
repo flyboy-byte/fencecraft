@@ -489,7 +489,7 @@ class Runner:
         summary = {
             "args": vars(a), "result": self.snapshot(sim_s, time.monotonic() - t_wall), "daily": m.daily,
             "violations": m.violations[:50], "soft": dict(m.soft), "radio": st,
-            "channel_busy_fraction": round((st["airtime_ms_up"] + st["airtime_ms_down"]) / (sim_s * 1000), 4),
+            "channel_busy_fraction": round((st["airtime_ms_up"] + st["airtime_ms_down"]) / (sim_s * 1000), 4) if sim_s else 0.0,
             "fences": self.backend.delivery(), "owner": self.owner.log,
             "fence_state": self.backend.fence_state(),
             "relearn": relearn(self.hourly_warnings, [(f.active_from - self.t0) / 3600 for v, f in self.book.by_version.items()
