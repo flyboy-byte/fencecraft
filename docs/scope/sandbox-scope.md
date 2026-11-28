@@ -1,6 +1,6 @@
 # Sandbox ranches (scope, 2026-11-28)
 
-Status: **scope**. Owner direction: the sandbox is the next chapter; scope it fully now, build later (#66). Everything
+Status: **scope, expanded** (§2a, §4.1-§4.6, §5.1-§5.4, §3a, §10a, §13 added; checked against the code at 2d31c19). Owner direction: the sandbox is the next chapter; scope it fully now, build later (#66). Everything
 below marked PROPOSED is Claude's; the owner's choices are #64 (real-time demo stays, sandbox can change everything,
 accounts and separate herds belong here), #65 (a sandbox belongs to a browser id) and #66.
 
@@ -32,6 +32,21 @@ Measured costs: 30 cows at real time use ~30 MB and 1-2 % of a core on the VPS; 
 ~700x real time, so 60x is ~9 % of a core (INF from that). Engine ~90 MB. Database ~3 MB per 100 collars per ranch-day.
 The VPS has 4 cores and ~6 GB free, shared with other apps.
 
+## 2a. Every single-ranch spot in the engine (checked in the code at 2d31c19)
+| Where | What assumes one ranch | Change for option B |
+|---|---|---|
+| `db.py` `Database.__init__` | applies `schema.sql` once, to the default schema | apply per schema: at sandbox create, and for every schema at engine start (§4.3) |
+| `db.py` `ensure_partitions` | `self.partitions` cache and `report_YYYY_MM` names are global | key the cache by schema; names stay unqualified (they resolve through `search_path`) |
+| `db.py` `ranch_now` / `set_ranch_clock` | extrapolates at **1x** between messages | store speed and paused with the clock (§4.2). **A real bug at 60x**, not just a refactor |
+| `api.py` 183 `is_agent` | one `OP_AGENT_TOKEN` | live ranch keeps it; the runner gets its own token and names the ranch per request (§4.4) |
+| `api.py` 223 `ingest(d, "base1", ...)` | base id hard-coded | base id from the ranch (`base1` inside each schema is fine: schemas don't share rows) |
+| `api.py` 228 agent WebSocket, `state["rev"]` | one global revision counter, one downlink channel | `rev` per ranch; one socket per ranch, or one runner socket that carries several ranches (§5.2) |
+| `api.py` 98-114 `jobs` / `run_jobs` | one `alerts.tick` and one `send_pending` | loop over awake ranches; skip `send_pending` for sandboxes (no ntfy) |
+| `alerts.py` `tick` | "base offline" uses wall time against `base_station.last_seen` | skip it while a sandbox is paused or asleep, or it raises a false alert (§4.2) |
+| `api.py` 192 login, `config.py` `password` | one owner password, one cookie | live ranch unchanged; in a sandbox the browser id is the owner (§4.4) |
+| `sim/opsim/bridge.py` | the fake owner logs in with the owner password | the runner hands it a per-ranch token, or the fake owner is off in sandboxes (§11) |
+| `public.py` `Visitors` | edit limit per IP | stays in `public`; sandboxes get no edit limit (it's yours), only the create limit |
+
 ## 3. What a visitor sees (PROPOSED)
 1. On the live ranch, a button: **"Make your own ranch"**.
 2. Pick a start: *Demo ranch* (30 mixed, NM), *Dry cows, NM summer*, *Yearlings (CPER)*, *Big rangeland*, or *Empty*
@@ -50,6 +65,19 @@ Which changes apply live and which need a reset:
 | Live (no restart) | Needs a new start (reset with the new settings, history kept or cleared) |
 |---|---|
 | speed, pause, skip ahead · fences · collar settings · names · base outage on/off | herd size and mix · pasture · weather season · GPS and radio models · cow model knobs · firmware sim knobs |
+
+## 3a. The Ranch tab, from the knob list (PROPOSED)
+`all_knobs()` today: run 7, pasture 13, herd 3, cows 69, weather 2, gps 7, firmware 35, collar 5, fence 6, faults 3
+(150). Showing all 150 to a rancher is noise, so two layers:
+- **Simple (default):** about 15 controls in plain words. Clock (speed, pause, skip day) · cows (count, mix,
+  "how well trained" = `herd.response`) · pasture (size, `water`, `shade`, `biomass0` as "grass") · season ·
+  GPS (good / average / poor = presets over `gps.*`) · radio (flat / hilly = `radio-hilly.toml`) · collar
+  (`audio_scale`, `level`, `training`, `report_min`) · fence helper on/off (`fence.plan`) · trouble (`faults.*`).
+- **All knobs (expert, collapsed):** every knob, generated from `all_knobs()` with its comment as help text and its
+  range from the per-knob range table (new, §8). Grouped as in the ranch file. Changing one marks the sandbox
+  "needs reset" if it's in the right-hand column of the table in §3.
+- **Export / import:** download the sandbox's ranch file (TOML); paste one in to start from it. It goes through
+  `ranchfile.load` plus the range table like any other change.
 
 ## 4. How the engine serves many ranches (options; recommendation PROPOSED)
 | | Option | Change | Good | Bad |
@@ -71,6 +99,63 @@ Engine changes for B:
 - Login: the sandbox's browser id makes the visitor that sandbox's owner (collar settings allowed there); the live
   ranch keeps today's rules.
 
+### 4.1 Which ranch a request is for (PROPOSED)
+The cookie says who you are; it must not silently decide what you're looking at, or someone with a sandbox can't
+watch the live ranch. So:
+- App URLs: `/` is the live ranch, `/mine` is your sandbox (same app files; the page sets `ranch` from the path).
+- API: the app sends `X-Ranch: live` or `X-Ranch: mine`. `mine` resolves through the browser-id cookie to a
+  `public.ranch` row; no cookie or no row → 404 "no sandbox". Never a raw schema name from the client.
+- The engine maps the row to its schema name (`sbx_` + 12 hex chars it generated itself) and runs
+  `SET LOCAL search_path = <schema>, public` in the request's transaction. One FastAPI dependency does this, and
+  `db.connection()` takes the schema, so no handler can forget it.
+- Tests: a request with `X-Ranch: mine` and another browser's cookie never sees the first browser's collars.
+
+### 4.2 The clock at any speed
+`ranch_now` today is "newest ranch time + wall time since", which is right only at 1x. Change the stored clock to
+`{ranch, wall, speed, paused}`. The sim already knows its speed (`run.py` `self.speed`, `self.paused`). It tells
+the engine through the agent's batch stats, or the runner writes it directly. Then
+`ranch_now = ranch + (0 if paused else speed * (wall_now - wall))`. Alerts that use wall time ("base offline",
+`base_offline_s` 180 s) are skipped while paused or asleep. "Not heard" alerts already use ranch time, so they stay
+right at 60x. Skip-ahead-a-day = run the sim at max speed until ranch time + 86400, then return to the chosen speed.
+
+### 4.3 Making a schema and keeping it current
+- Create: `CREATE SCHEMA sbx_x`, then run `schema.sql` with `search_path` set to it. `schema.sql` is already all
+  `IF NOT EXISTS` (checked), so the same file is both create and migrate. `visitor` and `feedback` move out of it
+  into a `public.sql` that runs once.
+- Version: `meta.schema_version` per schema. Engine start migrates `ranch_live` first, then sandboxes lazily on wake.
+  Many sleeping schemas then cost nothing at start.
+- Delete: `DROP SCHEMA sbx_x CASCADE` plus the run folder. One transaction for the row and the schema.
+- Partitions: monthly `report` partitions per schema, as now. A sandbox at 60x makes a month in 12 h, so the
+  60-ranch-day cap (§7) means at most 3 partitions per sandbox; the retention job drops the oldest.
+
+### 4.4 Who may do what
+| | Live ranch | Your sandbox |
+|---|---|---|
+| Watch | anyone (today) | only the browser with the cookie |
+| Fences, names | anyone within the edit limit (today) | the cookie holder, no edit limit |
+| Collar settings (`/api/config`) | owner login only (today) | the cookie holder, within the knob ranges |
+| Speed, knobs, reset, delete | nobody (it's real time) | the cookie holder |
+| Agent ingest / WebSocket | `OP_AGENT_TOKEN` (today) | the runner's own token plus the ranch id; the engine checks the ranch is a sandbox |
+| Owner login | today's password | the live ranch's owner login also sees a list of sandboxes (count, size, last seen), never their contents by default |
+
+### 4.5 New API (PROPOSED)
+| Call | Does |
+|---|---|
+| `POST /api/sandbox {preset}` | make one (sets the cookie if missing; per-IP limit; 409 if you already have one) |
+| `GET /api/sandbox` | yours: preset, settings, speed, state, needs-reset, created, expires |
+| `POST /api/sandbox/clock {speed?, paused?, skip_s?}` | live changes, through the runner to `control.json` |
+| `PATCH /api/sandbox/settings {knob: value}` | checked against `ranchfile.load` plus ranges; says which need a reset |
+| `POST /api/sandbox/reset {preset?, keep_history?}` | stop the sim, new settings, clear the schema or keep it, start |
+| `DELETE /api/sandbox` | gone now: schema, run folder, row; the cookie is cleared |
+| `GET /api/sandbox/knobs` | the knob list with help text, ranges, live/reset column (for the Ranch tab) |
+| `GET /api/sandbox/export.toml` | the ranch file |
+Everything else (`/api/state`, fences, alerts, stats, exports) is today's API under `X-Ranch: mine`.
+
+### 4.6 Engine load
+Every app poll now names a ranch, so the hot paths (`/api/state`, the agent WebSocket's `current()` every 10 s)
+run per awake ranch. With 8 awake that is ~9x today's job load. The pool `max_size=8` (`db.py`) probably needs
+raising to ~16. To be measured in P3, not guessed.
+
 ## 5. Running the sandboxes (PROPOSED)
 One **sandbox runner** service (`open-pasture-sandboxes`) owns every sandbox sim:
 - Starts `opsim --ranch <generated file> --resume --out /var/lib/open-pasture/sandboxes/<id>` per awake sandbox.
@@ -82,10 +167,47 @@ One **sandbox runner** service (`open-pasture-sandboxes`) owns every sandbox sim
 - Speed and pause go through `control.json`, live.
 - Crash: restart with backoff; three crashes in an hour → the sandbox shows "stopped, reset it".
 
+### 5.1 Process layout
+- One systemd service, `open-pasture-sandboxes`, running a small Python supervisor (`sim/opsim/runner.py`, new).
+- Each awake sandbox is a child `opsim` process (the C++ firmware lives in libopsim, so a crash stays in one child).
+  Its folder is `/var/lib/open-pasture/sandboxes/<id>/` with `ranch.toml`, `state.npz`, `control.json`,
+  `live.json`, the CSVs and the agent's SQLite store.
+- Radio link: the sim's `--base-port` TCP stream today. Per sandbox, the runner either gives each one a port from a
+  private range (127.0.0.1:7710-7799) or adds a `--base-unix PATH` option. Unix sockets are PROPOSED: no port
+  clashes and nothing else on the box can connect.
+- Resource fence: the service runs in its own systemd slice with `CPUQuota=100%` and `MemoryMax=1G` (PROPOSED,
+  matching §7), at `Nice=10`, so the live ranch, the other apps and nginx win any contest.
+
+### 5.2 The agent inside the runner
+`base/agent/core.py` `Agent(store, radio_write, clock)` is already socket-free (checked). The runner makes one
+`Agent` per sandbox with its own SQLite store and feeds it the sim's bytes. Uploads go to the engine in one batched
+call per tick for all awake sandboxes (`POST /api/agent/ingest` with a ranch id per batch). Downlinks come back over
+one runner WebSocket that carries `{ranch, downlinks}` messages. So it's one connection, not eight. The firmware,
+frames, AES-CCM and store-and-forward all stay in the path, which is what makes the sandbox honest.
+
+### 5.3 Sleep and wake
+- Sleep: no `X-Ranch: mine` request for 30 min → `{"stop": true}` in `control.json` (already read by `run.py`) →
+  the sim exits. It saves `state.npz` every sim minute, not on stop (checked), so P3 adds a save on stop; the
+  agent store stays on disk.
+- Wake: the next request marks it waking. The runner starts `opsim --resume`. The app shows "waking up, collars
+  booting" until the first reports come in (measured on the live ranch: about 1-3 min, firmware 2026-11-28). The ranch
+  clock is paused while asleep, so the cows don't skip time.
+- Over the awake cap: the longest-idle awake sandbox goes to sleep first; if all 8 are in use, the visitor waits in
+  a queue with their place shown.
+
+### 5.4 Failure handling
+Child exits non-zero → restart with `--resume` after 5 s, 30 s, 2 min. Three in an hour → state "stopped", the app
+offers reset. A broken `state.npz` (resume fails) → offer a fresh start from the same settings. Runner restart →
+it reads `public.ranch` and wakes only sandboxes that were awake and have had a viewer in the last 30 min.
+
 ## 6. Browser id (#65)
 - A random 128-bit id in a cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, one year), made on "Make your own ranch".
 - The database stores only its SHA-256, so a database leak can't be turned back into cookies.
 - One browser, one sandbox (PROPOSED; several later if people want them).
+- Made only on the "Make your own ranch" tap, never on a plain visit, so watchers of the live ranch get no cookie.
+- Lost cookie = lost sandbox (it ages out after 14 days). The banner says so in one line.
+- Cookie name `op_sbx`, path `/`, separate from the owner login cookie. Rotating it isn't needed: it grants only
+  one sandbox.
 - Optional later (not decided): "copy a link to move this ranch to another device".
 
 ## 7. Limits and lifecycle (proposed defaults; each a setting)
@@ -102,6 +224,10 @@ Disk at the caps: a few hundred sandboxes × ~120 MB worst case is too much; the
 to a few GB at most (INF). To be measured in the load test.
 
 ## 8. Safety, abuse and privacy
+- **Per-knob range table** (new, `sim/opsim/knob_ranges.py` PROPOSED): min/max or allowed values for every knob a
+  sandbox may set, e.g. `run.cows` 1-50, `run.speed` 0.1-60, `pasture.width` 100-3000 m. Knobs missing from the
+  table are not settable from a sandbox. A test fails if a new knob is added without a range or an explicit "not
+  settable". `ranchfile.load` checks names and types; the table checks sizes.
 - Firmware hard limits are compile-time and identical in every sandbox; no knob reaches them (AGENTS.md).
 - Every knob goes through `ranchfile.load` checks (unknown keys, types) plus per-knob ranges for the sandbox.
 - A sandbox can't touch the live ranch or another sandbox (separate schemas; ranch resolved server-side only).
@@ -124,6 +250,32 @@ has to be redone, which is the reason to prefer option B over a sandbox-only sho
 | P5 | Limits, retention jobs, load test on the VPS, docs | caps hold; disk and CPU inside the numbers in §7; PLAN.md and engine.md updated |
 Rough size (INF): P1 M, P2 S-M, P3 M, P4 M, P5 S. Roughly two weeks of focused sessions.
 
+## 10a. Phase task lists (PROPOSED; tests named so "done" is checkable)
+**P1, schema per ranch, live only**
+1. `public.sql` (visitor, feedback, ranch registry); `schema.sql` stays per ranch.
+2. `Database.connection(schema)` sets `search_path`; partition cache keyed by schema.
+3. Install: move today's tables from `public` to `ranch_live` (`ALTER TABLE ... SET SCHEMA`, one transaction,
+   engine stopped ~10 s; sim and agent buffer meanwhile). Back up with `pg_dump` first.
+4. Clock with speed and paused (§4.2); "base offline" skipped while paused.
+5. Tests: whole engine suite run against `ranch_live`; a test that two schemas never see each other's rows; the
+   clock at 60x and paused.
+6. Deploy; `tools/vps-pull.sh` before and after; the reports match.
+
+**P2, registry and lifecycle via API**: `public.ranch`, cookie, §4.5 calls without the runner (the schema is made,
+no cows yet); per-IP create limit; tests for create / 409 / reset / delete / another browser gets 404.
+
+**P3, runner**: `runner.py`, unix-socket radio option in `run.py`, in-process agents, the multi-ranch ingest and
+WebSocket, sleep/wake, crash backoff, systemd slice. Test: 8 sandboxes at 60x for 1 h on the laptop; record CPU,
+memory, engine latency, DB growth into this doc.
+
+**P4, app**: `/mine` route, `X-Ranch` header in `api()`, "Make your own ranch", the Ranch tab (simple, then the
+expert list from `/api/sandbox/knobs`), banner, waking screen, export/import. Test: on a phone, make, speed to 60x,
+move a fence, change a knob that needs a reset, reset, delete.
+
+**P5, caps and launch**: retention job (60 ranch-days, 14-day delete, partition drops), the load test on the VPS,
+docs (`engine.md`, `PLAN.md`, `HANDOFF.md`), a hardening-log entry, then the owner says go before the button
+appears on the live ranch.
+
 ## 11. Open questions (with the default until answered)
 | Question | Default |
 |---|---|
@@ -133,8 +285,23 @@ Rough size (INF): P1 M, P2 S-M, P3 M, P4 M, P5 S. Roughly two weeks of focused s
 | Sandbox lifetime and data kept | §7 numbers (Claude's placeholders, like the IP log's 30 days) |
 | Max speed | 60x |
 | Visitors on the live ranch: keep fence editing there, or make the live ranch watch-only once sandboxes exist? | keep editing |
+| URL for your sandbox: `/mine` or a subdomain (`sandbox.` needs DNS at Spaceship, done by hand) | `/mine` |
+| The fake owner (daily strip moves) on in a new sandbox? | on for the Demo preset, off for the rest |
+| Show the expert "All knobs" panel to everyone, or behind a tap? | behind a tap |
+| Can the owner login open someone's sandbox (to debug from feedback)? | no by default; only if the visitor shares it from the app |
 
 ## 12. Unknowns to measure before opening it
 CPU per sandbox at 10x and 60x on the VPS · how the app's per-day counters and charts read at 60x · disk per sandbox
 per ranch-day with the real cow model · start time from "Make your own ranch" to collars reporting · how many people
 make sandboxes (visitor log after launch).
+
+## 13. Risks (PROPOSED, with the plan for each)
+| Risk | Plan |
+|---|---|
+| P1 breaks the live demo | backup first, tests against `ranch_live`, before/after `vps-pull`; rollback = `SET SCHEMA public` back |
+| A handler forgets the schema and reads the wrong ranch | the schema is set inside `db.connection()`, not by handlers; cross-ranch test in CI |
+| CPU starves the other apps on the VPS | systemd slice quota, Nice, awake cap; measured in P3 before launch |
+| Disk growth | 60-day cap, 14-day delete, partition drops; measured in P5 |
+| Abuse (scripts making sandboxes) | create limit per IP (3/day), cookie needed, nginx `limit_req` 10 r/s already in front (`deploy/vps/nginx-site.conf`) |
+| 60x makes the app's "today" numbers jumpy | measure in P3 (§12); if bad, cap the simple slider at 30x |
+| The sim's radio model at 60x behaves differently than at 1x | it runs in sim time, so it shouldn't; check radio loss at 1x vs 60x in P3 |
