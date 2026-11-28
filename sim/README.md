@@ -82,3 +82,12 @@ days, `--cow name=value` changes a model setting (`sim/opsim/cattle/params.py`),
 Without `--base-port` a small stand-in (`sim/opsim/backend.py`) plays the Pi, so runs need no database.
 
 Not built yet: sim speed control per collar, pulse-board fault injection from the command line, and the Renode tier.
+
+## Data from the live demo (VPS)
+`tools/vps-pull.sh` copies the demo ranch's data from the VPS into `runs/vps/<UTC stamp>/` and prints a report
+(`python -m opsim.vpsreport DIR` re-reads an earlier pull; it also writes `report.md` there). What it holds:
+the engine's tables as CSV (reports, events, fences, deliveries, alerts: what the collars sent over the radio) and the
+sim's own files as `sim-*` (true cow positions every 5 min in `sim-track.csv`, events, live stats). The visitor table
+(IP addresses) is never copied. The report gives, per day: reports received, warnings and pulses per cow-day, escapes,
+time outside and in safe mode; per fence: minutes to reach the herd and warnings per cow-hour the day before and the
+two days after (learning); and the B1/B2/B7 fence targets once there are 5 full days. Needs sudo on the box.
