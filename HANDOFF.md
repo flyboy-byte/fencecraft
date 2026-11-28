@@ -32,6 +32,10 @@ layers. The VPS sim runs `SIM_RANCH` (default demo.toml).
 - **https://ranch.flyboybyte.com is public** (owner OK 2026-11-28). Engine, sim (demo ranch, 30 collars) and agent on
   the VPS (ssh flyboybyte), nginx + Let's Encrypt (certbot timer renews). Logged in the box's ~/security/hardening-log.md.
 - Owner password: `sudo grep OP_PASSWORD /etc/open-pasture/env` on the box.
+- 2026-11-28 polish for ranchers: demo ranch now strip-grazes (fence front moves daily, plus ~3 random edits/week)
+  so the herd meets the line; "What is this?" explainer (shown once on first visit); PR #14 (cow expansion plan) merged.
+- A fresh sim start takes ~15 min: collars boot in safe mode ("Check collar", purple) until the fence reaches them at
+  their next 10-min report. Not a bug; avoid redeploying the sim right before showing it.
 - Visitor IP log kept 30 days (Claude's placeholder, OP_VISITOR_DAYS in /etc/open-pasture/env).
 - Redeploy: `deploy/vps/push.sh`, then `ssh flyboybyte 'bash ~/open-pasture/deploy/vps/install.sh ranch.flyboybyte.com'`.
 - Fence check on the fitted cows: 5 of 8, 0 violations, 100 % inside (cow-model.md §9).
