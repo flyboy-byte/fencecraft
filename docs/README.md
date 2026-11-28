@@ -15,6 +15,7 @@ Status words used in titles and rows: **as built** (describes code that exists),
 | `SPEC.md` | One-page system spec, the source of truth |
 | `ROADMAP.md` | Big picture at each scale; a picture, not a plan |
 | `AGENTS.md` | Rules and reading order for any coding agent (`CLAUDE.md` imports it) |
+| `PLAN.md` | **Where we are and what's next**: status by layer, parity with competitors, open items, tracks |
 | `HANDOFF.md` | What is in progress; replaced at each pause |
 | `IDEAS.md` | Running idea log, dated, appended |
 
