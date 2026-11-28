@@ -61,7 +61,7 @@ out) · 3 docs and tech (merge or move to background, which Claude proposals to 
 move to `background/`, never deleted; no code behaviour changes during the rounds.
 Done 2026-11-27: every doc read; stale facts, broken paths and UTC-dated entries fixed.
 **Round 1 answered 2026-11-28** (#70-#73, #10): real collars to sell, demo as proving ground · rancher beats fun ·
-all three month goals · cattle first · rename now (name pick pending). Whether the demo link has gone out: unanswered.
+all three month goals · cattle first · rename now (name pick pending).
 **Round 2 answered 2026-11-28** (#74-#78): best of each app from public pages (leaning) · walk-the-herd first · live
 ranch view only once sandboxes exist · believable = fix doubling warnings plus on-screen oddities (leaning) · sandbox
 and cows first; demo link not sent to anyone.
@@ -71,10 +71,7 @@ admin login stays (leaning), ranch mostly autonomous · region mainly Texas panh
 **Open with the owner:** OK on the name **Dryline** (#10, nothing renamed yet) · which safety rule bugs them. Claude
 suggested ending the rounds here.
 **Next:** research public app screens (sandbox-scope §3b), design walk-the-herd (order: PLAN.md §7).
-Later-round material found in the read: no research yet on commercial apps' screens although #68 aims to match them;
-22 PROPOSED rows, several already built into firmware (#30-#35); pulse ceiling docs vs code (R7); ROADMAP and SPEC
-phases still describe the hardware order; three superseded background docs and the Phase 1 bench plan still in the
-reading list; 0 rancher interviews logged (validation.md target 5+).
+Still unraised from the read: pulse ceiling in docs vs code (R7); no rancher interviews logged (validation.md target 5+).
 
 ## Sandbox build plan (when the owner says build)
 Phases and task lists: docs/scope/sandbox-scope.md §10 and §10a. Start with P1 (schema per ranch, live ranch moved to
