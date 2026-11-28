@@ -121,6 +121,7 @@ class Collar {
   uint16_t buzzer_ = 0;
   // radio
   uint64_t next_status_at_ = 0, next_event_try_ = 0;
+  bool reported_safe_ = false;  // last STATUS said SAFE: report again soon once it clears
   bool awaiting_ack_ = false;
   uint16_t awaiting_seq_ = 0;
   uint8_t event_tries_ = 0;

@@ -163,6 +163,12 @@ def analyse(d: Path) -> str:
                   f"collars on the latest fence {st.get('on_latest')}, in safe mode {st.get('safe')}.", ""]
         if "radio" in s:
             lines += ["Radio since the sim started: " + ", ".join(f"{k} {v}" for k, v in s["radio"].items()), ""]
+    fb = _rows(d, "feedback")
+    lines += [f"## Feedback ({len(fb)})", ""]
+    for x in fb[-50:]:
+        lines.append(f"- {x['at'][:16]} · runs: {x['runs'] or '-'} · tried: {x['tried'] or '-'} · wants: "
+                     f"{x['wants'] or '-'} · pay: {x['pay'] or '-'}" + (" · left contact" if x["contact"] else ""))
+    lines.append("")
     alerts = _rows(d, "alert")
     if alerts:
         kinds = defaultdict(int)

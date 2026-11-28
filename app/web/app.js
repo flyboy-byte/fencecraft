@@ -179,5 +179,19 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
 $("owner-login").addEventListener("click", showLogin);
 $("back-to-demo").addEventListener("click", () => start());
 $("demo-help").addEventListener("click", () => $("help").showModal());
+$("demo-feedback").addEventListener("click", () => $("feedback").showModal());
+$("feedback-cancel").addEventListener("click", () => $("feedback").close());
+$("feedback-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const body = Object.fromEntries(new FormData(form).entries());
+  if (!Object.values(body).some((v) => v.trim())) { toast("Write something first"); return; }
+  try {
+    await api("feedback", body);
+    form.reset();
+    $("feedback").close();
+    toast("Thanks! We read every one.");
+  } catch (err) { toast(`Couldn't send: ${err.message}`); }
+});
 whoAmI().then(() => api("state")).then(start, showLogin);
 window.openPasture = app; // for poking at it from the console

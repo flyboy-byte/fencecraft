@@ -29,7 +29,8 @@
     </header>
     <div id="demo" hidden>
       <span>Demo ranch: simulated cows, real collar software.</span>
-      <button id="demo-help" type="button">What is this?</button>
+      <button id="demo-help" type="button">About</button>
+      <button id="demo-feedback" type="button">Feedback</button>
       <button id="owner-login" type="button">Owner</button>
     </div>
     <dialog id="help">
@@ -51,6 +52,25 @@
       <p class="muted">Calves aren't collared. Collars report every 10 minutes to save battery, so dots move in steps.
         Open Pasture is an open project building low-cost virtual fence collars; there's no hardware for sale.</p>
       <form method="dialog"><button>Got it</button></form>
+    </dialog>
+    <dialog id="feedback">
+      <form id="feedback-form">
+        <h2>Tell us what you think</h2>
+        <p class="muted">We're building low-cost virtual fence collars with no subscription. A few words from someone
+          who runs livestock helps more than anything. Every box is optional.</p>
+        <label>What do you run? (cattle or sheep, about how many head, where)
+          <input name="runs" maxlength="500" autocomplete="off"></label>
+        <label>Have you used or looked at virtual fencing? Which one, and what did you think?
+          <input name="tried" maxlength="500" autocomplete="off"></label>
+        <label>What would you use first? What's missing or wrong?
+          <textarea name="wants" maxlength="2000" rows="3"></textarea></label>
+        <label>What would you pay per head for a collar you own outright, with no subscription?
+          <input name="pay" maxlength="200" autocomplete="off"></label>
+        <label>Email or phone, only if you'd like to hear back
+          <input name="contact" maxlength="200" autocomplete="off"></label>
+        <div class="row"><button type="button" id="feedback-cancel">Cancel</button>
+          <button type="submit" class="primary">Send</button></div>
+      </form>
     </dialog>
     <main>
       <div id="mapwrap">

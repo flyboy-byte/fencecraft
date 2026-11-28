@@ -113,3 +113,14 @@ CREATE TABLE IF NOT EXISTS visitor (
     last_seen timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (ip, day)
 );
+
+-- Public demo only: what visitors tell us (the feedback form). No IP address is stored with it.
+CREATE TABLE IF NOT EXISTS feedback (
+    id bigserial PRIMARY KEY,
+    at timestamptz NOT NULL DEFAULT now(),
+    runs text NOT NULL DEFAULT '',     -- what they run: species, head, where
+    tried text NOT NULL DEFAULT '',    -- virtual fence used or looked at
+    wants text NOT NULL DEFAULT '',    -- what they'd use first, what's missing
+    pay text NOT NULL DEFAULT '',      -- what they'd pay per head
+    contact text NOT NULL DEFAULT ''   -- optional, only if they want an answer
+);

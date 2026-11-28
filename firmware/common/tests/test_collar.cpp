@@ -55,7 +55,9 @@ struct FakeCollarHal : CollarHal, RadioHal, StimHal {
   }
   void nv_save(uint8_t k, const uint8_t* b, size_t n) override { nv[k].assign(b, b + n); }
   uint32_t rand32() override { return 12345; }
+  std::vector<uint64_t> sent;  // when each frame went out
   bool send(const uint8_t*, size_t) override {
+    sent.push_back(now);
     tx_end = now + 100;
     return true;
   }
@@ -248,4 +250,29 @@ TEST(collar_unsent_alerts_survive_a_reset) {
   r.c = Collar();
   r.boot();
   CHECK_EQ(int(r.c.event_queue_depth()), before + 1);  // the old ones plus this boot's
+}
+
+// Found on the live demo (2026-11-28): after a reboot the first STATUS says SAFE (no fix yet), and the base showed
+// "Check collar" for a whole report interval. The collar now reports again within a minute once SAFE clears.
+TEST(collar_reports_soon_after_leaving_safe) {
+  Run r;
+  r.h.store_fence(NV_FENCE, 200, 1, 0);
+  r.h.dropout = true;  // no fix at boot
+  r.boot();
+  r.go(120);
+  CHECK(r.c.state() == CueState::SAFE);
+  CHECK(!r.h.sent.empty());  // the boot STATUS (and BOOT event) went out while SAFE
+  const size_t before = r.h.sent.size();
+  r.h.dropout = false;
+  uint64_t ok_at = 0;  // the GNSS may be off until its next scheduled try: find when SAFE clears
+  for (int i = 0; i < 900 && !ok_at; ++i) {
+    r.go(1);
+    if (r.c.state() != CueState::SAFE) ok_at = r.h.now;
+  }
+  CHECK(ok_at != 0);
+  r.go(90);
+  bool soon = false;
+  for (size_t i = before; i < r.h.sent.size(); ++i)
+    if (r.h.sent[i] >= ok_at && r.h.sent[i] < ok_at + 75000) soon = true;
+  CHECK(soon);
 }

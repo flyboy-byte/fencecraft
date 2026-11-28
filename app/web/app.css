@@ -44,6 +44,15 @@ header { display: flex; gap: 10px; align-items: center; padding: calc(8px + env(
 #help h2 { margin: 0 0 8px; font-size: 19px; }
 #help p { margin: 0 0 10px; }
 #help form { text-align: right; }
+#feedback { max-width: 560px; width: calc(100% - 32px); max-height: calc(100% - 48px); border: 1px solid var(--line);
+  border-radius: 14px; padding: 16px 18px; background: var(--card); color: inherit; font-size: 15px; }
+#feedback::backdrop { background: rgb(0 0 0 / .45); }
+#feedback h2 { margin: 0 0 6px; font-size: 19px; }
+#feedback label { display: block; margin: 10px 0; font-size: 14px; }
+#feedback input, #feedback textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px;
+  font: inherit; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg, transparent);
+  color: inherit; }
+#feedback .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
 header #summary { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pill { border: 1px solid currentColor; border-radius: 99px; padding: 1px 9px; font-weight: 600; white-space: nowrap; }
 main { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }

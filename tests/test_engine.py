@@ -357,3 +357,9 @@ def test_public_demo(fresh_db):
         assert c.post("/api/fences", json=body, headers=h).status_code == 200  # the owner has no limit
         v = c.get("/api/visitors", headers=h).json()
         assert v["keep_days"] == 30 and v["by_day"][0]["edits"] == 4 and v["recent"][0]["ip"] == "testclient"
+        fb = {"runs": "120 cows, NM", "wants": "move the herd", "contact": ""}
+        assert c.post("/api/feedback", json=fb).status_code == 429  # a visitor's form shares the edit limit
+        assert c.post("/api/feedback", json={}, headers=h).status_code == 422
+        assert c.post("/api/feedback", json=fb, headers=h).status_code == 200
+        assert c.get("/api/feedback").status_code == 401
+        assert c.get("/api/feedback", headers=h).json()[0]["runs"] == "120 cows, NM"

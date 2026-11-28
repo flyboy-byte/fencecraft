@@ -62,6 +62,14 @@ class FenceIn(BaseModel):
     accept_warnings: bool = False
 
 
+class FeedbackIn(BaseModel):
+    runs: str = Field(default="", max_length=500)
+    tried: str = Field(default="", max_length=500)
+    wants: str = Field(default="", max_length=2000)
+    pay: str = Field(default="", max_length=200)
+    contact: str = Field(default="", max_length=200)
+
+
 class ConfigIn(BaseModel):
     audio_scale_s: int
     level: int
@@ -261,6 +269,23 @@ def create_app(settings: Settings) -> FastAPI:
     @app.get("/api/me")
     def me(request: Request):
         return {"public": settings.public, "owner": is_owner(request), "edits_per_10min": settings.public_edits}
+
+    @app.post("/api/feedback", dependencies=edit_api)
+    def post_feedback(body: FeedbackIn, d: Database = Depends(db)):
+        """The demo's feedback form. Counts as an edit, so it shares the visitor's rate limit."""
+        fields = body.model_dump()
+        if not any(v.strip() for v in fields.values()):
+            raise HTTPException(422, "empty")
+        with d.connection() as conn:
+            conn.execute("INSERT INTO feedback (runs, tried, wants, pay, contact) VALUES "
+                         "(%(runs)s, %(tried)s, %(wants)s, %(pay)s, %(contact)s)", fields)
+        return {"ok": True}
+
+    @app.get("/api/feedback", dependencies=owner_api)
+    def get_feedback(d: Database = Depends(db)):
+        with d.connection() as conn:
+            rows = conn.execute("SELECT * FROM feedback ORDER BY at DESC LIMIT 500").fetchall()
+        return [{**r, "at": r["at"].isoformat()} for r in rows]
 
     @app.get("/api/visitors", dependencies=owner_api)
     def get_visitors(d: Database = Depends(db)):

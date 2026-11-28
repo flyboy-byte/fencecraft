@@ -19,6 +19,7 @@ q report   "SELECT time, collar_id, rx_time, ST_Y(geom) lat, ST_X(geom) lon, hdo
 q event    "SELECT time, rx_time, collar_id, name, value, seq, ST_Y(geom) lat, ST_X(geom) lon FROM event ORDER BY time"
 q fence    "SELECT version, seq, name, zone_width_m, rings, active_from, created_ranch, created_at FROM fence ORDER BY seq"
 q delivery "SELECT collar_id, grp, version, status, at FROM delivery"
+q feedback "SELECT id, at, runs, tried, wants, pay, contact FROM feedback ORDER BY at"
 q alert    "SELECT collar_id, type, message, raised_ranch, raised_at, cleared_at FROM alert ORDER BY raised_at"
 for f in events.csv pulses.csv metrics.jsonl live.json track.csv summary.json; do
   sudo -n test -f /var/lib/open-pasture/sim/run/$f && sudo -n cat /var/lib/open-pasture/sim/run/$f > "$t/sim-$f"

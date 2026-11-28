@@ -434,7 +434,16 @@ void Collar::handle_tx(uint64_t now) {
     if (s.batt_pct < limits::BATT_LOW_PCT) fl |= SF_LOW_BATT;
     s.flags = fl;
     size_t n = s.encode(p);
-    if (send(MT_STATUS, 0, p, n)) schedule_status(now);
+    if (send(MT_STATUS, 0, p, n)) {
+      schedule_status(now);
+      reported_safe_ = s.state == uint8_t(CueState::SAFE);
+    }
+  } else if (reported_safe_ && cue_.state() != CueState::SAFE) {
+    // The base last heard "safe mode" (often just booting: no fix or fence yet). Tell it the collar is working again
+    // within a minute instead of a whole report interval later. Once per safe spell, so airtime stays bounded.
+    reported_safe_ = false;
+    uint64_t soon = now + 5000u + hal_->rand32() % 55000u;
+    if (soon < next_status_at_) next_status_at_ = soon;
   }
 }
 
