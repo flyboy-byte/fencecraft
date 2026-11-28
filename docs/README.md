@@ -13,9 +13,9 @@ Status words used in titles and rows: **as built** (describes code that exists),
 |---|---|
 | `README.md` | Landing page |
 | `SPEC.md` | One-page system spec, the source of truth |
-| `ROADMAP.md` | Big picture at each scale; a picture, not a plan |
+| `ROADMAP.md` | Hardware, later: the picture at each scale; not what's next |
 | `AGENTS.md` | Rules and reading order for any coding agent (`CLAUDE.md` imports it) |
-| `PLAN.md` | **Where we are and what's next**: status by layer, parity with competitors, open items, tracks |
+| `PLAN.md` | **Where we are and what's next** (the only doc that says next, #79): status, parity, open items, tracks |
 | `HANDOFF.md` | What is in progress; replaced at each pause |
 | `IDEAS.md` | Running idea log, dated, appended |
 
@@ -94,6 +94,15 @@ Ranch files (every sim knob, presets): `sim/ranches/README.md`.
 | [cow-audit-2026-11-27.md](audits/cow-audit-2026-11-27.md) | Claude | Cow model audit and real datasets |
 
 Findings from another model are input to check, not fact.
+
+## Paused hardware (#81)
+Hardware work is paused, not cancelled (#58, #70). These files stay where they are and may be stale; check
+[decisions.md](decisions.md) and `PLAN.md` before building from them:
+- `hardware/stimulus/` (pulse board project)
+- `hardware/` here: `hardware-options.md`, `phase1-bench-plan.md`
+- `design/`: `electrical-architecture.md`, `hardware-architecture.md`; the hardware parts of `system-integration.md`
+- `scope/`: `base-station`, `collar-fit`, `firmware-update`, `lora-network`, `pulse-stage-evidence`, `repeater`,
+  `slot-timing`, `stimulus`, `business-and-regulation`
 
 ## Where a new doc goes
 - **Pick the folder by job**, not by subject: building to it → `design/`; listing unknowns → `scope/`; outside

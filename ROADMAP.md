@@ -1,5 +1,7 @@
-# Roadmap: what Open Pasture looks like at each realistic scale
+# Roadmap: hardware, later
 
+> **Not what's next:** that is only in [PLAN.md](PLAN.md) §7 (#79). This pictures the hardware path at each scale.
+>
 > **Direction, 2026-11-27 (owner, #58, #66):** current work is the public demo and its sandbox
 > ([PLAN.md](PLAN.md)). The scales below picture the hardware path, which is paused, not cancelled. It is still where
 > this is headed: real collars to sell, cattle first (owner, 2026-11-28, #70, #73).
@@ -153,3 +155,24 @@ is a gate or a deadline.
 | Parts menu and per-collar cost | `docs/hardware/hardware-options.md` |
 | Pulse board | `hardware/stimulus/` (`docs/research/original-scope.md`, `DESIGN.md`, `STATE.md`) |
 | Firmware and protocol | `docs/design/firmware-spec.md`, `docs/design/protocol-spec.md` |
+
+## Older outlines, kept for history
+Superseded by the owner's order (#49) and then by the demo-first direction (#58).
+
+Hardware phases (was SPEC.md §8):
+
+| Phase | Goal |
+|---|---|
+| 0 | Scoping and spec (this repo) — in progress |
+| 1 | Bench + field prototype on cheap boards: GPS, power, mesh, on-collar fence, pulse stage on the bench |
+| 2 | Animal sessions inside a physical fence: audio first, then capped pulse; Pi base station and backend v0 |
+| 3 | Real collar on nRF52840 board, purpose-built pulse stage, custom PCB, sheep and cattle variants |
+| 4 | Small run for family and friends; hosted service |
+| 5 | Wider sales; revisit regulations, licensing, certification |
+
+First build steps (was in AGENTS.md):
+1. `firmware/common`: geofence engine, cue state machine, STATUS/EVENT codecs, native tests.
+2. Board bring-up on the chosen dev board: GPS fix, SX1262 with RadioLib, buzzer.
+3. Collar to base-radio link with the frame format and AES-CCM.
+4. Pi base: serial reader, local buffer, simple map.
+5. Bench stimulus stage in `hardware/stimulus` (measure before any animal use).

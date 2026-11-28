@@ -13,7 +13,7 @@ _Decision history: docs/decisions.md. Ideas: IDEAS.md. Evidence: docs/._
 A fully open-source virtual fencing and herd management system for **cattle** first and **sheep** later (#73): GPS collars with on-collar fence logic, audio and pulse cues, our own LoRa radio network (star with repeaters), a Raspberry Pi base station with internet backhaul, and a backend that records where the herd has been, what has been grazed, animal welfare and device health. A cheaper, repairable, subscription-optional alternative to Halter, Nofence, Vence, eShepherd and Monil.
 
 ## 2. Who it's for (now)
-- Owner's own operation, family and friends in **Texas and New Mexico**.
+- Owner's own operation, family and friends in **Texas and New Mexico**, mainly the Texas panhandle south toward Midland (#16).
 - Later, if it works: small and mid-size sheep and cattle operations.
 
 ## 3. Current requirements (owner choices unless marked; changeable with a dated why)
@@ -77,16 +77,7 @@ Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, al
 - Measure pulse output before animal use; daily skin and fit checks early on (wool on sheep).
 
 ## 8. Phases
-_The older hardware outline. Current direction: #58 (demo first, hardware paused); see PLAN.md._
-
-| Phase | Goal |
-|---|---|
-| 0 | Scoping and spec (this repo) — in progress |
-| 1 | Bench + field prototype on cheap boards: GPS, power, mesh, on-collar fence, pulse stage on the bench |
-| 2 | Animal sessions inside a physical fence: audio first, then capped pulse; Pi base station and backend v0 |
-| 3 | Real collar on nRF52840 board, purpose-built pulse stage, custom PCB, sheep and cattle variants |
-| 4 | Small run for family and friends; hosted service |
-| 5 | Wider sales; revisit regulations, licensing, certification |
+What's next lives in [PLAN.md](PLAN.md) §7 (#79). The older hardware phase table is in [ROADMAP.md](ROADMAP.md).
 
 ## 8b. Base specs to build from
 - docs/design/firmware-spec.md — HAL, loop, geofence engine, cue state machine, hard limits, power policy, logging

@@ -109,7 +109,7 @@ The bar the commercial systems set, and where we stand. Sources: competitor shee
 ### 6a. Waiting on the owner (decisions only he makes)
 | # | Item | Default until answered |
 |---|---|---|
-| 10 | **Product name.** Rename now (owner); Claude's pick **Linecamp** awaits an OK (first four rejected) | old name stays until confirmed |
+| 10 | **Product name.** Rename now (owner). Claude's pick **Dryline** awaits an OK; earlier picks rejected | old name stays until confirmed |
 | — | Visitor IP log retention | 30 days (placeholder) |
 | R7 | Pulse ceiling: docs say ~0.7 J cattle / 0.34 J sheep; code has 450 / 340 mJ | code values stay |
 | #54 | How the collar judges movement (GPS cadence near the fence) | current firmware rules |
@@ -119,10 +119,10 @@ The bar the commercial systems set, and where we stand. Sources: competitor shee
 | #50 | Go/no-go criteria for the pulse board | ROADMAP's proposed criteria |
 | #62 | Breeding states and alerts in the sim | PROPOSED, not started |
 | #9 | Licences | PARKED, repo private |
-| — | Who gets the demo link, and what to ask them | see §8 |
+| — | Who gets the demo link, and what to ask them (not sent yet) | waits for sandbox and cows (#78) |
 | #66 | Sandbox open questions (one per browser? keep history on reset? lifetime?) | defaults in sandbox-scope §11 |
 | PR #14 | Merged without his review; Phase 0 order is a proposal | revert if he wants it reviewed |
-| #69 | Hide the owner login on the public demo | login button stays |
+| #30-#35 | Safety rules: owner calls them dumb; which and why not said | stay as proposals until hardware restarts |
 
 ### 6b. Known problems (found, not fixed)
 | Problem | Where found | Size |
@@ -152,15 +152,21 @@ trial the board. Each has a "where to get it" in its scope doc ([docs/scope/](do
 
 ---
 
-## 7. What comes next (PROPOSED, Claude)
-**Goals for the next month (owner, #72):** sandbox live (A10) · ranchers have tried the demo and told us something (E1)
-· cows behave believably (Track B). Order (#78): sandbox and cows first, rancher feedback after. "Believable" (#77,
-leaning): warnings stop doubling over a week, plus anything a rancher would notice on screen.
+## 7. What comes next
+This is the only place that says what's next (#79). The order below is the owner's (#72, #78); the steps inside it are
+PROPOSED (Claude).
 
-Five tracks that can run in any order. The near-term weight is on A and E, because the demo is live and ranchers are
-about to see it, and feedback costs nothing.
+**Now: sandbox and cows**
+1. Research the commercial apps' screens from public pages (#74; sandbox-scope §3b).
+2. Design walking the herd (#75).
+3. Build the sandbox, P1 to P5 (sandbox-scope §10).
+4. Cows: stop warnings doubling over a week, plus what a rancher would notice on screen (#77; Track B1).
 
-### Track A — the demo ranchers see (now)
+**After:** ranchers try it and say something (§8, Track E).
+
+The tracks below are the full backlog.
+
+### Track A — the demo
 | # | Item | Why | Size |
 |---|---|---|---|
 | A1 | ~~**Feedback button**~~ DONE 2026-11-27: form in the demo bar, stored without IP, owner reads `GET /api/feedback`, in `tools/vps-pull.sh` report | turns every visit into a validation interview (validation.md target: 5+) | S |
@@ -172,6 +178,8 @@ about to see it, and feedback costs nothing.
 | A6 | **First missing feature (owner, #75).** Move-the-herd: draw a new paddock and let the fence walk the herd there over a day (Halter's headline feature) | parity, and the most "wow" thing a demo can show | M |
 | A7 | Groups: put some cows on a different fence (e.g. pairs vs dry) | parity (#4 in §4) | L |
 | A10 | **Sandbox: the next chapter** (#64-#68): own ranch per browser on the same address (`/mine`), full app, speed and a short list of tuning settings. Being scoped, build later: schema per ranch (also the Scale 2 account path), sandbox runner, phases P1-P5 (~2 weeks) | owner direction; [sandbox-scope](docs/scope/sandbox-scope.md) | L |
+| A12 | Live ranch runs on its own (#69, leaning): recovers from a bad fence, says when it's down, backs itself up | "really autonomous"; what it must cover is not set | M |
+| A13 | Move the demo ranch toward the Texas panhandle (#16); needs a fresh sim run | eastern NM was Claude's default; owner says it doesn't matter much | S |
 | A11 | Replay slider on the real-time demo (last day, fast, viewer only) | speed without breaking the shared ranch | M |
 | A8 | TWA (Android app wrapper) for the demo | #53, #58 | S-M |
 | A9 | Rename: owner says now; waiting on the pick, then app, docs and repo | #10 | S |
@@ -198,7 +206,7 @@ E1 send the demo to ranchers with 3-4 questions (below) · E2 the Monil family a
 the 10 questions in validation.md · E3 ask the TX and NM NRCS offices whether an open system can be paid under EQIP ·
 E4 re-price the BOM with 2026 tariffs · E5 name and licence when going past friends.
 
-## 8. Sending the demo to ranchers (tonight / tomorrow)
+## 8. Sending the demo to ranchers (after sandbox and cows, #78)
 2026-11-28 (owner): the link has **not** been sent to anyone. Sandbox and cows go first (#78).
 
 **As of 2026-11-27, about 8:45 pm:** 0 feedback entries and no fence edits by visitors. The visitor log shows about a dozen

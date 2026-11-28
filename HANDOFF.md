@@ -65,26 +65,21 @@ all three month goals · cattle first · rename now (name pick pending). Whether
 **Round 2 answered 2026-11-28** (#74-#78): best of each app from public pages (leaning) · walk-the-herd first · live
 ranch view only once sandboxes exist · believable = fix doubling warnings plus on-screen oddities (leaning) · sandbox
 and cows first; demo link not sent to anyone.
-**Name:** waiting on an OK for Linecamp (#10); nothing renamed yet.
-**Round 3 sent, awaiting answers (docs and tech):** 11 old docs to background · 12 trim overlapping state docs ·
-13 accept built safety proposals #30-#35 · 14 mark paused hardware docs · 15 hide demo login (#69).
-**Next scoping step after the rounds:** research public app screens (sandbox-scope §3b), design walk-the-herd.
+**Round 3 answered 2026-11-28** (#79-#81, #69, #30-#35, #16): short reading list, nothing moved · only PLAN says
+what's next · safety rules stay proposals ("dumb"; which ones was asked) · hardware docs stay, listed as paused ·
+admin login stays (leaning), ranch mostly autonomous · region mainly Texas panhandle to Midland.
+**Open with the owner:** OK on the name **Dryline** (#10, nothing renamed yet) · which safety rule bugs them. Claude
+suggested ending the rounds here.
+**Next:** research public app screens (sandbox-scope §3b), design walk-the-herd (order: PLAN.md §7).
 Later-round material found in the read: no research yet on commercial apps' screens although #68 aims to match them;
 22 PROPOSED rows, several already built into firmware (#30-#35); pulse ceiling docs vs code (R7); ROADMAP and SPEC
 phases still describe the hardware order; three superseded background docs and the Phase 1 bench plan still in the
 reading list; 0 rancher interviews logged (validation.md target 5+).
 
 ## Sandbox build plan (when the owner says build)
-docs/scope/sandbox-scope.md §10 and §10a, one phase per session or two:
-1. **P1 schema per ranch**: the engine resolves a ranch per request and sets `search_path`; the live ranch moves into
-   schema `ranch_live` with no visible change. Every single-ranch spot is listed in scope §2a. The clock must carry
-   speed and paused (§4.2). Done when every engine test passes against `ranch_live` and a redeploy leaves the live demo
-   unchanged (check with tools/vps-pull.sh).
-2. P2 registry + browser-id cookie (hash only) + create/reset/delete + per-IP limit.
-3. P3 sandbox runner (start/sleep/wake/speed, in-process agent), 8 awake at 60x for an hour on the laptop.
-4. P4 app: "Make your own ranch" at `/mine`, Ranch tab with the §3a tuning settings only (#68).
-5. P5 limits, retention, VPS load test, docs (PLAN.md, engine.md).
-Open questions keep their defaults (scope §11). Other tracks wait (PLAN.md §7).
+Phases and task lists: docs/scope/sandbox-scope.md §10 and §10a. Start with P1 (schema per ranch, live ranch moved to
+`ranch_live` with no visible change; the clock must carry speed and paused, §4.2). Compare tools/vps-pull.sh before and
+after.
 
 ## Open findings
 - Radio loss 5.8 % with 100 collars (soak, docs/design/engine.md). GPS error near the line raises false escape alerts.

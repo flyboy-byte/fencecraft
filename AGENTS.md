@@ -20,19 +20,26 @@ Open-source virtual fencing + herd management for **sheep and cattle**: GPS coll
 | Owner feedback from ranchers | `docs/interviews/` (no names unless they agree); summary line in `PLAN.md` §8 |
 Test counts, scores and dates quoted in these files must match the code; check before writing them.
 
-## Read in this order
-**Every doc, by folder, with status: `docs/README.md`** (also where a new doc goes). The list below is the core path.
-1. `SPEC.md` — one-page system spec (source of truth). For the big picture at each scale, `ROADMAP.md` (a picture, not a plan; no dates)
-2. `docs/decisions.md` — every decision with status (CHOSEN / LEANING / PROPOSED / OPEN / PARKED) and **why**. Nothing is locked
-3. `docs/design/firmware-spec.md` — collar firmware: HAL, geofence engine, cue state machine, hard limits, power, logging
-4. `docs/design/protocol-spec.md` — LoRa frames, message types, AES-128-CCM, time slots, fence download, base radio over USB
-5. `docs/design/data-model.md` — backend tables and jobs
-6. `docs/hardware/phase1-bench-plan.md` — cheap Phase 1 kit and tests (board OPEN; the Heltec kit there is a Claude option, not the owner's pick)
-7. `docs/research/prior-art-github.md` — existing open projects to reuse BEFORE building anything
-8. `docs/design/features.md` — full feature target (fencing, history, grazing, welfare, device health)
-Simulator: `docs/sim/simulator.md` (plan), `sim/README.md` (how to run), `docs/sim/cow-model.md` (herd behaviour + evidence), `docs/sim/movement-strategies.md` (#54, open), `docs/audits/cow-audit-2026-11-27.md` (real cattle datasets to fit the cows to), `docs/audits/repo-audit-2026-11-27.md` (whole-repo audit). App/backend: `docs/design/engine.md` (as built), `docs/scope/app-backend-scope.md` (the scope), `deploy/README.md`. Codex audit and response: `docs/audits/codex-audit.md`, `docs/audits/codex-response.md`. Electrical architecture (power, signals, comms, cost): `docs/design/electrical-architecture.md`. System integration (proposal): `docs/design/system-integration.md`. Hardware architecture (proposal): `docs/design/hardware-architecture.md`. Hardware menu (proposal, not decided): `docs/hardware/hardware-options.md`. Pulse stage scope + references (proposal): `docs/scope/stimulus-scope.md`. Gap audit (Claude proposals #30-#42): `docs/audits/gap-audit-2026-11-26.md`. Competitor collar reference data (proposal): `docs/research/ref/` (`virtual-fence-collars`, `monil-cattle-collar`; the Monil photo is the owner's).
-Background/evidence: `docs/research/original-scope.md`, `docs/research/welfare-and-stimulus.md`, `docs/background/system-architecture.md`, `docs/background/architecture.md`, `docs/background/mesh-limits.md`, `docs/research/research.md`, `docs/research/market-and-funding.md`, `docs/design/validation.md`, `docs/research/regulations.md` (PARKED), `docs/research/regulatory-and-ip.md`, `IDEAS.md` (running idea log).
-`docs/background/architecture.md`, `docs/background/system-architecture.md` and `docs/background/mesh-limits.md` predate decision #22 (own firmware): their Meshtastic content is background, not spec.
+## Read first (#80)
+1. `HANDOFF.md`: where the last session stopped
+2. `PLAN.md`: status, open items and **what's next** (the only doc that says so, #79)
+3. `SPEC.md`: one-page system spec (source of truth)
+4. `docs/decisions.md`: every decision with status (CHOSEN / LEANING / PROPOSED / OPEN / PARKED) and **why**. Nothing is locked
+
+## Then read only your area
+Every doc, by folder, with status: `docs/README.md` (also where a new doc goes).
+| Working on | Read |
+|---|---|
+| Sandbox | `docs/scope/sandbox-scope.md` |
+| Engine, app, base agent | `docs/design/engine.md` (as built), `deploy/vps/README.md` (live demo), `docs/design/data-model.md`, `docs/design/features.md` |
+| Simulator and cows | `sim/README.md`, `docs/sim/cow-model.md`, `docs/sim/cow-fitting.md`, `docs/sim/cow-expansion-plan.md` |
+| Firmware and protocol | `docs/design/firmware-spec.md`, `docs/design/protocol-spec.md` |
+| Reusing existing projects | `docs/research/prior-art-github.md` (check BEFORE building anything) |
+| Competitors | `docs/research/ref/` (the Monil photo is the owner's) |
+| Hardware (paused) | the list in `docs/README.md` "Paused hardware" |
+
+Outdated, don't build from these: `docs/background/` (predates #22, Meshtastic content), `docs/research/original-scope.md`,
+`docs/hardware/phase1-bench-plan.md` (superseded in part; the Heltec kit there is a Claude option, not the owner's pick).
 
 ## Core design rules (current; changing one needs the owner and a dated why in decisions.md)
 - **Fence logic runs on the collar.** The radio is never in the cue loop.
@@ -49,7 +56,7 @@ Background/evidence: `docs/research/original-scope.md`, `docs/research/welfare-a
 - Radio: US 915 MHz SX1262, star + max 1-2 repeater hops, GPS-time-slotted uplinks, start SF8/BW250.
 - Base: Raspberry Pi 4/5, base-radio board on USB serial (COBS + CRC16), store-and-forward, home internet / Starlink / LTE.
 - Backend (PROPOSED by Claude): one Python engine (serial ingest + FastAPI + jobs), PostgreSQL + PostGIS (no TimescaleDB), PWA map app, Docker Compose; must run fast on a Pi 4 (docs/design/backend-engine.md).
-- Region: Texas and New Mexico. Regulations PARKED while personal/friends only.
+- Region: Texas and New Mexico, mainly the Texas panhandle south toward Midland (#16). Regulations PARKED while personal/friends only.
 
 ## Repo layout
 Built: `firmware/common` + `firmware/sim` (CMake), `sim/opsim`, `base/agent`, `server/engine`, `app/web`, `deploy/`, `tools/`, `tests/` (Python, `pip install -e '.[dev]'` in `.venv`, `pytest`; engine tests start a Postgres container). No board support yet. Shape:
@@ -68,14 +75,6 @@ tools/            airtime calc, provisioning, log decoders
 docs/             design, sim, hardware, scope, research, background, audits (index: docs/README.md)
 ```
 
-## Suggested first build steps (Phase 1)
-**Current order (owner, #49): see ROADMAP.md Scale 0.** Order 1 is firmware core + simulator (docs/sim/simulator.md), no hardware; Order 2 is the pulse board through to a go/no-go (#50). The list below is the older outline, kept for history.
-1. `firmware/common`: geofence engine + cue state machine + STATUS/EVENT codecs, with native unit tests (no hardware needed).
-2. Board bring-up on the chosen dev board: GPS fix, SX1262 TX/RX with RadioLib, buzzer.
-3. Collar <-> base-radio link with the frame format and AES-CCM.
-4. Pi base: serial reader -> local SQLite/Postgres buffer -> simple map.
-5. Bench stimulus stage design in `hardware/stimulus` (measure before any animal use).
-
 ## Working with the owner
 - Keep answers short and direct; owner often works from a phone.
 - Don't ask about the collaborator (handled). Don't push regulations work.
@@ -87,5 +86,5 @@ docs/             design, sim, hardware, scope, research, background, audits (in
 - When a decision changes: update `docs/decisions.md`, `SPEC.md`, and append to `IDEAS.md` with a date.
 - Commit style: short imperative subject.
 
-## Open items (from SPEC.md)
-Dev board (open; see docs/hardware/hardware-options.md), base power at the antenna site (Pi 4 on hand), report interval and LoRa params, pulse stage design, name (rename decided, not yet picked, #10; "Open Pasture" collides with github.com/codybmenefee/openPasture), licenses (parked), owner time commitment.
+## Open items
+`PLAN.md` §6 holds them all.

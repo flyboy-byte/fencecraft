@@ -191,3 +191,5 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-28 owner: month goals are sandbox live, rancher feedback and believable cows (#72); cattle only for now, "bc more immediate data on cows" (#73); rename now (#10).
 - 2026-11-28 owner: sandbox takes the best of each commercial app (#74, leaning); walk-the-herd is the first missing feature (#75); live ranch view only once sandboxes exist (#76).
 - 2026-11-28 owner: believable cows = no doubling warnings plus on-screen oddities (#77, leaning); sandbox and cows first (#78); link not sent yet; first name list rejected.
+- 2026-11-28 owner: region is mainly the Texas panhandle south toward Midland (#16); admin login stays and the ranch runs mostly on its own (#69, leaning).
+- 2026-11-28 owner: only PLAN says what's next (#79); short reading list without moving files (#80); hardware docs stay, documented as paused (#81); safety rules #30-#35 stay proposals, "dumb"; "Linecamp" rejected.

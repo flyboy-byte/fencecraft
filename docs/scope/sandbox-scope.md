@@ -112,7 +112,7 @@ Engine changes for B:
 - The ranch clock is already per-schema (`meta` lives in the schema), so each ranch keeps its own time and speed.
 - Jobs (alert tick, ntfy, retention) loop over awake ranches; **ntfy is off for sandboxes**.
 - Agent ingest and the agent WebSocket carry a ranch id (one token per ranch, or the runner's own token).
-- Who may do what: §4.4 (no logins on the demo; the browser id is the identity).
+- Who may do what: §4.4 (visitors never log in; the browser id is their identity).
 
 ### 4.1 Which ranch a request is for (PROPOSED)
 The cookie says who you are; it must not silently decide what you're looking at, or someone with a sandbox can't
@@ -143,20 +143,17 @@ right at 60x. Skip-ahead-a-day = run the sim at max speed until ranch time + 864
 - Partitions: monthly `report` partitions per schema, as now. A sandbox at 60x makes a month in 12 h, so the
   60-ranch-day cap (§7) means at most 3 partitions per sandbox; the retention job drops the oldest.
 
-### 4.4 Who may do what (no logins on the demo, #69)
+### 4.4 Who may do what (visitors never log in; the admin login stays, #69)
 Anyone who finds the site can make a sandbox; no sign-up, no login (#65). The browser id is the only identity.
 | | Live ranch | Your sandbox |
 |---|---|---|
 | Watch | anyone | only the browser that made it |
 | Fences, names | view only once sandboxes launch (owner, #76); until then anyone, within the edit limit | that browser, no edit limit |
-| Collar settings | nobody from the web (fixed at the demo's values) | that browser, within the ranges |
+| Collar settings | the admin only (as built) | that browser, within the ranges |
 | Speed, settings, reset, delete | nobody (real time) | that browser |
 | Agent ingest / WebSocket | `OP_AGENT_TOKEN` | the runner's token plus the ranch id |
-Why there was an owner login, and what replaces it (#69): the engine is built for a real ranch, where the login
-stops strangers from moving your fence. On the demo it only does three things: read feedback, read the visitor
-list, change the live collar settings. All three can happen over ssh (`tools/vps-pull.sh` already copies
-feedback), so the demo can hide the login button and drop the owner-only web calls in public mode. The login stays
-in the code for real ranches (Scale 2), where it's needed.
+The admin (owner, #69, leaning) logs in as today and can edit the live ranch, including after it becomes view only for
+visitors (#76). The ranch should otherwise run on its own (PLAN.md A12).
 
 ### 4.5 New API (PROPOSED)
 | Call | Does |

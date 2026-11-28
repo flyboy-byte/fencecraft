@@ -91,10 +91,8 @@ Details, modes (fast / live real time) and experiments: [sim/README.md](sim/READ
 
 ## Where it's going
 
-The end goal (owner, #70) is real collars to sell, with the demo and sim as the proving ground. Current direction (#58, #66): a full ranch sim with geofencing as a public demo. The shared real-time demo is
-**live**; the next chapter is a **sandbox** where each visitor gets a ranch of their own to tune
-([scope](docs/scope/sandbox-scope.md), not built). The hardware path (pulse board, then a go/no-go, then real collars)
-is **paused**, not cancelled; [ROADMAP.md](ROADMAP.md) pictures it, [PLAN.md](PLAN.md) says where things stand.
+The goal is real collars to sell, with the demo and sim as the proving ground. Hardware is paused, not cancelled.
+What's next: [PLAN.md](PLAN.md). The hardware picture for later: [ROADMAP.md](ROADMAP.md).
 
 ---
 
