@@ -184,3 +184,4 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
   fences; accounts get scoped there. Per IP or link: open (owner leans IP). Scope: docs/scope/sandbox-scope.md.
 - Claude idea (PROPOSED): a replay slider on the real-time demo (play back the last day fast, for the viewer only).
 - 2026-11-28 owner: sandbox owned by a browser id (#65).
+- 2026-11-28 owner: sandbox is the next chapter; scope fully, build later (#66). Scope rewritten in full.

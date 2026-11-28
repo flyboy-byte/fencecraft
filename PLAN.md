@@ -120,7 +120,7 @@ The bar the commercial systems set, and where we stand. Sources: competitor shee
 | #62 | Breeding states and alerts in the sim | PROPOSED, not started |
 | #9 | Licences | PARKED, repo private |
 | — | Who gets the demo link, and what to ask them | see §8 |
-| #64 | Sandbox: S1 first or straight to the multi-ranch engine (owner by browser id: #65 CHOSEN) | S1 first (Claude) |
+| #66 | Sandbox open questions (one per browser? keep history on reset? lifetime? live ranch watch-only later?) | defaults in sandbox-scope §11 |
 | PR #14 | Merged without his review; Phase 0 order is a proposal | revert if he wants it reviewed |
 
 ### 6b. Known problems (found, not fixed)
@@ -165,7 +165,7 @@ about to see it, and feedback costs nothing.
 | A5 | A day-one history: start the demo with a few days already run so charts aren't empty | first impression | M |
 | A6 | Move-the-herd: draw a new paddock and let the fence walk the herd there over a day (Halter's headline feature) | parity, and the most "wow" thing a demo can show | M |
 | A7 | Groups: put some cows on a different fence (e.g. pairs vs dry) | parity (#4 in §4) | L |
-| A10 | **Sandbox** (#64, LEANING): per-visitor ranch with speed and every knob; S1 sim-page version first, then the multi-ranch engine (S3, also Scale 2) | owner direction; [sandbox-scope](docs/scope/sandbox-scope.md) | M then L |
+| A10 | **Sandbox: the next chapter** (#64-#66): own ranch per browser, full app, speed and every knob. Scoped 2026-11-28, build later: schema per ranch (also the Scale 2 account path), sandbox runner, phases P1-P5 (~2 weeks) | owner direction; [sandbox-scope](docs/scope/sandbox-scope.md) | L |
 | A11 | Replay slider on the real-time demo (last day, fast, viewer only) | speed without breaking the shared ranch | M |
 | A8 | TWA (Android app wrapper) for the demo | #53, #58 | S-M |
 | A9 | Rename (if the owner picks a name) before sharing past friends | #10 | S |

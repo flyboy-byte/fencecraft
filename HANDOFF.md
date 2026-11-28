@@ -45,7 +45,8 @@ layers. The VPS sim runs `SIM_RANCH` (default demo.toml).
 - Firmware: a collar reports within a minute of leaving safe mode (test collar_reports_soon_after_leaving_safe, 40 tests).
   Live restart 2026-11-28: all 30 green after 2.5 min (was 10+).
 - **Sandbox (#64, owner LEANING):** real-time demo stays; sandbox per visitor with speed and every knob. Scope:
-  docs/scope/sandbox-scope.md. Owned by a browser id (#65, CHOSEN). Owner to pick: S1 sim-page first or multi-ranch engine.
+  docs/scope/sandbox-scope.md. Owned by a browser id (#65). #66 CHOSEN: the next chapter, scoped fully, build later. Design (PROPOSED): schema per
+  ranch, one sandbox runner, phases P1-P5 in the scope doc.
 - **PLAN.md is the whole picture** (status, parity, expectations, open items, tracks); keep it current with HANDOFF.
 - Visitor IP log kept 30 days (Claude's placeholder, OP_VISITOR_DAYS in /etc/open-pasture/env).
 - Redeploy: `deploy/vps/push.sh`, then `ssh flyboybyte 'bash ~/open-pasture/deploy/vps/install.sh ranch.flyboybyte.com'`.

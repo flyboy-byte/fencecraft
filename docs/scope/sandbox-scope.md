@@ -1,77 +1,140 @@
 # Sandbox ranches (scope, 2026-11-28)
 
-Status: **scope** (lists what is unknown and the options; decides nothing). Owner direction (#64, LEANING): keep the
-real-time public demo as it is, and add a **sandbox** where a visitor can change everything (speed, herd, pasture,
-fences, settings), with its own herd and fences per visitor, "per IP or link or whatever, preferably IP, idk". This is
-where accounts and separate herds get scoped. Owner's words, 2026-11-28: "If not speed up, then we keep a real time
-demo, and a sandbox, sandbox can change everything, and sandbox is where we scope and add the whole element of accounts
-and separate herds and fences".
+Status: **scope**. Owner direction: the sandbox is the next chapter; scope it fully now, build later (#66). Everything
+below marked PROPOSED is Claude's; the owner's choices are #64 (real-time demo stays, sandbox can change everything,
+accounts and separate herds belong here), #65 (a sandbox belongs to a browser id) and #66.
 
-## 1. What exists to build on (as built, checked 2026-11-28)
-| Piece | Fits a sandbox how |
-|---|---|
-| Ranch files (`sim/ranches/`, 150 knobs) | A sandbox is a ranch file the visitor edits: herd mix, pasture, weather, GPS, radio, collar settings |
-| Sim speed and pause (`--speed`, `<run>/control.json`) | Already runs at any speed; the engine and app show the sim's clock, not the wall clock (engine.md) |
-| Save game (`--resume`, `state.npz` every sim minute) | A sandbox can sleep (process stopped) and wake where it left off |
-| The sim's own web page (`opsim-ui`) | Map, speed, pause and daily results with no engine at all; reads run folders |
-| Engine + app | One ranch per engine: one herd, one base (`"base1"`, repo audit R6), one owner password |
-| Public mode | Rate limits and a visitor log per IP per day |
+Owner's words, 2026-11-28: "If not speed up, then we keep a real time demo, and a sandbox, sandbox can change
+everything, and sandbox is where we scope and add the whole element of accounts and separate herds and fences" ·
+"Browser id" · "Scope fully build later. This imo is the next page in this".
 
-Costs measured so far: 30 cows at real time use ~30 MB and ~1-2 % of one core on the VPS; the same ranch runs about
-700x real time on one laptop core (6 sim hours in 30 s). The engine is ~90 MB; the database grows ~3 MB per ranch per
-day at 100 collars. The VPS has 4 cores and ~6 GB free, shared with the owner's other apps.
+## 1. What the sandbox is
+- **The live ranch** (ranch.flyboybyte.com today) stays one shared ranch in real time. Nothing about it changes.
+- **A sandbox** is a ranch of your own: pick a starting ranch, then change anything (speed, herd, pasture, weather,
+  GPS, radio, collar settings, faults, fences), break it, reset it. It is the full ranch app, not a toy view.
+- It belongs to your browser (#65): no sign-up. Another browser or cleared site data means a new sandbox.
+- It is also the first step to **real accounts and real ranches** (Scale 2): a sandbox is a ranch with a simulated
+  herd; a real ranch is the same thing with a real base station. Built right, the second comes almost free.
 
-## 2. How a sandbox could be built (options, none chosen)
-| | Option | What it is | Good | Costs |
-|---|---|---|---|---|
-| S1 | **Sim page only** | Each sandbox is a sim process plus the sim's own web page; no engine, no base agent, no radio bridge | Cheapest by far; speed and knobs already work; seconds to start | Not the ranch app: no fence editor as built, no alerts or history views; would need a fence editor added to the sim page |
-| S2 | **Engine per sandbox** | Each sandbox gets its own sim + agent + engine process and database (schema) | Exactly the real app; no engine changes | ~150 MB+ and 3 processes per sandbox; ~20-30 awake at once on this VPS; slow to start |
-| S3 | **Multi-ranch engine** | One engine serves many ranches: a `ranch_id` on every table, per-ranch login or link, one sim process per awake sandbox, the radio bridge per ranch | The real app; it is also exactly what Scale 2 needs (ROADMAP: "multi-ranch accounts in the engine") | The biggest change: every query, the WebSocket to agents, alerts, exports, tests |
-Claude's reading (PROPOSED): S1 first gives a working sandbox in days and teaches what people actually change; S3 is
-the lasting answer because Scale 2 needs it anyway. S2 is a dead end (resources).
+Not in scope: payments, real-ranch onboarding, sheep behaviour (no sheep model yet), multiplayer in one sandbox.
 
-## 3. Who owns a sandbox: IP, link, or account
-
-**Answered 2026-11-28 (#65, CHOSEN): a browser id**, a random id made on first visit and kept in that browser (a
-cookie). The IP only limits how many new sandboxes one address can make. The table below is kept for the reasoning.
-
-| | IP address | Private link (+ remembered in the browser) | Account (email or passkey) |
-|---|---|---|---|
-| Effort for the visitor | none | none; bookmark or keep the tab | sign-up |
-| Phone switching Wi-Fi ↔ cell | **loses the sandbox** (new IP) | keeps it | keeps it |
-| Carrier NAT, offices, a household | **strangers share one sandbox** | each has their own | each has their own |
-| Share it with someone ("look at my herd") | can't | send the link | invite |
-| Privacy | IP stored as the key | a random code; IP only for limits | email stored |
-| Abuse limits | natural | IP used for "N new sandboxes per day" | per account |
-Claude's recommendation (PROPOSED): **link**, created on first visit, kept in a cookie and shown as "your sandbox
-link", with the IP used only to rate-limit new sandboxes. Accounts only when someone needs a sandbox across devices or
-a real ranch (Scale 2). The owner decides.
-
-## 4. What a visitor could change (proposed list)
-Speed (pause, 1x, 10x, 60x, max) · herd size and mix (dry, pairs, yearlings) · cow response (normal / poor) · pasture
-size, place on the map, troughs, shade · weather season · GPS quality and radio layer (the presets in `sim/ranches/`) ·
-fence plan (static, strip, shift) and their own fences · collar settings (sound length, level, training, report
-interval) · faults (base outage, collar resets) · reset to a preset. Not changeable anywhere: the firmware's hard limits
-(they're compile-time by design, AGENTS.md).
-
-## 5. Lifecycle and limits (proposed defaults, each a knob)
-- Created on first click of "Open a sandbox"; a preset to start from.
-- Asleep after 30 min without a viewer (save game, process stopped); wakes on the next visit.
-- Deleted after 14 days unvisited.
-- Caps: 50 cows per sandbox, 8 awake at once, 3 new sandboxes per IP per day, max speed 60x while awake (CPU).
-- The real-time demo stays separate and unchanged.
-
-## 6. Unknowns
-| Unknown | Why it matters | How to find out |
+## 2. What exists to build on (checked in the code 2026-11-28)
+| Piece | State | What the sandbox needs from it |
 |---|---|---|
-| How many people will use it | sizes S1 vs S3 and the caps | the visitor log and feedback on the live demo |
-| What they change most | which knobs go in the UI first | log changes in S1 |
-| Whether fast-forwarded history confuses the app's day counters ("today") | the app counts per ranch day | try S1/S3 at 60x |
-| CPU at high speed with many sandboxes | the VPS is shared | load test before opening it |
-| Data kept per sandbox, and for how long | privacy and disk | owner decision (like the IP log retention) |
+| Ranch files (`sim/ranches/`, `opsim.ranchfile`) | 150 knobs, presets, checks (`load` rejects unknown keys and bad types) | A sandbox's settings are a ranch file; the knobs panel is generated from `all_knobs()` |
+| Sim speed, pause | `--speed`, and live changes through `<run>/control.json` (`opsim.ui`) | Speed slider and pause without a restart |
+| Save game | `--resume` from `state.npz` (every sim minute); collars report within a minute of rebooting (firmware 2026-11-28) | Sleep and wake a sandbox |
+| Engine | One ranch: one clock (`meta.ranch_clock`, `db.ranch_now`), base id hard-coded `"base1"` (`api.py` 223, audit R6), one agent token, one owner password, one herd | Many ranches (§4) |
+| Base agent | A separate process per ranch (~43 MB), buffers in SQLite | Something lighter per sandbox (§5) |
+| Public mode | Edit limits per IP, visitor log, feedback | Limits on making sandboxes |
 
-## 7. Suggested order (PROPOSED, none started)
-1. ~~Owner picks IP or link~~ browser id (#65). Still open: S1 first or straight to S3 (§2).
-2. S1: "Open a sandbox" button on the demo → a sandbox sim with the sim page, speed slider, knobs panel, fence drawing.
-3. Watch what people do for a couple of weeks (visitor log, feedback).
-4. S3: multi-ranch engine, so sandboxes get the full ranch app, and Scale 2 ranches come for free.
+Measured costs: 30 cows at real time use ~30 MB and 1-2 % of a core on the VPS; on one laptop core the same ranch runs
+~700x real time, so 60x is ~9 % of a core (INF from that). Engine ~90 MB. Database ~3 MB per 100 collars per ranch-day.
+The VPS has 4 cores and ~6 GB free, shared with other apps.
+
+## 3. What a visitor sees (PROPOSED)
+1. On the live ranch, a button: **"Make your own ranch"**.
+2. Pick a start: *Demo ranch* (30 mixed, NM), *Dry cows, NM summer*, *Yearlings (CPER)*, *Big rangeland*, or *Empty*
+   (the presets in `sim/ranches/`). It's ready in seconds, running at 10x.
+3. The same app as the live ranch (map, Fence, Alerts, Herd, More) plus a **Ranch** tab:
+   - **Clock:** pause · 1x · 10x · 60x · (max while watching) and "skip ahead 1 day".
+   - **Herd:** how many, mix of dry / pairs / yearlings, how well they respond.
+   - **Pasture and weather:** size, troughs, shade, season, GPS quality, radio.
+   - **Collars:** sound length, level, training mode, report interval (live, through the engine like a real owner).
+   - **Trouble:** base station outage, collar resets, a bad GPS day.
+   - **Reset** (same start or a new one) · **Delete**.
+4. A banner says it's theirs, on this browser only, and how long it's kept.
+5. The live ranch is always one tap away.
+
+Which changes apply live and which need a reset:
+| Live (no restart) | Needs a new start (reset with the new settings, history kept or cleared) |
+|---|---|
+| speed, pause, skip ahead · fences · collar settings · names · base outage on/off | herd size and mix · pasture · weather season · GPS and radio models · cow model knobs · firmware sim knobs |
+
+## 4. How the engine serves many ranches (options; recommendation PROPOSED)
+| | Option | Change | Good | Bad |
+|---|---|---|---|---|
+| A | `ranch_id` column on every table | every query, index and partition | the textbook way | touches all of `api.py`, `ingest.py`, `alerts.py`, `fences.py`, tests; easy to leak one ranch's rows into another |
+| **B** | **A Postgres schema per ranch** (`ranch_live`, `sbx_<id>`) with today's tables unchanged; the engine sets `search_path` per request | a request → ranch lookup, a per-ranch connection setting, jobs looping over ranches | **almost no query changes**; one ranch can't see another's rows; delete = `DROP SCHEMA`; the live ranch is just the first schema; the same path serves real ranches later | many schemas (fine to thousands); migrations run per schema |
+| C | An engine process per sandbox | none | simplest code | ~150 MB+ each; 20-30 at most on this VPS |
+**Recommendation: B.** The live demo moves into `ranch_live` with no behaviour change first, so the refactor is proven
+before any sandbox exists.
+
+Engine changes for B:
+- A `public.ranch` table: id, kind (live / sandbox / real), name, browser id hash (sandboxes), created, last seen,
+  preset, settings (the ranch file as JSON), state (awake / asleep), speed.
+- Every request resolves its ranch: the live ranch by default; a sandbox from the browser's cookie; later, an account's
+  chosen ranch. `SET LOCAL search_path` inside its transaction.
+- The ranch clock is already per-schema (`meta` lives in the schema), so each ranch keeps its own time and speed.
+- Jobs (alert tick, ntfy, retention) loop over awake ranches; **ntfy is off for sandboxes**.
+- Agent ingest and the agent WebSocket carry a ranch id (one token per ranch, or the runner's own token).
+- Login: the sandbox's browser id makes the visitor that sandbox's owner (collar settings allowed there); the live
+  ranch keeps today's rules.
+
+## 5. Running the sandboxes (PROPOSED)
+One **sandbox runner** service (`open-pasture-sandboxes`) owns every sandbox sim:
+- Starts `opsim --ranch <generated file> --resume --out /var/lib/open-pasture/sandboxes/<id>` per awake sandbox.
+- The base agent's job (radio frames in, engine out) runs inside the runner as a library call (`base/agent/core.py`
+  is 110 lines), not a process per sandbox; or the sim posts to the engine directly in sandbox mode. Either way the
+  firmware and protocol stay in the loop, which is the point of the project.
+- Sleep: no viewer for 30 min → stop the sim (it has saved itself). Wake: next visit starts it with `--resume`; the
+  collars boot and report within a minute.
+- Speed and pause go through `control.json`, live.
+- Crash: restart with backoff; three crashes in an hour → the sandbox shows "stopped, reset it".
+
+## 6. Browser id (#65)
+- A random 128-bit id in a cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, one year), made on "Make your own ranch".
+- The database stores only its SHA-256, so a database leak can't be turned back into cookies.
+- One browser, one sandbox (PROPOSED; several later if people want them).
+- Optional later (not decided): "copy a link to move this ranch to another device".
+
+## 7. Limits and lifecycle (proposed defaults; each a setting)
+| Limit | Default | Why |
+|---|---|---|
+| Cows per sandbox | 50 | CPU and radio realism (the protocol is sized for ~100 per base) |
+| Awake at once | 8 | ~1 core at 60x (INF from §2) |
+| Max speed | 60x (higher only while nobody else is awake) | CPU; the app's "today" counters need time to mean something |
+| New sandboxes per IP per day | 3 | abuse |
+| Sleep after no viewer | 30 min | CPU |
+| Delete after unvisited | 14 days | disk and privacy |
+| Ranch days kept per sandbox | 60 (oldest reports dropped) | disk: ~2 MB per 30 cows per ranch-day |
+Disk at the caps: a few hundred sandboxes × ~120 MB worst case is too much; the 60-day cap and 14-day delete keep it
+to a few GB at most (INF). To be measured in the load test.
+
+## 8. Safety, abuse and privacy
+- Firmware hard limits are compile-time and identical in every sandbox; no knob reaches them (AGENTS.md).
+- Every knob goes through `ranchfile.load` checks (unknown keys, types) plus per-knob ranges for the sandbox.
+- A sandbox can't touch the live ranch or another sandbox (separate schemas; ranch resolved server-side only).
+- No ntfy, no email, no outbound calls from sandboxes.
+- Stored per sandbox: settings, sim state, the ranch's own data; the browser id only as a hash; no IP with it (the IP
+  only counts toward the per-day limit, in the visitor table with its own retention).
+
+## 9. Accounts later (Scale 2), on the same path
+A ranch is a schema; an account is a login that owns ranches. A sandbox can be "claimed" into an account (keep it
+across devices); a real ranch is a ranch of kind *real* fed by a real base agent with its own token. Nothing in §4-§6
+has to be redone, which is the reason to prefer option B over a sandbox-only shortcut.
+
+## 10. Build phases (for later; each ends with something that works)
+| Phase | Work | Done when |
+|---|---|---|
+| P1 | Schema per ranch: engine resolves a ranch per request; the live ranch moves to `ranch_live` | all engine tests pass against `ranch_live`; the live demo unchanged after a redeploy |
+| P2 | `ranch` registry, browser-id cookie, create / reset / delete, per-IP limit | a sandbox can be made and deleted through the API (tests) |
+| P3 | Sandbox runner: start, sleep, wake, speed, crash handling; in-process agent | 8 sandboxes awake at 60x for an hour on the laptop: no crash, CPU and memory measured |
+| P4 | App: "Make your own ranch", the Ranch tab (generated from the knobs list), banner, back to live | a visitor on a phone can make, change, speed up and reset a ranch |
+| P5 | Limits, retention jobs, load test on the VPS, docs | caps hold; disk and CPU inside the numbers in §7; PLAN.md and engine.md updated |
+Rough size (INF): P1 M, P2 S-M, P3 M, P4 M, P5 S. Roughly two weeks of focused sessions.
+
+## 11. Open questions (with the default until answered)
+| Question | Default |
+|---|---|
+| Several sandboxes per browser? | one |
+| Keep history on reset? | cleared |
+| Show other people's sandboxes (a gallery)? | no |
+| Sandbox lifetime and data kept | §7 numbers (Claude's placeholders, like the IP log's 30 days) |
+| Max speed | 60x |
+| Visitors on the live ranch: keep fence editing there, or make the live ranch watch-only once sandboxes exist? | keep editing |
+
+## 12. Unknowns to measure before opening it
+CPU per sandbox at 10x and 60x on the VPS · how the app's per-day counters and charts read at 60x · disk per sandbox
+per ranch-day with the real cow model · start time from "Make your own ranch" to collars reporting · how many people
+make sandboxes (visitor log after launch).
