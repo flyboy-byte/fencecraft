@@ -71,6 +71,7 @@ $OPT/.venv/bin/pip install -q $OPT     # not -e: the service must not import fro
 cmake -S $OPT/firmware -B $OPT/firmware/build -G Ninja >/dev/null
 ninja -C $OPT/firmware/build op_tests opsim >/dev/null
 $OPT/firmware/build/op_tests | tail -1
+sudo chown -R ubuntu:$U $OPT   # again: the venv and build were made after the first chown
 sudo chmod -R u=rwX,g=rX,o= $OPT
 
 say "units"
