@@ -156,7 +156,7 @@ class Session:
             }
             set_meta(conn, "model_movement", movement)
             if self.settings.demo_research:
-                research.sandbox_observe(conn, build=self.settings.build_id, scenario=self.research_scenario,
+                research.attempt(conn, research.sandbox_observe, build=self.settings.build_id, scenario=self.research_scenario,
                                          movement=movement)
         agent.set_downlinks(desired)
         agent.retry_full()

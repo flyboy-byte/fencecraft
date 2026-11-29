@@ -113,3 +113,18 @@ def test_observation_holds_id_allocation_lock_until_commit(fresh_db):
                                 (research.OBSERVATION_WRITE_LOCK,)).fetchone()
             assert row["acquired"]
             assert other.execute("SELECT id FROM public.demo_observation").fetchone() is not None
+
+
+def test_failed_usage_write_keeps_ranch_action(fresh_db, caplog):
+    settings = Settings(db=fresh_db, password="ranch-password", agent_token="agent-token",
+                        public=True, sandbox=True, demo_research=True, tick_s=3600)
+    app = create_app(settings)
+    with TestClient(app) as client:
+        with app.state.db.connection() as conn:
+            conn.execute("ALTER TABLE public.demo_usage RENAME TO unavailable_demo_usage")
+        created = client.post("/api/sandbox", json={"preset": "empty", "research_opt_in": True})
+        assert created.status_code == 201
+        action = client.post("/api/fences", headers=MINE, json=FENCE)
+        assert action.status_code == 200
+        assert client.get("/api/fences", headers=MINE).json()[0]["version"] == action.json()["version"]
+        assert "demo research sandbox_usage failed (SQLSTATE 42P01)" in caplog.text

@@ -2,14 +2,29 @@
 from datetime import datetime, timezone
 import hashlib
 import json
+import logging
+
+import psycopg
 
 from opcodec import Config
 
 from . import fences
 from .db import get_meta, ranch_now
 
+LOG = logging.getLogger(__name__)
 RETENTION_DAYS = 90
 OBSERVATION_WRITE_LOCK = 0x4F55
+
+
+def attempt(conn, operation, *args, **kwargs) -> bool:
+    """Confine optional instrumentation failures to a savepoint in the ranch transaction."""
+    try:
+        with conn.transaction():
+            operation(conn, *args, **kwargs)
+    except psycopg.Error as error:
+        LOG.warning("demo research %s failed (SQLSTATE %s)", operation.__name__, error.sqlstate)
+        return False
+    return True
 
 
 def usage(conn, preset: str, action: str):

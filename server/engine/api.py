@@ -111,9 +111,9 @@ def create_app(settings: Settings) -> FastAPI:
             if settings.public:
                 visitors.flush(conn)
             if purge:
-                research.prune(conn)
+                purge = research.attempt(conn, research.prune)
             if settings.demo_research and settings.public and settings.live_demo_research:
-                research.live_observe(conn, build=settings.build_id, offline_s=settings.base_offline_s)
+                research.attempt(conn, research.live_observe, build=settings.build_id, offline_s=settings.base_offline_s)
         if purge:
             state["research_prune_at"] = time.monotonic() + 3600
         alerts.send_pending(db, settings)
@@ -436,7 +436,7 @@ def create_app(settings: Settings) -> FastAPI:
             sandbox.require_clock(conn)
             plan = moves.create(conn, body)
             if settings.demo_research:
-                research.sandbox_usage(conn, "staged_move_started")
+                research.attempt(conn, research.sandbox_usage, "staged_move_started")
             return plan
 
     @app.post("/api/move/stop")
@@ -558,7 +558,7 @@ def create_app(settings: Settings) -> FastAPI:
             out = fences.create(conn, body.inclusion, body.exclusions, body.zone_width_m, body.active_from,
                                 body.delay_s, body.name, body.accept_warnings)
             if settings.demo_research and isinstance(d, SandboxDatabase) and "version" in out:
-                research.sandbox_usage(conn, "fence_sent")
+                research.attempt(conn, research.sandbox_usage, "fence_sent")
         if "needs_confirmation" in out:
             return JSONResponse({"warnings": out["needs_confirmation"]}, status_code=409)
         if isinstance(d, Database):
