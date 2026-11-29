@@ -47,7 +47,8 @@ def test_runner_loss_freezes_fence_schedule_and_reconnect_restores_it(fresh_db, 
         assert client.post("/api/sandbox/reset", json={"overrides": {"run": {"speed": 60, "cows": 6}}}).status_code == 200
 
         def run_worker():
-            return subprocess.Popen([sys.executable, "-m", "engine.sandbox_runner", "--runs", str(tmp_path / "runs")],
+            return subprocess.Popen([sys.executable, "-m", "engine.sandbox_runner", "--runs", str(tmp_path / "runs"),
+                                     "--min-disk-mib", "1", "--min-memory-mib", "1"],
                                     cwd=ROOT, env=env, stdout=log, stderr=log)
 
         def status_with_clock(expected):
@@ -132,7 +133,8 @@ def test_phone_fence_draft_survives_runner_loss(fresh_db, tmp_path):
             return subprocess.Popen([sys.executable, "-m", module, *args], cwd=ROOT, env=env, stdout=log, stderr=log)
 
         def run_worker():
-            return launch("engine.sandbox_runner", "--runs", str(tmp_path / "ranches"))
+            return launch("engine.sandbox_runner", "--runs", str(tmp_path / "ranches"),
+                          "--min-disk-mib", "1", "--min-memory-mib", "1")
 
         def healthy():
             try:

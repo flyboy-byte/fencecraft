@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 
 from engine.api import create_app
 from engine.config import Settings
+from engine.resources import Capacity, ResourceBudget
 from engine.sandbox_runner import Supervisor
 from engine.db import ranch_now
 from opsim.native import find_lib
@@ -36,7 +37,9 @@ def test_runner_delivers_ranch_fences_and_sleeps(fresh_db, tmp_path):
         }).status_code == 200
         assert client.get("/api/sandbox/settings").json()["values"]["run"]["cows"] == 12
         db = app.state.db
-        boss = Supervisor(db, settings, RANCHES, tmp_path, limit=2)
+        # Exercise runner behavior independently of the CI disk and memory limits.
+        budget = ResourceBudget(tmp_path, probe=lambda _: Capacity(2048, 1024, None, None))
+        boss = Supervisor(db, settings, RANCHES, tmp_path, limit=2, budget=budget)
         try:
             boss.tick()
             assert len(boss.sessions) == 1
