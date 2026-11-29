@@ -234,6 +234,8 @@ the 10 questions in validation.md · E3 ask the TX and NM NRCS offices whether a
 E4 re-price the BOM with 2026 tariffs · E5 name and licence when going past friends.
 
 ## 8. Sending the demo to ranchers (after sandbox and cows, #78)
+
+For comparisons across sandbox runs, use the build, scenario start, and settings fingerprint from the demo research export.
 2026-11-28 (owner): the link has **not** been sent to anyone. Sandbox and cows go first (#78).
 
 **As of 2026-11-27, about 8:45 pm:** 0 feedback entries and no fence edits by visitors. The visitor log shows about a dozen

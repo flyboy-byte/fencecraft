@@ -89,3 +89,14 @@ def prune(conn):
     conn.execute("DELETE FROM public.demo_observation WHERE recorded_at < now()-make_interval(days => %s)",
                  (RETENTION_DAYS,))
     conn.execute("DELETE FROM public.demo_usage WHERE day < (now() AT TIME ZONE 'UTC')::date-%s", (RETENTION_DAYS,))
+
+
+def settings_fingerprint(scenario: dict) -> str:
+    """Compare configured simulator conditions across runs without exporting the inputs."""
+    settings = {section: dict(values) for section, values in scenario.items()}
+    run = settings.get("run", {})
+    for key in ("speed", "track_s", "start"):
+        run.pop(key, None)
+    settings.get("pasture", {}).pop("origin", None)
+    canonical = json.dumps(settings, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(canonical.encode()).hexdigest()

@@ -104,7 +104,9 @@ class Session:
                            "--speed", str(row["speed"]), "--resume"], ranch_data=data)
         self.research_scenario = {"extends_preset": bool(row["overrides"]), "seed": args.seed,
                                   "plan": args.plan, "pasture_kind": args.weather,
-                                  "gps": args.gps_kw, "training": args.training}
+                                  "gps": args.gps_kw, "training": args.training,
+                                  "start_ranch_time": origin,
+                                  "settings_fingerprint": research.settings_fingerprint(data)}
         if args.cows > COW_LIMIT and "=" in args.cattle:
             raise ValueError("sandbox preset exceeds the herd limit")
         args.cows = min(args.cows, COW_LIMIT)

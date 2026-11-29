@@ -80,7 +80,10 @@ Use two separately sourced datasets:
 Enable collection explicitly with `OP_DEMO_RESEARCH=1` in the engine and worker. Sandbox collection is opt-in,
 off by default, and can be disabled in Ranch. The live-demo collector needs `OP_LIVE_DEMO_RESEARCH=1` and
 `OP_PUBLIC=1` in addition to the research flag. Enable live collection only for a ranch known to be simulated.
-Set `OP_BUILD_ID` to the deployed commit. Keep questionnaires and direct rancher feedback separate.
+Set `OP_BUILD_ID` to the deployed commit. New sandbox samples include the start time on the simulated clock and a
+fingerprint of the merged preset and overrides. This supports grouping runs with the same configured settings.
+Speed, raw track cadence, start time and map origin are excluded from the fingerprint. Compare it alongside build
+and start time. Fence edits during the run are recorded separately through fence delivery snapshots. Keep questionnaires and direct rancher feedback separate.
 
 The research tables omit IPs, browser tokens, animal names, coordinates, and free text. A run key links samples
 within one run. Existing summaries age out after 90 days even if collection is disabled. Turning off sharing

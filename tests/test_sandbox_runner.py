@@ -21,12 +21,12 @@ def test_runner_delivers_ranch_fences_and_sleeps(fresh_db, tmp_path):
     except FileNotFoundError:
         pytest.skip("build the firmware simulator first")
     settings = Settings(db=fresh_db, password="ranch-password", agent_token="agent-token",
-                        sandbox=True, public=True, tick_s=3600)
+                        sandbox=True, public=True, demo_research=True, tick_s=3600)
     app = create_app(settings)
     with TestClient(app) as client:
         assert "Make your own ranch" in client.get("/mine").text
         assert client.post("/api/fences", json={"inclusion": []}).status_code == 403
-        created = client.post("/api/sandbox", json={"preset": "demo"})
+        created = client.post("/api/sandbox", json={"preset": "demo", "research_opt_in": True})
         assert created.status_code == 201
         editor = client.get("/api/sandbox/settings").json()
         assert sum(map(len, editor["sections"].values())) == 150
@@ -65,6 +65,11 @@ def test_runner_delivers_ranch_fences_and_sleeps(fresh_db, tmp_path):
                     return conn.execute("SELECT 1 FROM collar WHERE fence_running=%s LIMIT 1", (version,)).fetchone()
 
             step_until(lambda: reported(1))
+            with session.db.connection() as conn:
+                sample = conn.execute("SELECT scenario FROM public.demo_observation WHERE source='sandbox'").fetchone()["scenario"]
+                assert sample["settings_fingerprint"] == session.research_scenario["settings_fingerprint"]
+                assert isinstance(sample["start_ranch_time"], int)
+                assert "origin" not in sample
             assert session.runner.backend.uplinks
             assert session.runner.backend.status
             assert client.get("/api/state", headers=MINE).json()["collars"]
