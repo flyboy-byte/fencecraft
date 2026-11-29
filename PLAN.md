@@ -147,6 +147,8 @@ Later (hardware is paused, or not needed yet):
 | #9 | Licences | parked, repo private |
 
 ### 6b. Known problems (found, not fixed)
+CSV report and event streams have their own concurrency budget in review. Confirm export load alongside live ingest on staging.
+
 | Problem | Where found | Size |
 |---|---|---|
 | Warnings rise over a week instead of staying flat (B2 2.29, band 0.5-1.3); top-tenth cows not distinct enough (B4); cows avoid the virtual line more than steers avoid a real fence (G1 0.11) | cow-model §9 | biggest sim-fidelity gap for the fence |

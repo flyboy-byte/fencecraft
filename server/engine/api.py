@@ -12,10 +12,11 @@ import logging
 import math
 import time
 from collections import defaultdict
+from threading import BoundedSemaphore
 
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -24,6 +25,7 @@ from opcodec import Config
 from . import alerts, fences, moves, research, sandbox
 from .config import Settings
 from .db import Database, RanchMissing, SandboxDatabase, get_meta, ranch_now
+from .exports import CSV_SLOTS, RanchCSV
 from .ingest import ingest, when
 from .limits import WindowLimit
 from .public import Visitors
@@ -90,6 +92,7 @@ def create_app(settings: Settings) -> FastAPI:
     state = {"rev": 0, "research_prune_at": 0.0}
     login_attempts = WindowLimit(60)
     visitors = Visitors(settings)
+    csv_slots = BoundedSemaphore(CSV_SLOTS)
 
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -647,7 +650,7 @@ def create_app(settings: Settings) -> FastAPI:
         return {"cells": [[r["j"] * dlat, r["i"] * dlon, r["n"]] for r in rows], "dlat": dlat, "dlon": dlon}
 
     # ---- export ----
-    def csv_response(d: Database | SandboxDatabase, name: str, header: list[str], sql: str, args: tuple):
+    def csv_response(d: Database | SandboxDatabase, name: str, header: list[str], sql: str, days: int):
         def safe(v):  # a spreadsheet must not run a name as a formula
             return "'" + v if isinstance(v, str) and v[:1] in "=+-@" else v
 
@@ -656,7 +659,8 @@ def create_app(settings: Settings) -> FastAPI:
             w = csv.writer(buf)
             w.writerow(header)
             with d.connection() as conn, conn.cursor(name="export") as cur:
-                cur.execute(sql, args)
+                since = when(ranch_now(conn) - days * 86400)
+                cur.execute(sql, (since,))
                 for k, r in enumerate(cur):
                     w.writerow([safe(r[h]) for h in header])
                     if k % 500 == 499:
@@ -665,27 +669,22 @@ def create_app(settings: Settings) -> FastAPI:
                         buf.truncate()
             yield buf.getvalue()
 
-        return StreamingResponse(rows(), media_type="text/csv",
-                                 headers={"Content-Disposition": f'attachment; filename="{name}"'})
+        return RanchCSV(name, rows(), csv_slots)
 
     @app.get("/api/export/reports.csv", dependencies=app_api)
     def export_reports(days: int = 7, d: Database | SandboxDatabase = Depends(ranch_db)):
-        with d.connection() as conn:
-            since = when(ranch_now(conn) - min(max(days, 1), 800) * 86400)
         return csv_response(d, "reports.csv",
                             ["time", "collar_id", "name", "lat", "lon", "batt", "state", "fence_version", "warnings"],
                             "SELECT r.time, r.collar_id, c.name, ST_Y(r.geom) AS lat, ST_X(r.geom) AS lon, r.batt, "
                             "r.state, r.fence_version, r.warnings FROM report r JOIN collar c ON c.id=r.collar_id "
-                            "WHERE r.time>%s ORDER BY r.time, r.collar_id", (since,))
+                            "WHERE r.time>%s ORDER BY r.time, r.collar_id", min(max(days, 1), 800))
 
     @app.get("/api/export/events.csv", dependencies=app_api)
     def export_events(days: int = 365, d: Database | SandboxDatabase = Depends(ranch_db)):
-        with d.connection() as conn:
-            since = when(ranch_now(conn) - min(max(days, 1), 3650) * 86400)
         return csv_response(d, "events.csv", ["time", "collar_id", "collar", "event", "value", "lat", "lon"],
                             "SELECT e.time, e.collar_id, c.name AS collar, e.name AS event, e.value, "
                             "ST_Y(e.geom) AS lat, ST_X(e.geom) AS lon FROM event e JOIN collar c ON c.id=e.collar_id "
-                            "WHERE e.time>%s ORDER BY e.time", (since,))
+                            "WHERE e.time>%s ORDER BY e.time", min(max(days, 1), 3650))
 
     @app.get("/api/export/fences.geojson", dependencies=app_api)
     def export_fences(d: Database | SandboxDatabase = Depends(ranch_db)):

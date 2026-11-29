@@ -38,6 +38,9 @@ has log rotation and a tested database restore. Keep service limits on even when
   Verify sandbox reset, deletion, exports, and owner-only endpoints with two browsers before every release.
   Use an independent high-entropy session secret, HTTPS, and short admin access paths. Shared accounts and roles
   need a separate design if the project moves beyond browser-owned sandboxes. [App limits](../../server/engine/limits.py) · [OWASP API resource guidance](https://api-security.owasp.org/editions/2023/en/0xa4-unrestricted-resource-consumption/)
+- **Ranch downloads.** Report and event CSVs share two streaming slots per API process. Extra downloads receive
+  a retry response before acquiring an export cursor. Closing or disconnecting a download releases its cursor
+  and slot. The existing export date ranges and permissions apply.
 - **Readiness checks.** Run load tests only on a disposable or authorized staging host. Exercise normal mobile
   polling, a two-ranch 60× soak with concurrent live ingest, slow database and low disk, and routine requests that
   exceed configured quotas. Record p95 live API latency, reconnect time, error rates, memory peak, database growth,
