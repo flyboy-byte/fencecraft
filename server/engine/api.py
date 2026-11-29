@@ -232,9 +232,17 @@ def create_app(settings: Settings) -> FastAPI:
     def sandbox_clock(body: sandbox.ClockIn, request: Request, d: Database = Depends(db)):
         return sandbox.change_clock(d, request, body)
 
+    @app.get("/api/sandbox/settings", dependencies=[Depends(sandbox_enabled)])
+    def sandbox_settings(request: Request, d: Database = Depends(db)):
+        return sandbox.settings(d, request, settings.sandbox_presets)
+
+    @app.get("/api/sandbox/movement", dependencies=[Depends(sandbox_enabled)])
+    def sandbox_movement(request: Request, d: Database = Depends(db)):
+        return sandbox.movement(d, request)
+
     @app.post("/api/sandbox/reset", dependencies=[Depends(sandbox_enabled)])
     def reset_sandbox(body: sandbox.ResetIn, request: Request, d: Database = Depends(db)):
-        return sandbox.reset(d, request, body.preset)
+        return sandbox.reset(d, request, body, settings.sandbox_presets)
 
     @app.delete("/api/sandbox", status_code=204, dependencies=[Depends(sandbox_enabled)])
     def delete_sandbox(request: Request, response: Response, d: Database = Depends(db)):
@@ -480,11 +488,14 @@ def create_app(settings: Settings) -> FastAPI:
     def validate_fence(body: FenceIn, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
             try:
-                _, warnings = fences.check(body.inclusion, body.exclusions, body.zone_width_m,
-                                           fences.audio_scale(conn), positions=fences.positions(conn))
+                spec, warnings = fences.check(body.inclusion, body.exclusions, body.zone_width_m,
+                                              fences.audio_scale(conn), positions=fences.positions(conn))
+                now = ranch_now(conn)
+                activate = body.active_from if body.active_from is not None else now + body.delay_s
+                preview = fences.move_preview(conn, spec, now, activate)
             except fences.Invalid as e:
                 return {"ok": False, "errors": e.errors, "warnings": []}
-        return {"ok": True, "errors": [], "warnings": warnings}
+        return {"ok": True, "errors": [], "warnings": warnings, "preview": preview}
 
     @app.post("/api/fences", dependencies=edit_api)
     def new_fence(body: FenceIn, d: Database | SandboxDatabase = Depends(ranch_db)):

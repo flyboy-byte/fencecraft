@@ -100,3 +100,4 @@ and make each decision say why.
 | 79 | **PLAN.md is the only doc that says what's next**; ROADMAP.md becomes "hardware, later" | CHOSEN (owner, 2026-11-28) | not recorded | Owner picked Claude's option 12a |
 | 80 | New sessions read a **short core list**; other docs by area; outdated ones labelled, **not moved** | CHOSEN (owner, 2026-11-28) | not recorded | Owner: "11 less aggressive a". "Less aggressive" read as no file moves (Claude's reading) |
 | 81 | Paused hardware docs **stay where they are**; the docs index records which they are | CHOSEN (owner, 2026-11-28) | not recorded | Owner: "14c but document it" |
+| 82 | Expose all simulator settings in the sandbox and keep everyday fence and herd workflows easy to use | CHOSEN (owner, 2026-11-29) | not recorded | Owner asked for all knobs, commercial-style cattle workflows, fast-forward, and movement information. Supersedes the limited catalog in #68. A grouped Advanced editor is the implementation choice. |

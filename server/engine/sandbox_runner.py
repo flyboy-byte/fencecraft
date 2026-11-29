@@ -10,6 +10,7 @@ import shutil
 import signal
 import time
 from datetime import datetime, timezone
+from collections import Counter, deque
 from pathlib import Path
 from threading import Event
 
@@ -24,8 +25,10 @@ from opsim.run import Runner, parse_args
 
 from . import alerts, fences
 from .config import Settings
-from .db import Database, RanchMissing, SandboxDatabase, get_meta, set_ranch_clock
+from .db import Database, RanchMissing, SandboxDatabase, get_meta, set_meta, set_ranch_clock
 from .ingest import ingest
+from .sandbox_settings import scenario_data
+from opsim.cattle.herd import ACTIVITIES
 
 LOG = logging.getLogger(__name__)
 RUNNER_LOCK = 0x4F54
@@ -59,6 +62,7 @@ class RanchCommands:
 
     def __init__(self, db: SandboxDatabase):
         self.db = db
+        self.seeding = True
 
     def post(self, path: str, body: dict) -> dict:
         with self.db.connection() as conn:
@@ -67,10 +71,10 @@ class RanchCommands:
             if path != "/api/fences":
                 raise ValueError("unexpected simulator command")
             latest = conn.execute("SELECT version FROM fence ORDER BY seq DESC LIMIT 1").fetchone()
-            if latest:
+            if self.seeding and latest:
                 return latest
             return fences.create(conn, body["inclusion"], body["exclusions"], body["zone_width_m"],
-                                 body["active_from"], 0, "Starting paddock", True)
+                                 body["active_from"], 0, "Starting paddock" if self.seeding else "Simulated rotation", True)
 
 
 class Session:
@@ -78,30 +82,46 @@ class Session:
         self.db, self.settings = db, settings
         self.out = out
         out.mkdir(parents=True, exist_ok=True)
+        data = scenario_data(ranches, row["preset"], row["overrides"])
+        run = data.get("run", {})
         with db.connection() as conn:
             clock = get_meta(conn, "ranch_clock")
-            start = clock["ranch"] if clock else int(time.time())
+            requested = run.get("start")
+            if requested:
+                when = datetime.fromisoformat(requested)
+                first = int((when if when.tzinfo else when.replace(tzinfo=timezone.utc)).timestamp())
+            else:
+                first = int(time.time())
+            start = clock["ranch"] if clock else first
+            origin = get_meta(conn, "sandbox_start", start)
+            set_meta(conn, "sandbox_start", origin)
+            self.end_at = get_meta(conn, "sandbox_end", origin + int(run.get("days", 60) * 86400))
+            set_meta(conn, "sandbox_end", self.end_at)
             set_ranch_clock(conn, start, speed=row["speed"], paused=True)
-        args = parse_args(["--ranch", str(ranches / f"{row['preset']}.toml"), "--out", str(out), "--plan", "static",
-                           "--track-s", "0", "--start", datetime.fromtimestamp(start, timezone.utc).isoformat(),
-                           "--speed", str(row["speed"]), "--resume"])
+        args = parse_args(["--out", str(out), "--track-s", "0",
+                           "--start", datetime.fromtimestamp(start, timezone.utc).isoformat(),
+                           "--speed", str(row["speed"]), "--resume"], ranch_data=data)
         if args.cows > COW_LIMIT and "=" in args.cattle:
             raise ValueError("sandbox preset exceeds the herd limit")
         args.cows = min(args.cows, COW_LIMIT)
         self.store = Store(str(out / "agent.db"))
+        commands = RanchCommands(db)
+
         def backend(sim, pasture, ids, book, clock):
             self.radio = LocalRadio(self.store, clock)
-            return BridgeBackend(sim, pasture, ids, book, clock, self.radio, RanchCommands(db))
+            return BridgeBackend(sim, pasture, ids, book, clock, self.radio, commands)
         try:
             self.runner = Runner(args, backend_factory=backend)
+            commands.seeding = False
         except (Exception, SystemExit):
             self.store.close()
             raise
         self.last_tick = time.monotonic()
         self.last_sync = self.last_tick - 1
         self.saved_at = self.runner.now()
-        self.steps = 0
+        self.steps = max(0, start - origin)
         self.credit = 0.0
+        self.recent_activity = deque(maxlen=60)
 
     def sync(self, speed: int, paused: bool):
         runner, agent = self.runner, self.radio.agent
@@ -117,24 +137,53 @@ class Session:
             if not paused:
                 alerts.tick(conn, self.settings, time.time())
             desired = fences.desired_downlinks(conn)
+            herd = runner.herd
+            activity = Counter(ACTIVITIES[int(i)] for i in herd.activity)
+            goals = ("none", "water", "shade", "herd", "forage", "calf")
+            destinations = Counter(goals[int(i)] for i in herd.goal if i)
+            set_meta(conn, "model_movement", {
+                "ranch_time": runner.now(), "animals": herd.n, "activity": dict(activity),
+                "destinations": dict(destinations), "moving": int((herd.speed >= 0.25).sum()),
+                "recent_minutes": len(self.recent_activity),
+                "recent_activity": dict(sum(self.recent_activity, Counter())),
+                "collars_reporting": int(conn.execute("SELECT count(*) AS n FROM collar WHERE last_rx IS NOT NULL")
+                                         .fetchone()["n"]),
+            })
         agent.set_downlinks(desired)
         agent.retry_full()
         runner.backend.poll()
 
     def tick(self, row: dict, now: float):
-        speed, paused = row["speed"], row["paused"]
+        target = row["skip_to"]
+        saved_speed, saved_pause = row["speed"], row["paused"]
+        speed, paused = (60, False) if target is not None else (saved_speed, saved_pause)
         elapsed, self.last_tick = max(0.0, now - self.last_tick), now
         self.credit = 0.0 if paused else min(STEP_LIMIT, self.credit + elapsed * speed)
-        steps = int(self.credit)
+        remaining = self.end_at - self.runner.now()
+        if target is not None:
+            remaining = min(remaining, target - self.runner.now())
+        steps = max(0, min(int(self.credit), remaining))
         self.credit -= steps
         for _ in range(steps):
             self.runner.step(self.steps)
             self.steps += 1
+            if self.steps % 60 == 0:
+                self.recent_activity.append(Counter(ACTIVITIES[int(i)] for i in self.runner.herd.activity))
             if self.runner.metrics.violations:
                 raise RuntimeError("sandbox stopped on a simulation invariant violation")
-        if now - self.last_sync >= 1:
-            self.sync(speed, paused)
+        finished = self.runner.now() >= self.end_at
+        reached = target is not None and (self.runner.now() >= target or finished)
+        if reached:
+            with self.db.connection() as conn:
+                conn.execute("UPDATE public.sandbox SET skip_to=NULL WHERE schema_name=%s AND skip_to=%s",
+                             (self.db.schema, target))
+            speed, paused = saved_speed, saved_pause
+            self.credit = 0.0
+        if reached or finished or now - self.last_sync >= 1:
+            self.sync(speed, paused or finished)
             self.last_sync = now
+        return "finished" if finished else "fast_forwarding" if target is not None and not reached else (
+            "paused" if paused else "running")
 
     def close(self, *, save: bool):
         try:
@@ -176,9 +225,10 @@ class Supervisor:
     def tick(self):
         with self.db.connection() as conn:
             rows = conn.execute(
-                "SELECT schema_name, browser_hash, preset, speed, paused, runner_state FROM public.sandbox "
-                "WHERE expires_at>now() AND last_seen>now()-make_interval(secs => %s) AND runner_state<>'error' "
-                "ORDER BY last_seen DESC, schema_name LIMIT %s", (IDLE_SECONDS, self.limit),
+                "SELECT schema_name, browser_hash, preset, speed, paused, runner_state, skip_to, overrides FROM public.sandbox "
+                "WHERE expires_at>now() AND (skip_to IS NOT NULL OR last_seen>now()-make_interval(secs => %s)) "
+                "AND runner_state NOT IN ('error','finished') "
+                "ORDER BY (skip_to IS NOT NULL) DESC, last_seen DESC, schema_name LIMIT %s", (IDLE_SECONDS, self.limit),
             ).fetchall()
         awake = {r["schema_name"] for r in rows}
         for schema in self.sessions.keys() - awake:
@@ -195,8 +245,11 @@ class Supervisor:
                         SandboxDatabase(self.db, schema, row["browser_hash"]), self.settings, row,
                         self.ranches, self.runs / schema,
                     )
-                self.sessions[schema].tick(row, time.monotonic())
-                self.set_status(schema, "paused" if row["paused"] else "running")
+                status = self.sessions[schema].tick(row, time.monotonic())
+                if status == "finished":
+                    self.stop(schema, save=True)
+                if status != row["runner_state"]:
+                    self.set_status(schema, status)
             except RanchMissing:
                 if schema in self.sessions:
                     self.stop(schema, save=False)
@@ -222,7 +275,7 @@ class Supervisor:
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--ranches", type=Path, default=Path("sim/ranches"))
+    ap.add_argument("--ranches", type=Path)
     ap.add_argument("--runs", type=Path, default=Path("runs/sandboxes"))
     ap.add_argument("--max-awake", type=int, choices=range(1, 9), default=2)
     args = ap.parse_args(argv)
@@ -238,7 +291,7 @@ def main(argv=None):
         if not lock.execute("SELECT pg_try_advisory_lock(%s)", (RUNNER_LOCK,)).fetchone()[0]:
             ap.error("a sandbox runner is already connected to this database")
         db = Database(settings.db)
-        supervisor = Supervisor(db, settings, args.ranches, args.runs, args.max_awake)
+        supervisor = Supervisor(db, settings, args.ranches or settings.sandbox_presets, args.runs, args.max_awake)
         try:
             while not stop.is_set():
                 try:

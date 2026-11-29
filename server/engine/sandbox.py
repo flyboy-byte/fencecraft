@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import secrets
 
@@ -9,7 +10,8 @@ from fastapi import HTTPException, Request, Response
 from psycopg import sql
 from pydantic import BaseModel, ConfigDict, Field
 
-from .db import LOCK_ID, Database, SandboxDatabase, create_schema
+from .db import LOCK_ID, Database, SandboxDatabase, create_schema, get_meta, select_schema
+from .sandbox_settings import catalogue, scenario_data, validate, validate_run
 from .public import Visitors
 
 COOKIE = "op_sandbox"
@@ -18,7 +20,7 @@ PRESETS = ("demo", "nm-dry-cows", "cper-yearlings", "big-rangeland", "empty")
 DAILY_CREATES = 5
 MAX_SANDBOXES = 32
 TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
-PUBLIC_FIELDS = "preset, created_at, expires_at, runner_state, speed, paused"
+PUBLIC_FIELDS = "preset, created_at, expires_at, runner_state, speed, paused, skip_to, overrides"
 
 
 class SandboxIn(BaseModel):
@@ -29,12 +31,14 @@ class SandboxIn(BaseModel):
 class ResetIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     preset: str | None = None
+    overrides: dict | None = None
 
 
 class ClockIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     speed: int | None = Field(default=None, ge=1, le=60)
     paused: bool | None = None
+    skip_s: int | None = Field(default=None, ge=0, le=86400)
 
 
 def browser_hash(request: Request) -> bytes:
@@ -59,7 +63,7 @@ def find(conn, key: bytes, *, lock: bool = False) -> dict:
 
 
 def describe(row: dict) -> dict:
-    return {**{k: row[k] for k in ("preset", "created_at", "expires_at", "speed", "paused")},
+    return {**{k: row[k] for k in ("preset", "created_at", "expires_at", "speed", "paused", "skip_to")},
             "state": row["runner_state"]}
 
 
@@ -92,10 +96,20 @@ def status(db: Database, request: Request) -> dict:
 def change_clock(db: Database, request: Request, body: ClockIn) -> dict:
     key = browser_hash(request)
     with db.connection() as conn:
-        find(conn, key, lock=True)
+        current = find(conn, key, lock=True)
+        target = current["skip_to"]
+        if body.skip_s:
+            select_schema(conn, current["schema_name"])
+            clock = get_meta(conn, "ranch_clock")
+            if clock is None or current["runner_state"] not in ("running", "paused", "fast_forwarding"):
+                raise HTTPException(409, "wait for the simulator before fast-forwarding")
+            target = clock["ranch"] + body.skip_s
+        elif body.skip_s == 0:
+            target = None
         row = conn.execute(
-            f"UPDATE public.sandbox SET speed=coalesce(%s,speed), paused=coalesce(%s,paused), last_seen=now() "
-            f"WHERE browser_hash=%s RETURNING {PUBLIC_FIELDS}", (body.speed, body.paused, key),
+            f"UPDATE public.sandbox SET speed=coalesce(%s,speed), paused=coalesce(%s,paused), "
+            f"skip_to=%s, last_seen=now() WHERE browser_hash=%s RETURNING {PUBLIC_FIELDS}",
+            (body.speed, body.paused, target, key),
         ).fetchone()
         return describe(row)
 
@@ -133,17 +147,39 @@ def create(db: Database, request: Request, response: Response, preset: str) -> d
     return describe(row)
 
 
-def reset(db: Database, request: Request, preset: str | None) -> dict:
+def settings(db: Database, request: Request, presets) -> dict:
+    with db.connection() as conn:
+        row = find(conn, browser_hash(request))
+    return {"sections": catalogue(), "preset": row["preset"],
+            "values": scenario_data(presets, row["preset"], row["overrides"]),
+            "overrides": row["overrides"]}
+
+
+
+def movement(db: Database, request: Request):
+    with resolve(db, request).connection() as conn:
+        return get_meta(conn, "model_movement")
+
+
+def reset(db: Database, request: Request, body: ResetIn, presets) -> dict:
     key = browser_hash(request)
     with db.connection() as conn:
         row = find(conn, key, lock=True)
-        chosen = checked_preset(row["preset"] if preset is None else preset)
+        chosen = checked_preset(row["preset"] if body.preset is None else body.preset)
+        overrides = body.overrides if body.overrides is not None else (
+            row["overrides"] if chosen == row["preset"] else {})
+        try:
+            validate(overrides)
+            validate_run(scenario_data(presets, chosen, overrides))
+        except (ValueError, OverflowError) as e:
+            raise HTTPException(422, str(e)) from e
         schema = new_schema(conn)
-        conn.execute("UPDATE public.sandbox SET schema_name=%s, preset=%s, last_seen=now(), runner_state='awaiting_runner' "
-                     "WHERE browser_hash=%s",
-                     (schema, chosen, key))
+        speed = overrides.get("run", {}).get("speed", row["speed"])
+        conn.execute("UPDATE public.sandbox SET schema_name=%s, preset=%s, overrides=%s, speed=%s, "
+                     "skip_to=NULL, last_seen=now(), runner_state='awaiting_runner' WHERE browser_hash=%s",
+                     (schema, chosen, json.dumps(overrides), speed, key))
         drop_schema(conn, row["schema_name"])
-        return describe({**row, "preset": chosen, "runner_state": "awaiting_runner"})
+        return describe({**row, "preset": chosen, "speed": speed, "skip_to": None, "runner_state": "awaiting_runner"})
 
 
 def delete(db: Database, request: Request, response: Response):

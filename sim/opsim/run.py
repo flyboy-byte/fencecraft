@@ -93,13 +93,13 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
-def parse_args(argv=None):
+def parse_args(argv=None, *, ranch_data=None):
     ap = build_parser()
     first, _ = ap.parse_known_args(argv)
-    if first.ranch:
+    if first.ranch or ranch_data is not None:
         from . import ranchfile
         try:
-            ranchfile.apply(ap, ranchfile.merge([ranchfile.load(f) for f in first.ranch]))
+            ranchfile.apply(ap, ranchfile.merge([*[ranchfile.load(f) for f in first.ranch], ranch_data or {}]))
         except ranchfile.RanchFileError as e:
             ap.error(str(e))
     a = ap.parse_args(argv)

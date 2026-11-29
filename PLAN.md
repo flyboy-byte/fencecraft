@@ -1,6 +1,6 @@
 # PLAN — where Open Pasture is, what's left, and what comes next
 
-Status: **public demo live at https://ranch.flyboybyte.com; sandbox scoped, not built; hardware paused.** Last updated 2026-11-28.
+Status: **public demo live at https://ranch.flyboybyte.com; sandbox working locally and pending VPS validation; hardware paused.** Last updated 2026-11-29.
 
 Written by Claude from the repo's own docs (sources linked in each section). Everything under "Next" and every order or
 recommendation here is **PROPOSED (Claude)**; owner choices are marked CHOSEN / LEANING with their row in
@@ -14,7 +14,7 @@ each scale, [HANDOFF.md](HANDOFF.md) the session-to-session notes. Update this f
 |---|---|
 | End goal: real collars to sell; the demo and sim are the proving ground | #70 (owner) |
 | Now: a full ranch sim with geofencing as a public demo; hardware paused, not cancelled | #58 (owner) |
-| Next chapter: a sandbox ranch per browser on the same address, with tuning settings that move it toward commercial apps | #64-#68 (owner) |
+| Next chapter: a sandbox ranch per browser on the same address, with a full simulator settings catalog and commercial ranch workflows | #64–#67, #82 (owner) |
 | In the sandbox a rancher judging virtual fencing beats fun | #71 (owner) |
 | Cattle first, sheep later | #73 (owner) |
 | This month: sandbox live, cows believable (these two first), then rancher feedback | #72, #78 (owner) |
@@ -40,7 +40,7 @@ Feature by feature: [features.md](docs/design/features.md).
 | ✅ | Base agent, engine, app | Ingest, Postgres+PostGIS, alerts, fence editor with keep-outs, delivery, history, heat map, exports | [engine.md](docs/design/engine.md); whole Python suite, 39 tests, passed 2026-11-27 |
 | ✅ | Public demo | Live: 30 cows, daily strip grazing, explainer, feedback form, visitor edit limits, IP log (30 days, placeholder). 2026-11-28: all services up, 30 collars, none outside or in safe mode, 0 feedback | [deploy/vps/](deploy/vps/) |
 | ✅ | Live data pipeline | `tools/vps-pull.sh`: per-day and per-fence learning, fence targets on live data | [sim/README.md](sim/README.md) |
-| 🚧 | Sandbox | Scoped with phases P1-P5 and open questions; no code | [sandbox-scope](docs/scope/sandbox-scope.md) |
+| 🚧 | Sandbox | Browser-owned ranch, presets, full app, fast-forward, Advanced settings, and move preview work locally. VPS soak, shared accounts, and staged herd moves are pending. | [sandbox-scope](docs/scope/sandbox-scope.md) |
 | ❌ | Research on commercial app screens | Needed for #74 | sandbox-scope §3b |
 | ❌ | Android app (TWA) | | #53, #58 |
 | ⏸ | Pulse board | Scaffolded, requirements drafted, unanswered; nothing ordered | [STATE.md](hardware/stimulus/STATE.md) |
@@ -89,7 +89,7 @@ What commercial systems do ([virtual-fence-collars](docs/research/ref/virtual-fe
 | Link | cellular (+sat) | LoRaWAN towers / sat | LTE-M or LoRa base | LoRaWAN base | LTE-M/NB-IoT | LoRa, own base (#2, #22) |
 | Data export / open API | n/p | n/p | n/p | n/p | n/p | ✅ CSV, GeoJSON, open API |
 | Phone alerts | n/p | n/p | n/p | n/p | n/p | ✅ built (ntfy), not turned on in the demo |
-| Try it before buying (public demo) | n/p | n/p | n/p | n/p | n/p | ✅ live demo; own-ranch sandbox ❌ |
+| Try it before buying (public demo) | n/p | n/p | n/p | n/p | n/p | ✅ live demo; own-ranch sandbox works locally |
 | Self-hostable, no subscription | ✗ | ✗ | ✗ | ✗ | ✗ | ✅ by design (#1, #8) |
 | Price | ~$289-349/cow + sub | ~$60-96/yr lease | ~$250-300 + sub | lease; base $10-12.5k | ~$310 yr 1, ~$80/yr | target ~$100/collar (#47), base ~$165 (INF) |
 

@@ -27,6 +27,14 @@ def test_runner_delivers_ranch_fences_and_sleeps(fresh_db, tmp_path):
         assert client.post("/api/fences", json={"inclusion": []}).status_code == 403
         created = client.post("/api/sandbox", json={"preset": "demo"})
         assert created.status_code == 201
+        editor = client.get("/api/sandbox/settings").json()
+        assert sum(map(len, editor["sections"].values())) == 150
+        assert editor["sections"]["run"]["species"]["fixed"]
+        assert client.post("/api/sandbox/reset", json={"overrides": {"run": {"cows": 1000}}}).status_code == 422
+        assert client.post("/api/sandbox/reset", json={
+            "overrides": {"run": {"cows": 12, "speed": 15}, "cows": {"walk_mps": 0.8}},
+        }).status_code == 200
+        assert client.get("/api/sandbox/settings").json()["values"]["run"]["cows"] == 12
         db = app.state.db
         boss = Supervisor(db, settings, RANCHES, tmp_path, limit=2)
         try:
@@ -34,6 +42,8 @@ def test_runner_delivers_ranch_fences_and_sleeps(fresh_db, tmp_path):
             assert len(boss.sessions) == 1
             schema, session = next(iter(boss.sessions.items()))
             assert client.get("/api/sandbox").json()["state"] == "running"
+            assert session.runner.herd.n == 12
+            assert session.runner.herd.par.walk_mps == 0.8
             assert client.get("/api/fences", headers=MINE).json()[0]["name"] == "Starting paddock"
 
             # Use simulator time so the test needn't wait for several real reporting intervals.
@@ -62,19 +72,30 @@ def test_runner_delivers_ranch_fences_and_sleeps(fresh_db, tmp_path):
 
             fence = client.get("/api/fences", headers=MINE).json()[0]
             rings = fence["rings"]
-            updated = client.post("/api/fences", headers=MINE, json={
-                "inclusion": [[lon + 0.00015, lat] for lon, lat in rings[0]], "exclusions": [],
-                "zone_width_m": fence["zone_width_m"], "name": "Second paddock", "accept_warnings": True,
-            })
+            move = {"inclusion": [[lon + 0.00015, lat] for lon, lat in rings[0]], "exclusions": [],
+                    "zone_width_m": fence["zone_width_m"], "name": "Second paddock", "accept_warnings": True}
+            preview = client.post("/api/fences/validate", headers=MINE, json={**move, "delay_s": 180})
+            assert preview.json()["preview"]["lead_s"] == 180
+            updated = client.post("/api/fences", headers=MINE, json=move)
             assert updated.status_code == 200, updated.text
             step_until(lambda: reported(updated.json()["version"]))
 
-            assert client.post("/api/sandbox/clock", json={"speed": 60, "paused": True}).status_code == 200
+            assert client.get("/api/sandbox/movement").json()["animals"] == 12
+            assert client.post("/api/sandbox/clock", json={"speed": 15, "paused": True}).status_code == 200
             session.last_sync = 0
             boss.tick()
             assert client.get("/api/sandbox").json()["state"] == "paused"
             with session.db.connection() as conn:
                 assert ranch_now(conn) == session.runner.now()
+
+            start = session.runner.now()
+            scheduled = client.post("/api/sandbox/clock", json={"skip_s": 15})
+            assert scheduled.json()["skip_to"] == start + 15
+            session.last_tick -= 1
+            boss.tick()
+            now = client.get("/api/sandbox").json()
+            assert now["state"] == "paused" and now["speed"] == 15 and now["skip_to"] is None
+            assert session.runner.now() == start + 15
 
             with db.connection() as conn:
                 conn.execute("UPDATE public.sandbox SET last_seen=now()-interval '6 minutes'")

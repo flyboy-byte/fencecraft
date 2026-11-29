@@ -41,3 +41,6 @@ ALTER TABLE public.sandbox ADD COLUMN IF NOT EXISTS last_seen timestamptz NOT NU
 ALTER TABLE public.sandbox ADD COLUMN IF NOT EXISTS runner_state text NOT NULL DEFAULT 'awaiting_runner';
 ALTER TABLE public.sandbox ADD COLUMN IF NOT EXISTS speed smallint NOT NULL DEFAULT 10;
 ALTER TABLE public.sandbox ADD COLUMN IF NOT EXISTS paused boolean NOT NULL DEFAULT false;
+
+ALTER TABLE public.sandbox ADD COLUMN IF NOT EXISTS overrides jsonb NOT NULL DEFAULT '{}';
+ALTER TABLE public.sandbox ADD COLUMN IF NOT EXISTS skip_to bigint;

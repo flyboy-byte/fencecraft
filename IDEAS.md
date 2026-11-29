@@ -194,3 +194,6 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-28 owner: region is mainly the Texas panhandle south toward Midland (#16); admin login stays and the ranch runs mostly on its own (#69, leaning).
 - 2026-11-28 owner: only PLAN says what's next (#79); short reading list without moving files (#80); hardware docs stay, documented as paused (#81); safety rules #30-#35 stay proposals, "dumb"; "Linecamp" rejected.
 - 2026-11-28 owner: "Idk just log the state": name still undecided; parity, features, plan and roadmap lined up.
+
+## 2026-11-29 — sandbox operator controls (owner, #82)
+- Owner asked for all simulator knobs, a commercial-style ranch workflow, fast-forward, and cattle movement information. The Advanced editor keeps the full catalog available on a separate screen within the Ranch tab.

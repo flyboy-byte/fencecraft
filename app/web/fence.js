@@ -158,6 +158,7 @@ export class FenceTab {
     const hint = ring.length < 3 ? `Tap the map at each corner of the ${this.active ? "keep-out area" : "fence"}.`
       : "Drag corners to move them. Small dots add a corner. Tap a corner to select it.";
     const number = (v) => this.draft && Number.isFinite(v);
+    const preview = this.check?.preview;
     return [
       h("p", { class: "muted" }, hint),
       h("div", { class: "row" },
@@ -191,11 +192,18 @@ export class FenceTab {
         } }, "Remove keep-out")),
       h("label", { class: "field" }, "Warning zone (m)", h("input", { type: "number", min: 5, max: 50, step: 1,
         value: this.zone, onchange: (e) => { if (number(+e.target.value)) { this.zone = +e.target.value; e.target.blur(); this.changed(); } } })),
-      h("label", { class: "field" }, "Switch on", h("select", { onchange: (e) => { this.delay = +e.target.value; e.target.blur(); } },
+      h("label", { class: "field" }, "Switch on", h("select", { onchange: (e) => { this.delay = +e.target.value; e.target.blur(); this.changed(); } },
         [[0, "as each collar gets it"], [1800, "in 30 minutes"], [7200, "in 2 hours"], [43200, "in 12 hours"],
           [86400, "in a day"]].map(([v, t]) => h("option", { value: v, selected: v === this.delay }, t)))),
       h("label", { class: "field" }, "Name", h("input", { maxlength: 80, value: this.name, placeholder: "optional",
         oninput: (e) => { this.name = e.target.value; } })),
+      preview && h("section", {class: "card"},
+        h("h2", {}, "Move preview"),
+        h("p", {}, `${preview.inside} inside the target · ${preview.outside} outside · ${preview.uncertain} without a recent fix`),
+        h("p", {class: "muted"}, "Based on last collar fixes. Animals can move before activation."),
+        h("p", {}, preview.lead_s > 0 ? `Scheduled for ${when(preview.activate_at)}` : "Activate on delivery"),
+        preview.lead_s > 0 && preview.lead_s < preview.report_interval_min * 60 &&
+          h("p", {class: "warn"}, "Less than one report interval. Some collars may miss the scheduled move.")),
       this.check && h("ul", { class: "plain" },
         this.check.errors.map((t) => h("li", { class: "bad" }, `✕ ${t}`)),
         this.check.warnings.map((t) => h("li", { class: "warn" }, `! ${t}`)),
