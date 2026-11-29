@@ -11,7 +11,7 @@ import json
 import logging
 import math
 import time
-from collections import defaultdict, deque
+from collections import defaultdict
 
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
@@ -25,6 +25,7 @@ from . import alerts, fences, moves, research, sandbox
 from .config import Settings
 from .db import Database, RanchMissing, SandboxDatabase, get_meta, ranch_now
 from .ingest import ingest, when
+from .limits import WindowLimit
 from .public import Visitors
 
 log = logging.getLogger("engine")
@@ -87,7 +88,7 @@ def create_app(settings: Settings) -> FastAPI:
     settings.check()
     secret = (settings.secret or hashlib.sha256(b"op-session:" + settings.password.encode()).hexdigest()).encode()
     state = {"rev": 0, "research_prune_at": 0.0}
-    failures: dict[str, deque] = defaultdict(deque)
+    login_attempts = WindowLimit(60)
     visitors = Visitors(settings)
 
     @contextlib.asynccontextmanager
@@ -264,14 +265,9 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.post("/api/login")
     def login(body: Login, request: Request, response: Response):
-        who = request.client.host if request.client else "?"
-        recent = failures[who]
-        while recent and recent[0] < time.time() - 60:
-            recent.popleft()
-        if len(recent) >= 10:
-            raise HTTPException(429, "too many tries: wait a minute")
+        if not login_attempts.take(Visitors.ip(request), 10):
+            raise HTTPException(429, "too many tries: wait a minute", headers={"Retry-After": "60"})
         if not hmac.compare_digest(body.password.encode(), settings.password.encode()):
-            recent.append(time.time())
             raise HTTPException(401, "wrong password")
         token = sign(int(time.time()) + settings.session_days * 86400)
         # SameSite=Strict keeps other sites from acting with this cookie; Secure whenever the page came over TLS.

@@ -8,8 +8,10 @@ counted per day by IP (with the browser's name) and the rows are deleted after O
 from __future__ import annotations
 
 import time
-from collections import defaultdict, deque
 from datetime import datetime, timezone
+from threading import Lock
+
+from .limits import TRACKED_SOURCES, WindowLimit
 
 WINDOW_S = 600
 
@@ -17,7 +19,8 @@ WINDOW_S = 600
 class Visitors:
     def __init__(self, settings):
         self.settings = settings
-        self.edits: dict[str, deque] = defaultdict(deque)
+        self.edits = WindowLimit(WINDOW_S)
+        self.pending_lock = Lock()
         self.pending: dict[tuple[str, str], list] = {}  # (ip, day) -> [hits, edits, browser]
         self.last_purge = 0.0
 
@@ -29,25 +32,22 @@ class Visitors:
 
     def seen(self, request, edit: bool = False):
         day = datetime.now(timezone.utc).date().isoformat()
-        row = self.pending.setdefault((self.ip(request), day), [0, 0, ""])
-        row[0] += 1
-        row[1] += edit
-        row[2] = request.headers.get("user-agent", "")[:200]
+        key = (self.ip(request), day)
+        with self.pending_lock:
+            if key not in self.pending and len(self.pending) >= TRACKED_SOURCES:
+                return
+            row = self.pending.setdefault(key, [0, 0, ""])
+            row[0] += 1
+            row[1] += edit
+            row[2] = request.headers.get("user-agent", "")[:200]
 
     def allow_edit(self, request) -> bool:
-        """Rate limit: True if this visitor may make another edit now."""
-        recent = self.edits[self.ip(request)]
-        now = time.time()
-        while recent and recent[0] < now - WINDOW_S:
-            recent.popleft()
-        if len(recent) >= self.settings.public_edits:
-            return False
-        recent.append(now)
-        return True
+        return self.edits.take(self.ip(request), self.settings.public_edits)
 
     def flush(self, conn):
         """Write the counts gathered since the last call; drop rows past the keep time (hourly)."""
-        rows, self.pending = self.pending, {}
+        with self.pending_lock:
+            rows, self.pending = self.pending, {}
         for (ip, day), (hits, edits, browser) in rows.items():
             conn.execute(
                 "INSERT INTO visitor (ip, day, hits, edits, browser, last_seen) VALUES (%s, %s, %s, %s, %s, now()) "
@@ -57,8 +57,6 @@ class Visitors:
         if time.time() - self.last_purge > 3600:
             self.last_purge = time.time()
             conn.execute("DELETE FROM visitor WHERE day < current_date - %s::int", (self.settings.visitor_days,))
-        for ip in [k for k, v in self.edits.items() if not v]:
-            del self.edits[ip]
 
     def summary(self, conn, days: int = 30) -> dict:
         rows = conn.execute(

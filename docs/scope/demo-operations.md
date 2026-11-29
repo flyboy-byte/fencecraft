@@ -1,0 +1,99 @@
+# Fencecraft demo operations and research
+
+The public ranch and browser-owned sandbox are a way to learn over time. The live demo runs a shared simulated
+ranch at real time. The sandbox lets cattle operators rehearse moves, try different conditions, and inspect
+delivery and behavior. Use each dataset for the question it can answer.
+
+## Resource budget
+
+Give the shared ranch and database priority. The sandbox worker has its own systemd unit, process limits,
+and run directory. The review template starts with two awake ranches, 50 cattle per ranch, a 60× speed ceiling,
+a 75% CPU quota for the whole sandbox worker, and memory high/max at 192/320 MiB. These are staging starting
+points. Record actual headroom and revise the limits before publicity. [Runner](../../server/engine/sandbox_runner.py) · [Service template](../../deploy/vps/open-pasture-sandbox.service)
+
+The worker samples its run filesystem and available memory. On low disk, low memory, or unavailable run storage,
+it stops sandbox work. It skips new checkpoints when storage is constrained and waits for sustained recovery.
+The site refuses new sandbox allocation and reset while the capacity report is fresh and limited. The worker
+only steps a bounded number of simulated seconds in one pass. Keep the registry count, per-address daily create
+limit, reset cooldown, idle timeout, and expiry. A live ranch request still uses its own path. [Resource probe](../../server/engine/resources.py) · [Sandbox lifecycle](../../server/engine/sandbox.py)
+
+Also monitor Postgres storage separately, connection pool waits, work volume, admitted and sleeping ranches,
+runner exits, last successful sample, and live ingest and UI latency. The process-local disk check only covers
+the worker's run filesystem. Measure database and log growth, set host disk alerts, and make sure the deployment
+has log rotation and a tested database restore. Keep service limits on even when the app reports headroom.
+
+## Edge and application security
+
+- **Internet boundary.** For public promotion, use a provider with managed network and HTTP DDoS protection.
+  Restrict access to the app origin to the chosen edge. A proxied DNS record alone leaves a known origin reachable.
+  Check existing shared-VPS routes before changing ingress. Trust forwarded client addresses only from configured
+  proxies and verify the address seen by the app in staging. [Edge DDoS documentation](https://developers.cloudflare.com/ddos-protection/) · [Origin protection](https://developers.cloudflare.com/fundamentals/security/protect-your-origin-server/)
+- **Origin.** Keep the agent API on loopback. The Nginx template caps API rate and parallel connections across
+  sources, adds per-address limits, limits body size, and times out slow requests. Watch the effects on phone users
+  on shared networks before tuning these settings. Do not cache API responses at the edge. Keep a rollback copy
+  of the prior site configuration. [Nginx template](../../deploy/vps/nginx-site.conf)
+- **App.** Login attempts and anonymous edit budgets have bounded per-process storage. Visitor counting also has
+  a bounded pending buffer. Saturated source limits reject new writes until slots expire. Keep these limits under
+  the edge budget and watch for legitimate throttling. Requests for a sandbox use a browser capability cookie.
+  Verify sandbox reset, deletion, exports, and owner-only endpoints with two browsers before every release.
+  Use an independent high-entropy session secret, HTTPS, and short admin access paths. Shared accounts and roles
+  need a separate design if the project moves beyond browser-owned sandboxes. [App limits](../../server/engine/limits.py) · [OWASP API resource guidance](https://api-security.owasp.org/editions/2023/en/0xa4-unrestricted-resource-consumption/)
+- **Readiness checks.** Run load tests only on a disposable or authorized staging host. Exercise normal mobile
+  polling, a two-ranch 60× soak with concurrent live ingest, slow database and low disk, and routine requests that
+  exceed configured quotas. Record p95 live API latency, reconnect time, error rates, memory peak, database growth,
+  and missing observations. Test recovery with one sandbox disconnected. Keep the public sandbox flag off if the
+  live ranch or other VPS services regress.
+
+### Audit snapshot
+
+The repository history credential-pattern scan returned zero matches on the development refs examined.
+The dependency audit returned no known advisories for 28 installed Python runtime packages. Nginx accepted the
+rendered template in a local syntax check. Scope did not include production network testing, live origin settings,
+systemd activation, the installed OS image, or a complete browser dependency scan. The vendored map library
+reports MapLibre GL JS 5.24.0. Check the installed dependency set, vendored assets, and service image again for
+the release build. [MapLibre advisories](https://github.com/maplibre/maplibre-gl-js/security/advisories)
+
+## PWA and Android wrapper
+
+The PWA is the first distribution target. Keep the root launch URL and same-origin scope stable. The worker caches
+the app shell. API, exports, coordinates, and fence edits stay on the network. Opening offline shows an unavailable
+state. Before sharing, check install and upgrade, offline cold start, reconnect, the back button, safe areas, and
+browser-owned sandbox cookies on supported Android and iOS devices. Use the same software on desktop. [Installable PWA guidance](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable)
+
+A Trusted Web Activity is an Android wrapper around this HTTPS app. Before building it, choose the release origin
+and Android package ID. With the intended release signing identity, host valid JSON at
+`/.well-known/assetlinks.json` using the Play App Signing certificate fingerprint if Play manages signing.
+Package with Bubblewrap, check the relationship from an internal test track, and confirm Android back
+navigation, external links, session persistence, split origins, and browser fallback. Do not add a placeholder
+association or ship signing keys in Git. The Android wrapper and Play publication are scoped for review.
+[Chrome TWA quick start](https://developer.chrome.com/docs/android/trusted-web-activity/quick-start) · [Android verification guidance](https://developer.android.com/training/app-links/troubleshoot)
+
+## Data collection
+
+Use two separately sourced datasets:
+
+| Dataset | Contents | Answers |
+| --- | --- | --- |
+| Observations | One row per observed ranch hour and run. Includes wall recording time, simulated ranch time, source, build ID, preset and selected scenario settings, counts for recent reports and fixes, warnings and events, and fence delivery. A sandbox row can also include the modeled herd activity and destinations. | Whether a run had timely reports, poor fixes, late fence activation, or behavior worth checking. Model output is generated data. |
+| Operator usage | Daily counts by preset and action for opted-in sandboxes. Actions include creation, reset, fast-forward, fence sends and staged move starts. | Whether visitors used the workflows. These counts do not identify distinct people or measure task success. |
+
+Enable collection explicitly with `OP_DEMO_RESEARCH=1` in the engine and worker. Sandbox collection is opt-in,
+off by default, and can be disabled in Ranch. The live-demo collector needs `OP_LIVE_DEMO_RESEARCH=1` and
+`OP_PUBLIC=1` in addition to the research flag. Enable live collection only for a ranch known to be simulated.
+Set `OP_BUILD_ID` to the deployed commit. Keep questionnaires and direct rancher feedback separate.
+
+The research tables omit IPs, browser tokens, animal names, coordinates, and free text. A run key links samples
+within one run. Existing summaries age out after 90 days even if collection is disabled. Turning off sharing
+stops new research collection. Operational browser ownership and short-lived IP logging remain separate.
+Document third-party map tile requests and data handling in the live privacy notice.
+
+The authorized owner can read paginated `GET /api/research/observations?after=0&limit=1000` and daily
+`GET /api/research/usage`. Follow `next_after` and store a cursor after a successful private export. Keep
+missing hours as missing and retain build and scenario context in analysis. The snapshot counts are trailing
+windows as observed, which means delayed messages can arrive after a sample. Do not sum overlapping windows as
+if they were independent. Use complete time series and repeated seeded scenarios for model calibration, and
+field measurements and operator interviews for claims about real cattle.
+
+Longer-term needs include a versioned export job and restore drill, per-move delivery outcomes, labeled outages
+and restarts, and tracking how many simulated hours were observed versus missing. Decide how much data to keep
+only after the first longitudinal test. [Collector](../../server/engine/research.py) · [Existing live-data pipeline](../../sim/README.md)

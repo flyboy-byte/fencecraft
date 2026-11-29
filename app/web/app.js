@@ -296,6 +296,14 @@ $("sandbox-start").addEventListener("submit", async (event) => {
   }
 });
 
+function showUnavailable() {
+  $("app").hidden = true;
+  $("sandbox-start").hidden = true;
+  $("login").hidden = true;
+  $("ranch-unavailable").hidden = false;
+}
+$("retry-ranch").addEventListener("click", () => location.reload());
+
 function showLogin() {
   clearInterval(app.timer);
   app.timer = null;
@@ -323,6 +331,7 @@ async function start() {
   await whoAmI();
   $("login").hidden = true;
   $("sandbox-start").hidden = true;
+  $("ranch-unavailable").hidden = true;
   $("app").hidden = false;
   if (!app.map) {
     app.map = new RanchMap("map", {
@@ -377,10 +386,13 @@ $("feedback-form").addEventListener("submit", async (e) => {
 });
 if (sandboxPage) {
   whoAmI().then(() => api("sandbox")).then(start, (error) => {
-    showSandboxStart();
-    if (error.status !== 404) $("sandbox-error").textContent = error.message;
+    if (error.status === 404) showSandboxStart();
+    else showUnavailable();
   });
 } else {
-  whoAmI().then(() => api("state")).then(start, showLogin);
+  whoAmI().then(() => api("state")).then(start, (error) => {
+    if (error.status === 401) showLogin();
+    else showUnavailable();
+  });
 }
 window.openPasture = app; // for poking at it from the console

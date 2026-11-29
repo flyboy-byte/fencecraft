@@ -60,6 +60,7 @@ Ranch files (every sim knob, presets): `sim/ranches/README.md`.
 | [base-station-scope.md](scope/base-station-scope.md) | Base station power and uptime |
 | [business-and-regulation-scope.md](scope/business-and-regulation-scope.md) | Business and regulation gaps |
 | [collar-fit-scope.md](scope/collar-fit-scope.md) | Collar fit, loss, strap-off detection |
+| [demo-operations.md](scope/demo-operations.md) | Public-demo resources, security, PWA/TWA, and longitudinal data |
 | [firmware-update-scope.md](scope/firmware-update-scope.md) | Firmware update path |
 | [lora-network-scope.md](scope/lora-network-scope.md) | LoRa network vs existing designs; sensor network idea (#63) |
 | [pulse-stage-evidence-scope.md](scope/pulse-stage-evidence-scope.md) | Pulse stage go/no-go evidence |

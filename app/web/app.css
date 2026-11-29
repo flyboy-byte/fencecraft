@@ -24,7 +24,7 @@ h2 { font-size: 16px; margin: 20px 0 8px; }
 .muted { color: var(--muted); }
 .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
 
-#login, #sandbox-start { max-width: 320px; margin: 12vh auto; padding: 0 16px; display: flex; flex-direction: column; gap: 10px;
+#login, #sandbox-start, #ranch-unavailable { max-width: 320px; margin: 12vh auto; padding: 0 16px; display: flex; flex-direction: column; gap: 10px;
   align-items: stretch; text-align: center; }
 #login img { align-self: center; }
 #login label, #sandbox-start label { display: flex; flex-direction: column; gap: 4px; text-align: left; }

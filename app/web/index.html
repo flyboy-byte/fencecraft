@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Open Pasture</title>
+  <title>Fencecraft</title>
   <meta name="theme-color" content="#1f3d2b">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -12,9 +12,14 @@
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
+  <section id="ranch-unavailable" hidden>
+    <h1>Ranch unavailable</h1>
+    <p>The app shell is available. Reconnect to load current ranch data.</p>
+    <button type="button" id="retry-ranch" class="primary">Try again</button>
+  </section>
   <form id="login" hidden>
     <img src="icon.svg" alt="" width="64" height="64">
-    <h1>Open Pasture</h1>
+    <h1>Fencecraft</h1>
     <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
     <button class="primary">Log in</button>
     <p id="login-error" class="bad" role="alert"></p>
@@ -68,7 +73,7 @@
         and track. <b>Alerts</b> lists what a rancher would get a notice for. <b>More</b> has history: warnings drop
         after each fence move as the herd learns the new line.</p>
       <p class="muted">Calves aren't collared. Collars report every 10 minutes to save battery, so dots move in steps.
-        Open Pasture is an open project building low-cost virtual fence collars; there's no hardware for sale.</p>
+        Fencecraft is a project building low-cost virtual fence collars; there's no hardware for sale.</p>
       <form method="dialog"><button>Got it</button></form>
     </dialog>
     <dialog id="feedback">

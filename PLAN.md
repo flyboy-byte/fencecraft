@@ -42,7 +42,9 @@ Feature by feature: [features.md](docs/design/features.md).
 | ✅ | Live data pipeline | `tools/vps-pull.sh`: per-day and per-fence learning, fence targets on live data | [sim/README.md](sim/README.md) |
 | 🚧 | Sandbox | Browser-owned ranch, presets, full app, fast-forward, Advanced settings, and move preview work locally. Map overview and confirmation-gated staged fence moves work in the sandbox. VPS soak, shared accounts, and guided herd movement are pending. | [sandbox-scope](docs/scope/sandbox-scope.md) |
 | ❌ | Research on commercial app screens | Needed for #74 | sandbox-scope §3b |
-| ❌ | Android app (TWA) | | #53, #58 |
+| 🚧 | Demo capacity and security | Runner and origin budgets are ready for review. Staging needs a two-ranch soak, concurrent live ingest, and origin/forwarded-address verification. | [demo operations](docs/scope/demo-operations.md) |
+| 🚧 | Longitudinal demo research | Opt-in sandbox and simulated live ranch observations, usage totals, and owner export are implemented for review. Verify retention, coverage and export/restore on staging. | [demo operations](docs/scope/demo-operations.md#data-collection) |
+| 🚧 | PWA and Android app (TWA) | Installable app shell and offline entry. Android package, signing and origin association are scoped. Test both with real phones. | [demo operations](docs/scope/demo-operations.md#pwa-and-android-wrapper) |
 | ⏸ | Pulse board | Scaffolded, requirements drafted, unanswered; nothing ordered | [STATE.md](hardware/stimulus/STATE.md) |
 | ⏸ | Collar board, base hardware, mechanics, field tests | None chosen or run; Pi 4 on hand | [docs index "Paused hardware"](docs/README.md) |
 | ❌ | Customer validation | 0 interviews; target 5+ interviews, 2+ pilot sites | [validation.md](docs/design/validation.md) |
