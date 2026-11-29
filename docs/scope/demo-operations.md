@@ -44,6 +44,10 @@ has log rotation and a tested database restore. Keep service limits on even when
   and missing observations. Test recovery with one sandbox disconnected. Keep the public sandbox flag off if the
   live ranch or other VPS services regress.
 
+Run `.venv/bin/pytest -q tests/test_demo_workload.py` after building the native simulator for a local integration
+check. It starts two 60× ranches, steps them while a live report is ingested, and verifies that the live report
+stays in the live ranch. Use a disposable database. The VPS soak is a separate measurement.
+
 ### Audit snapshot
 
 The repository history credential-pattern scan returned zero matches on the development refs examined.

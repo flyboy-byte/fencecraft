@@ -194,6 +194,8 @@ Cows (4) can run beside 1-3.
 The tracks below are the full backlog.
 
 ### Track A — the demo
+
+The local workload check covers two 60× sandboxes with concurrent live ingest. Run the sustained measurement on staging.
 | # | Item | Why | Size |
 |---|---|---|---|
 | A1 | ~~**Feedback button**~~ DONE 2026-11-27: form in the demo bar, stored without IP, owner reads `GET /api/feedback`, in `tools/vps-pull.sh` report | turns every visit into a validation interview (validation.md target: 5+) | S |
