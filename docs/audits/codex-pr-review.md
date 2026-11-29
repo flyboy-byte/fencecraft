@@ -66,8 +66,7 @@ sequence through lossy simulated radio is still worth exercising in a soak. At t
 regression tests passed, including the six-hour live-path simulation and the worker recovery tests. The five
 cattle behavior tests, phone-width recovery test, and 40 native firmware tests also passed in separate runs.
 The later PRs added focused tests for the capacity guard, owner-only exports, retention, archive rollback and resume,
-and offline recovery at 390 px. At the #26 head, 48 repository tests and a separate local pipeline smoke passed in
-one run. That smoke used a browser opt-in, the native sandbox runner, the owner API, and two exports into the same
+and offline recovery at 390 px. At the #26 head, 49 repository tests passed in one run. A separate local pipeline smoke used a browser opt-in, the native sandbox runner, the owner API, and two exports into the same
 archive. The longer E2E and cattle suites passed in the preceding run. That run hit the production low-disk
 guard in one runner workflow test, which #26 now runs with a test-specific budget. The rendered Nginx template
 passed local syntax validation.
