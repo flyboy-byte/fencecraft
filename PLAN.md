@@ -250,6 +250,8 @@ Check `tools/vps-pull.sh` or the map: all green, fence delivered. History charts
 
 Log answers in `docs/interviews/` (one file per person, no names unless they agree).
 
+The Android release still needs a package ID and signing certificate. The TWA runbook now includes a generator and exact Nginx route for the public association.
+
 ## 9. How we'll know we're getting somewhere (PROPOSED gates)
 | Gate | Met when |
 |---|---|

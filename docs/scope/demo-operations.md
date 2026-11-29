@@ -66,6 +66,20 @@ and Android package ID. With the intended release signing identity, host valid J
 Package with Bubblewrap, check the relationship from an internal test track, and confirm Android back
 navigation, external links, session persistence, split origins, and browser fallback. Do not add a placeholder
 association or ship signing keys in Git. The Android wrapper and Play publication are scoped for review.
+Generate the association file from the real package and public certificate fingerprint:
+
+```sh
+mkdir -p runs
+python3 tools/twa-assetlinks.py "$ANDROID_PACKAGE" "$SIGNING_CERT_SHA256" > runs/assetlinks.json
+sudo install -d -m 0755 "/var/www/fencecraft/$RELEASE_HOST"
+sudo install -m 0644 runs/assetlinks.json "/var/www/fencecraft/$RELEASE_HOST/assetlinks.json"
+```
+
+The Nginx template serves that exact file from the release host. On an existing VPS, apply the location to the
+HTTPS site block and validate the rendered configuration. Before testing the Android app, request
+`https://$RELEASE_HOST/.well-known/assetlinks.json` and check for HTTP 200, JSON content type, and the intended
+signing fingerprint. The endpoint returns 404 while the file is absent.
+
 [Chrome TWA quick start](https://developer.chrome.com/docs/android/trusted-web-activity/quick-start) · [Android verification guidance](https://developer.android.com/training/app-links/troubleshoot)
 
 ## Data collection
