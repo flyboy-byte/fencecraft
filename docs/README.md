@@ -87,6 +87,7 @@ Ranch files (every sim knob, presets): `sim/ranches/README.md`.
 ## audits/ — reviews of the repo, kept as separate artifacts
 | Doc | By | What |
 |---|---|---|
+| [codex-pr-review.md](audits/codex-pr-review.md) | Codex | Open PR stack, verification, and review questions |
 | [codex-audit.md](audits/codex-audit.md), [codex-feasibility-assessment.md](audits/codex-feasibility-assessment.md) | Codex | Audit and feasibility |
 | [codex-response.md](audits/codex-response.md) | Claude | Response to the Codex audit |
 | [gap-audit-2026-11-26.md](audits/gap-audit-2026-11-26.md) | Claude | Gaps in the v0.1 specs (#30-#42) |
