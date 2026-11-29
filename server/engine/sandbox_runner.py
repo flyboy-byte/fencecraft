@@ -27,6 +27,7 @@ from . import alerts, fences, moves
 from .config import Settings
 from .db import Database, RanchMissing, SandboxDatabase, get_meta, set_meta, set_ranch_clock
 from .ingest import ingest
+from .resources import ResourceBudget
 from .sandbox_settings import scenario_data
 from opsim.cattle.herd import ACTIVITIES
 
@@ -199,10 +200,13 @@ class Session:
 
 
 class Supervisor:
-    def __init__(self, db: Database, settings: Settings, ranches: Path, runs: Path, limit: int):
+    def __init__(self, db: Database, settings: Settings, ranches: Path, runs: Path, limit: int, *, budget=None):
         self.db, self.settings, self.ranches, self.runs, self.limit = db, settings, ranches, runs, limit
         self.sessions: dict[str, Session] = {}
         self.next_cleanup = 0.0
+        self.budget = budget or ResourceBudget(runs)
+        self.capacity_reason = None
+        self.next_capacity_report = 0.0
 
     def set_status(self, schema: str, status: str):
         with self.db.connection() as conn:
@@ -223,7 +227,36 @@ class Supervisor:
                     and not path.is_symlink() and path.is_dir()):
                 shutil.rmtree(path)
 
+    def check_capacity(self):
+        now = time.monotonic()
+        reason = self.budget.check(now)
+        if reason != self.capacity_reason or now >= self.next_capacity_report:
+            with self.db.connection() as conn:
+                conn.execute("INSERT INTO public.sandbox_capacity (limited) VALUES (%s) "
+                             "ON CONFLICT (singleton) DO UPDATE SET limited=excluded.limited, checked_at=now()",
+                             (reason is not None,))
+                if reason:
+                    conn.execute("UPDATE public.sandbox SET runner_state='resource_limited' "
+                                 "WHERE runner_state IN ('running','paused','fast_forwarding','awaiting_runner','sleeping') "
+                                 "AND preset<>'empty' AND expires_at>now()")
+                else:
+                    conn.execute("UPDATE public.sandbox SET runner_state='awaiting_runner' "
+                                 "WHERE runner_state='resource_limited' AND expires_at>now()")
+            if reason != self.capacity_reason:
+                LOG.warning("sandbox capacity %s: %s", reason or "recovered", self.budget.reading)
+            self.capacity_reason = reason
+            self.next_capacity_report = now + 30
+        if reason:
+            for schema in list(self.sessions):
+                self.stop(schema, save=reason == "low_memory")
+        return reason is None
+
     def tick(self):
+        if not self.check_capacity():
+            if time.monotonic() >= self.next_cleanup:
+                self.cleanup()
+                self.next_cleanup = time.monotonic() + 60
+            return
         with self.db.connection() as conn:
             rows = conn.execute(
                 "SELECT schema_name, browser_hash, preset, speed, paused, runner_state, skip_to, overrides FROM public.sandbox "
@@ -279,7 +312,11 @@ def main(argv=None):
     ap.add_argument("--ranches", type=Path)
     ap.add_argument("--runs", type=Path, default=Path("runs/sandboxes"))
     ap.add_argument("--max-awake", type=int, choices=range(1, 9), default=2)
+    ap.add_argument("--min-disk-mib", type=int, default=1024)
+    ap.add_argument("--min-memory-mib", type=int, default=256)
     args = ap.parse_args(argv)
+    if min(args.min_disk_mib, args.min_memory_mib) < 1:
+        ap.error("resource floors must be positive")
     settings = Settings.from_env()
     if not settings.sandbox:
         ap.error("set OP_SANDBOX=1 to run sandbox herds")
@@ -292,7 +329,9 @@ def main(argv=None):
         if not lock.execute("SELECT pg_try_advisory_lock(%s)", (RUNNER_LOCK,)).fetchone()[0]:
             ap.error("a sandbox runner is already connected to this database")
         db = Database(settings.db)
-        supervisor = Supervisor(db, settings, args.ranches or settings.sandbox_presets, args.runs, args.max_awake)
+        budget = ResourceBudget(args.runs, min_disk_mib=args.min_disk_mib, min_memory_mib=args.min_memory_mib)
+        supervisor = Supervisor(db, settings, args.ranches or settings.sandbox_presets, args.runs, args.max_awake,
+                                budget=budget)
         try:
             while not stop.is_set():
                 try:
@@ -303,7 +342,7 @@ def main(argv=None):
                     supervisor.tick()
                 except psycopg.OperationalError:
                     LOG.warning("sandbox engine unavailable")
-                stop.wait(0.1)
+                stop.wait(0.25)
         finally:
             supervisor.close()
             db.close()

@@ -44,3 +44,11 @@ ALTER TABLE public.sandbox ADD COLUMN IF NOT EXISTS paused boolean NOT NULL DEFA
 
 ALTER TABLE public.sandbox ADD COLUMN IF NOT EXISTS overrides jsonb NOT NULL DEFAULT '{}';
 ALTER TABLE public.sandbox ADD COLUMN IF NOT EXISTS skip_to bigint;
+
+ALTER TABLE public.sandbox ADD COLUMN IF NOT EXISTS last_reset_at timestamptz;
+
+CREATE TABLE IF NOT EXISTS public.sandbox_capacity (
+    singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
+    limited boolean NOT NULL,
+    checked_at timestamptz NOT NULL DEFAULT now()
+);

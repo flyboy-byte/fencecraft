@@ -13,7 +13,7 @@ const PRESETS = {
 const SANDBOX_STATUS = {
   awaiting_runner: "Waiting for the simulator", running: "Running", paused: "Paused",
   sleeping: "Waking ranch", empty: "No cattle", fast_forwarding: "Fast-forwarding",
-  finished: "Scenario complete", error: "Simulation stopped. Reset to try again.",
+  finished: "Scenario complete", resource_limited: "Waiting for server capacity", error: "Simulation stopped. Reset to try again.",
 };
 const presetOptions = (selected) => Object.entries(PRESETS).map(([id, label]) =>
   h("option", {value: id, selected: id === selected}, label));

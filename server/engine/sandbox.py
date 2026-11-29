@@ -130,6 +130,13 @@ def change_clock(db: Database, request: Request, body: ClockIn) -> dict:
         return describe(row)
 
 
+def admission(conn):
+    limited = conn.execute("SELECT limited FROM public.sandbox_capacity "
+                           "WHERE checked_at > now()-interval '60 seconds'").fetchone()
+    if limited and limited["limited"]:
+        raise HTTPException(503, "Sandbox capacity is temporarily limited", headers={"Retry-After": "30"})
+
+
 def create(db: Database, request: Request, response: Response, preset: str) -> dict:
     preset = checked_preset(preset)
     previous = request.cookies.get(COOKIE, "")
@@ -137,6 +144,7 @@ def create(db: Database, request: Request, response: Response, preset: str) -> d
     key = hashlib.sha256(token.encode()).digest()
     with db.connection() as conn:
         conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK_ID,))
+        admission(conn)
         for expired in conn.execute("DELETE FROM public.sandbox WHERE expires_at <= now() RETURNING schema_name"):
             drop_schema(conn, expired["schema_name"])
         if TOKEN.fullmatch(previous) and conn.execute(
@@ -182,6 +190,11 @@ def reset(db: Database, request: Request, body: ResetIn, presets) -> dict:
     key = browser_hash(request)
     with db.connection() as conn:
         row = find(conn, key, lock=True)
+        admission(conn)
+        too_soon = conn.execute("SELECT 1 FROM public.sandbox WHERE browser_hash=%s "
+                                "AND last_reset_at > now()-interval '15 seconds'", (key,)).fetchone()
+        if too_soon:
+            raise HTTPException(429, "Wait before resetting this ranch again", headers={"Retry-After": "15"})
         chosen = checked_preset(row["preset"] if body.preset is None else body.preset)
         overrides = body.overrides if body.overrides is not None else (
             row["overrides"] if chosen == row["preset"] else {})
@@ -193,7 +206,7 @@ def reset(db: Database, request: Request, body: ResetIn, presets) -> dict:
         schema = new_schema(conn)
         speed = overrides.get("run", {}).get("speed", row["speed"])
         conn.execute("UPDATE public.sandbox SET schema_name=%s, preset=%s, overrides=%s, speed=%s, "
-                     "skip_to=NULL, last_seen=now(), runner_state='awaiting_runner' WHERE browser_hash=%s",
+                     "skip_to=NULL, last_seen=now(), last_reset_at=now(), runner_state='awaiting_runner' WHERE browser_hash=%s",
                      (schema, chosen, json.dumps(overrides), speed, key))
         drop_schema(conn, row["schema_name"])
         return describe({**row, "preset": chosen, "speed": speed, "skip_to": None, "runner_state": "awaiting_runner"})
