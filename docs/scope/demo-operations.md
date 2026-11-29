@@ -17,6 +17,10 @@ The site refuses new sandbox allocation and reset while the capacity report is f
 only steps a bounded number of simulated seconds in one pass. Keep the registry count, per-address daily create
 limit, reset cooldown, idle timeout, and expiry. A live ranch request still uses its own path. [Resource probe](../../server/engine/resources.py) · [Sandbox lifecycle](../../server/engine/sandbox.py)
 
+The owner can query `GET /api/operations/sandbox` for aggregate registry counts and the last capacity report.
+For an enabled sandbox service, a missing report or one older than 60 seconds warrants checking the worker.
+Counts reflect recorded state and may lag after a worker failure. Compare them with the capacity timestamp.
+
 Also monitor Postgres storage separately, connection pool waits, work volume, admitted and sleeping ranches,
 runner exits, last successful sample, and live ingest and UI latency. The process-local disk check only covers
 the worker's run filesystem. Measure database and log growth, set host disk alerts, and make sure the deployment

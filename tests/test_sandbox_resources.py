@@ -42,3 +42,32 @@ def test_sandbox_admission_and_reset_budget(fresh_db, tmp_path):
         client.cookies.clear()
         denied = client.post("/api/sandbox", json={})
         assert denied.status_code == 503 and denied.headers["retry-after"] == "30"
+
+
+def test_owner_capacity_status_distinguishes_a_stale_worker(fresh_db):
+    app = create_app(Settings(db=fresh_db, password="ranch-password", agent_token="agent-token",
+                              public=True, sandbox=True, tick_s=3600))
+    with TestClient(app) as client:
+        path = "/api/operations/sandbox"
+        assert client.get(path).status_code == 401
+        assert client.post("/api/sandbox", json={"preset": "empty"}).status_code == 201
+        assert client.get(path).status_code == 401
+        assert client.post("/api/login", json={"password": "ranch-password"}).status_code == 200
+        assert client.get(path).json()["capacity"] == {"checked_at": None, "state": "no_report"}
+        with app.state.db.connection() as conn:
+            conn.execute("INSERT INTO public.sandbox_capacity (limited) VALUES (false)")
+        available = client.get(path)
+        assert available.json()["capacity"]["state"] == "available"
+        assert available.headers["cache-control"] == "no-store"
+        with app.state.db.connection() as conn:
+            conn.execute("UPDATE public.sandbox_capacity SET limited=true")
+        result = client.get(path).json()
+        assert result["capacity"]["state"] == "limited"
+        assert result["capacity"]["checked_at"]
+        assert result["registered"] == sum(result["ranches_by_state"].values()) == 1
+        with app.state.db.connection() as conn:
+            conn.execute("UPDATE public.sandbox_capacity SET checked_at=now()-interval '2 minutes'")
+            conn.execute("UPDATE public.sandbox SET expires_at=now()-interval '1 minute'")
+        result = client.get(path).json()
+        assert result["capacity"]["state"] == "stale"
+        assert result["registered"] == 0

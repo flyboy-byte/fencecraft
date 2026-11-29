@@ -147,10 +147,27 @@ def consent(db: Database, request: Request, opt_in: bool) -> dict:
         return {"research_opt_in": opt_in}
 
 
+def capacity_status(conn) -> dict:
+    report = conn.execute(
+        "SELECT checked_at, CASE WHEN checked_at <= now()-interval '60 seconds' THEN 'stale' "
+        "WHEN limited THEN 'limited' ELSE 'available' END AS state FROM public.sandbox_capacity"
+    ).fetchone()
+    return report or {"checked_at": None, "state": "no_report"}
+
+
+def operations(db: Database) -> dict:
+    with db.connection() as conn:
+        capacity = capacity_status(conn)
+        states = {row["runner_state"]: row["ranches"] for row in conn.execute(
+            "SELECT runner_state, count(*) AS ranches FROM public.sandbox "
+            "WHERE expires_at > now() GROUP BY runner_state"
+        )}
+    return {"capacity": capacity, "ranches_by_state": states, "registered": sum(states.values()),
+            "registry_limit": MAX_SANDBOXES}
+
+
 def admission(conn):
-    limited = conn.execute("SELECT limited FROM public.sandbox_capacity "
-                           "WHERE checked_at > now()-interval '60 seconds'").fetchone()
-    if limited and limited["limited"]:
+    if capacity_status(conn)["state"] == "limited":
         raise HTTPException(503, "Sandbox capacity is temporarily limited", headers={"Retry-After": "30"})
 
 

@@ -344,6 +344,10 @@ def create_app(settings: Settings) -> FastAPI:
                 identity["demo_research"] = True
         return identity
 
+    @app.get("/api/operations/sandbox", dependencies=[Depends(owner), Depends(sandbox_enabled)])
+    def sandbox_operations(d: Database = Depends(db)):
+        return sandbox.operations(d)
+
     @app.get("/api/research/observations", dependencies=owner_api)
     def observations(after: int = 0, limit: int = 1000, d: Database = Depends(db)):
         limit = min(max(limit, 1), 1000)
