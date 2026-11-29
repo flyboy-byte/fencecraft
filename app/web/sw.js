@@ -1,5 +1,5 @@
 // Keeps the app itself opening with a poor connection. Data is never cached: an old map of the herd would mislead.
-const CACHE = "pasture-14";
+const CACHE = "pasture-15";
 const SHELL = ["./", "app.css", "app.js", "sandbox-settings.js", "ui.js", "map.js", "fence.js", "views.js", "chart.js",
   "vendor/maplibre-gl.js", "vendor/maplibre-gl.css", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 const SHELL_URLS = new Set(SHELL.map((path) => new URL(path, self.registration.scope).href));

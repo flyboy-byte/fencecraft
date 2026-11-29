@@ -153,7 +153,28 @@ const app = {
 
   async heat() { this.map.heat(this.heatOn ? await api("heatmap?hours=24") : null); },
 
-  async refresh(redraw = false) {
+  refresh(redraw = false) {
+    if (this.refreshing) {
+      this.redrawQueued ||= redraw;
+      return this.refreshing;
+    }
+    this.refreshing = (async () => {
+      try {
+        do {
+          this.redrawQueued = false;
+          await this.refreshOnce(redraw);
+          // Tab changes and completed edits need a fresh read. Timer ticks share the current one.
+          redraw = true;
+        } while (this.redrawQueued && !$("app").hidden);
+      } finally {
+        this.redrawQueued = false;
+        this.refreshing = null;
+      }
+    })();
+    return this.refreshing;
+  },
+
+  async refreshOnce(redraw) {
     try {
       if (sandboxPage) {
         try { this.sandbox = await api("sandbox"); } catch (e) {

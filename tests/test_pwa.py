@@ -1,4 +1,4 @@
-"""Offline launch and reconnect through the installed app shell."""
+"""Phone-width ranch refresh, offline launch, and reconnect."""
 import os
 import shutil
 import socket
@@ -13,7 +13,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_phone_pwa_reconnects_after_offline_launch(fresh_db, tmp_path):
+@pytest.fixture
+def phone_page(fresh_db, tmp_path):
     playwright = pytest.importorskip("playwright.sync_api")
     chromium = shutil.which("chromium")
     if chromium is None:
@@ -44,21 +45,69 @@ def test_phone_pwa_reconnects_after_offline_launch(fresh_db, tmp_path):
                 browser = pw.chromium.launch(executable_path=chromium, args=["--enable-unsafe-swiftshader"])
                 page = browser.new_page(viewport={"width": 390, "height": 850})
                 page.add_init_script('localStorage.setItem("seen-help", "1"); localStorage.setItem("background", "none")')
-                page.goto(url)
-                create_link = page.get_by_role("link", name="Make your own ranch")
-                playwright.expect(create_link).to_be_visible()
-                page.wait_for_function("navigator.serviceWorker.controller !== null")
-
-                page.context.set_offline(True)
-                for path in ("/mine", "/"):
-                    page.goto(url + path, wait_until="domcontentloaded")
-                    playwright.expect(page.get_by_text("Ranch unavailable", exact=True)).to_be_visible()
-                    playwright.expect(page.locator('input[type="password"]')).not_to_be_visible()
-
-                page.context.set_offline(False)
-                page.get_by_role("button", name="Try again").click()
-                playwright.expect(create_link).to_be_visible()
+                yield playwright, page, url
         finally:
             if engine.poll() is None:
                 engine.terminate()
                 engine.wait(timeout=10)
+
+
+def test_phone_pwa_reconnects_after_offline_launch(phone_page):
+    playwright, page, url = phone_page
+    page.goto(url)
+    create_link = page.get_by_role("link", name="Make your own ranch")
+    playwright.expect(create_link).to_be_visible()
+    page.evaluate("""async () => {
+        const worker = navigator.serviceWorker;
+        if (worker.controller) return;
+        await new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error("service worker did not take control")), 10000);
+            worker.addEventListener("controllerchange", () => { clearTimeout(timeout); resolve(); }, {once: true});
+        });
+    }""")
+
+    page.context.set_offline(True)
+    for path in ("/mine", "/"):
+        page.goto(url + path, wait_until="domcontentloaded")
+        playwright.expect(page.get_by_text("Ranch unavailable", exact=True)).to_be_visible()
+        playwright.expect(page.locator('input[type="password"]')).not_to_be_visible()
+
+    page.context.set_offline(False)
+    page.get_by_role("button", name="Try again").click()
+    playwright.expect(create_link).to_be_visible()
+
+def test_slow_snapshot_coalesces_timer_and_tab_refreshes(phone_page):
+    playwright, page, url = phone_page
+    page.goto(url)
+    playwright.expect(page.locator("#summary")).to_have_text("0 animals")
+    page.evaluate("() => window.openPasture.refreshing")
+    result = page.evaluate("""async () => {
+        const app = window.openPasture;
+        clearInterval(app.timer);
+        const fetch = window.fetch;
+        let release;
+        const gate = new Promise(resolve => { release = resolve; });
+        let started = 0, active = 0, peak = 0;
+        window.fetch = async (url, options) => {
+            if (url !== "/api/state") return fetch(url, options);
+            started++;
+            peak = Math.max(peak, ++active);
+            try {
+                if (started === 1) await gate;
+                return await fetch(url, options);
+            } finally {
+                active--;
+            }
+        };
+
+        const poll = app.refresh();
+        app.refresh();
+        document.querySelector('[data-tab="herd"]').click();
+        app.refresh(true);
+        const beforeRelease = started;
+        release();
+        await poll;
+        return {beforeRelease, started, peak};
+    }""")
+    assert result == {"beforeRelease": 1, "started": 2, "peak": 1}
+    playwright.expect(page.locator("#panel")).to_be_visible()

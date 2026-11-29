@@ -56,7 +56,8 @@ the release build. [MapLibre advisories](https://github.com/maplibre/maplibre-gl
 ## PWA and Android wrapper
 
 The PWA is the first distribution target. Keep the root launch URL and same-origin scope stable. The worker caches
-the app shell. API, exports, coordinates, and fence edits stay on the network. Opening offline shows an unavailable
+the app shell. Browser refreshes are serialized. An explicit redraw requested during a fetch
+gets a fresh read, and passive timer ticks share the request already in progress. API, exports, coordinates, and fence edits stay on the network. Opening offline shows an unavailable
 state. Before sharing, check install and upgrade, offline cold start, reconnect, the back button, safe areas, and
 browser-owned sandbox cookies on supported Android and iOS devices. Use the same software on desktop. [Installable PWA guidance](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable)
 
