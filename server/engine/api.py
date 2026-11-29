@@ -87,7 +87,7 @@ class CollarIn(BaseModel):
 def create_app(settings: Settings) -> FastAPI:
     settings.check()
     secret = (settings.secret or hashlib.sha256(b"op-session:" + settings.password.encode()).hexdigest()).encode()
-    state = {"rev": 0, "research_prune_at": 0.0}
+    state = {"rev": 0, "research_prune_at": 0.0, "sandbox_prune_at": 0.0}
     login_attempts = WindowLimit(60)
     visitors = Visitors(settings)
 
@@ -117,6 +117,9 @@ def create_app(settings: Settings) -> FastAPI:
         if purge:
             state["research_prune_at"] = time.monotonic() + 3600
         alerts.send_pending(db, settings)
+        if time.monotonic() >= state["sandbox_prune_at"]:
+            sandbox.reap_expired(db)
+            state["sandbox_prune_at"] = time.monotonic() + 60
 
     async def jobs(db):
         await asyncio.sleep(min(settings.tick_s, 5))

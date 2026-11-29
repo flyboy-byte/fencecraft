@@ -101,3 +101,39 @@ def test_expired_ranches_and_daily_create_limit(fresh_db):
         assert client.post("/api/sandbox", json={}).status_code == 201
         with app.state.db.connection() as conn:
             assert conn.execute("SELECT to_regnamespace(%s) AS n", (old_schema,)).fetchone()["n"] is None
+
+
+def test_engine_reclaims_expired_schemas_without_a_new_visitor(fresh_db):
+    from engine.sandbox import EXPIRY_BATCH, new_schema, reap_expired
+
+    settings = Settings(db=fresh_db, password="ranch-password", agent_token="agent-token",
+                        public=True, sandbox=True, tick_s=3600)
+    app = create_app(settings)
+    with TestClient(app) as client:
+        assert client.post("/api/sandbox", json={"preset": "empty"}).status_code == 201
+        db = app.state.db
+        with db.connection() as conn:
+            conn.execute("INSERT INTO collar (id, name) VALUES (1, 'live')")
+            expired = []
+            for i in range(EXPIRY_BATCH + 1):
+                schema = new_schema(conn)
+                conn.execute("INSERT INTO public.sandbox (browser_hash, schema_name, preset, expires_at) "
+                             "VALUES (%s,%s,'empty',now()-make_interval(mins => %s))", (bytes([i]), schema, 10-i))
+                expired.append(schema)
+        settings.sandbox = False
+
+        # One row lock must not stop the other expired ranches from being reclaimed.
+        with db.connection() as reader:
+            reader.execute("SELECT 1 FROM public.sandbox WHERE schema_name=%s FOR SHARE", (expired[0],))
+            app.state.run_jobs(db)
+            assert reader.execute("SELECT to_regnamespace(%s)::text AS name", (expired[0],)).fetchone()["name"]
+            assert len(reader.execute("SELECT 1 FROM public.sandbox").fetchall()) == 2
+
+        reap_expired(db)
+        with db.connection() as conn:
+            assert len(conn.execute("SELECT 1 FROM public.sandbox").fetchall()) == 1
+            assert all(conn.execute("SELECT to_regnamespace(%s)::text AS name", (name,)).fetchone()["name"] is None
+                       for name in expired)
+        assert client.get("/api/state").json()["collars"][0]["name"] == "live"
+        settings.sandbox = True
+        assert client.get("/api/sandbox").status_code == 200

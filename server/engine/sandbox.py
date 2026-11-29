@@ -8,6 +8,7 @@ import secrets
 
 from fastapi import HTTPException, Request, Response
 from psycopg import sql
+from psycopg.errors import LockNotAvailable
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import research
@@ -20,6 +21,8 @@ COOKIE_DAYS = 14
 PRESETS = ("demo", "nm-dry-cows", "cper-yearlings", "big-rangeland", "empty")
 DAILY_CREATES = 5
 MAX_SANDBOXES = 32
+EXPIRY_BATCH = 4
+SCHEMA_NAME = re.compile(r"sbx_[0-9a-f]{16}")
 ACTIVE_STATES = ("running", "paused", "fast_forwarding")
 TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
 PUBLIC_FIELDS = "preset, created_at, expires_at, runner_state, speed, paused, skip_to, overrides, research_opt_in"
@@ -82,6 +85,8 @@ def new_schema(conn) -> str:
 
 
 def drop_schema(conn, schema: str):
+    if not SCHEMA_NAME.fullmatch(schema):
+        raise ValueError("invalid sandbox schema name")
     conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
 
 
@@ -154,6 +159,29 @@ def admission(conn):
         raise HTTPException(503, "Sandbox capacity is temporarily limited", headers={"Retry-After": "30"})
 
 
+def prune_expired(conn):
+    expired = conn.execute(
+        "DELETE FROM public.sandbox WHERE browser_hash IN ("
+        "SELECT browser_hash FROM public.sandbox WHERE expires_at <= now() "
+        "ORDER BY expires_at, browser_hash LIMIT %s FOR UPDATE SKIP LOCKED) RETURNING schema_name",
+        (EXPIRY_BATCH,),
+    ).fetchall()
+    for row in expired:
+        drop_schema(conn, row["schema_name"])
+
+
+def reap_expired(db: Database):
+    # This is maintenance. Yield to an in-flight allocation or live schema work.
+    try:
+        with db.connection() as conn:
+            row = conn.execute("SELECT pg_try_advisory_xact_lock(%s) AS acquired", (LOCK_ID,)).fetchone()
+            if row["acquired"]:
+                conn.execute("SET LOCAL lock_timeout = '500ms'")
+                prune_expired(conn)
+    except LockNotAvailable:
+        pass  # the next maintenance pass retries the transaction
+
+
 def create(db: Database, request: Request, response: Response, preset: str, *, opt_in: bool = False) -> dict:
     preset = checked_preset(preset)
     previous = request.cookies.get(COOKIE, "")
@@ -162,8 +190,7 @@ def create(db: Database, request: Request, response: Response, preset: str, *, o
     with db.connection() as conn:
         conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK_ID,))
         admission(conn)
-        for expired in conn.execute("DELETE FROM public.sandbox WHERE expires_at <= now() RETURNING schema_name"):
-            drop_schema(conn, expired["schema_name"])
+        prune_expired(conn)
         if TOKEN.fullmatch(previous) and conn.execute(
             "SELECT 1 FROM public.sandbox WHERE browser_hash=%s", (hashlib.sha256(previous.encode()).digest(),)
         ).fetchone():

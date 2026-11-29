@@ -17,8 +17,9 @@ before deploying this schema change.
 The sandbox lifecycle API is available for testing with `OP_SANDBOX=1`. It supports create, status, reset, and delete.
 Use `X-Ranch: mine` on ranch app requests to select the sandbox associated with the browser cookie. Creating a sandbox
 allocates its own schema and records the selected preset. Reset starts an empty schema with the current or selected
-preset. Sandboxes expire after 14 days. Expired schemas are reclaimed on a successful create, with a per-IP
-creation limit and a total sandbox cap.
+preset. Sandboxes expire after 14 days. Engine maintenance reclaims up to four expired schemas per pass, even with
+sandbox creation disabled. A successful create can reclaim the same bounded batch. Active or locked schemas
+are skipped. New schemas are also subject to a per-IP creation limit and a total sandbox cap.
 
 Start the experimental runner separately from the engine with the same database configuration and
 `OP_SANDBOX=1 python -m engine.sandbox_runner` from the repo root after building the native simulator. It steps
