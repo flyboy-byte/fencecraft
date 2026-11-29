@@ -83,26 +83,33 @@ def advance(conn):
     else:
         issued = plan["issued"]
         if issued is not None:
+            timing_changed = False
             delivery = fences.delivery_counts(conn, issued["version"])
             waiting = delivery["target"] - delivery["running"]
             if now < issued["activate_at"]:
                 plan["reason"] = "Waiting for the scheduled switch."
-            elif delivery["target"] == 0:
-                plan["reason"] = "No active collars to confirm the switch."
-            elif waiting:
-                plan["reason"] = f"Waiting for {waiting} {'collar' if waiting == 1 else 'collars'} to confirm activation."
-            elif now < issued["eligible_at"]:
-                plan["reason"] = "Holding this paddock until the stage time is up."
+            elif delivery["target"] == 0 or waiting:
+                if issued.get("confirmed_at") is not None:
+                    issued.update(confirmed_at=None, eligible_at=None)
+                    timing_changed = True
+                plan["reason"] = ("No active collars to confirm the switch." if not delivery["target"] else
+                                  f"Waiting for {waiting} {'collar' if waiting == 1 else 'collars'} to confirm activation.")
             else:
-                plan["index"] += 1
-                plan["issued"] = None
-                if plan["index"] == len(plan["stages"]):
-                    plan.update(state="complete", reason=None)
-                    set_meta(conn, KEY, plan)
-                    return
-                issued = None
+                if issued.get("confirmed_at") is None:
+                    issued.update(confirmed_at=now, eligible_at=now + plan["stages"][plan["index"]]["hold_s"])
+                    timing_changed = True
+                if now < issued["eligible_at"]:
+                    plan["reason"] = "Holding this paddock until the stage time is up."
+                else:
+                    plan["index"] += 1
+                    plan["issued"] = None
+                    if plan["index"] == len(plan["stages"]):
+                        plan.update(state="complete", reason=None)
+                        set_meta(conn, KEY, plan)
+                        return
+                    issued = None
             if issued is not None:
-                if plan["reason"] != previous:
+                if timing_changed or plan["reason"] != previous:
                     set_meta(conn, KEY, plan)
                 return
         if not conn.execute("SELECT 1 FROM collar WHERE NOT retired LIMIT 1").fetchone():
@@ -119,7 +126,7 @@ def advance(conn):
                 plan.update(state="stopped", reason=str(error))
             else:
                 plan["issued"] = {"version": sent["version"], "activate_at": activate,
-                                  "eligible_at": activate + stage["hold_s"], "warnings": sent["warnings"]}
+                                  "confirmed_at": None, "eligible_at": None, "warnings": sent["warnings"]}
                 plan["expected"] = sent["version"]
                 plan["reason"] = "Waiting for the scheduled switch."
     if plan["reason"] != previous or plan["issued"] is not None or plan["state"] != "running":

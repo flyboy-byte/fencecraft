@@ -255,7 +255,7 @@ export class FenceTab {
       finally { this.sendingMove = false; event.submitter.disabled = false; }
     };
     card.append(h("form", {onsubmit: start},
-      h("p", {class: "muted"}, "The next fence is sent after all collars confirm the current stage and its hold time has passed."),
+      h("p", {class: "muted"}, "The hold starts when all active collars confirm the current stage. The next fence is sent after the hold."),
       draft.map((entry, index) =>
         h("div", {class: "row stage-row"},
           h("label", {}, `Stage ${index + 1}`, h("select", {onchange: (e) => { entry.version = Number(e.target.value); }},

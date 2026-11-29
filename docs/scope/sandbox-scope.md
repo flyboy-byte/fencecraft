@@ -40,8 +40,8 @@ reference is the distinction between assigning a destination fence and the anima
 
 The map overview links animal exceptions to a filtered herd list and fence readiness to individual collar statuses.
 In the sandbox the Fence tab can run a staged move through two to six saved fences. The runner sends one stage
-at a time, gives the collars two report intervals of lead time, and waits for confirmed activation and the stage
-hold time before proceeding. Stopping the move keeps the fence already sent. This verifies fence changes over
+at a time, gives the collars two report intervals of lead time, and starts the full stage hold after every active collar confirms.
+If confirmation is lost, the hold restarts once the current stage is confirmed again. Stopping the move keeps the fence already sent. This verifies fence changes over
 simulated radio. Animal locations still need separate review.
 
 The hosted clock advances with completed simulator steps. With the last heartbeat more than five seconds old,

@@ -55,8 +55,20 @@ def test_stages_wait_for_each_collar_and_stop_on_manual_change(fresh_db):
         stage = first["issued"]
         assert first["index"] == 0 and stage["activate_at"] == 1780002000
         assert "Waiting for 1 collar" in advance(stage["activate_at"], (1000,))["reason"]
-        assert advance(stage["activate_at"] + 299, (1001,))["index"] == 0
-        second = advance(stage["eligible_at"])
+        assert stage["eligible_at"] is None
+        late = stage["activate_at"] + 400
+        confirmed = advance(late, (1001,))
+        assert confirmed["index"] == 0
+        assert confirmed["issued"]["confirmed_at"] == late
+        assert confirmed["issued"]["eligible_at"] == late + 300
+        assert advance(late + 299)["index"] == 0
+        with ranch.connection() as conn:
+            conn.execute("UPDATE collar SET fence_running=0 WHERE id=1001")
+        assert advance(late + 300)["issued"]["confirmed_at"] is None
+        regained = late + 301
+        assert advance(regained, (1001,))["issued"]["eligible_at"] == regained + 300
+        assert advance(regained + 299)["index"] == 0
+        second = advance(regained + 300)
         assert second["index"] == 1 and second["issued"]["version"] != stage["version"]
         assert client.get("/api/fences", headers=MINE).json()[0]["name"] == "Creek"
 
