@@ -94,7 +94,7 @@ export class FenceTab {
       this.stop();
       this.app.refresh();
     } catch (e) {
-      if (e.status === 409) this.confirm = e.body.warnings;
+      if (e.status === 409 && Array.isArray(e.body?.warnings)) this.confirm = e.body.warnings;
       else if (e.status === 422) this.check = { ok: false, errors: e.body.errors ?? [e.message], warnings: [] };
       else toast(e.message);
       this.render();
@@ -122,7 +122,8 @@ export class FenceTab {
     const part = (n, color) => n > 0 && h("i", { style: `flex:${n};background:${color}` });
     out.push(h("div", { class: "card" },
       h("b", {}, status.name),
-      h("div", {class: status.remaining ? "warn" : "muted"}, status.label),
+      h("div", {class: status.remaining || this.app.sandboxWaiting() ? "warn" : "muted"},
+        this.app.sandboxWaiting() ? `Last known delivery · ${status.label}` : status.label),
       status.time && h("div", {class: "muted"}, `Scheduled for ${status.time}`),
       h("div", { class: "bar", style: "margin:8px 0" }, part(d.running, "var(--ok)"), part(d.stored, "var(--series)"),
         part(d.waiting, "var(--warn)")),
@@ -230,10 +231,12 @@ export class FenceTab {
       return card;
     }
     if (!this.moveDraft) {
-      card.append(h("button", {onclick: () => {
+      const ready = this.app.sandbox?.clock?.status === "ready";
+      card.append(h("button", {disabled: !ready, onclick: () => {
         this.moveDraft = [{version: fences[1].version, hold_s: 3600}, {version: fences[0].version, hold_s: 0}];
         this.render();
       }}, "Plan a staged move"));
+      if (!ready) card.append(h("p", {class: "muted"}, "Waiting for a fresh simulator report."));
       if (this.moveError) card.append(h("p", {class: "warn"}, this.moveError));
       return card;
     }
@@ -270,7 +273,8 @@ export class FenceTab {
           this.render();
         }}, "Add stage"),
         h("button", {type: "button", onclick: () => { this.moveDraft = null; this.render(); }}, "Cancel"),
-        h("button", {class: "primary", disabled: Boolean(this.sendingMove)}, "Start staged move"))));
+        h("button", {class: "primary", disabled: Boolean(this.sendingMove) || this.app.sandbox?.clock?.status !== "ready"},
+        "Start staged move"))));
     return card;
   }
 
@@ -332,8 +336,9 @@ export class FenceTab {
         this.check.ok && !this.check.warnings.length && h("li", { class: "ok" }, "✓ This fence can be sent")),
       this.confirm && h("div", { class: "card" }, h("b", {}, "Send it anyway?"),
         h("ul", { class: "plain" }, this.confirm.map((t) => h("li", { class: "warn" }, `! ${t}`)))),
+      this.app.sandboxWaiting() && h("p", {class: "warn"}, "Waiting for a fresh simulator report. You can still edit this draft."),
       h("div", { class: "row" },
-        h("button", { class: "primary grow", disabled: !ready || (this.check && !this.check.ok),
+        h("button", { class: "primary grow", disabled: !ready || this.app.sandboxWaiting() || (this.check && !this.check.ok),
           onclick: () => this.send(Boolean(this.confirm)) }, this.confirm ? "Send anyway" : "Send to collars"),
         h("button", { onclick: () => this.stop() }, "Cancel")),
     ];

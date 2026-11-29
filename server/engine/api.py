@@ -405,6 +405,8 @@ def create_app(settings: Settings) -> FastAPI:
     @app.post("/api/move", status_code=201)
     def new_move(body: moves.StagedMove, d: SandboxDatabase = Depends(move_db)):
         with d.connection() as conn:
+            moves.lock(conn)
+            sandbox.require_clock(conn)
             return moves.create(conn, body)
 
     @app.post("/api/move/stop")
@@ -520,6 +522,9 @@ def create_app(settings: Settings) -> FastAPI:
     @app.post("/api/fences", dependencies=edit_api)
     def new_fence(body: FenceIn, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
+            if isinstance(d, SandboxDatabase):
+                moves.lock(conn)
+                sandbox.require_clock(conn, allow_empty=True)
             out = fences.create(conn, body.inclusion, body.exclusions, body.zone_width_m, body.active_from,
                                 body.delay_s, body.name, body.accept_warnings)
         if "needs_confirmation" in out:

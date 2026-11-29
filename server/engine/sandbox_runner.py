@@ -97,7 +97,7 @@ class Session:
             set_meta(conn, "sandbox_start", origin)
             self.end_at = get_meta(conn, "sandbox_end", origin + int(run.get("days", 60) * 86400))
             set_meta(conn, "sandbox_end", self.end_at)
-            set_ranch_clock(conn, start, speed=row["speed"], paused=True)
+            set_ranch_clock(conn, start, speed=row["speed"], paused=True, sandbox=True)
         args = parse_args(["--out", str(out), "--track-s", "0",
                            "--start", datetime.fromtimestamp(start, timezone.utc).isoformat(),
                            "--speed", str(row["speed"]), "--resume"], ranch_data=data)
@@ -191,7 +191,7 @@ class Session:
             if save:
                 state.save(self.runner)
                 with self.db.connection() as conn:
-                    set_ranch_clock(conn, self.runner.now(), paused=True)
+                    set_ranch_clock(conn, self.runner.now(), paused=True, sandbox=True)
         finally:
             self.store.close()
             self.runner.data.close()

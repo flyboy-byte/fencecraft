@@ -154,7 +154,7 @@ def ingest(db, base_id: str, store_id: str, stats: dict, items: list[dict], *, s
             done = it["seq"]
         if sim_clock is not None:
             ranch_s, speed, paused = sim_clock
-            set_ranch_clock(conn, ranch_s, speed=speed, paused=paused)
+            set_ranch_clock(conn, ranch_s, speed=speed, paused=paused, sandbox=True, heartbeat=True)
         elif clock:
             set_ranch_clock(conn, clock)
         alerts.note_heard(conn, heard)

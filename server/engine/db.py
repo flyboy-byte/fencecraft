@@ -16,6 +16,7 @@ SCHEMA = Path(__file__).with_name("schema.sql")
 PUBLIC_SCHEMA = Path(__file__).with_name("public.sql")
 LIVE_SCHEMA = "ranch_live"
 RANCH_TABLES = ("meta", "base_station", "collar", "report", "event", "fence", "config", "delivery", "alert")
+SANDBOX_HEARTBEAT_S = 5
 LOCK_ID = 0x4F50  # one engine applies the schema at a time
 
 
@@ -125,12 +126,26 @@ def set_meta(conn, key: str, value):
 
 def ranch_now(conn) -> int:
     """The ranch's clock: the base radio's time from the newest message, moved on by the time since it arrived.
-    With real hardware this is wall time; with the simulator it is the simulated time."""
+    Hosted sandbox time is the last completed simulator step. The live ranch still interpolates its clock."""
     a = get_meta(conn, "ranch_clock")
     if not a:
         return int(time.time())
-    return int(a["ranch"] + (0 if a.get("paused") else a.get("speed", 1) * max(0.0, time.time() - a["wall"])))
+    if a.get("sandbox") or a.get("paused"):
+        return a["ranch"]
+    return int(a["ranch"] + a.get("speed", 1) * max(0.0, time.time() - a["wall"]))
 
 
-def set_ranch_clock(conn, ranch_s: int, *, speed: float = 1, paused: bool = False):
-    set_meta(conn, "ranch_clock", {"ranch": ranch_s, "wall": time.time(), "speed": speed, "paused": paused})
+def set_ranch_clock(conn, ranch_s: int, *, speed: float = 1, paused: bool = False,
+                    sandbox: bool = False, heartbeat: bool = False):
+    sample = {"ranch": ranch_s, "wall": time.time(), "speed": speed, "paused": paused}
+    if sandbox:
+        sample.update(sandbox=True, heartbeat=heartbeat)
+    set_meta(conn, "ranch_clock", sample)
+
+
+def sandbox_clock(conn) -> dict:
+    clock = get_meta(conn, "ranch_clock")
+    state = "waiting"
+    if clock and clock.get("heartbeat"):
+        state = "stale" if time.time() - clock["wall"] > SANDBOX_HEARTBEAT_S else "ready"
+    return {"status": state, "last_ranch_time": clock["ranch"] if clock else None}

@@ -77,9 +77,14 @@ const app = {
     this.map.animals(animals, this.selected);
   },
 
+  sandboxWaiting() {
+    return sandboxPage && this.sandbox?.preset !== "empty" && this.sandbox?.clock?.status !== "ready";
+  },
+
   header() {
     const s = this.state, b = s.base;
-    const [text, cls] = !b.online ? ["Base offline", "bad"] : !b.radio_connected ? ["Radio unplugged", "bad"]
+    const [text, cls] = this.sandbox?.clock?.status === "stale" ? ["Simulator disconnected", "bad"] :
+      this.sandboxWaiting() ? ["Simulator idle", "muted"] : !b.online ? ["Base offline", "bad"] : !b.radio_connected ? ["Radio unplugged", "bad"]
       : b.backlog > 200 ? ["Catching up", "warn"] : ["Base online", "ok"];
     $("base").textContent = text;
     $("base").className = `pill ${cls}`;
@@ -112,8 +117,8 @@ const app = {
     const needs = ["out", "attention", "quiet"].filter((key) => counts[key] > 0);
     const alertsLabel = alerts ? `${alerts} open` : "No open alerts";
     const move = readiness ? action(readiness.pending ? `Next move · ${readiness.time}` : "Current fence",
-      `${readiness.name} · ${readiness.label}`, () => this.openDelivery(readiness.delivery.version),
-      readiness.remaining ? "warn" : "") :
+      `${readiness.name} · ${this.sandboxWaiting() ? "Last known delivery" : readiness.label}`,
+      () => this.openDelivery(readiness.delivery.version), readiness.remaining || this.sandboxWaiting() ? "warn" : "") :
       action("Fence", "No fence set", () => this.setTab("fence"));
     const attention = h("div", {class: "brief-attention"},
       needs.map((status) => action(KINDS[status].label, `${counts[status]} ${counts[status] === 1 ? "animal" : "animals"}`,
@@ -156,7 +161,9 @@ const app = {
           showSandboxStart();
           return;
         }
-        $("sandbox-status").textContent =
+        const clock = this.sandbox.clock;
+        $("sandbox-status").textContent = clock?.status === "stale" ?
+          `Simulator disconnected · last update ${when(clock.last_ranch_time)} (ranch time)` :
           `Your simulated ranch · ${SANDBOX_STATUS[this.sandbox.state] ?? this.sandbox.state}`;
         if (this.tab === "ranch" || this.tab === "herd") this.movement = await api("sandbox/movement");
         if (this.tab === "ranch" && (redraw || !this.busy() && !$("sandbox-settings").open)) {
@@ -225,7 +232,7 @@ function ranchControls(ranch) {
     if (!confirm(label)) return;
     try { await run(); location.reload(); } catch (e) { toast(e.message); }
   };
-  const canSkip = ["running", "paused", "fast_forwarding"].includes(ranch.state);
+  const canSkip = ranch.clock?.status === "ready" && ["running", "paused", "fast_forwarding"].includes(ranch.state);
   return h("section", {},
     h("h2", {}, PRESETS[ranch.preset]),
     h("div", {class: "row"},

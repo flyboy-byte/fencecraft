@@ -44,6 +44,11 @@ at a time, gives the collars two report intervals of lead time, and waits for co
 hold time before proceeding. Stopping the move keeps the fence already sent. This verifies fence changes over
 simulated radio. Animal locations still need separate review.
 
+The hosted clock advances with completed simulator steps. With the last heartbeat more than five seconds old,
+the app labels the last known state, preserves fence drafts, and waits for a fresh report before enabling timed
+fence commands or fast-forward. A local forced-process-exit test covers a pending fence and restart. The live ranch
+clock keeps its existing behavior.
+
 Guided herd movement, account sharing, and the VPS load test remain pending.
 
 ## 1. What the sandbox is

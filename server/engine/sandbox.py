@@ -10,7 +10,7 @@ from fastapi import HTTPException, Request, Response
 from psycopg import sql
 from pydantic import BaseModel, ConfigDict, Field
 
-from .db import LOCK_ID, Database, SandboxDatabase, create_schema, get_meta, select_schema
+from .db import LOCK_ID, Database, SandboxDatabase, create_schema, get_meta, sandbox_clock, select_schema
 from .sandbox_settings import catalogue, scenario_data, validate, validate_run
 from .public import Visitors
 
@@ -19,6 +19,7 @@ COOKIE_DAYS = 14
 PRESETS = ("demo", "nm-dry-cows", "cper-yearlings", "big-rangeland", "empty")
 DAILY_CREATES = 5
 MAX_SANDBOXES = 32
+ACTIVE_STATES = ("running", "paused", "fast_forwarding")
 TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
 PUBLIC_FIELDS = "preset, created_at, expires_at, runner_state, speed, paused, skip_to, overrides"
 
@@ -84,13 +85,31 @@ def resolve(db: Database, request: Request) -> SandboxDatabase:
     return SandboxDatabase(db, row["schema_name"], key)
 
 
+def clock_status(conn, runner_state: str) -> dict:
+    clock = sandbox_clock(conn)
+    if runner_state not in ACTIVE_STATES:
+        clock["status"] = "waiting"
+    return clock
+
+
+def require_clock(conn, *, allow_empty: bool = False, row: dict | None = None) -> dict:
+    if row is None:
+        row = conn.execute("SELECT preset, runner_state FROM public.sandbox "
+                           "WHERE schema_name=current_schema()").fetchone()
+    clock = clock_status(conn, row["runner_state"])
+    if clock["status"] != "ready" and not (allow_empty and row["preset"] == "empty"):
+        raise HTTPException(409, "Wait for a fresh simulator report before sending this command")
+    return clock
+
+
 def status(db: Database, request: Request) -> dict:
     key = browser_hash(request)
     with db.connection() as conn:
         row = find(conn, key)
-        conn.execute("UPDATE public.sandbox SET last_seen=now() WHERE browser_hash=%s "
-                     "AND last_seen < now()-interval '10 seconds'", (key,))
-        return describe(row)
+        conn.execute("UPDATE public.sandbox SET last_seen=now() WHERE browser_hash=%s AND schema_name=%s "
+                     "AND last_seen < now()-interval '10 seconds'", (key, row["schema_name"]))
+    with SandboxDatabase(db, row["schema_name"], key).connection() as conn:
+        return {**describe(row), "clock": clock_status(conn, row["runner_state"])}
 
 
 def change_clock(db: Database, request: Request, body: ClockIn) -> dict:
@@ -100,10 +119,7 @@ def change_clock(db: Database, request: Request, body: ClockIn) -> dict:
         target = current["skip_to"]
         if body.skip_s:
             select_schema(conn, current["schema_name"])
-            clock = get_meta(conn, "ranch_clock")
-            if clock is None or current["runner_state"] not in ("running", "paused", "fast_forwarding"):
-                raise HTTPException(409, "wait for the simulator before fast-forwarding")
-            target = clock["ranch"] + body.skip_s
+            target = require_clock(conn, row=current)["last_ranch_time"] + body.skip_s
         elif body.skip_s == 0:
             target = None
         row = conn.execute(

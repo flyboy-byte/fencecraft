@@ -22,11 +22,12 @@ def test_stages_wait_for_each_collar_and_stop_on_manual_change(fresh_db):
         assert client.post("/api/sandbox", json={}).status_code == 201
         d = app.state.db
         with d.connection() as conn:
-            row = conn.execute("SELECT schema_name, browser_hash FROM public.sandbox").fetchone()
+            row = conn.execute("UPDATE public.sandbox SET runner_state='paused' "
+                               "RETURNING schema_name, browser_hash").fetchone()
         ranch = SandboxDatabase(d, row["schema_name"], row["browser_hash"])
         with ranch.connection() as conn:
             conn.execute("INSERT INTO collar (id, name) VALUES (1000, 'Cow 1'), (1001, 'Cow 2')")
-            set_ranch_clock(conn, 1780000800, paused=True)
+            set_ranch_clock(conn, 1780000800, paused=True, sandbox=True, heartbeat=True)
 
         def fence(name, west):
             response = client.post("/api/fences", headers=MINE,
@@ -43,7 +44,7 @@ def test_stages_wait_for_each_collar_and_stop_on_manual_change(fresh_db):
         def advance(at=None, confirmed=()):
             with ranch.connection() as conn:
                 if at is not None:
-                    set_ranch_clock(conn, at, paused=True)
+                    set_ranch_clock(conn, at, paused=True, sandbox=True, heartbeat=True)
                 for collar in confirmed:
                     conn.execute("UPDATE collar SET fence_running=%s WHERE id=%s",
                                  (stage["version"], collar))
