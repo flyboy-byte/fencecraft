@@ -265,7 +265,7 @@ function ranchControls(ranch) {
           toast(error.message);
         } finally { field.disabled = false; }
       }}), "Share simulator measurements"),
-      h("p", {class: "muted"}, "Shares modeled herd summaries and counts of demo actions. Turning sharing off stops future collection. Existing summaries expire after 90 days.")),
+      h("p", {class: "muted"}, "Shares modeled herd summaries and action counts. Turning this off stops future collection. The server keeps summaries for 90 days. Private research archives may keep them longer.")),
     h("h2", {}, "Reset ranch"),
     h("div", {class: "row"}, preset,
       h("button", {onclick: () => action("Reset this ranch and clear its data?",

@@ -88,12 +88,23 @@ stops new research collection. Operational browser ownership and short-lived IP 
 Document third-party map tile requests and data handling in the live privacy notice.
 
 The authorized owner can read paginated `GET /api/research/observations?after=0&limit=1000` and daily
-`GET /api/research/usage`. Follow `next_after` and store a cursor after a successful private export. Keep
-missing hours as missing and retain build and scenario context in analysis. The snapshot counts are trailing
+`GET /api/research/usage`. The export command saves observations and refreshes daily totals as one local SQLite transaction. It resumes
+from the last successful cursor. Run it regularly from a trusted machine and include the archive in private
+backups. Use a separate archive for each deployment database and start a fresh archive if that database is
+restored or recreated. Keep the prior archive for overlap checks. The operator owns access and retention for
+copies beyond the service's 90-day window. The public notice should describe that retention before collection.
+
+```sh
+.venv/bin/python tools/research-export.py https://ranch.example.com runs/research.db
+```
+
+Create `runs/` before the first export if it does not exist. The command prompts for the owner password. For a scheduled run, supply a current owner bearer token through
+`OP_RESEARCH_TOKEN` using the scheduler's secret store. Monitor `metadata.last_success_utc` and require successful
+exports before the online data expires. Keep missing hours as missing and retain build and scenario context in analysis. The snapshot counts are trailing
 windows as observed, which means delayed messages can arrive after a sample. Do not sum overlapping windows as
 if they were independent. Use complete time series and repeated seeded scenarios for model calibration, and
 field measurements and operator interviews for claims about real cattle.
 
-Longer-term needs include a versioned export job and restore drill, per-move delivery outcomes, labeled outages
+Longer-term needs include staging the scheduled export and restore drill, per-move delivery outcomes, labeled outages
 and restarts, and tracking how many simulated hours were observed versus missing. Decide how much data to keep
 only after the first longitudinal test. [Collector](../../server/engine/research.py) · [Existing live-data pipeline](../../sim/README.md)

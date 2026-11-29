@@ -9,6 +9,7 @@ from . import fences
 from .db import get_meta, ranch_now
 
 RETENTION_DAYS = 90
+OBSERVATION_WRITE_LOCK = 0x4F55
 
 
 def usage(conn, preset: str, action: str):
@@ -59,6 +60,8 @@ def observe(conn, *, source: str, run: str, preset: str, build: str, scenario: d
         metrics["modeled_destinations"] = movement["destinations"]
         metrics["modeled_moving"] = movement["moving"]
         metrics["modeled_herd_size"] = movement["animals"]
+    # Export advances by ID. Keep allocation and commit in order across live and sandbox writers.
+    conn.execute("SELECT pg_advisory_xact_lock(%s)", (OBSERVATION_WRITE_LOCK,))
     conn.execute("INSERT INTO public.demo_observation (source,run_key,preset,build_id,ranch_hour,scenario,metrics) "
                  "VALUES (%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (source,run_key,ranch_hour) DO NOTHING",
                  (source, key, preset, build, hour, json.dumps(scenario), json.dumps(metrics)))

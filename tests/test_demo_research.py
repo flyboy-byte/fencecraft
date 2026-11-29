@@ -92,3 +92,24 @@ def test_live_observations_require_both_public_demo_flags(fresh_db):
             row = conn.execute("SELECT source,metrics FROM public.demo_observation").fetchone()
             assert row["source"] == "live_demo"
             assert "modeled_activity" not in row["metrics"]
+
+
+def test_observation_holds_id_allocation_lock_until_commit(fresh_db):
+    settings = Settings(db=fresh_db, password="ranch-password", agent_token="agent-token", tick_s=3600)
+    app = create_app(settings)
+    with TestClient(app):
+        db = app.state.db
+        with db.connection() as writer:
+            set_ranch_clock(writer, START)
+            writer.execute("INSERT INTO collar (id,name,last_rx) VALUES (1,'Cow',%s)", (START,))
+            research.observe(writer, source="live_demo", run="live_demo", preset="live-demo", build="test", scenario={})
+            with db.connection() as other:
+                row = other.execute("SELECT pg_try_advisory_xact_lock(%s) AS acquired",
+                                    (research.OBSERVATION_WRITE_LOCK,)).fetchone()
+                assert not row["acquired"]
+                assert other.execute("SELECT id FROM public.demo_observation").fetchone() is None
+        with db.connection() as other:
+            row = other.execute("SELECT pg_try_advisory_xact_lock(%s) AS acquired",
+                                (research.OBSERVATION_WRITE_LOCK,)).fetchone()
+            assert row["acquired"]
+            assert other.execute("SELECT id FROM public.demo_observation").fetchone() is not None
