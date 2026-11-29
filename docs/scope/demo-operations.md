@@ -19,7 +19,8 @@ limit, reset cooldown, idle timeout, and expiry. A live ranch request still uses
 
 Also monitor Postgres storage separately, connection pool waits, work volume, admitted and sleeping ranches,
 runner exits, last successful sample, and live ingest and UI latency. The process-local disk check only covers
-the worker's run filesystem. Measure database and log growth, set host disk alerts, and make sure the deployment
+the worker's run filesystem. The engine and runner each cache at most 256 report partition checks. Old keys from expired or reset ranches
+age out in least-recently-used order. Measure database and log growth, set host disk alerts, and make sure the deployment
 has log rotation and a tested database restore. Keep service limits on even when the app reports headroom.
 
 ## Edge and application security

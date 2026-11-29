@@ -3,9 +3,11 @@ from __future__ import annotations
 
 import json
 import time
+from collections import OrderedDict
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from threading import Lock
 
 import psycopg
 from psycopg import sql
@@ -17,6 +19,7 @@ PUBLIC_SCHEMA = Path(__file__).with_name("public.sql")
 LIVE_SCHEMA = "ranch_live"
 RANCH_TABLES = ("meta", "base_station", "collar", "report", "event", "fence", "config", "delivery", "alert")
 SANDBOX_HEARTBEAT_S = 5
+PARTITION_CACHE_LIMIT = 256
 LOCK_ID = 0x4F50  # one engine applies the schema at a time
 
 
@@ -67,7 +70,8 @@ class Database:
         # Checked before use, so a database that restarted doesn't turn into failed requests.
         self.pool = ConnectionPool(dsn, min_size=1, max_size=8, kwargs={"row_factory": dict_row}, open=True,
                                    check=ConnectionPool.check_connection)
-        self.partitions: set[tuple[str, int, int]] = set()
+        self.partitions: OrderedDict[tuple[str, int, int], None] = OrderedDict()
+        self.partition_lock = Lock()
 
     def close(self):
         self.pool.close()
@@ -87,7 +91,13 @@ class Database:
     def ensure_partitions(self, times: set[int], schema: str = LIVE_SCHEMA, *, browser_hash: bytes | None = None):
         """Create monthly report partitions before ingesting rows."""
         months = {(schema, d.year, d.month) for d in (datetime.fromtimestamp(t, timezone.utc) for t in times)}
-        missing = sorted(months - self.partitions)
+        with self.partition_lock:
+            missing = []
+            for month in sorted(months):
+                if month in self.partitions:
+                    self.partitions.move_to_end(month)
+                else:
+                    missing.append(month)
         if not missing:
             return
         with self.connection(schema, browser_hash=browser_hash) as conn:
@@ -96,7 +106,12 @@ class Database:
                 y2, m2 = (y + 1, 1) if m == 12 else (y, m + 1)
                 conn.execute(f"CREATE TABLE IF NOT EXISTS report_{y}_{m:02d} PARTITION OF report "
                              f"FOR VALUES FROM ('{y}-{m:02d}-01 00:00+00') TO ('{y2}-{m2:02d}-01 00:00+00')")
-        self.partitions.update(missing)
+        with self.partition_lock:
+            for month in missing:
+                self.partitions[month] = None
+                self.partitions.move_to_end(month)
+            while len(self.partitions) > PARTITION_CACHE_LIMIT:
+                self.partitions.popitem(last=False)
 
 
 class SandboxDatabase:
