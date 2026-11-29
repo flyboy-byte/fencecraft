@@ -181,11 +181,19 @@ export class FenceTab {
 
   async loadPast(version) {
     this.pastFor = version;
-    const list = await api("fences");
-    this.savedFences = list;
-    this.pastList = h("ul", { class: "plain" }, list.map((f) => h("li", { class: "row" },
-      h("span", { class: "grow" }, `${f.version}. ${f.name || "fence"} · ${when(f.active_from)}`),
-      !viewOnly() && h("button", { onclick: () => this.start(structuredClone(f.rings), f.zone_width_m) }, "Reuse"))));
+    try {
+      const list = await api("fences");
+      if (this.pastFor !== version) return;
+      this.savedFences = list;
+      this.pastList = h("ul", { class: "plain" }, list.map((f) => h("li", { class: "row" },
+        h("span", { class: "grow" }, `${f.version}. ${f.name || "fence"} · ${when(f.active_from)}`),
+        !viewOnly() && h("button", { onclick: () => this.start(structuredClone(f.rings), f.zone_width_m) }, "Reuse"))));
+    } catch (error) {
+      if (this.pastFor !== version) return;
+      this.pastList = h("div", {class: "row"},
+        h("span", {class: "grow"}, error.message),
+        h("button", {onclick: () => this.loadPast(version)}, "Retry"));
+    }
     this.render();
   }
 

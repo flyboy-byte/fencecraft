@@ -34,14 +34,31 @@ function ranchRequest(path, opts = {}) {
   return fetch(`/api/${path}`, {credentials: "same-origin", ...opts, headers});
 }
 
+const READ_TIMEOUT_MS = 12_000;
+
 export async function api(path, body, method = body === undefined ? "GET" : "POST") {
   const opts = {method};
   if (body !== undefined) {
     opts.headers = {"Content-Type": "application/json"};
     opts.body = JSON.stringify(body);
   }
-  const r = await ranchRequest(path, opts);
-  const data = await r.json().catch(() => null);
+  // A slow read can be replaced by the next refresh. Writes may already have reached the ranch.
+  const read = method === "GET" ? new AbortController() : null;
+  const deadline = read && setTimeout(() => read.abort(), READ_TIMEOUT_MS);
+  if (read) opts.signal = read.signal;
+  let r, data;
+  try {
+    r = await ranchRequest(path, opts);
+    data = await r.json().catch((error) => {
+      if (read?.signal.aborted) throw error;
+      return null;
+    });
+  } catch (error) {
+    if (read?.signal.aborted) throw new Error("Ranch data took too long to load");
+    throw error;
+  } finally {
+    clearTimeout(deadline);
+  }
   if (r.status === 401 && path !== "login") {
     if (session.public) throw new ApiError(401, { detail: "Only the ranch owner can change this" });
     onLoggedOut();

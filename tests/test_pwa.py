@@ -111,3 +111,37 @@ def test_slow_snapshot_coalesces_timer_and_tab_refreshes(phone_page):
     }""")
     assert result == {"beforeRelease": 1, "started": 2, "peak": 1}
     playwright.expect(page.locator("#panel")).to_be_visible()
+
+
+def test_timed_out_snapshot_frees_the_next_read(phone_page):
+    playwright, page, url = phone_page
+    page.goto(url)
+    playwright.expect(page.locator("#summary")).to_have_text("0 animals")
+    result = page.evaluate("""async () => {
+        const app = window.openPasture;
+        clearInterval(app.timer);
+        await app.refreshing;
+        const startTimer = window.setTimeout;
+        const fetch = window.fetch;
+        let stalled = false;
+        window.setTimeout = (run, delay, ...args) => startTimer(run, delay === 12000 ? 40 : delay, ...args);
+        window.fetch = async (url, options) => {
+            if (url !== "/api/state" || stalled) return fetch(url, options);
+            stalled = true;
+            // Send headers immediately but stall while reading the response body.
+            return {ok: true, status: 200, json: () => new Promise((resolve, reject) => {
+                options.signal.addEventListener("abort", () => reject(options.signal.reason), {once: true});
+            })};
+        };
+        try {
+            await app.refresh();
+            const disconnected = document.querySelector("#base").textContent;
+            window.setTimeout = startTimer;
+            await app.refresh();
+            return {disconnected, recovered: document.querySelector("#base").textContent};
+        } finally {
+            window.setTimeout = startTimer;
+            window.fetch = fetch;
+        }
+    }""")
+    assert result == {"disconnected": "No connection", "recovered": "Base offline"}

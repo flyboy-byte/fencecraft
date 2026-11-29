@@ -57,8 +57,10 @@ the release build. [MapLibre advisories](https://github.com/maplibre/maplibre-gl
 
 The PWA is the first distribution target. Keep the root launch URL and same-origin scope stable. The worker caches
 the app shell. Browser refreshes are serialized. An explicit redraw requested during a fetch
-gets a fresh read, and passive timer ticks share the request already in progress. API, exports, coordinates, and fence edits stay on the network. Opening offline shows an unavailable
-state. Before sharing, check install and upgrade, offline cold start, reconnect, the back button, safe areas, and
+gets a fresh read, and passive timer ticks share the request already in progress. A ranch API read has 12 seconds
+to complete, including response parsing. The next refresh can retry a read. The deadline applies to JSON reads;
+writes and file downloads follow their existing behavior. API, exports, coordinates, and fence edits stay on the
+network. Opening offline shows an unavailable state. Before sharing, check install and upgrade, offline cold start, reconnect, the back button, safe areas, and
 browser-owned sandbox cookies on supported Android and iOS devices. Use the same software on desktop. [Installable PWA guidance](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable)
 
 A Trusted Web Activity is an Android wrapper around this HTTPS app. Before building it, choose the release origin

@@ -36,7 +36,8 @@ const app = {
     if (id === null) { this.sheet.hidden = true; this.map.track([]); }
     this.draw();
     if (id === null) return;
-    await animalSheet(this, id);
+    try { await animalSheet(this, id); }
+    catch (error) { if (this.selected === id) toast(error.message); return; }
     const c = this.state.collars.find((x) => x.id === id);
     if (c && c.lat !== null && this.selected === id) this.map.reveal([c.lon, c.lat], this.sheet.offsetHeight, zoom);
   },
@@ -151,7 +152,15 @@ const app = {
     );
   },
 
-  async heat() { this.map.heat(this.heatOn ? await api("heatmap?hours=24") : null); },
+  async heat() {
+    if (!this.heatOn) { this.map.heat(null); return; }
+    try {
+      const cells = await api("heatmap?hours=24");
+      if (this.heatOn) this.map.heat(cells);
+    } catch (error) {
+      if (this.heatOn) toast(error.message);
+    }
+  },
 
   refresh(redraw = false) {
     if (this.refreshing) {

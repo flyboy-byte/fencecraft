@@ -44,7 +44,7 @@ Feature by feature: [features.md](docs/design/features.md).
 | ❌ | Research on commercial app screens | Needed for #74 | sandbox-scope §3b |
 | 🚧 | Demo capacity and security | Runner and origin budgets are ready for review. Staging needs a two-ranch soak, concurrent live ingest, and origin/forwarded-address verification. | [demo operations](docs/scope/demo-operations.md) |
 | 🚧 | Longitudinal demo research | Opt-in sandbox and simulated live ranch observations, usage totals, and a resumable owner archive are implemented for review. Verify retention, coverage and export/restore on staging. | [demo operations](docs/scope/demo-operations.md#data-collection) |
-| 🚧 | PWA and Android app (TWA) | Installable app shell and offline entry and one active ranch refresh per browser tab. Android package, signing and origin association are scoped. Test both with real phones. | [demo operations](docs/scope/demo-operations.md#pwa-and-android-wrapper) |
+| 🚧 | PWA and Android app (TWA) | Installable app shell and offline entry and one active ranch refresh per browser tab with a 12-second read deadline. Android package, signing and origin association are scoped. Test both with real phones. | [demo operations](docs/scope/demo-operations.md#pwa-and-android-wrapper) |
 | ⏸ | Pulse board | Scaffolded, requirements drafted, unanswered; nothing ordered | [STATE.md](hardware/stimulus/STATE.md) |
 | ⏸ | Collar board, base hardware, mechanics, field tests | None chosen or run; Pi 4 on hand | [docs index "Paused hardware"](docs/README.md) |
 | ❌ | Customer validation | 0 interviews; target 5+ interviews, 2+ pilot sites | [validation.md](docs/design/validation.md) |
