@@ -1,6 +1,6 @@
 // Keeps the app itself opening with a poor connection. Data is never cached: an old map of the herd would mislead.
-const CACHE = "pasture-7";
-const SHELL = ["./", "app.css", "app.js", "ui.js", "map.js", "fence.js", "views.js", "chart.js",
+const CACHE = "pasture-8";
+const SHELL = ["./", "app.css", "app.js", "sandbox-settings.js", "ui.js", "map.js", "fence.js", "views.js", "chart.js",
   "vendor/maplibre-gl.js", "vendor/maplibre-gl.css", "manifest.webmanifest", "icon.svg"];
 
 self.addEventListener("install", (e) => {

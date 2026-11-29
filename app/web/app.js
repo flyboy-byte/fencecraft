@@ -1,4 +1,5 @@
 import { KINDS, api, h, kind, sandboxPage, session, setLoggedOut, toast, when } from "./ui.js";
+import { openSandboxSettings } from "./sandbox-settings.js";
 import { RanchMap } from "./map.js";
 import { FenceTab } from "./fence.js";
 import { alertsView, animalSheet, herdView, moreView } from "./views.js";
@@ -116,7 +117,7 @@ const app = {
         $("sandbox-status").textContent =
           `Your simulated ranch · ${SANDBOX_STATUS[this.sandbox.state] ?? this.sandbox.state}`;
         if (this.tab === "ranch" || this.tab === "herd") this.movement = await api("sandbox/movement");
-        if (this.tab === "ranch" && (redraw || !this.busy() && !this.advanced?.open)) {
+        if (this.tab === "ranch" && (redraw || !this.busy() && !$("sandbox-settings").open)) {
           this.panel.replaceChildren(ranchControls(this.sandbox));
         }
       }
@@ -164,67 +165,6 @@ function movementCard(data) {
     h("p", {class: "muted"}, `Simulator view at ${when(data.ranch_time)}. The map uses collar reports.`));
 }
 
-function advancedSettings(preset) {
-  const details = h("details", {class: "card"}, h("summary", {}, "Advanced simulator settings"));
-  details.addEventListener("toggle", async () => {
-    if (!details.open || details.children.length > 1) return;
-    const loading = h("p", {role: "status"}, "Loading settings…");
-    details.append(loading);
-    try {
-      const model = await api("sandbox/settings");
-      const overrides = structuredClone(model.overrides);
-      const rows = [];
-      const groups = Object.entries(model.sections).map(([section, settings]) =>
-        h("details", {}, h("summary", {}, labelFor(section)),
-          Object.entries(settings).map(([name, spec]) => {
-            const value = model.values[section]?.[name] ?? spec.default;
-            const text = value == null ? "" : typeof value === "object" ? JSON.stringify(value) : String(value);
-            const input = spec.choices.length
-              ? h("select", {disabled: Boolean(spec.fixed)},
-                  spec.choices.map((choice) => h("option", {value: choice, selected: choice === value}, choice)))
-              : h("input", {
-                  type: spec.type === "boolean" ? "checkbox" : ["number", "integer"].includes(spec.type) ? "number" : "text",
-                  value: text, checked: spec.type === "boolean" && value === true, step: spec.type === "integer" ? 1 : "any",
-                  min: spec.range?.[0], max: spec.range?.[1], disabled: Boolean(spec.fixed),
-                });
-            input.addEventListener("change", () => {
-              input.setCustomValidity("");
-              const sectionOverrides = overrides[section] ??= {};
-              if (input.type !== "checkbox" && !input.value.trim()) { delete sectionOverrides[name]; return; }
-              try {
-                sectionOverrides[name] = input.type === "checkbox" ? input.checked :
-                  spec.type === "array" ? JSON.parse(input.value) :
-                  ["number", "integer"].includes(spec.type) ? Number(input.value) : input.value;
-              } catch { input.setCustomValidity("Enter a JSON array."); }
-            });
-            const row = h("label", {class: "sandbox-setting"}, h("span", {}, labelFor(name)), input,
-              h("small", {class: "muted"}, spec.fixed ?? spec.help));
-            rows.push({row, key: `${section} ${name} ${labelFor(name)} ${spec.help}`.toLowerCase()});
-            return row;
-          })));
-      const search = h("input", {type: "search", placeholder: "Find a setting", "aria-label": "Find a setting"});
-      search.addEventListener("input", () => {
-        const term = search.value.toLowerCase().trim();
-        for (const entry of rows) entry.row.hidden = !entry.key.includes(term);
-        groups.forEach((group) => {
-          group.hidden = !Array.from(group.querySelectorAll("label")).some((row) => !row.hidden);
-          if (term && !group.hidden) group.open = true;
-        });
-      });
-      const form = h("form", {onsubmit: async (event) => {
-        event.preventDefault();
-        if (!confirm("Apply these settings and reset the ranch?")) return;
-        try { await api("sandbox/reset", {preset, overrides}); location.reload(); }
-        catch (e) { toast(e.message); }
-      }}, search, h("p", {class: "muted"}, "Applying settings starts a fresh simulation with this preset."),
-        groups, h("button", {class: "primary"}, "Apply and reset"));
-      details.append(form);
-    } catch (e) { toast(e.message); }
-    finally { loading.remove(); }
-  });
-  return details;
-}
-
 function ranchControls(ranch) {
   const change = async (body) => {
     try {
@@ -237,7 +177,6 @@ function ranchControls(ranch) {
     if (!confirm(label)) return;
     try { await run(); location.reload(); } catch (e) { toast(e.message); }
   };
-  app.advanced ??= advancedSettings(ranch.preset);
   const canSkip = ["running", "paused", "fast_forwarding"].includes(ranch.state);
   return h("section", {},
     h("h2", {}, PRESETS[ranch.preset]),
@@ -252,7 +191,10 @@ function ranchControls(ranch) {
       ranch.skip_to != null && h("button", {onclick: () => change({skip_s: 0})}, "Stop fast-forward")),
     ranch.skip_to != null && h("p", {class: "muted"}, `Advancing to ${when(ranch.skip_to)}`),
     movementCard(app.movement),
-    app.advanced,
+    h("div", {class: "card sandbox-settings-entry"},
+      h("div", {}, h("b", {}, "Simulation settings"),
+        h("p", {class: "muted"}, "Tune the herd, pasture, GPS, radio, and more.")),
+      h("button", {onclick: () => openSandboxSettings(PRESETS[ranch.preset])}, "Advanced settings")),
     h("h2", {}, "Ranch access"),
     h("p", {class: "muted"}, `This browser owns the sandbox and can manage its fences. It expires ${new Date(ranch.expires_at).toLocaleDateString()}.`),
     h("h2", {}, "Reset ranch"),

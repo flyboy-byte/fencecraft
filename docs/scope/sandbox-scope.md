@@ -29,8 +29,8 @@ to two awake ranches, with up to 50 cattle each, and uses a lock so only one run
 preset does not start cattle. With the sandbox enabled, the app serves `/mine` for browser-owned ranches, and
 anonymous visitors can watch the live ranch. The Ranch tab has speed, pause, preset reset, and deletion. The
 live ranch owner retains edit access. The Ranch tab can fast-forward at up to 60× and restore the chosen speed
-and pause state once it reaches the target. Its Advanced editor lists the full ranch-file catalog and applies
-overrides when resetting. Hosted scenarios have shared-runner limits, including cattle-only simulation and no raw
+and pause state once it reaches the target. Open **Advanced settings** from the Ranch tab to browse or search
+the full ranch-file catalog, filter to custom values, and apply overrides when resetting. Hosted scenarios have shared-runner limits, including cattle-only simulation and no raw
 truth-track file. Set `OP_SANDBOX_PRESETS` to the ranch preset directory when the engine is installed as a wheel.
 
 The move preview counts cattle inside or outside the target using recent collar fixes and calls out animals without

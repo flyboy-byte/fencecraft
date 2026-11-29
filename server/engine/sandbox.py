@@ -151,6 +151,7 @@ def settings(db: Database, request: Request, presets) -> dict:
     with db.connection() as conn:
         row = find(conn, browser_hash(request))
     return {"sections": catalogue(), "preset": row["preset"],
+            "preset_values": scenario_data(presets, row["preset"], {}),
             "values": scenario_data(presets, row["preset"], row["overrides"]),
             "overrides": row["overrides"]}
 
