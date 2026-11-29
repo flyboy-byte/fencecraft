@@ -39,6 +39,52 @@ The hosted PRs are stacked in table order from #17 through #26. #17 targets `mai
 targets the previous hosted PR's branch. Verify each child still compares against its intended parent after merging.
 A squash merge can require rebasing a child before retargeting it. Keep the parent branch until its child is retargeted.
 
+## Follow-up PRs based on #26
+
+The following diffs are intentionally small. Merge each against its listed parent. Keep the children on their current
+parent until that parent lands. After a squash merge, rebase the child onto the target and inspect its diff before
+retargeting. Use `git rebase --onto <new-target> <old-parent-tip> <child-branch>` on a local review copy. A plain merge of the paths below was checked in a disposable local branch.
+
+| PR and head | Parent | Intent and entry point |
+| --- | --- | --- |
+| [#27](https://github.com/flyboy-byte/fencecraft/pull/27/files) `7718efc` | #26 | Confine optional research SQL failures to savepoints. Review `server/engine/research.py`. |
+| [#28](https://github.com/flyboy-byte/fencecraft/pull/28/files) `6cd75d6` | #26 | Share one active main refresh per browser tab. Review `app/web/app.js` and the delayed-response test. |
+| [#29](https://github.com/flyboy-byte/fencecraft/pull/29/files) `1a9bc5d` | #26 | Give owners aggregate capacity and worker freshness at `GET /api/operations/sandbox`. |
+| [#30](https://github.com/flyboy-byte/fencecraft/pull/30/files) `df52cc1` | #26 | Reclaim expired sandbox schemas in small batches through engine maintenance. |
+| [#31](https://github.com/flyboy-byte/fencecraft/pull/31/files) `8d9c8eb` | #30 | Keep Empty ranches out of the native worker's active slots. |
+| [#32](https://github.com/flyboy-byte/fencecraft/pull/32/files) `da73944` | #26 | Check a private SQLite archive and report gaps within runs with `tools/research-coverage.py`. |
+| [#33](https://github.com/flyboy-byte/fencecraft/pull/33/files) `68e7dea` | #28 | Release reads after 12 seconds. Preserve the behavior of writes and downloads. |
+| [#34](https://github.com/flyboy-byte/fencecraft/pull/34/files) `f4231f4` | #26 | Bound CSV streams independently of normal dashboard use. Verify the disconnect path in `tests/test_csv_budget.py`. |
+| [#35](https://github.com/flyboy-byte/fencecraft/pull/35/files) `cc1317a` | #26 | Account for inherited cgroup memory limits before allowing sandbox work. |
+| [#36](https://github.com/flyboy-byte/fencecraft/pull/36/files) `e5ff418` | #33 | Show when the browser received its last ranch snapshot while reconnecting. |
+| [#37](https://github.com/flyboy-byte/fencecraft/pull/37/files) `0ec59d4` | #26 | Export scenario start and a settings fingerprint with research observations. |
+| [#38](https://github.com/flyboy-byte/fencecraft/pull/38/files) `452ff7d` | #26 | Generate Android Digital Asset Links from real signing inputs and serve the file through Nginx. |
+| [#39](https://github.com/flyboy-byte/fencecraft/pull/39/files) `4a1eaf6` | #31 | Exercise live ingest alongside two native 60× sandboxes using `tests/test_demo_workload.py`. |
+| [#40](https://github.com/flyboy-byte/fencecraft/pull/40/files) `4101705` | #27 | Bound research SQL waits independently from ordinary ranch queries. |
+| [#41](https://github.com/flyboy-byte/fencecraft/pull/41/files) `37ed91b` | #26 | Bound cached schema/month lookups across repeated sandbox resets. |
+
+The dependent paths are **#27 → #40**, **#28 → #33 → #36**, and **#30 → #31 → #39**. The rest target #26
+directly. For a combined local review, use a scratch checkout and merge the leaves:
+
+```sh
+git fetch origin
+git switch -c review/fencecraft-demo origin/codex/demo-research-archive
+for branch in research-sql-budget sandbox-operator-status hosted-demo-workload-check \
+  research-archive-coverage ranch-snapshot-status csv-export-capacity sandbox-cgroup-headroom \
+  research-scenario-provenance twa-asset-links partition-cache-budget
+do
+  git merge --no-edit "origin/codex/$branch" || break
+done
+```
+
+The 15 follow-up PRs merge cleanly in the order above. The combined app passed 64 Python checks with the slower
+end-to-end and cattle-model suites excluded. The final CSV change added coverage of both ASGI disconnect versions,
+and both cases passed on the final combined tree. All 40 native firmware tests passed.
+
+The checks below use a disposable Postgres database, a native simulator and, for phone behavior, system Chromium.
+The PRs leave VPS deployment, edge verification, sustained workload measurements, and signed Android validation
+as distinct staging and release tasks.
+
 ## Reproduce the tests
 
 Use a clean checkout of `origin/codex/demo-research-archive` for the combined app. Use Docker or a disposable Postgres
