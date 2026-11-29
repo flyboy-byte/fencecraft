@@ -60,7 +60,7 @@ Feature by feature: [features.md](docs/design/features.md).
 | 2026-11-27 | **Live** at ranch.flyboybyte.com: strip grazing, explainer, feedback form, live-data pipeline, collars report within a minute of rebooting |
 | 2026-11-27 | Sandbox scoped (#64-#68); cow expansion plan (PR #14) |
 | 2026-11-27/28 | Every doc read and stale facts fixed; direction set in three question rounds (#70-#81) |
-| 2026-11-29 | Optional demo research SQL isolated with savepoints for review. Ranch actions can commit if a research write fails. |
+| 2026-11-29 | Optional demo research SQL isolated with savepoints for review. Ranch actions can commit after a research write fails or reaches its per-statement deadline. |
 
 ---
 

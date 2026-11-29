@@ -128,3 +128,33 @@ def test_failed_usage_write_keeps_ranch_action(fresh_db, caplog):
         assert action.status_code == 200
         assert client.get("/api/fences", headers=MINE).json()[0]["version"] == action.json()["version"]
         assert "demo research sandbox_usage failed (SQLSTATE 42P01)" in caplog.text
+
+
+def test_blocked_research_write_exits_without_delaying_ranch_commit(fresh_db, caplog):
+    settings = Settings(db=fresh_db, password="ranch-password", agent_token="agent-token",
+                        public=True, sandbox=True, demo_research=True, tick_s=3600)
+    app = create_app(settings)
+    with TestClient(app) as client:
+        with app.state.db.connection() as blocker:
+            blocker.execute("LOCK TABLE public.demo_usage IN ACCESS EXCLUSIVE MODE")
+            created = client.post("/api/sandbox", json={"preset": "empty", "research_opt_in": True})
+            assert created.status_code == 201
+            assert client.get("/api/sandbox").status_code == 200
+        assert "demo research record_usage failed (SQLSTATE 55P03)" in caplog.text
+
+
+def test_research_preserves_tighter_timeouts_and_restores_outer_settings(fresh_db):
+    app = create_app(Settings(db=fresh_db, password="ranch-password", agent_token="agent-token", tick_s=3600))
+    with TestClient(app):
+        with app.state.db.connection() as conn:
+            conn.execute("SET LOCAL lock_timeout='100ms'")
+            conn.execute("SET LOCAL statement_timeout='3s'")
+            seen = []
+
+            def read_times(c):
+                seen.extend(c.execute("SELECT current_setting('lock_timeout') AS lock_timeout, "
+                                      "current_setting('statement_timeout') AS statement_timeout").fetchone().values())
+
+            assert research.attempt(conn, read_times)
+            read_times(conn)
+            assert seen == ["100ms", "750ms", "100ms", "3s"]

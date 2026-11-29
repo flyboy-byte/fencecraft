@@ -14,13 +14,31 @@ from .db import get_meta, ranch_now
 LOG = logging.getLogger(__name__)
 RETENTION_DAYS = 90
 OBSERVATION_WRITE_LOCK = 0x4F55
+LOCK_BUDGET_MS = 250
+STATEMENT_BUDGET_MS = 750
+
+
+def set_timeouts(conn, lock_ms: int, statement_ms: int):
+    conn.execute("SELECT set_config('lock_timeout', %s, true), set_config('statement_timeout', %s, true)",
+                 (f"{lock_ms}ms", f"{statement_ms}ms"))
 
 
 def attempt(conn, operation, *args, **kwargs) -> bool:
     """Confine optional instrumentation failures to a savepoint in the ranch transaction."""
     try:
         with conn.transaction():
+            prior = {row["name"]: int(row["setting"]) for row in conn.execute(
+                "SELECT name, setting FROM pg_settings WHERE name IN ('lock_timeout', 'statement_timeout')"
+            )}
+            lock_ms = prior["lock_timeout"]
+            statement_ms = prior["statement_timeout"]
+            budget = (min(lock_ms or LOCK_BUDGET_MS, LOCK_BUDGET_MS),
+                      min(statement_ms or STATEMENT_BUDGET_MS, STATEMENT_BUDGET_MS))
+            if budget != (lock_ms, statement_ms):
+                set_timeouts(conn, *budget)
             operation(conn, *args, **kwargs)
+            if budget != (lock_ms, statement_ms):
+                set_timeouts(conn, lock_ms, statement_ms)
     except psycopg.Error as error:
         LOG.warning("demo research %s failed (SQLSTATE %s)", operation.__name__, error.sqlstate)
         return False
