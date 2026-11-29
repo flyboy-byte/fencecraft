@@ -252,6 +252,20 @@ function ranchControls(ranch) {
       h("button", {onclick: () => openSandboxSettings(PRESETS[ranch.preset])}, "Advanced settings")),
     h("h2", {}, "Ranch access"),
     h("p", {class: "muted"}, `This browser owns the sandbox and can manage its fences. It expires ${new Date(ranch.expires_at).toLocaleDateString()}.`),
+    session.demo_research && h("section", {class: "card"},
+      h("h2", {}, "Research sharing"),
+      h("label", {class: "row"}, h("input", {type: "checkbox", checked: ranch.research_opt_in, onchange: async (event) => {
+        const field = event.target;
+        field.disabled = true;
+        try {
+          await api("sandbox/research", {research_opt_in: field.checked});
+          await app.refresh(true);
+        } catch (error) {
+          field.checked = !field.checked;
+          toast(error.message);
+        } finally { field.disabled = false; }
+      }}), "Share simulator measurements"),
+      h("p", {class: "muted"}, "Shares modeled herd summaries and counts of demo actions. Turning sharing off stops future collection. Existing summaries expire after 90 days.")),
     h("h2", {}, "Reset ranch"),
     h("div", {class: "row"}, preset,
       h("button", {onclick: () => action("Reset this ranch and clear its data?",
@@ -274,7 +288,7 @@ $("sandbox-start").addEventListener("submit", async (event) => {
   button.disabled = true;
   $("sandbox-error").textContent = "";
   try {
-    await api("sandbox", {preset: $("sandbox-preset").value});
+    await api("sandbox", {preset: $("sandbox-preset").value, research_opt_in: $("sandbox-research-opt-in").checked});
     location.reload();
   } catch (e) {
     $("sandbox-error").textContent = e.message;
@@ -293,6 +307,7 @@ async function whoAmI() {
   try { Object.assign(session, await api("me")); } catch { /* an older engine: owner-only */ }
   $("demo").hidden = sandboxPage || !(session.public && !session.owner);
   $("make-ranch").hidden = !session.sandbox;
+  $("sandbox-research-choice").hidden = !session.demo_research;
   $("sandbox-banner").hidden = !sandboxPage;
   document.querySelector('[data-tab="ranch"]').hidden = !sandboxPage;
   try {  // first visit: explain the page once
@@ -361,7 +376,7 @@ $("feedback-form").addEventListener("submit", async (e) => {
   } catch (err) { toast(`Couldn't send: ${err.message}`); }
 });
 if (sandboxPage) {
-  api("sandbox").then(start, (error) => {
+  whoAmI().then(() => api("sandbox")).then(start, (error) => {
     showSandboxStart();
     if (error.status !== 404) $("sandbox-error").textContent = error.message;
   });

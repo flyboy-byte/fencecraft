@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 
 from opcodec import Config
 
-from . import alerts, fences, moves, sandbox
+from . import alerts, fences, moves, research, sandbox
 from .config import Settings
 from .db import Database, RanchMissing, SandboxDatabase, get_meta, ranch_now
 from .ingest import ingest, when
@@ -86,7 +86,7 @@ class CollarIn(BaseModel):
 def create_app(settings: Settings) -> FastAPI:
     settings.check()
     secret = (settings.secret or hashlib.sha256(b"op-session:" + settings.password.encode()).hexdigest()).encode()
-    state = {"rev": 0}
+    state = {"rev": 0, "research_prune_at": 0.0}
     failures: dict[str, deque] = defaultdict(deque)
     visitors = Visitors(settings)
 
@@ -104,10 +104,17 @@ def create_app(settings: Settings) -> FastAPI:
             app.state.db.close()
 
     def run_jobs(db):
+        purge = time.monotonic() >= state["research_prune_at"]
         with db.connection() as conn:
             alerts.tick(conn, settings, time.time())
             if settings.public:
                 visitors.flush(conn)
+            if purge:
+                research.prune(conn)
+            if settings.demo_research and settings.public and settings.live_demo_research:
+                research.live_observe(conn, build=settings.build_id, offline_s=settings.base_offline_s)
+        if purge:
+            state["research_prune_at"] = time.monotonic() + 3600
         alerts.send_pending(db, settings)
 
     async def jobs(db):
@@ -222,7 +229,8 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.post("/api/sandbox", status_code=201, dependencies=[Depends(sandbox_enabled)])
     def create_sandbox(body: sandbox.SandboxIn, request: Request, response: Response, d: Database = Depends(db)):
-        return sandbox.create(d, request, response, body.preset)
+        return sandbox.create(d, request, response, body.preset,
+                              opt_in=settings.demo_research and body.research_opt_in)
 
     @app.get("/api/sandbox", dependencies=[Depends(sandbox_enabled)])
     def get_sandbox(request: Request, d: Database = Depends(db)):
@@ -230,7 +238,7 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.post("/api/sandbox/clock", dependencies=[Depends(sandbox_enabled)])
     def sandbox_clock(body: sandbox.ClockIn, request: Request, d: Database = Depends(db)):
-        return sandbox.change_clock(d, request, body)
+        return sandbox.change_clock(d, request, body, collect=settings.demo_research)
 
     @app.get("/api/sandbox/settings", dependencies=[Depends(sandbox_enabled)])
     def sandbox_settings(request: Request, d: Database = Depends(db)):
@@ -242,7 +250,13 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.post("/api/sandbox/reset", dependencies=[Depends(sandbox_enabled)])
     def reset_sandbox(body: sandbox.ResetIn, request: Request, d: Database = Depends(db)):
-        return sandbox.reset(d, request, body, settings.sandbox_presets)
+        return sandbox.reset(d, request, body, settings.sandbox_presets, collect=settings.demo_research)
+
+    @app.post("/api/sandbox/research", dependencies=[Depends(sandbox_enabled)])
+    def sandbox_consent(body: sandbox.ResearchConsent, request: Request, d: Database = Depends(db)):
+        if not settings.demo_research:
+            raise HTTPException(404, "demo research unavailable")
+        return sandbox.consent(d, request, body.research_opt_in)
 
     @app.delete("/api/sandbox", status_code=204, dependencies=[Depends(sandbox_enabled)])
     def delete_sandbox(request: Request, response: Response, d: Database = Depends(db)):
@@ -330,7 +344,24 @@ def create_app(settings: Settings) -> FastAPI:
         identity = {"public": settings.public, "owner": is_owner(request), "edits_per_10min": settings.public_edits}
         if settings.sandbox:
             identity["sandbox"] = True
+            if settings.demo_research:
+                identity["demo_research"] = True
         return identity
+
+    @app.get("/api/research/observations", dependencies=owner_api)
+    def observations(after: int = 0, limit: int = 1000, d: Database = Depends(db)):
+        limit = min(max(limit, 1), 1000)
+        with d.connection() as conn:
+            rows = conn.execute("SELECT * FROM public.demo_observation WHERE id>%s ORDER BY id LIMIT %s",
+                                (after, limit)).fetchall()
+        return {"format": 1, "observations": rows, "next_after": rows[-1]["id"] if len(rows) == limit else None}
+
+    @app.get("/api/research/usage", dependencies=owner_api)
+    def demo_usage(d: Database = Depends(db)):
+        with d.connection() as conn:
+            rows = conn.execute("SELECT * FROM public.demo_usage WHERE day>=(now() AT TIME ZONE 'UTC')::date-%s ORDER BY day,preset,action",
+                                (research.RETENTION_DAYS,)).fetchall()
+        return {"format": 1, "usage": rows}
 
     @app.post("/api/feedback", dependencies=[Depends(editor)])
     def post_feedback(body: FeedbackIn, d: Database = Depends(db)):
@@ -407,7 +438,10 @@ def create_app(settings: Settings) -> FastAPI:
         with d.connection() as conn:
             moves.lock(conn)
             sandbox.require_clock(conn)
-            return moves.create(conn, body)
+            plan = moves.create(conn, body)
+            if settings.demo_research:
+                research.sandbox_usage(conn, "staged_move_started")
+            return plan
 
     @app.post("/api/move/stop")
     def stop_move(d: SandboxDatabase = Depends(move_db)):
@@ -527,6 +561,8 @@ def create_app(settings: Settings) -> FastAPI:
                 sandbox.require_clock(conn, allow_empty=True)
             out = fences.create(conn, body.inclusion, body.exclusions, body.zone_width_m, body.active_from,
                                 body.delay_s, body.name, body.accept_warnings)
+            if settings.demo_research and isinstance(d, SandboxDatabase) and "version" in out:
+                research.sandbox_usage(conn, "fence_sent")
         if "needs_confirmation" in out:
             return JSONResponse({"warnings": out["needs_confirmation"]}, status_code=409)
         if isinstance(d, Database):

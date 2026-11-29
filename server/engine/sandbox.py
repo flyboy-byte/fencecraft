@@ -10,6 +10,7 @@ from fastapi import HTTPException, Request, Response
 from psycopg import sql
 from pydantic import BaseModel, ConfigDict, Field
 
+from . import research
 from .db import LOCK_ID, Database, SandboxDatabase, create_schema, get_meta, sandbox_clock, select_schema
 from .sandbox_settings import catalogue, scenario_data, validate, validate_run
 from .public import Visitors
@@ -21,18 +22,24 @@ DAILY_CREATES = 5
 MAX_SANDBOXES = 32
 ACTIVE_STATES = ("running", "paused", "fast_forwarding")
 TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
-PUBLIC_FIELDS = "preset, created_at, expires_at, runner_state, speed, paused, skip_to, overrides"
+PUBLIC_FIELDS = "preset, created_at, expires_at, runner_state, speed, paused, skip_to, overrides, research_opt_in"
 
 
 class SandboxIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     preset: str = "demo"
+    research_opt_in: bool = False
 
 
 class ResetIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     preset: str | None = None
     overrides: dict | None = None
+
+
+class ResearchConsent(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    research_opt_in: bool
 
 
 class ClockIn(BaseModel):
@@ -64,7 +71,7 @@ def find(conn, key: bytes, *, lock: bool = False) -> dict:
 
 
 def describe(row: dict) -> dict:
-    return {**{k: row[k] for k in ("preset", "created_at", "expires_at", "speed", "paused", "skip_to")},
+    return {**{k: row[k] for k in ("preset", "created_at", "expires_at", "speed", "paused", "skip_to", "research_opt_in")},
             "state": row["runner_state"]}
 
 
@@ -112,7 +119,7 @@ def status(db: Database, request: Request) -> dict:
         return {**describe(row), "clock": clock_status(conn, row["runner_state"])}
 
 
-def change_clock(db: Database, request: Request, body: ClockIn) -> dict:
+def change_clock(db: Database, request: Request, body: ClockIn, *, collect: bool = False) -> dict:
     key = browser_hash(request)
     with db.connection() as conn:
         current = find(conn, key, lock=True)
@@ -127,7 +134,17 @@ def change_clock(db: Database, request: Request, body: ClockIn) -> dict:
             f"skip_to=%s, last_seen=now() WHERE browser_hash=%s RETURNING {PUBLIC_FIELDS}",
             (body.speed, body.paused, target, key),
         ).fetchone()
+        if collect and body.skip_s and row["research_opt_in"]:
+            research.usage(conn, row["preset"], "fast_forward")
         return describe(row)
+
+
+def consent(db: Database, request: Request, opt_in: bool) -> dict:
+    key = browser_hash(request)
+    with db.connection() as conn:
+        find(conn, key, lock=True)
+        conn.execute("UPDATE public.sandbox SET research_opt_in=%s WHERE browser_hash=%s", (opt_in, key))
+        return {"research_opt_in": opt_in}
 
 
 def admission(conn):
@@ -137,7 +154,7 @@ def admission(conn):
         raise HTTPException(503, "Sandbox capacity is temporarily limited", headers={"Retry-After": "30"})
 
 
-def create(db: Database, request: Request, response: Response, preset: str) -> dict:
+def create(db: Database, request: Request, response: Response, preset: str, *, opt_in: bool = False) -> dict:
     preset = checked_preset(preset)
     previous = request.cookies.get(COOKIE, "")
     token = secrets.token_urlsafe(32)
@@ -162,10 +179,12 @@ def create(db: Database, request: Request, response: Response, preset: str) -> d
         if used["count"] > DAILY_CREATES:
             raise HTTPException(429, "daily sandbox creation limit reached")
         row = conn.execute(
-            f"INSERT INTO public.sandbox (browser_hash, schema_name, preset, expires_at) "
-            f"VALUES (%s, %s, %s, now() + make_interval(days => %s)) RETURNING {PUBLIC_FIELDS}",
-            (key, new_schema(conn), preset, COOKIE_DAYS),
+            f"INSERT INTO public.sandbox (browser_hash, schema_name, preset, expires_at, research_opt_in) "
+            f"VALUES (%s, %s, %s, now() + make_interval(days => %s), %s) RETURNING {PUBLIC_FIELDS}",
+            (key, new_schema(conn), preset, COOKIE_DAYS, opt_in),
         ).fetchone()
+        if opt_in:
+            research.usage(conn, row["preset"], "sandbox_created")
     response.set_cookie(COOKIE, token, max_age=COOKIE_DAYS * 86400, httponly=True, samesite="strict",
                         secure=request.url.scheme == "https")
     return describe(row)
@@ -186,7 +205,7 @@ def movement(db: Database, request: Request):
         return get_meta(conn, "model_movement")
 
 
-def reset(db: Database, request: Request, body: ResetIn, presets) -> dict:
+def reset(db: Database, request: Request, body: ResetIn, presets, *, collect: bool = False) -> dict:
     key = browser_hash(request)
     with db.connection() as conn:
         row = find(conn, key, lock=True)
@@ -209,6 +228,8 @@ def reset(db: Database, request: Request, body: ResetIn, presets) -> dict:
                      "skip_to=NULL, last_seen=now(), last_reset_at=now(), runner_state='awaiting_runner' WHERE browser_hash=%s",
                      (schema, chosen, json.dumps(overrides), speed, key))
         drop_schema(conn, row["schema_name"])
+        if collect and row["research_opt_in"]:
+            research.usage(conn, chosen, "sandbox_reset")
         return describe({**row, "preset": chosen, "speed": speed, "skip_to": None, "runner_state": "awaiting_runner"})
 
 

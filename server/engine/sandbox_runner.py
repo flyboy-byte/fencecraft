@@ -23,7 +23,7 @@ from opsim.bridge import BridgeBackend
 from opsim.native import find_lib
 from opsim.run import Runner, parse_args
 
-from . import alerts, fences, moves
+from . import alerts, fences, moves, research
 from .config import Settings
 from .db import Database, RanchMissing, SandboxDatabase, get_meta, set_meta, set_ranch_clock
 from .ingest import ingest
@@ -102,6 +102,9 @@ class Session:
         args = parse_args(["--out", str(out), "--track-s", "0",
                            "--start", datetime.fromtimestamp(start, timezone.utc).isoformat(),
                            "--speed", str(row["speed"]), "--resume"], ranch_data=data)
+        self.research_scenario = {"extends_preset": bool(row["overrides"]), "seed": args.seed,
+                                  "plan": args.plan, "pasture_kind": args.weather,
+                                  "gps": args.gps_kw, "training": args.training}
         if args.cows > COW_LIMIT and "=" in args.cattle:
             raise ValueError("sandbox preset exceeds the herd limit")
         args.cows = min(args.cows, COW_LIMIT)
@@ -143,14 +146,18 @@ class Session:
             activity = Counter(ACTIVITIES[int(i)] for i in herd.activity)
             goals = ("none", "water", "shade", "herd", "forage", "calf")
             destinations = Counter(goals[int(i)] for i in herd.goal if i)
-            set_meta(conn, "model_movement", {
+            movement = {
                 "ranch_time": runner.now(), "animals": herd.n, "activity": dict(activity),
                 "destinations": dict(destinations), "moving": int((herd.speed >= 0.25).sum()),
                 "recent_minutes": len(self.recent_activity),
                 "recent_activity": dict(sum(self.recent_activity, Counter())),
                 "collars_reporting": int(conn.execute("SELECT count(*) AS n FROM collar WHERE last_rx IS NOT NULL")
                                          .fetchone()["n"]),
-            })
+            }
+            set_meta(conn, "model_movement", movement)
+            if self.settings.demo_research:
+                research.sandbox_observe(conn, build=self.settings.build_id, scenario=self.research_scenario,
+                                         movement=movement)
         agent.set_downlinks(desired)
         agent.retry_full()
         runner.backend.poll()

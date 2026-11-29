@@ -52,3 +52,27 @@ CREATE TABLE IF NOT EXISTS public.sandbox_capacity (
     limited boolean NOT NULL,
     checked_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE public.sandbox ADD COLUMN IF NOT EXISTS research_opt_in boolean NOT NULL DEFAULT false;
+
+CREATE TABLE IF NOT EXISTS public.demo_observation (
+    id bigserial PRIMARY KEY,
+    source text NOT NULL CHECK (source IN ('live_demo','sandbox')),
+    run_key text NOT NULL,
+    preset text NOT NULL,
+    build_id text NOT NULL,
+    ranch_hour bigint NOT NULL,
+    recorded_at timestamptz NOT NULL DEFAULT now(),
+    scenario jsonb NOT NULL,
+    metrics jsonb NOT NULL,
+    UNIQUE(source, run_key, ranch_hour)
+);
+CREATE INDEX IF NOT EXISTS demo_observation_recorded ON public.demo_observation(recorded_at);
+
+CREATE TABLE IF NOT EXISTS public.demo_usage (
+    day date NOT NULL,
+    preset text NOT NULL,
+    action text NOT NULL,
+    count bigint NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, preset, action)
+);

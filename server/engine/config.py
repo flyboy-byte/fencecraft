@@ -24,6 +24,9 @@ class Settings:
     # Public demo (server/engine/public.py, #59). Off on a real ranch.
     public: bool = False         # anyone may watch and edit fences and names without logging in
     sandbox_presets: Path = Path(__file__).resolve().parents[2] / "sim" / "ranches"
+    demo_research: bool = False
+    live_demo_research: bool = False
+    build_id: str = "local"
     sandbox: bool = False        # enable browser-owned ranch API once ready to test
     public_edits: int = 20       # edits per visitor per 10 minutes
     visitor_days: int = 30       # days the visitor log is kept (PROPOSED, Claude; owner to choose)
@@ -45,6 +48,9 @@ class Settings:
         s.public = e("OP_PUBLIC", "") == "1"
         s.sandbox_presets = Path(e("OP_SANDBOX_PRESETS", str(s.sandbox_presets)))
         s.sandbox = e("OP_SANDBOX", "") == "1"
+        s.demo_research = e("OP_DEMO_RESEARCH", "") == "1"
+        s.live_demo_research = e("OP_LIVE_DEMO_RESEARCH", "") == "1"
+        s.build_id = e("OP_BUILD_ID", "local")[:64]
         s.public_edits = int(e("OP_PUBLIC_EDITS", s.public_edits))
         s.visitor_days = int(e("OP_VISITOR_DAYS", s.visitor_days))
         return s
