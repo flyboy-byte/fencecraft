@@ -23,7 +23,7 @@ from opsim.bridge import BridgeBackend
 from opsim.native import find_lib
 from opsim.run import Runner, parse_args
 
-from . import alerts, fences
+from . import alerts, fences, moves
 from .config import Settings
 from .db import Database, RanchMissing, SandboxDatabase, get_meta, set_meta, set_ranch_clock
 from .ingest import ingest
@@ -135,6 +135,7 @@ class Session:
         self.store.delete_through(acked)
         with self.db.connection() as conn:
             if not paused:
+                moves.advance(conn)
                 alerts.tick(conn, self.settings, time.time())
             desired = fences.desired_downlinks(conn)
             herd = runner.herd

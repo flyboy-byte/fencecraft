@@ -72,6 +72,22 @@ export const when = (t) => new Date(t * 1000).toLocaleString([], {
   month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
 });
 
+export function fenceReadiness(fence, now) {
+  if (!fence) return null;
+  const delivery = fence.delivery;
+  const pending = Boolean(fence.next && fence.next.active_from > now);
+  const target = fence.next ?? fence.current;
+  const remaining = pending ? delivery.waiting : delivery.target - delivery.running;
+  const label = delivery.target === 0 ? "No collars reporting" : remaining === 0 ?
+    (pending ? "Ready to switch" : "All collars active") :
+    pending ? `${remaining} waiting for fence` : `${remaining} not confirmed active`;
+  return {
+    delivery, pending, remaining, label, target,
+    name: target?.name || `Fence ${delivery.version}`,
+    time: pending ? when(target.active_from) : null,
+  };
+}
+
 export function ago(t, now) {
   if (!t) return "never";
   const s = Math.max(0, now - t);

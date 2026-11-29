@@ -40,7 +40,7 @@ Feature by feature: [features.md](docs/design/features.md).
 | ✅ | Base agent, engine, app | Ingest, Postgres+PostGIS, alerts, fence editor with keep-outs, delivery, history, heat map, exports | [engine.md](docs/design/engine.md); whole Python suite, 39 tests, passed 2026-11-27 |
 | ✅ | Public demo | Live: 30 cows, daily strip grazing, explainer, feedback form, visitor edit limits, IP log (30 days, placeholder). 2026-11-28: all services up, 30 collars, none outside or in safe mode, 0 feedback | [deploy/vps/](deploy/vps/) |
 | ✅ | Live data pipeline | `tools/vps-pull.sh`: per-day and per-fence learning, fence targets on live data | [sim/README.md](sim/README.md) |
-| 🚧 | Sandbox | Browser-owned ranch, presets, full app, fast-forward, Advanced settings, and move preview work locally. VPS soak, shared accounts, and staged herd moves are pending. | [sandbox-scope](docs/scope/sandbox-scope.md) |
+| 🚧 | Sandbox | Browser-owned ranch, presets, full app, fast-forward, Advanced settings, and move preview work locally. Map overview and confirmation-gated staged fence moves work in the sandbox. VPS soak, shared accounts, and guided herd movement are pending. | [sandbox-scope](docs/scope/sandbox-scope.md) |
 | ❌ | Research on commercial app screens | Needed for #74 | sandbox-scope §3b |
 | ❌ | Android app (TWA) | | #53, #58 |
 | ⏸ | Pulse board | Scaffolded, requirements drafted, unanswered; nothing ordered | [STATE.md](hardware/stimulus/STATE.md) |

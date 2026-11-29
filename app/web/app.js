@@ -1,4 +1,4 @@
-import { KINDS, api, h, kind, sandboxPage, session, setLoggedOut, toast, when } from "./ui.js";
+import { KINDS, api, fenceReadiness, h, kind, sandboxPage, session, setLoggedOut, toast, when } from "./ui.js";
 import { openSandboxSettings } from "./sandbox-settings.js";
 import { RanchMap } from "./map.js";
 import { FenceTab } from "./fence.js";
@@ -23,7 +23,7 @@ const savedBackground = () => {
 };
 
 const app = {
-  tab: "map", state: null, selected: null, filter: "", trackHours: 24, historyHours: 96,
+  tab: "map", state: null, selected: null, filter: "", herdFilter: "", trackHours: 24, historyHours: 96,
   heatOn: false, background: savedBackground(), panel: $("panel"), sheet: $("sheet"), map: null, fence: null,
 
   async show(id) { // from a list: jump to the animal on the map
@@ -41,6 +41,17 @@ const app = {
     if (c && c.lat !== null && this.selected === id) this.map.reveal([c.lon, c.lat], this.sheet.offsetHeight, zoom);
   },
 
+  openHerd(kind) {
+    this.herdFilter = kind;
+    this.filter = "";
+    this.setTab("herd");
+  },
+
+  openDelivery(version) {
+    this.setTab("fence");
+    this.fence.openDelivery(version);
+  },
+
   setTab(tab) {
     if (this.tab === "fence" && tab !== "fence" && this.fence.draft) this.fence.stop();
     this.tab = tab;
@@ -49,6 +60,7 @@ const app = {
     $("mapwrap").hidden = !mapShown;
     this.panel.hidden = tab === "map";
     $("app").classList.toggle("split", tab === "fence");
+    if (this.state) this.brief();
     if (tab !== "map") { this.selected = null; this.sheet.hidden = true; this.map.track([]); }
     this.panel.replaceChildren();
     this.panel.scrollTop = 0;
@@ -81,6 +93,36 @@ const app = {
     $("clock").textContent = when(s.ranch_time);
     $("badge").textContent = s.alerts_open;
     $("badge").hidden = !s.alerts_open;
+  },
+
+  brief() {
+    const area = $("ranch-brief");
+    area.hidden = this.tab !== "map";
+    if (area.hidden) return;
+    const {collars, ranch_time: now, report_interval_min: interval, fence, alerts_open: alerts} = this.state;
+    const counts = {out: 0, attention: 0, quiet: 0};
+    for (const collar of collars) {
+      if (collar.retired) continue;
+      const status = kind(collar, now, interval);
+      if (Object.hasOwn(counts, status)) counts[status]++;
+    }
+    const action = (title, body, handler, style = "") => h("button", {class: `brief-action ${style}`, onclick: handler},
+      h("span", {}, title), h("strong", {}, body));
+    const readiness = fenceReadiness(fence, now);
+    const needs = ["out", "attention", "quiet"].filter((key) => counts[key] > 0);
+    const alertsLabel = alerts ? `${alerts} open` : "No open alerts";
+    const move = readiness ? action(readiness.pending ? `Next move · ${readiness.time}` : "Current fence",
+      `${readiness.name} · ${readiness.label}`, () => this.openDelivery(readiness.delivery.version),
+      readiness.remaining ? "warn" : "") :
+      action("Fence", "No fence set", () => this.setTab("fence"));
+    const attention = h("div", {class: "brief-attention"},
+      needs.map((status) => action(KINDS[status].label, `${counts[status]} ${counts[status] === 1 ? "animal" : "animals"}`,
+        () => this.openHerd(status), status === "out" ? "bad" : "warn")),
+      action("Alerts", alertsLabel, () => this.setTab("alerts"), alerts ? "warn" : ""));
+    const focused = area.contains(document.activeElement);
+    const index = focused ? Array.from(area.querySelectorAll("button")).indexOf(document.activeElement) : -1;
+    area.replaceChildren(move, attention);
+    if (index >= 0) area.querySelectorAll("button")[index]?.focus({preventScroll: true});
   },
 
   mapbar() {
@@ -123,8 +165,13 @@ const app = {
       }
       this.state = await api("state");
       this.header();
+      this.brief();
       this.draw();
-      if (this.tab === "fence") this.fence.render();
+      if (this.tab === "fence") {
+        this.fence.render();
+        this.fence.refreshDelivery();
+        this.fence.refreshMove();
+      }
       else if (this.tab === "herd") { if (redraw || !this.busy()) this.panel.replaceChildren(...[sandboxPage && movementCard(this.movement), ...herdView(this)].filter(Boolean)); }
       else if (this.tab === "alerts" || (this.tab === "more" && redraw)) {
         // "More" holds a form and charts: only rebuild it when asked.
@@ -136,6 +183,7 @@ const app = {
       if (e.status !== 401) {
         $("base").textContent = "No connection";
         $("base").className = "pill bad";
+        $("ranch-brief").hidden = true;
         if (redraw) toast(e.message);
       }
     }

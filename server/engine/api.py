@@ -21,9 +21,9 @@ from pydantic import BaseModel, Field
 
 from opcodec import Config
 
-from . import alerts, fences, sandbox
+from . import alerts, fences, moves, sandbox
 from .config import Settings
-from .db import Database, RanchMissing, SandboxDatabase, ranch_now
+from .db import Database, RanchMissing, SandboxDatabase, get_meta, ranch_now
 from .ingest import ingest, when
 from .public import Visitors
 
@@ -392,6 +392,26 @@ def create_app(settings: Settings) -> FastAPI:
                          "radio_connected": bool(base and base["stats"].get("radio_connected")),
                          "backlog": base["stats"].get("backlog", 0) if base else 0}}
 
+    def move_db(d=Depends(ranch_db)) -> SandboxDatabase:
+        if not isinstance(d, SandboxDatabase):
+            raise HTTPException(404, "staged moves are available in the sandbox")
+        return d
+
+    @app.get("/api/move")
+    def get_move(d: SandboxDatabase = Depends(move_db)):
+        with d.connection() as conn:
+            return get_meta(conn, moves.KEY)
+
+    @app.post("/api/move", status_code=201)
+    def new_move(body: moves.StagedMove, d: SandboxDatabase = Depends(move_db)):
+        with d.connection() as conn:
+            return moves.create(conn, body)
+
+    @app.post("/api/move/stop")
+    def stop_move(d: SandboxDatabase = Depends(move_db)):
+        with d.connection() as conn:
+            return moves.stop(conn)
+
     def collar_or_404(conn, cid: int) -> dict:
         c = conn.execute(f"SELECT {COLLAR} FROM collar WHERE id=%s", (cid,)).fetchone()
         if not c:
@@ -479,7 +499,7 @@ def create_app(settings: Settings) -> FastAPI:
             if not f:
                 raise HTTPException(404, "no such fence")
             per = conn.execute(
-                "SELECT c.id, c.name, CASE WHEN c.fence_running=%(v)s THEN 'running' WHEN EXISTS (SELECT 1 FROM "
+                "SELECT c.id, c.name, c.last_rx, CASE WHEN c.fence_running=%(v)s THEN 'running' WHEN EXISTS (SELECT 1 FROM "
                 "delivery d WHERE d.collar_id=c.id AND d.grp=0 AND d.version=%(v)s AND d.status=0) THEN 'stored' "
                 "ELSE 'waiting' END AS status FROM collar c WHERE NOT retired ORDER BY c.id", {"v": version}).fetchall()
             return {**fence_json(f), "delivery": fences.delivery_counts(conn, version), "collars": per}

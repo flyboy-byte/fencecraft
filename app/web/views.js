@@ -32,6 +32,7 @@ export function herdView(app) {
   const want = app.filter.toLowerCase();
   const rows = collars.filter((c) => !c.retired && c.name.toLowerCase().includes(want))
     .map((c) => ({ ...c, k: kind(c, now, interval) }))
+    .filter((c) => !app.herdFilter || c.k === app.herdFilter)
     .sort((a, b) => order[a.k] - order[b.k] || a.name.localeCompare(b.name, undefined, { numeric: true }));
   const behind = (c) => fence?.current && c.fence_running !== fence.current.version;
   const retired = collars.filter((c) => c.retired);
@@ -42,7 +43,9 @@ export function herdView(app) {
         box.focus();
         box.setSelectionRange(box.value.length, box.value.length);
       }); } })),
-    !rows.length && h("p", { class: "muted" }, "No collars heard yet."),
+    app.herdFilter && h("div", {class: "row"}, h("b", {class: "grow"}, KINDS[app.herdFilter].label),
+      h("button", {onclick: () => app.openHerd("")}, "Show all animals")),
+    !rows.length && h("p", {class: "muted"}, app.herdFilter || app.filter ? "No animals match." : "No collars heard yet."),
     ...rows.map((c) => h("div", { class: "card tap", onclick: () => app.show(c.id) },
       h("div", { class: "row", style: "margin:0" },
         h("span", { class: "dot", style: `background:${KINDS[c.k].color}` }),

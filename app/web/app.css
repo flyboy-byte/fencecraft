@@ -164,3 +164,20 @@ ul.plain li { padding: 3px 0; }
   .sandbox-setting label { grid-template-columns: minmax(0, 1fr) minmax(88px, 108px); }
   .settings-footer-row { gap: 6px; }
 }
+
+#ranch-brief { display: flex; gap: 8px; padding: 8px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.brief-action { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left; }
+.brief-action span { color: var(--muted); font-size: 12px; }
+.brief-action strong { font-size: 14px; overflow-wrap: anywhere; }
+.brief-attention { display: flex; gap: 6px; flex: 1; flex-wrap: wrap; }
+.fence-collars > button { margin-top: 8px; }
+@media (max-width: 600px) {
+  #ranch-brief { flex-direction: column; gap: 5px; padding: 5px 8px; }
+  .brief-action { min-height: 42px; padding: 4px 8px; }
+  .brief-attention > button { flex: 1 1 auto; }
+  .brief-action strong { font-size: 13px; }
+}
+
+.stage-row label { display: grid; gap: 3px; }
+.stage-row input { width: 80px; }
+.stage-row select { max-width: 190px; }

@@ -38,7 +38,13 @@ a recent fix. The sandbox's separate movement view shows model activity and dest
 reference is the distinction between assigning a destination fence and the animals physically entering it.
 [Monil guide](https://www.monil.com/us/support/moving-animals-between-virtual-fences)
 
-Walking a herd through a sequence of scheduled paddocks, account sharing, and the VPS load test remain pending.
+The map overview links animal exceptions to a filtered herd list and fence readiness to individual collar statuses.
+In the sandbox the Fence tab can run a staged move through two to six saved fences. The runner sends one stage
+at a time, gives the collars two report intervals of lead time, and waits for confirmed activation and the stage
+hold time before proceeding. Stopping the move keeps the fence already sent. This verifies fence changes over
+simulated radio. Animal locations still need separate review.
+
+Guided herd movement, account sharing, and the VPS load test remain pending.
 
 ## 1. What the sandbox is
 - **The live ranch** (ranch.flyboybyte.com today) stays one shared ranch in real time. Nothing about it changes.
