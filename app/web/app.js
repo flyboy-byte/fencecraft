@@ -103,7 +103,7 @@ const app = {
 
   brief() {
     const area = $("ranch-brief");
-    area.hidden = this.tab !== "map";
+    area.hidden = this.tab !== "map" || this.snapshotStale;
     if (area.hidden) return;
     const {collars, ranch_time: now, report_interval_min: interval, fence, alerts_open: alerts} = this.state;
     const counts = {out: 0, attention: 0, quiet: 0};
@@ -184,6 +184,7 @@ const app = {
   },
 
   async refreshOnce(redraw) {
+    let snapshotUpdated = false;
     try {
       if (sandboxPage) {
         try { this.sandbox = await api("sandbox"); } catch (e) {
@@ -195,15 +196,19 @@ const app = {
         $("sandbox-status").textContent = clock?.status === "stale" ?
           `Simulator disconnected · last update ${when(clock.last_ranch_time)} (ranch time)` :
           `Your simulated ranch · ${SANDBOX_STATUS[this.sandbox.state] ?? this.sandbox.state}`;
-        if (this.tab === "ranch" || this.tab === "herd") this.movement = await api("sandbox/movement");
-        if (this.tab === "ranch" && (redraw || !this.busy() && !$("sandbox-settings").open)) {
-          this.panel.replaceChildren(ranchControls(this.sandbox));
-        }
       }
       this.state = await api("state");
+      this.snapshotAt = Date.now();
+      this.snapshotStale = false;
+      $("ranch-connection").hidden = true;
       this.header();
       this.brief();
       this.draw();
+      snapshotUpdated = true;
+      if (sandboxPage && (this.tab === "ranch" || this.tab === "herd")) this.movement = await api("sandbox/movement");
+      if (sandboxPage && this.tab === "ranch" && (redraw || !this.busy() && !$("sandbox-settings").open)) {
+        this.panel.replaceChildren(ranchControls(this.sandbox));
+      }
       if (this.tab === "fence") {
         this.fence.render();
         this.fence.refreshDelivery();
@@ -217,12 +222,21 @@ const app = {
         if (this.tab === tab) this.panel.replaceChildren(...parts.filter(Boolean));
       } else if (this.tab === "map" && this.selected !== null) await animalSheet(this, this.selected);
     } catch (e) {
-      if (e.status !== 401) {
+      if (e.status === 401) return;
+      if (!snapshotUpdated) {
+        this.snapshotStale = true;
         $("base").textContent = "No connection";
         $("base").className = "pill bad";
         $("ranch-brief").hidden = true;
-        if (redraw) toast(e.message);
+        const notice = $("ranch-connection");
+        const received = this.snapshotAt && new Date(this.snapshotAt).toLocaleTimeString([], {
+          hour: "numeric", minute: "2-digit", second: "2-digit",
+        });
+        const message = received ? `Last ranch update at ${received} · Reconnecting…` : "Waiting for ranch data…";
+        if (notice.textContent !== message) notice.textContent = message;
+        notice.hidden = false;
       }
+      if (redraw) toast(e.message);
     }
   },
 

@@ -135,13 +135,24 @@ def test_timed_out_snapshot_frees_the_next_read(phone_page):
         };
         try {
             await app.refresh();
+            const notice = document.querySelector("#ranch-connection");
             const disconnected = document.querySelector("#base").textContent;
+            const lastUpdate = notice.hidden ? "" : notice.textContent;
             window.setTimeout = startTimer;
             await app.refresh();
-            return {disconnected, recovered: document.querySelector("#base").textContent};
+            const noticeCleared = notice.hidden;
+
+            window.fetch = (url, options) => url === "/api/alerts" ?
+                Promise.resolve(new Response("{}", {status: 503})) : fetch(url, options);
+            app.setTab("alerts");
+            await app.refreshing;
+            const recovered = document.querySelector("#base").textContent;
+            return {disconnected, lastUpdate, recovered, noticeCleared, panelFailureLeftMapCurrent: notice.hidden};
         } finally {
             window.setTimeout = startTimer;
             window.fetch = fetch;
         }
     }""")
-    assert result == {"disconnected": "No connection", "recovered": "Base offline"}
+    assert result.pop("lastUpdate").startswith("Last ranch update at ")
+    assert result == {"disconnected": "No connection", "recovered": "Base offline",
+                      "noticeCleared": True, "panelFailureLeftMapCurrent": True}
