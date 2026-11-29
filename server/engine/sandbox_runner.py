@@ -268,7 +268,7 @@ class Supervisor:
             rows = conn.execute(
                 "SELECT schema_name, browser_hash, preset, speed, paused, runner_state, skip_to, overrides FROM public.sandbox "
                 "WHERE expires_at>now() AND (skip_to IS NOT NULL OR last_seen>now()-make_interval(secs => %s)) "
-                "AND runner_state NOT IN ('error','finished') "
+                "AND preset<>'empty' AND runner_state NOT IN ('error','finished') "
                 "ORDER BY (skip_to IS NOT NULL) DESC, last_seen DESC, schema_name LIMIT %s", (IDLE_SECONDS, self.limit),
             ).fetchall()
         awake = {r["schema_name"] for r in rows}
@@ -278,9 +278,6 @@ class Supervisor:
         for row in rows:
             schema = row["schema_name"]
             try:
-                if row["preset"] == "empty":
-                    self.set_status(schema, "empty")
-                    continue
                 if schema not in self.sessions:
                     self.sessions[schema] = Session(
                         SandboxDatabase(self.db, schema, row["browser_hash"]), self.settings, row,

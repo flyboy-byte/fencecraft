@@ -24,7 +24,7 @@ are skipped. New schemas are also subject to a per-IP creation limit and a total
 Start the experimental runner separately from the engine with the same database configuration and
 `OP_SANDBOX=1 python -m engine.sandbox_runner` from the repo root after building the native simulator. It steps
 the existing simulator and uses the base agent's durable outbox and the engine ingest and fence pipeline. The
-sandbox status endpoint keeps the ranch awake. After five minutes without a status check, the runner checkpoints
+sandbox status endpoint keeps the ranch awake. Empty ranches are ready for fence drawing immediately and use no simulator slot. After five minutes without a status check, the runner checkpoints
 the herd and stops stepping it. The clock endpoint supports pause and speed from 1× to 60×. The runner defaults
 to two awake ranches, with up to 50 cattle each, and uses a lock so only one runner serves a database. The `empty`
 preset does not start cattle. With the sandbox enabled, the app serves `/mine` for browser-owned ranches, and

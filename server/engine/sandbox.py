@@ -182,6 +182,10 @@ def reap_expired(db: Database):
         pass  # the next maintenance pass retries the transaction
 
 
+def initial_state(preset: str) -> str:
+    return "empty" if preset == "empty" else "awaiting_runner"
+
+
 def create(db: Database, request: Request, response: Response, preset: str, *, opt_in: bool = False) -> dict:
     preset = checked_preset(preset)
     previous = request.cookies.get(COOKIE, "")
@@ -206,9 +210,9 @@ def create(db: Database, request: Request, response: Response, preset: str, *, o
         if used["count"] > DAILY_CREATES:
             raise HTTPException(429, "daily sandbox creation limit reached")
         row = conn.execute(
-            f"INSERT INTO public.sandbox (browser_hash, schema_name, preset, expires_at, research_opt_in) "
-            f"VALUES (%s, %s, %s, now() + make_interval(days => %s), %s) RETURNING {PUBLIC_FIELDS}",
-            (key, new_schema(conn), preset, COOKIE_DAYS, opt_in),
+            f"INSERT INTO public.sandbox (browser_hash, schema_name, preset, expires_at, research_opt_in, runner_state) "
+            f"VALUES (%s, %s, %s, now() + make_interval(days => %s), %s, %s) RETURNING {PUBLIC_FIELDS}",
+            (key, new_schema(conn), preset, COOKIE_DAYS, opt_in, initial_state(preset)),
         ).fetchone()
         if opt_in:
             research.usage(conn, row["preset"], "sandbox_created")
@@ -251,13 +255,14 @@ def reset(db: Database, request: Request, body: ResetIn, presets, *, collect: bo
             raise HTTPException(422, str(e)) from e
         schema = new_schema(conn)
         speed = overrides.get("run", {}).get("speed", row["speed"])
+        state = initial_state(chosen)
         conn.execute("UPDATE public.sandbox SET schema_name=%s, preset=%s, overrides=%s, speed=%s, "
-                     "skip_to=NULL, last_seen=now(), last_reset_at=now(), runner_state='awaiting_runner' WHERE browser_hash=%s",
-                     (schema, chosen, json.dumps(overrides), speed, key))
+                     "skip_to=NULL, last_seen=now(), last_reset_at=now(), runner_state=%s WHERE browser_hash=%s",
+                     (schema, chosen, json.dumps(overrides), speed, state, key))
         drop_schema(conn, row["schema_name"])
         if collect and row["research_opt_in"]:
             research.usage(conn, chosen, "sandbox_reset")
-        return describe({**row, "preset": chosen, "speed": speed, "skip_to": None, "runner_state": "awaiting_runner"})
+        return describe({**row, "preset": chosen, "speed": speed, "skip_to": None, "runner_state": state})
 
 
 def delete(db: Database, request: Request, response: Response):

@@ -117,3 +117,33 @@ def test_runner_delivers_ranch_fences_and_sleeps(fresh_db, tmp_path):
             assert not (tmp_path / schema).exists()
         finally:
             boss.close()
+
+
+def test_empty_ranch_leaves_the_runner_slot_for_cattle(fresh_db, tmp_path):
+    try:
+        find_lib()
+    except FileNotFoundError:
+        pytest.skip("build the firmware simulator first")
+    settings = Settings(db=fresh_db, password="ranch-password", agent_token="agent-token",
+                        sandbox=True, public=True, tick_s=3600)
+    app = create_app(settings)
+    with TestClient(app) as client:
+        cattle = client.post("/api/sandbox", json={"preset": "demo"})
+        assert cattle.status_code == 201
+        client.cookies.clear()
+        empty = client.post("/api/sandbox", json={"preset": "empty"})
+        assert empty.status_code == 201 and empty.json()["state"] == "empty"
+
+        db = app.state.db
+        with db.connection() as conn:
+            rows = {row["preset"]: row["schema_name"] for row in
+                    conn.execute("SELECT preset, schema_name FROM public.sandbox")}
+            conn.execute("UPDATE public.sandbox SET last_seen=now()-interval '1 minute' WHERE preset='demo'")
+        budget = ResourceBudget(tmp_path, probe=lambda _: Capacity(2048, 1024, None, None))
+        supervisor = Supervisor(db, settings, RANCHES, tmp_path, limit=1, budget=budget)
+        try:
+            supervisor.tick()
+            assert list(supervisor.sessions) == [rows["demo"]]
+            assert client.get("/api/sandbox").json()["state"] == "empty"
+        finally:
+            supervisor.close()
