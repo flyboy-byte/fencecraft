@@ -167,6 +167,8 @@ Later (hardware is paused, or not needed yet):
 | ACTIVITY message never sent; heat and calving alerts (#62) would need new firmware or must work from positions | checked 2026-11-28 | blocks activity features |
 | Ranch clock assumes 1x speed and never pauses; a paused ranch would raise "base offline" | sandbox-scope §2a, §4.2 | blocks the sandbox (P1); no effect on the live demo |
 
+The sandbox capacity guard reads inherited cgroup limits in review. Verify the intended limits on the staging unit.
+
 ### 6c. Unknowns only the outside world can answer
 Hide and wool impedance (sets real pulse energy) · real collar loss rates and breakaway forces · TX/NM NRCS payment
 schedules and whether an open system qualifies · 2026 tariffs and FCC Covered List effect on the BOM · highway escape

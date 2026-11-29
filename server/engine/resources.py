@@ -7,6 +7,8 @@ import time
 MIB = 1024 * 1024
 SAMPLE_S = 5
 RECOVERY_S = 15
+HARD_RESERVE_MIB = 32
+CGROUP_ROOT = Path("/sys/fs/cgroup")
 
 
 @dataclass(frozen=True)
@@ -15,6 +17,43 @@ class Capacity:
     available_mib: int | None
     cgroup_mib: int | None
     high_mib: int | None
+    cgroup_headroom_mib: int | None = None
+
+
+def counter(path: Path) -> int | None:
+    try:
+        return int(path.read_text().strip())
+    except (OSError, ValueError):
+        return None  # "max" or unsupported on this host
+
+
+def cgroup_memory(group: str, root: Path = CGROUP_ROOT) -> tuple[int | None, int | None, int | None]:
+    """Report leaf usage and the tightest headroom across its cgroup v2 ancestors."""
+    leaf = root / group.lstrip("/")
+    leaf_current = leaf_high = None
+    limits = []
+    for directory in (leaf, *leaf.parents):
+        current = counter(directory / "memory.current")
+        high = counter(directory / "memory.high") if current is not None else None
+        if directory == leaf:
+            leaf_current, leaf_high = current, high
+        if current is not None:
+            hard = counter(directory / "memory.max")
+            if high is not None:
+                limits.append(high - current)
+            if hard is not None:
+                limits.append(hard - current - HARD_RESERVE_MIB * MIB)
+        if directory == root:
+            break
+
+    def mib(value):
+        return value // MIB if value is not None else None
+
+    # Preserve the sign: a positive sub-MiB margin is still above the threshold.
+    headroom = min(limits, default=None)
+    if headroom is not None and 0 < headroom < MIB:
+        headroom = MIB
+    return mib(leaf_current), mib(leaf_high), mib(headroom)
 
 
 def sample(path: Path) -> Capacity:
@@ -22,7 +61,7 @@ def sample(path: Path) -> Capacity:
     while not path.exists():
         path = path.parent
     free = shutil.disk_usage(path).free // MIB
-    available = current = high = None
+    available = current = high = headroom = None
     try:
         for line in Path("/proc/meminfo").read_text().splitlines():
             if line.startswith("MemAvailable:"):
@@ -33,13 +72,10 @@ def sample(path: Path) -> Capacity:
     try:
         group = next(line.split(":", 2)[2] for line in Path("/proc/self/cgroup").read_text().splitlines()
                      if line.startswith("0::"))
-        root = Path("/sys/fs/cgroup") / group.lstrip("/")
-        current = int((root / "memory.current").read_text()) // MIB
-        limit = (root / "memory.high").read_text().strip()
-        high = int(limit) // MIB if limit != "max" else None
-    except (OSError, ValueError, StopIteration):
+        current, high, headroom = cgroup_memory(group)
+    except (OSError, StopIteration):
         pass
-    return Capacity(free, available, current, high)
+    return Capacity(free, available, current, high, headroom)
 
 
 class ResourceBudget:
@@ -67,7 +103,7 @@ class ResourceBudget:
             if r.free_mib < self.min_disk:
                 pressure = "low_disk"
             elif ((r.available_mib is not None and r.available_mib < self.min_memory)
-                  or (r.high_mib is not None and r.cgroup_mib >= r.high_mib)):
+                  or (r.cgroup_headroom_mib is not None and r.cgroup_headroom_mib <= 0)):
                 pressure = "low_memory"
         if pressure:
             self.reason = pressure

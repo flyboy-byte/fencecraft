@@ -11,7 +11,8 @@ and run directory. The review template starts with two awake ranches, 50 cattle 
 a 75% CPU quota for the whole sandbox worker, and memory high/max at 192/320 MiB. These are staging starting
 points. Record actual headroom and revise the limits before publicity. [Runner](../../server/engine/sandbox_runner.py) · [Service template](../../deploy/vps/open-pasture-sandbox.service)
 
-The worker samples its run filesystem and available memory. On low disk, low memory, or unavailable run storage,
+The worker samples its run filesystem, host memory and Linux cgroup v2 headroom. It considers the leaf cgroup and
+its ancestors, including inherited soft limits and a 32 MiB reserve below each hard memory limit. On low disk, low memory, or unavailable run storage,
 it stops sandbox work. It skips new checkpoints when storage is constrained and waits for sustained recovery.
 The site refuses new sandbox allocation and reset while the capacity report is fresh and limited. The worker
 only steps a bounded number of simulated seconds in one pass. Keep the registry count, per-address daily create
