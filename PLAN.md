@@ -167,8 +167,6 @@ Later (hardware is paused, or not needed yet):
 | ACTIVITY message never sent; heat and calving alerts (#62) would need new firmware or must work from positions | checked 2026-11-28 | blocks activity features |
 | Ranch clock assumes 1x speed and never pauses; a paused ranch would raise "base offline" | sandbox-scope §2a, §4.2 | blocks the sandbox (P1); no effect on the live demo |
 
-The report-partition lookup cache is bounded in review. Exercise many create/reset cycles during the staging soak.
-
 ### 6c. Unknowns only the outside world can answer
 Hide and wool impedance (sets real pulse energy) · real collar loss rates and breakaway forces · TX/NM NRCS payment
 schedules and whether an open system qualifies · 2026 tariffs and FCC Covered List effect on the BOM · highway escape
@@ -208,7 +206,7 @@ The tracks below are the full backlog.
 | A7 | Groups: put some cows on a different fence (e.g. pairs vs dry) | parity (#4 in §4) | L |
 | A8 | TWA (Android app wrapper) for the demo | #53, #58 | S-M |
 | A9 | Rename: decided, waiting on the name (#10), then app, docs and repo | the old name is another project's | S |
-| A10 | **Sandbox** (#64-#68, #71): own ranch per browser at `/mine`, full app, speed and a short list of tuning settings; phases P1-P5 | owner direction; [sandbox-scope](docs/scope/sandbox-scope.md) | L |
+| A10 | **Sandbox** (#64-#68, #71): own ranch per browser at `/mine`, full app, speed and Advanced settings. The report-partition lookup cache is bounded in review. Exercise create/reset cycles on staging | owner direction; [sandbox-scope](docs/scope/sandbox-scope.md) | L |
 | A11 | Replay slider on the real-time demo (last day, fast, viewer only) | speed without breaking the shared ranch | M |
 | A12 | Live ranch runs on its own (#69, leaning): recovers from a bad fence, says when it's down, backs itself up | "really autonomous"; what it must cover is not set | M |
 | A13 | Move the demo ranch toward the Texas panhandle (#16); needs a fresh sim run | eastern NM was Claude's default; owner says it doesn't matter much | S |
