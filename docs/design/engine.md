@@ -130,3 +130,10 @@ Findings still open:
 - The map background is aerial imagery from the USGS National Map (public domain, USA only) or openstreetmap.org
   (light personal use only), or plain. Whichever is on sees which area is viewed.
 - One animal per collar; the name lives on the collar (no animal records).
+
+### Hosted fast-forward completion
+
+The sandbox runner writes a checkpoint and publishes the completed ranch time before clearing a fast-forward
+request. If either write fails, the request remains pending and the runner retries completion. The conditional
+clear preserves a more recent operator request. Filesystem checkpoints and Postgres are separate durability
+boundaries. Recovery of a checkpoint captured between their writes still needs explicit time reconciliation.

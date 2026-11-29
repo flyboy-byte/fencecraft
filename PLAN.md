@@ -165,7 +165,7 @@ Later (hardware is paused, or not needed yet):
 | Repeater forwarding, timing and loops unspecified | repeater scope | before any repeater |
 | BW250 default is outside the FCC 500 kHz digital-modulation case | lora-network scope | pick SF9/BW500 after T5 |
 | ACTIVITY message never sent; heat and calving alerts (#62) would need new firmware or must work from positions | checked 2026-11-28 | blocks activity features |
-| Ranch clock assumes 1x speed and never pauses; a paused ranch would raise "base offline" | sandbox-scope §2a, §4.2 | blocks the sandbox (P1); no effect on the live demo |
+| Sandbox checkpoint and database clock can diverge after a crash | `sandbox_runner.py`, `sim/opsim/state.py` | Fast-forward completion now waits for both writes in review. General crash reconciliation needs a checkpoint timestamp. |
 
 ### 6c. Unknowns only the outside world can answer
 Hide and wool impedance (sets real pulse energy) · real collar loss rates and breakaway forces · TX/NM NRCS payment

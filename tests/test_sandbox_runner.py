@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import psycopg
+
 from fastapi.testclient import TestClient
 
 from engine.api import create_app
@@ -15,7 +17,7 @@ RANCHES = Path(__file__).resolve().parents[1] / "sim" / "ranches"
 MINE = {"X-Ranch": "mine"}
 
 
-def test_runner_delivers_ranch_fences_and_sleeps(fresh_db, tmp_path):
+def test_runner_delivers_ranch_fences_and_sleeps(fresh_db, tmp_path, monkeypatch):
     try:
         find_lib()
     except FileNotFoundError:
@@ -95,6 +97,18 @@ def test_runner_delivers_ranch_fences_and_sleeps(fresh_db, tmp_path):
             scheduled = client.post("/api/sandbox/clock", json={"skip_s": 15})
             assert scheduled.json()["skip_to"] == start + 15
             session.last_tick -= 1
+
+            def lose_publish(*args, **kwargs):
+                raise psycopg.OperationalError("lost simulated sync")
+
+            with monkeypatch.context() as outage:
+                outage.setattr(session, "sync", lose_publish)
+                with pytest.raises(psycopg.OperationalError, match="lost simulated sync"):
+                    boss.tick()
+            pending = client.get("/api/sandbox").json()
+            assert pending["skip_to"] == scheduled.json()["skip_to"]
+            assert pending["clock"]["last_ranch_time"] == start
+
             boss.tick()
             now = client.get("/api/sandbox").json()
             assert now["state"] == "paused" and now["speed"] == 15 and now["skip_to"] is None

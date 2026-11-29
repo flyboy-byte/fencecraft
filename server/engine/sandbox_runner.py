@@ -127,10 +127,10 @@ class Session:
         self.credit = 0.0
         self.recent_activity = deque(maxlen=60)
 
-    def sync(self, speed: int, paused: bool):
+    def sync(self, speed: int, paused: bool, *, checkpoint: bool = False):
         runner, agent = self.runner, self.radio.agent
         # Save the collar and herd state before exposing a newer clock to the app.
-        if runner.now() - self.saved_at >= 60:
+        if checkpoint or runner.now() - self.saved_at >= 60:
             state.save(runner)
             self.saved_at = runner.now()
         items = [{"seq": seq, "msg": msg} for seq, msg in self.store.peek()]
@@ -183,14 +183,16 @@ class Session:
         finished = self.runner.now() >= self.end_at
         reached = target is not None and (self.runner.now() >= target or finished)
         if reached:
-            with self.db.connection() as conn:
-                conn.execute("UPDATE public.sandbox SET skip_to=NULL WHERE schema_name=%s AND skip_to=%s",
-                             (self.db.schema, target))
             speed, paused = saved_speed, saved_pause
             self.credit = 0.0
         if reached or finished or now - self.last_sync >= 1:
-            self.sync(speed, paused or finished)
+            self.sync(speed, paused or finished, checkpoint=reached or finished)
             self.last_sync = now
+        if reached:
+            # Clear the request only after the checkpoint and published ranch time succeed.
+            with self.db.connection() as conn:
+                conn.execute("UPDATE public.sandbox SET skip_to=NULL WHERE schema_name=%s AND skip_to=%s",
+                             (self.db.schema, target))
         return "finished" if finished else "fast_forwarding" if target is not None and not reached else (
             "paused" if paused else "running")
 
