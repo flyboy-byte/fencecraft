@@ -12,7 +12,7 @@ ssh flyboybyte 'sh -s' <<'EOF' | tar -xzf - -C "$out"
 set -eu
 t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 port=$(pg_lsclusters -h | awk '$1=="16" && $2=="main" {print $3}')
-q() { sudo -n -u postgres psql -p "$port" -d openpasture -qc "\copy ($2) TO STDOUT CSV HEADER" > "$t/$1.csv"; }
+q() { sudo -n -u postgres env PGOPTIONS="-c search_path=ranch_live,public" psql -p "$port" -d openpasture -qc "\copy ($2) TO STDOUT CSV HEADER" > "$t/$1.csv"; }
 q collar   "SELECT id, name, retired, first_seen FROM collar"
 q report   "SELECT time, collar_id, rx_time, ST_Y(geom) lat, ST_X(geom) lon, hdop, sats, speed, batt, solar_mv, temp,
             state, zone, fence_version, flags, audio_today, pulse_today, warnings, rssi, snr FROM report ORDER BY time"

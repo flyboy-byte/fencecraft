@@ -3,15 +3,51 @@ from __future__ import annotations
 
 import json
 import time
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
 import psycopg
+from psycopg import sql
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
 SCHEMA = Path(__file__).with_name("schema.sql")
+PUBLIC_SCHEMA = Path(__file__).with_name("public.sql")
+LIVE_SCHEMA = "ranch_live"
+RANCH_TABLES = ("meta", "base_station", "collar", "report", "event", "fence", "config", "delivery", "alert")
 LOCK_ID = 0x4F50  # one engine applies the schema at a time
+
+
+class RanchMissing(LookupError):
+    pass
+
+
+def select_schema(conn, schema: str):
+    conn.execute(sql.SQL("SET LOCAL search_path TO {}, public").format(sql.Identifier(schema)))
+
+
+def create_schema(conn, schema: str):
+    conn.execute(sql.SQL("CREATE SCHEMA IF NOT EXISTS {}").format(sql.Identifier(schema)))
+    select_schema(conn, schema)
+    conn.execute(SCHEMA.read_text())
+
+
+def migrate_live(conn):
+    """Move the previous single-ranch layout without copying or dropping any data."""
+    conn.execute(PUBLIC_SCHEMA.read_text())
+    conn.execute(sql.SQL("CREATE SCHEMA IF NOT EXISTS {}").format(sql.Identifier(LIVE_SCHEMA)))
+    partitions = conn.execute(
+        "SELECT child.relname FROM pg_inherits i JOIN pg_class child ON child.oid=i.inhrelid "
+        "WHERE i.inhparent=to_regclass('public.report') AND child.relnamespace='public'::regnamespace"
+    ).fetchall()
+    existing = conn.execute(
+        "SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename=ANY(%s)", (list(RANCH_TABLES),)
+    ).fetchall()
+    for (name,) in [*existing, *partitions]:
+        conn.execute(sql.SQL("ALTER TABLE public.{} SET SCHEMA {}").format(
+            sql.Identifier(name), sql.Identifier(LIVE_SCHEMA)))
+    create_schema(conn, LIVE_SCHEMA)
 
 
 class Database:
@@ -21,7 +57,7 @@ class Database:
             try:
                 with psycopg.connect(dsn, connect_timeout=5) as c:
                     c.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK_ID,))
-                    c.execute(SCHEMA.read_text())
+                    migrate_live(c)
                 break
             except psycopg.OperationalError:
                 if time.monotonic() > deadline:
@@ -30,29 +66,48 @@ class Database:
         # Checked before use, so a database that restarted doesn't turn into failed requests.
         self.pool = ConnectionPool(dsn, min_size=1, max_size=8, kwargs={"row_factory": dict_row}, open=True,
                                    check=ConnectionPool.check_connection)
-        self.partitions: set[tuple[int, int]] = set()
+        self.partitions: set[tuple[str, int, int]] = set()
 
     def close(self):
         self.pool.close()
 
-    def connection(self):
-        """A transaction: committed on a clean exit, rolled back on an error."""
-        return self.pool.connection()
+    @contextmanager
+    def connection(self, schema: str = LIVE_SCHEMA, *, browser_hash: bytes | None = None):
+        """Commit or roll back one transaction, restoring the pool connection's search path on exit."""
+        with self.pool.connection() as conn:
+            if browser_hash is not None:
+                row = conn.execute("SELECT 1 FROM public.sandbox WHERE browser_hash=%s AND schema_name=%s AND expires_at > now() FOR SHARE",
+                                   (browser_hash, schema)).fetchone()
+                if row is None:
+                    raise RanchMissing()
+            select_schema(conn, schema)
+            yield conn
 
-    def ensure_partitions(self, times: set[int]):
-        """Monthly partitions of `report` for these times. Done in its own transaction, before the rows go in."""
-        months = {(d.year, d.month) for d in (datetime.fromtimestamp(t, timezone.utc) for t in times)}
+    def ensure_partitions(self, times: set[int], schema: str = LIVE_SCHEMA):
+        """Create monthly report partitions before ingesting rows."""
+        months = {(schema, d.year, d.month) for d in (datetime.fromtimestamp(t, timezone.utc) for t in times)}
         missing = sorted(months - self.partitions)
         if not missing:
             return
-        with self.pool.connection() as conn:
+        with self.connection(schema) as conn:
             conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK_ID,))
-            for y, m in missing:
+            for _, y, m in missing:
                 y2, m2 = (y + 1, 1) if m == 12 else (y, m + 1)
-                # Names and bounds come from two integers, so building the statement is safe.
                 conn.execute(f"CREATE TABLE IF NOT EXISTS report_{y}_{m:02d} PARTITION OF report "
                              f"FOR VALUES FROM ('{y}-{m:02d}-01 00:00+00') TO ('{y2}-{m2:02d}-01 00:00+00')")
         self.partitions.update(missing)
+
+
+class SandboxDatabase:
+    """A pool view bound to a ranch authorized by the browser's cookie."""
+
+    def __init__(self, db: Database, schema: str, browser_hash: bytes):
+        self.db = db
+        self.schema = schema
+        self.browser_hash = browser_hash
+
+    def connection(self):
+        return self.db.connection(self.schema, browser_hash=self.browser_hash)
 
 
 def get_meta(conn, key: str, default=None):
@@ -71,8 +126,8 @@ def ranch_now(conn) -> int:
     a = get_meta(conn, "ranch_clock")
     if not a:
         return int(time.time())
-    return int(a["ranch"] + max(0.0, time.time() - a["wall"]))
+    return int(a["ranch"] + (0 if a.get("paused") else a.get("speed", 1) * max(0.0, time.time() - a["wall"])))
 
 
-def set_ranch_clock(conn, ranch_s: int):
-    set_meta(conn, "ranch_clock", {"ranch": ranch_s, "wall": time.time()})
+def set_ranch_clock(conn, ranch_s: int, *, speed: float = 1, paused: bool = False):
+    set_meta(conn, "ranch_clock", {"ranch": ranch_s, "wall": time.time(), "speed": speed, "paused": paused})

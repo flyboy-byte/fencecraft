@@ -1,6 +1,4 @@
 -- Applied at every start; every statement is safe to repeat. Tables follow docs/data-model.md, kept to what is used.
-CREATE EXTENSION IF NOT EXISTS postgis;
-
 CREATE TABLE IF NOT EXISTS meta (key text PRIMARY KEY, value jsonb NOT NULL);
 
 CREATE TABLE IF NOT EXISTS base_station (
@@ -102,25 +100,3 @@ CREATE TABLE IF NOT EXISTS alert (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS alert_open ON alert (coalesce(collar_id, 0), type) WHERE cleared_at IS NULL;
 CREATE INDEX IF NOT EXISTS alert_recent ON alert (raised_at DESC);
-
--- Public demo only (server/engine/public.py): one row per visitor address per day, deleted after OP_VISITOR_DAYS.
-CREATE TABLE IF NOT EXISTS visitor (
-    ip text NOT NULL,
-    day date NOT NULL,
-    hits int NOT NULL DEFAULT 0,
-    edits int NOT NULL DEFAULT 0,
-    browser text NOT NULL DEFAULT '',
-    last_seen timestamptz NOT NULL DEFAULT now(),
-    PRIMARY KEY (ip, day)
-);
-
--- Public demo only: what visitors tell us (the feedback form). No IP address is stored with it.
-CREATE TABLE IF NOT EXISTS feedback (
-    id bigserial PRIMARY KEY,
-    at timestamptz NOT NULL DEFAULT now(),
-    runs text NOT NULL DEFAULT '',     -- what they run: species, head, where
-    tried text NOT NULL DEFAULT '',    -- virtual fence used or looked at
-    wants text NOT NULL DEFAULT '',    -- what they'd use first, what's missing
-    pay text NOT NULL DEFAULT '',      -- what they'd pay per head
-    contact text NOT NULL DEFAULT ''   -- optional, only if they want an answer
-);

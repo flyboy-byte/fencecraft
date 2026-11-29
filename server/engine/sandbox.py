@@ -1,0 +1,132 @@
+"""Browser-owned ranch registry and transactional schema lifecycle."""
+from __future__ import annotations
+
+import hashlib
+import re
+import secrets
+
+from fastapi import HTTPException, Request, Response
+from psycopg import sql
+from pydantic import BaseModel, ConfigDict
+
+from .db import LOCK_ID, Database, SandboxDatabase, create_schema
+from .public import Visitors
+
+COOKIE = "op_sandbox"
+COOKIE_DAYS = 14
+PRESETS = ("demo", "nm-dry-cows", "cper-yearlings", "big-rangeland", "empty")
+DAILY_CREATES = 5
+MAX_SANDBOXES = 32
+TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
+PUBLIC_FIELDS = "preset, created_at, expires_at"
+
+
+class SandboxIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    preset: str = "demo"
+
+
+class ResetIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    preset: str | None = None
+
+
+def browser_hash(request: Request) -> bytes:
+    token = request.cookies.get(COOKIE, "")
+    if not TOKEN.fullmatch(token):
+        raise HTTPException(404, "no sandbox")
+    return hashlib.sha256(token.encode()).digest()
+
+
+def checked_preset(preset: str) -> str:
+    if preset not in PRESETS:
+        raise HTTPException(422, "unknown ranch preset")
+    return preset
+
+
+def find(conn, key: bytes, *, lock: bool = False) -> dict:
+    query = "SELECT schema_name, preset, created_at, expires_at FROM public.sandbox WHERE browser_hash=%s AND expires_at > now()"
+    row = conn.execute(query + (" FOR UPDATE" if lock else ""), (key,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "no sandbox")
+    return row
+
+
+def describe(row: dict) -> dict:
+    return {**{k: row[k] for k in ("preset", "created_at", "expires_at")}, "state": "awaiting_runner"}
+
+
+def new_schema(conn) -> str:
+    schema = "sbx_" + secrets.token_hex(8)
+    create_schema(conn, schema)
+    return schema
+
+
+def drop_schema(conn, schema: str):
+    conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
+def resolve(db: Database, request: Request) -> SandboxDatabase:
+    key = browser_hash(request)
+    with db.connection() as conn:
+        row = find(conn, key)
+    return SandboxDatabase(db, row["schema_name"], key)
+
+
+def status(db: Database, request: Request) -> dict:
+    with db.connection() as conn:
+        return describe(find(conn, browser_hash(request)))
+
+
+def create(db: Database, request: Request, response: Response, preset: str) -> dict:
+    preset = checked_preset(preset)
+    previous = request.cookies.get(COOKIE, "")
+    token = secrets.token_urlsafe(32)
+    key = hashlib.sha256(token.encode()).digest()
+    with db.connection() as conn:
+        conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK_ID,))
+        for expired in conn.execute("DELETE FROM public.sandbox WHERE expires_at <= now() RETURNING schema_name"):
+            drop_schema(conn, expired["schema_name"])
+        if TOKEN.fullmatch(previous) and conn.execute(
+            "SELECT 1 FROM public.sandbox WHERE browser_hash=%s", (hashlib.sha256(previous.encode()).digest(),)
+        ).fetchone():
+            raise HTTPException(409, "this browser already has a sandbox")
+        if conn.execute("SELECT count(*) AS n FROM public.sandbox").fetchone()["n"] >= MAX_SANDBOXES:
+            raise HTTPException(503, "sandbox capacity reached")
+        conn.execute("DELETE FROM public.sandbox_creation WHERE day < current_date")
+        used = conn.execute(
+            "INSERT INTO public.sandbox_creation VALUES (%s, current_date, 1) "
+            "ON CONFLICT (ip, day) DO UPDATE SET count=public.sandbox_creation.count+1 RETURNING count",
+            (Visitors.ip(request),),
+        ).fetchone()
+        if used["count"] > DAILY_CREATES:
+            raise HTTPException(429, "daily sandbox creation limit reached")
+        row = conn.execute(
+            f"INSERT INTO public.sandbox (browser_hash, schema_name, preset, expires_at) "
+            f"VALUES (%s, %s, %s, now() + make_interval(days => %s)) RETURNING {PUBLIC_FIELDS}",
+            (key, new_schema(conn), preset, COOKIE_DAYS),
+        ).fetchone()
+    response.set_cookie(COOKIE, token, max_age=COOKIE_DAYS * 86400, httponly=True, samesite="strict",
+                        secure=request.url.scheme == "https")
+    return describe(row)
+
+
+def reset(db: Database, request: Request, preset: str | None) -> dict:
+    key = browser_hash(request)
+    with db.connection() as conn:
+        row = find(conn, key, lock=True)
+        chosen = checked_preset(row["preset"] if preset is None else preset)
+        schema = new_schema(conn)
+        conn.execute("UPDATE public.sandbox SET schema_name=%s, preset=%s WHERE browser_hash=%s",
+                     (schema, chosen, key))
+        drop_schema(conn, row["schema_name"])
+        return describe({**row, "preset": chosen})
+
+
+def delete(db: Database, request: Request, response: Response):
+    key = browser_hash(request)
+    with db.connection() as conn:
+        row = find(conn, key, lock=True)
+        conn.execute("DELETE FROM public.sandbox WHERE browser_hash=%s", (key,))
+        drop_schema(conn, row["schema_name"])
+    response.delete_cookie(COOKIE)

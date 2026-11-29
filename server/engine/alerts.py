@@ -102,6 +102,8 @@ def note_heard(conn, times: list[int]):
 
 def tick(conn, settings, wall_now: float):
     """Rules about things that did not happen. Run every few seconds."""
+    if (get_meta(conn, "ranch_clock") or {}).get("paused"):
+        return
     now = ranch_now(conn)
     base = conn.execute("SELECT extract(epoch FROM max(last_seen)) AS seen FROM base_station").fetchone()
     base_ok = base["seen"] is not None and wall_now - float(base["seen"]) <= settings.base_offline_s

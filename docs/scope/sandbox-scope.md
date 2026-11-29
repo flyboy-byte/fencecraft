@@ -8,6 +8,18 @@ Owner's words, 2026-11-27: "If not speed up, then we keep a real time demo, and 
 everything, and sandbox is where we scope and add the whole element of accounts and separate herds and fences" ·
 "Browser id" · "Scope fully build later. This imo is the next page in this".
 
+## Implementation status
+
+The engine initializes a dedicated live ranch schema and migrates the original live tables and report partitions
+in one transaction on startup. Visitor, feedback, and browser registry tables live in `public`. Back up the database
+before deploying this schema change.
+
+The sandbox lifecycle API is available for testing with `OP_SANDBOX=1`. It supports create, status, reset, and delete.
+Use `X-Ranch: mine` on ranch app requests to select the sandbox associated with the browser cookie. Creating a sandbox
+allocates its own schema and records the selected preset. Reset starts an empty schema with the current or selected
+preset. The API currently reports `awaiting_runner`; no simulator is attached yet. Sandboxes expire after 14 days.
+Expired schemas are reclaimed on a successful create, with a per-IP creation limit and a total sandbox cap.
+
 ## 1. What the sandbox is
 - **The live ranch** (ranch.flyboybyte.com today) stays one shared ranch in real time. Nothing about it changes.
 - **A sandbox** is a ranch of your own: pick a starting ranch, tune the settings in §3a (owner, #68), move fences,

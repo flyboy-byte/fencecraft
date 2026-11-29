@@ -27,7 +27,7 @@ packages = ["opcodec", "opsim", "opsim.cattle", "engine", "base_agent"]
 
 [tool.setuptools.package-data]
 opsim = ["ui.html"]
-engine = ["schema.sql", "static/*"]
+engine = ["schema.sql", "public.sql", "static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

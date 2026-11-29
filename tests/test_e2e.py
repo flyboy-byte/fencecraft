@@ -91,7 +91,7 @@ def test_sim_agent_engine(fresh_db, tmp_path):
             events = c.get("/api/events?limit=1000").json()
             fences = c.get("/api/fences").json()
         import psycopg
-        with psycopg.connect(fresh_db) as db:
+        with psycopg.connect(fresh_db, options="-c search_path=ranch_live,public") as db:
             rows = db.execute("SELECT collar_id, seq, name FROM event").fetchall()
             dup = db.execute("SELECT count(*) FROM (SELECT 1 FROM event GROUP BY collar_id, seq, code, collar_time "
                              "HAVING count(*)>1) d").fetchone()[0]

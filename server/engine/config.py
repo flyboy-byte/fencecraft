@@ -23,6 +23,7 @@ class Settings:
     pulses_per_day: int = 5      # welfare flag
     # Public demo (server/engine/public.py, #59). Off on a real ranch.
     public: bool = False         # anyone may watch and edit fences and names without logging in
+    sandbox: bool = False        # enable browser-owned ranch API once ready to test
     public_edits: int = 20       # edits per visitor per 10 minutes
     visitor_days: int = 30       # days the visitor log is kept (PROPOSED, Claude; owner to choose)
 
@@ -41,6 +42,7 @@ class Settings:
         s.silent_min = int(e("OP_SILENT_MIN", s.silent_min))
         s.pulses_per_day = int(e("OP_PULSES_PER_DAY", s.pulses_per_day))
         s.public = e("OP_PUBLIC", "") == "1"
+        s.sandbox = e("OP_SANDBOX", "") == "1"
         s.public_edits = int(e("OP_PUBLIC_EDITS", s.public_edits))
         s.visitor_days = int(e("OP_VISITOR_DAYS", s.visitor_days))
         return s
