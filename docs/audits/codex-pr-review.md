@@ -77,9 +77,11 @@ do
 done
 ```
 
-The 15 follow-up PRs merge cleanly in the order above. The combined app passed 64 Python checks with the slower
-end-to-end and cattle-model suites excluded. The final CSV change added coverage of both ASGI disconnect versions,
-and both cases passed on the final combined tree. All 40 native firmware tests passed.
+The 15 follow-up PRs merge cleanly in the order above. The full 69-test Python suite passed on the combined
+#27–#40 tree, including the live-path simulation and cattle behavior. A separate combined run including #41
+passed 64 tests with the slower end-to-end and cattle-model suites excluded. The final CSV follow-up declared the
+existing cancellation dependency and added coverage of both ASGI disconnect versions. Both cases passed on the
+final tree. All 40 native firmware tests passed.
 
 The checks below use a disposable Postgres database, a native simulator and, for phone behavior, system Chromium.
 The PRs leave VPS deployment, edge verification, sustained workload measurements, and signed Android validation
