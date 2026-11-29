@@ -135,7 +135,7 @@ def change_clock(db: Database, request: Request, body: ClockIn, *, collect: bool
             (body.speed, body.paused, target, key),
         ).fetchone()
         if collect and body.skip_s and row["research_opt_in"]:
-            research.attempt(conn, research.usage, row["preset"], "fast_forward")
+            research.usage(conn, row["preset"], "fast_forward")
         return describe(row)
 
 
@@ -184,7 +184,7 @@ def create(db: Database, request: Request, response: Response, preset: str, *, o
             (key, new_schema(conn), preset, COOKIE_DAYS, opt_in),
         ).fetchone()
         if opt_in:
-            research.attempt(conn, research.usage, row["preset"], "sandbox_created")
+            research.usage(conn, row["preset"], "sandbox_created")
     response.set_cookie(COOKIE, token, max_age=COOKIE_DAYS * 86400, httponly=True, samesite="strict",
                         secure=request.url.scheme == "https")
     return describe(row)
@@ -229,7 +229,7 @@ def reset(db: Database, request: Request, body: ResetIn, presets, *, collect: bo
                      (schema, chosen, json.dumps(overrides), speed, key))
         drop_schema(conn, row["schema_name"])
         if collect and row["research_opt_in"]:
-            research.attempt(conn, research.usage, chosen, "sandbox_reset")
+            research.usage(conn, chosen, "sandbox_reset")
         return describe({**row, "preset": chosen, "speed": speed, "skip_to": None, "runner_state": "awaiting_runner"})
 
 

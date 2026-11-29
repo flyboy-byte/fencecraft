@@ -28,6 +28,10 @@ def attempt(conn, operation, *args, **kwargs) -> bool:
 
 
 def usage(conn, preset: str, action: str):
+    attempt(conn, record_usage, preset, action)
+
+
+def record_usage(conn, preset: str, action: str):
     day = datetime.now(timezone.utc).date()
     conn.execute("INSERT INTO public.demo_usage VALUES (%s,%s,%s,1) "
                  "ON CONFLICT (day,preset,action) DO UPDATE SET count=demo_usage.count+1",
@@ -37,7 +41,7 @@ def usage(conn, preset: str, action: str):
 def sandbox_usage(conn, action: str):
     row = conn.execute("SELECT preset FROM public.sandbox WHERE schema_name=current_schema() AND research_opt_in").fetchone()
     if row:
-        usage(conn, row["preset"], action)
+        record_usage(conn, row["preset"], action)
 
 
 def observe(conn, *, source: str, run: str, preset: str, build: str, scenario: dict, movement: dict | None = None):
