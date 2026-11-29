@@ -1,11 +1,14 @@
 """Timed state survives losing the simulator process and resuming its ranch."""
 import os
 from pathlib import Path
+import shutil
+import socket
 import subprocess
 import sys
 import time
 
 from fastapi.testclient import TestClient
+import httpx
 import pytest
 
 from engine.api import create_app
@@ -106,3 +109,68 @@ def test_empty_sandbox_can_save_fences_without_a_runner(fresh_db):
         saved = client.post("/api/fences", headers=MINE, json={"inclusion": RECTANGLE, "accept_warnings": True})
         assert saved.status_code == 200
         assert client.get("/api/sandbox").json()["clock"]["status"] == "waiting"
+
+
+def test_phone_fence_draft_survives_runner_loss(fresh_db, tmp_path):
+    playwright = pytest.importorskip("playwright.sync_api")
+    chromium = shutil.which("chromium")
+    if chromium is None:
+        pytest.skip("install Chromium for the phone-width sandbox check")
+    try:
+        lib = find_lib()
+    except FileNotFoundError:
+        pytest.skip("build the firmware simulator first")
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    url = f"http://127.0.0.1:{port}"
+    env = {**os.environ, "OP_DB": fresh_db, "OP_PASSWORD": "ranch-password", "OP_AGENT_TOKEN": "agent-token",
+           "OP_HOST": "127.0.0.1", "OP_PORT": str(port), "OP_PUBLIC": "1", "OP_SANDBOX": "1", "OPSIM_LIB": lib,
+           "OP_APP_DIR": str(ROOT / "app" / "web"), "OP_SANDBOX_PRESETS": str(ROOT / "sim" / "ranches")}
+    with (tmp_path / "app.log").open("w") as log:
+        def launch(module, *args):
+            return subprocess.Popen([sys.executable, "-m", module, *args], cwd=ROOT, env=env, stdout=log, stderr=log)
+
+        def run_worker():
+            return launch("engine.sandbox_runner", "--runs", str(tmp_path / "ranches"))
+
+        def healthy():
+            try:
+                return httpx.get(f"{url}/healthz", timeout=2).is_success
+            except httpx.HTTPError:
+                return False
+
+        engine = launch("engine.main")
+        worker = None
+        try:
+            wait_for(healthy)
+            worker = run_worker()
+            with playwright.sync_playwright() as pw:
+                browser = pw.chromium.launch(executable_path=chromium, args=["--enable-unsafe-swiftshader"])
+                page = browser.new_page(viewport={"width": 390, "height": 850})
+                page.add_init_script('localStorage.setItem("seen-help", "1"); localStorage.setItem("background", "none")')
+                errors = []
+                page.on("pageerror", lambda error: errors.append(str(error)))
+                page.goto(url)
+                page.get_by_role("link", name="Make your own ranch").click()
+                page.get_by_role("button", name="Create ranch").click()
+                banner = page.locator("#sandbox-status")
+                playwright.expect(banner).to_contain_text("Running", timeout=15000)
+                page.get_by_role("button", name="Fence", exact=True).click()
+                page.get_by_role("button", name="Edit fence").click()
+                send = page.get_by_role("button", name="Send to collars")
+                playwright.expect(send).to_be_enabled()
+                worker.kill()
+                worker.wait(timeout=5)
+                playwright.expect(banner).to_contain_text("Simulator disconnected", timeout=15000)
+                playwright.expect(send).to_be_disabled()
+                playwright.expect(page.get_by_text("You can still edit this draft.", exact=False)).to_be_visible()
+                worker = run_worker()
+                playwright.expect(banner).to_contain_text("Running", timeout=15000)
+                playwright.expect(send).to_be_enabled()
+                assert not errors
+        finally:
+            for process in (worker, engine):
+                if process and process.poll() is None:
+                    process.terminate()
+                    process.wait(timeout=10)
