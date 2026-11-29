@@ -257,3 +257,5 @@ Log answers in `docs/interviews/` (one file per person, no names unless they agr
 | Cows good enough to tune the fence | Track B gate (B1-B3) |
 | Numbers safe to quote outside the project | cows pass on a second dataset (not only Colorado steers) |
 | Restart hardware | owner's call (#58); then #50 is the gate for the whole project |
+
+See the [hosted demo integration audit](docs/audits/demo-integration-audit-2026-11-29.md) for over-capacity, recovery, and upgrade checks to run with P5.

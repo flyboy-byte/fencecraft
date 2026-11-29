@@ -62,6 +62,8 @@ retargeting. Use `git rebase --onto <new-target> <old-parent-tip> <child-branch>
 | [#39](https://github.com/flyboy-byte/fencecraft/pull/39/files) `4a1eaf6` | #31 | Exercise live ingest alongside two native 60× sandboxes using `tests/test_demo_workload.py`. |
 | [#40](https://github.com/flyboy-byte/fencecraft/pull/40/files) `4101705` | #27 | Bound research SQL waits independently from ordinary ranch queries. |
 | [#41](https://github.com/flyboy-byte/fencecraft/pull/41/files) `37ed91b` | #26 | Bound cached schema/month lookups across repeated sandbox resets. |
+| [#42](https://github.com/flyboy-byte/fencecraft/pull/42/files) `3f9a0af` | #26 | Start the full stage hold after all active collars confirm. |
+| [#43](https://github.com/flyboy-byte/fencecraft/pull/43/files) `9eede4e` | #26 | Preserve the requested fast-forward target if the finishing sync fails. |
 
 The dependent paths are **#27 → #40**, **#28 → #33 → #36**, and **#30 → #31 → #39**. The rest target #26
 directly. For a combined local review, use a scratch checkout and merge the leaves:
@@ -71,17 +73,20 @@ git fetch origin
 git switch -c review/fencecraft-demo origin/codex/demo-research-archive
 for branch in research-sql-budget sandbox-operator-status hosted-demo-workload-check \
   research-archive-coverage ranch-snapshot-status csv-export-capacity sandbox-cgroup-headroom \
-  research-scenario-provenance twa-asset-links partition-cache-budget
+  research-scenario-provenance twa-asset-links partition-cache-budget \
+  staged-move-confirmed-hold fast-forward-completion
 do
   git merge --no-edit "origin/codex/$branch" || break
 done
 ```
 
-The 15 follow-up PRs merge cleanly in the order above. The full 69-test Python suite passed on the combined
+The 17 follow-up PRs merge cleanly in the order above. The full 69-test Python suite passed on the combined
 #27–#40 tree, including the live-path simulation and cattle behavior. A separate combined run including #41
 passed 64 tests with the slower end-to-end and cattle-model suites excluded. The final CSV follow-up declared the
 existing cancellation dependency and added coverage of both ASGI disconnect versions. Both cases passed on the
-final tree. All 40 native firmware tests passed.
+tree through #41. All 40 native firmware tests passed. With #42 and #43 included, four staged move, runner,
+and workload tests passed on the combined tree. The [integration audit](demo-integration-audit-2026-11-29.md)
+records the remaining checkpoint, scheduling, staging, and research gaps.
 
 The checks below use a disposable Postgres database, a native simulator and, for phone behavior, system Chromium.
 The PRs leave VPS deployment, edge verification, sustained workload measurements, and signed Android validation
