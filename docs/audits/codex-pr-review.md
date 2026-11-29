@@ -1,6 +1,6 @@
 # Review guide for the open Fencecraft PRs
 
-Snapshot 2026-11-29. All six implementation and assessment PRs below were open. `main` was at `8beecff`. The listed
+Snapshot 2026-11-29. All seven implementation and assessment PRs below were open. `main` was at `8beecff`. The listed
 heads are what this guide describes. Check GitHub for newer commits before giving a verdict. Local verification
 shows specific flows work. The rollout and product questions still need review.
 
@@ -24,37 +24,40 @@ shows specific flows work. The rollout and product questions still need review.
 | [#18 · Sandbox runner and full app](https://github.com/flyboy-byte/fencecraft/pull/18/files) `7938c58` | Opens `/mine` in the full app and connects the native simulator, base agent outbox, and engine. Adds pause, speed, sleep/wake, and reset. | Review `server/engine/sandbox_runner.py`. The current runner is a separate process that hosts multiple native simulations in that process. Review abrupt crash recovery and resource use before enabling it for outsiders. |
 | [#19 · Operator controls and settings](https://github.com/flyboy-byte/fencecraft/pull/19/files) `cc62be9` | Adds settings, fast-forward, a move preview using collar fixes, and a separate view of modeled behavior. The second commit is the dedicated settings screen. | Review `sandbox_settings.py` and `app/web/sandbox-settings.js`. Check representative values in every section, plus conflict and resource limits. All 150 settings are listed. Hosted cattle profile and raw truth-track output are fixed, and other hosted values are bounded. Applying overrides resets the ranch and clears its history. |
 | [#20 · Ranch overview and staged moves](https://github.com/flyboy-byte/fencecraft/pull/20/files) `bda7b91` | Adds map shortcuts to animal issues and per-collar fence readiness. Runs ordered stages of two to six saved fences in the sandbox. | Review `server/engine/moves.py` and `app/web/fence.js`. Test a slow collar, stop and manual override, and pause or recover with a stage already issued. Activation confirms collar state. The operator still checks animal locations. |
+| [#22 · Sandbox runner recovery](https://github.com/flyboy-byte/fencecraft/pull/22/files) `2ea4894` | Holds the sandbox clock at the last completed step when the runner is unavailable. Shows stale state, preserves drafts, and gates time-based commands. | Review `server/engine/db.py`, `sandbox.py`, and `tests/test_sandbox_recovery.py`. The test kills the worker during 60× fast-forward with a fence pending and verifies restart, activation, and restoration of the prior pause and speed. |
 | [#16 · Local simulator sandbox](https://github.com/flyboy-byte/fencecraft/pull/16/files) `0581c87` | Standalone `opsim.ui` scenario runs, timed fence moves and deterministic initial outage. Includes a fix for the old simulator page's JavaScript syntax. | Decide whether to keep it as an engineering tool. It has no hosted browser ownership. A merge-tree check against #20 reported no conflicts. Combined behavior has not been tested. |
 | [#15 · Repairable collar assessment](https://github.com/flyboy-byte/fencecraft/pull/15/files) `aa68e9e` | Docs-only recommendation for field-swappable modules and an inert cattle mockup. The stimulus board is a separate decision. | Treat the Wio Tracker L1 Lite and the carrier as candidates. The PR does not establish hardware performance or change the current pause. |
 
 The hosted PRs are stacked. #17 targets `main`, #18 targets #17's head branch, #19 targets #18's, and #20 targets
-#19's. Review the individual diffs as shown above. If changes are accepted, integrate from the bottom up. Verify
+#19's, and #22 targets #20's. Review the individual diffs as shown above. If changes are accepted, integrate from the bottom up. Verify
 each child still compares against the intended parent after merging. A squash merge can require rebasing a child
 before retargeting it. Keep the parent branch until its child has been reviewed or retargeted.
 
 ## Reproduce the tests
 
-Use a clean checkout of `origin/codex/ranch-attention` for the combined app. Use Docker or a disposable Postgres
+Use a clean checkout of `origin/codex/sandbox-runner-recovery` for the combined app. Use Docker or a disposable Postgres
 admin DSN in `OP_TEST_DB` for the database tests. The tests create and drop temporary databases.
 
 ```sh
 git fetch origin
-git switch --detach origin/codex/ranch-attention
+git switch --detach origin/codex/sandbox-runner-recovery
 python3 -m venv .venv
 .venv/bin/pip install -e '.[dev]'
 cmake -S firmware -B firmware/build -G Ninja
 cmake --build firmware/build
 firmware/build/op_tests
 .venv/bin/pytest -q tests/test_sandbox.py tests/test_sandbox_runner.py tests/test_staged_moves.py \
-  tests/test_engine.py tests/test_agent.py tests/test_ranchfile.py tests/test_fence_fixtures.py tests/test_e2e.py
+  tests/test_engine.py tests/test_agent.py tests/test_ranchfile.py tests/test_fence_fixtures.py tests/test_e2e.py \
+  tests/test_sandbox_recovery.py tests/test_world.py
 ```
 
 `test_e2e.py` runs a six-hour simulation in about three wall-clock minutes and checks live-path reconnection,
 ingest and fence delivery. `test_sandbox_runner.py` exercises native collar activation, isolated reads and writes,
 settings, fast-forward, pause, sleep/wake and deletion. `test_staged_moves.py` checks stage gating in Postgres,
 including the hold time, manual override and completion. It uses controlled collar confirmations. The full staged
-sequence through lossy simulated radio is still worth exercising in a soak. At `bda7b91`, all 39 selected Python
-tests passed in 3 minutes 27 seconds, and all 40 native firmware tests passed.
+sequence through lossy simulated radio is still worth exercising in a soak. At the #22 snapshot, 41 selected Python
+regression tests passed, including the six-hour live-path simulation and the worker recovery tests. The five
+cattle behavior tests, phone-width recovery test, and 40 native firmware tests also passed in separate runs.
 
 ### Phone review
 
@@ -82,19 +85,19 @@ to `app/web`.
 5. Have a cattle operator try the workflow without prompting. Ask which animal they would check before the move.
 
 Codex ran Chromium smoke checks at 390 px against local services for browser ownership, Advanced settings,
-fast-forward, ranch overview shortcuts, and starting and stopping a staged move. These were local smoke checks.
-No rancher has been observed using the new flow.
+fast-forward, ranch overview shortcuts, and starting and stopping a staged move. These were local smoke checks. An additional phone-width check killed the worker while a fence draft was open and
+verified that it stayed editable while Send was disabled until the runner reconnected. That test is now in
+`tests/test_sandbox_recovery.py`. It runs when system Chromium and the optional Python package `playwright`
+are installed. No rancher has been observed using the new flow.
 
 ## Questions before rollout
 
 1. **Migration and rollback.** Back up the live database and test a restore in isolation. Compare counts, report
    partitions, live agent progress, and current fence versions before and after startup on the copy. Review the
    rollback procedure before bringing an older engine back. A clean P1 test database is only part of that evidence.
-2. **Clock and crash recovery.** `server/engine/db.py` extrapolates ranch time from the last heartbeat without a
-   staleness bound. A direct clock check advanced the ranch by ten simulated hours after ten wall minutes with no
-   fresh sample at 60×. An abrupt worker exit can also leave the last runner status looking healthy. Check stale-worker behavior, checkpoint consistency, durable outbox replay,
-   restart during fast-forward, and restart during a planned switch. A graceful sleep/wake test does not cover
-   those cases.
+2. **Crash recovery.** #22 addresses the unbounded clock extrapolation found at #20. The pending-fence and
+   fast-forward crash test covers one local kill and restart. Check checkpoint consistency, durable outbox replay
+   during a database outage, repeated restarts, and loss of the worker during each staged-switch phase under load.
 3. **Concurrency and isolation.** Measure CPU, memory, storage growth and app latency with several active ranches at
    60×, including a busy live ranch. Exercise parallel browsers, interrupted reset, credential loss, and expiry.
    The runner defaults to two awake ranches. No sustained VPS soak was performed.

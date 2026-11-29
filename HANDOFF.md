@@ -6,8 +6,9 @@ Snapshot taken 2026-11-29. GitHub was renamed to [flyboy-byte/fencecraft](https:
 **Start with the [open PR review guide](docs/audits/codex-pr-review.md).** It records the branch order, owner intent,
 test recipes, and questions to settle before accepting the changes. The hosted sandbox spans
 [#17](https://github.com/flyboy-byte/fencecraft/pull/17) → [#18](https://github.com/flyboy-byte/fencecraft/pull/18) →
-[#19](https://github.com/flyboy-byte/fencecraft/pull/19) → [#20](https://github.com/flyboy-byte/fencecraft/pull/20).
-Review each PR against its declared base. Try the combined app at the head of #20.
+[#19](https://github.com/flyboy-byte/fencecraft/pull/19) → [#20](https://github.com/flyboy-byte/fencecraft/pull/20) →
+[#22](https://github.com/flyboy-byte/fencecraft/pull/22).
+Review each PR against its declared base. Try the combined app at the head of #22.
 
 [#16](https://github.com/flyboy-byte/fencecraft/pull/16) is a separate local simulator tool.
 [#15](https://github.com/flyboy-byte/fencecraft/pull/15) is a hardware assessment for later.
