@@ -22,7 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
-from opcodec import Config
+from opcodec import MAX_EXCL, MAX_VERTS, Config
 
 from . import state
 from .backend import SimBackend
@@ -341,6 +341,12 @@ class Runner:
         except (OSError, ValueError):
             return
         path.unlink(missing_ok=True)
+        try:
+            self.apply_fence_request(req)
+        except (TypeError, ValueError, KeyError, OverflowError) as exc:
+            self.owner.log.append({"t": self.now(), "action": f"Fence rejected: {exc}"})
+
+    def apply_fence_request(self, req):
         from shapely import affinity
         from shapely.geometry import Polygon
         from .scenario import circle, l_shape, rect, triangle
@@ -376,12 +382,23 @@ class Runner:
             rings = [[(float(x), float(y)) for x, y in req["points"]]] + rings[1:]
         else:
             return
+        if not all(math.isfinite(x) and math.isfinite(y) for ring in rings for x, y in ring):
+            raise ValueError("coordinates must be finite")
         # Keep it inside the real perimeter fence and valid.
         rings[0] = [(min(max(x, 3), p.width - 3), min(max(y, 3), p.height - 3)) for x, y in rings[0]]
-        rings = [[(round(x, 1), round(y, 1)) for x, y in r] for r in rings if len(r) >= 3][:9]
-        if not rings or not Polygon(rings[0]).is_valid or Polygon(rings[0]).area < 400:
-            self.owner.log.append({"t": self.now(), "action": f"page: {act} rejected (bad shape)"})
-            return
+        if len(rings) > 1 + MAX_EXCL or any(not 3 <= len(ring) <= MAX_VERTS for ring in rings):
+            raise ValueError(f"use 3–{MAX_VERTS} corners per ring and at most {MAX_EXCL} keep-outs")
+        rings = [[(round(x, 1), round(y, 1)) for x, y in ring] for ring in rings]
+        outer = Polygon(rings[0])
+        holes = [Polygon(ring) for ring in rings[1:]]
+        if not outer.is_valid or outer.area < 400:
+            raise ValueError("fence must be a simple polygon of at least 400 square metres")
+        for i, hole in enumerate(holes):
+            if (not hole.is_valid or not outer.contains_properly(hole)
+                    or any(hole.intersects(other) for other in holes[:i])):
+                raise ValueError("keep-outs must be inside the fence and must not overlap")
+        if not math.isfinite(zone_w):
+            raise ValueError("warning width must be finite")
         zone_w = min(max(zone_w, 5.0), 50.0)
         v = self.backend.submit(rings, zone_w, self.now() + int(req.get("delay_s", 0)))
         self.owner.log.append({"t": self.now(), "action": f"page: {act}", "version": v})
@@ -400,8 +417,15 @@ class Runner:
                 for i in range(self.a.cows)]
         versions = [v for v, f in self.book.by_version.items() if f.active_from <= now]
         current = max(versions, default=0)
-        fences = [{"version": v, "pending": v > current, "rings": f.rings_local}
-                  for v, f in self.book.by_version.items() if v >= current]
+        on_collar = set(map(int, o["fence_version"]))
+        fences = [{"version": v, "pending": v > current, "older": v < current, "rings": f.rings_local}
+                  for v, f in self.book.by_version.items() if v >= current or v in on_collar]
+        target = self.book.by_version.get(self.backend.version)
+        delivery = None
+        if target is not None:
+            delivery = {**self.backend.delivery(target.version)[0], "until_activation_s": target.active_from - now,
+                        "outside_target": int((~self.book.inside(
+                            np.full(self.a.cows, target.version), h.x, h.y)).sum())}
         st = self.sim.stats()
         env = self.weather.sample(now)
         c = h.calves
@@ -414,7 +438,7 @@ class Runner:
             "wall": time.time(), "done": done, "paused": self.paused, "speed": self.speed, "days": self.a.days,
             "local_unix": now + p.origin_lon * 240,  # solar time at the pasture
             "pasture": {"width": p.width, "height": p.height, "water": p.water, "waters": p.waters.tolist(), "shade": p.shade},
-            "fences": fences, "cows": cows, "zone_w": self.a.zone_w,
+            "fences": fences, "delivery": delivery, "cows": cows, "zone_w": self.a.zone_w,
             "hourly": self.hourly_warnings[-96:], "hour_now": len(self.hourly_warnings),
             "changes_h": [round((f.active_from - self.t0) / 3600, 2) for v, f in self.book.by_version.items() if v > 1],
             "log": [{"h": round((e["t"] - self.t0) / 3600, 1), "what": e["action"]} for e in self.owner.log[-8:]], "operator": self.backend.fence_state(),

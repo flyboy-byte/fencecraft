@@ -52,12 +52,12 @@ class SimBackend:
             self.sim.usb_write(usb_frame(msg))
 
     def submit(self, rings_local, zone_w: float, active_from: int) -> int:
-        self.version += 1
-        v = self.version
+        v = self.version + 1
         rings = [[self.p.to_lonlat(x, y) for x, y in ring] for ring in rings_local]
         spec = FenceSpec(v, rings[0], rings[1:], zone_w, active_from,
                          origin=(e7(self.p.origin_lat), e7(self.p.origin_lon)))
         frames = spec.downlink_frames()
+        self.version = v
         for cid in self.ids:  # one write per collar: the radio's USB output buffer is small
             msg = usb_downlink(cid, DG_FENCE, v, frames)
             self.queued[(cid, DG_FENCE)] = msg
@@ -134,11 +134,12 @@ class SimBackend:
                 "event_latency": lat, "duplicate_events": self.duplicates, "events_without_time": self.untimed,
                 "downlinks_refused_full": self.refused}
 
-    def delivery(self) -> list[dict]:
+    def delivery(self, version: int | None = None) -> list[dict]:
         """Per fence: how many collars acked it, how long it took, and how many missed active_from."""
         now = self.clock()
         out = []
-        for v, f in self.fences.items():
+        fences = self.fences.items() if version is None else [(version, self.fences[version])]
+        for v, f in fences:
             ok = [t for t, s in f["acks"].values() if s == ACK_OK]
             lat = sorted(t - f["created"] for t in ok)
             # A newer fence replaces this one in the base radio, so only collars still waiting on the latest count.

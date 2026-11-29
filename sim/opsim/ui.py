@@ -10,10 +10,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import subprocess
 import sys
 import time
+from threading import Lock
+from uuid import uuid4
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -21,6 +24,20 @@ from .cattle import CATTLE, SEASONS
 
 NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,40}$")
 PAGE = Path(__file__).with_name("ui.html")
+PRESETS = Path(__file__).resolve().parents[1] / "ranches"
+SCENARIOS = {
+    "normal": (),
+    "poor-gps": ("--ranch", str(PRESETS / "gps-poor.toml")),
+    "hilly-radio": ("--ranch", str(PRESETS / "radio-hilly.toml")),
+    "radio-outage": ("--outage", "0:0.5"),
+}
+WRITE_LOCK = Lock()
+
+
+def write_request(path: Path, body: dict):
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(body))
+    temporary.replace(path)
 
 
 def read_json(path: Path):
@@ -59,6 +76,8 @@ class Handler(BaseHTTPRequestHandler):
             live = read_json(d / "live.json") if NAME.match(d.name) else None
             if live:
                 out.append({"name": d.name, "running": is_running(live), "wall": live["wall"]})
+            elif NAME.match(d.name) and (d / "log.txt").is_file():
+                out.append({"name": d.name, "running": False, "wall": (d / "log.txt").stat().st_mtime})
         return sorted(out, key=lambda r: (not r["running"], -r["wall"]))
 
     def do_GET(self):
@@ -88,29 +107,51 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(415, {"error": "send application/json"})
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            body = json.loads(self.rfile.read(min(length, 16384)) or b"{}")
+            if not 0 <= length <= 16384:
+                return self.reply(413, {"error": "request is too large"})
+            body = json.loads(self.rfile.read(length) or b"{}")
+            if not isinstance(body, dict):
+                return self.reply(400, {"error": "expected an object"})
             parts = self.path.strip("/").split("/")
+            if parts == ["api", "sandbox"]:
+                scenario = body.get("scenario", "normal")
+                if not isinstance(scenario, str) or scenario not in SCENARIOS:
+                    return self.reply(400, {"error": "unknown sandbox scenario"})
+                return self.start({"name": f"sandbox-{uuid4().hex[:12]}", "cows": 30, "days": 2,
+                                   "cattle": "mixed"}, ["--speed", "10", *SCENARIOS[scenario]])
             if parts == ["api", "start"]:
                 return self.start(body)
             if len(parts) == 3 and parts[:2] == ["api", "fence"] and (d := self.run_dir(parts[2])):
                 if body.get("action") not in ("grow", "shrink", "move", "shape", "exclusion", "clear_exclusions", "draw"):
                     return self.reply(400, {"error": "unknown fence action"})
-                (d / "fence_request.json").write_text(json.dumps(body))
+                delay = body.get("delay_s", 0)
+                if type(delay) is not int or not 0 <= delay <= 86400:
+                    return self.reply(400, {"error": "activation delay must be 0 to 86400 seconds"})
+                path = d / "fence_request.json"
+                with WRITE_LOCK:
+                    if path.exists():
+                        return self.reply(409, {"error": "wait for the previous fence change to be processed"})
+                    write_request(path, body)
                 return self.reply(200, {"queued": True})
             if len(parts) == 3 and parts[:2] == ["api", "control"] and (d := self.run_dir(parts[2])):
-                ctl = read_json(d / "control.json") or {}
-                if "speed" in body:
-                    ctl["speed"] = max(0.0, float(body["speed"]))
-                for k in ("paused", "stop"):
-                    if k in body:
-                        ctl[k] = bool(body[k])
-                (d / "control.json").write_text(json.dumps(ctl))
+                speed = float(body["speed"]) if "speed" in body else None
+                if speed is not None and (not math.isfinite(speed) or speed < 0):
+                    return self.reply(400, {"error": "speed must be finite and nonnegative"})
+                with WRITE_LOCK:
+                    path = d / "control.json"
+                    ctl = read_json(path) or {}
+                    if speed is not None:
+                        ctl["speed"] = speed
+                    for k in ("paused", "stop"):
+                        if k in body:
+                            ctl[k] = bool(body[k])
+                    write_request(path, ctl)
                 return self.reply(200, ctl)
         except (ValueError, TypeError, KeyError) as e:
             return self.reply(400, {"error": str(e)})
         self.reply(404, {"error": "not found"})
 
-    def start(self, body):
+    def start(self, body, extra_args=()):
         name = str(body.get("name") or time.strftime("run-%m%d-%H%M%S"))
         if not NAME.match(name):
             return self.reply(400, {"error": "name: letters, numbers, - and _ only"})
@@ -138,7 +179,7 @@ class Handler(BaseHTTPRequestHandler):
         cattle = body.get("cattle", "dry")
         if cattle not in (*CATTLE, "mixed"):
             return self.reply(400, {"error": "unknown cattle"})
-        cmd += ["--plan", plan, "--weather", weather, "--cattle", cattle]
+        cmd += ["--plan", plan, "--weather", weather, "--cattle", cattle, *extra_args]
         with open(d / "log.txt", "w") as log:  # its own session: it keeps running if this server stops
             subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
         self.reply(200, {"name": name})

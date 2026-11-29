@@ -32,7 +32,16 @@ Two modes (also a choice in the web page's "New run"):
 A live run keeps going if the page or terminal closes. After a reboot, `--resume` carries on from the last saved minute; it pauses while the
 computer sleeps.
 
-Web page: live map, pause/speed/stop, start a run, daily results.
+### Local ranch sandbox
+
+Open the simulator web page and choose **Start sandbox**. Each run starts with 30 simulated cattle at 10× speed.
+Choose normal conditions, poor GPS, hilly radio coverage, or a base radio outage for the first 30 pasture minutes.
+Use the fence controls to set a move and choose when it should take effect. The target fence panel shows confirmed
+active collars, stored fences, missing confirmations, and missed activation deadlines. The outside count uses the
+simulator's true positions. In the field the operator would only have collar reports.
+
+Each sandbox is a separate local run. The simulator page lists all runs on the machine and anyone who can reach this
+local server can control them. Browser-owned sandboxes on the shared ranch app are planned separately.
 
 ```sh
 .venv/bin/python -m opsim.ui          # then open http://127.0.0.1:8787

@@ -32,7 +32,16 @@
 </head>
 <body>
 <main>
-  <h1>Herd Simulator</h1>
+  <h1>Fencecraft Ranch Sandbox</h1>
+  <div class="row">
+    <label>Conditions <select id="scenario">
+      <option value="normal">Normal conditions</option>
+      <option value="poor-gps">Poor GPS</option>
+      <option value="hilly-radio">Hilly radio coverage</option>
+      <option value="radio-outage">Base offline for the first 30 minutes</option>
+    </select></label>
+    <button id="sandbox">Start sandbox</button>
+  </div>
   <div class="row">
     <select id="run" aria-label="Run"></select>
     <button id="pause">Pause</button>
@@ -60,12 +69,22 @@
     </div>
   </details>
   <div id="msg" class="bad" role="status"></div>
-  <div id="clock" style="color:var(--dim)">No runs yet. Open “New run”.</div>
+  <div id="clock" style="color:var(--dim)">Start a sandbox to try a fence move with 30 simulated cattle.</div>
   <canvas id="map" width="900" height="600" aria-label="Pasture map"></canvas>
   <div class="legend" id="legend"></div>
+  <h2 style="font-size:16px">Target fence delivery</h2>
+  <div id="delivery" class="tiles" aria-live="polite"></div>
   <div id="cow" style="color:var(--dim)">Tap a cow for its collar.</div>
   <details id="fencebox" open>
-    <summary>Change the fence (takes effect now; watch the herd relearn below)</summary>
+    <summary>Change the fence</summary>
+    <div class="row">
+      <label>Activate <select id="delay">
+        <option value="0">As soon as delivered</option>
+        <option value="300">In 5 pasture minutes</option>
+        <option value="900" selected>In 15 pasture minutes</option>
+        <option value="1800">In 30 pasture minutes</option>
+      </select></label>
+    </div>
     <div class="row">
       <button data-f='{"action":"grow"}'>Grow 10%</button><button data-f='{"action":"shrink"}'>Shrink 10%</button>
       <button data-f='{"action":"move","dx":-20}'>◀ 20 m</button><button data-f='{"action":"move","dx":20}'>20 m ▶</button>
@@ -95,8 +114,8 @@ const STATES = [["No cue","#2f7d4f"],["Audio cue","#e0a100"],["Pulse","#d03b3b"]
 const $ = id => document.getElementById(id);
 let data = null, picked = null, view = null, userPickedRun = false;
 $("legend").innerHTML = STATES.map(s => `<span><i class="dot" style="background:${s[1]}"></i>${s[0]}</span>`).join("") +
-  "<span>— fence now &nbsp; ┄ fence coming</span>" +
-  "<span>▬ lying &nbsp; ● standing &nbsp; ●╴ grazing &nbsp; ●─ walking &nbsp; ◎ drinking</span><span><i class="dot" style="background:#8a5a2b"></i>calf (no collar)</span>";
+  "<span>— scheduled active fence &nbsp; ┄ upcoming fence &nbsp; ··· older fence still on collars</span>" +
+  `<span>▬ lying &nbsp; ● standing &nbsp; ●╴ grazing &nbsp; ●─ walking &nbsp; ◎ drinking</span><span><i class="dot" style="background:#8a5a2b"></i>calf (no collar)</span>`;
 const DOING = ["lying", "lying, chewing", "standing", "standing, chewing", "grazing", "walking", "drinking"];
 
 async function post(url, body) {
@@ -106,16 +125,34 @@ async function post(url, body) {
   return r.ok ? j : null;
 }
 $("run").onchange = () => { userPickedRun = true; picked = null; refresh(); };
-$("pause").onclick = () => post(`/api/control/${$("run").value}`, {paused: !data.live.paused});
+$("pause").onclick = () => data && post(`/api/control/${$("run").value}`, {paused: !data.live.paused});
 $("speed").onchange = () => post(`/api/control/${$("run").value}`, {speed: +$("speed").value});
 $("stop").onclick = () => { if (confirm("Stop this run? Its results are kept.")) post(`/api/control/${$("run").value}`, {stop:true}); };
+function selectRun(name) {
+  userPickedRun = true;
+  picked = null;
+  $("run").add(new Option(name, name));
+  $("run").value = name;
+  $("clock").textContent = "Starting simulation…";
+}
+$("sandbox").onclick = async () => {
+  $("sandbox").disabled = true;
+  try {
+    const j = await post("/api/sandbox", {scenario:$("scenario").value});
+    if (j) selectRun(j.name);
+  } catch {
+    $("msg").textContent = "Could not start the sandbox.";
+  } finally {
+    $("sandbox").disabled = false;
+  }
+};
 $("mode").onchange = () => { $("days").value = $("mode").value === "live" ? 2 : 7; };
 $("start").onclick = async () => {
   const j = await post("/api/start", {name:$("name").value.trim(), cows:+$("cows").value, days:+$("days").value,
     mode:$("mode").value, plan:$("plan").value, weather:$("weather").value, cattle:$("cattle").value, training:$("training").checked});
   if (!j) return;
-  $("newbox").open = false; userPickedRun = true; picked = null;
-  $("run").add(new Option(j.name, j.name)); $("run").value = j.name;
+  $("newbox").open = false;
+  selectRun(j.name);
 };
 
 function draw() {
@@ -128,8 +165,9 @@ function draw() {
   g.fillStyle = css("--grass"); g.fillRect(0, 0, w, h);
   const ring = r => { g.beginPath(); r.forEach((q, i) => i ? g.lineTo(X(q[0]), Y(q[1])) : g.moveTo(X(q[0]), Y(q[1]))); g.closePath(); };
   for (const f of L.fences) {
-    g.setLineDash(f.pending ? [6, 5] : []); g.lineWidth = 2; g.strokeStyle = css("--ink");
-    f.rings.forEach((r, i) => { ring(r); if (i && !f.pending) { g.fillStyle = css("--out"); g.fill(); } g.stroke(); });
+    g.setLineDash(f.pending ? [6, 5] : f.older ? [2, 4] : []); g.lineWidth = 2;
+    g.strokeStyle = f.older ? css("--dim") : css("--ink");
+    f.rings.forEach((r, i) => { ring(r); if (i && !f.pending && !f.older) { g.fillStyle = css("--out"); g.fill(); } g.stroke(); });
   }
   g.setLineDash([]);
   g.fillStyle = "#3d6b35"; for (const s of p.shade || []) { g.globalAlpha = 0.35; g.beginPath(); g.arc(X(s[0]), Y(s[1]), 35 * k, 0, 7); g.fill(); }
@@ -170,8 +208,9 @@ function cowText() {
 }
 let drawing = null, exclMode = false;
 async function fence(body) {
-  const j = await post(`/api/fence/${$("run").value}`, body);
-  $("fmsg").textContent = j ? "Sent. The collars get it on their next report (up to ~10 min)." : "";
+  if (!data?.running) return;
+  const j = await post(`/api/fence/${$("run").value}`, {...body, delay_s:+$("delay").value});
+  $("fmsg").textContent = j ? "Queued for processing. Delivery depends on the next collar reports." : "";
 }
 document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => fence(JSON.parse(b.dataset.f)));
 $("draw").onclick = () => { drawing = []; $("drawdone").hidden = $("drawcancel").hidden = false; $("fmsg").textContent = "Tap the corners in order, then Done."; };
@@ -202,9 +241,18 @@ function show() {
   $("pause").textContent = L.paused ? "Resume" : "Pause";
   for (const id of ["pause", "speed", "stop"]) $(id).disabled = !data.running;
   if (document.activeElement !== $("speed")) $("speed").value = String(L.speed);
+  const d = L.delivery, o = L.operator;
+  const delivery = d && o ? [
+    ["Target version", `v${d.version}`],
+    ["Activation", d.until_activation_s > 0 ? `In ${Math.ceil(d.until_activation_s / 60)} min` : "Due"],
+    ["Confirmed active", `${o.active}/${d.of}`], ["Stored, unconfirmed active", o.staged],
+    ["No confirmation", o.unconfirmed], ["Missed activation deadline", d.missed_active_from],
+    ["Outside target now (sim truth)", d.outside_target],
+  ] : [];
+  $("delivery").innerHTML = delivery.map(([label, value]) =>
+    `<div class="tile"><b>${value}</b><span>${label}</span></div>`).join("");
   const tiles = [["Safety violations", s.violations, s.violations > 0], ["Time inside fence", (100 * s.containment).toFixed(1) + "%"],
     ["Pulses", s.pulses], ["Audio cues", s.audio_cues], ["Escapes", s.escapes], ["Running latest fence (sim truth)", `${s.on_latest}/${L.cows.length}`],
-    ["Reports show: running / stored / unknown", L.operator ? `${L.operator.active} / ${L.operator.staged} / ${L.operator.unconfirmed}` : "–"],
     ["Longest silence now or earlier", L.silence_s == null ? "–" : Math.round(L.silence_s / 60) + " min"],
     ["In safe mode", s.safe], ["Lowest battery", Math.round(100 * s.soc_min) + "%"], ["Collar faults", s.stim_faults, s.stim_faults > 0],
     ["Reports lost", L.lost_pct + "%"]];
@@ -226,9 +274,11 @@ async function refresh() {
     if (!runs.length) return;
     sel.innerHTML = runs.map(r => `<option value="${r.name}">${r.running ? "● " : ""}${r.name}</option>`).join("");
     sel.value = userPickedRun && runs.some(r => r.name === cur) ? cur : runs[0].name;
-    const d = await (await fetch(`/api/run/${sel.value}`)).json();
-    if (d.live) { data = d; show(); }
-    $("msg").textContent = "";
+    const name = sel.value;
+    const d = await (await fetch(`/api/run/${name}`)).json();
+    if (sel.value !== name) return;
+    data = d;
+    if (d.live) show();
   } catch (e) { $("msg").textContent = "Can't reach the simulator page server."; }
 }
 let busy = false;
