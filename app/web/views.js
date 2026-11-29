@@ -1,5 +1,5 @@
 // The alerts, herd and "more" tabs, and the animal sheet over the map.
-import { ALERT_TITLES, FLAG, KINDS, STATES, ago, api, h, kind, toast, when } from "./ui.js";
+import { ALERT_TITLES, FLAG, KINDS, STATES, ago, api, downloadRanchFile, h, kind, sandboxPage, toast, viewOnly, when } from "./ui.js";
 import { bars } from "./chart.js";
 
 const battery = (c) => c.batt === null ? "–" : `${c.batt} %${c.flags & FLAG.charging ? " ⚡" : ""}`;
@@ -13,7 +13,7 @@ export async function alertsView(app) {
         h("div", {}, a.message),
         h("div", { class: "muted" }, `${when(a.t)}${a.cleared ? " · over" : a.acked ? " · seen" : ""}`)),
       a.collar_id !== null && h("button", { onclick: () => app.show(a.collar_id) }, "Map"),
-      !a.cleared && !a.acked && h("button", { onclick: async () => {
+      !viewOnly() && !a.cleared && !a.acked && h("button", { onclick: async () => {
         await api(`alerts/${a.id}/ack`, {});
         app.refresh(true);
       } }, "Seen")));
@@ -66,7 +66,7 @@ export async function animalSheet(app, id) {
     h("div", { class: "row", style: "margin-top:0" },
       h("span", { class: "dot", style: `background:${KINDS[k].color}` }),
       h("b", { class: "grow" }, c.name),
-      h("button", { onclick: async () => {
+      !viewOnly() && h("button", { onclick: async () => {
         const name = prompt("Name for this animal", c.name);
         if (name?.trim()) { await api(`collars/${id}`, { name: name.trim().slice(0, 40) }); app.refresh(true); }
       } }, "Rename"),
@@ -80,7 +80,7 @@ export async function animalSheet(app, id) {
       h("button", { class: v === hours ? "on" : "", onclick: () => { app.trackHours = v; animalSheet(app, id); } }, t))),
     h("ul", { class: "plain" }, c.events.slice(0, 12).map((e) =>
       h("li", {}, h("span", { class: "muted" }, `${when(e.t)} `), e.name.toLowerCase().replaceAll("_", " ")))),
-    h("button", { onclick: async () => {
+    !viewOnly() && h("button", { onclick: async () => {
       if (!c.retired && !confirm(`Retire ${c.name}? It stops getting fences and alerts.`)) return;
       await api(`collars/${id}`, { retired: !c.retired });
       app.select(null);
@@ -125,6 +125,13 @@ export async function moreView(app) {
     h("div", { class: "muted" }, cfg.target ? `Version ${cfg.version}: ${cfg.stored} of ${cfg.target} collars have it`
       : "Collars are on their built-in settings"),
     h("button", { class: "primary", style: "margin-top:8px" }, "Send settings"));
+  const exportLink = (path, text) => h("li", {}, h("a", {
+    href: sandboxPage ? "#" : `/api/${path}`,
+    onclick: sandboxPage ? async (event) => {
+      event.preventDefault();
+      try { await downloadRanchFile(path); } catch (e) { toast(e.message); }
+    } : null,
+  }, text));
   return [
     h("div", { class: "row" }, h("h2", { class: "grow", style: "margin:8px 0" }, "History"),
       ...[[24, "1 day"], [96, "4 days"], [336, "2 weeks"]].map(([v, t]) =>
@@ -142,13 +149,13 @@ export async function moreView(app) {
       h("td", {}, `${(a.distance_m / 1000).toFixed(1)} km`),
       h("td", {}, a.batt_min === null ? "–" : `${a.batt_min} %`))))),
     h("div", { class: "muted" }, "Distance is point to point between reports, so it reads low."),
-    h("h2", {}, "Collar settings"), form,
+    !viewOnly() && h("h2", {}, "Collar settings"), !viewOnly() && form,
     h("h2", {}, "Take your data"),
     h("ul", { class: "plain" },
-      h("li", {}, h("a", { href: "/api/export/reports.csv?days=30" }, "Positions and health, 30 days (CSV)")),
-      h("li", {}, h("a", { href: "/api/export/events.csv" }, "Events, a year (CSV)")),
-      h("li", {}, h("a", { href: "/api/export/fences.geojson" }, "Fences (GeoJSON)"))),
-    h("div", { class: "row" }, h("button", { onclick: async () => { await api("logout", {}); location.reload(); } },
+      exportLink("export/reports.csv?days=30", "Positions and health, 30 days (CSV)"),
+      exportLink("export/events.csv", "Events, a year (CSV)"),
+      exportLink("export/fences.geojson", "Fences (GeoJSON)")),
+    !sandboxPage && h("div", { class: "row" }, h("button", { onclick: async () => { await api("logout", {}); location.reload(); } },
       "Log out")),
   ];
 }

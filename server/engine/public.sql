@@ -36,3 +36,8 @@ CREATE TABLE IF NOT EXISTS public.sandbox_creation (
     count integer NOT NULL,
     PRIMARY KEY (ip, day)
 );
+
+ALTER TABLE public.sandbox ADD COLUMN IF NOT EXISTS last_seen timestamptz NOT NULL DEFAULT now();
+ALTER TABLE public.sandbox ADD COLUMN IF NOT EXISTS runner_state text NOT NULL DEFAULT 'awaiting_runner';
+ALTER TABLE public.sandbox ADD COLUMN IF NOT EXISTS speed smallint NOT NULL DEFAULT 10;
+ALTER TABLE public.sandbox ADD COLUMN IF NOT EXISTS paused boolean NOT NULL DEFAULT false;

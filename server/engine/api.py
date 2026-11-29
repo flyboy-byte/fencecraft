@@ -15,7 +15,7 @@ from collections import defaultdict, deque
 
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -212,6 +212,8 @@ def create_app(settings: Settings) -> FastAPI:
 
     def ranch_editor(request: Request, d=Depends(ranch_db)):
         if isinstance(d, Database):
+            if settings.public and settings.sandbox and not is_owner(request):
+                raise HTTPException(403, "the live ranch is view only")
             editor(request)
 
     def ranch_owner(request: Request, d=Depends(ranch_db)):
@@ -225,6 +227,10 @@ def create_app(settings: Settings) -> FastAPI:
     @app.get("/api/sandbox", dependencies=[Depends(sandbox_enabled)])
     def get_sandbox(request: Request, d: Database = Depends(db)):
         return sandbox.status(d, request)
+
+    @app.post("/api/sandbox/clock", dependencies=[Depends(sandbox_enabled)])
+    def sandbox_clock(body: sandbox.ClockIn, request: Request, d: Database = Depends(db)):
+        return sandbox.change_clock(d, request, body)
 
     @app.post("/api/sandbox/reset", dependencies=[Depends(sandbox_enabled)])
     def reset_sandbox(body: sandbox.ResetIn, request: Request, d: Database = Depends(db)):
@@ -313,7 +319,10 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.get("/api/me")
     def me(request: Request):
-        return {"public": settings.public, "owner": is_owner(request), "edits_per_10min": settings.public_edits}
+        identity = {"public": settings.public, "owner": is_owner(request), "edits_per_10min": settings.public_edits}
+        if settings.sandbox:
+            identity["sandbox"] = True
+        return identity
 
     @app.post("/api/feedback", dependencies=[Depends(editor)])
     def post_feedback(body: FeedbackIn, d: Database = Depends(db)):
@@ -621,5 +630,9 @@ def create_app(settings: Settings) -> FastAPI:
                         headers={"Content-Disposition": 'attachment; filename="fences.geojson"'})
 
     if settings.app_dir.is_dir():
+        if settings.sandbox:
+            @app.get("/mine")
+            def mine():
+                return FileResponse(settings.app_dir / "index.html")
         app.mount("/", StaticFiles(directory=settings.app_dir, html=True), name="app")
     return app

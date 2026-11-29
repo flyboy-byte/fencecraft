@@ -7,7 +7,7 @@ import secrets
 
 from fastapi import HTTPException, Request, Response
 from psycopg import sql
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from .db import LOCK_ID, Database, SandboxDatabase, create_schema
 from .public import Visitors
@@ -18,7 +18,7 @@ PRESETS = ("demo", "nm-dry-cows", "cper-yearlings", "big-rangeland", "empty")
 DAILY_CREATES = 5
 MAX_SANDBOXES = 32
 TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
-PUBLIC_FIELDS = "preset, created_at, expires_at"
+PUBLIC_FIELDS = "preset, created_at, expires_at, runner_state, speed, paused"
 
 
 class SandboxIn(BaseModel):
@@ -29,6 +29,12 @@ class SandboxIn(BaseModel):
 class ResetIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     preset: str | None = None
+
+
+class ClockIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    speed: int | None = Field(default=None, ge=1, le=60)
+    paused: bool | None = None
 
 
 def browser_hash(request: Request) -> bytes:
@@ -45,7 +51,7 @@ def checked_preset(preset: str) -> str:
 
 
 def find(conn, key: bytes, *, lock: bool = False) -> dict:
-    query = "SELECT schema_name, preset, created_at, expires_at FROM public.sandbox WHERE browser_hash=%s AND expires_at > now()"
+    query = f"SELECT schema_name, {PUBLIC_FIELDS} FROM public.sandbox WHERE browser_hash=%s AND expires_at > now()"
     row = conn.execute(query + (" FOR UPDATE" if lock else ""), (key,)).fetchone()
     if row is None:
         raise HTTPException(404, "no sandbox")
@@ -53,7 +59,8 @@ def find(conn, key: bytes, *, lock: bool = False) -> dict:
 
 
 def describe(row: dict) -> dict:
-    return {**{k: row[k] for k in ("preset", "created_at", "expires_at")}, "state": "awaiting_runner"}
+    return {**{k: row[k] for k in ("preset", "created_at", "expires_at", "speed", "paused")},
+            "state": row["runner_state"]}
 
 
 def new_schema(conn) -> str:
@@ -74,8 +81,23 @@ def resolve(db: Database, request: Request) -> SandboxDatabase:
 
 
 def status(db: Database, request: Request) -> dict:
+    key = browser_hash(request)
     with db.connection() as conn:
-        return describe(find(conn, browser_hash(request)))
+        row = find(conn, key)
+        conn.execute("UPDATE public.sandbox SET last_seen=now() WHERE browser_hash=%s "
+                     "AND last_seen < now()-interval '10 seconds'", (key,))
+        return describe(row)
+
+
+def change_clock(db: Database, request: Request, body: ClockIn) -> dict:
+    key = browser_hash(request)
+    with db.connection() as conn:
+        find(conn, key, lock=True)
+        row = conn.execute(
+            f"UPDATE public.sandbox SET speed=coalesce(%s,speed), paused=coalesce(%s,paused), last_seen=now() "
+            f"WHERE browser_hash=%s RETURNING {PUBLIC_FIELDS}", (body.speed, body.paused, key),
+        ).fetchone()
+        return describe(row)
 
 
 def create(db: Database, request: Request, response: Response, preset: str) -> dict:
@@ -117,10 +139,11 @@ def reset(db: Database, request: Request, preset: str | None) -> dict:
         row = find(conn, key, lock=True)
         chosen = checked_preset(row["preset"] if preset is None else preset)
         schema = new_schema(conn)
-        conn.execute("UPDATE public.sandbox SET schema_name=%s, preset=%s WHERE browser_hash=%s",
+        conn.execute("UPDATE public.sandbox SET schema_name=%s, preset=%s, last_seen=now(), runner_state='awaiting_runner' "
+                     "WHERE browser_hash=%s",
                      (schema, chosen, key))
         drop_schema(conn, row["schema_name"])
-        return describe({**row, "preset": chosen})
+        return describe({**row, "preset": chosen, "runner_state": "awaiting_runner"})
 
 
 def delete(db: Database, request: Request, response: Response):

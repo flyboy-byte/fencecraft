@@ -17,8 +17,19 @@ before deploying this schema change.
 The sandbox lifecycle API is available for testing with `OP_SANDBOX=1`. It supports create, status, reset, and delete.
 Use `X-Ranch: mine` on ranch app requests to select the sandbox associated with the browser cookie. Creating a sandbox
 allocates its own schema and records the selected preset. Reset starts an empty schema with the current or selected
-preset. The API currently reports `awaiting_runner`; no simulator is attached yet. Sandboxes expire after 14 days.
-Expired schemas are reclaimed on a successful create, with a per-IP creation limit and a total sandbox cap.
+preset. Sandboxes expire after 14 days. Expired schemas are reclaimed on a successful create, with a per-IP
+creation limit and a total sandbox cap.
+
+Start the experimental runner separately from the engine with the same database configuration and
+`OP_SANDBOX=1 python -m engine.sandbox_runner` from the repo root after building the native simulator. It steps
+the existing simulator and uses the base agent's durable outbox and the engine ingest and fence pipeline. The
+sandbox status endpoint keeps the ranch awake. After five minutes without a status check, the runner checkpoints
+the herd and stops stepping it. The clock endpoint supports pause and speed from 1× to 60×. The runner defaults
+to two awake ranches, with up to 50 cattle each, and uses a lock so only one runner serves a database. The `empty`
+preset does not start cattle. With the sandbox enabled, the app serves `/mine` for browser-owned ranches, and
+anonymous visitors can watch the live ranch. The Ranch tab has speed, pause, preset reset, and deletion. The
+live ranch owner retains edit access. Skip-ahead, the remaining scenario tuning controls, and the deployment
+load test are still pending.
 
 ## 1. What the sandbox is
 - **The live ranch** (ranch.flyboybyte.com today) stays one shared ranch in real time. Nothing about it changes.

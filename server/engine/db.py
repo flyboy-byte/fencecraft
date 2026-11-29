@@ -83,14 +83,14 @@ class Database:
             select_schema(conn, schema)
             yield conn
 
-    def ensure_partitions(self, times: set[int], schema: str = LIVE_SCHEMA):
+    def ensure_partitions(self, times: set[int], schema: str = LIVE_SCHEMA, *, browser_hash: bytes | None = None):
         """Create monthly report partitions before ingesting rows."""
         months = {(schema, d.year, d.month) for d in (datetime.fromtimestamp(t, timezone.utc) for t in times)}
         missing = sorted(months - self.partitions)
         if not missing:
             return
-        with self.connection(schema) as conn:
-            conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK_ID,))
+        with self.connection(schema, browser_hash=browser_hash) as conn:
+            conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK_ID if schema == LIVE_SCHEMA else 0x4F53,))
             for _, y, m in missing:
                 y2, m2 = (y + 1, 1) if m == 12 else (y, m + 1)
                 conn.execute(f"CREATE TABLE IF NOT EXISTS report_{y}_{m:02d} PARTITION OF report "
@@ -108,6 +108,9 @@ class SandboxDatabase:
 
     def connection(self):
         return self.db.connection(self.schema, browser_hash=self.browser_hash)
+
+    def ensure_partitions(self, times: set[int]):
+        self.db.ensure_partitions(times, self.schema, browser_hash=self.browser_hash)
 
 
 def get_meta(conn, key: str, default=None):

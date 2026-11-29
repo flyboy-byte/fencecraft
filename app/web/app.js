@@ -1,10 +1,20 @@
-import { KINDS, api, h, kind, session, setLoggedOut, toast, when } from "./ui.js";
+import { KINDS, api, h, kind, sandboxPage, session, setLoggedOut, toast, when } from "./ui.js";
 import { RanchMap } from "./map.js";
 import { FenceTab } from "./fence.js";
 import { alertsView, animalSheet, herdView, moreView } from "./views.js";
 
 const $ = (id) => document.getElementById(id);
 const REFRESH_MS = 5000;
+const PRESETS = {
+  demo: "Demo ranch", "nm-dry-cows": "New Mexico dry cows", "cper-yearlings": "Colorado yearlings",
+  "big-rangeland": "Big rangeland", empty: "Empty ranch",
+};
+const SANDBOX_STATUS = {
+  awaiting_runner: "Waiting for the simulator", running: "Running", paused: "Paused",
+  sleeping: "Waking ranch", empty: "No cattle", error: "Simulation stopped. Reset to try again.",
+};
+const presetOptions = (selected) => Object.entries(PRESETS).map(([id, label]) =>
+  h("option", {value: id, selected: id === selected}, label));
 const BACKGROUNDS = { aerial: "Aerial", osm: "Street map", none: "Plain" };
 const savedBackground = () => {
   try { const v = localStorage.getItem("background"); return v in BACKGROUNDS ? v : "aerial"; } catch { return "aerial"; }
@@ -96,6 +106,16 @@ const app = {
 
   async refresh(redraw = false) {
     try {
+      if (sandboxPage) {
+        try { this.sandbox = await api("sandbox"); } catch (e) {
+          if (e.status !== 404) throw e;
+          showSandboxStart();
+          return;
+        }
+        $("sandbox-status").textContent =
+          `Your simulated ranch · ${SANDBOX_STATUS[this.sandbox.state] ?? this.sandbox.state}`;
+        if (this.tab === "ranch" && (redraw || !this.busy())) this.panel.replaceChildren(ranchControls(this.sandbox));
+      }
       this.state = await api("state");
       this.header();
       this.draw();
@@ -119,6 +139,56 @@ const app = {
   busy() { return this.panel.contains(document.activeElement) && document.activeElement.matches("input, select"); },
 };
 
+function ranchControls(ranch) {
+  const change = async (body) => {
+    try {
+      await api("sandbox/clock", body);
+      await app.refresh(true);
+    } catch (e) { toast(e.message); }
+  };
+  const preset = h("select", {"aria-label": "Starting ranch"}, presetOptions(ranch.preset));
+  const action = async (label, run) => {
+    if (!confirm(label)) return;
+    try { await run(); location.reload(); } catch (e) { toast(e.message); }
+  };
+  return h("section", {},
+    h("h2", {}, PRESETS[ranch.preset]),
+    h("div", {class: "row"},
+      h("label", {}, "Speed ", h("select", {"aria-label": "Simulation speed",
+        onchange: (event) => change({speed: Number(event.target.value)})},
+        [1, 5, 10, 30, 60].map((n) => h("option", {value: n, selected: n === ranch.speed}, `${n}×`)))),
+      h("button", {onclick: () => change({paused: !ranch.paused})}, ranch.paused ? "Resume" : "Pause")),
+    h("p", {class: "muted"}, `This browser’s ranch expires ${new Date(ranch.expires_at).toLocaleDateString()}.`),
+    h("h2", {}, "Reset ranch"),
+    h("div", {class: "row"}, preset,
+      h("button", {onclick: () => action("Reset this ranch and clear its data?",
+        () => api("sandbox/reset", {preset: preset.value}))}, "Reset")),
+    h("button", {onclick: () => action("Delete this sandbox?",
+      () => api("sandbox", undefined, "DELETE"))}, "Delete ranch"));
+}
+
+function showSandboxStart() {
+  clearInterval(app.timer);
+  app.timer = null;
+  $("app").hidden = true;
+  $("login").hidden = true;
+  $("sandbox-start").hidden = false;
+}
+$("sandbox-preset").replaceChildren(...presetOptions("demo"));
+$("sandbox-start").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = event.currentTarget.querySelector("button");
+  button.disabled = true;
+  $("sandbox-error").textContent = "";
+  try {
+    await api("sandbox", {preset: $("sandbox-preset").value});
+    location.reload();
+  } catch (e) {
+    $("sandbox-error").textContent = e.message;
+    button.disabled = false;
+  }
+});
+
 function showLogin() {
   clearInterval(app.timer);
   app.timer = null;
@@ -128,9 +198,12 @@ function showLogin() {
 
 async function whoAmI() {
   try { Object.assign(session, await api("me")); } catch { /* an older engine: owner-only */ }
-  $("demo").hidden = !(session.public && !session.owner);
+  $("demo").hidden = sandboxPage || !(session.public && !session.owner);
+  $("make-ranch").hidden = !session.sandbox;
+  $("sandbox-banner").hidden = !sandboxPage;
+  document.querySelector('[data-tab="ranch"]').hidden = !sandboxPage;
   try {  // first visit: explain the page once
-    if (session.public && !session.owner && !localStorage.getItem("seen-help")) {
+    if (!sandboxPage && session.public && !session.owner && !localStorage.getItem("seen-help")) {
       localStorage.setItem("seen-help", "1");
       $("help").showModal();
     }
@@ -141,6 +214,7 @@ async function whoAmI() {
 async function start() {
   await whoAmI();
   $("login").hidden = true;
+  $("sandbox-start").hidden = true;
   $("app").hidden = false;
   if (!app.map) {
     app.map = new RanchMap("map", {
@@ -193,5 +267,12 @@ $("feedback-form").addEventListener("submit", async (e) => {
     toast("Thanks! We read every one.");
   } catch (err) { toast(`Couldn't send: ${err.message}`); }
 });
-whoAmI().then(() => api("state")).then(start, showLogin);
+if (sandboxPage) {
+  api("sandbox").then(start, (error) => {
+    showSandboxStart();
+    if (error.status !== 404) $("sandbox-error").textContent = error.message;
+  });
+} else {
+  whoAmI().then(() => api("state")).then(start, showLogin);
+}
 window.openPasture = app; // for poking at it from the console

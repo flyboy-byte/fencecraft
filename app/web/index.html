@@ -21,6 +21,15 @@
     <button id="back-to-demo" type="button" hidden>Back to the ranch</button>
   </form>
 
+  <form id="sandbox-start" hidden>
+    <h1>Make your own ranch</h1>
+    <p>This simulated ranch belongs to this browser.</p>
+    <label>Starting ranch <select id="sandbox-preset"></select></label>
+    <button class="primary">Create ranch</button>
+    <p id="sandbox-error" role="alert"></p>
+    <a href="/">Back to the live ranch</a>
+  </form>
+
   <div id="app" hidden>
     <header>
       <span id="base" class="pill"></span>
@@ -31,7 +40,12 @@
       <span>Demo ranch: simulated cows, real collar software.</span>
       <button id="demo-help" type="button">About</button>
       <button id="demo-feedback" type="button">Feedback</button>
+      <a id="make-ranch" href="/mine" hidden>Make your own ranch</a>
       <button id="owner-login" type="button">Owner</button>
+    </div>
+    <div id="sandbox-banner" hidden>
+      <span id="sandbox-status" role="status"></span>
+      <a href="/">Live ranch</a>
     </div>
     <dialog id="help">
       <h2>What you're looking at</h2>
@@ -86,6 +100,7 @@
       <button data-tab="alerts">Alerts<b id="badge" hidden></b></button>
       <button data-tab="herd">Herd</button>
       <button data-tab="more">More</button>
+      <button data-tab="ranch" hidden>Ranch</button>
     </nav>
   </div>
   <div id="toast" role="status" aria-live="polite"></div>

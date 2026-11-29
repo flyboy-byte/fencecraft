@@ -1,5 +1,5 @@
 // The fence tab: draw or edit, check against the collar's rules, send, and watch it reach every collar.
-import { api, h, toast, when } from "./ui.js";
+import { api, h, toast, viewOnly, when } from "./ui.js";
 
 export class FenceTab {
   constructor(app) {
@@ -111,11 +111,12 @@ export class FenceTab {
   overview() {
     const f = this.app.state?.fence;
     const current = f?.current ?? f?.next;
-    const out = [h("div", { class: "row" },
+    const out = viewOnly() ? [] : [h("div", { class: "row" },
       current && h("button", { class: "primary grow", onclick: () =>
         this.start(structuredClone(current.rings), current.zone_width_m) }, "Edit fence"),
       h("button", { class: current ? "grow" : "primary grow", onclick: () => this.start([[]]) }, "Draw new"))];
-    if (!f) return [...out, h("p", { class: "muted" }, "No fence yet. Draw one: tap the map at each corner.")];
+    if (!f) return [...out, h("p", { class: "muted" }, viewOnly()
+      ? "No fence yet." : "No fence yet. Draw one: tap the map at each corner.")];
     const d = f.delivery;
     const part = (n, color) => n > 0 && h("i", { style: `flex:${n};background:${color}` });
     out.push(h("div", { class: "card" },
@@ -147,7 +148,7 @@ export class FenceTab {
     const list = await api("fences");
     this.pastList = h("ul", { class: "plain" }, list.map((f) => h("li", { class: "row" },
       h("span", { class: "grow" }, `${f.version}. ${f.name || "fence"} · ${when(f.active_from)}`),
-      h("button", { onclick: () => this.start(structuredClone(f.rings), f.zone_width_m) }, "Reuse"))));
+      !viewOnly() && h("button", { onclick: () => this.start(structuredClone(f.rings), f.zone_width_m) }, "Reuse"))));
     this.render();
   }
 

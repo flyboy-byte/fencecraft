@@ -23,14 +23,24 @@ export class ApiError extends Error {
 
 export let onLoggedOut = () => {};
 // From /api/me: on a public demo a 401 means "owner only", not "your login ran out".
-export const session = { public: false, owner: false, edits: 0 };
+export const sandboxPage = location.pathname === "/mine";
+export const session = { public: false, owner: false, edits: 0, sandbox: false };
+export const viewOnly = () => session.public && session.sandbox && !session.owner && !sandboxPage;
 export const setLoggedOut = (f) => { onLoggedOut = f; };
 
-export async function api(path, body) {
-  const opts = body === undefined ? {} : {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-  };
-  const r = await fetch(`/api/${path}`, { credentials: "same-origin", ...opts });
+function ranchRequest(path, opts = {}) {
+  const headers = new Headers(opts.headers);
+  if (sandboxPage) headers.set("X-Ranch", "mine");
+  return fetch(`/api/${path}`, {credentials: "same-origin", ...opts, headers});
+}
+
+export async function api(path, body, method = body === undefined ? "GET" : "POST") {
+  const opts = {method};
+  if (body !== undefined) {
+    opts.headers = {"Content-Type": "application/json"};
+    opts.body = JSON.stringify(body);
+  }
+  const r = await ranchRequest(path, opts);
   const data = await r.json().catch(() => null);
   if (r.status === 401 && path !== "login") {
     if (session.public) throw new ApiError(401, { detail: "Only the ranch owner can change this" });
@@ -38,6 +48,15 @@ export async function api(path, body) {
   }
   if (!r.ok) throw new ApiError(r.status, data);
   return data;
+}
+
+export async function downloadRanchFile(path) {
+  const response = await ranchRequest(path);
+  if (!response.ok) throw new Error("Could not download ranch data");
+  const url = URL.createObjectURL(await response.blob());
+  const link = h("a", {href: url, download: path.split("?")[0].split("/").at(-1)});
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 let toastTimer;
