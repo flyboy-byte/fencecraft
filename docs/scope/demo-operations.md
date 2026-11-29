@@ -105,6 +105,11 @@ windows as observed, which means delayed messages can arrive after a sample. Do 
 if they were independent. Use complete time series and repeated seeded scenarios for model calibration, and
 field measurements and operator interviews for claims about real cattle.
 
-Longer-term needs include staging the scheduled export and restore drill, per-move delivery outcomes, labeled outages
-and restarts, and tracking how many simulated hours were observed versus missing. Decide how much data to keep
+Check a restored archive with `.venv/bin/python tools/research-coverage.py runs/research.db`. It checks SQLite,
+archive format and cursor, and counts gaps between the earliest and latest observed hour of each run. Hours before
+the first or after the last sample are unknown. Read the output by source, since wall-time demo runs and fast-forward
+sandbox runs accumulate hours differently.
+
+Longer-term needs include staging the scheduled export and restore drill, per-move delivery outcomes, and labeled outages
+and restarts. Decide how much data to keep
 only after the first longitudinal test. [Collector](../../server/engine/research.py) · [Existing live-data pipeline](../../sim/README.md)

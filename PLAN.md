@@ -176,6 +176,8 @@ trial the board. Each has a "where to get it" in its scope doc ([docs/scope/](do
 ---
 
 ## 7. What comes next
+
+Use the [archive coverage check](docs/scope/demo-operations.md#data-collection) during a staging restore to verify research cursor integrity and report gaps per run.
 This is the only place that says what's next (#79). The order below is the owner's (#72, #78); the steps inside it are
 PROPOSED (Claude).
 

@@ -7,6 +7,7 @@
   lost events, memory and disk growth, and every alert checked against where the cows really were.
 - `vps-pull.sh`: copies the live demo's data from the VPS and reports on it (sim/README.md).
 - `research-export.py`: archive authorized demo observations and daily totals in SQLite ([runbook](../docs/scope/demo-operations.md#data-collection)).
+- `research-coverage.py`: check a private demo archive and summarize observed and missing ranch hours.
 - `loadgen.py`: loads the engine with a synthetic herd and times the speed targets (docs/design/engine.md).
 
 Not built yet: airtime calculator, provisioning, log decoders.
