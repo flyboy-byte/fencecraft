@@ -104,10 +104,10 @@ try:
     say("2 upgraded, sim kept running:", b)
 
     # A move on the live ranch: to a paddock that takes in the one they are in, so they are across at once.
-    owner = owner_headers(web)
     ring = state["fence"]["current"]["rings"][0]
-    refused = web.post("/api/move", json={"inclusion": wider(ring)})
+    refused = httpx.post(URL + "/api/move", json={"inclusion": wider(ring)})  # no cookie: logging in leaves one
     assert refused.status_code == 403, refused.status_code
+    owner = owner_headers(web)
     move = ok(web.post("/api/move", headers=owner, json={"inclusion": wider(ring), "name": "Round",
                                                          "close_at": 0.5, "accept_warnings": True}), 201)
     closing = until("the live move never started closing",
