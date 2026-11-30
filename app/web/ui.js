@@ -23,21 +23,57 @@ export class ApiError extends Error {
 
 export let onLoggedOut = () => {};
 // From /api/me: on a public demo a 401 means "owner only", not "your login ran out".
-export const session = { public: false, owner: false, edits: 0 };
+export const sandboxPage = location.pathname === "/mine";
+export const session = { public: false, owner: false, edits: 0, sandbox: false };
+export const viewOnly = () => session.public && session.sandbox && !session.owner && !sandboxPage;
 export const setLoggedOut = (f) => { onLoggedOut = f; };
 
-export async function api(path, body) {
-  const opts = body === undefined ? {} : {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-  };
-  const r = await fetch(`/api/${path}`, { credentials: "same-origin", ...opts });
-  const data = await r.json().catch(() => null);
+function ranchRequest(path, opts = {}) {
+  const headers = new Headers(opts.headers);
+  if (sandboxPage) headers.set("X-Ranch", "mine");
+  return fetch(`/api/${path}`, {credentials: "same-origin", ...opts, headers});
+}
+
+const READ_TIMEOUT_MS = 12_000;
+
+export async function api(path, body, method = body === undefined ? "GET" : "POST") {
+  const opts = {method};
+  if (body !== undefined) {
+    opts.headers = {"Content-Type": "application/json"};
+    opts.body = JSON.stringify(body);
+  }
+  // A slow read can be replaced by the next refresh. Writes may already have reached the ranch.
+  const read = method === "GET" ? new AbortController() : null;
+  const deadline = read && setTimeout(() => read.abort(), READ_TIMEOUT_MS);
+  if (read) opts.signal = read.signal;
+  let r, data;
+  try {
+    r = await ranchRequest(path, opts);
+    data = await r.json().catch((error) => {
+      if (read?.signal.aborted) throw error;
+      return null;
+    });
+  } catch (error) {
+    if (read?.signal.aborted) throw new Error("Ranch data took too long to load");
+    throw error;
+  } finally {
+    clearTimeout(deadline);
+  }
   if (r.status === 401 && path !== "login") {
     if (session.public) throw new ApiError(401, { detail: "Only the ranch owner can change this" });
     onLoggedOut();
   }
   if (!r.ok) throw new ApiError(r.status, data);
   return data;
+}
+
+export async function downloadRanchFile(path) {
+  const response = await ranchRequest(path);
+  if (!response.ok) throw new Error("Could not download ranch data");
+  const url = URL.createObjectURL(await response.blob());
+  const link = h("a", {href: url, download: path.split("?")[0].split("/").at(-1)});
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 let toastTimer;
@@ -52,6 +88,22 @@ export function toast(text) {
 export const when = (t) => new Date(t * 1000).toLocaleString([], {
   month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
 });
+
+export function fenceReadiness(fence, now) {
+  if (!fence) return null;
+  const delivery = fence.delivery;
+  const pending = Boolean(fence.next && fence.next.active_from > now);
+  const target = fence.next ?? fence.current;
+  const remaining = pending ? delivery.waiting : delivery.target - delivery.running;
+  const label = delivery.target === 0 ? "No collars reporting" : remaining === 0 ?
+    (pending ? "Ready to switch" : "All collars active") :
+    pending ? `${remaining} waiting for fence` : `${remaining} not confirmed active`;
+  return {
+    delivery, pending, remaining, label, target,
+    name: target?.name || `Fence ${delivery.version}`,
+    time: pending ? when(target.active_from) : null,
+  };
+}
 
 export function ago(t, now) {
   if (!t) return "never";

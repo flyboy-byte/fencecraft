@@ -11,20 +11,23 @@ import json
 import logging
 import math
 import time
-from collections import defaultdict, deque
+from collections import defaultdict
+from threading import BoundedSemaphore
 
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from opcodec import Config
 
-from . import alerts, fences
+from . import alerts, fences, moves, research, sandbox
 from .config import Settings
-from .db import Database, ranch_now
+from .db import Database, RanchMissing, SandboxDatabase, get_meta, ranch_now
+from .exports import CSV_SLOTS, RanchCSV
 from .ingest import ingest, when
+from .limits import WindowLimit
 from .public import Visitors
 
 log = logging.getLogger("engine")
@@ -86,9 +89,10 @@ class CollarIn(BaseModel):
 def create_app(settings: Settings) -> FastAPI:
     settings.check()
     secret = (settings.secret or hashlib.sha256(b"op-session:" + settings.password.encode()).hexdigest()).encode()
-    state = {"rev": 0}
-    failures: dict[str, deque] = defaultdict(deque)
+    state = {"rev": 0, "research_prune_at": 0.0, "sandbox_prune_at": 0.0}
+    login_attempts = WindowLimit(60)
     visitors = Visitors(settings)
+    csv_slots = BoundedSemaphore(CSV_SLOTS)
 
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -104,11 +108,21 @@ def create_app(settings: Settings) -> FastAPI:
             app.state.db.close()
 
     def run_jobs(db):
+        purge = time.monotonic() >= state["research_prune_at"]
         with db.connection() as conn:
             alerts.tick(conn, settings, time.time())
             if settings.public:
                 visitors.flush(conn)
+            if purge:
+                purge = research.attempt(conn, research.prune)
+            if settings.demo_research and settings.public and settings.live_demo_research:
+                research.attempt(conn, research.live_observe, build=settings.build_id, offline_s=settings.base_offline_s)
+        if purge:
+            state["research_prune_at"] = time.monotonic() + 3600
         alerts.send_pending(db, settings)
+        if time.monotonic() >= state["sandbox_prune_at"]:
+            sandbox.reap_expired(db)
+            state["sandbox_prune_at"] = time.monotonic() + 60
 
     async def jobs(db):
         await asyncio.sleep(min(settings.tick_s, 5))
@@ -142,6 +156,10 @@ def create_app(settings: Settings) -> FastAPI:
     @app.exception_handler(fences.Invalid)
     async def invalid(_, e: fences.Invalid):
         return JSONResponse({"errors": e.errors}, status_code=422)
+
+    @app.exception_handler(RanchMissing)
+    async def missing_ranch(_, __):
+        return JSONResponse({"detail": "no sandbox"}, status_code=404)
 
     # ---- auth ----
     def sign(expires: int) -> str:
@@ -189,16 +207,73 @@ def create_app(settings: Settings) -> FastAPI:
     def db(request: Request) -> Database:
         return request.app.state.db
 
+    def sandbox_enabled():
+        if not settings.sandbox:
+            raise HTTPException(404, "sandbox unavailable")
+
+    def ranch_db(request: Request) -> Database | SandboxDatabase:
+        ranch = request.headers.get("X-Ranch", "live")
+        if ranch == "live":
+            return db(request)
+        if ranch != "mine":
+            raise HTTPException(404, "no such ranch")
+        sandbox_enabled()
+        return sandbox.resolve(db(request), request)
+
+    def ranch_viewer(request: Request, d=Depends(ranch_db)):
+        if isinstance(d, Database):
+            viewer(request)
+
+    def ranch_editor(request: Request, d=Depends(ranch_db)):
+        if isinstance(d, Database):
+            if settings.public and settings.sandbox and not is_owner(request):
+                raise HTTPException(403, "the live ranch is view only")
+            editor(request)
+
+    def ranch_owner(request: Request, d=Depends(ranch_db)):
+        if isinstance(d, Database):
+            owner(request)
+
+    @app.post("/api/sandbox", status_code=201, dependencies=[Depends(sandbox_enabled)])
+    def create_sandbox(body: sandbox.SandboxIn, request: Request, response: Response, d: Database = Depends(db)):
+        return sandbox.create(d, request, response, body.preset,
+                              opt_in=settings.demo_research and body.research_opt_in)
+
+    @app.get("/api/sandbox", dependencies=[Depends(sandbox_enabled)])
+    def get_sandbox(request: Request, response: Response, d: Database = Depends(db)):
+        return sandbox.status(d, request, response)
+
+    @app.post("/api/sandbox/clock", dependencies=[Depends(sandbox_enabled)])
+    def sandbox_clock(body: sandbox.ClockIn, request: Request, d: Database = Depends(db)):
+        return sandbox.change_clock(d, request, body, collect=settings.demo_research)
+
+    @app.get("/api/sandbox/settings", dependencies=[Depends(sandbox_enabled)])
+    def sandbox_settings(request: Request, d: Database = Depends(db)):
+        return sandbox.settings(d, request, settings.sandbox_presets)
+
+    @app.get("/api/sandbox/movement", dependencies=[Depends(sandbox_enabled)])
+    def sandbox_movement(request: Request, d: Database = Depends(db)):
+        return sandbox.movement(d, request)
+
+    @app.post("/api/sandbox/reset", dependencies=[Depends(sandbox_enabled)])
+    def reset_sandbox(body: sandbox.ResetIn, request: Request, d: Database = Depends(db)):
+        return sandbox.reset(d, request, body, settings.sandbox_presets, collect=settings.demo_research)
+
+    @app.post("/api/sandbox/research", dependencies=[Depends(sandbox_enabled)])
+    def sandbox_consent(body: sandbox.ResearchConsent, request: Request, d: Database = Depends(db)):
+        if not settings.demo_research:
+            raise HTTPException(404, "demo research unavailable")
+        return sandbox.consent(d, request, body.research_opt_in)
+
+    @app.delete("/api/sandbox", status_code=204, dependencies=[Depends(sandbox_enabled)])
+    def delete_sandbox(request: Request, response: Response, d: Database = Depends(db)):
+        sandbox.delete(d, request, response)
+
     @app.post("/api/login")
     def login(body: Login, request: Request, response: Response):
-        who = request.client.host if request.client else "?"
-        recent = failures[who]
-        while recent and recent[0] < time.time() - 60:
-            recent.popleft()
-        if len(recent) >= 10:
-            raise HTTPException(429, "too many tries: wait a minute")
+        if not login_attempts.take(Visitors.ip(request), 10):
+            raise HTTPException(429, "too many tries: wait a minute", headers={"Retry-After": "60"})
         if not hmac.compare_digest(body.password.encode(), settings.password.encode()):
-            recent.append(time.time())
             raise HTTPException(401, "wrong password")
         token = sign(int(time.time()) + settings.session_days * 86400)
         # SameSite=Strict keeps other sites from acting with this cookie; Secure whenever the page came over TLS.
@@ -262,15 +337,39 @@ def create_app(settings: Settings) -> FastAPI:
                 await ws.close()
 
     # ---- the ranch app ----
-    app_api = [Depends(viewer)]
-    edit_api = [Depends(editor)]
+    app_api = [Depends(ranch_viewer)]
+    edit_api = [Depends(ranch_editor)]
     owner_api = [Depends(owner)]
 
     @app.get("/api/me")
     def me(request: Request):
-        return {"public": settings.public, "owner": is_owner(request), "edits_per_10min": settings.public_edits}
+        identity = {"public": settings.public, "owner": is_owner(request), "edits_per_10min": settings.public_edits}
+        if settings.sandbox:
+            identity["sandbox"] = True
+            if settings.demo_research:
+                identity["demo_research"] = True
+        return identity
 
-    @app.post("/api/feedback", dependencies=edit_api)
+    @app.get("/api/operations/sandbox", dependencies=[Depends(owner), Depends(sandbox_enabled)])
+    def sandbox_operations(d: Database = Depends(db)):
+        return sandbox.operations(d)
+
+    @app.get("/api/research/observations", dependencies=owner_api)
+    def observations(after: int = 0, limit: int = 1000, d: Database = Depends(db)):
+        limit = min(max(limit, 1), 1000)
+        with d.connection() as conn:
+            rows = conn.execute("SELECT * FROM public.demo_observation WHERE id>%s ORDER BY id LIMIT %s",
+                                (after, limit)).fetchall()
+        return {"format": 1, "observations": rows, "next_after": rows[-1]["id"] if len(rows) == limit else None}
+
+    @app.get("/api/research/usage", dependencies=owner_api)
+    def demo_usage(d: Database = Depends(db)):
+        with d.connection() as conn:
+            rows = conn.execute("SELECT * FROM public.demo_usage WHERE day>=(now() AT TIME ZONE 'UTC')::date-%s ORDER BY day,preset,action",
+                                (research.RETENTION_DAYS,)).fetchall()
+        return {"format": 1, "usage": rows}
+
+    @app.post("/api/feedback", dependencies=[Depends(editor)])
     def post_feedback(body: FeedbackIn, d: Database = Depends(db)):
         """The demo's feedback form. Counts as an edit, so it shares the visitor's rate limit."""
         fields = body.model_dump()
@@ -306,7 +405,7 @@ def create_app(settings: Settings) -> FastAPI:
               "last_status, fence_running, audio_today, pulse_today, rssi, snr")
 
     @app.get("/api/state", dependencies=app_api)
-    def get_state(d: Database = Depends(db)):
+    def get_state(d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
             now = ranch_now(conn)
             collars = [today(c, now) for c in conn.execute(f"SELECT {COLLAR} FROM collar ORDER BY id").fetchall()]
@@ -330,6 +429,31 @@ def create_app(settings: Settings) -> FastAPI:
                          "radio_connected": bool(base and base["stats"].get("radio_connected")),
                          "backlog": base["stats"].get("backlog", 0) if base else 0}}
 
+    def move_db(d=Depends(ranch_db)) -> SandboxDatabase:
+        if not isinstance(d, SandboxDatabase):
+            raise HTTPException(404, "staged moves are available in the sandbox")
+        return d
+
+    @app.get("/api/move")
+    def get_move(d: SandboxDatabase = Depends(move_db)):
+        with d.connection() as conn:
+            return get_meta(conn, moves.KEY)
+
+    @app.post("/api/move", status_code=201)
+    def new_move(body: moves.StagedMove, d: SandboxDatabase = Depends(move_db)):
+        with d.connection() as conn:
+            moves.lock(conn)
+            sandbox.require_clock(conn)
+            plan = moves.create(conn, body)
+            if settings.demo_research:
+                research.attempt(conn, research.sandbox_usage, "staged_move_started")
+            return plan
+
+    @app.post("/api/move/stop")
+    def stop_move(d: SandboxDatabase = Depends(move_db)):
+        with d.connection() as conn:
+            return moves.stop(conn)
+
     def collar_or_404(conn, cid: int) -> dict:
         c = conn.execute(f"SELECT {COLLAR} FROM collar WHERE id=%s", (cid,)).fetchone()
         if not c:
@@ -340,7 +464,7 @@ def create_app(settings: Settings) -> FastAPI:
              "ST_Y(e.geom) AS lat, ST_X(e.geom) AS lon FROM event e JOIN collar c ON c.id=e.collar_id")
 
     @app.get("/api/collars/{cid}", dependencies=app_api)
-    def get_collar(cid: int, d: Database = Depends(db)):
+    def get_collar(cid: int, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
             now = ranch_now(conn)
             c = today(collar_or_404(conn, cid), now)
@@ -353,8 +477,8 @@ def create_app(settings: Settings) -> FastAPI:
         return {**c, "events": events, "last24h": day, "ranch_time": now}
 
     @app.post("/api/collars/{cid}", dependencies=edit_api)
-    def set_collar(cid: int, body: CollarIn, request: Request, d: Database = Depends(db)):
-        if body.retired is not None and not is_owner(request):
+    def set_collar(cid: int, body: CollarIn, request: Request, d: Database | SandboxDatabase = Depends(ranch_db)):
+        if body.retired is not None and isinstance(d, Database) and not is_owner(request):
             raise HTTPException(403, "Only the owner can retire a collar")
         with d.connection() as conn:
             collar_or_404(conn, cid)
@@ -364,11 +488,12 @@ def create_app(settings: Settings) -> FastAPI:
                 conn.execute("UPDATE collar SET retired=%s WHERE id=%s", (body.retired, cid))
                 if body.retired:
                     conn.execute("UPDATE alert SET cleared_at=now() WHERE collar_id=%s AND cleared_at IS NULL", (cid,))
-        state["rev"] += 1
+        if isinstance(d, Database):
+            state["rev"] += 1
         return {"ok": True}
 
     @app.get("/api/collars/{cid}/track", dependencies=app_api)
-    def track(cid: int, hours: float = 24, d: Database = Depends(db)):
+    def track(cid: int, hours: float = 24, d: Database | SandboxDatabase = Depends(ranch_db)):
         hours = min(max(hours, 0.1), 24 * 31)
         with d.connection() as conn:
             now = ranch_now(conn)
@@ -379,14 +504,14 @@ def create_app(settings: Settings) -> FastAPI:
         return {"points": [[r["t"], r["lat"], r["lon"], r["state"], r["warnings"]] for r in rows]}
 
     @app.get("/api/events", dependencies=app_api)
-    def events(limit: int = 100, collar: int | None = None, d: Database = Depends(db)):
+    def events(limit: int = 100, collar: int | None = None, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
             return conn.execute(
                 f"SELECT {EVENT} WHERE (%s::bigint IS NULL OR e.collar_id=%s::bigint) ORDER BY e.time DESC LIMIT %s",
                 (collar, collar, min(max(limit, 1), 1000))).fetchall()
 
     @app.get("/api/alerts", dependencies=app_api)
-    def get_alerts(d: Database = Depends(db)):
+    def get_alerts(d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
             return conn.execute(
                 "SELECT id, collar_id, type, message, raised_ranch AS t, cleared_at IS NOT NULL AS cleared, "
@@ -394,7 +519,7 @@ def create_app(settings: Settings) -> FastAPI:
                 "ORDER BY (cleared_at IS NULL AND acked_at IS NULL) DESC, raised_at DESC LIMIT 200").fetchall()
 
     @app.post("/api/alerts/{aid}/ack", dependencies=edit_api)
-    def ack(aid: int, d: Database = Depends(db)):
+    def ack(aid: int, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
             if not conn.execute("UPDATE alert SET acked_at=coalesce(acked_at, now()), cleared_at=CASE WHEN type = ANY(%s) "
                                 "THEN coalesce(cleared_at, now()) ELSE cleared_at END WHERE id=%s RETURNING id",
@@ -403,46 +528,55 @@ def create_app(settings: Settings) -> FastAPI:
         return {"ok": True}
 
     @app.get("/api/fences", dependencies=app_api)
-    def list_fences(d: Database = Depends(db)):
+    def list_fences(d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
             rows = conn.execute("SELECT * FROM fence ORDER BY seq DESC LIMIT 50").fetchall()
             return [{**fence_json(f), "delivery": fences.delivery_counts(conn, f["version"]) if i == 0 else None}
                     for i, f in enumerate(rows)]
 
     @app.get("/api/fences/{version}", dependencies=app_api)
-    def get_fence(version: int, d: Database = Depends(db)):
+    def get_fence(version: int, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
             f = conn.execute("SELECT * FROM fence WHERE version=%s", (version,)).fetchone()
             if not f:
                 raise HTTPException(404, "no such fence")
             per = conn.execute(
-                "SELECT c.id, c.name, CASE WHEN c.fence_running=%(v)s THEN 'running' WHEN EXISTS (SELECT 1 FROM "
+                "SELECT c.id, c.name, c.last_rx, CASE WHEN c.fence_running=%(v)s THEN 'running' WHEN EXISTS (SELECT 1 FROM "
                 "delivery d WHERE d.collar_id=c.id AND d.grp=0 AND d.version=%(v)s AND d.status=0) THEN 'stored' "
                 "ELSE 'waiting' END AS status FROM collar c WHERE NOT retired ORDER BY c.id", {"v": version}).fetchall()
             return {**fence_json(f), "delivery": fences.delivery_counts(conn, version), "collars": per}
 
     @app.post("/api/fences/validate", dependencies=app_api)
-    def validate_fence(body: FenceIn, d: Database = Depends(db)):
+    def validate_fence(body: FenceIn, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
             try:
-                _, warnings = fences.check(body.inclusion, body.exclusions, body.zone_width_m,
-                                           fences.audio_scale(conn), positions=fences.positions(conn))
+                spec, warnings = fences.check(body.inclusion, body.exclusions, body.zone_width_m,
+                                              fences.audio_scale(conn), positions=fences.positions(conn))
+                now = ranch_now(conn)
+                activate = body.active_from if body.active_from is not None else now + body.delay_s
+                preview = fences.move_preview(conn, spec, now, activate)
             except fences.Invalid as e:
                 return {"ok": False, "errors": e.errors, "warnings": []}
-        return {"ok": True, "errors": [], "warnings": warnings}
+        return {"ok": True, "errors": [], "warnings": warnings, "preview": preview}
 
     @app.post("/api/fences", dependencies=edit_api)
-    def new_fence(body: FenceIn, d: Database = Depends(db)):
+    def new_fence(body: FenceIn, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
+            if isinstance(d, SandboxDatabase):
+                moves.lock(conn)
+                sandbox.require_clock(conn, allow_empty=True)
             out = fences.create(conn, body.inclusion, body.exclusions, body.zone_width_m, body.active_from,
                                 body.delay_s, body.name, body.accept_warnings)
+            if settings.demo_research and isinstance(d, SandboxDatabase) and "version" in out:
+                research.attempt(conn, research.sandbox_usage, "fence_sent")
         if "needs_confirmation" in out:
             return JSONResponse({"warnings": out["needs_confirmation"]}, status_code=409)
-        state["rev"] += 1
+        if isinstance(d, Database):
+            state["rev"] += 1
         return out
 
     @app.get("/api/config", dependencies=app_api)
-    def get_config(d: Database = Depends(db)):
+    def get_config(d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
             cfg = fences.current_config(conn)
             if not cfg:
@@ -456,16 +590,17 @@ def create_app(settings: Settings) -> FastAPI:
                 "WHERE NOT retired", (cfg["version"],)).fetchone()
             return {"version": cfg["version"], "settings": cfg["settings"], **n}
 
-    @app.post("/api/config", dependencies=owner_api)
-    def new_config(body: ConfigIn, d: Database = Depends(db)):
+    @app.post("/api/config", dependencies=[Depends(ranch_owner)])
+    def new_config(body: ConfigIn, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
             version = fences.set_config(conn, body.model_dump())
-        state["rev"] += 1
+        if isinstance(d, Database):
+            state["rev"] += 1
         return {"version": version}
 
     # ---- history ----
     @app.get("/api/stats/hourly", dependencies=app_api)
-    def hourly(hours: int = 96, d: Database = Depends(db)):
+    def hourly(hours: int = 96, d: Database | SandboxDatabase = Depends(ranch_db)):
         hours = min(max(hours, 1), 24 * 31)
         with d.connection() as conn:
             now = ranch_now(conn)
@@ -487,7 +622,7 @@ def create_app(settings: Settings) -> FastAPI:
         return {"hours": out, "fence_changes": changes}
 
     @app.get("/api/stats/animals", dependencies=app_api)
-    def per_animal(hours: float = 24, d: Database = Depends(db)):
+    def per_animal(hours: float = 24, d: Database | SandboxDatabase = Depends(ranch_db)):
         hours = min(max(hours, 1), 24 * 31)
         with d.connection() as conn:
             since = when(ranch_now(conn) - int(hours * 3600))
@@ -505,7 +640,7 @@ def create_app(settings: Settings) -> FastAPI:
                 "WHERE NOT c.retired ORDER BY pulses DESC, warnings DESC, c.id", {"since": since}).fetchall()
 
     @app.get("/api/heatmap", dependencies=app_api)
-    def heatmap(hours: float = 24, cell: float = 10, d: Database = Depends(db)):
+    def heatmap(hours: float = 24, cell: float = 10, d: Database | SandboxDatabase = Depends(ranch_db)):
         """Where the herd has been: reports counted on a grid of `cell` metres."""
         hours, cell = min(max(hours, 1), 24 * 31), min(max(cell, 5), 200)
         with d.connection() as conn:
@@ -522,7 +657,7 @@ def create_app(settings: Settings) -> FastAPI:
         return {"cells": [[r["j"] * dlat, r["i"] * dlon, r["n"]] for r in rows], "dlat": dlat, "dlon": dlon}
 
     # ---- export ----
-    def csv_response(d: Database, name: str, header: list[str], sql: str, args: tuple):
+    def csv_response(d: Database | SandboxDatabase, name: str, header: list[str], sql: str, days: int):
         def safe(v):  # a spreadsheet must not run a name as a formula
             return "'" + v if isinstance(v, str) and v[:1] in "=+-@" else v
 
@@ -531,7 +666,8 @@ def create_app(settings: Settings) -> FastAPI:
             w = csv.writer(buf)
             w.writerow(header)
             with d.connection() as conn, conn.cursor(name="export") as cur:
-                cur.execute(sql, args)
+                since = when(ranch_now(conn) - days * 86400)
+                cur.execute(sql, (since,))
                 for k, r in enumerate(cur):
                     w.writerow([safe(r[h]) for h in header])
                     if k % 500 == 499:
@@ -540,30 +676,25 @@ def create_app(settings: Settings) -> FastAPI:
                         buf.truncate()
             yield buf.getvalue()
 
-        return StreamingResponse(rows(), media_type="text/csv",
-                                 headers={"Content-Disposition": f'attachment; filename="{name}"'})
+        return RanchCSV(name, rows(), csv_slots)
 
     @app.get("/api/export/reports.csv", dependencies=app_api)
-    def export_reports(days: int = 7, d: Database = Depends(db)):
-        with d.connection() as conn:
-            since = when(ranch_now(conn) - min(max(days, 1), 800) * 86400)
+    def export_reports(days: int = 7, d: Database | SandboxDatabase = Depends(ranch_db)):
         return csv_response(d, "reports.csv",
                             ["time", "collar_id", "name", "lat", "lon", "batt", "state", "fence_version", "warnings"],
                             "SELECT r.time, r.collar_id, c.name, ST_Y(r.geom) AS lat, ST_X(r.geom) AS lon, r.batt, "
                             "r.state, r.fence_version, r.warnings FROM report r JOIN collar c ON c.id=r.collar_id "
-                            "WHERE r.time>%s ORDER BY r.time, r.collar_id", (since,))
+                            "WHERE r.time>%s ORDER BY r.time, r.collar_id", min(max(days, 1), 800))
 
     @app.get("/api/export/events.csv", dependencies=app_api)
-    def export_events(days: int = 365, d: Database = Depends(db)):
-        with d.connection() as conn:
-            since = when(ranch_now(conn) - min(max(days, 1), 3650) * 86400)
+    def export_events(days: int = 365, d: Database | SandboxDatabase = Depends(ranch_db)):
         return csv_response(d, "events.csv", ["time", "collar_id", "collar", "event", "value", "lat", "lon"],
                             "SELECT e.time, e.collar_id, c.name AS collar, e.name AS event, e.value, "
                             "ST_Y(e.geom) AS lat, ST_X(e.geom) AS lon FROM event e JOIN collar c ON c.id=e.collar_id "
-                            "WHERE e.time>%s ORDER BY e.time", (since,))
+                            "WHERE e.time>%s ORDER BY e.time", min(max(days, 1), 3650))
 
     @app.get("/api/export/fences.geojson", dependencies=app_api)
-    def export_fences(d: Database = Depends(db)):
+    def export_fences(d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
             rows = conn.execute("SELECT version, name, zone_width_m, active_from, ST_AsGeoJSON(geom) AS g "
                                 "FROM fence ORDER BY seq").fetchall()
@@ -573,5 +704,9 @@ def create_app(settings: Settings) -> FastAPI:
                         headers={"Content-Disposition": 'attachment; filename="fences.geojson"'})
 
     if settings.app_dir.is_dir():
+        if settings.sandbox:
+            @app.get("/mine")
+            def mine():
+                return FileResponse(settings.app_dir / "index.html")
         app.mount("/", StaticFiles(directory=settings.app_dir, html=True), name="app")
     return app

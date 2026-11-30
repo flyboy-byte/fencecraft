@@ -196,3 +196,6 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-28 owner: "Idk just log the state": name still undecided; parity, features, plan and roadmap lined up.
 - 2026-11-30 owner: yes to all three after the PR review: repo is public on purpose (#83), they asked Codex for all 150 settings (#82), the name is Fencecraft (#10).
 - 2026-11-30 owner: go right into deploying the sandbox after the compact (#84).
+
+## 2026-11-29 — sandbox operator controls (owner, #82)
+- Owner asked for all simulator knobs, a commercial-style ranch workflow, fast-forward, and cattle movement information. The Advanced editor keeps the full catalog available on a separate screen within the Ranch tab.

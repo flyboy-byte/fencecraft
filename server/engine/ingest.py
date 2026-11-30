@@ -127,7 +127,7 @@ def report_times(items: list[dict]) -> set[int]:
     return {t for t in out if EARLIEST - 86400 * 365 * 60 < t < MAX_BASE_CLOCK}
 
 
-def ingest(db, base_id: str, store_id: str, stats: dict, items: list[dict]) -> int:
+def ingest(db, base_id: str, store_id: str, stats: dict, items: list[dict], *, sim_clock=None) -> int:
     """Apply a batch; returns the highest sequence number the agent may now delete."""
     db.ensure_partitions(report_times(items))
     with db.connection() as conn:
@@ -152,7 +152,10 @@ def ingest(db, base_id: str, store_id: str, stats: dict, items: list[dict]) -> i
             except Exception:
                 log.exception("message %s from %s could not be applied: %s", it["seq"], base_id, json.dumps(m)[:300])
             done = it["seq"]
-        if clock:
+        if sim_clock is not None:
+            ranch_s, speed, paused = sim_clock
+            set_ranch_clock(conn, ranch_s, speed=speed, paused=paused, sandbox=True, heartbeat=True)
+        elif clock:
             set_ranch_clock(conn, clock)
         alerts.note_heard(conn, heard)
         conn.execute("UPDATE base_station SET store_id=%s, last_seq=%s, last_seen=now(), stats=%s WHERE id=%s",

@@ -1,6 +1,7 @@
 {
-  "name": "Open Pasture",
-  "short_name": "Pasture",
+  "id": "/",
+  "name": "Fencecraft",
+  "short_name": "Fencecraft",
   "description": "Herd map, virtual fences and collar alerts",
   "start_url": "/",
   "scope": "/",

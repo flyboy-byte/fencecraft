@@ -460,7 +460,7 @@ def report(run: Path) -> dict:
         if r.get("seq"):
             heard[(FIRST_ID + int(r["cow"]), int(r["seq"]), r["name"])] = float(r["rx_s"])
 
-    with psycopg.connect(info["db"], connect_timeout=5) as db:
+    with psycopg.connect(info["db"], connect_timeout=5, options="-c search_path=ranch_live,public") as db:
         stored = {tuple(r) for r in db.execute("SELECT collar_id, seq, name FROM event").fetchall()}
         duplicates = db.execute("SELECT count(*) FROM (SELECT 1 FROM event GROUP BY collar_id, seq, code, collar_time "
                                 "HAVING count(*) > 1) d").fetchone()[0]

@@ -134,6 +134,25 @@ def positions(conn) -> list[dict]:
     return conn.execute("SELECT id, name, lat, lon FROM collar WHERE NOT retired AND lat IS NOT NULL").fetchall()
 
 
+def move_preview(conn, spec: FenceSpec, now: int, activate: int) -> dict:
+    """Summarize the target fence against recent collar fixes in the collar's coordinate frame."""
+    cfg = current_config(conn)
+    interval = cfg["settings"]["report_interval_min"] if cfg else Config(1).report_interval_min
+    rings = spec.rings_dm()
+    target = Polygon(rings[0], rings[1:])
+    frame = spec.frame()
+    inside = outside = uncertain = 0
+    for row in conn.execute("SELECT lat, lon, last_fix FROM collar WHERE NOT retired"):
+        if row["last_fix"] is None or row["lat"] is None or now - row["last_fix"] > interval * 120:
+            uncertain += 1
+        elif target.covers(Point(frame.to_local(row["lat"] * 1e7, row["lon"] * 1e7))):
+            inside += 1
+        else:
+            outside += 1
+    return {"inside": inside, "outside": outside, "uncertain": uncertain, "activate_at": activate,
+            "report_interval_min": interval, "lead_s": activate - now}
+
+
 def create(conn, inclusion, exclusions, zone_w: float, active_from: int | None, delay_s: int, name: str,
            accept_warnings: bool) -> dict:
     """Validate and store a new fence. Returns {"version", "warnings"} or {"needs_confirmation": warnings}."""

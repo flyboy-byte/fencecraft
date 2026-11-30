@@ -9,6 +9,7 @@ Group=pasture
 EnvironmentFile=/etc/open-pasture/env
 Environment=HOME=/var/lib/open-pasture OP_HOST=127.0.0.1 OP_PORT=@PORT@ OP_PROXY_IPS=127.0.0.1
 Environment=OP_APP_DIR=/opt/open-pasture/app/web
+Environment=OP_SANDBOX_PRESETS=/opt/open-pasture/sim/ranches OPSIM_ROOT=/opt/open-pasture
 WorkingDirectory=/var/lib/open-pasture
 ExecStart=/opt/open-pasture/.venv/bin/python -m engine.main
 Restart=always

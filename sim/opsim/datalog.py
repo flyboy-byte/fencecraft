@@ -51,3 +51,7 @@ class DataLog:
     def flush(self):
         for f, _ in self.files.values():
             f.flush()
+
+    def close(self):
+        for file, _ in self.files.values():
+            file.close()

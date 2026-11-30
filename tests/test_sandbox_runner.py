@@ -1,0 +1,168 @@
+from pathlib import Path
+
+import psycopg
+
+from fastapi.testclient import TestClient
+
+from engine.api import create_app
+from engine.config import Settings
+from engine.resources import Capacity, ResourceBudget
+from engine.sandbox_runner import Supervisor
+from engine.db import ranch_now
+from opsim.native import find_lib
+
+import pytest
+
+RANCHES = Path(__file__).resolve().parents[1] / "sim" / "ranches"
+MINE = {"X-Ranch": "mine"}
+
+
+def test_runner_delivers_ranch_fences_and_sleeps(fresh_db, tmp_path, monkeypatch):
+    try:
+        find_lib()
+    except FileNotFoundError:
+        pytest.skip("build the firmware simulator first")
+    settings = Settings(db=fresh_db, password="ranch-password", agent_token="agent-token",
+                        sandbox=True, public=True, demo_research=True, tick_s=3600)
+    app = create_app(settings)
+    with TestClient(app) as client:
+        assert "Make your own ranch" in client.get("/mine").text
+        assert client.post("/api/fences", json={"inclusion": []}).status_code == 403
+        created = client.post("/api/sandbox", json={"preset": "demo", "research_opt_in": True})
+        assert created.status_code == 201
+        editor = client.get("/api/sandbox/settings").json()
+        assert sum(map(len, editor["sections"].values())) == 150
+        assert editor["sections"]["run"]["species"]["fixed"]
+        assert client.post("/api/sandbox/reset", json={"overrides": {"run": {"cows": 1000}}}).status_code == 422
+        assert client.post("/api/sandbox/reset", json={
+            "overrides": {"run": {"cows": 12, "speed": 15}, "cows": {"walk_mps": 0.8}},
+        }).status_code == 200
+        assert client.get("/api/sandbox/settings").json()["values"]["run"]["cows"] == 12
+        db = app.state.db
+        # Exercise runner behavior independently of the CI disk and memory limits.
+        budget = ResourceBudget(tmp_path, probe=lambda _: Capacity(2048, 1024, None, None))
+        boss = Supervisor(db, settings, RANCHES, tmp_path, limit=2, budget=budget)
+        try:
+            boss.tick()
+            assert len(boss.sessions) == 1
+            schema, session = next(iter(boss.sessions.items()))
+            assert client.get("/api/sandbox").json()["state"] == "running"
+            assert session.runner.herd.n == 12
+            assert session.runner.herd.par.walk_mps == 0.8
+            assert client.get("/api/fences", headers=MINE).json()[0]["name"] == "Starting paddock"
+
+            # Use simulator time so the test needn't wait for several real reporting intervals.
+            def step_until(check, limit=2400):
+                for _ in range(limit // 10):
+                    for _ in range(10):
+                        session.runner.step(session.steps)
+                        session.steps += 1
+                    session.sync(60, False)
+                    if check():
+                        return
+                pytest.fail("simulated collars did not confirm the fence")
+
+            def reported(version):
+                with session.db.connection() as conn:
+                    return conn.execute("SELECT 1 FROM collar WHERE fence_running=%s LIMIT 1", (version,)).fetchone()
+
+            step_until(lambda: reported(1))
+            with session.db.connection() as conn:
+                sample = conn.execute("SELECT scenario FROM public.demo_observation WHERE source='sandbox'").fetchone()["scenario"]
+                assert sample["settings_fingerprint"] == session.research_scenario["settings_fingerprint"]
+                assert isinstance(sample["start_ranch_time"], int)
+                assert "origin" not in sample
+            assert session.runner.backend.uplinks
+            assert session.runner.backend.status
+            assert client.get("/api/state", headers=MINE).json()["collars"]
+            assert client.get("/api/state").json()["collars"] == []
+            assert client.get("/api/fences").json() == []
+            assert client.get("/api/export/fences.geojson", headers=MINE).json()["features"]
+            assert client.get("/api/export/fences.geojson").json()["features"] == []
+
+            fence = client.get("/api/fences", headers=MINE).json()[0]
+            rings = fence["rings"]
+            move = {"inclusion": [[lon + 0.00015, lat] for lon, lat in rings[0]], "exclusions": [],
+                    "zone_width_m": fence["zone_width_m"], "name": "Second paddock", "accept_warnings": True}
+            preview = client.post("/api/fences/validate", headers=MINE, json={**move, "delay_s": 180})
+            assert preview.json()["preview"]["lead_s"] == 180
+            updated = client.post("/api/fences", headers=MINE, json=move)
+            assert updated.status_code == 200, updated.text
+            step_until(lambda: reported(updated.json()["version"]))
+
+            assert client.get("/api/sandbox/movement").json()["animals"] == 12
+            assert client.post("/api/sandbox/clock", json={"speed": 15, "paused": True}).status_code == 200
+            session.last_sync = 0
+            boss.tick()
+            assert client.get("/api/sandbox").json()["state"] == "paused"
+            with session.db.connection() as conn:
+                assert ranch_now(conn) == session.runner.now()
+
+            start = session.runner.now()
+            scheduled = client.post("/api/sandbox/clock", json={"skip_s": 15})
+            assert scheduled.json()["skip_to"] == start + 15
+            session.last_tick -= 1
+
+            def lose_publish(*args, **kwargs):
+                raise psycopg.OperationalError("lost simulated sync")
+
+            with monkeypatch.context() as outage:
+                outage.setattr(session, "sync", lose_publish)
+                with pytest.raises(psycopg.OperationalError, match="lost simulated sync"):
+                    boss.tick()
+            pending = client.get("/api/sandbox").json()
+            assert pending["skip_to"] == scheduled.json()["skip_to"]
+            assert pending["clock"]["last_ranch_time"] == start
+
+            boss.tick()
+            now = client.get("/api/sandbox").json()
+            assert now["state"] == "paused" and now["speed"] == 15 and now["skip_to"] is None
+            assert session.runner.now() == start + 15
+
+            with db.connection() as conn:
+                conn.execute("UPDATE public.sandbox SET last_seen=now()-interval '6 minutes'")
+            boss.tick()
+            assert not boss.sessions
+            assert (tmp_path / schema / "state.npz").exists()
+            assert client.get("/api/sandbox").json()["state"] == "sleeping"
+            boss.tick()
+            assert schema in boss.sessions
+            assert client.get("/api/fences", headers=MINE).json()[0]["name"] == "Second paddock"
+
+            assert client.delete("/api/sandbox").status_code == 204
+            boss.next_cleanup = 0
+            boss.tick()
+            assert not boss.sessions
+            assert not (tmp_path / schema).exists()
+        finally:
+            boss.close()
+
+
+def test_empty_ranch_leaves_the_runner_slot_for_cattle(fresh_db, tmp_path):
+    try:
+        find_lib()
+    except FileNotFoundError:
+        pytest.skip("build the firmware simulator first")
+    settings = Settings(db=fresh_db, password="ranch-password", agent_token="agent-token",
+                        sandbox=True, public=True, tick_s=3600)
+    app = create_app(settings)
+    with TestClient(app) as client:
+        cattle = client.post("/api/sandbox", json={"preset": "demo"})
+        assert cattle.status_code == 201
+        client.cookies.clear()
+        empty = client.post("/api/sandbox", json={"preset": "empty"})
+        assert empty.status_code == 201 and empty.json()["state"] == "empty"
+
+        db = app.state.db
+        with db.connection() as conn:
+            rows = {row["preset"]: row["schema_name"] for row in
+                    conn.execute("SELECT preset, schema_name FROM public.sandbox")}
+            conn.execute("UPDATE public.sandbox SET last_seen=now()-interval '1 minute' WHERE preset='demo'")
+        budget = ResourceBudget(tmp_path, probe=lambda _: Capacity(2048, 1024, None, None))
+        supervisor = Supervisor(db, settings, RANCHES, tmp_path, limit=1, budget=budget)
+        try:
+            supervisor.tick()
+            assert list(supervisor.sessions) == [rows["demo"]]
+            assert client.get("/api/sandbox").json()["state"] == "empty"
+        finally:
+            supervisor.close()

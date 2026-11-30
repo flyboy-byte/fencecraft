@@ -62,6 +62,8 @@ pg -tAc "SELECT 1 FROM pg_database WHERE datname='openpasture'" | grep -q 1 \
 pg -qd openpasture -c "CREATE EXTENSION IF NOT EXISTS postgis"
 
 say "code -> $OPT (venv and firmware library built there)"
+# The sandbox worker must not run while the code under it changes; it is started again below if switched on.
+sudo systemctl stop open-pasture-sandbox 2>/dev/null || true
 sudo install -d -o ubuntu -g $U -m 750 $OPT
 sudo rsync -a --delete --exclude .git --exclude .venv --exclude runs --exclude 'firmware/build' \
     --exclude '__pycache__' --exclude '*.egg-info' --exclude deploy/.env "$SRC/" $OPT/
@@ -98,6 +100,18 @@ else
     echo "RESULT sim left running"
 fi
 
+# The worker runs only when the owner's env file switches the sandbox on (README, "Sandbox").
+if sudo grep -qx 'OP_SANDBOX=1' $ETC/env; then
+    sudo systemctl enable open-pasture-sandbox >/dev/null 2>&1
+    sudo systemctl restart open-pasture-sandbox
+    sleep 3
+    systemctl is-active -q open-pasture-sandbox && echo "RESULT sandbox worker running" || {
+        echo "RESULT sandbox worker failed"; sudo journalctl -u open-pasture-sandbox -n 30 --no-pager; exit 1; }
+else
+    sudo systemctl disable open-pasture-sandbox >/dev/null 2>&1 || true
+    echo "RESULT sandbox off (OP_SANDBOX=1 is not in $ETC/env)"
+fi
+
 say "nginx site $NAME (http; the certificate step is below)"
 if [ ! -f /etc/nginx/sites-available/$NAME ]; then
     sed -e "s/@NAME@/$NAME/g" -e "s/@PORT@/$PORT/g" $OPT/deploy/vps/nginx-site.conf \
@@ -105,5 +119,8 @@ if [ ! -f /etc/nginx/sites-available/$NAME ]; then
     sudo ln -sf /etc/nginx/sites-available/$NAME /etc/nginx/sites-enabled/$NAME
 fi
 sudo nginx -t && sudo systemctl reload nginx
+# An existing site (certbot edits it) is never overwritten, so new limits need merging by hand.
+grep -q openpasture_api /etc/nginx/sites-available/$NAME \
+    || echo "RESULT nginx site is OLD: merge deploy/vps/nginx-site.conf into it by hand (README, \"Sandbox\")"
 echo "RESULT installed. Next: DNS A record for $NAME -> this box, then: sudo certbot --nginx -d $NAME"
 echo "Owner password: sudo grep OP_PASSWORD $ETC/env"

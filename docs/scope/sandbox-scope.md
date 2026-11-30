@@ -8,6 +8,50 @@ Owner's words, 2026-11-27: "If not speed up, then we keep a real time demo, and 
 everything, and sandbox is where we scope and add the whole element of accounts and separate herds and fences" ·
 "Browser id" · "Scope fully build later. This imo is the next page in this".
 
+## Implementation status
+
+The engine initializes a dedicated live ranch schema and migrates the original live tables and report partitions
+in one transaction on startup. Visitor, feedback, and browser registry tables live in `public`. Back up the database
+before deploying this schema change.
+
+The sandbox lifecycle API is available for testing with `OP_SANDBOX=1`. It supports create, status, reset, and delete.
+Use `X-Ranch: mine` on ranch app requests to select the sandbox associated with the browser cookie. Creating a sandbox
+allocates its own schema and records the selected preset. Reset starts an empty schema with the current or selected
+preset. Sandboxes expire after 14 days. Engine maintenance reclaims up to four expired schemas per pass, even with
+sandbox creation disabled. A successful create can reclaim the same bounded batch. Active or locked schemas
+are skipped. New schemas are also subject to a per-IP creation limit and a total sandbox cap.
+
+Start the experimental runner separately from the engine with the same database configuration and
+`OP_SANDBOX=1 python -m engine.sandbox_runner` from the repo root after building the native simulator. It steps
+the existing simulator and uses the base agent's durable outbox and the engine ingest and fence pipeline. The
+sandbox status endpoint keeps the ranch awake. Empty ranches are ready for fence drawing immediately and use no simulator slot. After five minutes without a status check, the runner checkpoints
+the herd and stops stepping it. The clock endpoint supports pause and speed from 1× to 60×. The runner defaults
+to two awake ranches, with up to 50 cattle each, and uses a lock so only one runner serves a database. The `empty`
+preset does not start cattle. With the sandbox enabled, the app serves `/mine` for browser-owned ranches, and
+anonymous visitors can watch the live ranch. The Ranch tab has speed, pause, preset reset, and deletion. The
+live ranch owner retains edit access. The Ranch tab can fast-forward at up to 60× and restore the chosen speed
+and pause state once it reaches the target. Open **Advanced settings** from the Ranch tab to browse or search
+the full ranch-file catalog, filter to custom values, and apply overrides when resetting. Hosted scenarios have shared-runner limits, including cattle-only simulation and no raw
+truth-track file. Set `OP_SANDBOX_PRESETS` to the ranch preset directory when the engine is installed as a wheel.
+
+The move preview counts cattle inside or outside the target using recent collar fixes and calls out animals without
+a recent fix. The sandbox's separate movement view shows model activity and destinations. Monil's useful workflow
+reference is the distinction between assigning a destination fence and the animals physically entering it.
+[Monil guide](https://www.monil.com/us/support/moving-animals-between-virtual-fences)
+
+The map overview links animal exceptions to a filtered herd list and fence readiness to individual collar statuses.
+In the sandbox the Fence tab can run a staged move through two to six saved fences. The runner sends one stage
+at a time, gives the collars two report intervals of lead time, and starts the full stage hold after every active collar confirms.
+If confirmation is lost, the hold restarts once the current stage is confirmed again. Stopping the move keeps the fence already sent. This verifies fence changes over
+simulated radio. Animal locations still need separate review.
+
+The hosted clock advances with completed simulator steps. With the last heartbeat more than five seconds old,
+the app labels the last known state, preserves fence drafts, and waits for a fresh report before enabling timed
+fence commands or fast-forward. A local forced-process-exit test covers a pending fence and restart. The live ranch
+clock keeps its existing behavior.
+
+Guided herd movement, account sharing, and the VPS load test remain pending.
+
 ## 1. What the sandbox is
 - **The live ranch** (ranch.flyboybyte.com today) stays one shared ranch in real time. Nothing about it changes.
 - **A sandbox** is a ranch of your own: pick a starting ranch, tune the settings in §3a (owner, #68), move fences,
@@ -64,8 +108,8 @@ Which changes apply live and which need a reset:
 |---|---|
 | speed, pause, skip ahead · fences · collar settings · names | herd size · herd training level · GPS quality · warning zone width · radio link |
 
-## 3a. The Ranch tab: tuning knobs only (owner, #68)
-Owner, 2026-11-27: "all the knobs dont need to be exposed. just parts that would tune it so that we could attempt to
+## 3a. Original short tuning list (superseded by #82)
+The table below records the original operator priorities. Owner, 2026-11-27: "all the knobs dont need to be exposed. just parts that would tune it so that we could attempt to
 match commerical geofencing apps and their ui's". So there is no expert panel and no list of all 150 knobs. The
 tab shows only the settings that make the system behave like a commercial one, so a visitor can compare. Proposed
 set (Claude), each mapped to what the competitor sheet publishes (`docs/research/ref/virtual-fence-collars.md`,

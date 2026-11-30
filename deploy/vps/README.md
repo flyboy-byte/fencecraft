@@ -30,10 +30,49 @@ ssh -t flyboybyte 'sudo certbot --nginx -d ranch.flyboybyte.com'
 ```
 `ranch.flyboybyte.com` is Claude's suggestion; the owner picks the name.
 
+## Sandbox
+A ranch per browser at `/mine`, run by `open-pasture-sandbox.service` (2 awake at once, 320 MB cap). Switching it on
+also makes the live ranch view only (#76). The units set `OP_SANDBOX_PRESETS` and `OPSIM_ROOT`; `install.sh` stops
+the worker before changing the code and starts it again only if the env file has the line `OP_SANDBOX=1`.
+
+First time, after step 3:
+1. Switch it on. Append only; never print the file:
+   `echo OP_SANDBOX=1 | sudo tee -a /etc/open-pasture/env >/dev/null`, then run step 3 again (it restarts the engine
+   and enables the worker).
+2. nginx. `install.sh` never overwrites an existing site (certbot edits it). Save a copy outside `sites-enabled`:
+   `sudo cp /etc/nginx/sites-available/NAME /var/backups/open-pasture/nginx-NAME.before-sandbox`. Then edit the site
+   by hand from `deploy/vps/nginx-site.conf`: the two new `*_zone` lines at the top; in the TLS server block the new
+   limits, timeouts, `proxy_set_header` lines and the `/api/`, `assetlinks.json` and `^~ /api/agent/` locations;
+   keep every `# managed by Certbot` line. `sudo nginx -t && sudo systemctl reload nginx`.
+3. Check on the public address: make a ranch in two browsers, neither sees the other's; the live ranch refuses edits;
+   the owner can still edit; `/api/agent/ingest` is 404.
+
+Leave `OP_DEMO_RESEARCH` unset (research collection stays off).
+
+To switch it off: gate `/mine` first if the live ranch must stay view only, because `OP_SANDBOX=0` with `OP_PUBLIC=1`
+lets anyone edit the live ranch again. Then `sudo systemctl disable --now open-pasture-sandbox`.
+
+## Rolling back
+The engine from before the sandbox expects the live tables in `public`; the new one keeps them in `ranch_live`.
+Starting the old engine on the new layout shows an empty ranch, so move the tables back first.
+
+Before an upgrade: dump the database on the box (it holds visitor addresses: it never leaves the box) and keep the
+running release, `cp -a ~/open-pasture ~/open-pasture-<commit>`, before `push.sh` replaces it.
+
+1. `sudo systemctl stop open-pasture-sandbox open-pasture-agent open-pasture-sim open-pasture-engine`
+   (and `sudo systemctl disable open-pasture-sandbox`).
+2. `sudo -u postgres psql -p <port> -d openpasture -v ON_ERROR_STOP=1 < ~/open-pasture/deploy/vps/rollback-live.sql`
+   (port: `pg_lsclusters`). It changes nothing if it fails.
+3. `rsync -a --delete ~/open-pasture-<commit>/ ~/open-pasture/` and run `install.sh` (step 3 above).
+4. Compare collars, fence version and new reports with what was there before.
+
+If an old engine already ran on the new layout and stored data, both the script and the new engine stop with a message
+naming the tables. Nothing is lost: decide which copy to keep, then remove the other by hand.
+
 ## Looking after it
 | | |
 |---|---|
-| Is it up | `ssh flyboybyte 'systemctl status open-pasture-engine open-pasture-sim open-pasture-agent'` |
+| Is it up | `ssh flyboybyte 'systemctl status open-pasture-engine open-pasture-sim open-pasture-agent open-pasture-sandbox'` |
 | Logs | `ssh flyboybyte 'sudo journalctl -u open-pasture-sim -n 50'` |
 | Update | steps 1-3 again |
 | Owner password | `ssh flyboybyte 'sudo grep OP_PASSWORD /etc/open-pasture/env'` |

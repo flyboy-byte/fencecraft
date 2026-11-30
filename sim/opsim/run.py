@@ -93,13 +93,13 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
-def parse_args(argv=None):
+def parse_args(argv=None, *, ranch_data=None):
     ap = build_parser()
     first, _ = ap.parse_known_args(argv)
-    if first.ranch:
+    if first.ranch or ranch_data is not None:
         from . import ranchfile
         try:
-            ranchfile.apply(ap, ranchfile.merge([ranchfile.load(f) for f in first.ranch]))
+            ranchfile.apply(ap, ranchfile.merge([*[ranchfile.load(f) for f in first.ranch], ranch_data or {}]))
         except ranchfile.RanchFileError as e:
             ap.error(str(e))
     a = ap.parse_args(argv)
@@ -117,7 +117,7 @@ def parse_args(argv=None):
 
 
 class Runner:
-    def __init__(self, a):
+    def __init__(self, a, *, backend_factory=None):
         self.a = a
         n = a.cows
         self.t0 = int(datetime.fromisoformat(a.start).replace(tzinfo=timezone.utc).timestamp())
@@ -160,11 +160,12 @@ class Runner:
         species = 0 if a.species == "sheep" else 1
         self.species = np.full(n, species)
         # Load a private copy of the firmware library, so rebuilding it can't crash a run that lasts days.
-        lib_src, lib_copy = Path(find_lib()).resolve(), (self.out / "libopsim.so").resolve()
-        if lib_src != lib_copy:
-            lib_copy.unlink(missing_ok=True)
-            shutil.copy2(lib_src, lib_copy)
-            os.environ["OPSIM_LIB"] = str(lib_copy)
+        if backend_factory is None:
+            lib_src, lib_copy = Path(find_lib()).resolve(), (self.out / "libopsim.so").resolve()
+            if lib_src != lib_copy:
+                lib_copy.unlink(missing_ok=True)
+                shutil.copy2(lib_src, lib_copy)
+                os.environ["OPSIM_LIB"] = str(lib_copy)
         self.sim = NativeSim(n, a.seed, self.t0, net=0x4F50, ranch_key=key_rng.bytes(16))
         self.sim.set_param("motion_mode", 1 if a.motion == "track" else 0)
         for s in a.set:
@@ -183,7 +184,10 @@ class Runner:
         self.panel = misc_rng.uniform(0.5, 1.2, n)  # mounting angle / dirt per collar (INF)
 
         self.book = FenceBook()
-        if a.base_port is None:
+        if backend_factory is not None:
+            self.port = None
+            self.backend = backend_factory(self.sim, self.pasture, ids, self.book, self.now)
+        elif a.base_port is None:
             self.port = None
             self.backend = SimBackend(self.sim, self.pasture, ids, self.book, self.now)
         else:

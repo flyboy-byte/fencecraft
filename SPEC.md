@@ -9,6 +9,10 @@ _Decision history: docs/decisions.md. Ideas: IDEAS.md. Evidence: docs/._
 > **2026-11-28 (owner):** the end goal is real collars to sell, with the demo and sim as the proving ground (#70).
 > Cattle first, sheep later (#73). Hardware work stays paused for now.
 
+The browser-owned cattle sandbox uses the ranch app for fence moves, herd and collar status, and alerts.
+It supports pause and fast-forward, with the full simulation settings catalog in the Ranch tab (decision #82).
+The map reports collar observations. The sandbox can also show modeled activity and destinations.
+
 ## 1. What it is
 A fully open-source virtual fencing and herd management system for **cattle** first and **sheep** later (#73): GPS collars with on-collar fence logic, audio and pulse cues, our own LoRa radio network (star with repeaters), a Raspberry Pi base station with internet backhaul, and a backend that records where the herd has been, what has been grazed, animal welfare and device health. A cheaper, repairable, subscription-optional alternative to Halter, Nofence, Vence, eShepherd and Monil.
 

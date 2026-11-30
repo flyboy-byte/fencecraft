@@ -1,17 +1,30 @@
-import { KINDS, api, h, kind, session, setLoggedOut, toast, when } from "./ui.js";
+import { KINDS, api, fenceReadiness, h, kind, sandboxPage, session, setLoggedOut, toast, when } from "./ui.js";
+import { openSandboxSettings } from "./sandbox-settings.js";
 import { RanchMap } from "./map.js";
 import { FenceTab } from "./fence.js";
 import { alertsView, animalSheet, herdView, moreView } from "./views.js";
 
 const $ = (id) => document.getElementById(id);
 const REFRESH_MS = 5000;
+const PRESETS = {
+  demo: "Demo ranch", "nm-dry-cows": "New Mexico dry cows", "cper-yearlings": "Colorado yearlings",
+  "big-rangeland": "Big rangeland", empty: "Empty ranch",
+};
+const SANDBOX_STATUS = {
+  awaiting_runner: "Waiting for the simulator", running: "Running", paused: "Paused",
+  sleeping: "Waking ranch", empty: "No cattle", fast_forwarding: "Fast-forwarding",
+  finished: "Scenario complete", resource_limited: "Waiting for server capacity", error: "Simulation stopped. Reset to try again.",
+  queued: "Waiting for a free simulator. Other ranches are using them", retrying: "Simulation hit a problem. Retrying",
+};
+const presetOptions = (selected) => Object.entries(PRESETS).map(([id, label]) =>
+  h("option", {value: id, selected: id === selected}, label));
 const BACKGROUNDS = { aerial: "Aerial", osm: "Street map", none: "Plain" };
 const savedBackground = () => {
   try { const v = localStorage.getItem("background"); return v in BACKGROUNDS ? v : "aerial"; } catch { return "aerial"; }
 };
 
 const app = {
-  tab: "map", state: null, selected: null, filter: "", trackHours: 24, historyHours: 96,
+  tab: "map", state: null, selected: null, filter: "", herdFilter: "", trackHours: 24, historyHours: 96,
   heatOn: false, background: savedBackground(), panel: $("panel"), sheet: $("sheet"), map: null, fence: null,
 
   async show(id) { // from a list: jump to the animal on the map
@@ -24,9 +37,21 @@ const app = {
     if (id === null) { this.sheet.hidden = true; this.map.track([]); }
     this.draw();
     if (id === null) return;
-    await animalSheet(this, id);
+    try { await animalSheet(this, id); }
+    catch (error) { if (this.selected === id) toast(error.message); return; }
     const c = this.state.collars.find((x) => x.id === id);
     if (c && c.lat !== null && this.selected === id) this.map.reveal([c.lon, c.lat], this.sheet.offsetHeight, zoom);
+  },
+
+  openHerd(kind) {
+    this.herdFilter = kind;
+    this.filter = "";
+    this.setTab("herd");
+  },
+
+  openDelivery(version) {
+    this.setTab("fence");
+    this.fence.openDelivery(version);
   },
 
   setTab(tab) {
@@ -37,6 +62,7 @@ const app = {
     $("mapwrap").hidden = !mapShown;
     this.panel.hidden = tab === "map";
     $("app").classList.toggle("split", tab === "fence");
+    if (this.state) this.brief();
     if (tab !== "map") { this.selected = null; this.sheet.hidden = true; this.map.track([]); }
     this.panel.replaceChildren();
     this.panel.scrollTop = 0;
@@ -53,9 +79,14 @@ const app = {
     this.map.animals(animals, this.selected);
   },
 
+  sandboxWaiting() {
+    return sandboxPage && this.sandbox?.preset !== "empty" && this.sandbox?.clock?.status !== "ready";
+  },
+
   header() {
     const s = this.state, b = s.base;
-    const [text, cls] = !b.online ? ["Base offline", "bad"] : !b.radio_connected ? ["Radio unplugged", "bad"]
+    const [text, cls] = this.sandbox?.clock?.status === "stale" ? ["Simulator disconnected", "bad"] :
+      this.sandboxWaiting() ? ["Simulator idle", "muted"] : !b.online ? ["Base offline", "bad"] : !b.radio_connected ? ["Radio unplugged", "bad"]
       : b.backlog > 200 ? ["Catching up", "warn"] : ["Base online", "ok"];
     $("base").textContent = text;
     $("base").className = `pill ${cls}`;
@@ -69,6 +100,36 @@ const app = {
     $("clock").textContent = when(s.ranch_time);
     $("badge").textContent = s.alerts_open;
     $("badge").hidden = !s.alerts_open;
+  },
+
+  brief() {
+    const area = $("ranch-brief");
+    area.hidden = this.tab !== "map" || this.snapshotStale;
+    if (area.hidden) return;
+    const {collars, ranch_time: now, report_interval_min: interval, fence, alerts_open: alerts} = this.state;
+    const counts = {out: 0, attention: 0, quiet: 0};
+    for (const collar of collars) {
+      if (collar.retired) continue;
+      const status = kind(collar, now, interval);
+      if (Object.hasOwn(counts, status)) counts[status]++;
+    }
+    const action = (title, body, handler, style = "") => h("button", {class: `brief-action ${style}`, onclick: handler},
+      h("span", {}, title), h("strong", {}, body));
+    const readiness = fenceReadiness(fence, now);
+    const needs = ["out", "attention", "quiet"].filter((key) => counts[key] > 0);
+    const alertsLabel = alerts ? `${alerts} open` : "No open alerts";
+    const move = readiness ? action(readiness.pending ? `Next move · ${readiness.time}` : "Current fence",
+      `${readiness.name} · ${this.sandboxWaiting() ? "Last known delivery" : readiness.label}`,
+      () => this.openDelivery(readiness.delivery.version), readiness.remaining || this.sandboxWaiting() ? "warn" : "") :
+      action("Fence", "No fence set", () => this.setTab("fence"));
+    const attention = h("div", {class: "brief-attention"},
+      needs.map((status) => action(KINDS[status].label, `${counts[status]} ${counts[status] === 1 ? "animal" : "animals"}`,
+        () => this.openHerd(status), status === "out" ? "bad" : "warn")),
+      action("Alerts", alertsLabel, () => this.setTab("alerts"), alerts ? "warn" : ""));
+    const focused = area.contains(document.activeElement);
+    const index = focused ? Array.from(area.querySelectorAll("button")).indexOf(document.activeElement) : -1;
+    area.replaceChildren(move, attention);
+    if (index >= 0) area.querySelectorAll("button")[index]?.focus({preventScroll: true});
   },
 
   mapbar() {
@@ -92,15 +153,69 @@ const app = {
     );
   },
 
-  async heat() { this.map.heat(this.heatOn ? await api("heatmap?hours=24") : null); },
-
-  async refresh(redraw = false) {
+  async heat() {
+    if (!this.heatOn) { this.map.heat(null); return; }
     try {
+      const cells = await api("heatmap?hours=24");
+      if (this.heatOn) this.map.heat(cells);
+    } catch (error) {
+      if (this.heatOn) toast(error.message);
+    }
+  },
+
+  refresh(redraw = false) {
+    if (this.refreshing) {
+      this.redrawQueued ||= redraw;
+      return this.refreshing;
+    }
+    this.refreshing = (async () => {
+      try {
+        do {
+          this.redrawQueued = false;
+          await this.refreshOnce(redraw);
+          // Tab changes and completed edits need a fresh read. Timer ticks share the current one.
+          redraw = true;
+        } while (this.redrawQueued && !$("app").hidden);
+      } finally {
+        this.redrawQueued = false;
+        this.refreshing = null;
+      }
+    })();
+    return this.refreshing;
+  },
+
+  async refreshOnce(redraw) {
+    let snapshotUpdated = false;
+    try {
+      if (sandboxPage) {
+        try { this.sandbox = await api("sandbox"); } catch (e) {
+          if (e.status !== 404) throw e;
+          showSandboxStart();
+          return;
+        }
+        const clock = this.sandbox.clock;
+        $("sandbox-status").textContent = clock?.status === "stale" ?
+          `Simulator disconnected · last update ${when(clock.last_ranch_time)} (ranch time)` :
+          `Your simulated ranch · ${SANDBOX_STATUS[this.sandbox.state] ?? this.sandbox.state}`;
+      }
       this.state = await api("state");
+      this.snapshotAt = Date.now();
+      this.snapshotStale = false;
+      $("ranch-connection").hidden = true;
       this.header();
+      this.brief();
       this.draw();
-      if (this.tab === "fence") this.fence.render();
-      else if (this.tab === "herd") { if (redraw || !this.busy()) this.panel.replaceChildren(...herdView(this).filter(Boolean)); }
+      snapshotUpdated = true;
+      if (sandboxPage && (this.tab === "ranch" || this.tab === "herd")) this.movement = await api("sandbox/movement");
+      if (sandboxPage && this.tab === "ranch" && (redraw || !this.busy() && !$("sandbox-settings").open)) {
+        this.panel.replaceChildren(ranchControls(this.sandbox));
+      }
+      if (this.tab === "fence") {
+        this.fence.render();
+        this.fence.refreshDelivery();
+        this.fence.refreshMove();
+      }
+      else if (this.tab === "herd") { if (redraw || !this.busy()) this.panel.replaceChildren(...[sandboxPage && movementCard(this.movement), ...herdView(this)].filter(Boolean)); }
       else if (this.tab === "alerts" || (this.tab === "more" && redraw)) {
         // "More" holds a form and charts: only rebuild it when asked.
         const tab = this.tab;
@@ -108,16 +223,131 @@ const app = {
         if (this.tab === tab) this.panel.replaceChildren(...parts.filter(Boolean));
       } else if (this.tab === "map" && this.selected !== null) await animalSheet(this, this.selected);
     } catch (e) {
-      if (e.status !== 401) {
+      if (e.status === 401) return;
+      if (!snapshotUpdated) {
+        this.snapshotStale = true;
         $("base").textContent = "No connection";
         $("base").className = "pill bad";
-        if (redraw) toast(e.message);
+        $("ranch-brief").hidden = true;
+        const notice = $("ranch-connection");
+        const received = this.snapshotAt && new Date(this.snapshotAt).toLocaleTimeString([], {
+          hour: "numeric", minute: "2-digit", second: "2-digit",
+        });
+        const message = received ? `Last ranch update at ${received} · Reconnecting…` : "Waiting for ranch data…";
+        if (notice.textContent !== message) notice.textContent = message;
+        notice.hidden = false;
       }
+      if (redraw) toast(e.message);
     }
   },
 
   busy() { return this.panel.contains(document.activeElement) && document.activeElement.matches("input, select"); },
 };
+
+const WORDS = {
+  lie: "Lying", lie_chew: "Lying and chewing", stand: "Standing", stand_chew: "Standing and chewing",
+  graze: "Grazing", walk: "Walking", drink: "Drinking",
+  water: "Water", shade: "Shade", herd: "Herd", forage: "Fresh forage", calf: "Calf",
+};
+const labelFor = (key) => WORDS[key] ?? key.replaceAll("_", " ").replace(/^./, (text) => text.toUpperCase());
+
+function movementCard(data) {
+  if (!data) return null;
+  const list = (counts) => Object.entries(counts).map(([key, n]) => `${labelFor(key)} ${n}`).join(" · ");
+  const recent = data.recent_minutes ? Object.entries(data.recent_activity).map(([key, n]) =>
+    `${labelFor(key)} ${Math.round(100 * n / (data.animals * data.recent_minutes))}%`).join(" · ") : "";
+  return h("section", {class: "card"},
+    h("h2", {}, "Herd movement"),
+    h("p", {}, `${data.moving} of ${data.animals} moving · ${data.collars_reporting} collars have reported`),
+    h("p", {}, list(data.activity)),
+    Object.keys(data.destinations).length > 0 && h("p", {}, `Heading toward: ${list(data.destinations)}`),
+    recent && h("p", {}, `Last ${data.recent_minutes} simulated min: ${recent}`),
+    h("p", {class: "muted"}, `Simulator view at ${when(data.ranch_time)}. The map uses collar reports.`));
+}
+
+function ranchControls(ranch) {
+  const change = async (body) => {
+    try {
+      await api("sandbox/clock", body);
+      await app.refresh(true);
+    } catch (e) { toast(e.message); }
+  };
+  const preset = h("select", {"aria-label": "Starting ranch"}, presetOptions(ranch.preset));
+  const action = async (label, run) => {
+    if (!confirm(label)) return;
+    try { await run(); location.reload(); } catch (e) { toast(e.message); }
+  };
+  const canSkip = ranch.clock?.status === "ready" && ["running", "paused", "fast_forwarding"].includes(ranch.state);
+  return h("section", {},
+    h("h2", {}, PRESETS[ranch.preset]),
+    h("div", {class: "row"},
+      h("label", {}, "Speed ", h("select", {"aria-label": "Simulation speed",
+        onchange: (event) => change({speed: Number(event.target.value)})},
+        [1, 5, 10, 30, 60].map((n) => h("option", {value: n, selected: n === ranch.speed}, `${n}×`)))),
+      h("button", {onclick: () => change({paused: !ranch.paused})}, ranch.paused ? "Resume" : "Pause")),
+    h("div", {class: "row"},
+      [1, 6, 24].map((hours) => h("button", {disabled: !canSkip || ranch.skip_to != null,
+        onclick: () => change({skip_s: hours * 3600})}, `Fast-forward ${hours} h`)),
+      ranch.skip_to != null && h("button", {onclick: () => change({skip_s: 0})}, "Stop fast-forward")),
+    ranch.skip_to != null && h("p", {class: "muted"}, `Advancing to ${when(ranch.skip_to)}`),
+    movementCard(app.movement),
+    h("div", {class: "card sandbox-settings-entry"},
+      h("div", {}, h("b", {}, "Simulation settings"),
+        h("p", {class: "muted"}, "Tune the herd, pasture, GPS, radio, and more.")),
+      h("button", {onclick: () => openSandboxSettings(PRESETS[ranch.preset])}, "Advanced settings")),
+    h("h2", {}, "Ranch access"),
+    h("p", {class: "muted"}, `This browser owns the sandbox and can manage its fences. Each visit keeps it for 14 more days (now until ${new Date(ranch.expires_at).toLocaleDateString()}).`),
+    session.demo_research && h("section", {class: "card"},
+      h("h2", {}, "Research sharing"),
+      h("label", {class: "row"}, h("input", {type: "checkbox", checked: ranch.research_opt_in, onchange: async (event) => {
+        const field = event.target;
+        field.disabled = true;
+        try {
+          await api("sandbox/research", {research_opt_in: field.checked});
+          await app.refresh(true);
+        } catch (error) {
+          field.checked = !field.checked;
+          toast(error.message);
+        } finally { field.disabled = false; }
+      }}), "Share simulator measurements"),
+      h("p", {class: "muted"}, "Shares modeled herd summaries and action counts. Turning this off stops future collection. The server keeps summaries for 90 days. Private research archives may keep them longer.")),
+    h("h2", {}, "Reset ranch"),
+    h("div", {class: "row"}, preset,
+      h("button", {onclick: () => action("Reset this ranch and clear its data?",
+        () => api("sandbox/reset", {preset: preset.value}))}, "Reset")),
+    h("button", {onclick: () => action("Delete this sandbox?",
+      () => api("sandbox", undefined, "DELETE"))}, "Delete ranch"));
+}
+
+function showSandboxStart() {
+  clearInterval(app.timer);
+  app.timer = null;
+  $("app").hidden = true;
+  $("login").hidden = true;
+  $("sandbox-start").hidden = false;
+}
+$("sandbox-preset").replaceChildren(...presetOptions("demo"));
+$("sandbox-start").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = event.currentTarget.querySelector("button");
+  button.disabled = true;
+  $("sandbox-error").textContent = "";
+  try {
+    await api("sandbox", {preset: $("sandbox-preset").value, research_opt_in: $("sandbox-research-opt-in").checked});
+    location.reload();
+  } catch (e) {
+    $("sandbox-error").textContent = e.message;
+    button.disabled = false;
+  }
+});
+
+function showUnavailable() {
+  $("app").hidden = true;
+  $("sandbox-start").hidden = true;
+  $("login").hidden = true;
+  $("ranch-unavailable").hidden = false;
+}
+$("retry-ranch").addEventListener("click", () => location.reload());
 
 function showLogin() {
   clearInterval(app.timer);
@@ -128,9 +358,13 @@ function showLogin() {
 
 async function whoAmI() {
   try { Object.assign(session, await api("me")); } catch { /* an older engine: owner-only */ }
-  $("demo").hidden = !(session.public && !session.owner);
+  $("demo").hidden = sandboxPage || !(session.public && !session.owner);
+  $("make-ranch").hidden = !session.sandbox;
+  $("sandbox-research-choice").hidden = !session.demo_research;
+  $("sandbox-banner").hidden = !sandboxPage;
+  document.querySelector('[data-tab="ranch"]').hidden = !sandboxPage;
   try {  // first visit: explain the page once
-    if (session.public && !session.owner && !localStorage.getItem("seen-help")) {
+    if (!sandboxPage && session.public && !session.owner && !localStorage.getItem("seen-help")) {
       localStorage.setItem("seen-help", "1");
       $("help").showModal();
     }
@@ -141,6 +375,8 @@ async function whoAmI() {
 async function start() {
   await whoAmI();
   $("login").hidden = true;
+  $("sandbox-start").hidden = true;
+  $("ranch-unavailable").hidden = true;
   $("app").hidden = false;
   if (!app.map) {
     app.map = new RanchMap("map", {
@@ -193,5 +429,15 @@ $("feedback-form").addEventListener("submit", async (e) => {
     toast("Thanks! We read every one.");
   } catch (err) { toast(`Couldn't send: ${err.message}`); }
 });
-whoAmI().then(() => api("state")).then(start, showLogin);
+if (sandboxPage) {
+  whoAmI().then(() => api("sandbox")).then(start, (error) => {
+    if (error.status === 404) showSandboxStart();
+    else showUnavailable();
+  });
+} else {
+  whoAmI().then(() => api("state")).then(start, (error) => {
+    if (error.status === 401) showLogin();
+    else showUnavailable();
+  });
+}
 window.openPasture = app; // for poking at it from the console

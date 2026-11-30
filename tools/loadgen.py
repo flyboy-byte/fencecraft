@@ -80,7 +80,7 @@ def main():
         send([reports_msg(1000 + i, now - 90000, 1) for i in range(a.collars)])
         if a.year:
             t = time.perf_counter()
-            with psycopg.connect(a.db) as db:
+            with psycopg.connect(a.db, options="-c search_path=ranch_live,public") as db:
                 first = time.gmtime(now - 366 * 86400)
                 for k in range(14):
                     y, m = divmod(first.tm_year * 12 + first.tm_mon - 1 + k, 12)
@@ -135,7 +135,7 @@ def main():
             med, worst, size = timed(path, 5 if "31 days" in name else 15)
             print(f"{name}: median {med:.0f} ms, worst {worst:.0f} ms, {size // 1024} KB")
         rss = next(int(line.split()[1]) for line in open(f"/proc/{engine.pid}/status") if line.startswith("VmRSS"))
-        with psycopg.connect(a.db) as db:
+        with psycopg.connect(a.db, options="-c search_path=ranch_live,public") as db:
             rows, size = db.execute("SELECT (SELECT count(*) FROM report), "
                                     "pg_size_pretty(pg_database_size(current_database()))").fetchone()
         print(f"P5  engine memory {rss // 1024} MB; database {size} for {rows} reports")
