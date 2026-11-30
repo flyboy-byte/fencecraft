@@ -41,9 +41,8 @@ Box at 21:49 UTC: `4ea31ab`, four services active, 30 of 30 collars on fence v4,
    `~/security/hardening-log.md`; strike PLAN §7 step 6; update the work log, features.md and this file.
 4. Rolling back: cancel any running move first, send the herd a fence, then the old release.
 
-A trial rerun was started to time-stamp the two runs where a cow got outside
-(`runs/herd-move-2026-11-30/engine-trial-incidents/results.json`, field `incidents`): add what it shows to
-herd-move-scope §5a.
+The two runs with a cow outside were run again with times recorded: same results; the escape was 10 h after that move
+finished, so not from a close (in herd-move-scope §5a).
 
 ## What step 6 is
 As built: [engine.md](docs/design/engine.md) "Move herd". Choices: #87 (proposal the owner let be built) and #89

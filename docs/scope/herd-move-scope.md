@@ -99,11 +99,14 @@ the opened fence switching on. "Warnings, pulses" are the herd's per day: the da
 | not grazed | 1 | 24.0 | 24.5 | **1 cow, 4 min** | 0 | 301, 23 → 336, 24 |
 | not grazed | 2 | 12.3 | 12.8 | none | 0 | 288, 21 → 258, 13 |
 | not grazed | 3 | 24.7 | 24.8 | none | 0 | 361, 26 → 265, 15 |
-| not grazed | 4 | 25.2 | 25.5 | none | 1 (about a minute) | 419, 29 → 279, 17 |
+| not grazed | 4 | 25.2 | 25.5 | none | 1 (about a minute, 10 h after finishing) | 419, 29 → 279, 17 |
 
 - All 8 finished with every cow in the new paddock. **No safety violations.**
 - "Nobody loose from a close" was **not quite met**: in one run one cow had wandered back when her new fence arrived,
   got no cues (as designed), and was inside it 4 minutes later. One close in 240.
+- The one escape came 10 hours after its move had finished (hour 35.5 against 25.5), on the new paddock's fence: not
+  caused by closing. Found by running the two runs with a cow outside again (`--seeds 4 1 --grazed 1`); both repeated
+  the same hours, and the trial now records each such moment (`incidents`).
 - With the old paddock not grazed the herd mostly took about a day: in 3 of 8 runs the 24 h alert would have fired.
 - Little to trust for timing, as above: the cows were never fitted to paddock moves.
 
