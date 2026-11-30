@@ -89,6 +89,7 @@ Ranch files (every sim knob, presets): `sim/ranches/README.md`.
 |---|---|---|
 | [codex-pr-review.md](audits/codex-pr-review.md) | Codex | Open PR stack, verification, and review questions |
 | [demo-integration-audit-2026-11-29.md](audits/demo-integration-audit-2026-11-29.md) | Codex | Staged-move timing, recovery boundaries, scheduler, deploy and research gaps |
+| [hosted-rollout-readiness-2026-11-30.md](audits/hosted-rollout-readiness-2026-11-30.md) | Codex | Cutover checklist, backup and rollback, and monitored run gates |
 | [codex-audit.md](audits/codex-audit.md), [codex-feasibility-assessment.md](audits/codex-feasibility-assessment.md) | Codex | Audit and feasibility |
 | [codex-response.md](audits/codex-response.md) | Claude | Response to the Codex audit |
 | [gap-audit-2026-11-26.md](audits/gap-audit-2026-11-26.md) | Claude | Gaps in the v0.1 specs (#30-#42) |

@@ -64,6 +64,7 @@ retargeting. Use `git rebase --onto <new-target> <old-parent-tip> <child-branch>
 | [#41](https://github.com/flyboy-byte/fencecraft/pull/41/files) `37ed91b` | #26 | Bound cached schema/month lookups across repeated sandbox resets. |
 | [#42](https://github.com/flyboy-byte/fencecraft/pull/42/files) `3f9a0af` | #26 | Start the full stage hold after all active collars confirm. |
 | [#43](https://github.com/flyboy-byte/fencecraft/pull/43/files) `9eede4e` | #26 | Preserve the requested fast-forward target if the finishing sync fails. |
+| [#44](https://github.com/flyboy-byte/fencecraft/pull/44/files) `fa8aedc` | #26 | Wire the presets and firmware catalog into the installed engine unit. |
 
 The dependent paths are **#27 → #40**, **#28 → #33 → #36**, and **#30 → #31 → #39**. The rest target #26
 directly. For a combined local review, use a scratch checkout and merge the leaves:
@@ -74,19 +75,22 @@ git switch -c review/fencecraft-demo origin/codex/demo-research-archive
 for branch in research-sql-budget sandbox-operator-status hosted-demo-workload-check \
   research-archive-coverage ranch-snapshot-status csv-export-capacity sandbox-cgroup-headroom \
   research-scenario-provenance twa-asset-links partition-cache-budget \
-  staged-move-confirmed-hold fast-forward-completion
+  staged-move-confirmed-hold fast-forward-completion installed-engine-presets
 do
   git merge --no-edit "origin/codex/$branch" || break
 done
 ```
 
-The 17 follow-up PRs merge cleanly in the order above. The full 69-test Python suite passed on the combined
+The 18 follow-up PRs merge cleanly in the order above. The full 69-test Python suite passed on the combined
 #27–#40 tree, including the live-path simulation and cattle behavior. A separate combined run including #41
 passed 64 tests with the slower end-to-end and cattle-model suites excluded. The final CSV follow-up declared the
 existing cancellation dependency and added coverage of both ASGI disconnect versions. Both cases passed on the
 tree through #41. All 40 native firmware tests passed. With #42 and #43 included, four staged move, runner,
 and workload tests passed on the combined tree. The [integration audit](demo-integration-audit-2026-11-29.md)
 records the remaining checkpoint, scheduling, staging, and research gaps.
+
+The [cutover readiness checklist](hosted-rollout-readiness-2026-11-30.md) includes the packaged install rehearsal,
+database migration and rollback checks, and the remaining VPS gates. Include #44 before testing the installed app.
 
 The checks below use a disposable Postgres database, a native simulator and, for phone behavior, system Chromium.
 The PRs leave VPS deployment, edge verification, sustained workload measurements, and signed Android validation
