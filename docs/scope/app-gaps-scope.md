@@ -6,7 +6,7 @@ after [commercial-app-screens](../research/commercial-app-screens.md) §6. Order
 relative (S, M, L), not measured. Checked against the code at `33fd433`.
 
 ## 0. Groundwork before any of it
-Built and tested 2026-11-30, not deployed ([PLAN.md](../../PLAN.md) §7 step 3).
+Built, tested and deployed 2026-11-30 ([PLAN.md](../../PLAN.md) §7 step 3).
 
 | Item | Why | Work | Done when |
 |---|---|---|---|

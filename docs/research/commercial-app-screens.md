@@ -4,6 +4,9 @@ Status: **PROPOSED** (Claude, 2026-11-30). Step 1 of [PLAN.md](../../PLAN.md) §
 best of each app (#74). Public pages only; **no vendor app was installed or tried.** Screens are described in our own
 words; no vendor images, names for our features or layouts are to be copied.
 
+The store screenshots and listing data read for this are on the owner's laptop only, in git-ignored
+`runs/vendor-research-2026-11-30/` (vendor images: never commit them). Help pages were not saved; links are below.
+
 How each fact is known: **S** store screenshot (may show an older version), **L** store listing text, **H** vendor help
 page, **M** marketing page. "–" means not found in what was read, **not** that the vendor lacks it.
 

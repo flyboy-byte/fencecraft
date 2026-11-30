@@ -3,9 +3,8 @@
 Status 2026-11-30: **live** at https://ranch.flyboybyte.com, sandbox on at `/mine`. Root steps need `sudo` on the box
 (`vps-sudo`). A deploy restarts the engine, the agent and the sandbox worker. The sim keeps running unless what it runs
 changed (`sim-hash.sh`: simulator, ranch files, firmware, radio codec, dependencies, its unit) or `FORCE_SIM=1` is set; a
-sim restart shows "Check collar" for 1-3 minutes. **Not yet on the box** (it runs `33fd433`, where every deploy restarts
-the sim). The first deploy of this restarts the sim once; running `install.sh` a second time shows it left running:
-compare `systemctl show -p ActiveEnterTimestamp open-pasture-sim` before and after.
+sim restart shows "Check collar" for 1-3 minutes. On the box since `33917cc` (2026-11-30). Check with
+`systemctl show -p ActiveEnterTimestamp open-pasture-sim` before and after.
 
 Built to the box's own pattern (`~/projects/extraction/docs/flyboybyte-vps-architecture.md`): a `pasture` system
 user, code in `/opt/open-pasture`, state in `/var/lib/open-pasture`, secrets in `/etc/open-pasture/env` (root:pasture
@@ -59,6 +58,11 @@ To switch it off: gate `/mine` first if the live ranch must stay view only, beca
 lets anyone edit the live ranch again. Then `sudo systemctl disable --now open-pasture-sandbox`.
 
 ## Rolling back
+**To a release that already has the sandbox (`33fd433` or later):** nothing moves in the database. Do only steps 3 and 4
+below, without stopping or disabling anything. A release before `33917cc` restarts the sim on every install.
+
+**To a release from before the sandbox (`6564171` or earlier):** all four steps.
+
 The engine from before the sandbox expects the live tables in `public`; the new one keeps them in `ranch_live`.
 Starting the old engine on the new layout shows an empty ranch, so move the tables back first.
 
