@@ -195,3 +195,4 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-28 owner: only PLAN says what's next (#79); short reading list without moving files (#80); hardware docs stay, documented as paused (#81); safety rules #30-#35 stay proposals, "dumb"; "Linecamp" rejected.
 - 2026-11-28 owner: "Idk just log the state": name still undecided; parity, features, plan and roadmap lined up.
 - 2026-11-30 owner: yes to all three after the PR review: repo is public on purpose (#83), they asked Codex for all 150 settings (#82), the name is Fencecraft (#10).
+- 2026-11-30 owner: go right into deploying the sandbox after the compact (#84).

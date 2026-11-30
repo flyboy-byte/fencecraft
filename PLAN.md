@@ -184,13 +184,13 @@ trial the board. Each has a "where to get it" in its scope doc ([docs/scope/](do
 ---
 
 ## 7. What comes next
-This is the only place that says what's next (#79). The order below is the owner's (#72, #78); the steps inside it are
-PROPOSED (Claude).
+This is the only place that says what's next (#79). The sandbox goes live first (#84); sandbox and cows before ranchers
+is the owner's order (#72, #78); the steps inside it are PROPOSED (Claude).
 
 **Now: sandbox and cows**
 | # | Step | Done when |
 |---|---|---|
-| 0 | Combine PRs #17-#20 and #22-#44, fix the five in §6b, merge once, back up, deploy (waits for the owner's go) | tests pass; rollback rehearsed; live ranch unchanged |
+| 0 | Combine PRs #17-#20 and #22-#44, fix the five in §6b, merge once, back up, deploy (**next**; owner's go 2026-11-30, #84; fixes first is Claude's recommendation; steps in HANDOFF.md) | tests pass; rollback rehearsed; live ranch unchanged |
 | 1 | Research the commercial apps' screens from public pages (#74; sandbox-scope §3b) | a doc listing their screens and flows against ours |
 | 2 | Design walking the herd (#75) | a written design the owner has seen |
 | 3 | Finish the sandbox: what step 0 leaves of P1 to P5 (sandbox-scope §10) | a visitor can make, tune and reset a ranch; live ranch view only (#76) |
