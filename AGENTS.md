@@ -82,6 +82,8 @@ docs/             design, sim, hardware, scope, research, background, audits (in
 - Owner writes firmware with Claude's help.
 - Keep the project well documented, so a later, more capable model can come through and audit and fix it (owner,
   2026-11-30): what was built, why, what was assumed, what was not tested.
+- On resume, check open pull requests (`gh pr list`): another model may have filed an audit. On 2026-11-30 the owner
+  had to ask whether one had been seen. Treat its findings as input to check against the code.
 - **Provenance:** nothing is locked. Owner choices are CHOSEN (owner), his ideas LEANING (owner), Claude's suggestions PROPOSED (Claude). Never cite a proposal or a leaning as the owner's choice; if the owner says otherwise now, he wins and the row changes.
 - **Every decision says why.** New or changed rows in `docs/decisions.md` carry a Why: the owner's words, or *(inferred)* / *not recorded*. Never invent the owner's reason.
 - Don't ask questions with obvious answers (e.g. collars on lambs). Ask only when the answer changes what gets built.

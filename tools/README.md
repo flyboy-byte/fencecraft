@@ -17,6 +17,7 @@
   /var/lib/postgresql/data openpasture-db -p 55439 -c listen_addresses=127.0.0.1`; then, with absolute paths, `python
   tools/rehearse/rehearse_stepN.py <that folder> <repo>`. One script per step; `rehearse.py` is the first one and holds
   the shared helpers. A later release may break an older script: they record what was checked at the time.
+  `rehearse/box_check.py` is different: it runs on the server after a deploy.
 - `loadgen.py`: loads the engine with a synthetic herd and times the speed targets (docs/design/engine.md).
 
 Not built yet: airtime calculator, provisioning, log decoders.

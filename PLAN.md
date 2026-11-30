@@ -166,6 +166,7 @@ Later (hardware is paused, or not needed yet):
 | Problem | Where found | Size |
 |---|---|---|
 | A herd move can start closing within the first report interval after the opened fence switches on, going by the half of the herd heard since (on the server: closing began with 19 of 30 across; all 30 were a moment later). Only cows that are across are ever fenced, so nobody is closed out, but it starts sooner than "9 in 10 of the herd" reads | live check 2026-11-30 | small: wait one report interval, or count cows not yet heard as still to go |
+| During a herd move the app's "N fenced in the new paddock" counts cows given the new fence, whether or not their collar runs it yet | read in `moves.tally` and `move.js`, 2026-11-30; not seen to mislead | small |
 | Warnings rise over a week instead of staying flat (B2 2.29, band 0.5-1.3); top-tenth cows not distinct enough (B4); cows avoid the virtual line more than steers avoid a real fence (G1 0.11) | cow-model §9 | biggest sim-fidelity gap for the fence |
 | Dry cows fell from 20/20 to 15/20 when fitted to steers (A2, A4, A8, A11, A14) | cow-model §9 | fit overreach or easy targets: unknown |
 | Cows with calves and yearlings never scored (C, D), yet a third of the demo herd is pairs | cow-model §9 | medium |
