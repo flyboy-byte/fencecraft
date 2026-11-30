@@ -1,4 +1,7 @@
-// The map: fences with their warning zone, animals, one animal's track, the heat map and the fence drawing handles.
+// The map: fences with their warning zone, animals, marks, one animal's track, the heat map and the fence drawing
+// handles.
+import { MARK_KINDS, markIcon } from "./marks.js";
+
 const EMPTY = { type: "FeatureCollection", features: [] };
 const fc = (features) => ({ type: "FeatureCollection", features });
 const feature = (geometry, properties = {}) => ({ type: "Feature", geometry, properties });
@@ -21,7 +24,7 @@ const loop = (ring) => {
 };
 
 export class RanchMap {
-  constructor(container, { onAnimal, onTap, onShock }) {
+  constructor(container, { onAnimal, onTap, onShock, onMark }) {
     this.map = new maplibregl.Map({
       container, center: [-104.95, 34.30], zoom: 14, maxZoom: 20, attributionControl: { compact: true },
       dragRotate: false, pitchWithRotate: false,
@@ -62,13 +65,16 @@ export class RanchMap {
       const away = (f) => this.map.project(f.geometry.coordinates).dist(e.point);
       if (shock && (!hit || away(shock) <= away(hit))) return this.onShock?.(shock.properties.key);
       this.onAnimal(hit ? hit.properties.id : null);
+      const mark = !hit && this.map.queryRenderedFeatures(box, { layers: ["marks"] })[0];
+      if (mark) onMark?.(mark.properties.id);
     });
   }
 
   layers() {
     const m = this.map;
-    for (const id of ["heat", "fence", "next", "zone", "then", "draft", "track", "animals", "selected", "shocks"])
-      m.addSource(id, { type: "geojson", data: EMPTY });
+    for (const id of ["heat", "fence", "next", "zone", "then", "draft", "track", "marks", "animals", "selected",
+      "shocks"]) m.addSource(id, { type: "geojson", data: EMPTY });
+    for (const kind of Object.keys(MARK_KINDS)) m.addImage(`mark-${kind}`, markIcon(kind), { pixelRatio: 2 });
     const add = (id, type, source, paint, extra = {}) => m.addLayer({ id, type, source, paint, ...extra });
     add("heat", "fill", "heat", { "fill-color": "#1c5cab", "fill-opacity": ["get", "o"] });
     add("fence-fill", "fill", "fence", { "fill-color": "#2f9e5c", "fill-opacity": 0.1 });
@@ -83,12 +89,23 @@ export class RanchMap {
     add("track", "line", "track", { "line-color": "#3b2f8f", "line-width": 2, "line-opacity": 0.85 });
     add("track-points", "circle", "track", { "circle-radius": 2.5, "circle-color": "#3b2f8f" },
       { filter: ["==", ["geometry-type"], "Point"] });
+    add("marks", "symbol", "marks", { "icon-opacity": ["case", ["get", "pending"], 0.65, 1] },
+      { layout: { "icon-image": ["concat", "mark-", ["get", "kind"]], "icon-allow-overlap": true } });
     add("selected", "circle", "selected", { "circle-radius": 13, "circle-color": "rgba(0,0,0,0)",
       "circle-stroke-color": "#111", "circle-stroke-width": 3 });
     add("animals", "circle", "animals", { "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 4, 17, 8],
       "circle-color": ["get", "color"], "circle-stroke-color": "#fff", "circle-stroke-width": 2 });
     add("shocks", "circle", "shocks", { "circle-radius": ["case", ["get", "big"], 10, 5.5],
       "circle-color": "#e0197d", "circle-opacity": 0.9, "circle-stroke-color": "#1b0010", "circle-stroke-width": 1.5 });
+  }
+
+  // Water, gates and other marks. `pending`: one being placed, {kind, point}.
+  marks(list, pending) {
+    const out = list.map((m) => feature({ type: "Point", coordinates: [m.lon, m.lat] },
+      { id: m.id, kind: m.kind, pending: false }));
+    if (pending?.point) out.push(feature({ type: "Point", coordinates: pending.point },
+      { id: 0, kind: pending.kind, pending: true }));
+    this.set("marks", out);
   }
 
   // Where collars pulsed. Each: {key, lat, lon, big}; ones without a position are left out.
@@ -173,7 +190,7 @@ export class RanchMap {
   }
 
   // The fence being drawn: draggable corners, small handles between them that add a corner.
-  draft(rings, active, selected, change) {
+  draft(rings, active, selected, change, moving) {
     this.handles.forEach((m) => m.remove());
     this.handles = [];
     this.redrawDraft(rings);
@@ -189,7 +206,12 @@ export class RanchMap {
       ring.forEach((p, i) => {
         const chosen = selected && selected[0] === r && selected[1] === i;
         const m = handle(`vertex${chosen ? " sel" : ""}`, p);
-        m.on("drag", () => { const l = m.getLngLat(); ring[i] = [l.lng, l.lat]; this.redrawDraft(rings); });
+        m.on("drag", () => {
+          const l = m.getLngLat();
+          ring[i] = [l.lng, l.lat];
+          this.redrawDraft(rings);
+          moving?.();
+        });
         m.on("dragend", () => change([r, i]));
         m.getElement().addEventListener("click", (e) => { e.stopPropagation(); change([r, i]); });
       });

@@ -112,6 +112,7 @@ def test_sim_agent_engine(fresh_db, tmp_path):
               f"{len(fences)} fences, delivery {state['fence']['delivery']}, soft {summary['soft']}")
         assert not summary["violations"]
         assert len(state["collars"]) == COWS
+        assert [m["kind"] for m in state["marks"]] == ["water"]  # the sim marked its trough, once
         # Still heard well after the radio restarted at hour 3 (its counters came back from the agent).
         t0 = datetime.fromisoformat(summary["args"]["start"]).replace(tzinfo=timezone.utc).timestamp()
         assert all(x["last_rx"] > t0 + 5 * 3600 for x in state["collars"]), [x["last_rx"] - t0 for x in state["collars"]]

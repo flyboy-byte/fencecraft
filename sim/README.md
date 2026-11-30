@@ -50,7 +50,8 @@ pkill -TERM -f opsim.run      # stop early; the summary is still written
 ```
 
 **A ranch for the real app:** `--base-port 7700` puts the simulated base radio's USB stream on a TCP port for the base
-agent, and `--engine URL` makes the fake owner move fences through the engine's API (password in `OP_PASSWORD`). It
+agent, and `--engine URL` makes the fake owner mark the pasture's troughs on the engine's map (once) and move fences
+through its API (password in `OP_PASSWORD`). It
 starts from the current time at speed 1, waits `--wait-base` seconds for the agent, and `--resume` carries on from
 `<out>/state.npz` after a restart. This page (`opsim.ui`) shows where the cows really are; the ranch app shows only what
 the radio told it. Full commands: [docs/design/engine.md](../docs/design/engine.md).

@@ -189,6 +189,8 @@ ul.plain li { padding: 3px 0; }
 .brief-action strong { font-size: 14px; overflow-wrap: anywhere; }
 .brief-attention { display: flex; gap: 6px; flex: 1; flex-wrap: wrap; }
 .fence-collars > button { margin-top: 8px; }
+.paddock-size { font-weight: 600; }
+p.paddock-size { margin: 4px 0; }
 @media (max-width: 600px) {
   #ranch-brief { flex-direction: column; gap: 5px; padding: 5px 8px; }
   .brief-action { min-height: 42px; padding: 4px 8px; }

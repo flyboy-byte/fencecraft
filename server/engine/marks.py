@@ -1,0 +1,70 @@
+"""Marks on the map: water, gates and anything else worth knowing where it is (docs/scope/app-gaps-scope.md §2).
+They are notes for people and for fence warnings. Nothing here reaches a collar."""
+from __future__ import annotations
+
+from typing import Annotated, Literal
+
+from fastapi import HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+
+from .db import get_meta, set_meta
+
+MAX_MARKS = 200
+SEEDED = "marks_seeded"
+LOCK = 0x4F55  # one writer at a time, for the limit and the one-time seed
+Longitude = Annotated[float, Field(ge=-180, le=180, allow_inf_nan=False)]
+Latitude = Annotated[float, Field(ge=-85, le=85, allow_inf_nan=False)]
+
+
+class MarkIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    kind: Literal["water", "gate", "other"]
+    name: str = Field(default="", max_length=40)
+    lat: Latitude
+    lon: Longitude
+
+
+class SeedIn(BaseModel):
+    """Water the simulator knows about: [lon, lat] of each trough."""
+    model_config = ConfigDict(extra="forbid")
+    water: list[tuple[Longitude, Latitude]] = Field(max_length=20)
+
+
+def listed(conn) -> list[dict]:
+    return conn.execute("SELECT id, kind, name, lat, lon FROM mark ORDER BY id").fetchall()
+
+
+def waters(conn) -> list[dict]:
+    return conn.execute("SELECT lat, lon FROM mark WHERE kind='water'").fetchall()
+
+
+def _insert(conn, mark: MarkIn) -> dict:
+    return conn.execute("INSERT INTO mark (kind, name, lat, lon) VALUES (%s,%s,%s,%s) "
+                        "RETURNING id, kind, name, lat, lon",
+                        (mark.kind, mark.name.strip(), mark.lat, mark.lon)).fetchone()
+
+
+def add(conn, mark: MarkIn) -> dict:
+    conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK,))
+    if conn.execute("SELECT count(*) AS n FROM mark").fetchone()["n"] >= MAX_MARKS:
+        raise HTTPException(409, f"a ranch holds {MAX_MARKS} marks: delete one first")
+    return _insert(conn, mark)
+
+
+def remove(conn, mark_id: int):
+    if not conn.execute("DELETE FROM mark WHERE id=%s RETURNING id", (mark_id,)).fetchone():
+        raise HTTPException(404, "no such mark")
+
+
+def seed(conn, water: list[tuple[float, float]]) -> int:
+    """Mark the simulator's troughs, once per ranch: a mark the owner deletes stays deleted. Returns how many were
+    added."""
+    marks = [MarkIn(kind="water", name="Trough" if len(water) == 1 else f"Trough {i}", lon=lon, lat=lat)
+             for i, (lon, lat) in enumerate(water, 1)]
+    conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK,))
+    if get_meta(conn, SEEDED):
+        return 0
+    for mark in marks:
+        _insert(conn, mark)
+    set_meta(conn, SEEDED, True)
+    return len(marks)

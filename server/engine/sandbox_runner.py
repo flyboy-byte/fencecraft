@@ -23,7 +23,7 @@ from opsim.bridge import BridgeBackend
 from opsim.native import find_lib
 from opsim.run import Runner, parse_args
 
-from . import alerts, fences, moves, research
+from . import alerts, fences, marks, moves, research
 from .config import Settings
 from .db import Database, RanchMissing, SandboxDatabase, get_meta, set_meta, set_ranch_clock
 from .ingest import ingest
@@ -67,7 +67,7 @@ class LocalRadio:
 
 
 class RanchCommands:
-    """Seed the starting fence through the engine's normal validation and storage path."""
+    """Seed the starting fence and troughs through the engine's normal validation and storage path."""
 
     def __init__(self, db: SandboxDatabase):
         self.db = db
@@ -77,6 +77,8 @@ class RanchCommands:
         with self.db.connection() as conn:
             if path == "/api/config":
                 return {"version": fences.set_config(conn, body)}
+            if path == "/api/marks/seed":
+                return {"added": marks.seed(conn, marks.SeedIn(**body).water)}
             if path != "/api/fences":
                 raise ValueError("unexpected simulator command")
             latest = conn.execute("SELECT version FROM fence ORDER BY seq DESC LIMIT 1").fetchone()

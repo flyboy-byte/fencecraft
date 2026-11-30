@@ -2,6 +2,7 @@ import { KINDS, api, fenceReadiness, h, kind, sandboxPage, session, setLoggedOut
 import { openSandboxSettings } from "./sandbox-settings.js";
 import { RanchMap } from "./map.js";
 import { FenceTab } from "./fence.js";
+import { markTitle } from "./marks.js";
 import { Playback } from "./playback.js";
 import { alertsView, animalSheet, herdView, moreView, showShock } from "./views.js";
 
@@ -75,7 +76,11 @@ const app = {
   },
 
   setTab(tab) {
-    if (this.tab === "fence" && tab !== "fence" && this.fence.draft) this.fence.stop();
+    if (this.tab === "fence" && tab !== "fence") {
+      if (this.fence.draft) this.fence.stop();
+      this.fence.marks.cancel();
+      this.map.note(null);
+    }
     if (tab !== "map") this.playback?.close();
     this.tab = tab;
     for (const b of document.querySelectorAll("nav button")) b.classList.toggle("on", b.dataset.tab === tab);
@@ -97,7 +102,12 @@ const app = {
     const animals = s.collars.filter((c) => !c.retired)
       .map((c) => ({ ...c, color: KINDS[kind(c, s.ranch_time, s.report_interval_min)].color }));
     this.map.fences(s.fence?.current, s.fence?.next); // first: the opening view is the paddock, if there is one
+    this.drawMarks();
     this.map.animals(animals, this.selected);
+  },
+
+  drawMarks() {
+    this.map.marks(this.state?.marks ?? [], this.fence.marks.adding);
   },
 
   sandboxWaiting() {
@@ -410,6 +420,10 @@ async function start() {
     app.map = new RanchMap("map", {
       onAnimal: (id) => { if (app.tab === "map") app.select(id); },
       onTap: (p) => app.tab === "fence" && app.fence.tap(p),
+      onMark: (id) => {
+        const mark = app.state?.marks?.find((m) => m.id === id);
+        if (mark && !app.playback.active) app.map.note([mark.lon, mark.lat], markTitle(mark));
+      },
       onShock: (key) => {
         if (app.playback.active) app.playback.tapShock(key);
         else if (app.tab === "map") showShock(app, key);

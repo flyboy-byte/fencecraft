@@ -1,5 +1,6 @@
 // The fence tab: draw or edit, check against the collar's rules, send, and watch it reach every collar.
-import { ago, api, fenceReadiness, h, sandboxPage, toast, viewOnly, when } from "./ui.js";
+import { ago, api, fenceReadiness, h, paddockSize, sandboxPage, toast, viewOnly, when } from "./ui.js";
+import { Marks } from "./marks.js";
 
 export class FenceTab {
   constructor(app) {
@@ -13,11 +14,13 @@ export class FenceTab {
     this.name = "";
     this.check = null;
     this.confirm = null;
+    this.size = null;
+    this.marks = new Marks(app);
   }
 
-  // A tap on the map adds a corner to the ring being drawn.
+  // A tap on the map adds a corner to the ring being drawn, or places a mark.
   tap(point) {
-    if (!this.draft) return false;
+    if (!this.draft) return this.marks.tap(point);
     const ring = this.draft[this.active];
     if (this.selected) { this.selected = null; this.redraw(); return true; }
     if (ring.length >= 64) { toast("64 corners is the most a collar holds"); return true; }
@@ -33,6 +36,8 @@ export class FenceTab {
   }
 
   start(rings, zone) {
+    this.marks.cancel();
+    this.size = null;
     this.draft = rings;
     this.history = [];
     this.active = 0;
@@ -51,6 +56,8 @@ export class FenceTab {
   changed() {
     this.confirm = null;
     this.check = null;
+    this.moving = false;
+    if (this.draft[0].length < 3) this.size = null;
     this.redraw();
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.validate(), 350);
@@ -69,8 +76,27 @@ export class FenceTab {
         this.active = sel[0];
         this.redraw();
       }
-    });
+    }, () => this.measureWhileMoving());
     this.render();
+  }
+
+  // Acres and fence length follow a corner while it is dragged. A few checks a second are plenty.
+  async measureWhileMoving() {
+    this.moving = true;
+    if (this.measuring || Date.now() - (this.measuredAt ?? 0) < 300 || this.draft[0].length < 3) return;
+    this.measuring = true;
+    try {
+      const r = await api("fences/validate", this.body());
+      if (this.draft && this.moving) { this.size = r.size; this.showSize(); } // after the drop, validate() answers
+    } catch { /* the check after the drop reports any trouble */ }
+    finally {
+      this.measuring = false;
+      this.measuredAt = Date.now();
+    }
+  }
+
+  showSize() {
+    if (this.sizeLine) this.sizeLine.textContent = paddockSize(this.size) ?? "Acres show once there is a shape.";
   }
 
   body() {
@@ -83,7 +109,12 @@ export class FenceTab {
     const asked = JSON.stringify(this.body());
     try {
       const r = await api("fences/validate", this.body());
-      if (this.draft && JSON.stringify(this.body()) === asked) { this.check = r; this.render(); }
+      if (this.draft && JSON.stringify(this.body()) === asked) {
+        this.check = r;
+        this.size = r.size;
+        this.showSize();
+        this.render();
+      }
     } catch (e) { toast(e.message); }
   }
 
@@ -116,7 +147,7 @@ export class FenceTab {
         this.start(structuredClone(current.rings), current.zone_width_m) }, "Edit fence"),
       h("button", { class: current ? "grow" : "primary grow", onclick: () => this.start([[]]) }, "Draw new"))];
     if (!f) return [...out, h("p", { class: "muted" }, viewOnly()
-      ? "No fence yet." : "No fence yet. Draw one: tap the map at each corner.")];
+      ? "No fence yet." : "No fence yet. Draw one: tap the map at each corner."), this.marks.card()];
     const status = fenceReadiness(f, this.app.state.ranch_time);
     const d = status.delivery;
     const part = (n, color) => n > 0 && h("i", { style: `flex:${n};background:${color}` });
@@ -128,9 +159,12 @@ export class FenceTab {
       h("div", { class: "bar", style: "margin:8px 0" }, part(d.running, "var(--ok)"), part(d.stored, "var(--series)"),
         part(d.waiting, "var(--warn)")),
       h("div", {}, `${d.running} running · ${d.stored} stored · ${d.waiting} not yet received (of ${d.target})`),
+      f.current?.size && h("div", { class: "paddock-size" }, `${f.next ? "Now: " : ""}${paddockSize(f.current.size)}`),
+      f.next?.size && h("div", { class: "paddock-size" }, `Next: ${paddockSize(f.next.size)}`),
       h("button", { style: "margin-top:8px", onclick: () => this.openDelivery(d.version) }, "Which collars?"),
       this.deliveryVersion === d.version && this.deliveryDetails(status)));
     if (sandboxPage) out.push(this.stagedMoveCard());
+    out.push(this.marks.card());
     out.push(h("h2", {}, "Earlier fences"), this.pastList ?? h("p", { class: "muted" }, "Loading…"));
     if (this.pastFor !== d.version) this.loadPast(d.version);
     return out;
@@ -293,8 +327,11 @@ export class FenceTab {
       : "Drag corners to move them. Small dots add a corner. Tap a corner to select it.";
     const number = (v) => this.draft && Number.isFinite(v);
     const preview = this.check?.preview;
+    this.sizeLine = h("p", { class: "paddock-size", role: "status" });
+    this.showSize();
     return [
       h("p", { class: "muted" }, hint),
+      this.sizeLine,
       h("div", { class: "row" },
         h("button", { disabled: !this.history.length, onclick: () => {
           this.draft = JSON.parse(this.history.pop());
@@ -334,6 +371,8 @@ export class FenceTab {
       preview && h("section", {class: "card"},
         h("h2", {}, "Move preview"),
         h("p", {}, `${preview.inside} inside the target · ${preview.outside} outside · ${preview.uncertain} without a recent fix`),
+        this.app.state?.fence?.current?.size && h("p", {}, `Now: ${paddockSize(this.app.state.fence.current.size)}`),
+        this.size && h("p", {}, `This one: ${paddockSize(this.size)}`),
         h("p", {class: "muted"}, "Based on last collar fixes. Animals can move before activation."),
         h("p", {}, preview.lead_s > 0 ? `Scheduled for ${when(preview.activate_at)}` : "Activate on delivery"),
         preview.lead_s > 0 && preview.lead_s < preview.report_interval_min * 60 &&

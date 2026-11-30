@@ -43,6 +43,9 @@ class SimBackend:
             self.queued[(cid, DG_CONFIG)] = msg
             self.sim.usb_write(usb_frame(msg))
 
+    def mark_water(self, water: list[tuple[float, float]]):
+        """Troughs as [lon, lat], for a ranch app's map. The stand-in has no map."""
+
     def base_restarted(self):
         """The base radio lost its memory: give back its counters and re-queue the latest fence and config."""
         margin = 2 * 256  # the radio reports its counter every 256 downlinks

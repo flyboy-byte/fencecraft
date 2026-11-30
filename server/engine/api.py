@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field
 
 from opcodec import Config
 
-from . import alerts, fences, moves, research, sandbox
+from . import alerts, fences, marks, moves, research, sandbox
 from .config import Settings
 from .db import Database, RanchMissing, SandboxDatabase, get_meta, ranch_now
 from .exports import CSV_SLOTS, RanchCSV
@@ -399,7 +399,8 @@ def create_app(settings: Settings) -> FastAPI:
 
     def fence_json(f: dict) -> dict:
         return {"version": f["version"], "name": f["name"], "zone_width_m": f["zone_width_m"], "rings": f["rings"],
-                "active_from": f["active_from"], "created": f["created_ranch"], "warnings": f["warnings"]}
+                "active_from": f["active_from"], "created": f["created_ranch"], "warnings": f["warnings"],
+                "size": fences.measure(f["rings"][0], f["rings"][1:])}
 
     def today(c: dict, now: int) -> dict:
         if not c["last_status"] or c["last_status"] // 86400 != now // 86400:
@@ -427,12 +428,35 @@ def create_app(settings: Settings) -> FastAPI:
                 fence = {"current": fence_json(running) if running else None,
                          "next": fence_json(newest) if not running or newest["version"] != running["version"] else None,
                          "delivery": {"version": newest["version"], **fences.delivery_counts(conn, newest["version"])}}
+            marked = marks.listed(conn)
         online = bool(base) and base["ago"] is not None and base["ago"] <= settings.base_offline_s
-        return {"ranch_time": now, "collars": collars, "fence": fence, "alerts_open": n_alerts,
+        return {"ranch_time": now, "collars": collars, "fence": fence, "marks": marked, "alerts_open": n_alerts,
                 "report_interval_min": cfg["settings"]["report_interval_min"] if cfg else Config(1).report_interval_min,
                 "base": {"online": online, "seen_s_ago": base["ago"] if base else None,
                          "radio_connected": bool(base and base["stats"].get("radio_connected")),
                          "backlog": base["stats"].get("backlog", 0) if base else 0}}
+
+    # ---- marks: water, gates and the like. On the live ranch only the owner changes them. ----
+    @app.get("/api/marks", dependencies=app_api)
+    def get_marks(d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            return marks.listed(conn)
+
+    @app.post("/api/marks", status_code=201, dependencies=[Depends(ranch_owner)])
+    def add_mark(body: marks.MarkIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            return marks.add(conn, body)
+
+    @app.post("/api/marks/seed", dependencies=[Depends(ranch_owner)])
+    def seed_marks(body: marks.SeedIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        """The simulator marks its troughs here, once per ranch."""
+        with d.connection() as conn:
+            return {"added": marks.seed(conn, body.water)}
+
+    @app.delete("/api/marks/{mark_id}", status_code=204, dependencies=[Depends(ranch_owner)])
+    def delete_mark(mark_id: int, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            marks.remove(conn, mark_id)
 
     def move_db(d=Depends(ranch_db)) -> SandboxDatabase:
         if not isinstance(d, SandboxDatabase):
@@ -599,16 +623,18 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.post("/api/fences/validate", dependencies=app_api)
     def validate_fence(body: FenceIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        size = fences.measure(body.inclusion, body.exclusions)  # shown while drawing, sendable or not
         with d.connection() as conn:
             try:
                 spec, warnings = fences.check(body.inclusion, body.exclusions, body.zone_width_m,
-                                              fences.audio_scale(conn), positions=fences.positions(conn))
+                                              fences.audio_scale(conn), positions=fences.positions(conn),
+                                              waters=marks.waters(conn))
                 now = ranch_now(conn)
                 activate = body.active_from if body.active_from is not None else now + body.delay_s
                 preview = fences.move_preview(conn, spec, now, activate)
             except fences.Invalid as e:
-                return {"ok": False, "errors": e.errors, "warnings": []}
-        return {"ok": True, "errors": [], "warnings": warnings, "preview": preview}
+                return {"ok": False, "errors": e.errors, "warnings": [], "size": size}
+        return {"ok": True, "errors": [], "warnings": warnings, "preview": preview, "size": size}
 
     @app.post("/api/fences", dependencies=edit_api)
     def new_fence(body: FenceIn, d: Database | SandboxDatabase = Depends(ranch_db)):

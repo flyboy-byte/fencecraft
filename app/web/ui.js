@@ -94,6 +94,17 @@ export const whenExact = (t) => new Date(t * 1000).toLocaleString([], {
   weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit",
 });
 
+// A paddock's size as a grazier says it: acres, then feet of fence for a small one and miles for a big one.
+export function paddockSize(size) {
+  if (!size) return null;
+  const acres = size.area_m2 / 4046.8564224;
+  const feet = size.length_m * 3.280839895;
+  const area = acres.toLocaleString([], { maximumFractionDigits: acres < 10 ? 2 : acres < 100 ? 1 : 0 });
+  const length = feet < 2640 ? `${(Math.round(feet / 10) * 10).toLocaleString()} ft`
+    : `${(size.length_m / 1609.344).toFixed(2)} mi`;
+  return `${area} acres · ${length} of fence`;
+}
+
 export function fenceReadiness(fence, now) {
   if (!fence) return null;
   const delivery = fence.delivery;

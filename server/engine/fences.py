@@ -12,6 +12,7 @@ from shapely.validation import explain_validity
 from opcodec import (DG_CONFIG, DG_FENCE, MAX_EXCL, MAX_VERTS, MT_CONFIG, ZONE_MAX_DM, ZONE_MIN_DM, Config,
                      FenceSpec)
 
+from . import marks
 from .db import ranch_now
 
 MAX_FRAMES = 64       # what the base radio holds for one download (BaseRadio::kMaxGroupFrames)
@@ -43,9 +44,28 @@ def _ring(points, what: str, errors: list[str]) -> list[tuple[float, float]]:
     return ring
 
 
+def measure(inclusion, exclusions) -> dict | None:
+    """What a paddock holds, for the app: the area animals may graze (keep-outs taken out) in m² and the length of
+    the outer line in m, both in the collar's own metre frame. None while the outline isn't a usable shape. It does
+    not judge the fence: check() does that."""
+    errors: list[str] = []
+    inc = _ring(inclusion, "fence", errors)
+    if not inc:
+        return None
+    excl = [r for r in (_ring(r, "keep-out", errors) for r in exclusions[:MAX_EXCL]) if r]
+    rings = [[(x / 10, y / 10) for x, y in r] for r in FenceSpec(1, inc, excl).rings_dm()]
+    outer, *holes = [Polygon(r) for r in rings]
+    if not outer.is_valid or outer.area < 1:
+        return None
+    holes = [h for h in holes if h.is_valid]
+    area = outer.difference(unary_union(holes)) if holes else outer
+    return {"area_m2": round(area.area), "length_m": round(outer.exterior.length)}
+
+
 def check(inclusion, exclusions, zone_w: float, audio_scale_s: int, version: int = 1, active_from: int = 0,
-          positions: list[dict] = ()) -> tuple[FenceSpec, list[str]]:
-    """Returns (spec, warnings) or raises Invalid. `positions`: [{"id", "name", "lat", "lon"}] last known."""
+          positions: list[dict] = (), waters: list[dict] = ()) -> tuple[FenceSpec, list[str]]:
+    """Returns (spec, warnings) or raises Invalid. `positions`: [{"id", "name", "lat", "lon"}] last known.
+    `waters`: [{"lat", "lon"}] of the water marked on the map; with none marked, nothing is said about water."""
     errors: list[str] = []
     warnings: list[str] = []
     if not ZONE_MIN_DM / 10 <= zone_w <= ZONE_MAX_DM / 10:
@@ -108,6 +128,9 @@ def check(inclusion, exclusions, zone_w: float, audio_scale_s: int, version: int
     if audio_scale_s * WALK_MPS > zone_w:
         warnings.append(f"a walking animal can cross the {zone_w:g} m zone before the {audio_scale_s} s sound ends")
 
+    if waters and not any(area.covers(Point(frame.to_local(w["lat"] * 1e7, w["lon"] * 1e7))) for w in waters):
+        warnings.append("no water inside this fence (going by the water marked on the map)")
+
     outside, near = [], []
     for c in positions:
         if c.get("lat") is None:
@@ -164,7 +187,8 @@ def create(conn, inclusion, exclusions, zone_w: float, active_from: int | None, 
         raise Invalid(["the start time must be within 30 days"])
     last = conn.execute("SELECT version FROM fence ORDER BY seq DESC LIMIT 1").fetchone()
     version = last["version"] % 65535 + 1 if last else 1
-    spec, warnings = check(inclusion, exclusions, zone_w, audio_scale(conn), version, active_from, positions(conn))
+    spec, warnings = check(inclusion, exclusions, zone_w, audio_scale(conn), version, active_from, positions(conn),
+                           marks.waters(conn))
     if warnings and not accept_warnings:
         return {"needs_confirmation": warnings}
     rings = [spec.inclusion] + spec.exclusions

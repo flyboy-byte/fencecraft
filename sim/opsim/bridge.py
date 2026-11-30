@@ -116,6 +116,7 @@ class BridgeBackend(SimBackend):
         self.chunks: dict[int, dict[int, bytes]] = {}
         self.pending_fence = None  # (rings, zone_w, active_from) the engine hasn't taken yet
         self.pending_config = None
+        self.pending_water = None
         self.retry_at = 0.0
         self.errors: list[str] = []
 
@@ -132,7 +133,7 @@ class BridgeBackend(SimBackend):
             for msg in self.to_radio.feed(data):
                 if msg and msg[0] == USB_DOWNLINK:
                     self.heard_downlink(msg)
-        if (self.pending_fence or self.pending_config) and time.monotonic() >= self.retry_at:
+        if (self.pending_water or self.pending_fence or self.pending_config) and time.monotonic() >= self.retry_at:
             self.flush()
 
     def radio_message_safe(self, raw: bytes):
@@ -179,11 +180,18 @@ class BridgeBackend(SimBackend):
         self.retry_at = 0.0
         self.flush()
 
+    def mark_water(self, water):
+        self.pending_water = {"water": [[float(lon), float(lat)] for lon, lat in water]}
+        self.retry_at = 0.0
+        self.flush()
+
     def flush(self):
         if not self.engine:
-            self.pending_fence = self.pending_config = None
+            self.pending_fence = self.pending_config = self.pending_water = None
             return
-        for attr, path in (("pending_config", "/api/config"), ("pending_fence", "/api/fences")):
+        # Water first, so the engine's fence warnings know where it is.
+        for attr, path in (("pending_water", "/api/marks/seed"), ("pending_config", "/api/config"),
+                           ("pending_fence", "/api/fences")):
             body = getattr(self, attr)
             if body is None:
                 continue
@@ -191,8 +199,10 @@ class BridgeBackend(SimBackend):
                 self.engine.post(path, body)
                 setattr(self, attr, None)
             except httpx.HTTPStatusError as e:
-                if e.response.status_code in (400, 409, 422):  # refused: asking again won't help
+                if e.response.status_code in (400, 404, 409, 422):  # refused or unknown: asking again won't help
                     setattr(self, attr, None)
+                else:
+                    self.retry_at = time.monotonic() + 5
                 self.error(f"{path}: {e}")
             except httpx.HTTPError as e:
                 self.error(f"{path}: {e}")

@@ -209,6 +209,8 @@ class Runner:
                                    size=a.size, zone_w=a.zone_w, shift_m=a.shift_m)
         self.hourly_warnings: list[int] = []
         self.last_audio = 0
+        # Every start, resumed too: the engine keeps only the first, so an existing ranch gets its troughs once.
+        self.backend.mark_water([self.pasture.to_lonlat(x, y) for x, y in self.pasture.waters])
         if self.resumed:  # the fence is already on the collars (and in the engine)
             self.owner.next_move = self.now() + a.move_days * 86400
         else:

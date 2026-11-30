@@ -50,6 +50,11 @@ def test_runner_delivers_ranch_fences_and_sleeps(fresh_db, tmp_path, monkeypatch
             assert session.runner.herd.n == 12
             assert session.runner.herd.par.walk_mps == 0.8
             assert client.get("/api/fences", headers=MINE).json()[0]["name"] == "Starting paddock"
+            troughs = client.get("/api/marks", headers=MINE).json()  # where the simulated cows drink
+            assert [(m["kind"], m["name"]) for m in troughs] == [("water", "Trough")]
+            x, y = session.runner.pasture.water
+            assert (troughs[0]["lon"], troughs[0]["lat"]) == pytest.approx(session.runner.pasture.to_lonlat(x, y))
+            assert client.get("/api/marks").json() == []
 
             # Use simulator time so the test needn't wait for several real reporting intervals.
             def step_until(check, limit=2400):

@@ -78,6 +78,16 @@ CREATE TABLE IF NOT EXISTS config (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Water, gates and other places worth knowing (server/engine/marks.py). Notes only: no collar sees them.
+CREATE TABLE IF NOT EXISTS mark (
+  id bigserial PRIMARY KEY,
+  kind text NOT NULL CHECK (kind IN ('water', 'gate', 'other')),
+  name text NOT NULL DEFAULT '',
+  lat double precision NOT NULL,
+  lon double precision NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
 -- What each collar has answered about a fence or config version.
 CREATE TABLE IF NOT EXISTS delivery (
   collar_id bigint NOT NULL,
