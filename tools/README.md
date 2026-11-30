@@ -9,6 +9,14 @@
 - `vps-pull.sh`: copies the live demo's data from the VPS and reports on it (sim/README.md).
 - `research-export.py`: archive authorized demo observations and daily totals in SQLite ([runbook](../docs/scope/demo-operations.md#data-collection)).
 - `research-coverage.py`: check a private demo archive and summarize observed and missing ranch hours.
+- `herd_move_trial.py`: runs Move herd on simulated cows through the real engine and firmware, and says how long
+  crossing took and whether anyone was left outside a fence.
+- `rehearse/`: upgrade and rollback rehearsals run before a deploy, on this computer. Build `old/`, `new/` (`git
+  archive` of the two releases) and `old-venv/`, `new-venv/` in a folder on a disk with over 1 GiB free; start the
+  database with `docker run -d --rm --name fc-pg --network host -e POSTGRES_PASSWORD=test --tmpfs
+  /var/lib/postgresql/data openpasture-db -p 55439 -c listen_addresses=127.0.0.1`; then, with absolute paths, `python
+  tools/rehearse/rehearse_stepN.py <that folder> <repo>`. One script per step; `rehearse.py` is the first one and holds
+  the shared helpers. A later release may break an older script: they record what was checked at the time.
 - `loadgen.py`: loads the engine with a synthetic herd and times the speed targets (docs/design/engine.md).
 
 Not built yet: airtime calculator, provisioning, log decoders.

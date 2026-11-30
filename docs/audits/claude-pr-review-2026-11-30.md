@@ -52,3 +52,47 @@ that mostly follows the plan; fix five things before it goes live.**
   audit docs can be copied over.
 - Expect small doc conflicts with `main` (`PLAN.md`, `decisions.md`, `IDEAS.md`, `docs/README.md`).
 - Set commit authors to the GitHub noreply identity on the combined branch.
+
+## Closed 2026-11-30
+The owner: "Close the prs if they are still open". All 30 were still open and all were the repository owner's account;
+each was closed with a one-line comment saying where its work went. **No branch was deleted**, so every head below can
+still be read (`git fetch origin pull/<n>/head`). GitHub shows them as closed, not merged, because `11b7463` squashed
+them together.
+
+Check made before closing: for each pull request, how many of the non-blank lines it added (against its own base) are
+present in the same file at `11b7463`. Under 100 % is expected where a later pull request in the stack, one of the five
+fixes above or a document merge rewrote a line; this counts lines, it does not prove behaviour. Behaviour was checked
+by the tests and rehearsal before the deploy.
+
+| PR | Title | Head | What happened | Added lines found in `11b7463` |
+|---|---|---|---|---|
+| #15 | Assess a repairable Fencecraft collar | `aa68e9ec4` | in `main` (`11b7463`) | 8 of 8 |
+| #16 | Add an interactive fence-move sandbox | `0581c87ae` | **not merged**: the hosted sandbox replaced it | 9 of 160 |
+| #17 | Add hosted sandbox ranch isolation and lifecycle | `cc31cbbd5` | in `main` (`11b7463`) | 338 of 371 |
+| #18 | Run browser-owned sandboxes in the ranch app | `7938c58e9` | in `main` (`11b7463`) | 459 of 538 |
+| #19 | Add sandbox settings, fast-forward, and move preview | `cc62be99e` | in `main` (`11b7463`) | 586 of 617 |
+| #20 | Show ranch priorities and stage sandbox fence moves | `bda7b912b` | in `main` (`11b7463`) | 382 of 416 |
+| #21 | Hand off the open Fencecraft PRs for review | `8872fd8b6` | audit documents taken; its `HANDOFF.md` not used | 247 of 273 |
+| #22 | Hold sandbox time when the simulator stops reporting | `2ea4894f9` | in `main` (`11b7463`) | 225 of 230 |
+| #23 | Protect the live ranch from sandbox resource pressure | `fb09cf538` | in `main` (`11b7463`) | 205 of 223 |
+| #24 | Collect bounded opt-in demo research data | `1b87259fd` | in `main` (`11b7463`) | 265 of 279 |
+| #25 | Bound demo request state and scope PWA and TWA rollout | `1fba6f50b` | in `main` (`11b7463`) | 213 of 240 |
+| #26 | Preserve longitudinal demo research in a resumable archive | `60556cec3` | in `main` (`11b7463`) | 171 of 173 |
+| #27 | Keep ranch operations running when research SQL fails | `7718efcad` | in `main` (`11b7463`) | 33 of 36 |
+| #28 | Keep slow ranch refreshes from overlapping | `6cd75d6a5` | in `main` (`11b7463`) | 81 of 84 |
+| #29 | Expose owner-only sandbox capacity and worker freshness | `1a9bc5d1e` | in `main` (`11b7463`) | 50 of 50 |
+| #30 | Reclaim expired sandbox storage during quiet periods | `df52cc1f8` | in `main` (`11b7463`) | 63 of 64 |
+| #31 | Reserve simulator slots for ranches with cattle | `8d9c8ebb7` | in `main` (`11b7463`) | 39 of 40 |
+| #32 | Check research archives and report gaps by source | `da73944fa` | in `main` (`11b7463`) | 89 of 89 |
+| #33 | Recover the ranch app from stalled data reads | `68e7dea06` | in `main` (`11b7463`) | 75 of 80 |
+| #34 | Reserve database capacity during ranch CSV downloads | `f4231f4f3` | in `main` (`11b7463`) | 94 of 94 |
+| #35 | Honor inherited memory limits before running sandboxes | `cc1317a3e` | in `main` (`11b7463`) | 59 of 59 |
+| #36 | Show ranch snapshot freshness while reconnecting | `e5ff418f0` | in `main` (`11b7463`) | 40 of 40 |
+| #37 | Record stable scenario provenance for demo research | `0ec59d49b` | in `main` (`11b7463`) | 34 of 34 |
+| #38 | Prepare Digital Asset Links for the Android wrapper | `452ff7dcc` | in `main` (`11b7463`) | 63 of 63 |
+| #39 | Verify live ingest alongside two fast sandboxes | `4a1eaf65f` | in `main` (`11b7463`) | 65 of 65 |
+| #40 | Bound research queries so ranch operations can proceed | `410170530` | in `main` (`11b7463`) | 44 of 44 |
+| #41 | Bound the report partition lookup cache | `37ed91b04` | in `main` (`11b7463`) | 36 of 37 |
+| #42 | Start staged fence holds after collar confirmation | `3f9a0afc8` | in `main` (`11b7463`) | 40 of 40 |
+| #43 | Keep fast-forward pending until the completed clock is durable | `9eede4e39` | in `main` (`11b7463`) | 25 of 25 |
+| #44 | Fix sandbox settings in the packaged VPS engine | `fa8aedc6a` | in `main` (`11b7463`) | 2 of 6 |

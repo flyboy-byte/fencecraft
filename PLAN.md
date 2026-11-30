@@ -143,7 +143,7 @@ Product and demo (these affect current work):
 | PR #14 | Merged without review; its cow plan order is a proposal | keep |
 | #75 | Staged moves step between saved fences; they don't draw a destination and walk the herd there | keep it as a first step, walking the herd still to design |
 | — | Merged but not in our plan: research data collection (opt-in), Android wrapper prep, collar repair note | keep, collection flags off |
-| — | The 30 PRs (#15-#44) are still open on GitHub, though merged by hand (#16 not used) | leave open until the owner says close |
+| — | ~~The 30 PRs (#15-#44) are still open on GitHub, though merged by hand (#16 not used)~~ CLOSED 2026-11-30 on the owner's word; branches kept ([record](docs/audits/claude-pr-review-2026-11-30.md#closed-2026-11-30)) | — |
 | — | Sandbox slots: 2 run at once, a watched ranch keeps its slot 5 min (#85). The box has room for more | 2 |
 | — | Three database dumps on the box (before the sandbox, step 3 and step 4) hold visitor IPs | delete all by 2026-12-30 (the visitor log's 30 days) |
 
