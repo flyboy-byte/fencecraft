@@ -198,6 +198,10 @@ again".
 | ~~A sandbox is deleted 14 days after creation, even if used daily~~ | each visit extends it and its cookie |
 | ~~Installer doesn't update the web server config or start the sandbox service~~ | `install.sh` runs the worker when switched on and flags an old nginx site; steps in [deploy/vps](deploy/vps/README.md) |
 
+Codex's [current state audit](docs/audits/current-state-audit-2026-11-30.md) (PR #45) found three more: Cancel not
+replacing a stored fence, a busy sandbox holding up engine start, and long playback dropping fence changes. All three
+were fixed with step 6 ([what was done](docs/audits/work-log-2026-11-30.md)).
+
 **Sandbox limits as they are** (differ from sandbox-scope): 2 awake (scope: 8), sleep after 5 min (30), 5 new per
 address per day (3), 32 in all; every settings change resets and clears history; no ranch-file export; all ranches run
 in one process, so a native crash stops them all until it restarts.
