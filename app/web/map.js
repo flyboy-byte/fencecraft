@@ -21,7 +21,7 @@ const loop = (ring) => {
 };
 
 export class RanchMap {
-  constructor(container, { onAnimal, onTap }) {
+  constructor(container, { onAnimal, onTap, onShock }) {
     this.map = new maplibregl.Map({
       container, center: [-104.95, 34.30], zoom: 14, maxZoom: 20, attributionControl: { compact: true },
       dragRotate: false, pitchWithRotate: false,
@@ -48,6 +48,8 @@ export class RanchMap {
     this.map.addControl(new maplibregl.ScaleControl(), "bottom-left");
     this.onAnimal = onAnimal;
     this.onTap = onTap;
+    this.onShock = onShock;
+    this.popup = null;
     this.handles = [];
     this.fitted = false;
     this.ready = new Promise((resolve) => this.map.once("load", () => { this.layers(); resolve(); }));
@@ -55,13 +57,17 @@ export class RanchMap {
       if (this.onTap?.([e.lngLat.lng, e.lngLat.lat])) return;
       const box = [[e.point.x - 12, e.point.y - 12], [e.point.x + 12, e.point.y + 12]];
       const hit = this.map.queryRenderedFeatures(box, { layers: ["animals"] })[0];
+      const shock = this.map.queryRenderedFeatures(box, { layers: ["shocks"] })[0];
+      // A cow and a shock under one finger: the nearer one.
+      const away = (f) => this.map.project(f.geometry.coordinates).dist(e.point);
+      if (shock && (!hit || away(shock) <= away(hit))) return this.onShock?.(shock.properties.key);
       this.onAnimal(hit ? hit.properties.id : null);
     });
   }
 
   layers() {
     const m = this.map;
-    for (const id of ["heat", "fence", "next", "zone", "draft", "track", "animals", "selected"])
+    for (const id of ["heat", "fence", "next", "zone", "then", "draft", "track", "animals", "selected", "shocks"])
       m.addSource(id, { type: "geojson", data: EMPTY });
     const add = (id, type, source, paint, extra = {}) => m.addLayer({ id, type, source, paint, ...extra });
     add("heat", "fill", "heat", { "fill-color": "#1c5cab", "fill-opacity": ["get", "o"] });
@@ -70,6 +76,7 @@ export class RanchMap {
       { layout: { "line-join": "miter" } });
     add("fence-line", "line", "fence", { "line-color": "#17663a", "line-width": 3 });
     add("next-line", "line", "next", { "line-color": "#1565c0", "line-width": 3, "line-dasharray": [2, 1.5] });
+    add("then-line", "line", "then", { "line-color": "#c2185b", "line-width": 2.5, "line-dasharray": [1.5, 1.2] });
     add("draft-fill", "fill", "draft", { "fill-color": "#e0662f", "fill-opacity": 0.12 },
       { filter: ["==", ["geometry-type"], "Polygon"] });
     add("draft-line", "line", "draft", { "line-color": "#e0662f", "line-width": 3 });
@@ -80,6 +87,25 @@ export class RanchMap {
       "circle-stroke-color": "#111", "circle-stroke-width": 3 });
     add("animals", "circle", "animals", { "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 4, 17, 8],
       "circle-color": ["get", "color"], "circle-stroke-color": "#fff", "circle-stroke-width": 2 });
+    add("shocks", "circle", "shocks", { "circle-radius": ["case", ["get", "big"], 10, 5.5],
+      "circle-color": "#e0197d", "circle-opacity": 0.9, "circle-stroke-color": "#1b0010", "circle-stroke-width": 1.5 });
+  }
+
+  // Where collars pulsed. Each: {key, lat, lon, big}; ones without a position are left out.
+  shocks(list) {
+    this.set("shocks", list.filter((p) => p.lat !== null).map((p) =>
+      feature({ type: "Point", coordinates: [p.lon, p.lat] }, { key: p.key, big: Boolean(p.big) })));
+  }
+
+  // The fence as it was at an earlier moment, dashed, over today's.
+  thenFence(f) {
+    this.set("then", f ? f.rings.map((r) => feature({ type: "LineString", coordinates: closed(r) })) : []);
+  }
+
+  note(point, text) { // a small label at a point; null removes it
+    this.popup?.remove();
+    this.popup = point && new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12 })
+      .setLngLat(point).setText(text).addTo(this.map);
   }
 
   set(source, features) { this.map.getSource(source)?.setData(fc(features)); }
@@ -105,10 +131,13 @@ export class RanchMap {
     if (!this.fitted) this.fit(f.rings[0]);
   }
 
-  fit(points) {
+  fit(points, covered = 0) { // `covered`: pixels hidden at the bottom
     if (!points.length) return;
     const b = points.reduce((box, p) => box.extend(p), new maplibregl.LngLatBounds(points[0], points[0]));
-    this.map.fitBounds(b, { padding: 48, maxZoom: 17, duration: 0 });
+    const room = this.map.getContainer().clientHeight - covered;
+    const edge = Math.max(8, Math.min(48, room / 6));
+    this.map.fitBounds(b, { padding: { top: edge, left: edge, right: edge, bottom: edge + covered },
+      maxZoom: 17, duration: 0 });
     this.fitted = true;
   }
 

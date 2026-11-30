@@ -83,7 +83,9 @@ one message.
 
 ## API
 Owner: `POST /api/login` returns a token and sets a cookie. `GET /api/state`, `collars/{id}`, `collars/{id}/track`,
-`events`, `alerts`, `fences`, `fences/{v}`, `config`, `stats/hourly`, `stats/animals`, `heatmap`,
+`events`, `alerts`, `fences`, `fences/{v}`, `config`, `stats/hourly`, `stats/animals`, `heatmap`, `history` (positions,
+pulses and fences for playback; long stretches thinned to about 1000 positions per animal; `collars/{id}/track` also
+lists that animal's pulses with the fence in force at each),
 `export/{reports.csv,events.csv,fences.geojson}`; `POST collars/{id}`, `alerts/{id}/ack`, `fences/validate`, `fences`,
 `config`. Public demo mode (`OP_PUBLIC=1`): anyone may view, and edit fences and names within a per-visitor limit;
 `POST /api/feedback` is open, `GET /api/feedback` and `/api/visitors` are owner only; collar settings stay owner only.

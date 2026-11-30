@@ -62,6 +62,7 @@ Feature by feature: [features.md](docs/design/features.md).
 | 2026-11-27/28 | Every doc read and stale facts fixed; direction set in three question rounds (#70-#81) |
 | 2026-11-29 | Optional demo research SQL isolated with savepoints for review. Ranch actions can commit after a research write fails or reaches its per-statement deadline. |
 | 2026-11-30 | **Sandbox live** (#84): PRs #15, #17-#20, #22-#44 and #21's audit docs combined, five blockers fixed, tests and a rollback rehearsal passed, deployed with a backup; live data unchanged |
+| 2026-11-30 | **History playback and shock locations** (#86): tap a cow for each pulse's time, place and fence; History button plays the herd back. Phone layout gives the map more room |
 
 ---
 
@@ -80,7 +81,7 @@ What commercial systems do ([virtual-fence-collars](docs/research/ref/virtual-fe
 | Fence works with no network | n/p | n/p | 24 h after loss | n/p | n/p | ✅ by design (fence on collar) |
 | Scheduled / moving fences to walk the herd | n/p | ✓ | n/p | n/p | planned | 🚧 activate-later exists; no schedules or walking |
 | Groups (sick, weaning, breeding) | n/p | ✓ | n/p | n/p | n/p | ❌ one herd only |
-| Live map, track history | ✓ | ✓ | ✓ | ✓ | ✓ | ✅ |
+| Live map, track history | ✓ | ✓ | ✓ | ✓ | ✓ | ✅ with playback and pulse locations |
 | Distance, activity per animal | n/p | ✓ | n/p | n/p | ✓ | 🚧 distance only; rest/graze/walk not built |
 | Grazing heat maps | n/p | n/p | ✓ | n/p | planned | ✅ |
 | Days since grazed, rotation planning | n/p | ✓ | n/p | n/p | planned | ❌ |
@@ -165,7 +166,7 @@ Later (hardware is paused, or not needed yet):
 | Fence takes up to ~10 min to reach every collar (one report interval) | demo | expected by design; say so in the app |
 | ~~A sim restart makes every collar "Check collar" for ~10 min~~ | demo 2026-11-27 | fixed 2026-11-27 (firmware) |
 | Every engine restart also restarts the sim (`Requires=` in its unit), so each deploy reboots the collars for 1-3 min even when `install.sh` prints "sim left running" | live deploy 2026-11-30 | small; fix before sharing the link |
-| The demo banner squeezes into a narrow column on a phone | live check 2026-11-30 | small, first impression |
+| ~~The demo banner squeezes into a narrow column on a phone~~ | live check 2026-11-30 | fixed 2026-11-30 |
 | Events before the first GPS fix are stamped 0 | slot-timing scope | welfare log gap |
 | No firmware version in STATUS; no remote update path | firmware-update scope | blocks any fleet |
 | Session tokens can't be revoked; OP_SECRET optional in compose (R2) | repo audit | security, before multi-user |
@@ -231,7 +232,7 @@ The tracks below are the full backlog.
 | A8 | TWA (Android app wrapper) for the demo | #53, #58 | S-M |
 | A9 | Rename to Fencecraft (#10): repo and part of the app done; code, paths and most docs not | the old name is another project's | S |
 | A10 | ~~**Sandbox** (#64-#67, #71, #82): own ranch per browser at `/mine`, full app, speed and all settings~~ LIVE 2026-11-30. Left: long soak, create/reset cycles, what step 3 in §7 turns up | owner direction; [sandbox-scope](docs/scope/sandbox-scope.md) | L |
-| A11 | Replay slider on the real-time demo (last day, fast, viewer only) | speed without breaking the shared ranch | M |
+| A11 | ~~Replay slider on the real-time demo (last day, fast, viewer only)~~ DONE 2026-11-30 (#86): 6 h to 31 days, with shocks | speed without breaking the shared ranch | M |
 | A12 | Live ranch runs on its own (#69, leaning): recovers from a bad fence, says when it's down, backs itself up | "really autonomous"; what it must cover is not set | M |
 | A13 | Move the demo ranch toward the Texas panhandle (#16); needs a fresh sim run | eastern NM was Claude's default; owner says it doesn't matter much | S |
 

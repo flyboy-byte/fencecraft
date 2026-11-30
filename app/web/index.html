@@ -72,8 +72,9 @@
         <span id="help-mine" hidden>This ranch is view only: tap <b>Make your own ranch</b> to draw fences, change the
         speed and tune the simulation on one of your own.</span></p>
       <p><b>Dots:</b> green, grazing inside; yellow, hearing a warning; red, outside the fence; purple, the collar needs
-        a look (no fence yet, poor GPS, low battery); grey, not heard from lately. Tap a cow for her battery, warnings
-        and track. <b>Alerts</b> lists what a rancher would get a notice for. <b>More</b> has history: warnings drop
+        a look (no fence yet, poor GPS, low battery); grey, not heard from lately. Tap a cow for her battery, warnings,
+        track and every shock: when it happened, where, and the fence at that time. <b>History</b> on the map plays the
+        herd back. <b>Alerts</b> lists what a rancher would get a notice for. <b>More</b> has history: warnings drop
         after each fence move as the herd learns the new line.</p>
       <p class="muted">Calves aren't collared. Collars report every 10 minutes to save battery, so dots move in steps.
         Fencecraft is a project building low-cost virtual fence collars; there's no hardware for sale.</p>
@@ -104,6 +105,7 @@
         <div id="map"></div>
         <div id="mapbar"></div>
         <div id="sheet" hidden></div>
+        <div id="playbar" hidden></div>
       </div>
       <section id="panel" hidden></section>
     </main>

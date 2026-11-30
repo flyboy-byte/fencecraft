@@ -86,6 +86,11 @@ class CollarIn(BaseModel):
     retired: bool | None = None
 
 
+HISTORY_POINTS = 1000   # positions per animal in one playback
+HISTORY_FENCES = 200
+MAX_PULSES = 5000
+
+
 def create_app(settings: Settings) -> FastAPI:
     settings.check()
     secret = (settings.secret or hashlib.sha256(b"op-session:" + settings.password.encode()).hexdigest()).encode()
@@ -463,6 +468,17 @@ def create_app(settings: Settings) -> FastAPI:
     EVENT = ("e.id, extract(epoch FROM e.time)::bigint AS t, e.collar_id, c.name AS collar, e.name, e.value, "
              "ST_Y(e.geom) AS lat, ST_X(e.geom) AS lon FROM event e JOIN collar c ON c.id=e.collar_id")
 
+    # A pulse with the fence that was in force then (the newest one already sent and switched on).
+    PULSES = ("SELECT extract(epoch FROM e.time)::bigint AS t, e.collar_id, ST_Y(e.geom) AS lat, ST_X(e.geom) AS lon, "
+              "(SELECT f.version FROM fence f WHERE f.active_from<=extract(epoch FROM e.time) "
+              " AND f.created_ranch<=extract(epoch FROM e.time) ORDER BY f.seq DESC LIMIT 1) AS fence "
+              "FROM event e WHERE e.name='PULSE' AND e.time>%s AND (%s::bigint IS NULL OR e.collar_id=%s::bigint) "
+              "ORDER BY e.time DESC LIMIT %s")
+
+    def pulses(conn, since: int, cid: int | None = None) -> list[dict]:
+        """Oldest first; the newest MAX_PULSES if there are more."""
+        return conn.execute(PULSES, (when(since), cid, cid, MAX_PULSES)).fetchall()[::-1]
+
     @app.get("/api/collars/{cid}", dependencies=app_api)
     def get_collar(cid: int, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
@@ -497,11 +513,46 @@ def create_app(settings: Settings) -> FastAPI:
         hours = min(max(hours, 0.1), 24 * 31)
         with d.connection() as conn:
             now = ranch_now(conn)
+            since = now - int(hours * 3600)
             rows = conn.execute(
                 "SELECT extract(epoch FROM time)::bigint AS t, ST_Y(geom) AS lat, ST_X(geom) AS lon, state, warnings "
                 "FROM report WHERE collar_id=%s AND time>%s AND geom IS NOT NULL ORDER BY time",
-                (cid, when(now - int(hours * 3600)))).fetchall()
-        return {"points": [[r["t"], r["lat"], r["lon"], r["state"], r["warnings"]] for r in rows]}
+                (cid, when(since))).fetchall()
+            shocks = pulses(conn, since, cid)
+        return {"points": [[r["t"], r["lat"], r["lon"], r["state"], r["warnings"]] for r in rows], "pulses": shocks}
+
+    @app.get("/api/history", dependencies=app_api)
+    def history(hours: float = 24, d: Database | SandboxDatabase = Depends(ranch_db)):
+        """Everything playback needs for a stretch ending now: positions, pulses and the fences in force. Long
+        stretches are thinned to about HISTORY_POINTS positions per animal."""
+        hours = min(max(hours, 0.1), 24 * 31)
+        with d.connection() as conn:
+            now = ranch_now(conn)
+            since = now - int(hours * 3600)
+            first = conn.execute("SELECT extract(epoch FROM min(time))::bigint AS t FROM report WHERE time>%s "
+                                 "AND geom IS NOT NULL", (when(since),)).fetchone()["t"]
+            start = now if first is None else min(first, now)
+            step = max(1, math.ceil((now - start) / HISTORY_POINTS))
+            rows = conn.execute(
+                "SELECT DISTINCT ON (collar_id, bucket) collar_id, t, lat, lon, state FROM ("
+                " SELECT collar_id, extract(epoch FROM time)::bigint AS t, ST_Y(geom) AS lat, ST_X(geom) AS lon, "
+                " state, floor(extract(epoch FROM time) / %s)::bigint AS bucket FROM report "
+                " WHERE time>%s AND geom IS NOT NULL) r ORDER BY collar_id, bucket, t DESC",
+                (step, when(since))).fetchall()
+            names = {c["id"]: c["name"] for c in conn.execute("SELECT id, name FROM collar").fetchall()}
+            shocks = pulses(conn, since)
+            # The fence in force when the stretch starts, and every one sent since.
+            before = conn.execute("SELECT * FROM fence WHERE active_from<=%s AND created_ranch<=%s "
+                                  "ORDER BY seq DESC LIMIT 1", (start, start)).fetchone()
+            after = conn.execute("SELECT * FROM fence WHERE active_from<=%s AND (active_from>%s OR created_ranch>%s) "
+                                 "ORDER BY seq DESC LIMIT %s", (now, start, start, HISTORY_FENCES)).fetchall()[::-1]
+            fence_list = [fence_json(f) for f in ([before] if before else []) + after]
+        tracks = defaultdict(list)
+        for r in rows:
+            tracks[r["collar_id"]].append([r["t"], r["lat"], r["lon"], r["state"]])
+        return {"from": start, "to": now, "step_s": step,
+                "collars": [{"id": i, "name": names.get(i, f"#{i}"), "points": p} for i, p in sorted(tracks.items())],
+                "pulses": shocks, "fences": fence_list}
 
     @app.get("/api/events", dependencies=app_api)
     def events(limit: int = 100, collar: int | None = None, d: Database | SandboxDatabase = Depends(ranch_db)):

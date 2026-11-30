@@ -202,3 +202,4 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 
 ## 2026-11-30 — sandbox live (#84)
 - Deployed with five fixes. New proposal (Claude, #85): 2 simulator slots, held 5 minutes, visitors queue.
+- 2026-11-30 owner: the live demo needs history playback and timestamps, to click a cow and see where it was shocked (#86).

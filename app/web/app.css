@@ -39,6 +39,11 @@ header { display: flex; gap: 10px; align-items: center; padding: calc(8px + env(
   background: var(--card); border-bottom: 1px solid var(--line); color: var(--muted); }
 #demo span, #sandbox-banner span { flex: 1; }
 #demo button { padding: 4px 10px; font-size: 13px; white-space: nowrap; }
+@media (max-width: 600px) { /* the sentence on its own line, the buttons in a row under it */
+  #demo { flex-wrap: wrap; row-gap: 4px; }
+  #demo span { flex-basis: 100%; }
+  #demo button { min-height: 32px; }
+}
 #help { max-width: 560px; width: calc(100% - 32px); max-height: calc(100% - 48px); border: 1px solid var(--line);
   border-radius: 14px; padding: 16px 18px; background: var(--card); color: inherit; font-size: 15px; line-height: 1.45; }
 #help::backdrop { background: rgb(0 0 0 / .45); }
@@ -62,9 +67,20 @@ main { flex: 1; min-height: 0; position: relative; display: flex; flex-direction
 #mapbar { position: absolute; top: 8px; left: 8px; right: 52px; display: flex; flex-wrap: wrap; gap: 6px;
   pointer-events: none; }
 #mapbar > * { pointer-events: auto; box-shadow: 0 1px 4px rgb(0 0 0 / .25); }
+#mapbar button { padding: 6px 9px; font-size: 13px; }
 #app.split #mapbar .legend, #mapwrap:has(#sheet:not([hidden])) .legend { display: none; }
 #mapbar .legend { background: var(--card); border-radius: 10px; padding: 6px 10px; display: flex; gap: 10px;
   flex-wrap: wrap; font-size: 12px; }
+#playbar { position: absolute; left: 0; right: 0; bottom: 0; background: var(--card); z-index: 3;
+  border-radius: 16px 16px 0 0; border-top: 1px solid var(--line); padding: 4px 16px 8px; }
+#playbar .row { margin: 6px 0; flex-wrap: nowrap; }
+#playbar select { flex: 1; min-width: 0; }
+#playbar input[type=range] { min-width: 0; accent-color: var(--accent); padding: 0; }
+#mapwrap:has(#playbar:not([hidden])) .legend { display: none; }
+/* the scale and the map's credit stay readable above the playback bar */
+#mapwrap .maplibregl-ctrl-bottom-left, #mapwrap .maplibregl-ctrl-bottom-right { bottom: var(--playbar, 0px); }
+.maplibregl-popup-content { color: #17211a; font-size: 13px; }
+button.shock { width: 100%; text-align: left; margin: 2px 0; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
 #sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 55%; overflow: auto; background: var(--card);
   z-index: 3; border-radius: 16px 16px 0 0; border-top: 1px solid var(--line); padding: 12px 16px 16px; }
@@ -83,6 +99,7 @@ nav b { position: absolute; top: 6px; margin-left: 2px; background: var(--bad); 
   #panel { flex: 1; }
   #app.split #panel { flex: 0 0 380px; max-height: none; border-top: 0; border-left: 1px solid var(--line); }
   #sheet { right: auto; width: 380px; max-height: 80%; border-radius: 0 16px 0 0; }
+  #playbar { right: auto; width: 440px; border-radius: 0 16px 0 0; }
   #panel > * { max-width: 760px; }
 }
 

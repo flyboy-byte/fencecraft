@@ -1,5 +1,5 @@
 // The alerts, herd and "more" tabs, and the animal sheet over the map.
-import { ALERT_TITLES, FLAG, KINDS, STATES, ago, api, downloadRanchFile, h, kind, sandboxPage, toast, viewOnly, when } from "./ui.js";
+import { ALERT_TITLES, FLAG, KINDS, STATES, ago, api, downloadRanchFile, h, kind, sandboxPage, toast, viewOnly, when, whenExact } from "./ui.js";
 import { bars } from "./chart.js";
 
 const battery = (c) => c.batt === null ? "–" : `${c.batt} %${c.flags & FLAG.charging ? " ⚡" : ""}`;
@@ -58,11 +58,45 @@ export function herdView(app) {
   ];
 }
 
+const TRACKS = [[6, "6 h"], [24, "1 day"], [72, "3 days"], [168, "1 week"], [744, "31 days"]];
+
+// The pulses of the animal on the sheet, as last loaded: the map's taps look them up here.
+let sheetShocks = [];
+const fenceCache = new Map();
+
+const shockMarks = (app) => app.map.shocks(sheetShocks.map((p) => ({ ...p, big: p.t === app.shock })));
+
+// One shock: mark it, say when, and draw the fence that was in force then.
+export async function showShock(app, key) {
+  const p = sheetShocks[key];
+  if (!p) return;
+  app.shock = p.t;
+  shockMarks(app);
+  for (const row of app.sheet.querySelectorAll(".shock")) row.classList.toggle("on", Number(row.dataset.t) === p.t);
+  if (p.lat === null) { app.map.note(null); toast("The collar had no position for that one"); }
+  else {
+    app.map.note([p.lon, p.lat], `Shocked ${whenExact(p.t)}`);
+    app.map.reveal([p.lon, p.lat], app.sheet.offsetHeight, 17);
+  }
+  let fence = null;
+  if (p.fence !== null) {
+    const key = `${p.fence}`;
+    try {
+      if (!fenceCache.has(key)) fenceCache.set(key, await api(`fences/${p.fence}`));
+      fence = fenceCache.get(key);
+    } catch { /* the mark still shows */ }
+  }
+  if (app.shock === p.t) app.map.thenFence(fence);
+}
+
 export async function animalSheet(app, id) {
   const hours = app.trackHours;
   const [c, track] = await Promise.all([api(`collars/${id}`), api(`collars/${id}/track?hours=${hours}`)]);
   if (app.selected !== id) return;
   app.map.track(track.points);
+  sheetShocks = track.pulses.map((p, key) => ({ ...p, key }));
+  shockMarks(app);
+  const span = TRACKS.find(([v]) => v === hours)?.[1] ?? `${hours} h`;
   const k = kind(c, c.ranch_time, app.state.report_interval_min);
   const tile = (v, label) => h("div", { class: "tile" }, h("b", {}, String(v)), h("span", {}, label));
   app.sheet.replaceChildren(
@@ -79,8 +113,24 @@ export async function animalSheet(app, id) {
     h("div", { class: "tiles", style: "margin:10px 0" }, tile(battery(c), "battery"),
       tile(c.last24h.warnings, "warnings, 24 h"), tile(c.last24h.pulses, "pulses, 24 h"),
       tile(c.fence_running || "none", "fence running")),
-    h("div", { class: "row" }, "Track:", ...[[6, "6 h"], [24, "1 day"], [72, "3 days"]].map(([v, t]) =>
-      h("button", { class: v === hours ? "on" : "", onclick: () => { app.trackHours = v; animalSheet(app, id); } }, t))),
+    h("div", { class: "row" }, "Track and shocks:", ...TRACKS.map(([v, t]) =>
+      h("button", { class: v === hours ? "on" : "", onclick: () => {
+        app.trackHours = v;
+        app.shock = null;
+        app.map.note(null);
+        app.map.thenFence(null);
+        animalSheet(app, id);
+      } }, t))),
+    h("div", { class: "row" }, h("b", { class: "grow" },
+      `${sheetShocks.length || "No"} shock${sheetShocks.length === 1 ? "" : "s"}, last ${span}`),
+    h("button", { onclick: () => app.playback.open({ hours, collar: id,
+      at: sheetShocks.find((p) => p.t === app.shock)?.t ?? null }) }, "Play back")),
+    sheetShocks.length > 0 && h("div", { class: "muted" },
+      "Tap one to see where. The dashed pink line is the fence at that time."),
+    h("ul", { class: "plain" }, [...sheetShocks].reverse().map((p) => h("li", {}, h("button", {
+      class: `shock${p.t === app.shock ? " on" : ""}`, "data-t": p.t, onclick: () => showShock(app, p.key),
+    }, whenExact(p.t), p.lat === null && " · no position")))),
+    h("h2", {}, "Latest events"),
     h("ul", { class: "plain" }, c.events.slice(0, 12).map((e) =>
       h("li", {}, h("span", { class: "muted" }, `${when(e.t)} `), e.name.toLowerCase().replaceAll("_", " ")))),
     !viewOnly() && h("button", { onclick: async () => {

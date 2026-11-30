@@ -89,6 +89,11 @@ export const when = (t) => new Date(t * 1000).toLocaleString([], {
   month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
 });
 
+// To the second: for pinning down when something happened.
+export const whenExact = (t) => new Date(t * 1000).toLocaleString([], {
+  weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit",
+});
+
 export function fenceReadiness(fence, now) {
   if (!fence) return null;
   const delivery = fence.delivery;

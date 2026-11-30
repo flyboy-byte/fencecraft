@@ -9,12 +9,13 @@ Goal: real collars to sell; the demo and sim are the proving ground (#70). Hardw
 cd ~/projects/open-pasture
 git status && git log --oneline -3   # clean, main = origin/main
 cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests   # 40 tests
-.venv/bin/python -m pytest -q        # 84 tests, ~7 min (needs docker; phone-browser tests skip without Chromium)
+.venv/bin/python -m pytest -q        # 89 tests, ~7 min (needs docker; phone-browser tests skip without Chromium)
 tools/vps-pull.sh                    # live data (needs sudo on the box)
 ssh flyboybyte 'cat /opt/open-pasture/DEPLOYED_COMMIT; systemctl is-active open-pasture-{engine,sim,agent,sandbox}'
 ```
 
 ## What happened 2026-11-30
+- **History playback and shock locations** (#86, `app/web/playback.js`, `GET /api/history`), deployed after the sandbox.
 - Merged PRs #15, #17-#20, #22-#44 and #21's three audit docs into one commit (`11b7463`), with five fixes
   (PLAN.md §6b); then `d8f51ae` (About box says the live ranch is view only). Both deployed.
 - Passed before the deploy: 40 firmware, 84 Python, the four review probes, and a rehearsal on installed releases:
@@ -29,7 +30,7 @@ ssh flyboybyte 'cat /opt/open-pasture/DEPLOYED_COMMIT; systemctl is-active open-
 
 ## Not done
 - No long soak or crowd test. Nobody has tried it on their own phone yet (as far as recorded).
-- Found at deploy: every engine restart restarts the sim; phone demo banner is cramped (PLAN.md §6b).
+- Found at deploy: every engine restart restarts the sim (PLAN.md §6b).
 - Probes in `runs/pr-review-2026-11-30/` are git-ignored; their cases are now tests in
   `tests/test_sandbox_deploy_fixes.py`.
 

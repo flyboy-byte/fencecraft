@@ -1,4 +1,4 @@
-# Features: target and where each stands (status checked 2026-11-28; sandbox rows 2026-11-30)
+# Features: target and where each stands (status checked 2026-11-28; sandbox and history rows 2026-11-30)
 
 The owner wants the full feature set commercial vendors offer, not just fencing (2026-11-26). Cattle first, sheep later
 (#73). Vendor names show where a feature is seen. This page says what exists; **what's next is only in
@@ -25,7 +25,9 @@ The owner wants the full feature set commercial vendors offer, not just fencing 
 | | Feature | Where it stands | Plan |
 |---|---|---|---|
 | ✅ | Live position of every animal, map and list | | |
-| ✅ | Track per animal | | |
+| ✅ | Track per animal | Up to 31 days | |
+| ✅ | Where and when each animal was pulsed (#86) | Tap a cow: every pulse with its time, spot on the map and the fence in force then | |
+| ✅ | History playback (#86) | The herd over the last 6 h to 31 days with pulses and fence changes; dots glide between reports | |
 | 🚧 | Distance per day | Point to point between reports, so it reads low | |
 | ❌ | Time resting, grazing, walking **[collar IMU + GPS]** | The protocol has an ACTIVITY message; nothing sends it | A4 (from positions), #54 |
 | 🚧 | Lost or stationary too long | "Not heard" alerts only | |

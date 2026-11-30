@@ -2,7 +2,8 @@ import { KINDS, api, fenceReadiness, h, kind, sandboxPage, session, setLoggedOut
 import { openSandboxSettings } from "./sandbox-settings.js";
 import { RanchMap } from "./map.js";
 import { FenceTab } from "./fence.js";
-import { alertsView, animalSheet, herdView, moreView } from "./views.js";
+import { Playback } from "./playback.js";
+import { alertsView, animalSheet, herdView, moreView, showShock } from "./views.js";
 
 const $ = (id) => document.getElementById(id);
 const REFRESH_MS = 5000;
@@ -32,9 +33,28 @@ const app = {
     await this.select(id, 16);
   },
 
+  layout() { // after something over or beside the map appears or goes
+    if (!this.state) return;
+    this.brief();
+    this.map.map.resize();
+  },
+
+  clearAnimal() { // what the animal sheet put on the map
+    this.shock = null;
+    this.sheet.hidden = true;
+    this.map.track([]);
+    this.map.shocks([]);
+    this.map.thenFence(null);
+    this.map.note(null);
+  },
+
   async select(id, zoom) {
+    // In playback a tap on a cow follows her; a tap on bare ground keeps the view (there is a Whole herd button).
+    if (this.playback?.active) return id === null ? undefined : this.playback.follow(id);
+    if (id !== this.selected) this.clearAnimal();
     this.selected = id;
-    if (id === null) { this.sheet.hidden = true; this.map.track([]); }
+    if (id === null) this.clearAnimal();
+    this.layout();
     this.draw();
     if (id === null) return;
     try { await animalSheet(this, id); }
@@ -56,6 +76,7 @@ const app = {
 
   setTab(tab) {
     if (this.tab === "fence" && tab !== "fence" && this.fence.draft) this.fence.stop();
+    if (tab !== "map") this.playback?.close();
     this.tab = tab;
     for (const b of document.querySelectorAll("nav button")) b.classList.toggle("on", b.dataset.tab === tab);
     const mapShown = tab === "map" || tab === "fence";
@@ -63,7 +84,7 @@ const app = {
     this.panel.hidden = tab === "map";
     $("app").classList.toggle("split", tab === "fence");
     if (this.state) this.brief();
-    if (tab !== "map") { this.selected = null; this.sheet.hidden = true; this.map.track([]); }
+    if (tab !== "map") { this.selected = null; this.clearAnimal(); }
     this.panel.replaceChildren();
     this.panel.scrollTop = 0;
     this.map.map.resize();
@@ -72,7 +93,7 @@ const app = {
 
   draw() {
     const s = this.state;
-    if (!s) return;
+    if (!s || this.playback?.active) return; // playback owns the map
     const animals = s.collars.filter((c) => !c.retired)
       .map((c) => ({ ...c, color: KINDS[kind(c, s.ranch_time, s.report_interval_min)].color }));
     this.map.fences(s.fence?.current, s.fence?.next); // first: the opening view is the paddock, if there is one
@@ -104,7 +125,8 @@ const app = {
 
   brief() {
     const area = $("ranch-brief");
-    area.hidden = this.tab !== "map" || this.snapshotStale;
+    // An open animal sheet or playback needs the room more.
+    area.hidden = this.tab !== "map" || this.snapshotStale || this.selected !== null || Boolean(this.playback?.active);
     if (area.hidden) return;
     const {collars, ranch_time: now, report_interval_min: interval, fence, alerts_open: alerts} = this.state;
     const counts = {out: 0, attention: 0, quiet: 0};
@@ -135,6 +157,10 @@ const app = {
   mapbar() {
     const toggle = (on, label, set) => h("button", { class: on ? "on" : "", onclick: set }, label);
     $("mapbar").replaceChildren(
+      toggle(Boolean(this.playback?.active), "History", () => {
+        if (this.playback.active) this.playback.close();
+        else this.playback.open();
+      }),
       toggle(this.heatOn, "Grazing, 24 h", () => { this.heatOn = !this.heatOn; this.mapbar(); this.heat(); }),
       h("button", { "aria-label": "Change the map background", onclick: () => {
         const names = Object.keys(BACKGROUNDS);
@@ -384,7 +410,12 @@ async function start() {
     app.map = new RanchMap("map", {
       onAnimal: (id) => { if (app.tab === "map") app.select(id); },
       onTap: (p) => app.tab === "fence" && app.fence.tap(p),
+      onShock: (key) => {
+        if (app.playback.active) app.playback.tapShock(key);
+        else if (app.tab === "map") showShock(app, key);
+      },
     });
+    app.playback = new Playback(app, $("playbar"));
     app.fence = new FenceTab(app);
     for (const b of document.querySelectorAll("nav button")) b.addEventListener("click", () => app.setTab(b.dataset.tab));
     app.mapbar();
