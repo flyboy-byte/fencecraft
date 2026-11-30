@@ -87,7 +87,7 @@ page, **M** marketing page. "–" means not found in what was read, **not** that
 | Escapes | A written routine: watch it live, check on the animal, look for a bad corner or water outside, check the collar fit | H |
 | Users | Admin, editor, reader; invite by code | H |
 
-## 3. Our app today (from the code, release `33fd433`; area and marks added 2026-11-30, not deployed)
+## 3. Our app today (from the code, release `33fd433`; area and marks added and live 2026-11-30)
 | Screen | What it does |
 |---|---|
 | Map | Base station and herd counts; cards for the current or next fence with delivery, animals needing attention, open alerts. History, 24 h grazing heat, background, show all, legend, my location, scale |
@@ -107,13 +107,13 @@ N Nofence, H Halter, E eShepherd, V Vence, M Monil. ✓ found, – not found.
 |---|---|---|---|---|---|---|
 | Animals on a map, detail per animal | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Keep-out zones | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Fence area shown | ✓ | ✓ | ✓ | – | ✓ | ✓ (2026-11-30, not deployed) |
+| Fence area shown | ✓ | ✓ | ✓ | – | ✓ | ✓ (2026-11-30) |
 | Different fences for different animals | ✓ | ✓ | ✓ | ✓ | ✓ | **no** |
 | See which collars have the fence | – | – | ✓ | ✓ | – | ✓ |
 | Moves scheduled or chained | – | ✓ | ✓ | – | – | one delayed fence; staged move in sandbox only |
 | New fence arms as each animal arrives | ✓ | after most (beef) | – | – | – | collar does it; app calls it "outside" |
 | Moving fence | – | says it doesn't | early access | – | – | no |
-| Water, gates, landmarks on the map | ✓ | ✓ | ✓ | ✓ | – | ✓ (2026-11-30, not deployed) |
+| Water, gates, landmarks on the map | ✓ | ✓ | ✓ | ✓ | – | ✓ (2026-11-30) |
 | Grazing heat map | ✓ | ✓ | ✓ longer, plays | – | ✓ | ✓ 24 h only |
 | Past movement | ✓ | – | ✓ | – | ✓ | ✓ with playback |
 | Who has learned the fence | teach mode | flagged | ✓ | – | ✓ | **no** (warnings charts only) |

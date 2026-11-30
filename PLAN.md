@@ -1,6 +1,6 @@
 # PLAN — where Fencecraft is, what's left, and what comes next
 
-Status: **public demo live at https://ranch.flyboybyte.com with sandbox ranches at `/mine` (deployed 2026-11-30) and history playback; app work step 3 deployed (`33917cc`), step 4 built and tested, not deployed; hardware paused.** Last updated 2026-11-30.
+Status: **public demo live at https://ranch.flyboybyte.com with sandbox ranches at `/mine` (deployed 2026-11-30) and history playback; app work steps 3 and 4 deployed (`c3829f2`); hardware paused.** Last updated 2026-11-30.
 
 Written by Claude from the repo's own docs (sources linked in each section). Everything under "Next" and every order or
 recommendation here is **PROPOSED (Claude)**; owner choices are marked CHOSEN / LEANING with their row in
@@ -65,7 +65,7 @@ Feature by feature: [features.md](docs/design/features.md).
 | 2026-11-30 | **History playback and shock locations** (#86): tap a cow for each pulse's time, place and fence; History button plays the herd back. Phone layout gives the map more room |
 | 2026-11-30 | Vendor app research (#74): [screens and flows against ours](docs/research/commercial-app-screens.md) from public pages; parity table corrected |
 | 2026-11-30 | **Step 3 deployed** (`33917cc`): older sandboxes take database changes (checked on the box with a test ranch); a deploy leaves the sim running. Database dumped and old release kept first; all 30 collars on fence v4 afterwards, no safety violations |
-| 2026-11-30 | **Paddock size and marks** (step 4, #88): acres and fence length while drawing; water, gates and other marks; warning when a fence leaves out all marked water; the sim marks its troughs. Tested and rehearsed from the live release; not deployed |
+| 2026-11-30 | **Paddock size and marks** (step 4, #88): acres and fence length while drawing; water, gates and other marks; warning when a fence leaves out all marked water; the sim marks its troughs. Deployed (`c3829f2`) after a rehearsal; the live ranch and one existing sandbox took the new table, 30 collars on fence v4, no safety violations |
 
 ---
 
@@ -144,7 +144,7 @@ Product and demo (these affect current work):
 | — | Merged but not in our plan: research data collection (opt-in), Android wrapper prep, collar repair note | keep, collection flags off |
 | — | The 30 PRs (#15-#44) are still open on GitHub, though merged by hand (#16 not used) | leave open until the owner says close |
 | — | Sandbox slots: 2 run at once, a watched ranch keeps its slot 5 min (#85). The box has room for more | 2 |
-| — | Two database dumps on the box (before the sandbox and before step 3) hold visitor IPs | delete both by 2026-12-30 (the visitor log's 30 days) |
+| — | Three database dumps on the box (before the sandbox, step 3 and step 4) hold visitor IPs | delete all by 2026-12-30 (the visitor log's 30 days) |
 
 Later (hardware is paused, or not needed yet):
 | # | Item | Default |
@@ -171,7 +171,7 @@ Later (hardware is paused, or not needed yet):
 | Fence takes up to ~10 min to reach every collar (one report interval) | demo | expected by design; say so in the app |
 | ~~A sim restart makes every collar "Check collar" for ~10 min~~ | demo 2026-11-27 | fixed 2026-11-27 (firmware) |
 | ~~Every engine restart also restarts the sim (`Requires=` in its unit), so each deploy reboots the collars for 1-3 min even when `install.sh` prints "sim left running"~~ | live deploy 2026-11-30 | fixed and deployed 2026-11-30; a second install on the box left the sim's process and start time unchanged |
-| ~~The sim retries a refused fence or settings call at every step when the engine answers with an error other than 400, 409 or 422 (a 500, say), instead of waiting~~ | reading `sim/opsim/bridge.py` `flush`, 2026-11-30; not seen live | fixed with step 4: waits 5 s; not deployed |
+| ~~The sim retries a refused fence or settings call at every step when the engine answers with an error other than 400, 409 or 422 (a 500, say), instead of waiting~~ | reading `sim/opsim/bridge.py` `flush`, 2026-11-30; not seen live | fixed with step 4: waits 5 s; deployed 2026-11-30 |
 | ~~The demo banner squeezes into a narrow column on a phone~~ | live check 2026-11-30 | fixed 2026-11-30 |
 | Events before the first GPS fix are stamped 0 | slot-timing scope | welfare log gap |
 | No firmware version in STATUS; no remote update path | firmware-update scope | blocks any fleet |
@@ -221,8 +221,8 @@ is the owner's order (#72, #78); the steps inside it are PROPOSED (Claude).
 | ~~1~~ | ~~Research the commercial apps' screens from public pages (#74)~~ DONE 2026-11-30: [commercial-app-screens](docs/research/commercial-app-screens.md) | a doc listing their screens and flows against ours |
 | 2 | Design walking the herd (#75): [herd-move-scope](docs/scope/herd-move-scope.md), written 2026-11-30 and tried in the sim (**waiting for the owner to read**) | a written design the owner has seen |
 | ~~3~~ | ~~Groundwork: existing sandboxes take database changes; a deploy stops restarting the sim ([app-gaps](docs/scope/app-gaps-scope.md) §0)~~ DONE 2026-11-30 | an old sandbox upgrades in a test and on the box; sim uptime unchanged by a second install |
-| 4 | Paddock facts: acres and fence length; water and gates on the map (app-gaps §1-2). **Built and tested 2026-11-30; waiting for the owner's go to deploy** | acres change while drawing; a fence without water warns (both in a phone-sized browser test) |
-| 5 | Different cows on different fences, in the engine (herd-move H1) | two fences held through the simulated radio; one-fence ranches unchanged |
+| ~~4~~ | ~~Paddock facts: acres and fence length; water and gates on the map (app-gaps §1-2)~~ DONE 2026-11-30 | acres change while drawing; a fence without water warns |
+| 5 | Different cows on different fences, in the engine (herd-move H1) (**in progress**: branch `step5-per-collar-fences`) | two fences held through the simulated radio; one-fence ranches unchanged |
 | 6 | **Move the herd** in the sandbox, engine and app (herd-move H2-H3) | sim: all across, nobody loose from a close, no safety violation; works on a phone |
 | 7 | The demo ranch moves itself that way (herd-move H4) | a week on the live ranch, checked with `vps-pull` |
 | 8 | Who has learned the fence; choose alerts, add "hasn't moved" (app-gaps §3-4) | numbers match the sim's record; no false "hasn't moved" in a normal week |

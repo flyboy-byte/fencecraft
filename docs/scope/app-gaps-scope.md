@@ -14,7 +14,7 @@ Built, tested and deployed 2026-11-30 ([PLAN.md](../../PLAN.md) §7 step 3).
 | Engine restart leaves the sim running (S) | `Requires=` in `open-pasture-sim.service`: every deploy reboots the demo's collars for 1-3 min. This plan has many deploys | `Wants=`/`After=`, check the agent buffers while the engine is down | a deploy leaves the sim's uptime unchanged |
 
 ## 1. Paddock facts: area and fence length (S)
-Built 2026-11-30, not deployed; as built in [engine.md](../design/engine.md). Choices made while building (decision #88):
+Built and deployed 2026-11-30; as built in [engine.md](../design/engine.md). Choices made while building (decision #88):
 length is the outer line only; feet under half a mile, miles above.
 
 - Editor and fence card show **acres** and fence length, live while corners move; the move preview shows both paddocks.
@@ -23,7 +23,7 @@ length is the outer line only; feet under half a mile, miles above.
 - Done when: a known rectangle reads right to 1 %; phone test sees the number change while drawing.
 
 ## 2. Water, gates and other marks (S-M)
-Built 2026-11-30, not deployed. Choices made while building (decision #88): the water warning appears only once water is
+Built and deployed 2026-11-30. Choices made while building (decision #88): the water warning appears only once water is
 marked on that ranch; water inside a keep-out counts as outside; marks can't be moved or renamed.
 
 - Put a mark on the map: water, gate, other; name it; delete it. View only on the live ranch except the owner.

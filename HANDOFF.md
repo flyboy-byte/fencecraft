@@ -1,7 +1,7 @@
 # HANDOFF — Fencecraft (folder still `open-pasture`) (replaced at each pause point, not appended)
 
-Last updated 2026-11-30. **Step 4 (acres, water and gate marks) is built, tested and committed on `main`; not
-pushed, not deployed.** Waiting for the owner's go. Live release is `33917cc` (step 3). Live:
+Last updated 2026-11-30. **Step 4 (acres, water and gate marks) is deployed** (release `c3829f2`, pushed). **Step 5
+(per-collar fences) is committed on the local branch `step5-per-collar-fences`, not merged, pushed or deployed.** Live:
 https://ranch.flyboybyte.com with sandbox (#84) and history playback (#86). Goal: real collars to sell; the demo and sim
 are the proving ground (#70). Hardware paused. **The GitHub repo `flyboy-byte/fencecraft` is public (#83): anything
 pushed is published.**
@@ -15,8 +15,10 @@ cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmw
 tools/vps-pull.sh                    # live data (needs sudo on the box)
 ssh flyboybyte 'cat /opt/open-pasture/DEPLOYED_COMMIT; systemctl is-active open-pasture-{engine,sim,agent,sandbox}'
 ```
-Checked 2026-11-30: 40 firmware tests; all 124 Python tests with Chrome linked as `chromium` on PATH. Box after the
-step 3 deploy: `33917cc`, four services active, 30 collars on fence v4, 0 safety violations, 0 feedback.
+Checked 2026-11-30: 40 firmware tests; on `main`, all 124 Python tests with Chrome linked as `chromium` on PATH (133 on
+the step 5 branch). Box after the step 4 deploy: `c3829f2`, four services active, no restarts, 30 collars on fence v4,
+one trough marked, 26.5 acres, no open alerts, 0 safety violations, 0 feedback, one visitor sandbox (upgraded, no
+error).
 
 ## Step 4: what changed (`570059f`)
 | Change | Where | Shown by |
@@ -32,11 +34,10 @@ sandbox and live ranch gain the table at engine start, one trough each, not doub
 `rollback-live.sql` -> new.
 
 ## Next
-1. **Deploy step 4 once the owner says so** ([deploy/vps](deploy/vps/README.md)): dump the database and keep the running
-   release on the box (`~/open-pasture-33917cc`), `push.sh`, `install.sh`. The sim **will restart** (its code changed).
-   Then check marks and acres on the live app, log it in the box's `~/security/hardening-log.md`, strike step 4.
-2. Step 5 (per-collar fences), then 6 (**Move herd**). Table: PLAN.md §7. A new table needs `schema.sql`,
-   `RANCH_TABLES` and `rollback-live.sql` (`test_upgrade.py` checks the lists match).
+1. Finish step 5 on its branch: rehearse upgrade and rollback from `c3829f2`, then the owner's go to merge, push and
+   deploy. Read "Before rolling back to a release from before per-collar fences" in deploy/vps/README.md (on the branch).
+2. Step 6 (**Move herd**, herd-move H2-H3). Table: PLAN.md §7. A new table needs `schema.sql`, `RANCH_TABLES` and
+   `rollback-live.sql` (`test_upgrade.py` checks the lists match).
 
 The owner asked 2026-11-30 whether the app has full features: **no.** Of the 19 flows in
 [commercial-app-screens](docs/research/commercial-app-screens.md) §4, with step 4: 6 have, 5 partly, 8 missing. Steps
@@ -52,7 +53,6 @@ the repo root, ~8 min a run on one core; `sum.py runs/herd-move-2026-11-30` list
 no app; Merck/Vence and some Nofence pages refused reading.
 
 ## Open with the owner (full table: PLAN.md §6a)
-- Deploy and push step 4.
 - Herd-move defaults (#87): the threshold, the 24 h alert, replacing the staged move, "schedule" = a start time.
 - Close the 30 open PRs? (merged by hand, so GitHub still shows them open; #16 was not used)
 - Sandbox slots (#85, Claude's proposal): 2 at once, held 5 minutes.
@@ -67,9 +67,10 @@ no app; Merck/Vence and some Nofence pages refused reading.
 - The sim's retry on a 500 from the engine doesn't wait (PLAN §6b).
 
 ## Left on the box
-- `/var/backups/open-pasture/` (root only): database dumps `openpasture-pre-sandbox-…-1443` and
-  `openpasture-pre-step3-20261130-1957` (**visitor IPs: never copy off; delete both by 2026-12-30**) and the old nginx
-  site. Old releases in `~/open-pasture-6564171` and `~/open-pasture-33fd433`. Rollback: deploy/vps/README.md.
+- `/var/backups/open-pasture/` (root only): database dumps `openpasture-pre-sandbox-…-1443`,
+  `openpasture-pre-step3-20261130-1957` and `openpasture-pre-step4-20261130-2033` (**visitor IPs: never copy off; delete
+  all by 2026-12-30**) and the old nginx site. Old releases in `~/open-pasture-6564171`, `-33fd433` and `-33917cc`.
+  Rollback: deploy/vps/README.md.
 - Deploys logged in `~/security/hardening-log.md`. Deploy steps: deploy/vps/README.md (`push.sh`, then `install.sh`).
 
 ## Live demo facts
