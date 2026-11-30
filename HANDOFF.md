@@ -1,7 +1,8 @@
-# HANDOFF — open-pasture (replaced at each pause point, not appended)
+# HANDOFF — Fencecraft (folder still `open-pasture`) (replaced at each pause point, not appended)
 
-Last updated 2026-11-28. **Goal: real collars to sell; the software demo and sim are the proving ground (#70).** Now:
-sandbox and believable cows (#78). Hardware paused. `PLAN.md` is the whole picture; this page is how to pick it up.
+Last updated 2026-11-30. **Goal: real collars to sell; the software demo and sim are the proving ground (#70).** Now:
+sandbox and believable cows (#78). Hardware paused. **The GitHub repo is public (#83): anything pushed is published.**
+`PLAN.md` is the whole picture; this page is how to pick it up.
 
 ## Verify first
 ```sh
@@ -17,27 +18,29 @@ tools/vps-pull.sh                    # live data and report (needs sudo on the b
 |---|---|
 | Direction, status, parity, expectations, open items, what's next, backlog, gates | `PLAN.md` (§1-§9) |
 | Every feature, built or not | `docs/design/features.md` |
-| Decisions and why | `docs/decisions.md` (#1-#81) |
+| Decisions and why | `docs/decisions.md` (#1-#83) |
+| Codex's open PRs: bugs, drift, merge advice | `docs/audits/claude-pr-review-2026-11-30.md` |
 | Sandbox design, phases, tasks, open questions | `docs/scope/sandbox-scope.md` |
 | Hardware picture, later | `ROADMAP.md`; paused docs listed in `docs/README.md` |
 
-## What the last session did (2026-11-27/28)
-Expanded the sandbox scope; read every doc and fixed stale facts; three rounds of questions (#67-#81) applied across the
-repo; lined up PLAN, features, README and roadmap. **No code changed.** The VPS runs commit 6564171; everything since is
-docs.
+## What happened since 2026-11-28
+- The owner had Codex build ahead: PRs #15-#44, mostly the hosted sandbox, stacked on `main` at `8beecff`. All open.
+- Claude reviewed them 2026-11-30: merge cleanly; 40 firmware tests and 70 of 71 Python tests pass (the one failure is
+  flaky on `main` too); **five fixes before deploy** (PLAN §6b). Nothing merged. VPS still runs commit 6564171.
+- Owner confirmed: repo public (#83), all 150 settings (#82), name Fencecraft (#10).
 
 ## Next (order: PLAN.md §7)
+0. **Waits for the owner's go:** combine #17-#20 and #22-#44, fix the five, merge once, dump the database, deploy.
+   Don't take #21's `HANDOFF.md`; close #16 and #21 only when the owner agrees.
 1. Research the commercial apps' screens from public pages (#74; sandbox-scope §3b). Not started.
-2. Design walking the herd (#75).
-3. Build the sandbox P1-P5 (sandbox-scope §10, §10a). P1: schema per ranch, live ranch moved to `ranch_live` with no
-   visible change; the clock must carry speed and paused (§4.2). Compare `tools/vps-pull.sh` before and after.
+2. Design walking the herd (#75); the PRs only step between saved fences.
+3. Finish what is left of the sandbox (scope §10).
 4. Cows: warnings stop doubling over a week (B2), then what a rancher would notice on screen (#77). Can run beside 1-3.
-The owner had not said "go" on 1 when this was written; they asked to log state and compact.
+Then finish the rename (README and decisions say Fencecraft; code, paths, demo and most docs don't).
 
 ## Open with the owner (full table: PLAN.md §6a)
-- **Name (#10):** rename wanted, nothing renamed. Rejected: Driftfence, Nightherd, Rangesong, Tonefence, Linecamp. On
-  Claude's Dryline: "Idk". Offered: send any product name they like, to match its style.
 - **Safety rules #30-#35:** "dumb"; which and why not said. Unchanged.
+- From the PRs: whether staged moves stand in for walking the herd; keep research collection and Android prep.
 - Leanings to confirm when they matter: best-of-each apps (#74), believable cows (#77), admin login and autonomy (#69).
 - The owner is tiring of question rounds ("Idk just log the state"): don't open another round unprompted.
 
@@ -71,4 +74,5 @@ The owner had not said "go" on 1 when this was written; they asked to log state 
 ## Do not re-raise
 Lambs; collar mass; species over the air; Heltec as the owner's pick; enclosure/collar layout; regulations; the
 collaborator; where the server runs; anything past Scale 3. Sim cows are trained and don't bolt or trot. Calves never
-get collars. Cattle first (#73). Sandbox identity is a browser id (#65). Only PLAN says what's next (#79).
+get collars. Cattle first (#73). The name is Fencecraft, the repo is public on purpose, all settings are exposed (#10, #82,
+#83). Sandbox identity is a browser id (#65). Only PLAN says what's next (#79).

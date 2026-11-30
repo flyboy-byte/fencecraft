@@ -1,10 +1,10 @@
-# Open Pasture (working name)
+# Fencecraft
 
 > [!NOTE]
-> Private and pre-hardware. A firmware core, a herd simulator, a base agent, a backend and a ranch app run together in
+> Pre-hardware. A firmware core, a herd simulator, a base agent, a backend and a ranch app run together in
 > software, and run as a public demo at https://ranch.flyboybyte.com: no hardware yet. The spec is v0.1. Many
 > details are **proposals, not decisions**. [docs/decisions.md](docs/decisions.md) marks each one CHOSEN or LEANING (owner), PROPOSED
-> (Claude's suggestion) or OPEN, with why. Nothing is locked. The name collides with an existing project and is being changed (decision #10, new name not picked); the demo currently uses it.
+> (Claude's suggestion) or OPEN, with why. Nothing is locked. Formerly Open Pasture, another project's name (decision #10); code, paths, the demo and most docs still use the old one.
 
 Open-source virtual fencing and herd management for **cattle** first, **sheep** later: solar GPS collars that keep animals inside a
 fence drawn on a map, using a rising audio cue and, only if the animal keeps going, a small capped pulse. A cheaper,
@@ -135,7 +135,7 @@ Board support (`firmware/boards`, `firmware/collar`) doesn't exist yet: the fram
 
 ## License
 
-None yet. The repo is private, all rights reserved. FOSS is the end goal, with commercial use allowed. License choice
+None yet. The repo is public, all rights reserved (#83). FOSS is the end goal, with commercial use allowed. License choice
 is parked.
 
 Owner: [flyboy-byte](https://github.com/flyboy-byte). Collaborator: sidewinderzz.

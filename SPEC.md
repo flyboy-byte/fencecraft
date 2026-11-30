@@ -93,7 +93,7 @@ What's next lives in [PLAN.md](PLAN.md) §7 (#79). The older hardware phase tabl
 | Report interval and LoRa params | 5/10/15 min; SF8/BW250 vs SF9/BW500 (same airtime, cleaner FCC path) after range tests |
 | Pulse stage design | Topology OPEN; owner's proposal is an SCR capacitor-discharge fence charger, dialed back (#43, owner leaning). Also open: energy target per species, electrode design (chains for cattle, through-wool for sheep), measurement method |
 | Time commitment | Owner unsure |
-| Name | Rename decided, new name not picked (#10). "Open Pasture" is another project's, and the public demo still uses it |
+| Name | **Fencecraft** (#10). Code, paths, the demo and most docs still say Open Pasture, which is another project's name |
 | Licenses | Parked |
 
 ## 10. Prior art

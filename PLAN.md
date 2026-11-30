@@ -1,6 +1,6 @@
-# PLAN — where Open Pasture is, what's left, and what comes next
+# PLAN — where Fencecraft is, what's left, and what comes next
 
-Status: **public demo live at https://ranch.flyboybyte.com; sandbox scoped, not built; hardware paused.** Last updated 2026-11-28.
+Status: **public demo live at https://ranch.flyboybyte.com; sandbox built on 30 open pull requests, reviewed, not merged or deployed; hardware paused.** Last updated 2026-11-30.
 
 Written by Claude from the repo's own docs (sources linked in each section). Everything under "Next" and every order or
 recommendation here is **PROPOSED (Claude)**; owner choices are marked CHOSEN / LEANING with their row in
@@ -14,7 +14,7 @@ each scale, [HANDOFF.md](HANDOFF.md) the session-to-session notes. Update this f
 |---|---|
 | End goal: real collars to sell; the demo and sim are the proving ground | #70 (owner) |
 | Now: a full ranch sim with geofencing as a public demo; hardware paused, not cancelled | #58 (owner) |
-| Next chapter: a sandbox ranch per browser on the same address, with tuning settings that move it toward commercial apps | #64-#68 (owner) |
+| Next chapter: a sandbox ranch per browser on the same address, with every simulator setting and commercial-style workflows | #64-#67, #82 (owner) |
 | In the sandbox a rancher judging virtual fencing beats fun | #71 (owner) |
 | Cattle first, sheep later | #73 (owner) |
 | This month: sandbox live, cows believable (these two first), then rancher feedback | #72, #78 (owner) |
@@ -40,7 +40,7 @@ Feature by feature: [features.md](docs/design/features.md).
 | ✅ | Base agent, engine, app | Ingest, Postgres+PostGIS, alerts, fence editor with keep-outs, delivery, history, heat map, exports | [engine.md](docs/design/engine.md); whole Python suite, 39 tests, passed 2026-11-27 |
 | ✅ | Public demo | Live: 30 cows, daily strip grazing, explainer, feedback form, visitor edit limits, IP log (30 days, placeholder). 2026-11-28: all services up, 30 collars, none outside or in safe mode, 0 feedback | [deploy/vps/](deploy/vps/) |
 | ✅ | Live data pipeline | `tools/vps-pull.sh`: per-day and per-fence learning, fence targets on live data | [sim/README.md](sim/README.md) |
-| 🚧 | Sandbox | Scoped with phases P1-P5 and open questions; no code | [sandbox-scope](docs/scope/sandbox-scope.md) |
+| 🚧 | Sandbox | Codex built it on PRs #17-#44 (stacked, not merged, live demo unchanged). Five fixes needed before deploy (§6b) | [review](docs/audits/claude-pr-review-2026-11-30.md), [sandbox-scope](docs/scope/sandbox-scope.md) |
 | ❌ | Research on commercial app screens | Needed for #74 | sandbox-scope §3b |
 | ❌ | Android app (TWA) | | #53, #58 |
 | ⏸ | Pulse board | Scaffolded, requirements drafted, unanswered; nothing ordered | [STATE.md](hardware/stimulus/STATE.md) |
@@ -123,7 +123,6 @@ The bar the commercial systems set, and where we stand. Sources: competitor shee
 Product and demo (these affect current work):
 | # | Item | Default until answered |
 |---|---|---|
-| 10 | **Product name.** Rename now. Claude's pick Dryline: "Idk" (2026-11-28). Backup Caprock; earlier picks rejected | old name stays |
 | #30-#35 | "Those safety rules are dumb": which, and why, not said. They run in the sim (sound ≥ 5 s before a pulse; 3 warning rounds then give up; no pulse standing or not heading out; no cue when a fence moves onto a cow; daily cap) | unchanged, proposals |
 | #77 | What "believable cows" must cover (leaning: doubling warnings fixed, plus on-screen oddities) | that |
 | #74 | Copy the best of each app (leaning) | that, after research |
@@ -131,6 +130,8 @@ Product and demo (these affect current work):
 | #66 | Sandbox details: one per browser? keep history on reset? lifetime? max speed? daily fence moves on? | [sandbox-scope](docs/scope/sandbox-scope.md) §11 |
 | — | Visitor IP log retention | 30 days (placeholder) |
 | PR #14 | Merged without review; its cow plan order is a proposal | keep |
+| #75 | The PRs step between saved fences; they don't draw a destination and walk the herd there | keep it as a first step, walking the herd still to design |
+| PRs | Not in our plan: research data collection (opt-in), Android wrapper prep, collar repair note | keep, collection flags off |
 
 Later (hardware is paused, or not needed yet):
 | # | Item | Default |
@@ -142,7 +143,7 @@ Later (hardware is paused, or not needed yet):
 | #43 | Pulse topology: SCR + cap (leaning) | Claude's design stays a proposal |
 | #50 | Go/no-go criteria for the pulse board | ROADMAP's proposed criteria |
 | #62 | Breeding states and alerts in the sim | not started |
-| #9 | Licences | parked, repo private |
+| #9 | Licences | parked; the repo is public with none (#83) |
 
 ### 6b. Known problems (found, not fixed)
 | Problem | Where found | Size |
@@ -165,6 +166,15 @@ Later (hardware is paused, or not needed yet):
 | ACTIVITY message never sent; heat and calving alerts (#62) would need new firmware or must work from positions | checked 2026-11-28 | blocks activity features |
 | Ranch clock assumes 1x speed and never pauses; a paused ranch would raise "base offline" | sandbox-scope §2a, §4.2 | blocks the sandbox (P1); no effect on the live demo |
 
+**In the open pull requests (found 2026-11-30; not on the live demo).** Detail: [review](docs/audits/claude-pr-review-2026-11-30.md).
+| Problem | Size |
+|---|---|
+| Rolling back after the database move shows an empty ranch, and upgrading again stops the engine starting | **blocks deploy** |
+| With 3 visitors and 2 simulator slots, ranches reload every few seconds | **blocks deploy** |
+| Setting any of four values to 0 stops the sandbox; one error stops it until reset | fix before deploy |
+| A sandbox is deleted 14 days after creation, even if used daily | fix before deploy |
+| Installer doesn't update the web server config or start the sandbox service | fix before deploy |
+
 ### 6c. Unknowns only the outside world can answer
 Hide and wool impedance (sets real pulse energy) · real collar loss rates and breakaway forces · TX/NM NRCS payment
 schedules and whether an open system qualifies · 2026 tariffs and FCC Covered List effect on the BOM · highway escape
@@ -180,11 +190,12 @@ PROPOSED (Claude).
 **Now: sandbox and cows**
 | # | Step | Done when |
 |---|---|---|
+| 0 | Combine PRs #17-#20 and #22-#44, fix the five in §6b, merge once, back up, deploy (waits for the owner's go) | tests pass; rollback rehearsed; live ranch unchanged |
 | 1 | Research the commercial apps' screens from public pages (#74; sandbox-scope §3b) | a doc listing their screens and flows against ours |
 | 2 | Design walking the herd (#75) | a written design the owner has seen |
-| 3 | Build the sandbox, P1 to P5 (sandbox-scope §10) | a visitor can make, tune and reset a ranch; live ranch view only (#76) |
+| 3 | Finish the sandbox: what step 0 leaves of P1 to P5 (sandbox-scope §10) | a visitor can make, tune and reset a ranch; live ranch view only (#76) |
 | 4 | Cows (#77): stop warnings doubling, then what a rancher would notice on screen (Track B1) | B2 inside 0.5-1.3; owner has watched and listed oddities |
-| — | Rename, as soon as a name is picked (#10) | app, docs, repo |
+| — | Finish the rename to Fencecraft (#10), after step 0 so the PRs don't conflict | app, docs, code and server paths where worth it |
 Cows (4) can run beside 1-3.
 
 **After:** ranchers try it and say something (§8, Track E).
@@ -203,8 +214,8 @@ The tracks below are the full backlog.
 | A6 | **First missing feature (owner, #75).** Move-the-herd: draw a new paddock and let the fence walk the herd there over a day (Halter's headline feature) | parity, and the most "wow" thing a demo can show | M |
 | A7 | Groups: put some cows on a different fence (e.g. pairs vs dry) | parity (#4 in §4) | L |
 | A8 | TWA (Android app wrapper) for the demo | #53, #58 | S-M |
-| A9 | Rename: decided, waiting on the name (#10), then app, docs and repo | the old name is another project's | S |
-| A10 | **Sandbox** (#64-#68, #71): own ranch per browser at `/mine`, full app, speed and a short list of tuning settings; phases P1-P5 | owner direction; [sandbox-scope](docs/scope/sandbox-scope.md) | L |
+| A9 | Rename to Fencecraft (#10): repo done, app title in PR #25, rest after the PRs merge | the old name is another project's | S |
+| A10 | **Sandbox** (#64-#67, #71, #82): own ranch per browser at `/mine`, full app, speed and all settings; built on open PRs | owner direction; [sandbox-scope](docs/scope/sandbox-scope.md) | L |
 | A11 | Replay slider on the real-time demo (last day, fast, viewer only) | speed without breaking the shared ranch | M |
 | A12 | Live ranch runs on its own (#69, leaning): recovers from a bad fence, says when it's down, backs itself up | "really autonomous"; what it must cover is not set | M |
 | A13 | Move the demo ranch toward the Texas panhandle (#16); needs a fresh sim run | eastern NM was Claude's default; owner says it doesn't matter much | S |

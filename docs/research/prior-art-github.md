@@ -1,6 +1,6 @@
 # Overlapping open-source projects (GitHub, Codeberg, etc.) — 2026-11-26
 
-Goal: reuse, learn from, integrate with, or contribute to existing open work instead of rebuilding it. Check each project's license before copying code (repo is private and unlicensed for now; compatible licenses matter once we pick ours).
+Goal: reuse, learn from, integrate with, or contribute to existing open work instead of rebuilding it. Check each project's license before copying code (repo is public and unlicensed for now, #83; compatible licenses matter once we pick ours).
 
 **Rating:** ★★★ use directly / very close; ★★ study or borrow ideas; ★ background.
 
