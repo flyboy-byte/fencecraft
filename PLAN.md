@@ -134,7 +134,7 @@ Product and demo (these affect current work):
 |---|---|---|
 | #30-#35 | "Those safety rules are dumb": which, and why, not said. They run in the sim (sound ≥ 5 s before a pulse; 3 warning rounds then give up; no pulse standing or not heading out; no cue when a fence moves onto a cow; daily cap) | unchanged, proposals |
 | #77 | What "believable cows" must cover (leaning: doubling warnings fixed, plus on-screen oddities) | that |
-| #87 | How a herd move works (Claude's proposal): open the fence, close behind each cow once 9 in 10 are across; alert after 24 h; replaces the sandbox's staged move ([choices](docs/scope/herd-move-scope.md) §7) | build it that way |
+| #87 | How a herd move works (Claude's proposal): open the fence, close behind each cow once 9 in 10 are across; alert after 24 h; replaces the sandbox's staged move ([choices](docs/scope/herd-move-scope.md) §7) | build it that way (permission to build steps 5-6 asked for 2026-11-30; defaults not confirmed one by one) |
 | #74 | Copy the best of each app (leaning). Research done 2026-11-30: [what to copy](docs/research/commercial-app-screens.md) §6 | Claude's order there is a proposal |
 | #69 | What "really autonomous" must cover for the live ranch | recover a bad fence, say when down, backups (A12) |
 | #66 | Sandbox details: one per browser? keep history on reset? lifetime? max speed? daily fence moves on? | [sandbox-scope](docs/scope/sandbox-scope.md) §11 |
@@ -219,7 +219,7 @@ is the owner's order (#72, #78); the steps inside it are PROPOSED (Claude).
 |---|---|---|
 | ~~0~~ | ~~Combine PRs #17-#20 and #22-#44, fix the five in §6b, merge once, back up, deploy (owner's go, #84)~~ DONE 2026-11-30 | tests passed; rollback rehearsed; live ranch data unchanged |
 | ~~1~~ | ~~Research the commercial apps' screens from public pages (#74)~~ DONE 2026-11-30: [commercial-app-screens](docs/research/commercial-app-screens.md) | a doc listing their screens and flows against ours |
-| 2 | Design walking the herd (#75): [herd-move-scope](docs/scope/herd-move-scope.md), written 2026-11-30 and tried in the sim (**waiting for the owner to read**) | a written design the owner has seen |
+| 2 | Design walking the herd (#75): [herd-move-scope](docs/scope/herd-move-scope.md), written 2026-11-30 and tried in the sim (owner asked for permission to build step 6 in the resume message, 2026-11-30; not read point by point) | a written design the owner has seen |
 | ~~3~~ | ~~Groundwork: existing sandboxes take database changes; a deploy stops restarting the sim ([app-gaps](docs/scope/app-gaps-scope.md) §0)~~ DONE 2026-11-30 | an old sandbox upgrades in a test and on the box; sim uptime unchanged by a second install |
 | ~~4~~ | ~~Paddock facts: acres and fence length; water and gates on the map (app-gaps §1-2)~~ DONE 2026-11-30 | acres change while drawing; a fence without water warns |
 | 5 | Different cows on different fences, in the engine (herd-move H1) (**in progress**: branch `step5-per-collar-fences`) | two fences held through the simulated radio; one-fence ranches unchanged |

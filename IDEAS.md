@@ -210,3 +210,7 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 ## 2026-11-30 — paddock facts and marks built (#88)
 - Owner: "Ya do that" to step 4, "keep this well documented", "keep coding". Claude's choices while building: length is the
   outer line, US units, water warning only once water is marked (#88).
+
+## 2026-11-30 — steps 5 and 6
+- Owner: "Prep to compact with resume prompt giving permission for 5 and 6". Step 5 is built on a branch; step 6 (Move
+  herd) is to be built as proposed (#87).
