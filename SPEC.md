@@ -24,7 +24,7 @@ A fully open-source virtual fencing and herd management system for **cattle** fi
 | Area | Requirement |
 |---|---|
 | Species | Cattle first, sheep later (#73; was both from the start). Two collar variants, shared electronics and firmware |
-| Openness | FOSS end goal; commercial use allowed. License chosen later; repo private until then |
+| Openness | FOSS end goal; commercial use allowed. License chosen later; the repo is public with none (#83) |
 | Fence logic | Runs on the collar. The network is never in the cue loop |
 | Cues | Rising audio warning, then pulse only if the animal keeps heading out. Escape state after 3 zones, re-enabled when back inside |
 | Stimulus | Real pulse planned from Phase 1. Purpose-built for large animals (not a dog collar, no 433 MHz remote triggering). Hard energy cap in hardware; per-event and per-day pulse caps |

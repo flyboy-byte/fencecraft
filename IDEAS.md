@@ -206,3 +206,7 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 
 ## 2026-11-30 — closing the app gaps (#74, #75)
 - Owner, after the app research: "Scope what we do to get there. Then put a plan in place." Claude proposes #87 (open, wait, close behind each cow); scopes in docs/scope/herd-move-scope.md and app-gaps-scope.md; order in PLAN.md §7.
+
+## 2026-11-30 — paddock facts and marks built (#88)
+- Owner: "Ya do that" to step 4, "keep this well documented", "keep coding". Claude's choices while building: length is the
+  outer line, US units, water warning only once water is marked (#88).

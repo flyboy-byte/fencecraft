@@ -56,12 +56,28 @@ The app is meant for real time. The simulator can run faster (`--speed 60`); the
 - Checked in the collar's own coordinates (rounded to 0.1 m): 3-64 corners, up to 8 keep-outs inside and apart, no
   self-crossing, at least 2 x zone + 5 m wide, zone 5-50 m, within 30 days. Warnings need a second tap: animals that
   would be outside or in the zone, a zone too narrow for the sound length, a keep-out close to the edge.
-- Not checked yet: water and gates (there is nowhere to mark them).
+- A fence that leaves out every water mark gets the warning "no water inside this fence" (never a block). Water inside
+  a keep-out counts as outside. With no water marked on the ranch, nothing is said. Gates are not checked.
 - Golden cases shared with the firmware (audit finding 14): `tests/test_fence_fixtures.py` and
   `firmware/common/tests/test_fixtures.cpp`.
 - Delivery per collar: **running** (it says so), **stored** (it ACKed), **waiting**. A collar with neither the running
   fence nor a scheduled next one is sent the running one first.
 - One herd: every non-retired collar gets every fence and setting. Groups are not built.
+
+## Paddock size and marks (2026-11-30)
+**Size** (`fences.measure`): grazing area (keep-outs taken out) and the length of the outer line, worked out in the
+collar's own metre frame. `fences/validate` returns it for any outline that is a usable shape, sendable or not, and every
+fence in `state`, `fences` and `history` carries it as `size`. The app shows acres, then feet under half a mile and
+miles above, and updates while a corner is dragged (a few `validate` calls a second).
+
+**Marks** (`server/engine/marks.py`, table `mark`): water, gate or other, with a name; at most 200 a ranch. Added and
+deleted on the Fence tab; drawn on the map; sent with `state`. They are notes: no collar sees them and the simulator's
+cows ignore them. On the live ranch only the owner changes them; a sandbox's belong to its browser. The simulator marks
+its own troughs once per ranch (`POST marks/seed`, flag `marks_seeded` in `meta`), so a deleted trough stays deleted
+until a sandbox reset.
+
+Limits: a mark can't be moved or renamed (delete and add); marks are not in the GeoJSON export; the area is on a sphere
+(within 0.1 % of the ellipsoid for the test paddock; the test allows 1 %).
 
 ## Alerts (thresholds PROPOSED)
 | Alert | Raised | Closes |
@@ -86,8 +102,8 @@ Owner: `POST /api/login` returns a token and sets a cookie. `GET /api/state`, `c
 `events`, `alerts`, `fences`, `fences/{v}`, `config`, `stats/hourly`, `stats/animals`, `heatmap`, `history` (positions,
 pulses and fences for playback; long stretches thinned to about 1000 positions per animal; `collars/{id}/track` also
 lists that animal's pulses with the fence in force at each),
-`export/{reports.csv,events.csv,fences.geojson}`; `POST collars/{id}`, `alerts/{id}/ack`, `fences/validate`, `fences`,
-`config`. Public demo mode (`OP_PUBLIC=1`): anyone may view, and edit fences and names within a per-visitor limit;
+`export/{reports.csv,events.csv,fences.geojson}`, `marks`; `POST collars/{id}`, `alerts/{id}/ack`, `fences/validate`,
+`fences`, `config`, `marks`, `marks/seed`; `DELETE marks/{id}`. Public demo mode (`OP_PUBLIC=1`): anyone may view, and edit fences and names within a per-visitor limit;
 `POST /api/feedback` is open, `GET /api/feedback` and `/api/visitors` are owner only; collar settings stay owner only.
 Base agent (its own token): `POST /api/agent/ingest`, WebSocket `/api/agent/ws` (the engine pushes the whole
 list of what each collar should have).

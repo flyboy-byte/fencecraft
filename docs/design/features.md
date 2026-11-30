@@ -1,4 +1,4 @@
-# Features: target and where each stands (status checked 2026-11-28; sandbox and history rows 2026-11-30)
+# Features: target and where each stands (status checked 2026-11-28; sandbox, history, paddock and mark rows 2026-11-30)
 
 The owner wants the full feature set commercial vendors offer, not just fencing (2026-11-26). Cattle first, sheep later
 (#73). Vendor names show where a feature is seen. This page says what exists; **what's next is only in
@@ -12,6 +12,8 @@ The owner wants the full feature set commercial vendors offer, not just fencing 
 |---|---|---|---|
 | ✅ | Draw, edit, move fences on an aerial map from a phone (all vendors) | Fence editor, USGS aerial photos, delivery shown per collar, earlier fences can be reused | |
 | ✅ | Keep-out zones | Up to 8, checked before sending | |
+| ✅ | Paddock size: acres and fence length | Live while drawing; on the fence card and move preview (built 2026-11-30, not deployed) | |
+| ✅ | Water, gates and other marks on the map | Warns when a fence leaves out all marked water; the sim marks its troughs (built 2026-11-30, not deployed) | |
 | ✅ | Switch a fence on later | One scheduled fence; the collar switches on its own clock | |
 | 🚧 | Boundary zone sized from measured GPS error **[collar]** | Zone width is set per fence (5-50 m); no GPS measurements yet | |
 | 🚧 | Audio, then pulse; vibration prompts (Halter) **[collar]** | Audio and pulse logic in firmware; no pulse hardware; no vibration | |
@@ -50,7 +52,7 @@ The owner wants the full feature set commercial vendors offer, not just fencing 
 | ❌ | Activity and rumination alerts (Halter, Monil) | | #62 |
 | ❌ | Heat and calving alerts (Halter heat; Monil calving) | Targets written (cow-model §4F) | #62 |
 | 🚧 | Heat stress | Collar over-temperature alert; no body temperature | |
-| ❌ | Time since last water visit (Vence) | Water can't be marked on the map | |
+| ❌ | Time since last water visit (Vence) | Water can be marked; visits are not worked out | |
 
 ## 5. Device and system health
 | | Feature | Where it stands | Plan |

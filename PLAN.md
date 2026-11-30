@@ -1,6 +1,6 @@
 # PLAN — where Fencecraft is, what's left, and what comes next
 
-Status: **public demo live at https://ranch.flyboybyte.com with sandbox ranches at `/mine` (deployed 2026-11-30) and history playback; app work step 3 deployed (`33917cc`); hardware paused.** Last updated 2026-11-30.
+Status: **public demo live at https://ranch.flyboybyte.com with sandbox ranches at `/mine` (deployed 2026-11-30) and history playback; app work step 3 deployed (`33917cc`), step 4 built and tested, not deployed; hardware paused.** Last updated 2026-11-30.
 
 Written by Claude from the repo's own docs (sources linked in each section). Everything under "Next" and every order or
 recommendation here is **PROPOSED (Claude)**; owner choices are marked CHOSEN / LEANING with their row in
@@ -170,7 +170,7 @@ Later (hardware is paused, or not needed yet):
 | Fence takes up to ~10 min to reach every collar (one report interval) | demo | expected by design; say so in the app |
 | ~~A sim restart makes every collar "Check collar" for ~10 min~~ | demo 2026-11-27 | fixed 2026-11-27 (firmware) |
 | ~~Every engine restart also restarts the sim (`Requires=` in its unit), so each deploy reboots the collars for 1-3 min even when `install.sh` prints "sim left running"~~ | live deploy 2026-11-30 | fixed and deployed 2026-11-30; a second install on the box left the sim's process and start time unchanged |
-| The sim retries a refused fence or settings call at every step when the engine answers with an error other than 400, 409 or 422 (a 500, say), instead of waiting | reading `sim/opsim/bridge.py` `flush`, 2026-11-30; not seen live | small |
+| ~~The sim retries a refused fence or settings call at every step when the engine answers with an error other than 400, 409 or 422 (a 500, say), instead of waiting~~ | reading `sim/opsim/bridge.py` `flush`, 2026-11-30; not seen live | fixed with step 4: waits 5 s; not deployed |
 | ~~The demo banner squeezes into a narrow column on a phone~~ | live check 2026-11-30 | fixed 2026-11-30 |
 | Events before the first GPS fix are stamped 0 | slot-timing scope | welfare log gap |
 | No firmware version in STATUS; no remote update path | firmware-update scope | blocks any fleet |
@@ -220,7 +220,7 @@ is the owner's order (#72, #78); the steps inside it are PROPOSED (Claude).
 | ~~1~~ | ~~Research the commercial apps' screens from public pages (#74)~~ DONE 2026-11-30: [commercial-app-screens](docs/research/commercial-app-screens.md) | a doc listing their screens and flows against ours |
 | 2 | Design walking the herd (#75): [herd-move-scope](docs/scope/herd-move-scope.md), written 2026-11-30 and tried in the sim (**waiting for the owner to read**) | a written design the owner has seen |
 | ~~3~~ | ~~Groundwork: existing sandboxes take database changes; a deploy stops restarting the sim ([app-gaps](docs/scope/app-gaps-scope.md) §0)~~ DONE 2026-11-30 | an old sandbox upgrades in a test and on the box; sim uptime unchanged by a second install |
-| 4 | Paddock facts: acres and fence length; water and gates on the map (app-gaps §1-2) (**next to build**) | acres change while drawing; a fence without water warns |
+| 4 | Paddock facts: acres and fence length; water and gates on the map (app-gaps §1-2). **Built and tested 2026-11-30; waiting for the owner's go to deploy** | acres change while drawing; a fence without water warns (both in a phone-sized browser test) |
 | 5 | Different cows on different fences, in the engine (herd-move H1) | two fences held through the simulated radio; one-fence ranches unchanged |
 | 6 | **Move the herd** in the sandbox, engine and app (herd-move H2-H3) | sim: all across, nobody loose from a close, no safety violation; works on a phone |
 | 7 | The demo ranch moves itself that way (herd-move H4) | a week on the live ranch, checked with `vps-pull` |
