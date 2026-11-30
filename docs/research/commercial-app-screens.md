@@ -93,7 +93,7 @@ page, **M** marketing page. "–" means not found in what was read, **not** that
 | Map | Base station and herd counts; cards for the current or next fence with delivery, animals needing attention, open alerts. History, 24 h grazing heat, background, show all, legend, my location, scale |
 | Animal sheet | Battery, 24 h warnings and pulses, fence running; track 6 h to 31 days; every pulse with time, place and the fence then; events; rename, retire |
 | Playback | The herd over a chosen stretch with pulses and fence changes |
-| Fence | Delivery bar and per-collar list; reuse earlier fences; editor with corners, undo, up to 8 keep-outs, zone width, switch-on delay, name, how many animals are inside the target, checks. Sandbox: staged move through 2 to 6 saved fences |
+| Fence | Delivery bar and per-collar list; reuse earlier fences; editor with corners, undo, up to 8 keep-outs, zone width, switch-on delay, name, how many animals are inside the target, checks. Sandbox: staged move through 2 to 6 saved fences (replaced by Move herd, 2026-11-30) |
 | Paddock facts | Acres and fence length while drawing and on the fence card; water, gate and other marks on the map; warning when a fence leaves out all marked water |
 | Alerts | List with map link and "seen"; phone push through ntfy built but off on the demo; no choice of types |
 | Herd | Search, filter by status, one card per animal |
@@ -108,10 +108,10 @@ N Nofence, H Halter, E eShepherd, V Vence, M Monil. ✓ found, – not found.
 | Animals on a map, detail per animal | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Keep-out zones | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Fence area shown | ✓ | ✓ | ✓ | – | ✓ | ✓ (2026-11-30) |
-| Different fences for different animals | ✓ | ✓ | ✓ | ✓ | ✓ | **no** |
+| Different fences for different animals | ✓ | ✓ | ✓ | ✓ | ✓ | **no** (engine only, used in Move herd) |
 | See which collars have the fence | – | – | ✓ | ✓ | – | ✓ |
-| Moves scheduled or chained | – | ✓ | ✓ | – | – | one delayed fence; staged move in sandbox only |
-| New fence arms as each animal arrives | ✓ | after most (beef) | – | – | – | collar does it; app calls it "outside" |
+| Moves scheduled or chained | – | ✓ | ✓ | – | – | one delayed fence; Move herd with a start time, no chains |
+| New fence arms as each animal arrives | ✓ | after most (beef) | – | – | – | ✓ after 9 in 10, in Move herd (2026-11-30) |
 | Moving fence | – | says it doesn't | early access | – | – | no |
 | Water, gates, landmarks on the map | ✓ | ✓ | ✓ | ✓ | – | ✓ (2026-11-30) |
 | Grazing heat map | ✓ | ✓ | ✓ longer, plays | – | ✓ | ✓ 24 h only |
@@ -135,7 +135,7 @@ N Nofence, H Halter, E eShepherd, V Vence, M Monil. ✓ found, – not found.
 **Recommendation (PROPOSED, Claude): open, wait, close.** It needs no pulse on a moved fence (the rule in #34 stays), it
 is what Halter describes for beef, and the staged move we have is half of it. What is missing: waiting on **positions**
 instead of collar confirmations, a stated rule for stragglers, and an overlap check between steps (eShepherd requires
-it; our staged move does not check). The demo's daily forward move of the front fence is already the "open" step.
+it; our staged move does not check; Move herd, built 2026-11-30, does). The demo's daily forward move of the front fence is already the "open" step.
 Scoped and tried in the simulator: [herd-move-scope](../scope/herd-move-scope.md).
 
 ## 6. What to copy, in order (PROPOSED, Claude; PLAN.md decides what's next)

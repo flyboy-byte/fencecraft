@@ -122,7 +122,8 @@ Tested: `tests/test_herd_move.py` (collars played by hand: stages, silence, canc
 `tests/test_herd_move_sim.py` (real firmware and radio; cows placed by hand), `tests/test_herd_move_phone.py` (phone
 width), `tools/herd_move_trial.py` (whether simulated cows walk it; results in [herd-move-scope](../scope/herd-move-scope.md) §5a).
 
-Limits: one move at a time and one whole herd; no schedule or chain of moves; a paddock saved with a lane can't be
+Limits: closing can start within the first report interval after the switch, going by whichever half of the herd has
+reported since (PLAN §6b); one move at a time and one whole herd; no schedule or chain of moves; a paddock saved with a lane can't be
 picked as lane; the preview's "already there" counts anyone inside the new paddock, edge included; nothing checks that
 calves (no collar) are across; the live demo's own daily fence would end a move there (PLAN §7 step 7).
 

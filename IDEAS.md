@@ -214,3 +214,5 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 ## 2026-11-30 — steps 5 and 6
 - Owner: "Prep to compact with resume prompt giving permission for 5 and 6". Step 5 is built on a branch; step 6 (Move
   herd) is to be built as proposed (#87).
+- 2026-11-30 owner: "Close the prs if they are still open, and keep documenting so[ ]I can audit"; then "Oh ya finish and
+  deploy it" (step 6). Move herd is live (`876c135`); the choices in it are still Claude's (#87, #89).

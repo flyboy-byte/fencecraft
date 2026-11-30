@@ -1,6 +1,6 @@
 # PLAN — where Fencecraft is, what's left, and what comes next
 
-Status: **public demo live at https://ranch.flyboybyte.com with sandbox ranches at `/mine` (deployed 2026-11-30) and history playback; app work steps 3 and 4 deployed (`c3829f2`); hardware paused.** Last updated 2026-11-30.
+Status: **public demo live at https://ranch.flyboybyte.com with sandbox ranches at `/mine` (deployed 2026-11-30), history playback, and app work steps 3-6 live (`876c135`, Move herd included); hardware paused.** Last updated 2026-11-30.
 
 Written by Claude from the repo's own docs (sources linked in each section). Everything under "Next" and every order or
 recommendation here is **PROPOSED (Claude)**; owner choices are marked CHOSEN / LEANING with their row in
@@ -37,10 +37,10 @@ Feature by feature: [features.md](docs/design/features.md).
 | ✅ | Collar firmware core | Fence check, cue state machine (audio, pulse, escape), hard limits, crypto, protocol, fence download, event queue. Not built: activity, bulk log and time-beacon messages | 40 C++ tests; [firmware-spec](docs/design/firmware-spec.md) |
 | ✅ | Simulator | Firmware unchanged on simulated GPS, radio, battery, solar, pulse board; 30-100 cows; 150 settings in ranch files | [sim/README.md](sim/README.md), [sim/ranches/](sim/ranches/) |
 | 🚧 | Cow model | Fitted to CPER steers: E 6/9 held out; A 15/20 (20/20 before the fit); fence B+G 5/8; cow-calf and yearling classes never scored | [cow-fitting](docs/sim/cow-fitting.md), [cow-model §9](docs/sim/cow-model.md) |
-| ✅ | Base agent, engine, app | Ingest, Postgres+PostGIS, alerts, fence editor with keep-outs, delivery, history, heat map, exports | [engine.md](docs/design/engine.md); all 133 Python tests passed 2026-11-30, the phone-browser ones included |
-| ✅ | Public demo | Live: 30 cows, daily strip grazing, explainer, feedback form, IP log (30 days, placeholder). **View only since 2026-11-30** (#76); the admin can still edit. 2026-11-30 21:49 UTC: 30 collars, fence v4, no safety violations, 0 feedback | [deploy/vps/](deploy/vps/) |
+| ✅ | Base agent, engine, app | Ingest, Postgres+PostGIS, alerts, fence editor with keep-outs, delivery, history, heat map, exports | [engine.md](docs/design/engine.md); all 154 Python tests passed 2026-11-30, the phone-browser ones included |
+| ✅ | Public demo | Live: 30 cows, daily strip grazing, explainer, feedback form, IP log (30 days, placeholder). **View only since 2026-11-30** (#76); the admin can still edit. 2026-11-30 23:38 UTC: 30 collars, fence v4, no safety violations, 0 feedback | [deploy/vps/](deploy/vps/) |
 | ✅ | Live data pipeline | `tools/vps-pull.sh`: per-day and per-fence learning, fence targets on live data | [sim/README.md](sim/README.md) |
-| 🚧 | Sandbox | **Live 2026-11-30** at `/mine`: browser-owned ranch, presets, full app, fast-forward, all settings, move preview, staged moves between saved fences. 2 ranches run at once, others queue. Checked live with 3 test visitors; **no long soak or crowd test**. Accounts and walking the herd not built | [sandbox-scope](docs/scope/sandbox-scope.md), [review](docs/audits/claude-pr-review-2026-11-30.md) |
+| 🚧 | Sandbox | **Live 2026-11-30** at `/mine`: browser-owned ranch, presets, full app, fast-forward, all settings, move preview, **Move herd** (the fence opens to a new paddock and closes behind each cow). 2 ranches run at once, others queue. Checked live with 3 test visitors; **no long soak or crowd test**. Accounts not built | [sandbox-scope](docs/scope/sandbox-scope.md), [review](docs/audits/claude-pr-review-2026-11-30.md) |
 | ❌ | Research on commercial app screens | Needed for #74 | sandbox-scope §3b |
 | 🚧 | Demo capacity and security | Worker capped (75 % CPU, 320 MB); about 55 MB used with two ranches; live data reads 8 ms median during the 2-minute check. API rate and connection limits are on, shared by all visitors, not load tested | [demo operations](docs/scope/demo-operations.md) |
 | 🚧 | Longitudinal demo research | Built and deployed with collection **off** (opt-in; the flags are not set). Retention, coverage and export/restore never tried on the VPS | [demo operations](docs/scope/demo-operations.md#data-collection) |
@@ -67,6 +67,8 @@ Feature by feature: [features.md](docs/design/features.md).
 | 2026-11-30 | **Step 3 deployed** (`33917cc`): older sandboxes take database changes (checked on the box with a test ranch); a deploy leaves the sim running. Database dumped and old release kept first; all 30 collars on fence v4 afterwards, no safety violations |
 | 2026-11-30 | **Paddock size and marks** (step 4, #88): acres and fence length while drawing; water, gates and other marks; warning when a fence leaves out all marked water; the sim marks its troughs. Deployed (`c3829f2`) after a rehearsal; the live ranch and one existing sandbox took the new table, 30 collars on fence v4, no safety violations |
 | 2026-11-30 | **Per-collar fences** (step 5, herd-move H1): the engine can give some collars a fence of their own; nothing in the app did yet. Deployed (`4ea31ab`) after a rehearsal; the sim kept running; 30 collars on fence v4, no open alerts, no safety violations |
+| 2026-11-30 | **Move herd** (step 6, herd-move H2-H3, #87, #89): draw the new paddock, the fence opens, then closes behind each cow once 9 in 10 are across. 8 of 8 simulated moves finished with no safety violation; one cow in one of them was outside her new fence for 4 minutes (the owner said deploy). Also fixed three findings of Codex's audit (PR #45). Deployed (`876c135`) after a rehearsal; the sim kept running |
+| 2026-11-30 | The 30 old pull requests closed on the owner's word, branches kept ([record](docs/audits/claude-pr-review-2026-11-30.md#closed-2026-11-30)) |
 
 ---
 
@@ -84,8 +86,8 @@ What commercial systems do ([virtual-fence-collars](docs/research/ref/virtual-fe
 | Sound first, pulse last, capped | ✓ | ✓ (+vibration, L/R) | ✓ | ✓ | ✓ | ✅ firmware; pulse hardware ❌ |
 | Escape state, auto re-enable on return | ✓ | n/p | n/p | n/p | ✓ | ✅ |
 | Fence works with no network | ✓ | n/p | 24 h after loss | n/p | ✓ | ✅ by design (fence on collar) |
-| Scheduled / moving fences to walk the herd | n/p | ✓ | ✓ (moving: early access) | n/p | planned | 🚧 activate-later exists; no schedules or walking |
-| Different fences for different animals | ✓ | ✓ | ✓ | ✓ | ✓ | 🚧 engine can (used for herd moves); no groups |
+| Scheduled / moving fences to walk the herd | n/p | ✓ | ✓ (moving: early access) | n/p | planned | 🚧 Move herd with a start time (tried in the sim only); no chained moves or moving fence |
+| Different fences for different animals | ✓ | ✓ | ✓ | ✓ | ✓ | 🚧 engine only, used during a herd move; no groups |
 | Live map, track history | ✓ | ✓ | ✓ | ✓ | ✓ | ✅ with playback and pulse locations |
 | Distance, activity per animal | n/p | ✓ | n/p | n/p | ✓ | 🚧 distance only; rest/graze/walk not built |
 | Grazing heat maps | ✓ | ✓ | ✓ | n/p | ✓ | ✅ |
@@ -135,17 +137,17 @@ Product and demo (these affect current work):
 |---|---|---|
 | #30-#35 | "Those safety rules are dumb": which, and why, not said. They run in the sim (sound ≥ 5 s before a pulse; 3 warning rounds then give up; no pulse standing or not heading out; no cue when a fence moves onto a cow; daily cap) | unchanged, proposals |
 | #77 | What "believable cows" must cover (leaning: doubling warnings fixed, plus on-screen oddities) | that |
-| #87 | How a herd move works (Claude's proposal): open the fence, close behind each cow once 9 in 10 are across; alert after 24 h; replaces the sandbox's staged move ([choices](docs/scope/herd-move-scope.md) §7) | build it that way (permission to build steps 5-6 asked for 2026-11-30; defaults not confirmed one by one) |
+| #87 | How a herd move works (Claude's proposal): open the fence, close behind each cow once 9 in 10 are across; alert after 24 h; replaces the sandbox's staged move ([choices](docs/scope/herd-move-scope.md) §7). With #89, the choices made while building | live as proposed (the owner asked for it to be built and deployed, 2026-11-30); change any choice on their word |
 | #74 | Copy the best of each app (leaning). Research done 2026-11-30: [what to copy](docs/research/commercial-app-screens.md) §6 | Claude's order there is a proposal |
 | #69 | What "really autonomous" must cover for the live ranch | recover a bad fence, say when down, backups (A12) |
 | #66 | Sandbox details: one per browser? keep history on reset? lifetime? max speed? daily fence moves on? | [sandbox-scope](docs/scope/sandbox-scope.md) §11 |
 | — | Visitor IP log retention | 30 days (placeholder) |
 | PR #14 | Merged without review; its cow plan order is a proposal | keep |
-| #75 | Staged moves step between saved fences; they don't draw a destination and walk the herd there | keep it as a first step, walking the herd still to design |
+| #75 | Walking the herd: built as **Move herd** (live 2026-11-30); schedules or chains of moves are not | one move with a start time |
 | — | Merged but not in our plan: research data collection (opt-in), Android wrapper prep, collar repair note | keep, collection flags off |
 | — | ~~The 30 PRs (#15-#44) are still open on GitHub, though merged by hand (#16 not used)~~ CLOSED 2026-11-30 on the owner's word; branches kept ([record](docs/audits/claude-pr-review-2026-11-30.md#closed-2026-11-30)) | — |
 | — | Sandbox slots: 2 run at once, a watched ranch keeps its slot 5 min (#85). The box has room for more | 2 |
-| — | Three database dumps on the box (before the sandbox, step 3 and step 4) hold visitor IPs | delete all by 2026-12-30 (the visitor log's 30 days) |
+| — | Five database dumps on the box (before the sandbox and steps 3-6) hold visitor IPs | delete all by 2026-12-30 (the visitor log's 30 days) |
 
 Later (hardware is paused, or not needed yet):
 | # | Item | Default |
@@ -163,6 +165,7 @@ Later (hardware is paused, or not needed yet):
 
 | Problem | Where found | Size |
 |---|---|---|
+| A herd move can start closing within the first report interval after the opened fence switches on, going by the half of the herd heard since (on the server: closing began with 19 of 30 across; all 30 were a moment later). Only cows that are across are ever fenced, so nobody is closed out, but it starts sooner than "9 in 10 of the herd" reads | live check 2026-11-30 | small: wait one report interval, or count cows not yet heard as still to go |
 | Warnings rise over a week instead of staying flat (B2 2.29, band 0.5-1.3); top-tenth cows not distinct enough (B4); cows avoid the virtual line more than steers avoid a real fence (G1 0.11) | cow-model §9 | biggest sim-fidelity gap for the fence |
 | Dry cows fell from 20/20 to 15/20 when fitted to steers (A2, A4, A8, A11, A14) | cow-model §9 | fit overreach or easy targets: unknown |
 | Cows with calves and yearlings never scored (C, D), yet a third of the demo herd is pairs | cow-model §9 | medium |
@@ -228,7 +231,7 @@ is the owner's order (#72, #78); the steps inside it are PROPOSED (Claude).
 | ~~3~~ | ~~Groundwork: existing sandboxes take database changes; a deploy stops restarting the sim ([app-gaps](docs/scope/app-gaps-scope.md) §0)~~ DONE 2026-11-30 | an old sandbox upgrades in a test and on the box; sim uptime unchanged by a second install |
 | ~~4~~ | ~~Paddock facts: acres and fence length; water and gates on the map (app-gaps §1-2)~~ DONE 2026-11-30 | acres change while drawing; a fence without water warns |
 | ~~5~~ | ~~Different cows on different fences, in the engine (herd-move H1)~~ DONE 2026-11-30 | two fences held through the simulated radio; one-fence ranches unchanged |
-| 6 | **Move the herd** in the sandbox, engine and app (herd-move H2-H3) (**built and tested** on branch `step6-move-herd`, 2026-11-30; not deployed; [trials](docs/scope/herd-move-scope.md#5a-run-again-through-the-real-engine-2026-11-30): one close in 240 briefly missed the line below) | sim: all across, nobody loose from a close, no safety violation; works on a phone |
+| ~~6~~ | ~~**Move the herd** in the sandbox, engine and app (herd-move H2-H3)~~ DONE 2026-11-30, with one miss the owner accepted: [one close in 240](docs/scope/herd-move-scope.md#5a-run-again-through-the-real-engine-2026-11-30) left a cow outside for 4 minutes | sim: all across, nobody loose from a close, no safety violation; works on a phone |
 | 7 | The demo ranch moves itself that way (herd-move H4) | a week on the live ranch, checked with `vps-pull` |
 | 8 | Who has learned the fence; choose alerts, add "hasn't moved" (app-gaps §3-4) | numbers match the sim's record; no false "hasn't moved" in a normal week |
 | 9 | Last data on the phone with no signal (app-gaps §5) | phone test offline |

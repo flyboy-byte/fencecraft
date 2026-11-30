@@ -1,65 +1,61 @@
 # HANDOFF — Fencecraft (folder still `open-pasture`) (replaced at each pause point, not appended)
 
-Last updated 2026-11-30. **Live: steps 3, 4 and 5 (release `4ea31ab`). Step 6 (Move herd) is built and tested on the
-local branch `step6-move-herd`, not merged, pushed or deployed: Claude asked the owner for a yes first (below).**
-Live: https://ranch.flyboybyte.com with sandbox (#84), history playback (#86), acres and water/gate marks (#88). Goal:
-real collars to sell; the demo and sim are the proving ground (#70). Hardware paused. **The GitHub repo
-`flyboy-byte/fencecraft` is public (#83): anything pushed is published.**
+Last updated 2026-11-30. **Steps 3-6 are live (release `876c135`), Move herd included.** Nothing is half-done. What
+comes next is PLAN §7 (step 7, the demo moving itself, is next in the table); **nobody has given permission for it.**
+Live: https://ranch.flyboybyte.com with sandbox (#84), history playback (#86), acres and water/gate marks (#88), Move
+herd (#87, #89). Goal: real collars to sell; the demo and sim are the proving ground (#70). Hardware paused. **The
+GitHub repo `flyboy-byte/fencecraft` is public (#83): anything pushed is published.**
 
 The owner asked (2026-11-30) for work to stay **well documented so they, or a later model, can audit and fix it**:
-[work log](docs/audits/work-log-2026-11-30.md). This file grants no permission.
-
-## Waiting on the owner
-Claude asked for "go" to: deploy step 6 with one trial miss accepted (one cow, 4 minutes outside her new fence, in 1 of
-8 runs; the step's done line says "nobody loose from a close"), including the three fixes for Codex's audit, and to
-merge [PR #45](https://github.com/flyboy-byte/fencecraft/pull/45) (docs only).
-
-Earlier permission, from the owner's resume message, for steps 5 and 6 only: merge, push and deploy if all tests pass,
-an upgrade and rollback rehearsal passes, the database is dumped and the old release kept, and the live site is checked
-and logged; stop on any failure or any firmware or safety-rule change.
+[work log](docs/audits/work-log-2026-11-30.md) (approvals, commits, deploys, checks, weak spots). This file grants no
+permission. The permission given for steps 5-6 and the "deploy it" for step 6 are used up.
 
 ## Verify first
 ```sh
 cd ~/projects/open-pasture
-git status -sb && git fetch -q && git log --oneline origin/main..step6-move-herd
-firmware/build/op_tests                                                                   # 40 tests
-mkdir -p "$SCRATCH/bin" && ln -sfn /usr/bin/google-chrome-stable "$SCRATCH/bin/chromium"  # SCRATCH: any temp dir
-PATH="$SCRATCH/bin:$PATH" .venv/bin/python -m pytest -q          # 154 on the branch; 13-20 min, needs docker
+git status -sb && git fetch -q && git log --oneline -3 origin/main
+cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests   # 40 tests
+mkdir -p "$SCRATCH/bin" && ln -sfn /usr/bin/google-chrome-stable "$SCRATCH/bin/chromium"          # SCRATCH: any temp dir
+PATH="$SCRATCH/bin:$PATH" .venv/bin/python -m pytest -q          # 154 tests; 13-20 min, needs docker
+gh pr list --state open                                          # none when written; Codex may open audit PRs: read them
+tools/vps-pull.sh                                                # live data
 ssh flyboybyte 'cat /opt/open-pasture/DEPLOYED_COMMIT; systemctl is-active open-pasture-{engine,sim,agent,sandbox}'
 ```
-Last checked: branch tests 154 and firmware 40 passed; `tools/rehearse/rehearse_step6.py` passed from `4ea31ab`.
-Box at 21:49 UTC: `4ea31ab`, four services active, 30 of 30 collars on fence v4, no open alerts, 0 safety violations.
+Expected: `main` = `origin/main`, a docs commit or so after `876c135`. Last checked 2026-11-30: 154 Python and 40
+firmware tests passed. Box at 23:38 UTC: `876c135`, four services active, sim running since 20:34:31 UTC, 30 of 30
+collars on fence v4, no open alerts, 0 safety violations, 0 feedback, one sandbox (someone's, sleeping).
 
-## To finish step 6 (after a yes)
-1. `git checkout main && git merge --ff-only step6-move-herd`; merge PR #45 (it touches PLAN.md and docs/README.md:
-   expect to resolve those by hand), push.
-2. Deploy ([deploy/vps](deploy/vps/README.md)): on the box, dump the database to `/var/backups/open-pasture/` (root
-   only) and `cp -a ~/open-pasture ~/open-pasture-4ea31ab`; `deploy/vps/push.sh`; `install.sh ranch.flyboybyte.com`.
-   The sim should **keep running** (check `ActiveEnterTimestamp`: 20:34:31 UTC).
-3. Check: services, `/api/move` anonymous 200 but `POST` 403, a test sandbox from the box with a move (delete it),
-   collars and alerts after ~7 min (`tools/vps-pull.sh`), `/api/agent/ingest` 404 outside. Log it in the box's
-   `~/security/hardening-log.md`; strike PLAN §7 step 6; update the work log, features.md and this file.
-4. Rolling back: cancel any running move first, send the herd a fence, then the old release.
+## Found and not fixed
+- **A herd move can start closing early:** within one report interval of the switch it goes by whichever half of the
+  herd has reported since (`moves.tally`: others are "unknown" and left out of the share). Seen on the box at 19 of 30.
+  Only cows across are fenced. Fix: wait an interval, or count not-yet-heard as still to go; then rerun
+  `tests/test_herd_move*.py` and a trial.
+- With the old paddock not grazed, simulated moves took about a day, so the 24 h alert often fires.
+- Everything else known: PLAN §6b.
 
-The two runs with a cow outside were run again with times recorded: same results; the escape was 10 h after that move
-finished, so not from a close (in herd-move-scope §5a).
+## Deploying (done four times on 2026-11-30; [deploy/vps](deploy/vps/README.md))
+Rehearse upgrade and rollback ([tools/README.md](tools/README.md)). Dump the database to `/var/backups/open-pasture/`
+(root only) and `cp -a ~/open-pasture ~/open-pasture-<commit>` on the box **before** `deploy/vps/push.sh` (it sends the
+checked-out `HEAD`, clean tree); then `install.sh ranch.flyboybyte.com`. Check services, the sim's start time, a test
+sandbox made from the box (delete it), live collars and alerts, `/api/agent/ingest` 404 from outside. Log it in the
+box's `~/security/hardening-log.md`; update PLAN. Rolling back from `876c135`: cancel any running move, send the herd
+a fence, then the old release (no database step).
 
-## What step 6 is
-As built: [engine.md](docs/design/engine.md) "Move herd". Choices: #87 (proposal the owner let be built) and #89
-(Claude's, made while building). Trials: [herd-move-scope §5a](docs/scope/herd-move-scope.md). Old pull requests
-#15-#44 were closed on the owner's word, branches kept.
+## What went in today
+As built: [engine.md](docs/design/engine.md). Move herd trials:
+[herd-move-scope §5a](docs/scope/herd-move-scope.md). Codex's audit (PR #45) and what became of its findings: work
+log. Pull requests #15-#45 are closed, branches kept.
 
 ## Open with the owner (full table: PLAN.md §6a)
-- #87-#89: live or about to be, still Claude's proposals.
+- #87-#89: live, still Claude's proposals.
 - Sandbox slots (#85, Claude's proposal): 2 at once, held 5 minutes.
 - Safety rules #30-#35: "dumb"; which and why not said. Unchanged.
 - Leanings: best-of-each apps (#74), believable cows (#77), admin login and autonomy (#69).
 - The owner tires of question rounds: don't open one unprompted.
 
 ## Full features? (owner asked 2026-11-30)
-**No.** Of the 19 flows in [commercial-app-screens](docs/research/commercial-app-screens.md) §4, after step 4: 6 had,
-5 partly, 8 missing (not recounted since Move herd). Steps 7-10 leave out heat and calving, several users, pasture
-planning, a vendor-style moving fence, finding a cow from where you stand and a longer heat map. No hardware exists.
+**No.** Of the 19 flows in [commercial-app-screens](docs/research/commercial-app-screens.md) §4, after step 6: 7 have,
+4 partly, 8 missing. Steps 7-10 leave out heat and calving, several users, pasture planning, a vendor-style moving fence, finding a cow from where you stand and a longer heat map. No hardware exists.
 
 ## Known gaps
 - No long soak or crowd test of the sandbox or of `/api/history` (420 KB for all data so far, uncompressed).
@@ -70,8 +66,8 @@ planning, a vendor-style moving fence, finding a cow from where you stand and a 
 
 ## Left on the box
 - `/var/backups/open-pasture/` (root only): database dumps pre-sandbox (14:43), pre-step3 (19:57), pre-step4 (20:33),
-  pre-step5 (21:17), all 2026-11-30 (**visitor IPs: never copy off; delete all by 2026-12-30**) and the old nginx site.
-  Old releases `~/open-pasture-6564171`, `-33fd433`, `-33917cc`, `-c3829f2`.
+  pre-step5 (21:17), pre-step6 (23:34), all 2026-11-30 (**visitor IPs: never copy off; delete all by 2026-12-30**) and
+  the old nginx site. Old releases `~/open-pasture-6564171`, `-33fd433`, `-33917cc`, `-c3829f2`, `-4ea31ab`.
 
 ## Live demo facts
 - `ssh flyboybyte`, engine on 127.0.0.1:5763, nginx + Let's Encrypt. Link not sent to anyone.

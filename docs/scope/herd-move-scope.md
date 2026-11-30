@@ -1,7 +1,8 @@
 # Walking the herd to a new paddock (scope and design, 2026-11-30)
 
-Status: **scope; PROPOSED (Claude, #87)**. Building this feature is the owner's choice (#75); the way of doing it below
-is not yet theirs: they asked for it to be scoped and planned (2026-11-30). Background:
+Status: **built and live (2026-11-30); the way of doing it is PROPOSED (Claude, #87, #89)**. Building this feature is
+the owner's choice (#75). They asked for it to be scoped and planned, then built and deployed as proposed (2026-11-30);
+the choices have not been agreed one by one. Background:
 [commercial-app-screens](../research/commercial-app-screens.md) §5. Order lives in [PLAN.md](../../PLAN.md) §7.
 Checked against the code at `33fd433`.
 
@@ -111,7 +112,7 @@ the opened fence switching on. "Warnings, pulses" are the herd's per day: the da
 - Little to trust for timing, as above: the cows were never fitted to paddock moves.
 
 ## 6. Build
-H1 built and deployed 2026-11-30; H2-H3 built 2026-11-30 (as built: [engine.md](../design/engine.md)). Added to the plan while building:
+H1 built and deployed 2026-11-30; H2-H3 built and deployed 2026-11-30 (as built: [engine.md](../design/engine.md)). Added to the plan while building:
 `fence.herd`, so a fence for some cows never counts as the herd's. The "done when" is met by
 `tests/test_collar_fences.py`, one test of it through the real firmware and simulated radio.
 
