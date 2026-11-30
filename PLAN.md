@@ -191,7 +191,7 @@ Cows (4) can run beside 1-3.
 
 **After:** ranchers try it and say something (§8, Track E).
 
-The tracks below are the full backlog.
+The tracks below are the full backlog. The hosted sandbox smoke must use the installed package and the service unit's preset path.
 
 ### Track A — the demo
 | # | Item | Why | Size |

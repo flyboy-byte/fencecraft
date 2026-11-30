@@ -30,6 +30,11 @@ ssh -t flyboybyte 'sudo certbot --nginx -d ranch.flyboybyte.com'
 ```
 `ranch.flyboybyte.com` is Claude's suggestion; the owner picks the name.
 
+A packaged engine and sandbox worker both need `OP_SANDBOX_PRESETS=/opt/open-pasture/sim/ranches` to find
+presets and `OPSIM_ROOT=/opt/open-pasture` to load the firmware settings catalog. The installer renders both units from the same code export. Restart an active sandbox worker after an
+engine upgrade to keep the worker and engine on the same revision. Verify preset settings and reset through
+`/mine` before inviting visitors.
+
 ## Looking after it
 | | |
 |---|---|
