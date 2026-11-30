@@ -79,7 +79,7 @@ def observe(conn, *, source: str, run: str, preset: str, build: str, scenario: d
     ).fetchone()
     if not herd["collars"]:
         return
-    target = conn.execute("SELECT version, active_from FROM fence ORDER BY seq DESC LIMIT 1").fetchone()
+    target = conn.execute("SELECT version, active_from FROM fence WHERE herd ORDER BY seq DESC LIMIT 1").fetchone()
     events = {row["name"]: row["n"] for row in conn.execute(
         "SELECT name, count(*) AS n FROM event WHERE time >= to_timestamp(%s) AND time <= to_timestamp(%s) "
         "AND name IN ('PULSE','ESCAPE','FENCE_ACTIVE') GROUP BY name", (now - 3600, now))}

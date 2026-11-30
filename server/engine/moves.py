@@ -22,7 +22,7 @@ class StagedMove(BaseModel):
 
 
 def latest(conn):
-    return conn.execute("SELECT version, active_from FROM fence ORDER BY seq DESC LIMIT 1").fetchone()
+    return fences.herd_fence(conn)
 
 
 def lock(conn):

@@ -34,7 +34,8 @@ export function herdView(app) {
     .map((c) => ({ ...c, k: kind(c, now, interval) }))
     .filter((c) => !app.herdFilter || c.k === app.herdFilter)
     .sort((a, b) => order[a.k] - order[b.k] || a.name.localeCompare(b.name, undefined, { numeric: true }));
-  const behind = (c) => fence?.current && c.fence_running !== fence.current.version;
+  // A cow with a fence of her own is measured against that one.
+  const behind = (c) => fence?.current && c.fence_running !== (c.own_fence ?? fence.current.version);
   const retired = collars.filter((c) => c.retired);
   return [
     h("div", { class: "row" }, h("input", { class: "grow", type: "search", placeholder: "Find an animal",

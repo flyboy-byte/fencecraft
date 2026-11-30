@@ -19,7 +19,8 @@ LOG = logging.getLogger(__name__)
 SCHEMA = Path(__file__).with_name("schema.sql")
 PUBLIC_SCHEMA = Path(__file__).with_name("public.sql")
 LIVE_SCHEMA = "ranch_live"
-RANCH_TABLES = ("meta", "base_station", "collar", "report", "event", "fence", "config", "delivery", "alert", "mark")
+RANCH_TABLES = ("meta", "base_station", "collar", "report", "event", "fence", "config", "delivery", "alert", "mark",
+                "collar_fence")
 SANDBOX_HEARTBEAT_S = 5
 PARTITION_CACHE_LIMIT = 256
 LOCK_ID = 0x4F50  # one engine applies the schema at a time

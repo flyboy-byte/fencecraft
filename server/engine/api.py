@@ -400,6 +400,7 @@ def create_app(settings: Settings) -> FastAPI:
     def fence_json(f: dict) -> dict:
         return {"version": f["version"], "name": f["name"], "zone_width_m": f["zone_width_m"], "rings": f["rings"],
                 "active_from": f["active_from"], "created": f["created_ranch"], "warnings": f["warnings"],
+                "herd": f["herd"],
                 "size": fences.measure(f["rings"][0], f["rings"][1:])}
 
     def today(c: dict, now: int) -> dict:
@@ -408,7 +409,8 @@ def create_app(settings: Settings) -> FastAPI:
         return c
 
     COLLAR = ("id, name, retired, lat, lon, state, zone, batt, temp, solar_mv, speed, flags, last_rx, last_fix, "
-              "last_status, fence_running, audio_today, pulse_today, rssi, snr")
+              "last_status, fence_running, audio_today, pulse_today, rssi, snr, "
+              "(SELECT a.version FROM collar_fence a WHERE a.collar_id=collar.id) AS own_fence")
 
     @app.get("/api/state", dependencies=app_api)
     def get_state(d: Database | SandboxDatabase = Depends(ranch_db)):
@@ -417,9 +419,8 @@ def create_app(settings: Settings) -> FastAPI:
             collars = [today(c, now) for c in conn.execute(f"SELECT {COLLAR} FROM collar ORDER BY id").fetchall()]
             base = conn.execute("SELECT extract(epoch FROM now() - last_seen)::int AS ago, stats FROM base_station "
                                 "ORDER BY last_seen DESC NULLS LAST LIMIT 1").fetchone()
-            running = conn.execute("SELECT * FROM fence WHERE active_from<=%s ORDER BY seq DESC LIMIT 1",
-                                   (now,)).fetchone()
-            newest = conn.execute("SELECT * FROM fence ORDER BY seq DESC LIMIT 1").fetchone()
+            running = fences.herd_fence(conn, now)
+            newest = fences.herd_fence(conn)
             n_alerts = conn.execute("SELECT count(*) AS n FROM alert WHERE cleared_at IS NULL AND acked_at IS NULL"
                                     ).fetchone()["n"]
             cfg = fences.current_config(conn)
@@ -427,7 +428,12 @@ def create_app(settings: Settings) -> FastAPI:
             if newest:
                 fence = {"current": fence_json(running) if running else None,
                          "next": fence_json(newest) if not running or newest["version"] != running["version"] else None,
-                         "delivery": {"version": newest["version"], **fences.delivery_counts(conn, newest["version"])}}
+                         "delivery": {"version": newest["version"], **fences.delivery_counts(conn, newest["version"])},
+                         "own": [{**fence_json(f), "collars": f["collars"],
+                                  "delivery": fences.delivery_counts(conn, f["version"])} for f in conn.execute(
+                             "SELECT f.*, array_agg(a.collar_id ORDER BY a.collar_id) AS collars FROM collar_fence a "
+                             "JOIN fence f USING (version) JOIN collar c ON c.id=a.collar_id AND NOT c.retired "
+                             "GROUP BY f.version ORDER BY f.seq").fetchall()]}
             marked = marks.listed(conn)
         online = bool(base) and base["ago"] is not None and base["ago"] <= settings.base_offline_s
         return {"ranch_time": now, "collars": collars, "fence": fence, "marks": marked, "alerts_open": n_alerts,
@@ -492,12 +498,22 @@ def create_app(settings: Settings) -> FastAPI:
     EVENT = ("e.id, extract(epoch FROM e.time)::bigint AS t, e.collar_id, c.name AS collar, e.name, e.value, "
              "ST_Y(e.geom) AS lat, ST_X(e.geom) AS lon FROM event e JOIN collar c ON c.id=e.collar_id")
 
-    # A pulse with the fence that was in force then (the newest one already sent and switched on).
-    PULSES = ("SELECT extract(epoch FROM e.time)::bigint AS t, e.collar_id, ST_Y(e.geom) AS lat, ST_X(e.geom) AS lon, "
-              "(SELECT f.version FROM fence f WHERE f.active_from<=extract(epoch FROM e.time) "
-              " AND f.created_ranch<=extract(epoch FROM e.time) ORDER BY f.seq DESC LIMIT 1) AS fence "
-              "FROM event e WHERE e.name='PULSE' AND e.time>%s AND (%s::bigint IS NULL OR e.collar_id=%s::bigint) "
-              "ORDER BY e.time DESC LIMIT %s")
+    # A pulse with the fence that collar was running then: from its newest report or switch before the pulse. Where it
+    # said nothing, the herd fence already sent and switched on.
+    PULSES = (
+        "SELECT extract(epoch FROM e.time)::bigint AS t, e.collar_id, ST_Y(e.geom) AS lat, ST_X(e.geom) AS lon, "
+        "coalesce((SELECT s.v FROM ("
+        "  (SELECT r.time AS at, r.fence_version AS v FROM report r WHERE r.collar_id=e.collar_id AND r.time<=e.time "
+        "   AND r.fence_version>0 ORDER BY r.time DESC LIMIT 1) "
+        "  UNION ALL "
+        "  (SELECT a.time, (SELECT f.version FROM fence f WHERE f.version %% 256 = a.value "
+        "     AND f.created_ranch<=extract(epoch FROM a.time) ORDER BY f.seq DESC LIMIT 1) "
+        "   FROM event a WHERE a.collar_id=e.collar_id AND a.name='FENCE_ACTIVE' AND a.time<=e.time "
+        "   ORDER BY a.time DESC LIMIT 1)) s WHERE s.v IS NOT NULL ORDER BY s.at DESC LIMIT 1), "
+        " (SELECT f.version FROM fence f WHERE f.herd AND f.active_from<=extract(epoch FROM e.time) "
+        "  AND f.created_ranch<=extract(epoch FROM e.time) ORDER BY f.seq DESC LIMIT 1)) AS fence "
+        "FROM event e WHERE e.name='PULSE' AND e.time>%s AND (%s::bigint IS NULL OR e.collar_id=%s::bigint) "
+        "ORDER BY e.time DESC LIMIT %s")
 
     def pulses(conn, since: int, cid: int | None = None) -> list[dict]:
         """Oldest first; the newest MAX_PULSES if there are more."""
@@ -566,9 +582,9 @@ def create_app(settings: Settings) -> FastAPI:
             names = {c["id"]: c["name"] for c in conn.execute("SELECT id, name FROM collar").fetchall()}
             shocks = pulses(conn, since)
             # The fence in force when the stretch starts, and every one sent since.
-            before = conn.execute("SELECT * FROM fence WHERE active_from<=%s AND created_ranch<=%s "
+            before = conn.execute("SELECT * FROM fence WHERE herd AND active_from<=%s AND created_ranch<=%s "
                                   "ORDER BY seq DESC LIMIT 1", (start, start)).fetchone()
-            after = conn.execute("SELECT * FROM fence WHERE active_from<=%s AND (active_from>%s OR created_ranch>%s) "
+            after = conn.execute("SELECT * FROM fence WHERE herd AND active_from<=%s AND (active_from>%s OR created_ranch>%s) "
                                  "ORDER BY seq DESC LIMIT %s", (now, start, start, HISTORY_FENCES)).fetchall()[::-1]
             fence_list = [fence_json(f) for f in ([before] if before else []) + after]
         tracks = defaultdict(list)
@@ -606,8 +622,9 @@ def create_app(settings: Settings) -> FastAPI:
     def list_fences(d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
             rows = conn.execute("SELECT * FROM fence ORDER BY seq DESC LIMIT 50").fetchall()
-            return [{**fence_json(f), "delivery": fences.delivery_counts(conn, f["version"]) if i == 0 else None}
-                    for i, f in enumerate(rows)]
+            newest = next((f["version"] for f in rows if f["herd"]), None)
+            return [{**fence_json(f), "delivery": fences.delivery_counts(conn, f["version"])
+                     if f["version"] == newest else None} for f in rows]
 
     @app.get("/api/fences/{version}", dependencies=app_api)
     def get_fence(version: int, d: Database | SandboxDatabase = Depends(ranch_db)):
@@ -618,7 +635,7 @@ def create_app(settings: Settings) -> FastAPI:
             per = conn.execute(
                 "SELECT c.id, c.name, c.last_rx, CASE WHEN c.fence_running=%(v)s THEN 'running' WHEN EXISTS (SELECT 1 FROM "
                 "delivery d WHERE d.collar_id=c.id AND d.grp=0 AND d.version=%(v)s AND d.status=0) THEN 'stored' "
-                "ELSE 'waiting' END AS status FROM collar c WHERE NOT retired ORDER BY c.id", {"v": version}).fetchall()
+                "ELSE 'waiting' END AS status FROM " + fences.FOR_FENCE + " ORDER BY c.id", {"v": version}).fetchall()
             return {**fence_json(f), "delivery": fences.delivery_counts(conn, version), "collars": per}
 
     @app.post("/api/fences/validate", dependencies=app_api)
@@ -691,7 +708,7 @@ def create_app(settings: Settings) -> FastAPI:
                                   "FROM event WHERE time>=%s AND name IN ('PULSE','ESCAPE') GROUP BY 1,2", (since,)):
                 ev[r["h"]][r["name"]] = r["n"]
             changes = [r["active_from"] for r in conn.execute(
-                "SELECT active_from FROM fence WHERE active_from>=%s AND active_from<=%s ORDER BY seq",
+                "SELECT active_from FROM fence WHERE herd AND active_from>=%s AND active_from<=%s ORDER BY seq",
                 (first * 3600, now)).fetchall()]
         out = [{"t": h * 3600, "warnings": rows.get(h, {}).get("warnings", 0),
                 "collars": rows.get(h, {}).get("collars", 0), "pulses": ev[h].get("PULSE", 0),
@@ -773,7 +790,7 @@ def create_app(settings: Settings) -> FastAPI:
     @app.get("/api/export/fences.geojson", dependencies=app_api)
     def export_fences(d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
-            rows = conn.execute("SELECT version, name, zone_width_m, active_from, ST_AsGeoJSON(geom) AS g "
+            rows = conn.execute("SELECT version, name, zone_width_m, active_from, herd, ST_AsGeoJSON(geom) AS g "
                                 "FROM fence ORDER BY seq").fetchall()
         body = {"type": "FeatureCollection", "features": [
             {"type": "Feature", "geometry": json.loads(r.pop("g")), "properties": r} for r in rows]}

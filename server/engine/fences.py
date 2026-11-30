@@ -176,9 +176,32 @@ def move_preview(conn, spec: FenceSpec, now: int, activate: int) -> dict:
             "report_interval_min": interval, "lead_s": activate - now}
 
 
+def herd_fence(conn, active_by: int | None = None) -> dict | None:
+    """The newest fence made for the whole herd; with `active_by`, the newest of those switched on by that time."""
+    return conn.execute("SELECT * FROM fence WHERE herd AND (%s::bigint IS NULL OR active_from<=%s::bigint) "
+                        "ORDER BY seq DESC LIMIT 1", (active_by, active_by)).fetchone()
+
+
+def assign(conn, version: int, collars: list[int], now: int | None = None):
+    """Give these collars a stored fence of their own, until the next herd fence. The radio carries it to each at its
+    next report."""
+    now = ranch_now(conn) if now is None else now
+    for collar in collars:
+        changed = conn.execute(
+            "INSERT INTO collar_fence (collar_id, version, since) VALUES (%s,%s,%s) ON CONFLICT (collar_id) "
+            "DO UPDATE SET version=EXCLUDED.version, since=EXCLUDED.since "
+            "WHERE collar_fence.version<>EXCLUDED.version RETURNING 1", (collar, version, now)).fetchone()
+        if changed:  # an old "stored" answer no longer counts: the collar may have replaced that fence since
+            conn.execute("DELETE FROM delivery WHERE collar_id=%s AND grp=%s AND version=%s",
+                         (collar, DG_FENCE, version))
+
+
 def create(conn, inclusion, exclusions, zone_w: float, active_from: int | None, delay_s: int, name: str,
-           accept_warnings: bool) -> dict:
-    """Validate and store a new fence. Returns {"version", "warnings"} or {"needs_confirmation": warnings}."""
+           accept_warnings: bool, collars: list[int] | None = None) -> dict:
+    """Validate and store a new fence. Returns {"version", "warnings"} or {"needs_confirmation": warnings}.
+
+    Without `collars` it is the herd fence: every collar gets it, and any fence of their own ends. With `collars` it is
+    only theirs; the herd fence stays as it was."""
     conn.execute("SELECT pg_advisory_xact_lock(%s)", (0x4F51,))  # one version number at a time
     now = ranch_now(conn)
     if active_from is None:
@@ -187,7 +210,16 @@ def create(conn, inclusion, exclusions, zone_w: float, active_from: int | None, 
         raise Invalid(["the start time must be within 30 days"])
     last = conn.execute("SELECT version FROM fence ORDER BY seq DESC LIMIT 1").fetchone()
     version = last["version"] % 65535 + 1 if last else 1
-    spec, warnings = check(inclusion, exclusions, zone_w, audio_scale(conn), version, active_from, positions(conn),
+    placed = positions(conn)
+    if collars is not None:
+        collars = sorted(set(collars))
+        known = {r["id"] for r in conn.execute("SELECT id FROM collar WHERE NOT retired AND id = ANY(%s)", (collars,))}
+        if not collars or len(known) != len(collars):
+            raise Invalid(["choose collars that are on this ranch"])
+        if not herd_fence(conn):
+            raise Invalid(["send the herd a fence first"])
+        placed = [p for p in placed if p["id"] in known]
+    spec, warnings = check(inclusion, exclusions, zone_w, audio_scale(conn), version, active_from, placed,
                            marks.waters(conn))
     if warnings and not accept_warnings:
         return {"needs_confirmation": warnings}
@@ -198,11 +230,16 @@ def create(conn, inclusion, exclusions, zone_w: float, active_from: int | None, 
     frames = [[t, p.hex()] for t, p in spec.downlink_frames()]
     conn.execute("DELETE FROM delivery WHERE grp=%s AND version=%s", (DG_FENCE, version))  # a wrapped number
     conn.execute("DELETE FROM fence WHERE version=%s", (version,))
+    conn.execute("DELETE FROM collar_fence WHERE version=%s", (version,))
     conn.execute(
-        "INSERT INTO fence (version, name, zone_width_m, rings, geom, active_from, created_ranch, frames, warnings) "
-        "VALUES (%s,%s,%s,%s, ST_SetSRID(ST_GeomFromGeoJSON(%s),4326), %s,%s,%s,%s)",
+        "INSERT INTO fence (version, name, zone_width_m, rings, geom, active_from, created_ranch, frames, warnings, "
+        "herd) VALUES (%s,%s,%s,%s, ST_SetSRID(ST_GeomFromGeoJSON(%s),4326), %s,%s,%s,%s,%s)",
         (version, name[:80], zone_w, json.dumps(rings), json.dumps(geojson), active_from, now, json.dumps(frames),
-         json.dumps(warnings)))
+         json.dumps(warnings), collars is None))
+    if collars is None:
+        conn.execute("DELETE FROM collar_fence")
+    else:
+        assign(conn, version, collars, now)
     return {"version": version, "warnings": warnings, "active_from": active_from}
 
 
@@ -229,16 +266,20 @@ def desired_downlinks(conn) -> dict:
     """The whole list, so a reconnecting agent needs nothing else:
     {"blobs": {key: frames}, "items": [{"collar", "group", "tag", "blob"}]}.
 
-    A collar that has neither the fence running now nor the next, scheduled one gets the running one first: it should
-    never wait without a fence for a move that is hours away.
+    Each collar is sent its own fence if it has one, else the newest herd fence. A collar that would be left waiting
+    for a scheduled one gets the herd fence running now first: it should never wait without a fence for a move that is
+    hours away. A collar already holding a fence of its own is not put back on an older herd fence that way.
     """
     blobs: dict[str, list] = {}
     items: list[dict] = []
     now = ranch_now(conn)
-    newest = conn.execute("SELECT * FROM fence ORDER BY seq DESC LIMIT 1").fetchone()
-    active = conn.execute("SELECT * FROM fence WHERE active_from<=%s ORDER BY seq DESC LIMIT 1", (now,)).fetchone()
+    newest = herd_fence(conn)
+    active = herd_fence(conn, now)
     cfg = current_config(conn)
     collars = conn.execute("SELECT id, fence_running FROM collar WHERE NOT retired ORDER BY id").fetchall()
+    own = {r["collar_id"]: r for r in conn.execute(
+        "SELECT a.collar_id, f.version, f.active_from, f.frames FROM collar_fence a JOIN fence f USING (version)")}
+    private = {r["version"] for r in conn.execute("SELECT version FROM fence WHERE NOT herd")}
     stored: set[tuple[int, int]] = {
         (r["collar_id"], r["version"]) for r in
         conn.execute("SELECT collar_id, version FROM delivery WHERE grp=%s AND status=0", (DG_FENCE,)).fetchall()}
@@ -246,11 +287,14 @@ def desired_downlinks(conn) -> dict:
         c = Config(cfg["version"], **{**cfg["settings"], "training": int(cfg["settings"]["training"])})
         blobs[f"c{cfg['version']}"] = [[MT_CONFIG, c.encode().hex()]]
     for col in collars:
-        if newest:
-            f = newest
-            if active and active["version"] != newest["version"]:
+        mine = own.get(col["id"])
+        target = mine or newest
+        if target:
+            f = target
+            if active and active["version"] != target["version"] and target["active_from"] > now:
                 has = lambda v: col["fence_running"] == v or (col["id"], v) in stored
-                if not has(active["version"]) and not has(newest["version"]):
+                bare = col["fence_running"] == 0 if mine else col["fence_running"] not in private
+                if bare and not has(active["version"]) and not has(target["version"]):
                     f = active
             key = f"f{f['version']}"
             blobs.setdefault(key, f["frames"])
@@ -260,12 +304,17 @@ def desired_downlinks(conn) -> dict:
     return {"blobs": blobs, "items": items}
 
 
+# The collars a fence is meant for: a herd fence, those without one of their own; any other, those given it.
+FOR_FENCE = ("collar c LEFT JOIN collar_fence a ON a.collar_id=c.id WHERE NOT c.retired AND "
+             "CASE WHEN (SELECT herd FROM fence WHERE version=%(v)s) THEN a.version IS NULL ELSE a.version=%(v)s END")
+
+
 def delivery_counts(conn, version: int) -> dict:
-    """Per fence: target (every collar), stored (acked it) and running (says it is using it)."""
+    """Per fence: target (the collars meant to hold it), stored (acked it) and running (says it is using it)."""
     r = conn.execute(
         "SELECT count(*) AS target, "
-        " count(*) FILTER (WHERE fence_running=%(v)s) AS running, "
-        " count(*) FILTER (WHERE fence_running<>%(v)s AND EXISTS (SELECT 1 FROM delivery d WHERE d.collar_id=c.id "
+        " count(*) FILTER (WHERE c.fence_running=%(v)s) AS running, "
+        " count(*) FILTER (WHERE c.fence_running<>%(v)s AND EXISTS (SELECT 1 FROM delivery d WHERE d.collar_id=c.id "
         "   AND d.grp=0 AND d.version=%(v)s AND d.status=0)) AS stored "
-        "FROM collar c WHERE NOT retired", {"v": version}).fetchone()
+        "FROM " + FOR_FENCE, {"v": version}).fetchone()
     return {**r, "waiting": r["target"] - r["running"] - r["stored"]}

@@ -78,6 +78,16 @@ CREATE TABLE IF NOT EXISTS config (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Different cows on different fences. A fence with herd false was made for some collars only; the herd fence is the
+-- newest herd one. A collar with a row here holds that fence instead, until the next herd fence clears the table.
+ALTER TABLE fence ADD COLUMN IF NOT EXISTS herd boolean NOT NULL DEFAULT true;
+CREATE TABLE IF NOT EXISTS collar_fence (
+  collar_id bigint PRIMARY KEY,
+  version int NOT NULL,
+  since bigint NOT NULL        -- ranch time it was given
+);
+CREATE INDEX IF NOT EXISTS report_collar_time ON report (collar_id, time DESC);
+
 -- Water, gates and other places worth knowing (server/engine/marks.py). Notes only: no collar sees them.
 CREATE TABLE IF NOT EXISTS mark (
   id bigserial PRIMARY KEY,

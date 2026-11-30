@@ -150,20 +150,27 @@ def tick(conn, settings, wall_now: float):
             raise_alert(conn, "many_pulses", f"{c['name']}: {c['pulse_today']} pulses today. Check on it", c["id"])
         else:
             clear(conn, "many_pulses", c["id"], before=now // 86400 * 86400)
-    # A fence that should be running, or is about to, but isn't on every collar yet.
-    f = conn.execute("SELECT * FROM fence ORDER BY seq DESC LIMIT 1").fetchone()
-    if f:
-        grace = 2 * interval * 60
-        behind = conn.execute(
-            "SELECT count(*) AS n FROM collar c WHERE NOT retired AND fence_running<>%s AND NOT EXISTS "
-            "(SELECT 1 FROM delivery d WHERE d.collar_id=c.id AND d.grp=0 AND d.version=%s AND d.status=0)",
-            (f["version"], f["version"])).fetchone()["n"]
-        due = now >= max(f["active_from"] - grace, f["created_ranch"] + grace)
-        if behind and due and base_ok:
-            raise_alert(conn, "fence_behind",
-                        f"{behind} collar{'s' if behind != 1 else ''} not yet on fence {f['version']}")
-        elif not behind:
-            clear(conn, "fence_behind")
+    fence_behind(conn, now, 2 * interval * 60, base_ok)
+
+
+def fence_behind(conn, now: int, grace: int, base_ok: bool):
+    """A fence that should be running, or is about to, but isn't on every collar meant to hold it (their own fence, or
+    the newest herd fence)."""
+    rows = conn.execute(
+        "SELECT f.version, f.active_from, coalesce(a.since, f.created_ranch) AS since, count(*) AS n "
+        "FROM collar c LEFT JOIN collar_fence a ON a.collar_id=c.id JOIN fence f ON f.version=coalesce(a.version, "
+        " (SELECT version FROM fence WHERE herd ORDER BY seq DESC LIMIT 1)) "
+        "WHERE NOT c.retired AND c.fence_running<>f.version AND NOT EXISTS (SELECT 1 FROM delivery d WHERE "
+        " d.collar_id=c.id AND d.grp=0 AND d.version=f.version AND d.status=0) "
+        "GROUP BY 1,2,3").fetchall()
+    if not rows:
+        clear(conn, "fence_behind")
+        return
+    due = [r for r in rows if now >= max(r["active_from"] - grace, r["since"] + grace)]
+    if due and base_ok:
+        n, versions = sum(r["n"] for r in due), {r["version"] for r in due}
+        where = f"fence {versions.pop()}" if len(versions) == 1 else "their fences"
+        raise_alert(conn, "fence_behind", f"{n} collar{'s' if n != 1 else ''} not yet on {where}")
 
 
 def send_pending(db, settings, client: httpx.Client | None = None):

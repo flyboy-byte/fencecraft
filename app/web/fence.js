@@ -161,6 +161,9 @@ export class FenceTab {
       h("div", {}, `${d.running} running · ${d.stored} stored · ${d.waiting} not yet received (of ${d.target})`),
       f.current?.size && h("div", { class: "paddock-size" }, `${f.next ? "Now: " : ""}${paddockSize(f.current.size)}`),
       f.next?.size && h("div", { class: "paddock-size" }, `Next: ${paddockSize(f.next.size)}`),
+      f.own?.map((own) => h("div", { class: "warn" }, `${own.collars.length === 1 ? "1 animal has" :
+        `${own.collars.length} animals have`} another fence: ${own.name || `Fence ${own.version}`} · ${
+        own.delivery.running} running it`)),
       h("button", { style: "margin-top:8px", onclick: () => this.openDelivery(d.version) }, "Which collars?"),
       this.deliveryVersion === d.version && this.deliveryDetails(status)));
     if (sandboxPage) out.push(this.stagedMoveCard());
@@ -220,7 +223,8 @@ export class FenceTab {
       if (this.pastFor !== version) return;
       this.savedFences = list;
       this.pastList = h("ul", { class: "plain" }, list.map((f) => h("li", { class: "row" },
-        h("span", { class: "grow" }, `${f.version}. ${f.name || "fence"} · ${when(f.active_from)}`),
+        h("span", { class: "grow" },
+          `${f.version}. ${f.name || "fence"} · ${when(f.active_from)}${f.herd ? "" : " · some animals"}`),
         !viewOnly() && h("button", { onclick: () => this.start(structuredClone(f.rings), f.zone_width_m) }, "Reuse"))));
     } catch (error) {
       if (this.pastFor !== version) return;
@@ -246,7 +250,7 @@ export class FenceTab {
 
   stagedMoveCard() {
     const plan = this.move;
-    const fences = this.savedFences ?? [];
+    const fences = (this.savedFences ?? []).filter((fence) => fence.herd); // a stage moves the herd
     const card = h("section", {class: "card"});
     card.append(h("h2", {}, "Staged move"));
     if (plan) {

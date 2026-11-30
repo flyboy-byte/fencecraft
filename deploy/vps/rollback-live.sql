@@ -7,7 +7,7 @@ BEGIN;
 SELECT pg_advisory_xact_lock(20304);  -- LOCK_ID: no engine applies a schema meanwhile
 DO $$
 DECLARE
-    ranch text[] := ARRAY['meta','base_station','collar','report','event','fence','config','delivery','alert','mark'];
+    ranch text[] := ARRAY['meta','base_station','collar','report','event','fence','config','delivery','alert','mark','collar_fence'];
     t record;
     used boolean;
 BEGIN
