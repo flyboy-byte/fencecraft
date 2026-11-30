@@ -1,45 +1,48 @@
 # HANDOFF — Fencecraft (folder still `open-pasture`) (replaced at each pause point, not appended)
 
-Last updated 2026-11-30. **PLAN.md §7 step 3 is deployed** (release `33917cc`, pushed). **Next: build step 4** (acres
-and fence length; water and gate marks, [app-gaps-scope](docs/scope/app-gaps-scope.md) §1-2). Nothing half-built.
-Live: https://ranch.flyboybyte.com with sandbox (#84) and history playback (#86). Goal: real collars to sell; the demo
-and sim are the proving ground (#70). Hardware paused. **The GitHub repo `flyboy-byte/fencecraft` is public (#83):
-anything pushed is published.**
+Last updated 2026-11-30. **Step 4 (acres, water and gate marks) is built, tested and committed on `main`; not
+pushed, not deployed.** Waiting for the owner's go. Live release is `33917cc` (step 3). Live:
+https://ranch.flyboybyte.com with sandbox (#84) and history playback (#86). Goal: real collars to sell; the demo and sim
+are the proving ground (#70). Hardware paused. **The GitHub repo `flyboy-byte/fencecraft` is public (#83): anything
+pushed is published.**
 
 ## Verify first
 ```sh
 cd ~/projects/open-pasture
-git status && git fetch -q && git status -sb && git log --oneline -5   # clean, main = origin/main
+git status && git fetch -q && git status -sb && git log --oneline -6   # see what is pushed
 cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests   # 40 tests
-.venv/bin/python -m pytest -q        # 107 tests, ~7 min (needs docker; 5 phone-browser tests skip without Chromium)
+.venv/bin/python -m pytest -q        # 124 tests, ~7 min (needs docker; 6 phone-browser tests skip without Chromium)
 tools/vps-pull.sh                    # live data (needs sudo on the box)
 ssh flyboybyte 'cat /opt/open-pasture/DEPLOYED_COMMIT; systemctl is-active open-pasture-{engine,sim,agent,sandbox}'
 ```
-Checked 2026-11-30: 40 firmware tests; 102 Python passed and 5 skipped, then the browser test files passed (11) with
-Chrome linked as `chromium` on PATH. Box after the deploy: `33917cc`, four services active, no restarts, sim up since
-19:57:42 UTC 2026-11-30 (unchanged by the second install), 30 collars on fence v4, 0 safety violations, 0 feedback.
+Checked 2026-11-30: 40 firmware tests; all 124 Python tests with Chrome linked as `chromium` on PATH. Box after the
+step 3 deploy: `33917cc`, four services active, 30 collars on fence v4, 0 safety violations, 0 feedback.
 
-## What step 3 changed (`64083d9`, `ebf6eb8`)
+## Step 4: what changed (`570059f`)
 | Change | Where | Shown by |
 |---|---|---|
-| Engine start applies `schema.sql` to every unexpired sandbox, one transaction each; one that fails is marked `error` (app offers reset), the rest and the live ranch run | `server/engine/db.py` `upgrade_sandboxes` | `tests/test_upgrade.py` (3 of its 4 fail without the call) |
-| Sim unit `Wants=` the engine, not `Requires=` | `open-pasture-sim.service` | `test_deploy_units.py`; user-level systemd: same sim PID across an engine restart, also when the unit is swapped under a running sim |
-| Sim restart hash covers `tools/opcodec`, build file, `pyproject.toml`, sim unit | `deploy/vps/sim-hash.sh` | `test_deploy_units.py` |
-| Code copied with final owner and mode, so the running sim can always read it | `install.sh` | run on the box twice; the running sim stayed up |
-| Engine stopped mid-run (a deploy): agent buffers, sim waits and resends the fence move | `tests/test_e2e.py` | passed |
+| Acres and fence length from the collar's metre frame, in `validate` and every fence | `fences.measure` | `test_marks.py` (against PostGIS on the ellipsoid) |
+| Marks table, API, owner-only on the live ranch, own per sandbox, 200 at most | `server/engine/marks.py`, `schema.sql` | `test_marks.py` |
+| "No water inside this fence" once water is marked | `fences.check` | `test_marks.py`, `test_marks_phone.py` |
+| App: size while drawing and dragging, size on the fence card and move preview, marks card and map icons | `app/web/{fence,map,marks,app,ui}.js` | `test_marks_phone.py` (390 px) |
+| Sim marks its troughs once per ranch; waits 5 s after a server error | `sim/opsim/{run,bridge,backend}.py`, `sandbox_runner.py` | `test_marks.py`, `test_sandbox_runner.py`, `test_e2e.py` |
 
-Rehearsals 2026-11-30, both passed: pre-sandbox release -> new -> `rollback-live.sql` -> new (`rehearse.py`); live
-release -> new -> back, sim process untouched with the engine down 30 s at 120x (`rehearse_step3.py`).
+Choices made while building are #88 (PROPOSED). Rehearsal passed (`rehearse_step4.py`): live release -> new (old
+sandbox and live ranch gain the table at engine start, one trough each, not doubled by a second sim start) -> back ->
+`rollback-live.sql` -> new.
 
 ## Next
-Step 4, then 5 (per-collar fences), 6 (**Move herd**). Table: PLAN.md §7. Step 4 adds the first new table (`mark`):
-`CREATE TABLE IF NOT EXISTS` in `schema.sql`, its name in `RANCH_TABLES` and `rollback-live.sql`
-(`test_upgrade.py` checks the lists match). Ask before deploying.
+1. **Deploy step 4 once the owner says so** ([deploy/vps](deploy/vps/README.md)): dump the database and keep the running
+   release on the box (`~/open-pasture-33917cc`), `push.sh`, `install.sh`. The sim **will restart** (its code changed).
+   Then check marks and acres on the live app, log it in the box's `~/security/hardening-log.md`, strike step 4.
+2. Step 5 (per-collar fences), then 6 (**Move herd**). Table: PLAN.md §7. A new table needs `schema.sql`,
+   `RANCH_TABLES` and `rollback-live.sql` (`test_upgrade.py` checks the lists match).
 
 The owner asked 2026-11-30 whether the app has full features: **no.** Of the 19 flows in
-[commercial-app-screens](docs/research/commercial-app-screens.md) §4: 4 have, 5 partly, 10 missing. Steps 4-10 leave out
-heat and calving, several users, pasture planning, a vendor-style moving fence, finding a cow from where you stand and a
-longer heat map. No hardware exists.
+[commercial-app-screens](docs/research/commercial-app-screens.md) §4, with step 4: 6 have, 5 partly, 8 missing. Steps
+5-10 leave out heat and calving, several users, pasture planning, a vendor-style moving fence, finding a cow from where
+you stand and a longer heat map. No hardware exists. The owner asked for work to stay well documented so a later, more
+capable model can audit and fix it.
 
 ## Herd move (#87, **proposed, not agreed**)
 Open the fence to the new paddock; once 9 in 10 are across, close behind each cow that has arrived, the rest as they
@@ -49,6 +52,7 @@ the repo root, ~8 min a run on one core; `sum.py runs/herd-move-2026-11-30` list
 no app; Merck/Vence and some Nofence pages refused reading.
 
 ## Open with the owner (full table: PLAN.md §6a)
+- Deploy and push step 4.
 - Herd-move defaults (#87): the threshold, the 24 h alert, replacing the staged move, "schedule" = a start time.
 - Close the 30 open PRs? (merged by hand, so GitHub still shows them open; #16 was not used)
 - Sandbox slots (#85, Claude's proposal): 2 at once, held 5 minutes.
@@ -77,9 +81,10 @@ no app; Merck/Vence and some Nofence pages refused reading.
 
 ## Facts a cold session would otherwise re-derive
 - Vendor screenshots and store data: git-ignored `runs/vendor-research-2026-11-30/` (never commit).
+- Never delete with a shell variable path (`rm -rf $X/...`): the harness refuses it; use new folder names.
 - Check scripts in git-ignored `runs/` (laptop only): `pr-review-2026-11-30/` (probes; their cases are now
   `tests/test_sandbox_deploy_fixes.py`) and `deploy-checks-2026-11-30/` (`rehearse.py` upgrade/rollback from the
-  pre-sandbox release, `rehearse_step3.py` from the live one, `livecheck.py` three visitors, `realshot.py` app on a
+  pre-sandbox release, `rehearse_step3.py` and `rehearse_step4.py` from the live one, `livecheck.py` three visitors, `realshot.py` app on a
   `vps-pull` copy with screenshots, `livehist.py` live history). Rehearsals take a scratch folder holding `old/`,
   `new/` (`git archive`) and `old-venv/`, `new-venv/` (`pip install` of each), plus a Postgres container `fc-pg` on
   port 55439 (image `openpasture-db`, password `test`; removed after use).
