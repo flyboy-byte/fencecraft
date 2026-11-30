@@ -203,3 +203,6 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 ## 2026-11-30 — sandbox live (#84)
 - Deployed with five fixes. New proposal (Claude, #85): 2 simulator slots, held 5 minutes, visitors queue.
 - 2026-11-30 owner: the live demo needs history playback and timestamps, to click a cow and see where it was shocked (#86).
+
+## 2026-11-30 — closing the app gaps (#74, #75)
+- Owner, after the app research: "Scope what we do to get there. Then put a plan in place." Claude proposes #87 (open, wait, close behind each cow); scopes in docs/scope/herd-move-scope.md and app-gaps-scope.md; order in PLAN.md §7.

@@ -137,10 +137,9 @@ sandbox is where they get tried first. No vendor names or branding in the public
 ("reports every 15 min"), so nothing reads as another company's product.
 
 ## 3b. What the sandbox app takes from commercial apps (owner, #74 LEANING, #75)
-- Best of each, from public pages. **Not researched yet:** the repo has hardware and price data on vendors, nothing on
-  their app screens. Next scoping step: public app-store pages, help centres and videos for Halter, Nofence, Monil,
-  eShepherd and Vence; list screens and flows, mark what our app lacks, copy ideas and no artwork, names or layouts
-  pixel for pixel.
+- Best of each, from public pages. **Researched 2026-11-30:**
+  [commercial-app-screens](../research/commercial-app-screens.md) lists the five vendors' screens and flows, what our
+  app lacks and what to copy (PROPOSED). Copy ideas; no artwork, names or layouts pixel for pixel.
 - First new feature: **walking the herd** (#75): draw a destination paddock, pick a time span, and the fence steps there
   on a schedule. Design not written. The collar already holds a current and a scheduled next fence (firmware-spec §4).
 

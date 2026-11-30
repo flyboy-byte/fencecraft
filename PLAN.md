@@ -63,29 +63,31 @@ Feature by feature: [features.md](docs/design/features.md).
 | 2026-11-29 | Optional demo research SQL isolated with savepoints for review. Ranch actions can commit after a research write fails or reaches its per-statement deadline. |
 | 2026-11-30 | **Sandbox live** (#84): PRs #15, #17-#20, #22-#44 and #21's audit docs combined, five blockers fixed, tests and a rollback rehearsal passed, deployed with a backup; live data unchanged |
 | 2026-11-30 | **History playback and shock locations** (#86): tap a cow for each pulse's time, place and fence; History button plays the herd back. Phone layout gives the map more room |
+| 2026-11-30 | Vendor app research (#74): [screens and flows against ours](docs/research/commercial-app-screens.md) from public pages; parity table corrected |
 
 ---
 
 ## 4. Parity with the competition
 What commercial systems do ([virtual-fence-collars](docs/research/ref/virtual-fence-collars.md),
-[features.md](docs/design/features.md), [firmware-update-scope](docs/scope/firmware-update-scope.md)) against what we have.
+[features.md](docs/design/features.md), [firmware-update-scope](docs/scope/firmware-update-scope.md),
+[commercial-app-screens](docs/research/commercial-app-screens.md)) against what we have.
 ✓ = stated in those sources; n/p = not published there (the vendor may well have it); ✗ = sources say they don't. "Us" = what exists today (software, proven only in the sim).
 
 | Feature | Nofence | Halter | eShepherd | Vence | Monil | Us |
 |---|---|---|---|---|---|---|
 | Species | cattle, sheep, goats | cattle | cattle >200 kg | cattle | cattle, sheep | cattle first (#73); sheep later (limits only, no sheep model) |
 | Draw / move fences on a phone | ✓ | ✓ | ✓ | ✓ | ✓ | ✅ |
-| Keep-out zones | n/p | n/p | n/p | n/p | n/p | ✅ (up to 8) |
+| Keep-out zones | ✓ | ✓ | ✓ | ✓ | ✓ | ✅ (up to 8) |
 | Sound first, pulse last, capped | ✓ | ✓ (+vibration, L/R) | ✓ | ✓ | ✓ | ✅ firmware; pulse hardware ❌ |
-| Escape state, auto re-enable on return | ✓ | n/p | n/p | n/p | n/p | ✅ |
-| Fence works with no network | n/p | n/p | 24 h after loss | n/p | n/p | ✅ by design (fence on collar) |
-| Scheduled / moving fences to walk the herd | n/p | ✓ | n/p | n/p | planned | 🚧 activate-later exists; no schedules or walking |
-| Groups (sick, weaning, breeding) | n/p | ✓ | n/p | n/p | n/p | ❌ one herd only |
+| Escape state, auto re-enable on return | ✓ | n/p | n/p | n/p | ✓ | ✅ |
+| Fence works with no network | ✓ | n/p | 24 h after loss | n/p | ✓ | ✅ by design (fence on collar) |
+| Scheduled / moving fences to walk the herd | n/p | ✓ | ✓ (moving: early access) | n/p | planned | 🚧 activate-later exists; no schedules or walking |
+| Different fences for different animals | ✓ | ✓ | ✓ | ✓ | ✓ | ❌ one herd only |
 | Live map, track history | ✓ | ✓ | ✓ | ✓ | ✓ | ✅ with playback and pulse locations |
 | Distance, activity per animal | n/p | ✓ | n/p | n/p | ✓ | 🚧 distance only; rest/graze/walk not built |
-| Grazing heat maps | n/p | n/p | ✓ | n/p | planned | ✅ |
+| Grazing heat maps | ✓ | ✓ | ✓ | n/p | ✓ | ✅ |
 | Days since grazed, rotation planning | n/p | ✓ | n/p | n/p | planned | ❌ |
-| Heat (estrus) detection | ✗ | ✓ | ✗ | ✗ | n/p | ❌ (#62 PROPOSED) |
+| Heat (estrus) detection | ✗ | ✓ | ✗ | ✗ | ✓ | ❌ (#62 PROPOSED) |
 | Calving alerts | ✗ | after calving | ✗ | ✗ | ✓ | ❌ (#62 PROPOSED) |
 | Welfare log, pulse caps per day | published caps | published charter | n/p | n/p | n/p | ✅ caps in firmware; per-animal counts and events; full collar log ❌ |
 | Collar-off / strap-broken detection | n/p | n/p | n/p | n/p | n/p | ❌ app alert exists, collar never raises it ([collar-fit-scope](docs/scope/collar-fit-scope.md)) |
@@ -93,7 +95,7 @@ What commercial systems do ([virtual-fence-collars](docs/research/ref/virtual-fe
 | Remote firmware updates | ✓ (cellular) | ✓ | ✓ | ✓ | n/p | ❌ USB only ([firmware-update-scope](docs/scope/firmware-update-scope.md)) |
 | Link | cellular (+sat) | LoRaWAN towers / sat | LTE-M or LoRa base | LoRaWAN base | LTE-M/NB-IoT | LoRa, own base (#2, #22) |
 | Data export / open API | n/p | n/p | n/p | n/p | n/p | ✅ CSV, GeoJSON, open API |
-| Phone alerts | n/p | n/p | n/p | n/p | n/p | ✅ built (ntfy), not turned on in the demo |
+| Phone alerts | ✓ | ✓ | ✓ | n/p | ✓ | ✅ built (ntfy), not turned on in the demo |
 | Try it before buying (public demo) | n/p | n/p | n/p | n/p | n/p | ✅ live demo and own-ranch sandbox |
 | Self-hostable, no subscription | ✗ | ✗ | ✗ | ✗ | ✗ | ✅ by design (#1, #8) |
 | Price | ~$289-349/cow + sub | ~$60-96/yr lease | ~$250-300 + sub | lease; base $10-12.5k | ~$310 yr 1, ~$80/yr | target ~$100/collar (#47), base ~$165 (INF) |
@@ -130,7 +132,8 @@ Product and demo (these affect current work):
 |---|---|---|
 | #30-#35 | "Those safety rules are dumb": which, and why, not said. They run in the sim (sound ≥ 5 s before a pulse; 3 warning rounds then give up; no pulse standing or not heading out; no cue when a fence moves onto a cow; daily cap) | unchanged, proposals |
 | #77 | What "believable cows" must cover (leaning: doubling warnings fixed, plus on-screen oddities) | that |
-| #74 | Copy the best of each app (leaning) | that, after research |
+| #87 | How a herd move works (Claude's proposal): open the fence, close behind each cow once 9 in 10 are across; alert after 24 h; replaces the sandbox's staged move ([choices](docs/scope/herd-move-scope.md) §7) | build it that way |
+| #74 | Copy the best of each app (leaning). Research done 2026-11-30: [what to copy](docs/research/commercial-app-screens.md) §6 | Claude's order there is a proposal |
 | #69 | What "really autonomous" must cover for the live ranch | recover a bad fence, say when down, backups (A12) |
 | #66 | Sandbox details: one per browser? keep history on reset? lifetime? max speed? daily fence moves on? | [sandbox-scope](docs/scope/sandbox-scope.md) §11 |
 | — | Visitor IP log retention | 30 days (placeholder) |
@@ -177,6 +180,9 @@ Later (hardware is paused, or not needed yet):
 | ACTIVITY message never sent; heat and calving alerts (#62) would need new firmware or must work from positions | checked 2026-11-28 | blocks activity features |
 | Sandbox checkpoint and database clock can diverge after a crash | `sandbox_runner.py`, `sim/opsim/state.py` | Fast-forward completion now waits for both writes in review. General crash reconciliation needs a checkpoint timestamp. |
 
+Also found 2026-11-30 while scoping, not yet harmful: **an existing sandbox never gets database changes** (`schema.sql` is
+applied only when it is created), so the next new table would break older sandboxes. Fixed in §7 step 3.
+
 **Found in the pull requests before the deploy, all fixed 2026-11-30** ([review](docs/audits/claude-pr-review-2026-11-30.md)).
 | Problem | Fix |
 |---|---|
@@ -207,14 +213,23 @@ is the owner's order (#72, #78); the steps inside it are PROPOSED (Claude).
 | # | Step | Done when |
 |---|---|---|
 | ~~0~~ | ~~Combine PRs #17-#20 and #22-#44, fix the five in §6b, merge once, back up, deploy (owner's go, #84)~~ DONE 2026-11-30 | tests passed; rollback rehearsed; live ranch data unchanged |
-| 1 | Research the commercial apps' screens from public pages (#74; sandbox-scope §3b) (**next**) | a doc listing their screens and flows against ours |
-| 2 | Design walking the herd (#75) | a written design the owner has seen |
-| 3 | Finish the sandbox: what step 0 leaves of P1 to P5 (sandbox-scope §10) | a visitor can make, tune and reset a ranch; live ranch view only (#76) |
-| 4 | Cows (#77): stop warnings doubling, then what a rancher would notice on screen (Track B1) | B2 inside 0.5-1.3; owner has watched and listed oddities |
+| ~~1~~ | ~~Research the commercial apps' screens from public pages (#74)~~ DONE 2026-11-30: [commercial-app-screens](docs/research/commercial-app-screens.md) | a doc listing their screens and flows against ours |
+| 2 | Design walking the herd (#75): [herd-move-scope](docs/scope/herd-move-scope.md), written 2026-11-30 and tried in the sim (**waiting for the owner to read**) | a written design the owner has seen |
+| 3 | Groundwork: existing sandboxes take database changes; a deploy stops restarting the sim ([app-gaps](docs/scope/app-gaps-scope.md) §0) (**next to build**) | an old sandbox upgrades in a test; sim uptime unchanged by a deploy |
+| 4 | Paddock facts: acres and fence length; water and gates on the map (app-gaps §1-2) | acres change while drawing; a fence without water warns |
+| 5 | Different cows on different fences, in the engine (herd-move H1) | two fences held through the simulated radio; one-fence ranches unchanged |
+| 6 | **Move the herd** in the sandbox, engine and app (herd-move H2-H3) | sim: all across, nobody loose from a close, no safety violation; works on a phone |
+| 7 | The demo ranch moves itself that way (herd-move H4) | a week on the live ranch, checked with `vps-pull` |
+| 8 | Who has learned the fence; choose alerts, add "hasn't moved" (app-gaps §3-4) | numbers match the sim's record; no false "hasn't moved" in a normal week |
+| 9 | Last data on the phone with no signal (app-gaps §5) | phone test offline |
+| 10 | Groups with their own fence (app-gaps §6; the biggest gap, needs step 5) | two groups, two paddocks, a sim week |
+| — | Finish the sandbox: soak, create/reset cycles and load test (sandbox-scope §10), alongside step 6 | a visitor can make, tune and reset a ranch; live ranch view only (#76) |
+| — | Cows (#77): stop warnings doubling, then what a rancher would notice on screen (Track B1) | B2 inside 0.5-1.3; owner has watched and listed oddities |
 | — | Finish the rename to Fencecraft (#10); nothing blocks it now | app, docs, code and server paths where worth it |
-Cows (4) can run beside 1-3.
+Cows can run beside any of 3-9. Each step ends tested, deployed and written down.
 
-**After:** ranchers try it and say something (§8, Track E).
+**Then:** ranchers try it and say something (§8, Track E). Proposed point: after step 7 and the cow work, with their
+answers free to reorder 8-10.
 
 The tracks below are the full backlog.
 
@@ -227,8 +242,8 @@ The tracks below are the full backlog.
 | A3 | "Fence on its way: 12 of 30 collars" in plain words on the map while delivering | explains the 10-minute wait | S |
 | A4 | Tap-a-cow: what she's doing (grazing / resting / walking from speed and position), her calf, days on the ranch | makes the cows feel alive | S |
 | A5 | A day-one history: start the demo with a few days already run so charts aren't empty | first impression | M |
-| A6 | **First missing feature (owner, #75).** Move-the-herd: draw a new paddock and let the fence walk the herd there over a day (Halter's headline feature) The staged-move demo starts holds after collar confirmation. | parity, and the most "wow" thing a demo can show | M |
-| A7 | Groups: put some cows on a different fence (e.g. pairs vs dry) | parity (#4 in §4) | L |
+| A6 | §7 steps 5-7. **First missing feature (owner, #75).** Move-the-herd: draw a new paddock and move the herd there over a day (a Halter headline feature, though Halter says no fence sweeps the cattle: [§5](docs/research/commercial-app-screens.md)). The staged-move demo starts holds after collar confirmation. | parity, and the most "wow" thing a demo can show | M |
+| A7 | §7 step 10. Groups: put some cows on a different fence (e.g. pairs vs dry) | parity (#4 in §4) | L |
 | A8 | TWA (Android app wrapper) for the demo | #53, #58 | S-M |
 | A9 | Rename to Fencecraft (#10): repo and part of the app done; code, paths and most docs not | the old name is another project's | S |
 | A10 | ~~**Sandbox** (#64-#67, #71, #82): own ranch per browser at `/mine`, full app, speed and all settings~~ LIVE 2026-11-30. Left: long soak, create/reset cycles, what step 3 in §7 turns up | owner direction; [sandbox-scope](docs/scope/sandbox-scope.md) | L |

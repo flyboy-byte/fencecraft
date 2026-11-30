@@ -1,9 +1,10 @@
 # HANDOFF — Fencecraft (folder still `open-pasture`) (replaced at each pause point, not appended)
 
 Last updated 2026-11-30. **Live: sandbox (#84) and history playback (#86)** at https://ranch.flyboybyte.com, release
-`33fd433`. Nothing half-done. What's next: PLAN.md §7. Goal: real collars to sell; the demo and sim are the proving
-ground (#70). Hardware paused. **The GitHub repo `flyboy-byte/fencecraft` is public (#83): anything pushed is
-published.**
+`33fd433`. Vendor research and the app-gap plan are written and pushed. **Next: build PLAN.md §7 step 3** (owner:
+"push it in prep to compact then we'll start building"). Nothing half-built. Goal: real collars to sell; the demo and
+sim are the proving ground (#70). Hardware paused. **The GitHub repo `flyboy-byte/fencecraft` is public (#83): anything
+pushed is published.**
 
 ## Verify first
 ```sh
@@ -14,23 +15,35 @@ cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmw
 tools/vps-pull.sh                    # live data (needs sudo on the box)
 ssh flyboybyte 'cat /opt/open-pasture/DEPLOYED_COMMIT; systemctl is-active open-pasture-{engine,sim,agent,sandbox}'
 ```
-Commits after `33fd433` are docs only. Checked at this pause: four services active, health ok, all 30 collars grazing
-inside, 0 sandboxes, 0 feedback.
+Commits after `33fd433` are docs only. Last checked 2026-11-30: 40 firmware and 89 Python tests passed, `vps-pull`
+showed 30 collars on fence v4, 0 escapes, 0 safety violations, 0 feedback; four services active and health ok at push.
+
+## Build next: step 3, groundwork ([app-gaps-scope](docs/scope/app-gaps-scope.md) §0)
+| Fix | Where | Done when |
+|---|---|---|
+| Existing sandboxes take database changes | `server/engine/db.py` `create_schema` runs only from `migrate_live` and `sandbox.new_schema` (`sandbox.py` ~83; reset makes a new schema). New table names also go in `RANCH_TABLES` (db.py) and `deploy/vps/rollback-live.sql` | a test upgrades an old sandbox; rollback rehearsal still passes |
+| A deploy stops restarting the sim | `deploy/vps/open-pasture-sim.service` `Requires=open-pasture-engine.service`; `install.sh` already restarts the sim only when sim code changed. Check the agent buffers while the engine is down | sim uptime unchanged by a deploy |
+
+Then step 4 (acres, water and gate marks), 5 (per-collar fences), 6 (**Move herd**). Table: PLAN.md §7.
+No go-ahead to deploy has been given for the new work: ask when step 3 is tested.
 
 ## What happened 2026-11-30
 | Commit | What |
 |---|---|
 | `11b7463` | Sandbox: PRs #15, #17-#20, #22-#44 and #21's audit docs in one commit, with five fixes (PLAN.md §6b) |
 | `d8f51ae` | About box says the live ranch is view only |
-| `33fd433` | Owner's request: tap a cow for each pulse (time, spot, fence then); History plays the herd back; phone layout gives the map more room (`app/web/playback.js`, `GET /api/history`, `tests/test_history.py`) |
+| `33fd433` | Tap a cow for each pulse (time, spot, fence then); History plays the herd back (`app/web/playback.js`, `GET /api/history`, `tests/test_history.py`). Owner hasn't reported on it |
+| this push | Docs only: [vendor screens against ours](docs/research/commercial-app-screens.md), [herd-move-scope](docs/scope/herd-move-scope.md), [app-gaps-scope](docs/scope/app-gaps-scope.md), PLAN §7 build order |
 
-- Sandbox, before deploy: 40 firmware, 84 Python, four review probes, and a rehearsal on installed releases
-  (`6564171` -> new -> sandbox on -> rollback -> old -> new, no records lost). Live: `OP_SANDBOX=1` added, nginx merged
-  by hand, checked with 3 test visitors and a phone-width browser.
-- Playback: the full 89 passed just before a last map-tap fix; the 12 history, PWA and sandbox browser tests passed
-  after it. Tried on a copy of live data and on the live site at phone width. The owner hasn't reported on it yet.
+## Herd move (#87, **proposed, not agreed**)
+Open the fence to the new paddock; once 9 in 10 are across, close behind each cow that has arrived, the rest as they
+arrive; alert after 24 h. No firmware change. **The 9-in-10-then-per-cow mix was not run in the sim** (step 6 checks
+it). Trial script and 36 saved runs: `runs/herd-move-2026-11-30/` (`exp.py <way> <seed> <outdir> <grass left 0-1>` from
+the repo root, ~8 min a run on one core; `sum.py runs/herd-move-2026-11-30` lists results). Vendor research installed
+no app; Merck/Vence and some Nofence pages refused reading.
 
 ## Open with the owner (full table: PLAN.md §6a)
+- Herd-move defaults (#87): the threshold, the 24 h alert, replacing the staged move, "schedule" = a start time.
 - Close the 30 open PRs? (merged by hand, so GitHub still shows them open; #16 was not used)
 - Sandbox slots (#85, Claude's proposal): 2 at once, held 5 minutes.
 - Safety rules #30-#35: "dumb"; which and why not said. Unchanged.
@@ -38,8 +51,7 @@ inside, 0 sandboxes, 0 feedback.
 - The owner tires of question rounds: don't open one unprompted.
 
 ## Known gaps
-- Every engine restart restarts the sim (`Requires=` in its unit): each deploy reboots the collars for a few minutes,
-  although `install.sh` prints "sim left running". Not fixed (PLAN.md §6b).
+- Every engine restart restarts the sim (step 3 above); `install.sh` still prints "sim left running".
 - No long soak or crowd test of the sandbox or of `/api/history` (420 KB for all data so far, uncompressed).
 - Playback: warnings are only counts, so only pulses have a time and place. The "fence then" is the ranch's fence; a
   collar may lag it by one report after a move.

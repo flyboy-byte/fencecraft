@@ -57,11 +57,13 @@ Ranch files (every sim knob, presets): `sim/ranches/README.md`.
 | Doc | Subject |
 |---|---|
 | [app-backend-scope.md](scope/app-backend-scope.md) | Ranch app and backend |
+| [app-gaps-scope.md](scope/app-gaps-scope.md) | Closing the gaps with commercial apps: area, water marks, learned view, alerts, offline, groups (2026-11-30) |
 | [base-station-scope.md](scope/base-station-scope.md) | Base station power and uptime |
 | [business-and-regulation-scope.md](scope/business-and-regulation-scope.md) | Business and regulation gaps |
 | [collar-fit-scope.md](scope/collar-fit-scope.md) | Collar fit, loss, strap-off detection |
 | [demo-operations.md](scope/demo-operations.md) | Public-demo resources, security, PWA/TWA, and longitudinal data |
 | [firmware-update-scope.md](scope/firmware-update-scope.md) | Firmware update path |
+| [herd-move-scope.md](scope/herd-move-scope.md) | Walking the herd to a new paddock (#75, #87): design, sim trial, build steps (2026-11-30) |
 | [lora-network-scope.md](scope/lora-network-scope.md) | LoRa network vs existing designs; sensor network idea (#63) |
 | [pulse-stage-evidence-scope.md](scope/pulse-stage-evidence-scope.md) | Pulse stage go/no-go evidence |
 | [repeater-scope.md](scope/repeater-scope.md) | The repeater hop |
@@ -76,6 +78,7 @@ Ranch files (every sim knob, presets): `sim/ranches/README.md`.
 | [research.md](research/research.md) | Research notes |
 | [prior-art-github.md](research/prior-art-github.md) | Open projects to reuse before building |
 | [market-and-funding.md](research/market-and-funding.md) | Market, pricing, funding |
+| [commercial-app-screens.md](research/commercial-app-screens.md) | Five vendors' app screens and flows against ours; how each moves a herd (2026-11-30) |
 | [welfare-and-stimulus.md](research/welfare-and-stimulus.md) | Welfare and stimulus design evidence |
 | [regulations.md](research/regulations.md) | Regulatory scope (PARKED) |
 | [regulatory-and-ip.md](research/regulatory-and-ip.md) | Regulatory and IP digest |
