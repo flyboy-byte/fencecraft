@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import time
 from collections import OrderedDict
 from contextlib import contextmanager
@@ -14,6 +15,7 @@ from psycopg import sql
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
+LOG = logging.getLogger(__name__)
 SCHEMA = Path(__file__).with_name("schema.sql")
 PUBLIC_SCHEMA = Path(__file__).with_name("public.sql")
 LIVE_SCHEMA = "ranch_live"
@@ -75,6 +77,27 @@ def migrate_live(conn):
     create_schema(conn, LIVE_SCHEMA)
 
 
+def upgrade_sandboxes(conn):
+    """Apply schema.sql again to every sandbox, so one made by an older engine takes the changes since. One
+    transaction each: a sandbox that can't take them is stopped, and the others and the live ranch still run."""
+    with conn.transaction():
+        names = [name for (name,) in conn.execute(
+            "SELECT schema_name FROM public.sandbox WHERE expires_at > now() ORDER BY schema_name")]
+    for name in names:
+        try:
+            with conn.transaction():
+                conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK_ID,))
+                # The row lock holds off a reset or delete, so a dropped sandbox is never created again.
+                if conn.execute("SELECT 1 FROM public.sandbox WHERE schema_name=%s FOR SHARE", (name,)).fetchone():
+                    create_schema(conn, name)
+        except psycopg.OperationalError:
+            raise
+        except psycopg.Error:
+            LOG.exception("sandbox %s could not take the database changes; a reset gives it a new ranch", name)
+            with conn.transaction():
+                conn.execute("UPDATE public.sandbox SET runner_state='error' WHERE schema_name=%s", (name,))
+
+
 class Database:
     def __init__(self, dsn: str, wait_s: float = 60.0):
         deadline = time.monotonic() + wait_s
@@ -83,6 +106,8 @@ class Database:
                 with psycopg.connect(dsn, connect_timeout=5) as c:
                     c.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK_ID,))
                     migrate_live(c)
+                    c.commit()  # the live ranch is ready whatever happens to a sandbox
+                    upgrade_sandboxes(c)
                 break
             except psycopg.OperationalError:
                 if time.monotonic() > deadline:

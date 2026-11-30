@@ -1,4 +1,6 @@
--- Applied at every start; every statement is safe to repeat. Tables follow docs/data-model.md, kept to what is used.
+-- Applied at every start to the live ranch and every sandbox; every statement must be safe to repeat. A new column
+-- needs its own ALTER TABLE ... ADD COLUMN IF NOT EXISTS. A new table also goes in RANCH_TABLES (db.py) and in
+-- deploy/vps/rollback-live.sql. Tables follow docs/data-model.md, kept to what is used.
 CREATE TABLE IF NOT EXISTS meta (key text PRIMARY KEY, value jsonb NOT NULL);
 
 CREATE TABLE IF NOT EXISTS base_station (
