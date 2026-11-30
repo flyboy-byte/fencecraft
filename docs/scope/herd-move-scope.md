@@ -85,7 +85,7 @@ only); step H2 puts a repeatable version under `tests/` or `tools/`. In the scri
 sim's stand-in backend, so the engine in step H1 is not yet exercised.
 
 ## 6. Build
-H1 built 2026-11-30 (as built: [engine.md](../design/engine.md); not deployed). Added to the plan while building:
+H1 built and deployed 2026-11-30 (as built: [engine.md](../design/engine.md)). Added to the plan while building:
 `fence.herd`, so a fence for some cows never counts as the herd's. The "done when" is met by
 `tests/test_collar_fences.py`, one test of it through the real firmware and simulated radio.
 
