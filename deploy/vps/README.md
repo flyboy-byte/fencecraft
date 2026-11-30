@@ -63,6 +63,10 @@ below, without stopping or disabling anything. A release before `33917cc` restar
 
 **To a release from before the sandbox (`6564171` or earlier):** all four steps.
 
+**To a release from before per-collar fences** (any without `collar_fence` in `server/engine/schema.sql`): first, with
+the new release still running, send the herd a fence if any animal has one of its own (the Fence tab says so). An older
+engine treats the newest fence as everyone's.
+
 The engine from before the sandbox expects the live tables in `public`; the new one keeps them in `ranch_live`.
 Starting the old engine on the new layout shows an empty ranch, so move the tables back first.
 

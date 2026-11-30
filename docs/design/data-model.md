@@ -4,7 +4,7 @@ PostgreSQL + PostGIS (geometry); time series in monthly native partitions with B
 
 > **As built (2026-11-27, `server/engine/schema.sql`):** only what is used. One ranch and one herd, so no ranch, user,
 > group, paddock, repeater, activity, cue or raw_log tables yet. `position` and `status` are one table, `report` (one row
-> per STATUS, monthly partitions). `mark` (2026-11-30) holds water, gates and other places on the map. The animal's name is on `collar`. `collar_fence_state`/`collar_config_state` are one
+> per STATUS, monthly partitions). `mark` (2026-11-30) holds water, gates and other places on the map. `collar_fence` (2026-11-30) gives a collar a fence of its own; `fence.herd` tells the two apart. The animal's name is on `collar`. `collar_fence_state`/`collar_config_state` are one
 > `delivery` table. The tables below remain the target.
 
 ## Core entities

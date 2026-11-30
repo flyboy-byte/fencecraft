@@ -62,7 +62,31 @@ The app is meant for real time. The simulator can run faster (`--speed 60`); the
   `firmware/common/tests/test_fixtures.cpp`.
 - Delivery per collar: **running** (it says so), **stored** (it ACKed), **waiting**. A collar with neither the running
   fence nor a scheduled next one is sent the running one first.
-- One herd: every non-retired collar gets every fence and setting. Groups are not built.
+- **Herd fence and own fences** (2026-11-30): a collar holds the newest herd fence unless it has one of its own. See
+  below. Settings still go to every collar. Groups are not built.
+
+## Different cows on different fences (2026-11-30, engine only)
+Step H1 of [herd-move-scope](../scope/herd-move-scope.md). **Nothing in the app or API makes such a fence yet**: only
+`fences.create(..., collars=[ids])` and `fences.assign(conn, version, ids)`, for the herd move to come.
+
+| Rule | Where |
+|---|---|
+| `fence.herd` false marks a fence made for some collars; `collar_fence` says which collar holds which, with the ranch time it was given | `schema.sql` |
+| The herd fence is the newest with `herd` true: map, `state.fence.current`/`next`, staged moves, hourly fence changes, playback | `fences.herd_fence` |
+| A collar is sent its own fence, else the herd fence | `fences.desired_downlinks` |
+| A new herd fence ends every own fence at once | `fences.create` |
+| A collar with no fence at all is sent the running herd fence before a later one. One already holding an own fence is never put back on an older herd fence that way | `desired_downlinks` |
+| Changing a collar's fence forgets its earlier "stored" answer for that version | `fences.assign` |
+| Delivery counts, a fence's collar list and the late-fence alert count only the collars meant to hold it | `fences.FOR_FENCE`, `alerts.fence_behind` |
+| A pulse shows the fence from that collar's newest report or switch before it; failing both, the herd fence then | `api.PULSES` |
+| `state` adds `fence.own` (each own fence with its collars and delivery) and `collars[].own_fence` | `api.get_state` |
+
+No firmware change: a collar takes any fence version that differs from what it holds (`collar.cpp`, FENCE_COMMIT).
+
+Known limits: the map draws only the herd fence; playback shows the herd fence even when following a cow with her own
+(herd-move step H3); `tools/vps-pull.sh` and its report don't tell the two kinds apart. **Before rolling back to a
+release from before this one, send a herd fence**: an older engine takes the newest fence, whoever it was for, as
+everyone's.
 
 ## Paddock size and marks (2026-11-30)
 **Size** (`fences.measure`): grazing area (keep-outs taken out) and the length of the outer line, worked out in the
