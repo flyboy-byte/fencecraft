@@ -107,7 +107,7 @@ Use two separately sourced datasets:
 | Dataset | Contents | Answers |
 | --- | --- | --- |
 | Observations | One row per observed ranch hour and run. Includes wall recording time, simulated ranch time, source, build ID, preset and selected scenario settings, counts for recent reports and fixes, warnings and events, and fence delivery. A sandbox row can also include the modeled herd activity and destinations. | Whether a run had timely reports, poor fixes, late fence activation, or behavior worth checking. Model output is generated data. |
-| Operator usage | Daily counts by preset and action for opted-in sandboxes. Actions include creation, reset, fast-forward, fence sends and staged move starts. | Whether visitors used the workflows. These counts do not identify distinct people or measure task success. |
+| Operator usage | Daily counts by preset and action for opted-in sandboxes. Actions include creation, reset, fast-forward, fence sends and herd move starts. | Whether visitors used the workflows. These counts do not identify distinct people or measure task success. |
 
 Research SQL runs in a savepoint with 250 ms per lock wait and 750 ms per statement, or tighter existing
 database timeouts. A timeout rolls back the optional operation and logs its SQLSTATE. Include these errors when

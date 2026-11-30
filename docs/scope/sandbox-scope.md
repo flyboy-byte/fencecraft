@@ -45,17 +45,16 @@ reference is the distinction between assigning a destination fence and the anima
 [Monil guide](https://www.monil.com/us/support/moving-animals-between-virtual-fences)
 
 The map overview links animal exceptions to a filtered herd list and fence readiness to individual collar statuses.
-In the sandbox the Fence tab can run a staged move through two to six saved fences. The runner sends one stage
-at a time, gives the collars two report intervals of lead time, and starts the full stage hold after every active collar confirms.
-If confirmation is lost, the hold restarts once the current stage is confirmed again. Stopping the move keeps the fence already sent. This verifies fence changes over
-simulated radio. Animal locations still need separate review.
+The staged move between saved fences described here until 2026-11-30 was replaced by **Move herd**: draw or pick the
+new paddock; the fence opens to take it in and closes behind each cow as she arrives
+([engine.md](../design/engine.md), "Move herd"). The sandbox's own fence rotation waits while one runs.
 
 The hosted clock advances with completed simulator steps. With the last heartbeat more than five seconds old,
 the app labels the last known state, preserves fence drafts, and waits for a fresh report before enabling timed
 fence commands or fast-forward. A local forced-process-exit test covers a pending fence and restart. The live ranch
 clock keeps its existing behavior.
 
-Guided herd movement, account sharing, and a sustained VPS load test remain pending.
+Account sharing and a sustained VPS load test remain pending.
 
 ## 1. What the sandbox is
 - **The live ranch** (ranch.flyboybyte.com today) stays one shared ranch in real time. Nothing about it changes.

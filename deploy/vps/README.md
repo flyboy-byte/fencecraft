@@ -63,6 +63,10 @@ below, without stopping or disabling anything. A release before `33917cc` restar
 
 **To a release from before the sandbox (`6564171` or earlier):** all four steps.
 
+**To a release from before Move herd** (no `herd_move` in `server/engine/moves.py`): first cancel any running move
+(the Fence tab shows it), then send the herd a fence. An older engine ignores the move and would leave collars on
+different fences.
+
 **To a release from before per-collar fences** (any without `collar_fence` in `server/engine/schema.sql`): first, with
 the new release still running, send the herd a fence if any animal has one of its own (the Fence tab says so). An older
 engine treats the newest fence as everyone's.

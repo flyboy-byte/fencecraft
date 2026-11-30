@@ -72,8 +72,8 @@ export class RanchMap {
 
   layers() {
     const m = this.map;
-    for (const id of ["heat", "fence", "next", "zone", "then", "draft", "track", "marks", "animals", "selected",
-      "shocks"]) m.addSource(id, { type: "geojson", data: EMPTY });
+    for (const id of ["heat", "fence", "next", "zone", "dest", "then", "draft", "track", "marks", "across", "animals",
+      "selected", "shocks"]) m.addSource(id, { type: "geojson", data: EMPTY });
     for (const kind of Object.keys(MARK_KINDS)) m.addImage(`mark-${kind}`, markIcon(kind), { pixelRatio: 2 });
     const add = (id, type, source, paint, extra = {}) => m.addLayer({ id, type, source, paint, ...extra });
     add("heat", "fill", "heat", { "fill-color": "#1c5cab", "fill-opacity": ["get", "o"] });
@@ -82,6 +82,8 @@ export class RanchMap {
       { layout: { "line-join": "miter" } });
     add("fence-line", "line", "fence", { "line-color": "#17663a", "line-width": 3 });
     add("next-line", "line", "next", { "line-color": "#1565c0", "line-width": 3, "line-dasharray": [2, 1.5] });
+    add("dest-fill", "fill", "dest", { "fill-color": "#6a1b9a", "fill-opacity": 0.14 });
+    add("dest-line", "line", "dest", { "line-color": "#6a1b9a", "line-width": 2.5 });
     add("then-line", "line", "then", { "line-color": "#c2185b", "line-width": 2.5, "line-dasharray": [1.5, 1.2] });
     add("draft-fill", "fill", "draft", { "fill-color": "#e0662f", "fill-opacity": 0.12 },
       { filter: ["==", ["geometry-type"], "Polygon"] });
@@ -93,6 +95,9 @@ export class RanchMap {
       { layout: { "icon-image": ["concat", "mark-", ["get", "kind"]], "icon-allow-overlap": true } });
     add("selected", "circle", "selected", { "circle-radius": 13, "circle-color": "rgba(0,0,0,0)",
       "circle-stroke-color": "#111", "circle-stroke-width": 3 });
+    // A ring round the cows that have arrived where the herd is moving to.
+    add("across", "circle", "across", { "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 7, 17, 13],
+      "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#6a1b9a", "circle-stroke-width": 3 });
     add("animals", "circle", "animals", { "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 4, 17, 8],
       "circle-color": ["get", "color"], "circle-stroke-color": "#fff", "circle-stroke-width": 2 });
     add("shocks", "circle", "shocks", { "circle-radius": ["case", ["get", "big"], 10, 5.5],
@@ -112,6 +117,13 @@ export class RanchMap {
   shocks(list) {
     this.set("shocks", list.filter((p) => p.lat !== null).map((p) =>
       feature({ type: "Point", coordinates: [p.lon, p.lat] }, { key: p.key, big: Boolean(p.big) })));
+  }
+
+  // The paddock the herd is moving to (null: no move), and which animals have arrived.
+  move(rings, arrived = []) {
+    this.set("dest", rings ? [feature({ type: "Polygon", coordinates: rings.map(closed) })] : []);
+    this.set("across", arrived.filter((c) => c.lat !== null).map((c) =>
+      feature({ type: "Point", coordinates: [c.lon, c.lat] })));
   }
 
   // The fence as it was at an earlier moment, dashed, over today's.
@@ -190,7 +202,9 @@ export class RanchMap {
   }
 
   // The fence being drawn: draggable corners, small handles between them that add a corner.
-  draft(rings, active, selected, change, moving) {
+  // `separate`: each ring is its own shape (a paddock and a lane), not an outline with keep-outs.
+  draft(rings, active, selected, change, moving, separate = false) {
+    this.separate = separate;
     this.handles.forEach((m) => m.remove());
     this.handles = [];
     this.redrawDraft(rings);
@@ -233,8 +247,9 @@ export class RanchMap {
   redrawDraft(rings) {
     const out = [];
     if (rings) {
-      if (rings[0].length >= 3)
-        out.push(feature({ type: "Polygon", coordinates: rings.filter((r) => r.length >= 3).map(closed) }));
+      const whole = rings.filter((r) => r.length >= 3).map(closed);
+      if (this.separate) out.push(...whole.map((r) => feature({ type: "Polygon", coordinates: [r] })));
+      else if (rings[0].length >= 3) out.push(feature({ type: "Polygon", coordinates: whole }));
       for (const r of rings)
         if (r.length === 2) out.push(feature({ type: "LineString", coordinates: r }));
     }

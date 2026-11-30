@@ -198,6 +198,4 @@ p.paddock-size { margin: 4px 0; }
   .brief-action strong { font-size: 13px; }
 }
 
-.stage-row label { display: grid; gap: 3px; }
-.stage-row input { width: 80px; }
-.stage-row select { max-width: 190px; }
+.move summary { cursor: pointer; padding: 6px 0; font-weight: 600; }

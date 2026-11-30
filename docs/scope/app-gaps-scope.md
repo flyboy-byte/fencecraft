@@ -59,7 +59,7 @@ marked on that ranch; water inside a keep-out counts as outside; marks can't be 
 - Builds on per-collar fences ([herd-move-scope](herd-move-scope.md) step 5). Radio: fences are already sent collar by
   collar, so a second fence adds no per-collar traffic. Firmware: no change found (a collar only knows its own fence).
 - Work: a `herd_group` table and membership; fence tab picks a group; map draws each group's fence in its colour; state,
-  delivery, alerts, playback, staged moves and the sim owner stop assuming one fence.
+  delivery, alerts, playback, herd moves and the sim owner stop assuming one fence.
 - Open: may two groups' fences overlap (default: yes, with a warning); what a new collar joins (default: first group).
 - Done when: two sandbox groups hold two paddocks for a sim week with no safety violation and no cross-group delivery.
 

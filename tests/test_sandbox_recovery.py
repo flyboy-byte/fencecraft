@@ -83,9 +83,7 @@ def test_runner_loss_freezes_fence_schedule_and_reconnect_restores_it(fresh_db, 
             assert state()["fence"]["next"]["version"] == next_version
             assert client.post("/api/fences", headers=MINE, json=body).status_code == 409
             assert client.post("/api/sandbox/clock", json={"skip_s": 60}).status_code == 409
-            assert client.post("/api/move", headers=MINE, json={"stages": [
-                {"version": 1}, {"version": next_version},
-            ]}).status_code == 409
+            assert client.post("/api/move", headers=MINE, json={"inclusion": RECTANGLE}).status_code == 409
             assert client.post("/api/fences/validate", headers=MINE, json=body).status_code == 200
 
             worker = run_worker()

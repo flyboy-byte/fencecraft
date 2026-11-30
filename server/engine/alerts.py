@@ -23,7 +23,7 @@ KINDS = {
     "many_pulses": ("Many pulses today", 4), "collar_silent": ("Collar not heard", 3),
     "base_offline": ("Base station offline", 5), "radio_offline": ("Base radio unplugged", 5),
     "herd_silent": ("No collar heard", 5),
-    "fence_behind": ("Fence not on every collar", 3),
+    "fence_behind": ("Fence not on every collar", 3), "move_waiting": ("Not everyone has moved", 3),
 }
 
 

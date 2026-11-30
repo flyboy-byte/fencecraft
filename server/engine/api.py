@@ -24,7 +24,7 @@ from opcodec import Config
 
 from . import alerts, fences, marks, moves, research, sandbox
 from .config import Settings
-from .db import Database, RanchMissing, SandboxDatabase, get_meta, ranch_now
+from .db import Database, RanchMissing, SandboxDatabase, ranch_now
 from .exports import CSV_SLOTS, RanchCSV
 from .ingest import ingest, when
 from .limits import WindowLimit
@@ -115,6 +115,7 @@ def create_app(settings: Settings) -> FastAPI:
     def run_jobs(db):
         purge = time.monotonic() >= state["research_prune_at"]
         with db.connection() as conn:
+            moves.advance(conn)
             alerts.tick(conn, settings, time.time())
             if settings.public:
                 visitors.flush(conn)
@@ -435,8 +436,9 @@ def create_app(settings: Settings) -> FastAPI:
                              "JOIN fence f USING (version) JOIN collar c ON c.id=a.collar_id AND NOT c.retired "
                              "GROUP BY f.version ORDER BY f.seq").fetchall()]}
             marked = marks.listed(conn)
+            move = moves.status(conn)
         online = bool(base) and base["ago"] is not None and base["ago"] <= settings.base_offline_s
-        return {"ranch_time": now, "collars": collars, "fence": fence, "marks": marked, "alerts_open": n_alerts,
+        return {"ranch_time": now, "collars": collars, "fence": fence, "marks": marked, "move": move, "alerts_open": n_alerts,
                 "report_interval_min": cfg["settings"]["report_interval_min"] if cfg else Config(1).report_interval_min,
                 "base": {"online": online, "seen_s_ago": base["ago"] if base else None,
                          "radio_connected": bool(base and base["stats"].get("radio_connected")),
@@ -464,30 +466,49 @@ def create_app(settings: Settings) -> FastAPI:
         with d.connection() as conn:
             marks.remove(conn, mark_id)
 
-    def move_db(d=Depends(ranch_db)) -> SandboxDatabase:
-        if not isinstance(d, SandboxDatabase):
-            raise HTTPException(404, "staged moves are available in the sandbox")
-        return d
-
-    @app.get("/api/move")
-    def get_move(d: SandboxDatabase = Depends(move_db)):
+    # ---- Move herd (engine/moves.py). On the live ranch it counts as a fence change; anyone watching may look. ----
+    @app.get("/api/move", dependencies=app_api)
+    def get_move(d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
-            return get_meta(conn, moves.KEY)
+            return moves.status(conn)
 
-    @app.post("/api/move", status_code=201)
-    def new_move(body: moves.StagedMove, d: SandboxDatabase = Depends(move_db)):
+    @app.post("/api/move/preview", dependencies=app_api)
+    def preview_move(body: moves.MoveIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        size = fences.measure(body.inclusion, body.exclusions)  # shown while drawing, sendable or not
         with d.connection() as conn:
-            moves.lock(conn)
-            sandbox.require_clock(conn)
-            plan = moves.create(conn, body)
-            if settings.demo_research:
-                research.attempt(conn, research.sandbox_usage, "staged_move_started")
-            return plan
+            try:
+                p = moves.prepare(conn, body)
+            except fences.Invalid as e:
+                return {"ok": False, "errors": e.errors, "warnings": [], "size": size}
+        return {"ok": True, "errors": [], "warnings": p["warnings"], "size": size, "open": p["open"],
+                "open_size": fences.measure(p["open"][0], p["open"][1:]), "preview": p["preview"], "begin": p["begin"]}
 
-    @app.post("/api/move/stop")
-    def stop_move(d: SandboxDatabase = Depends(move_db)):
+    def change_move(d: Database | SandboxDatabase, change, used: str | None = None):
         with d.connection() as conn:
-            return moves.stop(conn)
+            if isinstance(d, SandboxDatabase):
+                moves.lock(conn)
+                sandbox.require_clock(conn, allow_empty=True)
+            out = change(conn)
+            if used and settings.demo_research and isinstance(d, SandboxDatabase) and "needs_confirmation" not in out:
+                research.attempt(conn, research.sandbox_usage, used)
+        if isinstance(d, Database):
+            state["rev"] += 1
+        return out
+
+    @app.post("/api/move", status_code=201, dependencies=edit_api)
+    def new_move(body: moves.MoveIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        out = change_move(d, lambda conn: moves.start(conn, body), "herd_move_started")
+        if "needs_confirmation" in out:
+            return JSONResponse({"warnings": out["needs_confirmation"]}, status_code=409)
+        return out
+
+    @app.post("/api/move/close", dependencies=edit_api)
+    def close_move(d: Database | SandboxDatabase = Depends(ranch_db)):
+        return change_move(d, moves.close_now)
+
+    @app.post("/api/move/cancel", dependencies=edit_api)
+    def cancel_move(d: Database | SandboxDatabase = Depends(ranch_db)):
+        return change_move(d, moves.cancel)
 
     def collar_or_404(conn, cid: int) -> dict:
         c = conn.execute(f"SELECT {COLLAR} FROM collar WHERE id=%s", (cid,)).fetchone()
@@ -587,12 +608,13 @@ def create_app(settings: Settings) -> FastAPI:
             after = conn.execute("SELECT * FROM fence WHERE herd AND active_from<=%s AND (active_from>%s OR created_ranch>%s) "
                                  "ORDER BY seq DESC LIMIT %s", (now, start, start, HISTORY_FENCES)).fetchall()[::-1]
             fence_list = [fence_json(f) for f in ([before] if before else []) + after]
+            moved = moves.history(conn, start)
         tracks = defaultdict(list)
         for r in rows:
             tracks[r["collar_id"]].append([r["t"], r["lat"], r["lon"], r["state"]])
         return {"from": start, "to": now, "step_s": step,
                 "collars": [{"id": i, "name": names.get(i, f"#{i}"), "points": p} for i, p in sorted(tracks.items())],
-                "pulses": shocks, "fences": fence_list}
+                "pulses": shocks, "fences": fence_list, "moves": moved}
 
     @app.get("/api/events", dependencies=app_api)
     def events(limit: int = 100, collar: int | None = None, d: Database | SandboxDatabase = Depends(ranch_db)):
@@ -661,6 +683,7 @@ def create_app(settings: Settings) -> FastAPI:
                 sandbox.require_clock(conn, allow_empty=True)
             out = fences.create(conn, body.inclusion, body.exclusions, body.zone_width_m, body.active_from,
                                 body.delay_s, body.name, body.accept_warnings)
+            moves.advance(conn)  # a fence sent during a move ends it
             if settings.demo_research and isinstance(d, SandboxDatabase) and "version" in out:
                 research.attempt(conn, research.sandbox_usage, "fence_sent")
         if "needs_confirmation" in out:

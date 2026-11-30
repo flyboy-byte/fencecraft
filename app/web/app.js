@@ -78,6 +78,7 @@ const app = {
   setTab(tab) {
     if (this.tab === "fence" && tab !== "fence") {
       if (this.fence.draft) this.fence.stop();
+      this.fence.herdMove.stop();
       this.fence.marks.cancel();
       this.map.note(null);
     }
@@ -102,6 +103,9 @@ const app = {
     const animals = s.collars.filter((c) => !c.retired)
       .map((c) => ({ ...c, color: KINDS[kind(c, s.ranch_time, s.report_interval_min)].color }));
     this.map.fences(s.fence?.current, s.fence?.next); // first: the opening view is the paddock, if there is one
+    const move = s.move?.state === "running" ? s.move : null;
+    const arrived = new Set(move?.cows.filter((c) => c.where === "across" || c.where === "closed").map((c) => c.id));
+    this.map.move(move?.destination, animals.filter((c) => arrived.has(c.id)));
     this.drawMarks();
     this.map.animals(animals, this.selected);
   },
@@ -150,7 +154,10 @@ const app = {
     const readiness = fenceReadiness(fence, now);
     const needs = ["out", "attention", "quiet"].filter((key) => counts[key] > 0);
     const alertsLabel = alerts ? `${alerts} open` : "No open alerts";
-    const move = readiness ? action(readiness.pending ? `Next move · ${readiness.time}` : "Current fence",
+    const walking = this.state.move?.state === "running" ? this.state.move : null;
+    const move = walking ? action(`Moving to ${walking.name}`,
+      walking.stage === "opening" ? `Opens ${when(walking.begin)}` : `${walking.across} of ${walking.total} across`,
+      () => this.setTab("fence")) : readiness ? action(readiness.pending ? `Next move · ${readiness.time}` : "Current fence",
       `${readiness.name} · ${this.sandboxWaiting() ? "Last known delivery" : readiness.label}`,
       () => this.openDelivery(readiness.delivery.version), readiness.remaining || this.sandboxWaiting() ? "warn" : "") :
       action("Fence", "No fence set", () => this.setTab("fence"));
@@ -249,7 +256,6 @@ const app = {
       if (this.tab === "fence") {
         this.fence.render();
         this.fence.refreshDelivery();
-        this.fence.refreshMove();
       }
       else if (this.tab === "herd") { if (redraw || !this.busy()) this.panel.replaceChildren(...[sandboxPage && movementCard(this.movement), ...herdView(this)].filter(Boolean)); }
       else if (this.tab === "alerts" || (this.tab === "more" && redraw)) {

@@ -84,6 +84,8 @@ class RanchCommands:
             latest = conn.execute("SELECT version FROM fence ORDER BY seq DESC LIMIT 1").fetchone()
             if self.seeding and latest:
                 return latest
+            if moves.running(conn):  # the ranch's own rotation waits: sending it would end the visitor's move
+                return latest
             return fences.create(conn, body["inclusion"], body["exclusions"], body["zone_width_m"],
                                  body["active_from"], 0, "Starting paddock" if self.seeding else "Simulated rotation", True)
 

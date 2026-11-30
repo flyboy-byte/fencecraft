@@ -1,0 +1,363 @@
+"""Move herd (docs/design/engine.md "Move herd"): the opened fence, closing behind each cow, finishing, and the ways it
+can be ended. The collars here are played by hand; test_herd_move_sim.py runs the real firmware."""
+from __future__ import annotations
+
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+from shapely.geometry import Polygon
+
+from engine import alerts, fences, moves
+from engine.api import create_app
+from engine.config import Settings
+from test_engine import T0, Feed, login, open_alerts
+
+LON, LAT = -106.9, 34.05
+HOUR = 3600
+COWS = list(range(1000, 1010))
+
+
+def box(west, east, south=0.0, north=0.003):
+    """A rectangle in thousandths-of-a-degree offsets from the ranch corner (0.001 of longitude is about 92 m)."""
+    return [[LON + west, LAT + south], [LON + east, LAT + south], [LON + east, LAT + north], [LON + west, LAT + north]]
+
+
+OLD = box(0, .003)
+NEW = box(.003, .006)
+APART = box(.004, .007)
+IN_OLD = .0015, .0015
+IN_NEW = .0045, .0015
+AT_THE_GATE = .00305, .0015      # inside the new paddock, but not yet by the warning zone
+
+
+# ---- the joined shape ----
+def area(rings):
+    return Polygon(rings[0], rings[1:]).area
+
+
+def test_touching_paddocks_join_into_one_fence():
+    rings = moves.join([OLD], [NEW])
+    assert len(rings) == 1 and len(rings[0]) == 4
+    assert area(rings) == pytest.approx(area([OLD]) + area([NEW]), rel=0.001)
+
+
+def test_paddocks_apart_need_a_lane_that_reaches_both():
+    with pytest.raises(fences.Invalid, match="draw a lane"):
+        moves.join([OLD], [APART])
+    short = box(.0025, .0035, .001, .002)
+    with pytest.raises(fences.Invalid, match="reach both"):
+        moves.join([OLD], [APART], short)
+    lane = box(.0025, .0045, .001, .002)
+    [joined] = moves.join([OLD], [APART], lane)
+    assert area([joined]) == pytest.approx(area([OLD]) + area([APART]) + 0.001 * 0.001, rel=0.001)
+
+
+def test_the_keep_outs_of_both_paddocks_stay():
+    pond, rocks = box(.001, .0013, .001, .0013), box(.004, .0043, .001, .0013)
+    rings = moves.join([OLD, pond], [NEW, rocks])
+    assert len(rings) == 3
+    assert area(rings) == pytest.approx(area([OLD]) + area([NEW]) - 2 * area([pond]), rel=0.001)
+
+
+def test_a_new_paddock_overlapping_or_inside_the_old_one_joins():
+    assert area(moves.join([OLD], [box(.002, .005)])) == pytest.approx(area([box(0, .005)]), rel=0.001)
+    assert area(moves.join([OLD], [box(.001, .002, .001, .002)])) == pytest.approx(area([OLD]), rel=0.001)
+
+
+# ---- the move itself ----
+class Ranch:
+    def __init__(self, client):
+        self.c, self.feed, self.h, self.t = client, Feed(client), login(client), T0
+        self.where = {cow: IN_OLD for cow in COWS}
+        self.runs = {cow: 0 for cow in COWS}
+        self.silent: set[int] = set()
+        self.report()
+        self.make_fence(OLD)
+        self.report()
+        self.obey()
+        self.report()
+
+    def db(self):
+        return self.c.app.state.db.connection()
+
+    def make_fence(self, ring):
+        with self.db() as conn:
+            return fences.create(conn, ring, [], 15, None, 0, "", True)["version"]
+
+    def report(self, after=600):
+        """Time passes and every collar that can be heard reports."""
+        self.t += after
+        msgs = []
+        for cow in COWS:
+            if cow not in self.silent:
+                east, north = self.where[cow]
+                msgs.append(self.feed.status(cow, self.t, lat=LAT + north, lon=LON + east, fence=self.runs[cow]))
+        if msgs:
+            self.feed.send(*msgs)
+
+    def sent(self) -> dict[int, int]:
+        with self.db() as conn:
+            return {i["collar"]: i["tag"] for i in fences.desired_downlinks(conn)["items"] if i["group"] == 0}
+
+    def obey(self):
+        """Every collar that can be heard stores what it is sent and runs it if it is due."""
+        with self.db() as conn:
+            # (the engine's clock reads a second or so past the newest report)
+            due = {f["version"] for f in conn.execute("SELECT version FROM fence WHERE active_from<=%s", (self.t + 5,))}
+        for cow, version in self.sent().items():
+            if cow not in self.silent and version in due:
+                self.runs[cow] = version
+
+    def advance(self):
+        with self.db() as conn:
+            moves.advance(conn)
+            return moves.status(conn)
+
+    def turn(self, after=600):
+        self.report(after)
+        move = self.advance()
+        self.obey()
+        return move
+
+    def post(self, path="move", body=None, expect=None):
+        r = self.c.post(f"/api/{path}", json=body, headers=self.h)
+        assert r.status_code == (expect or (201 if path == "move" else 200)), r.text
+        return r.json()
+
+    def start(self, **body):
+        return self.post(body={"inclusion": NEW, "name": "East", "accept_warnings": True, **body})
+
+    def open(self):
+        """Start a move and wait until the opened fence is running everywhere."""
+        move = self.start()
+        self.turn(1300)
+        self.turn()
+        assert set(self.runs.values()) <= {move["open"], 1}
+        return move
+
+    def walk(self, cows, to=IN_NEW):
+        for cow in cows:
+            self.where[cow] = to
+
+    def herd_version(self):
+        with self.db() as conn:
+            return fences.herd_fence(conn)["version"]
+
+
+@pytest.fixture
+def ranch(fresh_db):
+    settings = Settings(db=fresh_db, password="ranch-password", agent_token="agent-token-123", tick_s=3600)
+    with TestClient(create_app(settings)) as c:
+        c.settings = settings
+        yield Ranch(c)
+
+
+def test_the_fence_opens_then_closes_behind_each_cow_and_becomes_the_herd_fence(ranch):
+    move = ranch.start()
+    opened = move["open"]
+    assert (move["state"], move["stage"], move["dest"]) == ("running", "opening", None)
+    assert move["begin"] == move["started"] + 1200  # two report intervals ahead
+    assert set(ranch.sent().values()) == {opened}
+
+    move = ranch.turn()                               # not yet switched on
+    assert move["stage"] == "opening" and "switch on" in move["reason"]
+    ranch.walk(COWS)                                  # positions from before the switch don't count
+    ranch.report(60)
+    assert ranch.advance()["stage"] == "opening"
+    ranch.walk(COWS, IN_OLD)
+    move = ranch.turn(1200)
+    assert move["stage"] == "waiting" and (move["across"], move["waiting"], move["needed"]) == (0, 10, 9)
+
+    ranch.walk(COWS[:8])
+    ranch.walk(COWS[8:9], AT_THE_GATE)                # just over the line is not across
+    move = ranch.turn()
+    assert (move["across"], move["dest"]) == (8, None)
+    assert move["loose_if_closed"] == 1               # the one at the gate is inside, the one behind is not
+
+    ranch.walk(COWS[8:9])
+    move = ranch.turn()
+    dest = move["dest"]
+    assert move["stage"] == "closing" and dest != opened
+    assert ranch.sent() == {**{c: dest for c in COWS[:9]}, COWS[9]: opened}
+    assert ranch.herd_version() == opened
+    assert ranch.c.get("/api/state", headers=ranch.h).json()["move"]["dest"] == dest
+    move = ranch.turn()
+    assert (move["across"], move["closed"], move["waiting"], move["total"]) == (9, 9, 1, 10)
+
+    ranch.walk(COWS[:2], IN_OLD)                      # wandering back does not give her the old paddock again
+    move = ranch.turn()
+    assert (move["closed"], move["waiting"]) == (9, 1)
+    ranch.walk(COWS[:2])
+
+    ranch.walk(COWS[9:])
+    move = ranch.turn()                               # the last one is given the fence
+    assert ranch.sent() == {c: dest for c in COWS} and move["state"] == "running"
+    move = ranch.turn()                               # and says she is running it
+    assert (move["state"], move["reason"]) == ("complete", None)
+    assert ranch.herd_version() == dest and ranch.sent() == {c: dest for c in COWS}  # nothing new to send
+    state = ranch.c.get("/api/state", headers=ranch.h).json()
+    assert state["fence"]["current"]["version"] == dest and state["fence"]["own"] == []
+    assert state["fence"]["delivery"]["running"] == 10
+    history = ranch.c.get("/api/history?hours=24", headers=ranch.h).json()
+    assert [(m["name"], m["state"]) for m in history["moves"]] == [("East", "complete")]
+    assert history["fences"][-1]["version"] == dest
+
+
+def test_a_silent_collar_does_not_hold_up_closing_but_the_move_waits_for_it(ranch):
+    ranch.open()
+    ranch.silent = {COWS[9]}
+    ranch.walk(COWS[:9])
+    for _ in range(4):                                # until her position is too old to count
+        move = ranch.turn()
+    assert move["dest"] and move["unknown"] == 1 and move["state"] == "running"
+    for _ in range(3):
+        move = ranch.turn()
+    assert move["state"] == "running" and move["closed"] == 9
+    assert ranch.sent()[COWS[9]] == move["open"]
+    move = ranch.post("move/close")
+    assert move["state"] == "complete" and "1 not in the new paddock" in move["reason"]
+    assert ranch.sent()[COWS[9]] == move["dest"] == ranch.herd_version()
+
+
+def test_it_does_not_close_while_most_of_the_herd_is_unheard(ranch):
+    ranch.open()
+    ranch.silent = set(COWS[4:])
+    ranch.walk(COWS)
+    for _ in range(5):
+        move = ranch.turn()
+    assert move["dest"] is None and move["across"] == 4 and "hear from the herd" in move["reason"]
+    ranch.silent = set()
+    assert ranch.turn()["dest"]
+
+
+def test_the_share_that_starts_closing_is_a_setting(ranch):
+    ranch.start(close_at=0.5)
+    ranch.turn(1300)
+    ranch.walk(COWS[:4])
+    assert ranch.turn()["dest"] is None
+    ranch.walk(COWS[:5])
+    assert ranch.turn()["dest"]
+
+
+def test_after_a_day_an_alert_names_those_still_to_go(ranch):
+    move = ranch.open()
+    ranch.walk(COWS[:8])
+    ranch.turn()
+    late = move["begin"] + moves.LATE_S
+    ranch.turn(late - ranch.t - 60)
+    assert ("move_waiting", None) not in open_alerts(ranch.c, ranch.h)
+    move = ranch.turn(600)
+    assert move["state"] == "running" and move["dest"] is None  # it never closes on them by itself
+    [alert] = [a for a in ranch.c.get("/api/alerts", headers=ranch.h).json() if a["type"] == "move_waiting"]
+    assert alert["message"] == "Move to East: 2 not across after 24 h (#1008, #1009)"
+    ranch.walk(COWS)
+    ranch.turn()
+    ranch.turn()
+    assert ranch.advance()["state"] == "complete"
+    assert ("move_waiting", None) not in open_alerts(ranch.c, ranch.h)
+
+
+def test_cancel_before_the_switch_sends_the_old_fence_again(ranch):
+    move = ranch.start(delay_s=HOUR)
+    ranch.turn()
+    got = ranch.post("move/cancel")
+    assert got["state"] == "cancelled" and "old fence stays" in got["reason"]
+    herd = ranch.herd_version()
+    assert herd not in (1, move["open"]) and set(ranch.sent().values()) == {herd}
+    current = ranch.c.get("/api/state", headers=ranch.h).json()["fence"]
+    assert current["next"] is None and current["current"]["rings"][0] == OLD
+
+
+def test_cancel_once_open_leaves_everyone_the_opened_fence(ranch):
+    move = ranch.open()
+    ranch.walk(COWS[:9])
+    move = ranch.turn()
+    opened, dest = move["open"], move["dest"]
+    ranch.report()
+    with ranch.db() as conn:  # nine had said they stored the opened fence, then took the new one
+        for cow in COWS:
+            conn.execute("INSERT INTO delivery (collar_id, grp, version, status) VALUES (%s,0,%s,0) "
+                         "ON CONFLICT DO NOTHING", (cow, opened))
+    got = ranch.post("move/cancel")
+    assert got["state"] == "cancelled" and "opened fence" in got["reason"]
+    assert ranch.sent() == {c: opened for c in COWS} and ranch.herd_version() == opened
+    with ranch.db() as conn:
+        assert not conn.execute("SELECT 1 FROM collar_fence").fetchone()
+        counts = fences.delivery_counts(conn, opened)
+    assert (counts["target"], counts["stored"] + counts["running"]) == (10, 1)  # only the one that never left it
+    assert dest != opened
+    ranch.walk(COWS)
+    ranch.turn()
+    assert ranch.advance()["state"] == "cancelled" and ranch.herd_version() == opened
+    ranch.post("move/cancel", expect=409)
+
+
+def test_close_now_before_anyone_has_moved(ranch):
+    ranch.open()
+    move = ranch.post("move/close")
+    assert move["state"] == "complete" and "10 not in the new paddock" in move["reason"]
+    assert ranch.herd_version() == move["dest"] and set(ranch.sent().values()) == {move["dest"]}
+
+
+def test_sending_a_different_fence_ends_the_move(ranch):
+    ranch.open()
+    ranch.walk(COWS[:9])
+    assert ranch.turn()["dest"]
+    sent = ranch.post("fences", {"inclusion": box(0, .006), "accept_warnings": True})
+    move = ranch.c.get("/api/move", headers=ranch.h).json()
+    assert move["state"] == "stopped" and "different fence" in move["reason"]
+    assert ranch.sent() == {c: sent["version"] for c in COWS}
+
+
+def test_one_move_at_a_time_and_only_from_a_running_fence(ranch):
+    ranch.start()
+    ranch.post(body={"inclusion": NEW, "accept_warnings": True}, expect=409)
+    ranch.post("move/cancel")
+    with ranch.db() as conn:
+        fences.create(conn, OLD, [], 15, None, HOUR, "", True)
+    ranch.post(body={"inclusion": NEW, "accept_warnings": True}, expect=409)
+
+
+def test_the_preview_says_what_would_happen_and_stores_nothing(ranch):
+    ask = lambda body: ranch.post("move/preview", body, expect=200)
+    ranch.walk(COWS[:3])
+    ranch.report()
+    got = ask({"inclusion": NEW})
+    assert got["ok"] and got["preview"] == {"inside": 3, "elsewhere": 7, "unknown": 0}
+    assert got["open_size"]["area_m2"] == pytest.approx(2 * got["size"]["area_m2"], rel=0.01)
+    assert "draw a lane" in ask({"inclusion": APART})["errors"][0]
+    assert "width" in ask({"inclusion": APART, "lane": box(.0025, .0045, .0014, .0016)})["errors"][0]
+    assert ask({"inclusion": APART, "lane": box(.0025, .0045, .001, .002)})["ok"]
+    assert "too narrow to tell" in ask({"inclusion": box(.003, .00339)})["errors"][0]
+    assert ask({"inclusion": box(.003, .0031)})["errors"][0].startswith("new paddock: ")
+    ranch.post("marks", {"kind": "water", "lat": LAT + .0015, "lon": LON + .001}, expect=201)
+    warned = ask({"inclusion": NEW})["warnings"]
+    assert any(w.startswith("no water in the new paddock") for w in warned)
+    ranch.post(body={"inclusion": NEW}, expect=409)  # a warning to confirm
+    with ranch.db() as conn:
+        assert conn.execute("SELECT count(*) AS n FROM fence").fetchone()["n"] == 1
+    assert ranch.c.get("/api/move", headers=ranch.h).json() is None
+
+
+def test_a_live_ranch_runs_a_move_from_the_engines_own_jobs(ranch):
+    ranch.open()
+    ranch.walk(COWS)
+    ranch.report()
+    ranch.c.app.state.run_jobs(ranch.c.app.state.db)
+    assert ranch.c.get("/api/move", headers=ranch.h).json()["dest"]
+
+
+def test_only_the_owner_moves_the_live_ranch(fresh_db):
+    settings = Settings(db=fresh_db, password="ranch-password", agent_token="agent-token-123",
+                        public=True, sandbox=True, tick_s=3600)
+    with TestClient(create_app(settings)) as c:
+        assert c.get("/api/move").status_code == 200 and c.get("/api/move").json() is None
+        for path in ("move", "move/close", "move/cancel"):
+            assert c.post(f"/api/{path}", json={"inclusion": NEW}).status_code in (401, 403), path
+        h = login(c)
+        assert c.post("/api/move/cancel", headers=h).status_code == 409
+        assert c.get("/api/move", headers={"X-Ranch": "mine"}).status_code == 404
+        assert c.post("/api/sandbox", json={}).status_code == 201
+        waiting = c.post("/api/move", json={"inclusion": NEW}, headers={"X-Ranch": "mine"})
+        assert waiting.status_code == 409 and "simulator" in waiting.json()["detail"]

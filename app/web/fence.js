@@ -1,6 +1,7 @@
 // The fence tab: draw or edit, check against the collar's rules, send, and watch it reach every collar.
-import { ago, api, fenceReadiness, h, paddockSize, sandboxPage, toast, viewOnly, when } from "./ui.js";
+import { ago, api, fenceReadiness, h, paddockSize, toast, viewOnly, when } from "./ui.js";
 import { Marks } from "./marks.js";
+import { MoveHerd } from "./move.js";
 
 export class FenceTab {
   constructor(app) {
@@ -16,10 +17,12 @@ export class FenceTab {
     this.confirm = null;
     this.size = null;
     this.marks = new Marks(app);
+    this.herdMove = new MoveHerd(app, this);
   }
 
   // A tap on the map adds a corner to the ring being drawn, or places a mark.
   tap(point) {
+    if (this.herdMove.draft) return this.herdMove.tap(point);
     if (!this.draft) return this.marks.tap(point);
     const ring = this.draft[this.active];
     if (this.selected) { this.selected = null; this.redraw(); return true; }
@@ -36,6 +39,7 @@ export class FenceTab {
   }
 
   start(rings, zone) {
+    this.herdMove.stop();
     this.marks.cancel();
     this.size = null;
     this.draft = rings;
@@ -119,6 +123,8 @@ export class FenceTab {
   }
 
   async send(accept) {
+    const move = this.herdMove.running;
+    if (move && !confirm(`The herd is moving to ${move.name}. Sending this fence ends that move. Send it?`)) return;
     try {
       const r = await api("fences", { ...this.body(), accept_warnings: accept });
       toast(`Fence ${r.version} is on its way to the collars`);
@@ -136,7 +142,8 @@ export class FenceTab {
     if (this.app.tab !== "fence") return;
     // Typing must survive the five-second refresh.
     if (this.app.panel.contains(document.activeElement) && document.activeElement.matches("input, select")) return;
-    this.app.panel.replaceChildren(...(this.draft ? this.editor() : this.overview()).filter(Boolean));
+    const parts = this.draft ? this.editor() : this.herdMove.draft ? this.herdMove.editor() : this.overview();
+    this.app.panel.replaceChildren(...parts.filter(Boolean));
   }
 
   overview() {
@@ -161,12 +168,12 @@ export class FenceTab {
       h("div", {}, `${d.running} running · ${d.stored} stored · ${d.waiting} not yet received (of ${d.target})`),
       f.current?.size && h("div", { class: "paddock-size" }, `${f.next ? "Now: " : ""}${paddockSize(f.current.size)}`),
       f.next?.size && h("div", { class: "paddock-size" }, `Next: ${paddockSize(f.next.size)}`),
-      f.own?.map((own) => h("div", { class: "warn" }, `${own.collars.length === 1 ? "1 animal has" :
+      !this.herdMove.running && f.own?.map((own) => h("div", { class: "warn" }, `${own.collars.length === 1 ? "1 animal has" :
         `${own.collars.length} animals have`} another fence: ${own.name || `Fence ${own.version}`} · ${
         own.delivery.running} running it`)),
       h("button", { style: "margin-top:8px", onclick: () => this.openDelivery(d.version) }, "Which collars?"),
       this.deliveryVersion === d.version && this.deliveryDetails(status)));
-    if (sandboxPage) out.push(this.stagedMoveCard());
+    out.push(this.herdMove.card());
     out.push(this.marks.card());
     out.push(h("h2", {}, "Earlier fences"), this.pastList ?? h("p", { class: "muted" }, "Loading…"));
     if (this.pastFor !== d.version) this.loadPast(d.version);
@@ -233,95 +240,6 @@ export class FenceTab {
         h("button", {onclick: () => this.loadPast(version)}, "Retry"));
     }
     this.render();
-  }
-
-  async refreshMove() {
-    if (!sandboxPage || this.moveRequest) return;
-    this.moveRequest = true;
-    try {
-      this.move = await api("move");
-      this.moveError = null;
-    } catch (error) { this.moveError = error.message; }
-    finally {
-      this.moveRequest = false;
-      this.render();
-    }
-  }
-
-  stagedMoveCard() {
-    const plan = this.move;
-    const fences = (this.savedFences ?? []).filter((fence) => fence.herd); // a stage moves the herd
-    const card = h("section", {class: "card"});
-    card.append(h("h2", {}, "Staged move"));
-    if (plan) {
-      const state = {running: "In progress", stopped: "Stopped", complete: "Complete"}[plan.state];
-      card.append(h("p", {}, state),
-        h("p", {class: "muted"}, "Stages confirm fence activation. Check animal locations to see where the herd actually is."),
-        h("ol", {}, plan.stages.map((stage, index) => h("li", {},
-          stage.name || `Fence ${stage.version}`, index < plan.index ? " · Complete" :
-          index === plan.index && plan.state === "running" ? " · Current stage" : ""))));
-      if (plan.reason) card.append(h("p", {class: "muted", role: "status"}, plan.reason));
-      if (plan.issued?.warnings.length) card.append(h("ul", {class: "plain"},
-        plan.issued.warnings.map((warning) => h("li", {class: "warn"}, warning))));
-      if (plan.state === "running") {
-        card.append(h("button", {onclick: async () => {
-          if (!confirm("Stop the later stages? The fence already sent will stay scheduled.")) return;
-          try { this.move = await api("move/stop", {}); this.render(); }
-          catch (error) { toast(error.message); }
-        }}, "Stop after current fence"));
-        return card;
-      }
-    }
-    if (fences.length < 2) {
-      card.append(h("p", {class: "muted"}, "Use two or more saved fences to make a staged move."));
-      return card;
-    }
-    if (!this.moveDraft) {
-      const ready = this.app.sandbox?.clock?.status === "ready";
-      card.append(h("button", {disabled: !ready, onclick: () => {
-        this.moveDraft = [{version: fences[1].version, hold_s: 3600}, {version: fences[0].version, hold_s: 0}];
-        this.render();
-      }}, "Plan a staged move"));
-      if (!ready) card.append(h("p", {class: "muted"}, "Waiting for a fresh simulator report."));
-      if (this.moveError) card.append(h("p", {class: "warn"}, this.moveError));
-      return card;
-    }
-    const draft = this.moveDraft;
-    const start = async (event) => {
-      event.preventDefault();
-      if (this.sendingMove) return;
-      if (!confirm("Send these fences in order? Each stage waits for all collars to confirm before continuing.")) return;
-      this.sendingMove = true;
-      event.submitter.disabled = true;
-      try {
-        this.move = await api("move", {stages: draft});
-        this.moveDraft = null;
-        this.render();
-      } catch (error) { toast(error.message); }
-      finally { this.sendingMove = false; event.submitter.disabled = false; }
-    };
-    card.append(h("form", {onsubmit: start},
-      h("p", {class: "muted"}, "The hold starts when all active collars confirm the current stage. The next fence is sent after the hold."),
-      draft.map((entry, index) =>
-        h("div", {class: "row stage-row"},
-          h("label", {}, `Stage ${index + 1}`, h("select", {onchange: (e) => { entry.version = Number(e.target.value); }},
-            fences.map((fence) => h("option", {value: fence.version, selected: fence.version === entry.version},
-              fence.name || `Fence ${fence.version}`)))),
-          h("label", {}, "Hold (min)", h("input", {type: "number", required: true, min: 0, max: 10080, step: 1,
-            value: entry.hold_s / 60, oninput: (e) => { entry.hold_s = Number(e.target.value) * 60; }})),
-          draft.length > 2 && h("button", {type: "button", onclick: () => {
-            draft.splice(index, 1); this.render();
-          }, "aria-label": `Remove stage ${index + 1}`}, "Remove"))),
-      h("div", {class: "row"},
-        h("button", {type: "button", disabled: draft.length === 6, onclick: () => {
-          const next = fences.find((fence) => fence.version !== draft.at(-1).version);
-          draft.push({version: next.version, hold_s: 0});
-          this.render();
-        }}, "Add stage"),
-        h("button", {type: "button", onclick: () => { this.moveDraft = null; this.render(); }}, "Cancel"),
-        h("button", {class: "primary", disabled: Boolean(this.sendingMove) || this.app.sandbox?.clock?.status !== "ready"},
-        "Start staged move"))));
-    return card;
   }
 
   editor() {

@@ -66,13 +66,13 @@ The app is meant for real time. The simulator can run faster (`--speed 60`); the
   below. Settings still go to every collar. Groups are not built.
 
 ## Different cows on different fences (2026-11-30, engine only)
-Step H1 of [herd-move-scope](../scope/herd-move-scope.md). **Nothing in the app or API makes such a fence yet**: only
-`fences.create(..., collars=[ids])` and `fences.assign(conn, version, ids)`, for the herd move to come.
+Step H1 of [herd-move-scope](../scope/herd-move-scope.md). Only **Move herd** (below) makes such a fence, with
+`fences.create(..., collars=[ids])` and `fences.assign(conn, version, ids)`; the app and API offer no other way.
 
 | Rule | Where |
 |---|---|
 | `fence.herd` false marks a fence made for some collars; `collar_fence` says which collar holds which, with the ranch time it was given | `schema.sql` |
-| The herd fence is the newest with `herd` true: map, `state.fence.current`/`next`, staged moves, hourly fence changes, playback | `fences.herd_fence` |
+| The herd fence is the newest with `herd` true: map, `state.fence.current`/`next`, hourly fence changes, playback | `fences.herd_fence` |
 | A collar is sent its own fence, else the herd fence | `fences.desired_downlinks` |
 | A new herd fence ends every own fence at once | `fences.create` |
 | A collar with no fence at all is sent the running herd fence before a later one. One already holding an own fence is never put back on an older herd fence that way | `desired_downlinks` |
@@ -83,10 +83,45 @@ Step H1 of [herd-move-scope](../scope/herd-move-scope.md). **Nothing in the app 
 
 No firmware change: a collar takes any fence version that differs from what it holds (`collar.cpp`, FENCE_COMMIT).
 
-Known limits: the map draws only the herd fence; playback shows the herd fence even when following a cow with her own
-(herd-move step H3); `tools/vps-pull.sh` and its report don't tell the two kinds apart. **Before rolling back to a
+Known limits: the map draws only the herd fence and, during a move, the new paddock; playback does the same, even when
+following a cow with her own; `tools/vps-pull.sh` and its report don't tell the two kinds apart. **Before rolling back to a
 release from before this one, send a herd fence**: an older engine takes the newest fence, whoever it was for, as
 everyone's.
+
+## Move herd (2026-11-30)
+Steps H2-H3 of [herd-move-scope](../scope/herd-move-scope.md) (#87, #89, both Claude's proposals). It replaces the
+sandbox's staged move between saved fences. Code: `server/engine/moves.py`, `app/web/move.js`.
+
+| Stage | What the engine does | Ends when |
+|---|---|---|
+| opening | Sends the current paddock, any lane and the new paddock as one herd fence, due two report intervals ahead (or later, as asked) | it is due |
+| waiting | Counts who is **across**: newest position inside the new paddock by the warning zone plus 5 m | the share asked for (9 in 10) of the cows heard lately is across, and at least half the herd is heard |
+| closing | Gives each cow across the new paddock as her own fence; later ones as they arrive | every active collar says it runs it |
+| complete | Makes that fence the herd fence (`fences.promote`); nothing new is sent | |
+
+| Rule | Detail |
+|---|---|
+| Heard lately | A position newer than 3 report intervals, and from after the opened fence was due. Others are "not heard": left out of the share, listed, and keep the move from finishing |
+| A cow wandering back | Keeps the new fence. If she is outside it when it switches on, the firmware gives her no cues until 5 m inside (not new; she shows as "outside the new fence") |
+| After 24 h | Alert `move_waiting` names those not across. The move keeps waiting |
+| Close now | The new paddock becomes the herd fence at once; the confirm says how many would be outside it |
+| Cancel | At least one report interval before the switch: the old fence is sent again. Later: own fences are taken away and everyone keeps (or gets back) the opened fence |
+| Another fence sent | The move stops; the new fence goes to everyone |
+| The sandbox's own fence rotation | Held back while a move runs (`sandbox_runner.RanchCommands`) |
+| Joining the shapes | `moves.join`: gaps under 0.5 m closed, both paddocks' keep-outs kept, straightened by at most 1 m to fit 64 corners. It must pass the ordinary fence check, so a lane needs 2 x zone + 5 m of width (35 m by default). The new paddock needs 2 x (zone + 5 m) |
+| Who runs it | Sandbox worker (not while paused); on the live ranch the engine's own jobs |
+| Storage | `meta` keys `herd_move` (the one move) and `herd_move_log` (last 20, for playback). No new table |
+
+API: `GET /api/move`, `POST /api/move/preview`, `POST /api/move`, `POST /api/move/close`, `POST /api/move/cancel`;
+`state.move`; `history.moves`. On the live ranch it is a fence change (owner only while sandboxes are on).
+
+Tested: `tests/test_herd_move.py` (collars played by hand: stages, silence, cancel, close, alerts, access),
+`tests/test_herd_move_sim.py` (real firmware and radio; cows placed by hand), `tests/test_herd_move_phone.py` (phone
+width), `tools/herd_move_trial.py` (whether simulated cows walk it; results in herd-move-scope §5).
+
+Limits: one move at a time and one whole herd; no schedule or chain of moves; a paddock saved with a lane can't be
+picked as lane; the preview's "already there" counts anyone inside the new paddock, edge included; nothing checks that
+calves (no collar) are across; the live demo's own daily fence would end a move there (PLAN §7 step 7).
 
 ## Paddock size and marks (2026-11-30)
 **Size** (`fences.measure`): grazing area (keep-outs taken out) and the length of the outer line, worked out in the
