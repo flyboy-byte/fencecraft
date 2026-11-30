@@ -60,6 +60,8 @@ in the PR review guide.
 
 ## Local evidence
 
+- The combined stack passed 70 Python regression tests, followed by the six-hour simulated ranch, agent, engine
+  and Postgres end-to-end test in a separate run on the tree including #44. All 40 native firmware tests passed.
 - The wheel was built from a clean archive and used outside the source checkout. Advanced settings failed
   without the service paths. With the two paths from #44 set, Advanced settings and reset worked and two
   50-cow sandboxes advanced at 60×. The worker's local peak RSS was about 74 MiB during this short test.
