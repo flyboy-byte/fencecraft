@@ -26,6 +26,7 @@ base radio (or opsim --base-port)  --USB / TCP-->  base agent  --HTTPS + one Web
 | Slots | 2 at once. A watched ranch keeps its slot at least 5 minutes when others wait; one nobody watches gives it up at once; waiting ranches show "Waiting for a free simulator" |
 | Sleep, expiry | Sleeps after 5 minutes unvisited; deleted 14 days after the last visit |
 | Failures | Retried after 5 s, 30 s and 2 min, then stopped until reset; a safety violation stops at once |
+| Database changes | Applied to every unexpired sandbox at engine and worker start, one transaction each, waiting at most 1 s for a lock. One that is busy is left alone (its app gets "being updated") and retried by the engine's jobs and the worker; one that can't take the change is stopped and offers a reset |
 | Upgrade, rollback | The first start moves the old live tables to `ranch_live`; back with [`rollback-live.sql`](../../deploy/vps/rollback-live.sql) ([steps](../../deploy/vps/README.md)) |
 
 ## Run it all on one computer
@@ -105,7 +106,7 @@ sandbox's staged move between saved fences. Code: `server/engine/moves.py`, `app
 | A cow wandering back | Keeps the new fence. If she is outside it when it switches on, the firmware gives her no cues until 5 m inside (not new; she shows as "outside the new fence") |
 | After 24 h | Alert `move_waiting` names those not across. The move keeps waiting |
 | Close now | The new paddock becomes the herd fence at once; the confirm says how many would be outside it |
-| Cancel | At least one report interval before the switch: the old fence is sent again. Later: own fences are taken away and everyone keeps (or gets back) the opened fence |
+| Cancel | At least one report interval before the switch everyone is sent the old fence, later the opened one, **always as a new version**. A collar answers "already have it" to the fence it is running and keeps any later one it stored (`collar.cpp`, FENCE_COMMIT), so only a new fence is sure to replace what it holds ([audit](../audits/current-state-audit-2026-11-30.md)) |
 | Another fence sent | The move stops; the new fence goes to everyone |
 | The sandbox's own fence rotation | Held back while a move runs (`sandbox_runner.RanchCommands`) |
 | Joining the shapes | `moves.join`: gaps under 0.5 m closed, both paddocks' keep-outs kept, straightened by at most 1 m to fit 64 corners. It must pass the ordinary fence check, so a lane needs 2 x zone + 5 m of width (35 m by default). The new paddock needs 2 x (zone + 5 m) |
@@ -113,7 +114,9 @@ sandbox's staged move between saved fences. Code: `server/engine/moves.py`, `app
 | Storage | `meta` keys `herd_move` (the one move) and `herd_move_log` (last 20, for playback). No new table |
 
 API: `GET /api/move`, `POST /api/move/preview`, `POST /api/move`, `POST /api/move/close`, `POST /api/move/cancel`;
-`state.move`; `history.moves`. On the live ranch it is a fence change (owner only while sandboxes are on).
+`state.move`; `history.moves`. On the live ranch it is a fence change (owner only while sandboxes are on). `history`
+sends at most 200 fence changes; when it leaves older ones out, `fences_from` says from when they are complete and
+playback draws no fence before that.
 
 Tested: `tests/test_herd_move.py` (collars played by hand: stages, silence, cancel, close, alerts, access),
 `tests/test_herd_move_sim.py` (real firmware and radio; cows placed by hand), `tests/test_herd_move_phone.py` (phone

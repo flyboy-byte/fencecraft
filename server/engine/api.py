@@ -113,6 +113,7 @@ def create_app(settings: Settings) -> FastAPI:
             app.state.db.close()
 
     def run_jobs(db):
+        db.upgrade_behind()
         purge = time.monotonic() >= state["research_prune_at"]
         with db.connection() as conn:
             moves.advance(conn)
@@ -224,7 +225,10 @@ def create_app(settings: Settings) -> FastAPI:
         if ranch != "mine":
             raise HTTPException(404, "no such ranch")
         sandbox_enabled()
-        return sandbox.resolve(db(request), request)
+        mine = sandbox.resolve(db(request), request)
+        if mine.schema in mine.db.behind:
+            raise HTTPException(503, "your ranch is being updated: try again in a moment")
+        return mine
 
     def ranch_viewer(request: Request, d=Depends(ranch_db)):
         if isinstance(d, Database):
@@ -606,7 +610,11 @@ def create_app(settings: Settings) -> FastAPI:
             before = conn.execute("SELECT * FROM fence WHERE herd AND active_from<=%s AND created_ranch<=%s "
                                   "ORDER BY seq DESC LIMIT 1", (start, start)).fetchone()
             after = conn.execute("SELECT * FROM fence WHERE herd AND active_from<=%s AND (active_from>%s OR created_ranch>%s) "
-                                 "ORDER BY seq DESC LIMIT %s", (now, start, start, HISTORY_FENCES)).fetchall()[::-1]
+                                 "ORDER BY seq DESC LIMIT %s", (now, start, start, HISTORY_FENCES + 1)).fetchall()[::-1]
+            fences_from = None  # set when changes were left out: the fences are known only from this time on
+            if len(after) > HISTORY_FENCES:
+                after, before = after[1:], None
+                fences_from = max(after[0]["active_from"], after[0]["created_ranch"])
             fence_list = [fence_json(f) for f in ([before] if before else []) + after]
             moved = moves.history(conn, start)
         tracks = defaultdict(list)
@@ -614,7 +622,7 @@ def create_app(settings: Settings) -> FastAPI:
             tracks[r["collar_id"]].append([r["t"], r["lat"], r["lon"], r["state"]])
         return {"from": start, "to": now, "step_s": step,
                 "collars": [{"id": i, "name": names.get(i, f"#{i}"), "points": p} for i, p in sorted(tracks.items())],
-                "pulses": shocks, "fences": fence_list, "moves": moved}
+                "pulses": shocks, "fences": fence_list, "fences_from": fences_from, "moves": moved}
 
     @app.get("/api/events", dependencies=app_api)
     def events(limit: int = 100, collar: int | None = None, d: Database | SandboxDatabase = Depends(ranch_db)):

@@ -246,19 +246,19 @@ def close_now(conn) -> dict:
 
 
 def cancel(conn) -> dict:
-    """Stop the move without leaving anyone outside a fence. Before the opened fence is due, the old fence is sent
-    again; after that everyone keeps (or gets back) the opened one."""
+    """Stop the move without leaving anyone outside a fence. Before the opened fence is due, everyone is sent the old
+    one again; after that the opened one. Always as a new version: a collar answers "already have it" to the fence it
+    is running and keeps any later one it has stored, so only a new fence is sure to replace what it holds."""
     plan = _current(conn)
     now = ranch_now(conn)
-    old = conn.execute("SELECT * FROM fence WHERE version=%s", (plan["previous"],)).fetchone()
     # One report interval is enough for every collar to be offered the old fence again before the switch.
-    if old and now < plan["begin"] - _interval(conn):
-        fences.create(conn, old["rings"][0], old["rings"][1:], old["zone_width_m"], None, 0, old["name"], True)
-        reason = "Cancelled before it started. The old fence stays."
-    else:
-        fences.unassign(conn)
-        reason = "Cancelled. Everyone keeps the opened fence; send a fence to close it."
-    _end(conn, plan, "cancelled", reason)
+    early = now < plan["begin"] - _interval(conn)
+    keep = conn.execute("SELECT * FROM fence WHERE version=%s", (plan["previous"] if early else plan["open"],)).fetchone()
+    if keep is None:  # its number has been used again since
+        raise HTTPException(409, "that fence is gone: send the herd a fence instead")
+    fences.create(conn, keep["rings"][0], keep["rings"][1:], keep["zone_width_m"], None, 0, keep["name"], True)
+    _end(conn, plan, "cancelled", "Cancelled before it started. The old fence stays." if early else
+         "Cancelled. Everyone keeps the opened fence; send a fence to close it.")
     return status(conn)
 
 

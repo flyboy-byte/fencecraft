@@ -23,6 +23,7 @@ RANCH_TABLES = ("meta", "base_station", "collar", "report", "event", "fence", "c
                 "collar_fence")
 SANDBOX_HEARTBEAT_S = 5
 PARTITION_CACHE_LIMIT = 256
+UPGRADE_WAIT = "1s"  # how long a sandbox upgrade waits for a lock before it is left for the next try
 LOCK_ID = 0x4F50  # one engine applies the schema at a time
 
 
@@ -78,25 +79,34 @@ def migrate_live(conn):
     create_schema(conn, LIVE_SCHEMA)
 
 
-def upgrade_sandboxes(conn):
-    """Apply schema.sql again to every sandbox, so one made by an older engine takes the changes since. One
-    transaction each: a sandbox that can't take them is stopped, and the others and the live ranch still run."""
+def upgrade_sandboxes(conn, only: set[str] | None = None) -> set[str]:
+    """Apply schema.sql again to every sandbox (or those in `only`), so one made by an older engine takes the changes
+    since. One transaction each: a sandbox that can't take them is stopped, and the others and the live ranch still
+    run. Returns those something else is using just now: they are still behind, to be tried again."""
     with conn.transaction():
         names = [name for (name,) in conn.execute(
             "SELECT schema_name FROM public.sandbox WHERE expires_at > now() ORDER BY schema_name")]
+    behind = set()
     for name in names:
+        if only is not None and name not in only:
+            continue
         try:
             with conn.transaction():
+                conn.execute("SELECT set_config('lock_timeout', %s, true)", (UPGRADE_WAIT,))
                 conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK_ID,))
                 # The row lock holds off a reset or delete, so a dropped sandbox is never created again.
                 if conn.execute("SELECT 1 FROM public.sandbox WHERE schema_name=%s FOR SHARE", (name,)).fetchone():
                     create_schema(conn, name)
+        except psycopg.errors.LockNotAvailable:
+            LOG.warning("sandbox %s is busy: its database changes will be tried again", name)
+            behind.add(name)
         except psycopg.OperationalError:
             raise
         except psycopg.Error:
             LOG.exception("sandbox %s could not take the database changes; a reset gives it a new ranch", name)
             with conn.transaction():
                 conn.execute("UPDATE public.sandbox SET runner_state='error' WHERE schema_name=%s", (name,))
+    return behind
 
 
 class Database:
@@ -108,12 +118,14 @@ class Database:
                     c.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK_ID,))
                     migrate_live(c)
                     c.commit()  # the live ranch is ready whatever happens to a sandbox
-                    upgrade_sandboxes(c)
+                    behind = upgrade_sandboxes(c)
                 break
             except psycopg.OperationalError:
                 if time.monotonic() > deadline:
                     raise
                 time.sleep(1)
+        self.dsn = dsn
+        self.behind: set[str] = behind  # sandboxes not yet brought up to this schema: leave them alone until they are
         # Checked before use, so a database that restarted doesn't turn into failed requests.
         self.pool = ConnectionPool(dsn, min_size=1, max_size=8, kwargs={"row_factory": dict_row}, open=True,
                                    check=ConnectionPool.check_connection)
@@ -122,6 +134,13 @@ class Database:
 
     def close(self):
         self.pool.close()
+
+    def upgrade_behind(self):
+        """Try again the sandboxes that were busy when this process started."""
+        if not self.behind:
+            return
+        with psycopg.connect(self.dsn, connect_timeout=5) as c:
+            self.behind = upgrade_sandboxes(c, self.behind)
 
     @contextmanager
     def connection(self, schema: str = LIVE_SCHEMA, *, browser_hash: bytes | None = None):

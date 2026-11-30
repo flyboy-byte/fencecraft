@@ -196,15 +196,6 @@ def assign(conn, version: int, collars: list[int], now: int | None = None):
                          (collar, DG_FENCE, version))
 
 
-def unassign(conn):
-    """Take every collar's own fence away: each is sent the newest herd fence again."""
-    gone = [r["collar_id"] for r in conn.execute("DELETE FROM collar_fence RETURNING collar_id").fetchall()]
-    herd = herd_fence(conn)
-    if gone and herd:  # its old "stored" answer for the herd fence no longer counts: it replaced that fence since
-        conn.execute("DELETE FROM delivery WHERE grp=%s AND version=%s AND collar_id = ANY(%s)",
-                     (DG_FENCE, herd["version"], gone))
-
-
 def promote(conn, version: int):
     """Make a fence some collars hold the herd fence. Whoever has it is sent nothing new; it must be newer than the
     herd fence it replaces."""

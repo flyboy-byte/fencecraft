@@ -274,22 +274,19 @@ def test_cancel_once_open_leaves_everyone_the_opened_fence(ranch):
     ranch.walk(COWS[:9])
     move = ranch.turn()
     opened, dest = move["open"], move["dest"]
-    ranch.report()
-    with ranch.db() as conn:  # nine had said they stored the opened fence, then took the new one
-        for cow in COWS:
-            conn.execute("INSERT INTO delivery (collar_id, grp, version, status) VALUES (%s,0,%s,0) "
-                         "ON CONFLICT DO NOTHING", (cow, opened))
+    shape = ranch.c.get(f"/api/fences/{opened}", headers=ranch.h).json()["rings"]
     got = ranch.post("move/cancel")
     assert got["state"] == "cancelled" and "opened fence" in got["reason"]
-    assert ranch.sent() == {c: opened for c in COWS} and ranch.herd_version() == opened
+    herd = ranch.herd_version()
+    assert herd not in (opened, dest)  # a new number: nothing a collar has stored can outlast it
+    assert ranch.c.get(f"/api/fences/{herd}", headers=ranch.h).json()["rings"] == shape
+    assert ranch.sent() == {c: herd for c in COWS}
     with ranch.db() as conn:
         assert not conn.execute("SELECT 1 FROM collar_fence").fetchone()
-        counts = fences.delivery_counts(conn, opened)
-    assert (counts["target"], counts["stored"] + counts["running"]) == (10, 1)  # only the one that never left it
-    assert dest != opened
+        assert fences.delivery_counts(conn, herd) == {"target": 10, "running": 0, "stored": 0, "waiting": 10}
     ranch.walk(COWS)
     ranch.turn()
-    assert ranch.advance()["state"] == "cancelled" and ranch.herd_version() == opened
+    assert ranch.advance()["state"] == "cancelled" and ranch.herd_version() == herd
     ranch.post("move/cancel", expect=409)
 
 

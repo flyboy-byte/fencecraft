@@ -1,5 +1,6 @@
 """A new engine brings older sandboxes up to its schema (docs/scope/app-gaps-scope.md §0)."""
 import re
+import time
 from pathlib import Path
 
 import psycopg
@@ -105,6 +106,30 @@ def test_a_sandbox_that_cannot_upgrade_stops_alone(fresh_db, tmp_path, monkeypat
         schema, state = c.execute("SELECT schema_name, runner_state FROM public.sandbox "
                                   "WHERE schema_name<>%s", (fine,)).fetchone()
     assert schema != broken and state != "error" and "test_note" in columns(fresh_db, schema, "collar")
+
+
+def test_a_busy_sandbox_does_not_hold_up_the_engine(fresh_db, tmp_path, monkeypatch):
+    (token, busy), (_, fine) = make_sandboxes(fresh_db, 2)
+    monkeypatch.setattr(engine_db, "UPGRADE_WAIT", "200ms")
+    newer_engine(monkeypatch, tmp_path, NEWER)
+    with psycopg.connect(fresh_db) as reader:  # a long read: an export, or someone at a database prompt
+        reader.execute(f"SELECT count(*) FROM {busy}.collar")
+        started = time.monotonic()
+        with TestClient(sandbox_app(fresh_db)) as client:
+            assert time.monotonic() - started < 20 and client.get("/healthz").status_code == 200
+            assert "test_note" in columns(fresh_db, fine, "collar")
+            assert "test_note" not in columns(fresh_db, busy, "collar")
+            client.cookies.set(COOKIE, token)
+            waiting = client.get("/api/state", headers={"X-Ranch": "mine"})
+            assert waiting.status_code == 503 and "being updated" in waiting.json()["detail"]
+            assert client.get("/api/sandbox").json()["state"] != "error"
+            client.app.state.run_jobs(client.app.state.db)  # still busy
+            assert client.app.state.db.behind == {busy}
+            reader.rollback()
+            client.app.state.run_jobs(client.app.state.db)
+            assert client.app.state.db.behind == set()
+            assert "test_note" in columns(fresh_db, busy, "collar")
+            assert client.get("/api/state", headers={"X-Ranch": "mine"}).status_code == 200
 
 
 def test_every_ranch_table_is_listed_for_the_move_and_the_rollback(fresh_db):

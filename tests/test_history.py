@@ -77,6 +77,15 @@ def test_long_histories_are_thinned(client, monkeypatch):
     assert len(points) <= 6 and points[-1][0] == T0 + 7200  # the newest position is kept
 
 
+def test_a_history_with_too_many_fence_changes_says_where_they_start(client, monkeypatch):
+    h = ranch(client)
+    assert client.get("/api/history?hours=24", headers=h).json()["fences_from"] is None
+    monkeypatch.setattr(api, "HISTORY_FENCES", 1)
+    got = client.get("/api/history?hours=24", headers=h).json()
+    assert [f["version"] for f in got["fences"]] == [2]
+    assert got["fences_from"] == max(got["fences"][0]["active_from"], got["fences"][0]["created"]) > got["from"]
+
+
 def test_an_empty_ranch_has_an_empty_history(client):
     got = client.get("/api/history", headers=login(client)).json()
     assert got["collars"] == [] and got["pulses"] == [] and got["fences"] == []

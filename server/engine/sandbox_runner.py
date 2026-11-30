@@ -321,6 +321,8 @@ class Supervisor:
                 "AND preset<>'empty' AND runner_state NOT IN ('error','finished')",
                 (WATCHED_SECONDS, IDLE_SECONDS),
             ).fetchall()
+        self.db.upgrade_behind()
+        rows = [r for r in rows if r["schema_name"] not in self.db.behind]  # not yet on this schema
         now = self.clock()
         for schema, times in list(self.failures.items()):
             if now - times[-1] >= FAILURE_WINDOW:

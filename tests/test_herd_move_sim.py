@@ -1,7 +1,9 @@
-"""A herd move through the real collar firmware and the simulated radio, in a sandbox. The cows are picked up and put
-in the new paddock, so this is quick and certain; whether simulated cows walk there is tools/herd_move_trial.py."""
+"""Herd moves through the real collar firmware and the simulated radio, in a sandbox. The cows are picked up and put
+where the test wants them, so this is quick and certain; whether simulated cows walk there is
+tools/herd_move_trial.py."""
 from __future__ import annotations
 
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -19,7 +21,63 @@ MINE = {"X-Ranch": "mine"}
 COWS, OUTSIDE_NEW = 6, 4
 
 
-def test_the_collars_follow_a_herd_move(fresh_db, tmp_path):
+class Ranch:
+    """Two paddocks side by side, a trough in each, the herd in the west one."""
+
+    def __init__(self, client, session):
+        self.client, self.session = client, session
+        self.runner, self.sim = session.runner, session.runner.sim
+        self.outside_new = np.zeros(COWS, dtype=bool)
+        self.east: list[bool] = [False] * COWS  # where each cow is held
+
+    def ask(self, method, path, **kw):
+        r = self.client.request(method, f"/api/{path}", headers=MINE, **kw)
+        assert r.status_code < 300, (path, r.text)
+        return r.json()
+
+    def move(self):
+        return self.ask("GET", "move")
+
+    def paddock(self, west, east):
+        corners = [(west, 5), (east, 5), (east, 395), (west, 395)]
+        return [list(self.runner.pasture.to_lonlat(x, y)) for x, y in corners]
+
+    def running(self) -> list[int]:
+        return [int(v) for v in self.sim.out["fence_version"]]  # what each collar's firmware holds
+
+    def hold(self):
+        """Keep each cow well inside the paddock the test put her in (the herd model would wander off)."""
+        herd = self.runner.herd
+        east = np.array(self.east)
+        herd.x[:] = np.where(east, np.clip(herd.x, 260, 340), np.clip(herd.x, 60, 140))
+        herd.y[:] = np.clip(herd.y, 100, 300)
+
+    def step_until(self, check, limit=4 * 3600):
+        for _ in range(limit // 10):
+            for _ in range(10):
+                self.runner.step(self.session.steps)
+                self.session.steps += 1
+                self.outside_new[:] |= self.sim.out["state"] == OUTSIDE_NEW
+            self.hold()
+            self.session.sync(60, False)
+            if check():
+                return
+        pytest.fail(f"collars run {self.running()}, move {self.move()}")
+
+    def start(self):
+        """Send the west paddock and wait until every collar runs it."""
+        self.session.sync(60, False)
+        west = self.ask("POST", "fences", json={"inclusion": self.paddock(5, 200), "accept_warnings": True})["version"]
+        self.step_until(lambda: self.running() == [west] * COWS)
+        return west
+
+    def ask_to_move(self, **body):
+        return self.ask("POST", "move", json={"inclusion": self.paddock(200, 395), "name": "East",
+                                              "accept_warnings": True, **body})
+
+
+@contextmanager
+def sandbox_ranch(fresh_db, tmp_path, fence: dict):
     try:
         find_lib()
     except FileNotFoundError:
@@ -28,88 +86,58 @@ def test_the_collars_follow_a_herd_move(fresh_db, tmp_path):
                         sandbox=True, public=True, tick_s=3600)
     with TestClient(create_app(settings)) as client:
         assert client.post("/api/sandbox", json={"preset": "nm-dry-cows"}).status_code == 201
-        # The sim's own daily rotation, to show that it waits while a visitor's move runs.
         assert client.post("/api/sandbox/reset", json={"overrides": {
             "run": {"cows": COWS, "start": "2026-06-10T07:00:00-07:00"},
             "pasture": {"width": 400.0, "height": 400.0, "water": [40.0, 200.0], "more_water": [[360.0, 200.0]]},
-            "fence": {"plan": "strip", "move_days": 0.05, "edits_per_week": 0.0}}}).status_code == 200
+            "fence": fence}}).status_code == 200
         budget = ResourceBudget(tmp_path, probe=lambda _: Capacity(2048, 1024, None, None))
         boss = Supervisor(client.app.state.db, settings, RANCHES, tmp_path, limit=1, budget=budget)
         try:
             boss.tick()
-            session = next(iter(boss.sessions.values()))
-            runner, sim = session.runner, session.runner.sim
-            outside_new = np.zeros(COWS, dtype=bool)
-
-            def running() -> list[int]:
-                return [int(v) for v in sim.out["fence_version"]]
-
-            def step_until(check, limit=4 * 3600, each=None):
-                for _ in range(limit // 10):
-                    for _ in range(10):
-                        runner.step(session.steps)
-                        session.steps += 1
-                        outside_new[:] |= sim.out["state"] == OUTSIDE_NEW
-                    if each:
-                        each()
-                    session.sync(60, False)
-                    if check():
-                        return
-                pytest.fail(f"collars run {running()}, move {move()}")
-
-            def ask(method, path, **kw):
-                r = client.request(method, f"/api/{path}", headers=MINE, **kw)
-                assert r.status_code < 300, (path, r.text)
-                return r.json()
-
-            def move():
-                return ask("GET", "move")
-
-            def paddock(west, east):
-                corners = [(west, 5), (east, 5), (east, 395), (west, 395)]
-                return [list(runner.pasture.to_lonlat(x, y)) for x, y in corners]
-
-            def graze(cows, east: bool):
-                """Hold these cows well inside one paddock (the herd model would wander them back)."""
-                runner.herd.x[cows] = np.clip(runner.herd.x[cows], *((260, 340) if east else (60, 140)))
-                runner.herd.y[cows] = np.clip(runner.herd.y[cows], 100, 300)
-
-            session.sync(60, False)
-            west = ask("POST", "fences", json={"inclusion": paddock(5, 200), "accept_warnings": True})["version"]
-            step_until(lambda: running() == [west] * COWS, each=lambda: graze(slice(None), False))
-            opened = ask("POST", "move", json={"inclusion": paddock(200, 395), "name": "East",
-                                               "accept_warnings": True})["open"]
-            step_until(lambda: running() == [opened] * COWS, each=lambda: graze(slice(None), False))
-            outside_new[:] = False
-
-            first, last = slice(0, COWS - 1), slice(COWS - 1, COWS)
-
-            def most_across():
-                graze(first, True)
-                graze(last, False)
-
-            # 5 of 6 is not 9 in 10.
-            step_until(lambda: move()["across"] == COWS - 1, each=most_across)
-            assert move()["dest"] is None and running() == [opened] * COWS
-
-            def all_across():
-                graze(slice(None), True)
-
-            # Lower the bar to what is there: a new move, asked for the same way.
-            ask("POST", "move/cancel", json={})
-            opened = ask("POST", "move", json={"inclusion": paddock(200, 395), "name": "East", "close_at": 0.8,
-                                               "accept_warnings": True})["open"]
-            step_until(lambda: move()["dest"] is not None, each=most_across)
-            dest = move()["dest"]
-            step_until(lambda: sorted(running()).count(dest) == COWS - 1, each=most_across)
-            assert running()[COWS - 1] == opened and move()["state"] == "running"
-            step_until(lambda: move()["state"] == "complete", each=all_across)
-            assert running() == [dest] * COWS
-            state = ask("GET", "state")
-            assert state["fence"]["current"]["version"] == dest and state["fence"]["own"] == []
-            # The sim's rotation was due many times during the move and sent nothing.
-            assert max(f["version"] for f in ask("GET", "fences")) == dest
-            assert not outside_new.any(), "a close left a cow outside her fence"
-            assert not runner.metrics.violations
+            yield Ranch(client, next(iter(boss.sessions.values())))
         finally:
             boss.close()
+
+
+def test_the_collars_follow_a_herd_move(fresh_db, tmp_path):
+    # With the sim's own daily rotation switched on and fast, to show that it waits while a visitor's move runs.
+    with sandbox_ranch(fresh_db, tmp_path, {"plan": "strip", "move_days": 0.05, "edits_per_week": 0.0}) as ranch:
+        ranch.start()
+        opened = ranch.ask_to_move(close_at=0.8)["open"]
+        ranch.step_until(lambda: ranch.running() == [opened] * COWS)
+        ranch.outside_new[:] = False
+
+        ranch.east = [True] * (COWS - 2) + [False] * 2      # 4 of 6 is not 8 in 10
+        ranch.step_until(lambda: ranch.move()["across"] == COWS - 2)
+        assert ranch.move()["dest"] is None and ranch.running() == [opened] * COWS
+
+        ranch.east[COWS - 2] = True                         # 5 of 6 is
+        ranch.step_until(lambda: ranch.move()["dest"] is not None)
+        dest = ranch.move()["dest"]
+        ranch.step_until(lambda: ranch.running().count(dest) == COWS - 1)
+        assert ranch.running()[COWS - 1] == opened and ranch.move()["state"] == "running"
+
+        ranch.east[COWS - 1] = True
+        ranch.step_until(lambda: ranch.move()["state"] == "complete")
+        assert ranch.running() == [dest] * COWS
+        state = ranch.ask("GET", "state")
+        assert state["fence"]["current"]["version"] == dest and state["fence"]["own"] == []
+        # The sim's rotation was due many times during the move and sent nothing.
+        assert max(f["version"] for f in ranch.ask("GET", "fences")) == dest
+        assert not ranch.outside_new.any(), "a close left a cow outside her fence"
+        assert not ranch.runner.metrics.violations
+
+
+def test_a_cancelled_move_replaces_what_the_collars_have_stored(fresh_db, tmp_path):
+    with sandbox_ranch(fresh_db, tmp_path, {"plan": "static"}) as ranch:
+        west = ranch.start()
+        later = ranch.ask_to_move(delay_s=3600)
+        ranch.step_until(lambda: ranch.ask("GET", "state")["fence"]["delivery"]["stored"] == COWS)
+        assert ranch.running() == [west] * COWS             # stored, due in an hour
+
+        ranch.ask("POST", "move/cancel", json={})
+        copy = ranch.ask("GET", "fences")[0]["version"]
+        assert copy not in (west, later["open"])
+        ranch.step_until(lambda: ranch.runner.now() > later["begin"] + 900)
+        assert ranch.running() == [copy] * COWS             # the stored one never switched on
+        assert not ranch.runner.metrics.violations

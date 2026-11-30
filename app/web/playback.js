@@ -209,11 +209,12 @@ export class Playback {
     const { fences } = this.data, t = this.t, map = this.app.map;
     // During a herd move: the opened fence (the new paddock's own is each cow's only once she is there), and where to.
     const move = this.data.moves?.findLast((m) => m.begin <= t && (m.ended === null || t < m.ended));
-    const fence = (move && fences.find((f) => f.version === move.open))
+    const unknown = t < this.data.fences_from; // too many changes to send them all: older ones are not here
+    const fence = unknown ? null : (move && fences.find((f) => f.version === move.open))
       ?? fences.findLast((f) => f.active_from <= t && f.created <= t) ?? null;
     map.move(move?.destination ?? null);
-    if (fence?.version !== this.fence) {
-      this.fence = fence?.version;
+    if ((fence?.version ?? null) !== this.fence) {
+      this.fence = fence?.version ?? null;
       map.fences(fence, null);
     }
     map.animals(this.herd(), this.collar);
@@ -226,6 +227,6 @@ export class Playback {
     this.slider.value = t;
     const total = this.shocks.length;
     this.count.textContent = `${shown.length} of ${total} shock${total === 1 ? "" : "s"}`
-      + (move ? ` · moving to ${move.name}` : "");
+      + (move ? ` · moving to ${move.name}` : "") + (unknown ? " · fence this far back not shown" : "");
   }
 }
