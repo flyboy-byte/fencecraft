@@ -1,6 +1,6 @@
 # PLAN — where Fencecraft is, what's left, and what comes next
 
-Status: **public demo live at https://ranch.flyboybyte.com with sandbox ranches at `/mine` (deployed 2026-11-30, `d8f51ae`); hardware paused.** Last updated 2026-11-30.
+Status: **public demo live at https://ranch.flyboybyte.com with sandbox ranches at `/mine` (deployed 2026-11-30) and history playback (`33fd433`); hardware paused.** Last updated 2026-11-30.
 
 Written by Claude from the repo's own docs (sources linked in each section). Everything under "Next" and every order or
 recommendation here is **PROPOSED (Claude)**; owner choices are marked CHOSEN / LEANING with their row in
@@ -37,7 +37,7 @@ Feature by feature: [features.md](docs/design/features.md).
 | ✅ | Collar firmware core | Fence check, cue state machine (audio, pulse, escape), hard limits, crypto, protocol, fence download, event queue. Not built: activity, bulk log and time-beacon messages | 40 C++ tests; [firmware-spec](docs/design/firmware-spec.md) |
 | ✅ | Simulator | Firmware unchanged on simulated GPS, radio, battery, solar, pulse board; 30-100 cows; 150 settings in ranch files | [sim/README.md](sim/README.md), [sim/ranches/](sim/ranches/) |
 | 🚧 | Cow model | Fitted to CPER steers: E 6/9 held out; A 15/20 (20/20 before the fit); fence B+G 5/8; cow-calf and yearling classes never scored | [cow-fitting](docs/sim/cow-fitting.md), [cow-model §9](docs/sim/cow-model.md) |
-| ✅ | Base agent, engine, app | Ingest, Postgres+PostGIS, alerts, fence editor with keep-outs, delivery, history, heat map, exports | [engine.md](docs/design/engine.md); whole Python suite, 84 tests with the phone-browser ones, passed 2026-11-30 |
+| ✅ | Base agent, engine, app | Ingest, Postgres+PostGIS, alerts, fence editor with keep-outs, delivery, history, heat map, exports | [engine.md](docs/design/engine.md); whole Python suite, 89 tests with the phone-browser ones, passed 2026-11-30 |
 | ✅ | Public demo | Live: 30 cows, daily strip grazing, explainer, feedback form, IP log (30 days, placeholder). **View only since 2026-11-30** (#76); the admin can still edit. 2026-11-30: 30 collars, fence v4, no safety violations, 0 feedback | [deploy/vps/](deploy/vps/) |
 | ✅ | Live data pipeline | `tools/vps-pull.sh`: per-day and per-fence learning, fence targets on live data | [sim/README.md](sim/README.md) |
 | 🚧 | Sandbox | **Live 2026-11-30** at `/mine`: browser-owned ranch, presets, full app, fast-forward, all settings, move preview, staged moves between saved fences. 2 ranches run at once, others queue. Checked live with 3 test visitors; **no long soak or crowd test**. Accounts and walking the herd not built | [sandbox-scope](docs/scope/sandbox-scope.md), [review](docs/audits/claude-pr-review-2026-11-30.md) |

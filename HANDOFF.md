@@ -16,6 +16,8 @@ ssh flyboybyte 'cat /opt/open-pasture/DEPLOYED_COMMIT; systemctl is-active open-
 
 ## What happened 2026-11-30
 - **History playback and shock locations** (#86, `app/web/playback.js`, `GET /api/history`), deployed after the sandbox.
+- Live now: `33fd433`. The full 89 passed just before a last map-tap fix; the 12 history, PWA and sandbox browser tests
+  passed after it.
 - Merged PRs #15, #17-#20, #22-#44 and #21's three audit docs into one commit (`11b7463`), with five fixes
   (PLAN.md §6b); then `d8f51ae` (About box says the live ranch is view only). Both deployed.
 - Passed before the deploy: 40 firmware, 84 Python, the four review probes, and a rehearsal on installed releases:
