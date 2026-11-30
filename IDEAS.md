@@ -199,3 +199,6 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 
 ## 2026-11-29 — sandbox operator controls (owner, #82)
 - Owner asked for all simulator knobs, a commercial-style ranch workflow, fast-forward, and cattle movement information. The Advanced editor keeps the full catalog available on a separate screen within the Ranch tab.
+
+## 2026-11-30 — sandbox live (#84)
+- Deployed with five fixes. New proposal (Claude, #85): 2 simulator slots, held 5 minutes, visitors queue.

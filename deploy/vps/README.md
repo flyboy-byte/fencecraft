@@ -1,6 +1,8 @@
 # Public demo ranch on the flyboybyte VPS
 
-Status 2026-11-27: **live** at https://ranch.flyboybyte.com. Root steps need `sudo` on the box (`vps-sudo`).
+Status 2026-11-30: **live** at https://ranch.flyboybyte.com, sandbox on at `/mine`. Root steps need `sudo` on the box
+(`vps-sudo`). Any deploy that restarts the engine also restarts the sim (its unit `Requires=` the engine): collars show
+"Check collar" for 1-3 minutes.
 
 Built to the box's own pattern (`~/projects/extraction/docs/flyboybyte-vps-architecture.md`): a `pasture` system
 user, code in `/opt/open-pasture`, state in `/var/lib/open-pasture`, secrets in `/etc/open-pasture/env` (root:pasture
@@ -12,7 +14,8 @@ user, code in `/opt/open-pasture`, state in `/var/lib/open-pasture`, secrets in 
 | Engine (API + app), public mode on | `open-pasture-engine.service`, `127.0.0.1:5763` (5762 is reserved for ffbackend) |
 | Simulated ranch: 30 cows, real collar firmware, real time, strip grazing | `open-pasture-sim.service`, state in `/var/lib/open-pasture/sim` (resumes after restarts) |
 | Base agent | `open-pasture-agent.service` |
-| nginx site | 10 requests/s per address, burst 40; `/api/agent/` closed from outside |
+| Sandbox worker | `open-pasture-sandbox.service`, state in `/var/lib/open-pasture-sandbox` |
+| nginx site | 10 requests/s per address; `/api/` also 40/s and 24 connections for all visitors together; `/api/agent/` closed from outside |
 
 Box at the time of checking (2026-11-27, read-only): Ubuntu 24.04, 4 cores, 7.7 GB RAM (6 GB available), 44 GB disk
 free, Python 3.12, g++, no cmake. The code was tested on Python 3.12.

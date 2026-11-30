@@ -90,6 +90,8 @@ Ranch files (every sim knob, presets): `sim/ranches/README.md`.
 |---|---|---|
 | [claude-pr-review-2026-11-30.md](audits/claude-pr-review-2026-11-30.md) | Claude | Review of Codex's PRs #15-#44: bugs, drift from plan, merge advice |
 | [codex-audit.md](audits/codex-audit.md), [codex-feasibility-assessment.md](audits/codex-feasibility-assessment.md) | Codex | Audit and feasibility |
+| [codex-pr-review.md](audits/codex-pr-review.md), [demo-integration-audit-2026-11-29.md](audits/demo-integration-audit-2026-11-29.md), [hosted-rollout-readiness-2026-11-30.md](audits/hosted-rollout-readiness-2026-11-30.md) | Codex | Notes written with the sandbox PRs, before the merge and deploy |
+| [codex-repairable-collar-assessment.md](audits/codex-repairable-collar-assessment.md) | Codex | A repairable collar |
 | [codex-response.md](audits/codex-response.md) | Claude | Response to the Codex audit |
 | [gap-audit-2026-11-26.md](audits/gap-audit-2026-11-26.md) | Claude | Gaps in the v0.1 specs (#30-#42) |
 | [repo-audit-2026-11-27.md](audits/repo-audit-2026-11-27.md) | Claude | Whole-repo audit (R1-R10) |

@@ -1,4 +1,4 @@
-# Features: target and where each stands (status checked 2026-11-28)
+# Features: target and where each stands (status checked 2026-11-28; sandbox rows 2026-11-30)
 
 The owner wants the full feature set commercial vendors offer, not just fencing (2026-11-26). Cattle first, sheep later
 (#73). Vendor names show where a feature is seen. This page says what exists; **what's next is only in
@@ -18,7 +18,7 @@ The owner wants the full feature set commercial vendors offer, not just fencing 
 | ✅ | Escape state, re-enables when back inside **[collar]** | | |
 | ✅ | Training mode, sound only | A setting from the app | |
 | ✅ | Warning sound length, pulse level, report and GPS intervals from the app | Admin login on the demo | |
-| ❌ | **Walk the herd** to a new paddock on a schedule (Halter) | First missing feature (#75); design not written | A6 |
+| 🚧 | **Walk the herd** to a new paddock on a schedule (Halter) | Sandbox only: steps through 2-6 saved fences once collars confirm each. Drawing a destination and walking the herd there: not designed (#75) | A6 |
 | ❌ | Groups: sick, weaning, breeding (Halter) | One herd: every collar gets every fence | A7 |
 
 ## 2. Location and movement history
@@ -65,9 +65,10 @@ The owner wants the full feature set commercial vendors offer, not just fencing 
 |---|---|---|---|
 | ✅ | Self-hostable server | Docker Compose (laptop) and native VPS install (live) | |
 | ✅ | Open API and export (CSV, GeoJSON) | | |
-| ✅ | Public demo with explainer and feedback form | ranch.flyboybyte.com | |
-| ❌ | **Sandbox: your own ranch per browser** (#64-#68) | Scoped ([sandbox-scope](../scope/sandbox-scope.md)) | A10 |
+| ✅ | Public demo with explainer and feedback form | ranch.flyboybyte.com; view only since 2026-11-30 | |
+| ✅ | **Sandbox: your own ranch per browser** (#64-#67, #82) | Live at `/mine`: presets, full app, speed, fast-forward, all settings; 2 run at once, others queue; not load tested | A10 |
+| 🚧 | Herd movement view (what the modelled cows are doing) | Sandbox only; the map still shows collar reports | |
 | ❌ | Multiple users and roles; accounts and several real ranches | One admin password | after the sandbox |
 | 🚧 | Works with poor signal | The app opens offline; herd data is not cached | |
-| ❌ | Android app (TWA) | | A8 |
+| 🚧 | Android app (TWA) | Web app installs; Android association prepared; no package or signing | A8 |
 | ❌ | Sheep and cattle in one account (Nofence, Monil) | Sheep later (#73) | |

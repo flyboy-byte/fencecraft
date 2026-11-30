@@ -1,4 +1,4 @@
-# Base agent, engine and ranch app: as built (2026-11-27)
+# Base agent, engine and ranch app: as built (2026-11-27, sandbox 2026-11-30)
 
 The scope ([app-backend-scope.md](../scope/app-backend-scope.md)) pieces 1-7 are built and run against the simulator; piece 8
 (deploy) runs on the VPS as the public demo since 2026-11-27 ([deploy/vps](../../deploy/vps/README.md)); piece 9 (TWA) is not started. The owner asked for the build
@@ -16,6 +16,17 @@ base radio (or opsim --base-port)  --USB / TCP-->  base agent  --HTTPS + one Web
 | Engine | `server/engine` | `op-engine` (settings: `config.py`) |
 | Ranch app | `app/web` (served by the engine) | open the engine's address |
 | Simulated ranch | `sim/opsim/bridge.py` | `opsim --base-port 7700 --engine http://…` ([sim/README.md](../../sim/README.md)) |
+
+## Sandbox ranches (`OP_SANDBOX=1`)
+| Piece | As built |
+|---|---|
+| Storage | One schema per ranch (`sbx_…`); the live ranch is in `ranch_live`; visitor, feedback and sandbox registry tables in `public` |
+| Which ranch | `X-Ranch: mine` plus the browser's `op_sandbox` cookie (only its hash is stored). The live ranch is view only for visitors |
+| Worker | `python -m engine.sandbox_runner`: runs the simulator, the real firmware and a base agent in one process for every ranch |
+| Slots | 2 at once. A watched ranch keeps its slot at least 5 minutes when others wait; one nobody watches gives it up at once; waiting ranches show "Waiting for a free simulator" |
+| Sleep, expiry | Sleeps after 5 minutes unvisited; deleted 14 days after the last visit |
+| Failures | Retried after 5 s, 30 s and 2 min, then stopped until reset; a safety violation stops at once |
+| Upgrade, rollback | The first start moves the old live tables to `ranch_live`; back with [`rollback-live.sql`](../../deploy/vps/rollback-live.sql) ([steps](../../deploy/vps/README.md)) |
 
 ## Run it all on one computer
 `tools/local-ranch.sh up` does all of the below (app on http://127.0.0.1:8800; `up-lan` for a phone on the same

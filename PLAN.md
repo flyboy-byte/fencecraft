@@ -1,6 +1,6 @@
 # PLAN — where Fencecraft is, what's left, and what comes next
 
-Status: **public demo live at https://ranch.flyboybyte.com; sandbox built on 30 open pull requests, reviewed, not merged or deployed; hardware paused.** Last updated 2026-11-30.
+Status: **public demo live at https://ranch.flyboybyte.com with sandbox ranches at `/mine` (deployed 2026-11-30, `d8f51ae`); hardware paused.** Last updated 2026-11-30.
 
 Written by Claude from the repo's own docs (sources linked in each section). Everything under "Next" and every order or
 recommendation here is **PROPOSED (Claude)**; owner choices are marked CHOSEN / LEANING with their row in
@@ -23,7 +23,7 @@ each scale, [HANDOFF.md](HANDOFF.md) the session-to-session notes. Update this f
 
 The whole system exists **in software**: real collar firmware (C++, 40 tests) runs on simulated cows in a simulated
 pasture, talks over a simulated radio to a real base agent, engine, database and phone app, and that chain runs live on
-the VPS as a public demo. The cows are fitted to real USDA steer GPS collars (6 of 9 measures on held-out animals).
+the VPS as a public demo, where each browser can also make a ranch of its own. The cows are fitted to real USDA steer GPS collars (6 of 9 measures on held-out animals).
 **No hardware exists**: no collar board chosen, no pulse board built, nothing measured, nothing on an animal. The
 go/no-go for hardware (#50: the pulse board must work and be profitable) is untested. The demo link has not been sent to
 anyone.
@@ -37,14 +37,14 @@ Feature by feature: [features.md](docs/design/features.md).
 | ✅ | Collar firmware core | Fence check, cue state machine (audio, pulse, escape), hard limits, crypto, protocol, fence download, event queue. Not built: activity, bulk log and time-beacon messages | 40 C++ tests; [firmware-spec](docs/design/firmware-spec.md) |
 | ✅ | Simulator | Firmware unchanged on simulated GPS, radio, battery, solar, pulse board; 30-100 cows; 150 settings in ranch files | [sim/README.md](sim/README.md), [sim/ranches/](sim/ranches/) |
 | 🚧 | Cow model | Fitted to CPER steers: E 6/9 held out; A 15/20 (20/20 before the fit); fence B+G 5/8; cow-calf and yearling classes never scored | [cow-fitting](docs/sim/cow-fitting.md), [cow-model §9](docs/sim/cow-model.md) |
-| ✅ | Base agent, engine, app | Ingest, Postgres+PostGIS, alerts, fence editor with keep-outs, delivery, history, heat map, exports | [engine.md](docs/design/engine.md); whole Python suite, 39 tests, passed 2026-11-27 |
-| ✅ | Public demo | Live: 30 cows, daily strip grazing, explainer, feedback form, visitor edit limits, IP log (30 days, placeholder). 2026-11-28: all services up, 30 collars, none outside or in safe mode, 0 feedback | [deploy/vps/](deploy/vps/) |
+| ✅ | Base agent, engine, app | Ingest, Postgres+PostGIS, alerts, fence editor with keep-outs, delivery, history, heat map, exports | [engine.md](docs/design/engine.md); whole Python suite, 84 tests with the phone-browser ones, passed 2026-11-30 |
+| ✅ | Public demo | Live: 30 cows, daily strip grazing, explainer, feedback form, IP log (30 days, placeholder). **View only since 2026-11-30** (#76); the admin can still edit. 2026-11-30: 30 collars, fence v4, no safety violations, 0 feedback | [deploy/vps/](deploy/vps/) |
 | ✅ | Live data pipeline | `tools/vps-pull.sh`: per-day and per-fence learning, fence targets on live data | [sim/README.md](sim/README.md) |
-| 🚧 | Sandbox | Browser-owned ranch, presets, full app, fast-forward, Advanced settings, and move preview work locally. Map overview and confirmation-gated staged fence moves work in the sandbox. Expired schemas are reclaimed in bounded maintenance batches. Empty ranches use no runner slot. VPS soak, shared accounts, and guided herd movement are pending. | [sandbox-scope](docs/scope/sandbox-scope.md) |
+| 🚧 | Sandbox | **Live 2026-11-30** at `/mine`: browser-owned ranch, presets, full app, fast-forward, all settings, move preview, staged moves between saved fences. 2 ranches run at once, others queue. Checked live with 3 test visitors; **no long soak or crowd test**. Accounts and walking the herd not built | [sandbox-scope](docs/scope/sandbox-scope.md), [review](docs/audits/claude-pr-review-2026-11-30.md) |
 | ❌ | Research on commercial app screens | Needed for #74 | sandbox-scope §3b |
-| 🚧 | Demo capacity and security | Runner and origin budgets and an owner-only capacity status are ready for review. Staging needs a two-ranch soak, concurrent live ingest, and origin/forwarded-address verification. | [demo operations](docs/scope/demo-operations.md) |
-| 🚧 | Longitudinal demo research | Opt-in sandbox and simulated live ranch observations, usage totals, and a resumable owner archive are implemented for review. Verify retention, coverage and export/restore on staging. | [demo operations](docs/scope/demo-operations.md#data-collection) |
-| 🚧 | PWA and Android app (TWA) | Installable app shell and offline entry and one active ranch refresh per browser tab with a 12-second deadline and a timestamp when the displayed ranch snapshot is stale. Android package, signing and origin association are scoped. Test both with real phones. | [demo operations](docs/scope/demo-operations.md#pwa-and-android-wrapper) |
+| 🚧 | Demo capacity and security | Worker capped (75 % CPU, 320 MB); about 55 MB used with two ranches; live data reads 8 ms median during the 2-minute check. API rate and connection limits are on, shared by all visitors, not load tested | [demo operations](docs/scope/demo-operations.md) |
+| 🚧 | Longitudinal demo research | Built and deployed with collection **off** (opt-in; the flags are not set). Retention, coverage and export/restore never tried on the VPS | [demo operations](docs/scope/demo-operations.md#data-collection) |
+| 🚧 | PWA and Android app (TWA) | PWA live: installable, offline entry, one refresh at a time, says when its data is stale. Android package and signing not made; not tried on a range of real phones | [demo operations](docs/scope/demo-operations.md#pwa-and-android-wrapper) |
 | ⏸ | Pulse board | Scaffolded, requirements drafted, unanswered; nothing ordered | [STATE.md](hardware/stimulus/STATE.md) |
 | ⏸ | Collar board, base hardware, mechanics, field tests | None chosen or run; Pi 4 on hand | [docs index "Paused hardware"](docs/README.md) |
 | ❌ | Customer validation | 0 interviews; target 5+ interviews, 2+ pilot sites | [validation.md](docs/design/validation.md) |
@@ -61,6 +61,7 @@ Feature by feature: [features.md](docs/design/features.md).
 | 2026-11-27 | Sandbox scoped (#64-#68); cow expansion plan (PR #14) |
 | 2026-11-27/28 | Every doc read and stale facts fixed; direction set in three question rounds (#70-#81) |
 | 2026-11-29 | Optional demo research SQL isolated with savepoints for review. Ranch actions can commit after a research write fails or reaches its per-statement deadline. |
+| 2026-11-30 | **Sandbox live** (#84): PRs #15, #17-#20, #22-#44 and #21's audit docs combined, five blockers fixed, tests and a rollback rehearsal passed, deployed with a backup; live data unchanged |
 
 ---
 
@@ -92,7 +93,7 @@ What commercial systems do ([virtual-fence-collars](docs/research/ref/virtual-fe
 | Link | cellular (+sat) | LoRaWAN towers / sat | LTE-M or LoRa base | LoRaWAN base | LTE-M/NB-IoT | LoRa, own base (#2, #22) |
 | Data export / open API | n/p | n/p | n/p | n/p | n/p | ✅ CSV, GeoJSON, open API |
 | Phone alerts | n/p | n/p | n/p | n/p | n/p | ✅ built (ntfy), not turned on in the demo |
-| Try it before buying (public demo) | n/p | n/p | n/p | n/p | n/p | ✅ live demo; own-ranch sandbox works locally |
+| Try it before buying (public demo) | n/p | n/p | n/p | n/p | n/p | ✅ live demo and own-ranch sandbox |
 | Self-hostable, no subscription | ✗ | ✗ | ✗ | ✗ | ✗ | ✅ by design (#1, #8) |
 | Price | ~$289-349/cow + sub | ~$60-96/yr lease | ~$250-300 + sub | lease; base $10-12.5k | ~$310 yr 1, ~$80/yr | target ~$100/collar (#47), base ~$165 (INF) |
 
@@ -133,8 +134,11 @@ Product and demo (these affect current work):
 | #66 | Sandbox details: one per browser? keep history on reset? lifetime? max speed? daily fence moves on? | [sandbox-scope](docs/scope/sandbox-scope.md) §11 |
 | — | Visitor IP log retention | 30 days (placeholder) |
 | PR #14 | Merged without review; its cow plan order is a proposal | keep |
-| #75 | The PRs step between saved fences; they don't draw a destination and walk the herd there | keep it as a first step, walking the herd still to design |
-| PRs | Not in our plan: research data collection (opt-in), Android wrapper prep, collar repair note | keep, collection flags off |
+| #75 | Staged moves step between saved fences; they don't draw a destination and walk the herd there | keep it as a first step, walking the herd still to design |
+| — | Merged but not in our plan: research data collection (opt-in), Android wrapper prep, collar repair note | keep, collection flags off |
+| — | The 30 PRs (#15-#44) are still open on GitHub, though merged by hand (#16 not used) | leave open until the owner says close |
+| — | Sandbox slots: 2 run at once, a watched ranch keeps its slot 5 min (#85). The box has room for more | 2 |
+| — | Database dump from before the deploy, on the box, holds visitor IPs | delete by 2026-12-30 (the visitor log's 30 days) |
 
 Later (hardware is paused, or not needed yet):
 | # | Item | Default |
@@ -149,7 +153,6 @@ Later (hardware is paused, or not needed yet):
 | #9 | Licences | parked; the repo is public with none (#83) |
 
 ### 6b. Known problems (found, not fixed)
-CSV report and event streams have their own concurrency budget in review. Confirm export load alongside live ingest on staging.
 
 | Problem | Where found | Size |
 |---|---|---|
@@ -160,7 +163,9 @@ CSV report and event streams have their own concurrency budget in review. Confir
 | Radio loss 5.8 % at 100 collars, mostly collisions despite slots | engine.md soak | medium; matters at scale |
 | GPS error near the line raises false "escaped / outside" alerts | engine.md soak | **rancher-facing** |
 | Fence takes up to ~10 min to reach every collar (one report interval) | demo | expected by design; say so in the app |
-| ~~A sim restart makes every collar "Check collar" for ~10 min~~ | demo 2026-11-27 | fixed 2026-11-27 (firmware + no needless restarts) |
+| ~~A sim restart makes every collar "Check collar" for ~10 min~~ | demo 2026-11-27 | fixed 2026-11-27 (firmware) |
+| Every engine restart also restarts the sim (`Requires=` in its unit), so each deploy reboots the collars for 1-3 min even when `install.sh` prints "sim left running" | live deploy 2026-11-30 | small; fix before sharing the link |
+| The demo banner squeezes into a narrow column on a phone | live check 2026-11-30 | small, first impression |
 | Events before the first GPS fix are stamped 0 | slot-timing scope | welfare log gap |
 | No firmware version in STATUS; no remote update path | firmware-update scope | blocks any fleet |
 | Session tokens can't be revoked; OP_SECRET optional in compose (R2) | repo audit | security, before multi-user |
@@ -171,16 +176,18 @@ CSV report and event streams have their own concurrency budget in review. Confir
 | ACTIVITY message never sent; heat and calving alerts (#62) would need new firmware or must work from positions | checked 2026-11-28 | blocks activity features |
 | Sandbox checkpoint and database clock can diverge after a crash | `sandbox_runner.py`, `sim/opsim/state.py` | Fast-forward completion now waits for both writes in review. General crash reconciliation needs a checkpoint timestamp. |
 
-**In the open pull requests (found 2026-11-30; not on the live demo).** Detail: [review](docs/audits/claude-pr-review-2026-11-30.md).
-| Problem | Size |
+**Found in the pull requests before the deploy, all fixed 2026-11-30** ([review](docs/audits/claude-pr-review-2026-11-30.md)).
+| Problem | Fix |
 |---|---|
-| Rolling back after the database move shows an empty ranch, and upgrading again stops the engine starting | **blocks deploy** |
-| With 3 visitors and 2 simulator slots, ranches reload every few seconds | **blocks deploy** |
-| Setting any of four values to 0 stops the sandbox; one error stops it until reset | fix before deploy |
-| A sandbox is deleted 14 days after creation, even if used daily | fix before deploy |
-| Installer doesn't update the web server config or start the sandbox service | fix before deploy |
+| ~~Rolling back after the database move shows an empty ranch, and upgrading again stops the engine~~ | `deploy/vps/rollback-live.sql`; the engine removes empty leftovers and stops with a message if both layouts hold data |
+| ~~With 3 visitors and 2 simulator slots, ranches reload every few seconds~~ | a watched ranch keeps its slot 5 min; others queue and are told (#85) |
+| ~~Setting any of four values to 0 stops the sandbox; one error stops it until reset~~ | zero refused; 3 retries (5 s, 30 s, 2 min), a safety violation stops at once |
+| ~~A sandbox is deleted 14 days after creation, even if used daily~~ | each visit extends it and its cookie |
+| ~~Installer doesn't update the web server config or start the sandbox service~~ | `install.sh` runs the worker when switched on and flags an old nginx site; steps in [deploy/vps](deploy/vps/README.md) |
 
-The sandbox capacity guard reads inherited cgroup limits in review. Verify the intended limits on the staging unit.
+**Sandbox limits as they are** (differ from sandbox-scope): 2 awake (scope: 8), sleep after 5 min (30), 5 new per
+address per day (3), 32 in all; every settings change resets and clears history; no ranch-file export; all ranches run
+in one process, so a native crash stops them all until it restarts.
 
 ### 6c. Unknowns only the outside world can answer
 Hide and wool impedance (sets real pulse energy) · real collar loss rates and breakaway forces · TX/NM NRCS payment
@@ -194,26 +201,23 @@ trial the board. Each has a "where to get it" in its scope doc ([docs/scope/](do
 This is the only place that says what's next (#79). The sandbox goes live first (#84); sandbox and cows before ranchers
 is the owner's order (#72, #78); the steps inside it are PROPOSED (Claude).
 
-Use the [archive coverage check](docs/scope/demo-operations.md#data-collection) during a staging restore to verify research cursor integrity and report gaps per run.
 
 **Now: sandbox and cows**
 | # | Step | Done when |
 |---|---|---|
-| 0 | Combine PRs #17-#20 and #22-#44, fix the five in §6b, merge once, back up, deploy (**next**; owner's go 2026-11-30, #84; fixes first is Claude's recommendation; steps in HANDOFF.md) | tests pass; rollback rehearsed; live ranch unchanged |
-| 1 | Research the commercial apps' screens from public pages (#74; sandbox-scope §3b) | a doc listing their screens and flows against ours |
+| ~~0~~ | ~~Combine PRs #17-#20 and #22-#44, fix the five in §6b, merge once, back up, deploy (owner's go, #84)~~ DONE 2026-11-30 | tests passed; rollback rehearsed; live ranch data unchanged |
+| 1 | Research the commercial apps' screens from public pages (#74; sandbox-scope §3b) (**next**) | a doc listing their screens and flows against ours |
 | 2 | Design walking the herd (#75) | a written design the owner has seen |
 | 3 | Finish the sandbox: what step 0 leaves of P1 to P5 (sandbox-scope §10) | a visitor can make, tune and reset a ranch; live ranch view only (#76) |
 | 4 | Cows (#77): stop warnings doubling, then what a rancher would notice on screen (Track B1) | B2 inside 0.5-1.3; owner has watched and listed oddities |
-| — | Finish the rename to Fencecraft (#10), after step 0 so the PRs don't conflict | app, docs, code and server paths where worth it |
+| — | Finish the rename to Fencecraft (#10); nothing blocks it now | app, docs, code and server paths where worth it |
 Cows (4) can run beside 1-3.
 
 **After:** ranchers try it and say something (§8, Track E).
 
-The tracks below are the full backlog. The hosted sandbox smoke must use the installed package and the service unit's preset path.
+The tracks below are the full backlog.
 
 ### Track A — the demo
-
-The local workload check covers two 60× sandboxes with concurrent live ingest. Run the sustained measurement on staging.
 | # | Item | Why | Size |
 |---|---|---|---|
 | A1 | ~~**Feedback button**~~ DONE 2026-11-27: form in the demo bar, stored without IP, owner reads `GET /api/feedback`, in `tools/vps-pull.sh` report | turns every visit into a validation interview (validation.md target: 5+) | S |
@@ -225,8 +229,8 @@ The local workload check covers two 60× sandboxes with concurrent live ingest. 
 | A6 | **First missing feature (owner, #75).** Move-the-herd: draw a new paddock and let the fence walk the herd there over a day (Halter's headline feature) The staged-move demo starts holds after collar confirmation. | parity, and the most "wow" thing a demo can show | M |
 | A7 | Groups: put some cows on a different fence (e.g. pairs vs dry) | parity (#4 in §4) | L |
 | A8 | TWA (Android app wrapper) for the demo | #53, #58 | S-M |
-| A9 | Rename to Fencecraft (#10): repo done, app title in PR #25, rest after the PRs merge | the old name is another project's | S |
-| A10 | **Sandbox** (#64-#67, #71, #82): own ranch per browser at `/mine`, full app, speed and all settings; built on open PRs. The report-partition lookup cache is bounded; exercise create/reset cycles on staging | owner direction; [sandbox-scope](docs/scope/sandbox-scope.md) | L |
+| A9 | Rename to Fencecraft (#10): repo and part of the app done; code, paths and most docs not | the old name is another project's | S |
+| A10 | ~~**Sandbox** (#64-#67, #71, #82): own ranch per browser at `/mine`, full app, speed and all settings~~ LIVE 2026-11-30. Left: long soak, create/reset cycles, what step 3 in §7 turns up | owner direction; [sandbox-scope](docs/scope/sandbox-scope.md) | L |
 | A11 | Replay slider on the real-time demo (last day, fast, viewer only) | speed without breaking the shared ranch | M |
 | A12 | Live ranch runs on its own (#69, leaning): recovers from a bad fence, says when it's down, backs itself up | "really autonomous"; what it must cover is not set | M |
 | A13 | Move the demo ranch toward the Texas panhandle (#16); needs a fresh sim run | eastern NM was Claude's default; owner says it doesn't matter much | S |
@@ -255,13 +259,13 @@ E4 re-price the BOM with 2026 tariffs · E5 name and licence when going past fri
 
 ## 8. Sending the demo to ranchers (after sandbox and cows, #78)
 
-For comparisons across sandbox runs, use the build, scenario start, and settings fingerprint from the demo research export.
 2026-11-28 (owner): the link has **not** been sent to anyone. Sandbox and cows go first (#78).
 
 **As of 2026-11-27, about 8:45 pm:** 0 feedback entries and no fence edits by visitors. The visitor log shows about a dozen
 addresses (including ours and a script); whether the link has gone to anyone is not recorded.
 
-**Before sending:** don't redeploy the sim within 15 minutes of sharing (collars reboot and show "Check collar").
+**Before sending:** don't deploy within 15 minutes of sharing (collars reboot and show "Check collar"; today every
+deploy that restarts the engine does this, §6b).
 Check `tools/vps-pull.sh` or the map: all green, fence delivered. History charts fill over the first day.
 
 **Questions worth asking them** (from validation.md, shortened):
@@ -277,7 +281,7 @@ The Android release still needs a package ID and signing certificate. The TWA ru
 ## 9. How we'll know we're getting somewhere (PROPOSED gates)
 | Gate | Met when |
 |---|---|
-| Sandbox ready for the public | P5 done; caps hold under load; the owner says go |
+| Sandbox ready for the public | P5 done; caps hold under load; the owner says go. Owner's go given and live 2026-11-30 (#84); **load not tested** |
 | Cows believable (#77) | warnings flat over a week (B2) and the owner's on-screen list is cleared |
 | Demo is worth sharing widely | a week live with no restarts, false alerts fixed, feedback button in, 3+ ranchers have used it |
 | Cows good enough to tune the fence | Track B gate (B1-B3) |

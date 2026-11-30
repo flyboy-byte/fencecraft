@@ -10,6 +10,11 @@ everything, and sandbox is where we scope and add the whole element of accounts 
 
 ## Implementation status
 
+**Live since 2026-11-30** (owner's go, #84). As built: [engine.md](../design/engine.md#sandbox-ranches-op_sandbox1).
+Changed before the deploy: a watched ranch keeps its simulator slot at least 5 minutes and others queue; failures retry
+three times; each visit extends the 14 days; four settings refuse zero. Checked on the VPS with three test visitors
+(about 55 MB for two ranches, live data reads 8 ms median); no long soak or crowd test.
+
 The engine initializes a dedicated live ranch schema and migrates the original live tables and report partitions
 in one transaction on startup. Visitor, feedback, and browser registry tables live in `public`. Back up the database
 before deploying this schema change.
@@ -17,7 +22,7 @@ before deploying this schema change.
 The sandbox lifecycle API is available for testing with `OP_SANDBOX=1`. It supports create, status, reset, and delete.
 Use `X-Ranch: mine` on ranch app requests to select the sandbox associated with the browser cookie. Creating a sandbox
 allocates its own schema and records the selected preset. Reset starts an empty schema with the current or selected
-preset. Sandboxes expire after 14 days. Engine maintenance reclaims up to four expired schemas per pass, even with
+preset. Sandboxes expire 14 days after their last visit. Engine maintenance reclaims up to four expired schemas per pass, even with
 sandbox creation disabled. A successful create can reclaim the same bounded batch. Active or locked schemas
 are skipped. New schemas are also subject to a per-IP creation limit and a total sandbox cap.
 
@@ -50,7 +55,7 @@ the app labels the last known state, preserves fence drafts, and waits for a fre
 fence commands or fast-forward. A local forced-process-exit test covers a pending fence and restart. The live ranch
 clock keeps its existing behavior.
 
-Guided herd movement, account sharing, and the VPS load test remain pending.
+Guided herd movement, account sharing, and a sustained VPS load test remain pending.
 
 ## 1. What the sandbox is
 - **The live ranch** (ranch.flyboybyte.com today) stays one shared ranch in real time. Nothing about it changes.

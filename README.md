@@ -43,7 +43,7 @@ What exists, versus what is only written down. Feature by feature: [docs/design/
 | 🚧 | **Collar firmware core and base radio** | 40 host tests; runs unchanged in the simulator. Never run on a board |
 | 🚧 | **Herd simulator** | Cattle fitted to 17,553 days of real USDA steer collars: 6 of 9 checks pass on held-out steers; warnings still double over a week where studies show them flat ([cow-fitting](docs/sim/cow-fitting.md)) |
 | 🚧 | **Base agent** | Tested against the simulator, including kills and restarts. Never met a real radio or a Pi |
-| 🚧 | **Sandbox** (your own ranch per browser) | Scoped, not built ([sandbox-scope](docs/scope/sandbox-scope.md)) |
+| 🚧 | **Sandbox** (your own ranch per browser) | Live at [ranch.flyboybyte.com/mine](https://ranch.flyboybyte.com/mine): all settings, fast-forward, fence moves; 2 ranches run at once; not load tested ([sandbox-scope](docs/scope/sandbox-scope.md)) |
 | ❌ | **Hardware** | Paused. No board chosen, no pulse board built |
 | ❌ | **Bench or animal tests** | None |
 
@@ -65,8 +65,8 @@ Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, al
 
 | Owner's current choices | Still open or proposed |
 |---|---|
-| Real collars to sell; software demo first | Product name |
-| Cattle first, sheep later; two collar variants, shared electronics | Exact collar board (proposal: nRF52840 board with LoRa + GPS on it) |
+| Real collars to sell; software demo first | |
+| Cattle first, sheep later; two collar variants, shared electronics; named Fencecraft | Exact collar board (proposal: nRF52840 board with LoRa + GPS on it) |
 | Fence logic on the collar; own firmware and radio protocol, not Meshtastic | Pulse circuit and energy targets |
 | LoRa, US 915 MHz | Radio parameters, report interval |
 | Raspberry Pi base station (a Pi 4 is on hand) | Base power at the antenna site |
@@ -89,8 +89,9 @@ Details, modes (fast / live real time) and experiments: [sim/README.md](sim/READ
 
 ## Where it's going
 
-The goal is real collars to sell, with the demo and sim as the proving ground. Now: a **sandbox** where anyone gets a
-ranch of their own, and cows that behave believably; after that, ranchers' feedback. Hardware is paused, not cancelled.
+The goal is real collars to sell, with the demo and sim as the proving ground. The **sandbox**, where anyone gets a
+ranch of their own, is live. Next: improving it and cows that behave believably; after that, ranchers' feedback.
+Hardware is paused, not cancelled.
 Next steps and open items: [PLAN.md](PLAN.md). The hardware picture for later: [ROADMAP.md](ROADMAP.md).
 
 ---
