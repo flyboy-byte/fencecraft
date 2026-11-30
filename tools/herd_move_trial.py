@@ -113,9 +113,18 @@ def _run(client, session, before_s, after_s, grazed, close_at, result) -> dict:
     outside_s = np.zeros(result["cows"])
     escaped_s = np.zeros(result["cows"])
     times = {"closing_h": None, "all_closed_h": None, "done_h": None}
-    series, seen = [], {}
+    series, seen, incidents = [], {}, []
+    was = sim.out["state"].copy()
 
     def watch():
+        state = sim.out["state"]
+        for i in np.flatnonzero((state != was) & np.isin(state, (ESCAPED, OUTSIDE_NEW))):
+            version = int(sim.out["fence_version"][i])
+            incidents.append({"h": round((runner.now() - begin) / 3600, 2), "cow": int(i),
+                              "what": "escaped" if state[i] == ESCAPED else "outside at switch",
+                              "had_new_fence": version == seen.get("dest"), "metres_east_of_old_line":
+                              round(float(runner.herd.x[i]) - EDGE, 1)})
+        was[:] = state
         outside_s[:] += sim.out["state"] == OUTSIDE_NEW
         escaped_s[:] += sim.out["state"] == ESCAPED
         now = runner.now()
@@ -145,7 +154,7 @@ def _run(client, session, before_s, after_s, grazed, close_at, result) -> dict:
         escaped_cow_h=round(float(escaped_s.sum()) / 3600, 3), escapes=runner.metrics.escapes - mark[2],
         warnings_after=tally["warnings"] - mark[0], pulses_after=runner.metrics.pulses - mark[1],
         after_s=after_s, truly_outside_new_at_end=int((runner.herd.x <= EDGE).sum()),
-        violations=len(runner.metrics.violations), series=series)
+        violations=len(runner.metrics.violations), incidents=incidents, series=series)
     return result
 
 

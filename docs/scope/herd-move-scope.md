@@ -84,8 +84,31 @@ firmware, and what switching at once risks. Script and results: `runs/herd-move-
 only); step H2 puts a repeatable version under `tests/` or `tools/`. In the script the fence is sent per collar by the
 sim's stand-in backend, so the engine in step H1 is not yet exercised.
 
+## 5a. Run again through the real engine (2026-11-30)
+The mix proposed above, now as built: real firmware, base agent, engine and database. `python tools/herd_move_trial.py
+--seeds 1 2 3 4 --grazed 0.25 1`, with 1 day before the move: 30 dry cows, two 7.8 ha paddocks, a trough in each, the
+move asked for at 7 am, the engine taking its turn every simulated minute, 2 days watched afterwards. Hours count from
+the opened fence switching on. "Warnings, pulses" are the herd's per day: the day before the move, then the two after.
+
+| Old paddock | Seed | Closing from, h | Finished, h | Outside her fence from a close | Escapes | Warnings, pulses before → after |
+|---|---|---|---|---|---|---|
+| grazed to a quarter | 1 | 0.7 | 1.2 | none | 0 | 301, 23 → 357, 30 |
+| grazed to a quarter | 2 | 9.8 | 10.3 | none | 0 | 288, 21 → 332, 19 |
+| grazed to a quarter | 3 | 0.7 | 1.0 | none | 0 | 361, 26 → 328, 22 |
+| grazed to a quarter | 4 | 11.5 | 11.8 | none | 0 | 419, 29 → 280, 17 |
+| not grazed | 1 | 24.0 | 24.5 | **1 cow, 4 min** | 0 | 301, 23 → 336, 24 |
+| not grazed | 2 | 12.3 | 12.8 | none | 0 | 288, 21 → 258, 13 |
+| not grazed | 3 | 24.7 | 24.8 | none | 0 | 361, 26 → 265, 15 |
+| not grazed | 4 | 25.2 | 25.5 | none | 1 (about a minute) | 419, 29 → 279, 17 |
+
+- All 8 finished with every cow in the new paddock. **No safety violations.**
+- "Nobody loose from a close" was **not quite met**: in one run one cow had wandered back when her new fence arrived,
+  got no cues (as designed), and was inside it 4 minutes later. One close in 240.
+- With the old paddock not grazed the herd mostly took about a day: in 3 of 8 runs the 24 h alert would have fired.
+- Little to trust for timing, as above: the cows were never fitted to paddock moves.
+
 ## 6. Build
-H1 built and deployed 2026-11-30 (as built: [engine.md](../design/engine.md)). Added to the plan while building:
+H1 built and deployed 2026-11-30; H2-H3 built 2026-11-30 (as built: [engine.md](../design/engine.md)). Added to the plan while building:
 `fence.herd`, so a fence for some cows never counts as the herd's. The "done when" is met by
 `tests/test_collar_fences.py`, one test of it through the real firmware and simulated radio.
 

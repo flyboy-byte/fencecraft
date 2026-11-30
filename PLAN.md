@@ -224,7 +224,7 @@ is the owner's order (#72, #78); the steps inside it are PROPOSED (Claude).
 | ~~3~~ | ~~Groundwork: existing sandboxes take database changes; a deploy stops restarting the sim ([app-gaps](docs/scope/app-gaps-scope.md) §0)~~ DONE 2026-11-30 | an old sandbox upgrades in a test and on the box; sim uptime unchanged by a second install |
 | ~~4~~ | ~~Paddock facts: acres and fence length; water and gates on the map (app-gaps §1-2)~~ DONE 2026-11-30 | acres change while drawing; a fence without water warns |
 | ~~5~~ | ~~Different cows on different fences, in the engine (herd-move H1)~~ DONE 2026-11-30 | two fences held through the simulated radio; one-fence ranches unchanged |
-| 6 | **Move the herd** in the sandbox, engine and app (herd-move H2-H3) | sim: all across, nobody loose from a close, no safety violation; works on a phone |
+| 6 | **Move the herd** in the sandbox, engine and app (herd-move H2-H3) (**built and tested** on branch `step6-move-herd`, 2026-11-30; not deployed; [trials](docs/scope/herd-move-scope.md#5a-run-again-through-the-real-engine-2026-11-30): one close in 240 briefly missed the line below) | sim: all across, nobody loose from a close, no safety violation; works on a phone |
 | 7 | The demo ranch moves itself that way (herd-move H4) | a week on the live ranch, checked with `vps-pull` |
 | 8 | Who has learned the fence; choose alerts, add "hasn't moved" (app-gaps §3-4) | numbers match the sim's record; no false "hasn't moved" in a normal week |
 | 9 | Last data on the phone with no signal (app-gaps §5) | phone test offline |

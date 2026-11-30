@@ -120,7 +120,7 @@ playback draws no fence before that.
 
 Tested: `tests/test_herd_move.py` (collars played by hand: stages, silence, cancel, close, alerts, access),
 `tests/test_herd_move_sim.py` (real firmware and radio; cows placed by hand), `tests/test_herd_move_phone.py` (phone
-width), `tools/herd_move_trial.py` (whether simulated cows walk it; results in herd-move-scope §5).
+width), `tools/herd_move_trial.py` (whether simulated cows walk it; results in [herd-move-scope](../scope/herd-move-scope.md) §5a).
 
 Limits: one move at a time and one whole herd; no schedule or chain of moves; a paddock saved with a lane can't be
 picked as lane; the preview's "already there" counts anyone inside the new paddock, edge included; nothing checks that
