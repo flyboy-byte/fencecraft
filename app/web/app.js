@@ -360,6 +360,8 @@ async function whoAmI() {
   try { Object.assign(session, await api("me")); } catch { /* an older engine: owner-only */ }
   $("demo").hidden = sandboxPage || !(session.public && !session.owner);
   $("make-ranch").hidden = !session.sandbox;
+  $("help-draw").hidden = session.sandbox;
+  $("help-mine").hidden = !session.sandbox;
   $("sandbox-research-choice").hidden = !session.demo_research;
   $("sandbox-banner").hidden = !sandboxPage;
   document.querySelector('[data-tab="ranch"]').hidden = !sandboxPage;
