@@ -1,39 +1,40 @@
 # HANDOFF — Fencecraft (folder still `open-pasture`) (replaced at each pause point, not appended)
 
-Last updated 2026-11-30. **Live: sandbox (#84) and history playback (#86)** at https://ranch.flyboybyte.com, release
-`33fd433`. Vendor research and the app-gap plan are written and pushed. **Next: build PLAN.md §7 step 3** (owner:
-"push it in prep to compact then we'll start building"). Nothing half-built. Goal: real collars to sell; the demo and
-sim are the proving ground (#70). Hardware paused. **The GitHub repo `flyboy-byte/fencecraft` is public (#83): anything
-pushed is published.**
+Last updated 2026-11-30. **PLAN.md §7 step 3 is built and tested, not deployed.** Waiting for the owner's go to deploy
+(and push). Nothing half-built. Live: sandbox (#84) and history playback (#86) at https://ranch.flyboybyte.com, release
+`33fd433`. Goal: real collars to sell; the demo and sim are the proving ground (#70). Hardware paused. **The GitHub
+repo `flyboy-byte/fencecraft` is public (#83): anything pushed is published.**
 
 ## Verify first
 ```sh
 cd ~/projects/open-pasture
-git status && git log --oneline -3   # clean, main = origin/main
+git status && git fetch -q && git status -sb && git log --oneline -5   # clean; see whether step 3 is pushed
 cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests   # 40 tests
-.venv/bin/python -m pytest -q        # 89 tests, ~7 min (needs docker; phone-browser tests skip without Chromium)
+.venv/bin/python -m pytest -q        # 107 tests, ~7 min (needs docker; 5 phone-browser tests skip without Chromium)
 tools/vps-pull.sh                    # live data (needs sudo on the box)
 ssh flyboybyte 'cat /opt/open-pasture/DEPLOYED_COMMIT; systemctl is-active open-pasture-{engine,sim,agent,sandbox}'
 ```
-Commits after `33fd433` are docs only. Last checked 2026-11-30: 40 firmware and 89 Python tests passed, `vps-pull`
-showed 30 collars on fence v4, 0 escapes, 0 safety violations, 0 feedback; four services active and health ok at push.
+Checked 2026-11-30: 40 firmware tests; 102 Python passed and 5 skipped, then the browser test files passed (11) with
+Chrome linked as `chromium` on PATH. Box: `33fd433`, four services active, sim up since 15:08:41 UTC 2026-11-30.
 
-## Build next: step 3, groundwork ([app-gaps-scope](docs/scope/app-gaps-scope.md) §0)
-| Fix | Where | Done when |
+## What step 3 changed (`64083d9`, `ebf6eb8`)
+| Change | Where | Shown by |
 |---|---|---|
-| Existing sandboxes take database changes | `server/engine/db.py` `create_schema` runs only from `migrate_live` and `sandbox.new_schema` (`sandbox.py` ~83; reset makes a new schema). New table names also go in `RANCH_TABLES` (db.py) and `deploy/vps/rollback-live.sql` | a test upgrades an old sandbox; rollback rehearsal still passes |
-| A deploy stops restarting the sim | `deploy/vps/open-pasture-sim.service` `Requires=open-pasture-engine.service`; `install.sh` already restarts the sim only when sim code changed. Check the agent buffers while the engine is down | sim uptime unchanged by a deploy |
+| Engine start applies `schema.sql` to every unexpired sandbox, one transaction each; one that fails is marked `error` (app offers reset), the rest and the live ranch run | `server/engine/db.py` `upgrade_sandboxes` | `tests/test_upgrade.py` (3 of its 4 fail without the call) |
+| Sim unit `Wants=` the engine, not `Requires=` | `open-pasture-sim.service` | `test_deploy_units.py`; user-level systemd: same sim PID across an engine restart, also when the unit is swapped under a running sim |
+| Sim restart hash covers `tools/opcodec`, build file, `pyproject.toml`, sim unit | `deploy/vps/sim-hash.sh` | `test_deploy_units.py` |
+| Code copied with final owner and mode, so the running sim can always read it | `install.sh` | chmod flags tried locally; **not run on the box** |
+| Engine stopped mid-run (a deploy): agent buffers, sim waits and resends the fence move | `tests/test_e2e.py` | passed |
 
-Then step 4 (acres, water and gate marks), 5 (per-collar fences), 6 (**Move herd**). Table: PLAN.md §7.
-No go-ahead to deploy has been given for the new work: ask when step 3 is tested.
+Rehearsals 2026-11-30, both passed: pre-sandbox release -> new -> `rollback-live.sql` -> new (`rehearse.py`); live
+release -> new -> back, sim process untouched with the engine down 30 s at 120x (`rehearse_step3.py`).
 
-## What happened 2026-11-30
-| Commit | What |
-|---|---|
-| `11b7463` | Sandbox: PRs #15, #17-#20, #22-#44 and #21's audit docs in one commit, with five fixes (PLAN.md §6b) |
-| `d8f51ae` | About box says the live ranch is view only |
-| `33fd433` | Tap a cow for each pulse (time, spot, fence then); History plays the herd back (`app/web/playback.js`, `GET /api/history`, `tests/test_history.py`). Owner hasn't reported on it |
-| this push | Docs only: [vendor screens against ours](docs/research/commercial-app-screens.md), [herd-move-scope](docs/scope/herd-move-scope.md), [app-gaps-scope](docs/scope/app-gaps-scope.md), PLAN §7 build order |
+## Next
+1. **Deploy step 3 once the owner says so** ([deploy/vps](deploy/vps/README.md)): dump the database and keep the running
+   release on the box, `push.sh`, owner runs `vps-sudo`, `install.sh`. The sim restarts once this time (new hash). Run
+   `install.sh` again and check the sim's `ActiveEnterTimestamp` is unchanged; then strike step 3 in PLAN §7, log it in
+   the box's `~/security/hardening-log.md`.
+2. Then step 4 (acres, water and gate marks), 5 (per-collar fences), 6 (**Move herd**). Table: PLAN.md §7.
 
 ## Herd move (#87, **proposed, not agreed**)
 Open the fence to the new paddock; once 9 in 10 are across, close behind each cow that has arrived, the rest as they
@@ -43,6 +44,7 @@ the repo root, ~8 min a run on one core; `sum.py runs/herd-move-2026-11-30` list
 no app; Merck/Vence and some Nofence pages refused reading.
 
 ## Open with the owner (full table: PLAN.md §6a)
+- Deploy and push step 3.
 - Herd-move defaults (#87): the threshold, the 24 h alert, replacing the staged move, "schedule" = a start time.
 - Close the 30 open PRs? (merged by hand, so GitHub still shows them open; #16 was not used)
 - Sandbox slots (#85, Claude's proposal): 2 at once, held 5 minutes.
@@ -51,10 +53,10 @@ no app; Merck/Vence and some Nofence pages refused reading.
 - The owner tires of question rounds: don't open one unprompted.
 
 ## Known gaps
-- Every engine restart restarts the sim (step 3 above); `install.sh` still prints "sim left running".
 - No long soak or crowd test of the sandbox or of `/api/history` (420 KB for all data so far, uncompressed).
 - Playback: warnings are only counts, so only pulses have a time and place. The "fence then" is the ranch's fence; a
   collar may lag it by one report after a move.
+- The sim's retry on a 500 from the engine doesn't wait (PLAN §6b).
 
 ## Left on the box
 - `/var/backups/open-pasture/` (root only): pre-sandbox database dump (**visitor IPs: never copy off; delete by
@@ -70,11 +72,12 @@ no app; Merck/Vence and some Nofence pages refused reading.
 
 ## Facts a cold session would otherwise re-derive
 - Check scripts in git-ignored `runs/` (laptop only): `pr-review-2026-11-30/` (probes; their cases are now
-  `tests/test_sandbox_deploy_fixes.py`) and `deploy-checks-2026-11-30/` (`rehearse.py` upgrade/rollback,
-  `livecheck.py` three visitors, `realshot.py` app on a `vps-pull` copy with screenshots, `livehist.py` live history).
-  They expect a scratch folder and a Postgres container `fc-pg` on port 55439 (image `openpasture-db`, password `test`).
-- Phone browser tests: `pip install playwright`, `playwright install chromium` into a scratch
-  `PLAYWRIGHT_BROWSERS_PATH`, symlink the binary as `chromium` on PATH.
+  `tests/test_sandbox_deploy_fixes.py`) and `deploy-checks-2026-11-30/` (`rehearse.py` upgrade/rollback from the
+  pre-sandbox release, `rehearse_step3.py` from the live one, `livecheck.py` three visitors, `realshot.py` app on a
+  `vps-pull` copy with screenshots, `livehist.py` live history). Rehearsals take a scratch folder holding `old/`,
+  `new/` (`git archive`) and `old-venv/`, `new-venv/` (`pip install` of each), plus a Postgres container `fc-pg` on
+  port 55439 (image `openpasture-db`, password `test`; removed after use).
+- Phone browser tests: `/usr/bin/google-chrome-stable` symlinked as `chromium` on PATH is enough.
 - `test_fence_delivery_pipeline` is flaky (about 1 in 25).
 - Fit tool: `python -m opsim.cattle.fit --try "<settings>" ...` (~10 min per 4 tries). Real measures in
   `runs/data/cper/real_{trm,carm}.json`. Never tune on CARM. A 40-cow sim week is ~13 min at 1 s steps.

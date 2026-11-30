@@ -1,6 +1,6 @@
 # PLAN — where Fencecraft is, what's left, and what comes next
 
-Status: **public demo live at https://ranch.flyboybyte.com with sandbox ranches at `/mine` (deployed 2026-11-30) and history playback (`33fd433`); hardware paused.** Last updated 2026-11-30.
+Status: **public demo live at https://ranch.flyboybyte.com with sandbox ranches at `/mine` (deployed 2026-11-30) and history playback (`33fd433`); app work step 3 built and tested, not deployed; hardware paused.** Last updated 2026-11-30.
 
 Written by Claude from the repo's own docs (sources linked in each section). Everything under "Next" and every order or
 recommendation here is **PROPOSED (Claude)**; owner choices are marked CHOSEN / LEANING with their row in
@@ -37,7 +37,7 @@ Feature by feature: [features.md](docs/design/features.md).
 | ✅ | Collar firmware core | Fence check, cue state machine (audio, pulse, escape), hard limits, crypto, protocol, fence download, event queue. Not built: activity, bulk log and time-beacon messages | 40 C++ tests; [firmware-spec](docs/design/firmware-spec.md) |
 | ✅ | Simulator | Firmware unchanged on simulated GPS, radio, battery, solar, pulse board; 30-100 cows; 150 settings in ranch files | [sim/README.md](sim/README.md), [sim/ranches/](sim/ranches/) |
 | 🚧 | Cow model | Fitted to CPER steers: E 6/9 held out; A 15/20 (20/20 before the fit); fence B+G 5/8; cow-calf and yearling classes never scored | [cow-fitting](docs/sim/cow-fitting.md), [cow-model §9](docs/sim/cow-model.md) |
-| ✅ | Base agent, engine, app | Ingest, Postgres+PostGIS, alerts, fence editor with keep-outs, delivery, history, heat map, exports | [engine.md](docs/design/engine.md); whole Python suite, 89 tests with the phone-browser ones, passed 2026-11-30 |
+| ✅ | Base agent, engine, app | Ingest, Postgres+PostGIS, alerts, fence editor with keep-outs, delivery, history, heat map, exports | [engine.md](docs/design/engine.md); all 107 Python tests passed 2026-11-30 (the phone-browser ones run apart, with Chrome) |
 | ✅ | Public demo | Live: 30 cows, daily strip grazing, explainer, feedback form, IP log (30 days, placeholder). **View only since 2026-11-30** (#76); the admin can still edit. 2026-11-30: 30 collars, fence v4, no safety violations, 0 feedback | [deploy/vps/](deploy/vps/) |
 | ✅ | Live data pipeline | `tools/vps-pull.sh`: per-day and per-fence learning, fence targets on live data | [sim/README.md](sim/README.md) |
 | 🚧 | Sandbox | **Live 2026-11-30** at `/mine`: browser-owned ranch, presets, full app, fast-forward, all settings, move preview, staged moves between saved fences. 2 ranches run at once, others queue. Checked live with 3 test visitors; **no long soak or crowd test**. Accounts and walking the herd not built | [sandbox-scope](docs/scope/sandbox-scope.md), [review](docs/audits/claude-pr-review-2026-11-30.md) |
@@ -168,7 +168,8 @@ Later (hardware is paused, or not needed yet):
 | GPS error near the line raises false "escaped / outside" alerts | engine.md soak | **rancher-facing** |
 | Fence takes up to ~10 min to reach every collar (one report interval) | demo | expected by design; say so in the app |
 | ~~A sim restart makes every collar "Check collar" for ~10 min~~ | demo 2026-11-27 | fixed 2026-11-27 (firmware) |
-| Every engine restart also restarts the sim (`Requires=` in its unit), so each deploy reboots the collars for 1-3 min even when `install.sh` prints "sim left running" | live deploy 2026-11-30 | small; fix before sharing the link |
+| ~~Every engine restart also restarts the sim (`Requires=` in its unit), so each deploy reboots the collars for 1-3 min even when `install.sh` prints "sim left running"~~ | live deploy 2026-11-30 | fixed in code 2026-11-30, **not deployed**; the first deploy of the fix restarts the sim once more |
+| The sim retries a refused fence or settings call at every step when the engine answers with an error other than 400, 409 or 422 (a 500, say), instead of waiting | reading `sim/opsim/bridge.py` `flush`, 2026-11-30; not seen live | small |
 | ~~The demo banner squeezes into a narrow column on a phone~~ | live check 2026-11-30 | fixed 2026-11-30 |
 | Events before the first GPS fix are stamped 0 | slot-timing scope | welfare log gap |
 | No firmware version in STATUS; no remote update path | firmware-update scope | blocks any fleet |
@@ -180,8 +181,9 @@ Later (hardware is paused, or not needed yet):
 | ACTIVITY message never sent; heat and calving alerts (#62) would need new firmware or must work from positions | checked 2026-11-28 | blocks activity features |
 | Sandbox checkpoint and database clock can diverge after a crash | `sandbox_runner.py`, `sim/opsim/state.py` | Fast-forward completion now waits for both writes in review. General crash reconciliation needs a checkpoint timestamp. |
 
-Also found 2026-11-30 while scoping, not yet harmful: **an existing sandbox never gets database changes** (`schema.sql` is
-applied only when it is created), so the next new table would break older sandboxes. Fixed in §7 step 3.
+~~Also found 2026-11-30 while scoping, not yet harmful: **an existing sandbox never gets database changes** (`schema.sql` is
+applied only when it is created), so the next new table would break older sandboxes.~~ Fixed in code 2026-11-30 (§7
+step 3), not deployed: the engine applies it to every sandbox at start; one that can't take it shows "reset to try again".
 
 **Found in the pull requests before the deploy, all fixed 2026-11-30** ([review](docs/audits/claude-pr-review-2026-11-30.md)).
 | Problem | Fix |
@@ -215,7 +217,7 @@ is the owner's order (#72, #78); the steps inside it are PROPOSED (Claude).
 | ~~0~~ | ~~Combine PRs #17-#20 and #22-#44, fix the five in §6b, merge once, back up, deploy (owner's go, #84)~~ DONE 2026-11-30 | tests passed; rollback rehearsed; live ranch data unchanged |
 | ~~1~~ | ~~Research the commercial apps' screens from public pages (#74)~~ DONE 2026-11-30: [commercial-app-screens](docs/research/commercial-app-screens.md) | a doc listing their screens and flows against ours |
 | 2 | Design walking the herd (#75): [herd-move-scope](docs/scope/herd-move-scope.md), written 2026-11-30 and tried in the sim (**waiting for the owner to read**) | a written design the owner has seen |
-| 3 | Groundwork: existing sandboxes take database changes; a deploy stops restarting the sim ([app-gaps](docs/scope/app-gaps-scope.md) §0) (**next to build**) | an old sandbox upgrades in a test; sim uptime unchanged by a deploy |
+| 3 | Groundwork: existing sandboxes take database changes; a deploy stops restarting the sim ([app-gaps](docs/scope/app-gaps-scope.md) §0). **Built and tested 2026-11-30; waiting for the owner's go to deploy** | an old sandbox upgrades in a test (done); sim uptime unchanged by a deploy (shown on the laptop under systemd and in a release rehearsal; on the box still to do) |
 | 4 | Paddock facts: acres and fence length; water and gates on the map (app-gaps §1-2) | acres change while drawing; a fence without water warns |
 | 5 | Different cows on different fences, in the engine (herd-move H1) | two fences held through the simulated radio; one-fence ranches unchanged |
 | 6 | **Move the herd** in the sandbox, engine and app (herd-move H2-H3) | sim: all across, nobody loose from a close, no safety violation; works on a phone |

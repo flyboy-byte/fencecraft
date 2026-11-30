@@ -6,6 +6,8 @@ after [commercial-app-screens](../research/commercial-app-screens.md) §6. Order
 relative (S, M, L), not measured. Checked against the code at `33fd433`.
 
 ## 0. Groundwork before any of it
+Built and tested 2026-11-30, not deployed ([PLAN.md](../../PLAN.md) §7 step 3).
+
 | Item | Why | Work | Done when |
 |---|---|---|---|
 | Existing sandboxes pick up database changes (S) | `schema.sql` is applied to a sandbox only when it is created. The first new table or column would break every older sandbox. The live ranch is fine | Apply `schema.sql` to each sandbox at engine start (every statement already repeats safely), or on first use; add new table names to `RANCH_TABLES` in `db.py` and to `rollback-live.sql` | a test upgrades an old sandbox; rollback rehearsal passes |

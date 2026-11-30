@@ -1,8 +1,11 @@
 # Public demo ranch on the flyboybyte VPS
 
 Status 2026-11-30: **live** at https://ranch.flyboybyte.com, sandbox on at `/mine`. Root steps need `sudo` on the box
-(`vps-sudo`). Any deploy that restarts the engine also restarts the sim (its unit `Requires=` the engine): collars show
-"Check collar" for 1-3 minutes.
+(`vps-sudo`). A deploy restarts the engine, the agent and the sandbox worker. The sim keeps running unless what it runs
+changed (`sim-hash.sh`: simulator, ranch files, firmware, radio codec, dependencies, its unit) or `FORCE_SIM=1` is set; a
+sim restart shows "Check collar" for 1-3 minutes. **Not yet on the box** (it runs `33fd433`, where every deploy restarts
+the sim). The first deploy of this restarts the sim once; running `install.sh` a second time shows it left running:
+compare `systemctl show -p ActiveEnterTimestamp open-pasture-sim` before and after.
 
 Built to the box's own pattern (`~/projects/extraction/docs/flyboybyte-vps-architecture.md`): a `pasture` system
 user, code in `/opt/open-pasture`, state in `/var/lib/open-pasture`, secrets in `/etc/open-pasture/env` (root:pasture
@@ -81,6 +84,7 @@ naming the tables. Nothing is lost: decide which copy to keep, then remove the o
 | Owner password | `ssh flyboybyte 'sudo grep OP_PASSWORD /etc/open-pasture/env'` |
 | Who visited | log in as owner, then `/api/visitors` (kept 30 days: Claude's proposal, the owner decides) |
 | Stop the demo | `sudo systemctl disable --now open-pasture-sim open-pasture-agent open-pasture-engine`; remove the nginx site |
+| Change the live ranch file | set `SIM_RANCH` in the env file, then run `install.sh` with `FORCE_SIM=1` |
 | Start the herd over | stop the sim, delete `/var/lib/open-pasture/sim/run`, start it |
 
 ## Not done yet
