@@ -1,7 +1,9 @@
 [Unit]
 Description=open-pasture simulated ranch (cows, collars with the real firmware, base radio)
 After=open-pasture-engine.service
-Requires=open-pasture-engine.service
+# Wants, not Requires: restarting the engine (every deploy) must not reboot the collars. The agent holds their reports
+# until the engine is back.
+Wants=open-pasture-engine.service
 
 [Service]
 User=pasture

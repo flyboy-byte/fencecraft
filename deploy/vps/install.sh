@@ -65,8 +65,9 @@ say "code -> $OPT (venv and firmware library built there)"
 # The sandbox worker must not run while the code under it changes; it is started again below if switched on.
 sudo systemctl stop open-pasture-sandbox 2>/dev/null || true
 sudo install -d -o ubuntu -g $U -m 750 $OPT
-sudo rsync -a --delete --exclude .git --exclude .venv --exclude runs --exclude 'firmware/build' \
-    --exclude '__pycache__' --exclude '*.egg-info' --exclude deploy/.env "$SRC/" $OPT/
+# Owner and mode are set while copying: the sim keeps running and must be able to read its code throughout.
+sudo rsync -a --delete --chown=ubuntu:$U --chmod=u=rwX,g=rX,o= --exclude .git --exclude .venv --exclude runs \
+    --exclude 'firmware/build' --exclude '__pycache__' --exclude '*.egg-info' --exclude deploy/.env "$SRC/" $OPT/
 sudo chown -R ubuntu:$U $OPT
 [ -x $OPT/.venv/bin/python ] || python3 -m venv $OPT/.venv
 $OPT/.venv/bin/pip install -q --upgrade pip
@@ -89,7 +90,7 @@ curl -fsS http://127.0.0.1:$PORT/healthz >/dev/null && echo "RESULT engine healt
     sudo journalctl -u open-pasture-engine -n 30 --no-pager; exit 1; }
 # Restarting the sim reboots every collar: "Check collar" (no GPS fix, no fence yet) for a minute or few; each collar
 # reports again within a minute of booting cleanly (firmware, 2026-11-28). So restart it only when its code or ranch changed (or FORCE_SIM=1).
-SIMHASH=$(cd $OPT && find sim/opsim sim/ranches firmware/common firmware/sim -type f -not -name '*.pyc' | sort | xargs sha1sum | sha1sum)
+SIMHASH=$(sh $OPT/deploy/vps/sim-hash.sh $OPT)
 if [ "${FORCE_SIM:-0}" = 1 ] || ! sudo test -f $VAR/sim-code.sha || [ "$(sudo cat $VAR/sim-code.sha)" != "$SIMHASH" ] \
         || ! systemctl is-active -q open-pasture-sim; then
     sudo systemctl restart open-pasture-sim open-pasture-agent

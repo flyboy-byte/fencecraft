@@ -1,7 +1,8 @@
 """The whole chain as separate programs: simulated ranch -> base agent -> engine -> Postgres.
 
-The agent is killed and restarted and the base radio rebooted mid-run. Afterwards every collar must be running the
-owner's fence, and every event the radio heard must be in the database exactly once.
+The agent is killed and restarted, the base radio rebooted and the engine restarted mid-run (a deploy), the last
+while the owner is due to move the fence. Afterwards every collar must be running the owner's fence, and every event
+the radio heard must be in the database exactly once.
 """
 from __future__ import annotations
 
@@ -42,21 +43,24 @@ def test_sim_agent_engine(fresh_db, tmp_path):
         procs[name] = subprocess.Popen([sys.executable, "-m", *args], cwd=ROOT, env=env, stdout=log,
                                        stderr=subprocess.STDOUT)
 
+    def engine():
+        start("engine", "engine.main")
+        deadline = time.monotonic() + 60
+        while True:
+            try:
+                httpx.get(url + "/healthz", timeout=2).raise_for_status()
+                return
+            except httpx.HTTPError:
+                assert time.monotonic() < deadline, (tmp_path / "engine.log").read_text()
+                time.sleep(0.3)
+
     def agent():
         start("agent", "base_agent.main", "--radio", f"tcp://127.0.0.1:{radio}", "--engine", url, "--db",
               str(tmp_path / "agent.db"))
 
     out = tmp_path / "run"
     try:
-        start("engine", "engine.main")
-        deadline = time.monotonic() + 60
-        while True:
-            try:
-                httpx.get(url + "/healthz", timeout=2).raise_for_status()
-                break
-            except httpx.HTTPError:
-                assert time.monotonic() < deadline, (tmp_path / "engine.log").read_text()
-                time.sleep(0.3)
+        engine()
         agent()
         start("sim", "opsim.run", "--cows", str(COWS), "--days", str(DAYS), "--out", str(out), "--base-port",
               str(radio), "--engine", url, "--speed", str(SPEED), "--plan", "shift", "--move-days", "0.08",
@@ -79,6 +83,12 @@ def test_sim_agent_engine(fresh_db, tmp_path):
         procs["agent"].wait()
         wait_for(2.2)
         agent()
+        wait_for(3.5)
+        procs["engine"].terminate()  # a deploy: the sim and the agent carry on
+        procs["engine"].wait(timeout=30)
+        wait_for(4.2)  # the owner's second move falls due at about 3.8 h
+        assert procs["sim"].poll() is None and procs["agent"].poll() is None
+        engine()
         assert procs["sim"].wait(timeout=240) == 0, (tmp_path / "sim.log").read_text()[-3000:]
         time.sleep(3)  # the last upload
         summary = json.loads((out / "summary.json").read_text())
@@ -121,7 +131,9 @@ def test_sim_agent_engine(fresh_db, tmp_path):
         assert reports > COWS * 20
         assert "Traceback" not in (tmp_path / "engine.log").read_text()
         assert "Traceback" not in (tmp_path / "agent.log").read_text()
-        assert "engine:" not in (tmp_path / "sim.log").read_text()  # nothing the owner did was refused
+        owner = [line for line in (tmp_path / "sim.log").read_text().splitlines() if line.startswith("engine:")]
+        assert owner, "the engine was never away when the owner needed it"
+        assert all("Connection refused" in line for line in owner), owner  # waited and sent again, never refused
     finally:
         for p in procs.values():
             if p.poll() is None:
