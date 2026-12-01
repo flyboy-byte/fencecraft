@@ -70,10 +70,14 @@ def test_a_cow_cut_off_comes_back_unless_she_is_way_out():
     herd.x[:], herd.y[:] = 100 + herd.rng.uniform(-10, 10, 20), 100 + herd.rng.uniform(-10, 10, 20)
     herd.x[0], herd.y[0] = 220, 100     # 120 m off
     herd.x[1], herd.y[1] = 580, 390     # far out
+    herd.water_owed[1] = 0.0            # just drunk: this is about finding the herd, not the trough she knows
+    from opsim.cattle.herd import WHY_ID
+    cut_off = WHY_ID["cut off from the herd"]
     for _ in run(pasture, herd, weather, 5400, 3600):  # she may finish chewing first
-        pass
+        # Way out, she doesn't head for the herd (she may graze her way closer, and then she does: seen 2026-12-01).
+        if herd.why[1] == cut_off:
+            assert np.hypot(herd.x[1] - herd.cx, herd.y[1] - herd.cy) <= herd.par.far_from_herd_m + 5
     assert np.hypot(herd.x[0] - herd.cx, herd.y[0] - herd.cy) < 80
-    assert np.hypot(herd.x[1] - 100, herd.y[1] - 100) > 150
 
 
 def test_a_saved_herd_carries_on():
