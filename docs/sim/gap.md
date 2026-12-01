@@ -19,7 +19,7 @@ It earns its keep only by supporting decisions. Each gap below names the one it 
 | **The ranch app and engine** (alerts, moves, paddocks) | Believable positions, report timing and radio loss | Good enough for engine work (cow-expansion-plan §4 gates) |
 | **The demo and sandbox** | Cows that look right to a rancher at a glance, and fast enough to watch | 240x since 2026-11-30; not yet looked at by a rancher (#77) |
 | **Numbers quoted outside** (battery, alert rates, fence performance) | A second dataset that is not Colorado steers; classes scored | Not reached |
-| **Other projects**: the owner means [OpenCollar](https://openpasture.dev/opencollar) (openpasture, [github.com/open-pasture/opencollar](https://github.com/open-pasture/opencollar)), an open-hardware virtual-fence collar, sheep first | A sim that runs without this repo's engine, speaks OpenCollar's own protocol, documented, with a compatible licence | Not packaged; **this repo has no licence (#9)**, so nobody else may use it yet |
+| **Other projects**: the owner means [OpenCollar](https://openpasture.dev/opencollar) (openpasture, [github.com/open-pasture/opencollar](https://github.com/open-pasture/opencollar)), an open-hardware virtual-fence collar, sheep first | A sim that runs without this repo's engine, speaks OpenCollar's own protocol, documented, with a compatible licence | Independent NumPy-only package and cue interface built on PR #46; GPL-3.0-or-later (#9); OpenCollar adapter not built |
 
 ## 2. Scoreboard (where each target set stands)
 | Set | What | Last result | Source |
@@ -31,8 +31,9 @@ It earns its keep only by supporting decisions. Each gap below names the one it 
 | F | Breeding states | targets only; heat is a walking bump | cow-model §4F |
 | Moves | Herd walking to a new paddock | 8 engine trials, all finished; one cow loose 4 min; timing **unfitted** | herd-move-scope §5a *measured* 2026-11-30 |
 
-There is **no single command that runs every set and keeps the results**, so nobody can tell whether a change made
-the cows better or worse overall. That is gap T1 below, and it comes first.
+PR #46 adds `opsim-score` for A/C/E with source/configuration provenance and prior-run comparison, plus a separate
+engineering smoke profile. B/G/D remain in the integrated calibrator. No new full baseline was completed in this
+PR; T1 is partial until that evaluation is recorded.
 
 ## 3. The gaps
 
@@ -77,7 +78,7 @@ the cows better or worse overall. That is gap T1 below, and it comes first.
 ### Tooling: knowing whether a change helped
 | # | Gap | Why it matters | How to close | Size |
 |---|---|---|---|---|
-| **T1** | **No scoreboard**: A, B/G, C/D, E and moves are run by different commands, at different times, on different commits | A fix to one set can quietly break another (the fit did exactly that, C5) | One command (`python -m opsim.score`) that runs every set at a fixed seed list, writes `runs/score/<commit>.json` and a table, and compares with the last one. A short version runs in the test suite | M |
+| **T1** | **Partial (PR #46, 2026-11-30):** A/C/E scoreboard with provenance/comparison and smoke profile built; full baseline pending; B/G/D/moves remain separate | A fix to one set can quietly break another (the fit did exactly that, C5) | One command (`python -m opsim.score`) that runs every set at a fixed seed list, writes `runs/score/<commit>.json` and a table, and compares with the last one. A short version runs in the test suite | M |
 | T2 | Only one real dataset (CPER steers, Colorado) | Overfitting; nothing for cows with calves or TX/NM | Cow-expansion §4: Moonitor steers, Movebank herds; ask for the USDA cow-calf study | M per dataset |
 | T3 | Runs are slow for fitting (a 40-cow week at 1 s is ~13 min) | Each fit is hours | The full herd distance matrix every 2 s grows with n² (`herd.py` `_social`); a neighbour grid and 5 s steps where results allow | M |
 | T4 | Move trials only tried two touching paddocks and dry cows | Step 7 and any move claim | Trial layouts: lane, demo three-paddock, pairs (demo-rotation-scope §5) | S |
@@ -87,7 +88,7 @@ the cows better or worse overall. That is gap T1 below, and it comes first.
 | # | Gap | Why it matters | How to close | Size |
 |---|---|---|---|---|
 | U1 | ~~No licence~~ GPL-3.0-or-later since 2026-11-30 | OpenCollar's code is Apache-2.0 (hardware CERN-OHL-W-2.0, docs CC BY 4.0); without a licence here, they may not legally take any of the sim | **GPL-3.0-or-later**, applied 2026-11-30 (#9). OpenCollar can then run the sim as a separate tool; copying its code into their Apache-2.0 firmware would make that part GPL. Apply with a LICENSE file once the owner says go | owner |
-| U2 | The sim is tied to this repo's firmware library and engine API | OpenCollar has its own firmware (Zephyr on nRF Connect SDK, nRF9151 LTE-M, u-blox M10 GPS; a LoRa relay collar in its README) and its own collar protocol. Our C++ core and LoRa protocol are not theirs | A "cows only" layer they can use directly: herd, pasture, weather and GPS error as a Python package with positions, activities and fixes out, and a hook where *their* collar logic decides cues. Our firmware tier stays optional | M |
+| U2 | ~~The sim is tied to this repo's firmware library and engine API~~ Independent world/package built on PR #46, 2026-11-30; Fencecraft adapter optional | OpenCollar has its own firmware (Zephyr on nRF Connect SDK, nRF9151 LTE-M, u-blox M10 GPS; a LoRa relay collar in its README) and its own collar protocol. Our C++ core and LoRa protocol are not theirs | A "cows only" layer they can use directly: herd, pasture, weather and GPS error as a Python package with positions, activities and fixes out, and a hook where *their* collar logic decides cues. Our firmware tier stays optional | M |
 | U3 | ~~Which "other open pasture repository"~~ | | OpenCollar (owner, 2026-11-30) | done |
 | U4 | **Sheep**: OpenCollar is sheep first; our cows are cattle only (sheep changes only collar limits) | Most of what OpenCollar needs first isn't modelled | A sheep model with its own targets and data (cow-expansion phase 4.1; Essex sheep data listed there) | L |
 | U5 | Their position cadence and link (LTE-M reports, not our LoRa slots) | Our radio model wouldn't describe their collar | Make the link model pluggable: report interval, loss and delay as settings | S-M |

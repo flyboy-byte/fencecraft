@@ -39,6 +39,7 @@ Numbered log. CHOSEN / LEANING are the owner's; PROPOSED is Claude's; OPEN; PARK
 ## sim/ — the simulator and the cows
 | Doc | What | Status |
 |---|---|---|
+| [standalone.md](sim/standalone.md) | Independent NumPy-only world, runner/viewer, reproducible checkpoints, scoreboard and optional native-collar example (#96, #97) | as built on PR #46 |
 | [gap.md](sim/gap.md) | **Start here for sim work.** Every known simulator gap: cows, world, sensors, fake owner, tooling, reuse; with an order (2026-11-30, #93) | gap list + proposal |
 | [simulator.md](sim/simulator.md) | Plan: firmware, herd, GPS, radio and backend with no hardware | plan; how to run is `sim/README.md` |
 | [cow-model.md](sim/cow-model.md) | How the cows work, the targets (A-G) and the scores | as built + targets |

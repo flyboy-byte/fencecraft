@@ -1,4 +1,49 @@
-# Simulator (tier A)
+# Cattle simulator and optional Fencecraft integration
+
+## Standalone cows and world (#96)
+
+The independent simulator runs cattle inside a physical enclosure, with grass, water, shade and weather.
+It needs Python 3.11+ and **NumPy only**. No firmware build, database, backend or Docker is needed.
+
+```sh
+python3 -m venv .venv-cows
+.venv-cows/bin/pip install ./sim
+.venv-cows/bin/opsim-cows --view --cows 30 --cattle mixed --out runs/my-cows
+# Open http://127.0.0.1:8788 (phone and desktop). Ctrl-C saves and stops.
+.venv-cows/bin/opsim-cows --view --resume --out runs/my-cows
+```
+
+For an existing full-repo installation use `.venv/bin/python -m opsim.cows` with the same options.
+Use a separate environment for the simulation-only distribution: both distributions provide the `opsim` namespace.
+The standalone distribution includes the GPL license; old Fencecraft-specific modules are optional and require the
+full repository installation if called directly. Its supported standalone entry points are `opsim-cows` and `opsim-score`.
+
+```sh
+# Batch run; duration is additional simulated time when resuming.
+.venv-cows/bin/opsim-cows --days 1 --cows 30 --cattle pairs --out runs/pairs
+.venv-cows/bin/opsim-cows --resume --days 1 --out runs/pairs
+# Fast engineering checks: not an animal realism score.
+.venv-cows/bin/opsim-score --smoke --out runs/score/smoke
+# Full existing A/C targets, fixed seed list, no parameter fitting:
+.venv-cows/bin/opsim-score --sets A C --seeds 1 2 3 --out runs/score/baseline
+```
+
+The viewer shows true modeled positions, activities, self-selected destinations, calves, resources and grass.
+It supports pause/resume, 1–1000× pacing, inspecting animals and saving. It never supplies movement targets (#97).
+The world steps at one second; changing display speed changes only pacing. The displayed hour is local solar time;
+Day N counts simulated 24-hour periods from the start. Closing the browser does not stop its local process.
+Binding `--host 0.0.0.0` permits other machines on that network to view/control it; the default is localhost.
+
+Runs keep `observations.jsonl` (default every 60 simulated seconds), `status.json` and `world.npz`.
+Checkpoints contain resolved settings, grass, all animal state, adult/calf random-generator state, elapsed time,
+scheduling and cached social geometry. Exact continuation requires the same cow/world source and NumPy version;
+a mismatch is rejected explicitly. These checkpoints are separate from Fencecraft's `state.npz`.
+They do not make the entire legacy firmware/radio process exactly resumable.
+
+Library API, scenario format, evidence and adapter example: [standalone simulator](../docs/sim/standalone.md).
+Cow-quality scores remain separate from software correctness; the full scoreboard reports misses unchanged.
+
+## Fencecraft integration (tier A)
 
 The real firmware core (`firmware/common`) built for the host, with a simulated radio, GPS receiver, battery and pulse
 board (`firmware/sim`), driven by Python models of cows, GPS error, sun, pasture and a fake owner who moves fences
@@ -65,8 +110,8 @@ scales the paddock, `--zone-w` sets the warning zone. On the page: grow/shrink/m
 keep-out square, or draw a fence by tapping corners; the warnings-per-hour chart shows the herd relearning.
 `summary.json` → `relearn` gives, for each change, the warning rate before, the peak and hours to settle.
 
-The cows only need to be believable enough to push the firmware into awkward situations; the runs test the firmware
-and collect data, they don't predict real cattle. `--cow-response poor` runs a herd that responds worse, and
+These integrated runs test firmware against the cow model and collect data. The independent simulator has its own
+behavioural validation targets; neither a firmware pass nor a plausible animation establishes real-herd prediction. `--cow-response poor` runs a herd that responds worse, and
 `--outage 20:6` turns the base radio off at hour 20 for 6 hours.
 
 Output in the run folder: raw data in `track.csv`, `pulses.csv` and `events.csv` (columns in `sim/opsim/datalog.py`),

@@ -234,16 +234,23 @@ trial the board. Each has a "where to get it" in its scope doc ([docs/scope/](do
 The simulator owns cattle behaviour, their physically enclosed world, simulation time, observation, persistence and
 validation. It must run and be useful without collars, firmware, radio, a database or the Fencecraft application.
 Fencecraft becomes an optional integration that observes the same world and supplies collar cues. This is the
-current development priority. [Code and execution assessment](docs/audits/standalone-cattle-sim-assessment-2026-11-30.md): the cow library
-already runs without collars; the regular runner/viewer/package and checkpoints do not yet form an independent product.
-A one-hour mixed-herd smoke passed; exact checkpoint continuation failed (RNG, elapsed time and scheduling omitted).
-Historical scores remain A 15/20 and E 6/9; not rescored in this assessment. C classes remain unscored in the documented state.
+current development priority. The [earlier assessment](docs/audits/standalone-cattle-sim-assessment-2026-11-30.md)
+identified the coupling and incomplete checkpoints. **Built on PR #46 (2026-11-30), not deployed:** a NumPy-only
+world/package, CLI and phone/desktop viewer, exact world checkpoints, A/C/E scoreboard and optional real-collar
+adapter example. [As-built guide](docs/sim/standalone.md). No destination steering (#97) or cow-parameter refit.
+Historical A 15/20 and E 6/9 remain historical; the new full A/C run was interrupted when the owner requested a prompt
+PR wrap-up. C remains unscored. Engineering smoke checks do not count as animal realism validation.
+
+Verification for this PR: **33 focused tests passed; 6/6 engineering smoke checks** (three seeds); NumPy-only wheel
+built/installed/tested in an isolated environment; actual phone/desktop viewer checked in Chromium; optional
+native-collar adapter confirmed all six collars reporting on fence 1. Longer A/C evaluation and world-test selection
+interrupted at the owner's request to wrap up. No new behavioural pass count, Docker run or deploy for this PR.
 
 **Delivery plan for #96:**
-1. Establish a reproducible collar-free baseline: commit/config/seed-labelled A/C/E scoreboard and complete checkpoints.
-2. Expose the existing cows/world loop as a simulation-only runner, output and viewer; independent install and rectangular enclosure are enough initially.
+1. **Tooling built on PR #46:** A/C/E scoreboard and complete world checkpoints. **Still open:** finish a full baseline evaluation; B/G/D stay in the optional integrated calibrator.
+2. ~~Expose the existing cows/world loop as a simulation-only runner, output and viewer~~ — built on PR #46, 2026-11-30; independent wheel/install and rectangle enclosure checked. Not deployed.
 3. Improve cows against that baseline: heat/night grazing, rest bouts, water trips, long walking days, class differences and physical-boundary/social behaviour; independent data and rancher review for broader claims.
-4. Document and exercise an optional Fencecraft adapter. Extend physical barriers/gates and world resources as the behavioural tests require.
+4. **Native-collar adapter example built and tested on PR #46:** independent world plus real host-built firmware, ideal GPS, radio reports/fence delivery, audio/pulse-only feedback. Full engine/GPS-error integration remains in the legacy runner. Physical barriers/gates/resources remain future work.
 
 The older demo steps below remain backlog. The sandbox launch (#84) is complete; its former priority and
 Track B's older fence-first order are superseded by #96. Hardware remains paused.

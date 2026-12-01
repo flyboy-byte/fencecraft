@@ -4,6 +4,7 @@ if they are apart, which is how a calf can draw a cow over a line."""
 from __future__ import annotations
 
 import math
+import json
 
 import numpy as np
 
@@ -121,9 +122,15 @@ class Calves:
         return (self.activity == C_LIE) & (self.speed <= 0)
 
     def save(self) -> dict:
-        return {k: v for k, v in vars(self).items() if isinstance(v, np.ndarray)}
+        data = {k: v for k, v in vars(self).items() if isinstance(v, np.ndarray)}
+        data["rng_state"] = np.frombuffer(json.dumps(self.rng.bit_generator.state).encode(), dtype=np.uint8)
+        return data
 
     def load(self, data: dict):
+        if "rng_state" in data:
+            self.rng.bit_generator.state = json.loads(data["rng_state"].tobytes())
         for key, value in data.items():
+            if key == "rng_state":
+                continue
             if getattr(self, key, None) is not None and getattr(self, key).shape == value.shape:
                 setattr(self, key, value.copy())

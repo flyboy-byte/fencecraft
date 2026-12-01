@@ -46,17 +46,19 @@ class Weather:
         if isinstance(season, (tuple, list)):
             if len(season) != 7:
                 raise ValueError("custom weather needs tmin, tmax, humidity, cloud, wind, showers, shower_h")
-            SEASONS[f"custom-{seed}"] = tuple(float(v) for v in season)
-            season = f"custom-{seed}"
-        if season not in SEASONS:
-            raise ValueError(f"unknown season {season}: one of {', '.join(SEASONS)}")
+            self.values = tuple(float(v) for v in season)
+            season = "custom"
+        else:
+            if season not in SEASONS:
+                raise ValueError(f"unknown season {season}: one of {', '.join(SEASONS)}")
+            self.values = SEASONS[season]
         self.seed, self.lat, self.lon, self.season = seed, lat, lon, season
         self._days: dict[int, tuple] = {}
 
     def _day(self, day: int):
         d = self._days.get(day)
         if d is None:
-            tmin, tmax, rh, cloud, wind, showers, length = SEASONS[self.season]
+            tmin, tmax, rh, cloud, wind, showers, length = self.values
             r = np.random.default_rng([self.seed, 91, day])
             swing = r.normal(0, 2.0)
             c = float(np.clip(r.normal(cloud, 0.2), 0, 1))

@@ -27,8 +27,9 @@ _Decision history: docs/decisions.md. Ideas: IDEAS.md. Evidence: docs/._
 - Fencecraft connects through an explicit observation/cue interface and uses the same cow/world core. Collar
   firmware, sensor/radio emulation and fencing-specific metrics belong to the optional integration.
 
-**Implementation status:** the cow library already runs independently in calibration, but the normal runner,
-viewer, packaging and checkpoints still need this separation. The [assessment](docs/audits/standalone-cattle-sim-assessment-2026-11-30.md)
+**Implementation status (PR #46, 2026-11-30; not deployed):** the NumPy-only world, independent runner/viewer,
+world checkpoints, scoreboard and optional native-collar example are built. Full behavioural baseline and realism
+validation remain open. The legacy engine/firmware runner remains a separate integration. The [assessment](docs/audits/standalone-cattle-sim-assessment-2026-11-30.md)
 records the evidence; PLAN.md §7 holds the delivery plan.
 
 The browser-owned cattle sandbox (live since 2026-11-30) uses the ranch app for fence moves, herd and collar status, and alerts.

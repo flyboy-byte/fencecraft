@@ -1,60 +1,45 @@
 # HANDOFF — Fencecraft
 
-Written 2026-11-30 MST. Active task: continue PR #46 on `docs/standalone-cattle-simulator-decision`.
-The owner requested this after the land repair. Main’s deployed fix and no-steering rule (#97) are merged here.
-Work now follows PLAN.md §7 for the independent simulator (#96). The deployment below is completed context.
-Owner authorized assessment, repair, direct push/deploy using the existing native VPS workflow, **no PR**.
-Owner then requested no Docker; the Docker-backed full test run was interrupted, not completed.
+Written 2026-11-30 MST. PR #46 now implements the independent cattle-simulator foundation, on
+`docs/standalone-cattle-simulator-decision`, merged with deployed main through `4012e8a`.
+Owner requested continuation after the land repair, then a prompt wrap-up as a substantial PR.
 
-## Current fix
+## Built on this PR (not deployed)
 
-Read [land fix](docs/scope/sim-land-scope.md). The old 600 x 400 m physical perimeter blocked the owner's `dif2`
-destination. Land margin, grass migration, actual bounds in the map/API, validation and hosted grid limits are built.
-The owner’s ranch and move are preserved. Deployed `1bce301` at 2026-12-01 03:42 UTC via push.sh/install.sh;
-four services active, 30 live collars on fence v5. VPS-only database/state backups and retained old release are
-listed in the scope doc. Owner sandbox verified running with expanded `sim_land`, same `dif2` move/opened fence 2;
-worker memory about 62 MB. No PR used. Owner #97: do not direct cows toward a requested paddock; natural discovery
-time is expected, not a bug. No movement steering was added.
+Read PLAN.md §7 and [standalone guide](docs/sim/standalone.md). Decision #96 is CHOSEN (owner); #97 prohibits
+steering cows toward the app's destination. The PR implements:
+- NumPy-only `Simulation`/`Scenario`, physical enclosure/resources/weather and its own one-second clock.
+- Separate `pip install ./sim` distribution (GPL license included), `opsim-cows` batch/real local viewer and truth output.
+- Exact world checkpoints: resolved settings, adult/calf RNGs, timers and cached social geometry; strict version/source/
+  NumPy checks and partial-state refusal. Earlier Herd arrays remain best-effort compatible with the legacy runner.
+- Scenario-owned custom weather (same-seed custom scenarios used to overwrite each other).
+- A/C/E scoreboard with fixed bands, seeds, source/config provenance and regression comparison; engineering smoke profile.
+- Optional actual native-collar example: the same world supplies ideal GPS, receives only audio/pulse cues; six collars
+  report and download fence 1. No engine/database required. Legacy full GPS/power/engine integration stays separate.
+- Documentation and real viewer screenshots under docs/sim/images. No parameter fitting or direct cow destinations.
 
 ## Verification
 
-35 existing targeted tests passed; later land/upgrade checks passed with one phone test setup race corrected.
-Final Docker-free selection: 17 passed. Firmware: 40 tests, no failed checks. Compile/JS syntax checks passed.
-Docker-free Chromium phone map check passed; screenshots inspected. Full suite stopped after 36 passes on owner request.
-The local copy contains only the simulated sandbox schema and state, not visitor tables; under ignored
-`runs/land-fix-2026-11-30/`. The saved destination is physically inside the new bounds. Cows choose their own movement (#97); a completed
-move is not forced or promised. Live boundary API regression passed; temporary test ranch deleted.
+Final focused command: `.venv/bin/python -m pytest -q tests/test_simulation.py tests/test_score.py
+ tests/test_simulation_firmware.py tests/test_ranchfile.py tests/test_world.py
+ -k 'not summer_day and not cut_off and not calves_stay'`: **33 passed**.
+`opsim.score --smoke` (three seeds, with comparison): **6/6** engineering checks.
+Built wheel and verified GPL license/NumPy-only metadata. Installed into a fresh venv and exercised with imports of
+Fencecraft dependencies blocked; exact resume passed. Actual installed viewer exercised over real local HTTP in
+Chromium, phone/desktop, pause/resume/speed/cow inspection/save, no JavaScript errors; screenshots inspected.
+Python compile, JS syntax and static checks passed. Local artifacts: ignored `runs/standalone-pr46/`.
+Full A/C evaluation and longer world-test selection were interrupted on owner's wrap-up request. No new full scores
+or completed full-suite claim. A 15/20 and E 6/9 remain historical; C classes still need their full recorded baseline.
 
-## Separate work
+## What remains
 
-PR #46 records the independent simulator decision and assessment on `docs/standalone-cattle-simulator-decision`.
-It is separate from this repair. Do not merge that PR as part of this deploy.
+PLAN.md §7: finish a full baseline before changing behaviour; then explain/fix behavioural misses with evidence.
+Do not repeatedly tune on held-out CARM. Independent data/rancher review, richer world, general physical gates/barriers
+and broad realism validation remain open. The independent checkpoint does not make legacy firmware/radio restart exact.
 
-## 5. Deploying next time
-As before ([tools/README.md](tools/README.md), [deploy/vps/README.md](deploy/vps/README.md)): rehearse, dump the database,
-`cp -a ~/open-pasture ~/open-pasture-<running>`, `deploy/vps/push.sh`, `install.sh ranch.flyboybyte.com`,
-`python3 ~/open-pasture/tools/rehearse/box_check.py`, log in `~/security/hardening-log.md`. Rollback from `a16e034`:
-copy `~/open-pasture-876c135/` back and run `install.sh`; no database step (the paddock table stays, ignored).
+## Live deployment context (separate completed task)
 
-## 6. Left lying around
-- Server `/var/backups/open-pasture/`: **six dumps** (pre-sandbox, steps 3-6, pre-paddocks). Visitor addresses: never
-  copy off; **delete all by 2026-12-30**. Old releases in `~`: `-6564171 -33fd433 -33917cc -c3829f2 -4ea31ab -876c135`.
-- Laptop `runs/` (git-ignored): `deploy-checks-2026-11-30/reh5 reh6 reh7` (rehearsal virtualenvs, large, disposable),
-  trial results under `herd-move-2026-11-30/`, `vendor-research-2026-11-30/` (**never commit**). Docker container
-  `fc-pg` (rehearsal database) may still be running: `docker rm -f fc-pg`.
-
-## 7. Facts a cold session would otherwise re-derive
-- Sim speed: 612x per core on the laptop, 410x on the server (30 cows). The sandbox worker runs all awake ranches in one
-  process.
-- The live demo's strip owner sends its move 30 min ahead; a Move herd is refused (409) while a scheduled fence waits.
-- `ssh flyboybyte`; engine on 127.0.0.1:5763; live tables in schema `ranch_live`. Admin password in
-  `/etc/open-pasture/env` (never print it).
-- Dates in docs are the owner's local date (MST); the server logs UTC.
-- zsh: `"$R/$v[dev]"` is an array index; write `"${R}/${v}[dev]"`.
-
-## Do not re-raise
-Lambs; collar mass; species over the air; Heltec as the owner's pick; enclosure/collar layout; regulations; the
-collaborator; where the server runs; anything past Scale 3. Sim cows are trained and don't bolt or trot. Calves never
-get collars. Cattle first (#73); no sheep for OpenCollar (owner, 2026-11-30). Settled: repo public (#83), all settings in
-the sandbox (#82), name Fencecraft (#10), saved paddocks (#90), sandbox own clock (#91), live demo real time (#92),
-GPL-3.0-or-later (#9).
+Land fix live at `1bce301`, deployed 2026-12-01 03:42 UTC; all four native systemd services active, 30 live collars on
+fence v5. Owner's sandbox verified with expanded land and same running dif2/opened fence 2. No cow steering (#97).
+See docs/scope/sim-land-scope.md for backups/rollback. VPS backups never leave the VPS; pre-land database backup
+retention through 2026-12-31; earlier dumps through 2026-12-30. This PR has not been installed on the VPS.

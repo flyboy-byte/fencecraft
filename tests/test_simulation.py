@@ -1,0 +1,194 @@
+"""The independent cows: reproducibility, enclosure, observations and optional cue input. No DB or firmware."""
+
+import json
+import subprocess
+import sys
+
+import numpy as np
+import pytest
+
+from opsim.simulation import Scenario, Simulation
+
+
+def same(a, b):
+    assert a.elapsed_s == b.elapsed_s
+    assert a.observe(grass=True) == b.observe(grass=True)
+    assert np.array_equal(a.pasture.grass, b.pasture.grass)
+    for key, value in a.herd.save().items():
+        assert np.array_equal(value, b.herd.save()[key]), key
+
+
+def test_saved_world_follows_the_exact_uninterrupted_trajectory(tmp_path):
+    cfg = Scenario(
+        cows=12,
+        cattle="pairs=6,dry=3,yearlings=3",
+        seed=42,
+        pasture={"margin": 100, "more_water": [[500, 200]]},
+    )
+    whole = Simulation(cfg)
+    whole.step(3601)  # an odd tick: cached social geometry must also be restored
+    whole.audio([0, 3])
+    whole.pulse(1)
+    whole.save(tmp_path / "world.npz")
+    resumed = Simulation.load(tmp_path / "world.npz")
+    same(whole, resumed)
+    whole.step(1203)
+    resumed.step(1203)
+    same(whole, resumed)
+    # Calf and adult RNGs, cue memory and weather all participate in this continuation.
+    assert resumed.herd.calves.m == 6
+
+
+def test_separate_seeded_worlds_match_and_cannot_share_custom_weather():
+    scenario = Scenario(cows=3, weather=[5, 15, 30, 0.1, 2, 0, 1])
+    a, b = Simulation(scenario), Simulation(scenario)
+    other = Simulation(Scenario(cows=3, weather=[30, 40, 90, 0.8, 5, 0, 1]))
+    a.step(65)
+    b.step(65)
+    same(a, b)
+    assert a.weather.sample(a.now).temp_c < other.weather.sample(other.now).temp_c
+    assert a.scenario.pasture == {}  # no caller-owned settings were mutated
+
+
+def test_checkpoint_continues_in_a_new_process(tmp_path):
+    a = Simulation(Scenario(cows=4))
+    a.step(61)
+    a.save(tmp_path / "before.npz")
+    code = "from opsim.simulation import Simulation; import sys; s=Simulation.load(sys.argv[1]); s.step(75); s.save(sys.argv[2])"
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            code,
+            str(tmp_path / "before.npz"),
+            str(tmp_path / "after.npz"),
+        ],
+        check=True,
+    )
+    a.step(75)
+    same(a, Simulation.load(tmp_path / "after.npz"))
+
+
+def test_enclosure_and_observations_include_uncollared_calves():
+    s = Simulation(Scenario(cows=6, cattle="pairs", pasture={"margin": 100}))
+    s.step(100)
+    seen = s.observe(grass=True)
+    assert len(seen["calves"]) == 6
+    x0, y0, x1, y1 = seen["world"]["bounds"]
+    assert all(
+        x0 <= c["x"] <= x1 and y0 <= c["y"] <= y1 for c in seen["cows"] + seen["calves"]
+    )
+    assert all("destination" in c and "body" in c for c in seen["cows"])
+    assert "fence" not in seen and "radio" not in seen
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"cows": 0},
+        {"pasture": {"margin": -1}},
+        {"pasture": {"cell": 0}},
+        {"pasture": {"margin": 10000}},
+        {"cow_params": {"choice_temperature": 0}},
+        {"start_box": [1, 1, 3, 3]},
+        {"weather": [1, 2, 20, 1, 1, -1, 1]},
+    ],
+)
+def test_invalid_scenario_is_rejected(kwargs):
+    with pytest.raises(ValueError):
+        Simulation(Scenario(**kwargs))
+
+
+def test_collar_adapter_cues_do_not_accept_destinations():
+    s = Simulation(Scenario(cows=3))
+    s.audio([0])
+    s.pulse(1)
+    with pytest.raises(ValueError):
+        s.audio([-1])
+    with pytest.raises(TypeError):
+        s.step(destination=[100, 200])
+    with pytest.raises(ValueError):
+        s.step(0.5)
+
+
+def test_batch_cli_saves_resumes_and_refuses_to_overwrite(tmp_path):
+    out = tmp_path / "cli"
+    base = [sys.executable, "-m", "opsim.cows", "--out", str(out), "--seconds", "61"]
+    subprocess.run(
+        base + ["--cows", "4", "--cattle", "pairs"], check=True, capture_output=True
+    )
+    assert Simulation.load(out / "world.npz").elapsed_s == 61
+    assert subprocess.run(base, capture_output=True).returncode == 2
+    subprocess.run(base + ["--resume"], check=True, capture_output=True)
+    assert Simulation.load(out / "world.npz").elapsed_s == 122
+    assert (
+        subprocess.run(
+            base + ["--resume", "--seed", "9"], capture_output=True
+        ).returncode
+        == 2
+    )
+    track = [
+        json.loads(line)
+        for line in (out / "observations.jsonl").read_text().splitlines()
+    ]
+    assert [x["clock"]["elapsed_s"] for x in track] == [0, 60, 120]
+    assert len(track[-1]["calves"]) == 4
+
+
+def test_viewer_controls_are_atomic_and_cannot_set_cow_goals(tmp_path):
+    from opsim.cows import Run
+
+    run = Run(Simulation(Scenario(cows=2)), tmp_path)
+    try:
+        assert run.control({"paused": True, "speed": 240}) == {
+            "paused": True,
+            "speed": 240,
+        }
+        with pytest.raises(ValueError):
+            run.control({"speed": 5, "paused": "false"})
+        assert (
+            run.speed == 240
+        )  # an invalid control cannot partly mutate valid settings
+        with pytest.raises(ValueError):
+            run.control({"destination": [100, 200]})
+        run.control({"save": True})
+        assert (tmp_path / "world.npz").exists()
+    finally:
+        run.close()
+
+
+def test_core_imports_and_steps_without_fencecraft_dependencies():
+    code = """
+import importlib.abc, sys
+class Block(importlib.abc.MetaPathFinder):
+    def find_spec(self, name, path=None, target=None):
+        if name.split('.')[0] in ('opcodec','engine','fastapi','psycopg','shapely','httpx') or name=='opsim.native':
+            raise AssertionError(name)
+sys.meta_path.insert(0, Block())
+from opsim.simulation import Scenario, Simulation
+from opsim import cows, score
+sim=Simulation(Scenario(cows=2)); sim.step(3)
+assert sim.observe()['clock']['elapsed_s']==3
+"""
+    subprocess.run([sys.executable, "-c", code], check=True, capture_output=True)
+
+
+def test_checkpoint_is_self_contained_and_rejects_partial_or_different_models(tmp_path):
+    a = Simulation(Scenario(cows=3))
+    path = tmp_path / "world.npz"
+    a.save(path)
+    with np.load(path, allow_pickle=False) as data:
+        content = {key: data[key] for key in data.files}
+    meta = json.loads(content["meta"].tobytes())
+    assert meta["scenario"]["pasture"]["width"] == 600
+    assert "night_makeup" in meta["scenario"]["cow_params"]
+    partial = dict(content)
+    partial.pop("herd.calf.rng_state")
+    np.savez(tmp_path / "partial.npz", **partial)
+    with pytest.raises(ValueError, match="incomplete"):
+        Simulation.load(tmp_path / "partial.npz")
+    meta["model_sha256"] = "another-version"
+    content["meta"] = np.frombuffer(json.dumps(meta).encode(), dtype=np.uint8)
+    np.savez(tmp_path / "other.npz", **content)
+    with pytest.raises(ValueError, match="same cow/world source"):
+        Simulation.load(tmp_path / "other.npz")

@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "open-pasture-sim"
+version = "0.1.0"
+description = "Independent enclosed cattle simulation with reproducible state and optional collar cues"
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.26"]
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+
+[project.scripts]
+opsim-cows = "opsim.cows:main"
+opsim-score = "opsim.score:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["opsim", "opsim.*"]
+
+[tool.setuptools.package-data]
+opsim = ["cows.html", "ui.html"]
