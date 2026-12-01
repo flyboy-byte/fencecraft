@@ -138,5 +138,8 @@ Night make-up grazing now scales with the day's remembered heat (`heat_load`, ~8
 | flat makeup 0.3 | 0.463 / 8.7 | 0.348 / 8.8 |
 | **heat-gated 0.3 (adopted)** | **0.469 / 8.6** | **0.188 / 8.2** |
 
-A14 (hot share above mild) now passes in this run; hot cows no longer underfeed. Still to do: a full A/C score
-against the 2026-11-30 baseline, and E (CPER) with the real-data reference, before calling it settled.
+A14 (hot share above mild) now passes in this run; hot cows no longer underfeed.
+
+**Full A/C re-score (2026-12-01, seeds 1-3, 60 adults, 7 days): 68/81, baseline 65/81.** A14 passes on every seed
+(0.40-0.44); C3 fixed on seed 1; one regression: A8 daily distance on seed 2, 7.31 -> 7.84 km (band 3.5-7.5), the
+extra night grazing adds walking. Results: `runs/score/nightmakeup-d8e6d9d/score.md`. E (CPER) not re-run yet.
