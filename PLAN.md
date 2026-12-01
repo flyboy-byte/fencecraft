@@ -252,6 +252,13 @@ interrupted at the owner's request to wrap up. No new behavioural pass count, Do
 3. Improve cows against that baseline: heat/night grazing, rest bouts, water trips, long walking days, class differences and physical-boundary/social behaviour; independent data and rancher review for broader claims.
 4. **Native-collar adapter example built and tested on PR #46:** independent world plus real host-built firmware, ideal GPS, radio reports/fence delivery, audio/pulse-only feedback. Full engine/GPS-error integration remains in the legacy runner. Physical barriers/gates/resources remain future work.
 
+**Cow-development proposal (Codex, 2026-11-30):** [work packet](docs/sim/cow-development.md), requested after PR #46.
+Proposed order within item 3: **B baseline → M measurement/decision diagnostics → R rhythm and C class scoring**;
+then choose D drinking/rest, V individual distance variation or S social/resource knowledge according to those results.
+World-response scenes (W) accompany each relevant experiment. Stop to record a null result when a hypothesis fails;
+adding complexity is not an exit condition. Each package names current evidence, likely code and its completion gate.
+This proposal changes no target bands and is not a new owner choice of biological mechanism.
+
 The older demo steps below remain backlog. The sandbox launch (#84) is complete; its former priority and
 Track B's older fence-first order are superseded by #96. Hardware remains paused.
 

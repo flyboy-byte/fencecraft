@@ -225,3 +225,5 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-30 [simulator, owner #97] Moving a virtual fence must never tell the cows to head toward the requested paddock. Their movement follows their own state and the world; the land fix only removes the hidden physical obstruction.
 
 - 2026-11-30 [simulator, owner #96] Build the independent open cattle simulator; Fencecraft is its optional collar integration. Owner confirmed the decision and requested continued implementation on PR #46.
+
+- 2026-11-30 [cows, requested plan] Owner requested a separate PR for developing the cows themselves after PR #46. Codex proposal: frozen A/C/E baseline, measurement/decision diagnostics, then targeted rhythm, class, resource and social experiments; details in docs/sim/cow-development.md, order in PLAN.md §7.

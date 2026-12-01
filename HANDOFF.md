@@ -1,8 +1,11 @@
 # HANDOFF — Fencecraft
 
-Written 2026-11-30 MST. PR #46 now implements the independent cattle-simulator foundation, on
-`docs/standalone-cattle-simulator-decision`, merged with deployed main through `4012e8a`.
-Owner requested continuation after the land repair, then a prompt wrap-up as a substantial PR.
+Written 2026-11-30 MST. PR #46 implements the independent simulator foundation, head `07bee92`, not deployed.
+Active branch `docs/cow-behaviour-development-plan` adds a separate planning PR, stacked on PR #46's branch while
+#46 remains open. Owner requested a plan for improving cows themselves; this change adds no animal/runtime code.
+Read docs/sim/cow-development.md; proposed execution order remains PLAN.md §7. Owner additionally requested a check
+of their sandbox's gap/cows not crossing, **after the cow PR is finished**. That inspection is the next active task;
+do not steer the animals (#97).
 
 ## Built on this PR (not deployed)
 
