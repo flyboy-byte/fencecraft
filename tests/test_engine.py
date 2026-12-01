@@ -474,8 +474,9 @@ def test_strip_grazing_opens_the_paddock_a_strip_at_a_time(app):
     whole = app.get("/api/strip", headers=h).json()
     assert whole["depth_m"] == whole["length_m"]
     # A new strip, then someone sends a different fence: the strips stop.
-    app.post("/api/strip", json={"paddock_id": pad, "heading": "E", "step_m": 50, "every_h": 2,
-                                 "accept_warnings": True}, headers=h)
+    east = app.post("/api/strip", json={"paddock_id": pad, "heading": "E", "step_m": 50, "every_h": 2,
+                                        "accept_warnings": True}, headers=h).json()
+    assert east["depth_m"] > 138 + 15  # cows stand 138 m in: the first strip reaches past them, not just 50 m
     app.post("/api/fences", json={"inclusion": square(-106.9, 34.05, 0.003), "accept_warnings": True}, headers=h)
     with app.app.state.db.connection() as conn:
         strips.advance(conn)

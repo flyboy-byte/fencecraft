@@ -180,8 +180,8 @@ export class FenceTab {
       const sel = (label, key, options) => h("label", { class: "field" }, label, h("select", {
         onchange: (e) => { d[key] = e.target.value; } }, options.map(([v, t]) => h("option", { value: v, selected: String(v) === String(d[key]) }, t))));
       return h("div", { class: "card" }, h("b", {}, `Strip graze ${d.paddock.name}`),
-        h("div", { class: "muted" }, "The herd gets the first strip now; the fence's front then steps forward on a "
-          + "schedule until the whole paddock is open. Nothing closes behind them."),
+        h("div", { class: "muted" }, "The herd gets the first strip now, reaching just past where they are; the "
+          + "front then steps forward on a schedule until the whole paddock is open. Nothing closes behind them."),
         sel("Front moves", "heading", Object.entries(HEAD).map(([k, v]) => [k, `to the ${v}`])),
         sel("Each step", "step", [[25, "25 m"], [50, "50 m"], [100, "100 m"], [200, "200 m"]]),
         sel("Every", "every", [[6, "6 hours"], [12, "12 hours"], [24, "day"], [48, "2 days"], [72, "3 days"]]),

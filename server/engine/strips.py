@@ -60,6 +60,14 @@ def extent(rings: list, heading: str) -> float:
     return max(proj) - min(proj)
 
 
+def herd_depth(rings: list, heading: str, points: list[tuple[float, float]], margin_m: float) -> float:
+    """How deep the first strip must be to hold every one of these (lon, lat) points with `margin_m` to spare."""
+    to, _ = _frame(rings)
+    dx, dy = HEADINGS[heading]
+    lo = min(to(p)[0] * dx + to(p)[1] * dy for p in rings[0])
+    return max((to(p)[0] * dx + to(p)[1] * dy - lo for p in points), default=0.0) + margin_m
+
+
 def strip_rings(rings: list, heading: str, depth_m: float) -> list:
     """The part of the paddock within `depth_m` of its back edge (the edge the front moves away from), as fence rings
     [[lon, lat], ...]: the outline, then keep-outs. A concave paddock cut into pieces keeps its biggest piece."""
@@ -120,9 +128,15 @@ def start(conn, body: StripIn) -> dict:
     saved = paddocks.get(conn, body.paddock_id)
     length = extent(saved["rings"], body.heading)
     now = ranch_now(conn)
+    # Unless told otherwise, the first strip reaches past the herd (warning zone + 15 m), so nobody starts outside
+    # it: a collar outside its fence gets no cues at all until it walks in.
+    herd = [(c["lon"], c["lat"]) for c in fences.positions(conn)
+            if c["id"] not in {r["id"] for r in conn.execute("SELECT id FROM collar WHERE group_id IS NOT NULL")}]
+    first = body.first_m or max(body.step_m, herd_depth(saved["rings"], body.heading, herd,
+                                                        saved["zone_width_m"] + 15))
     plan = {"paddock_id": saved["id"], "name": saved["name"], "heading": body.heading, "step_m": body.step_m,
             "every_s": int(body.every_h * 3600), "length_m": round(length, 1),
-            "depth_m": min(body.first_m or body.step_m, length), "n": 1, "state": "running", "reason": None}
+            "depth_m": round(min(first, length), 1), "n": 1, "state": "running", "reason": None}
     sent = _send(conn, plan, now, body.accept_warnings)
     if "needs_confirmation" in sent:
         return sent
