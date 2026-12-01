@@ -220,6 +220,10 @@ class Runner:
                 self.owner.guess_state(newest.rings_local, newest.created_at, self.now())
             else:
                 self.owner.next_move = self.now() + a.move_days * 86400
+            # A live run restarts its clock at the real time: one that ran faster than real time comes back earlier
+            # than it left, so a saved move could lie days ahead. Never wait more than one move for it.
+            if self.owner.next_move is not None:
+                self.owner.next_move = min(self.owner.next_move, self.now() + a.move_days * 86400)
         else:
             self.owner.initial(self.now(), self.backend.submit)
         self.metrics = Metrics(n, self.species, a.audio_scale, str(self.out / "metrics.jsonl"), not a.keep_going)
