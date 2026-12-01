@@ -232,22 +232,31 @@ trial the board. Each has a "where to get it" in its scope doc ([docs/scope/](do
 ---
 
 ## 7. What comes next
-**Direction (owner, #98/#99, 2026-11-30): progress over ceremony, full autonomy, deploy without waiting.** Build features, each with something to watch and a
-quick self-check; the owner watches and gives feedback. Full suite and rehearsal only before a deploy. PRs #46-#48
-merged 2026-11-30 (independent simulator, cow plan, realism framework); audit:
-[standalone-sim-pr46-audit](docs/audits/standalone-sim-pr46-audit-2026-11-30.md).
+**Direction (owner, 2026-12-01; #98/#99).** Fencecraft is a **commercial-style virtual-fence collar app running on a
+realistic simulated ranch**. The app is the product; the sim is what makes it real without hardware, and later the test
+bed for real collars and firmware. Build, commit to `main`, deploy without waiting; each feature ships with something to
+watch and a quick check; the owner gives feedback. Don't drift into cow-sim-only work, and don't strip out realism or
+faults either: the app has to look right **and** handle a real ranch's problems.
 
-**Balance (owner, 2026-11-30):** the sim carries a commercial-style collar app; don't drift into cow-sim-only work.
-Commit straight to `main` (no PR per change). **Next, app first:** A1 per-cow "learned the fence" (app-gaps §3),
-A2 choose alerts + "hasn't moved" (§4), A3 last data kept on the phone (§5), A4 groups with their own fence (§6).
-Sim items below continue alongside.
+**Three tracks, worked in this order of priority (one feature at a time, rotating so no track stalls):**
+| Track | What it is for | Next items, in order |
+|---|---|---|
+| **A. The app** (first) | What a rancher sees and does: commercial-app parity ([commercial-app-screens §6](docs/research/commercial-app-screens.md), [app-gaps](docs/scope/app-gaps-scope.md)) | ~~A1 learned the fence~~ live `ddd435b` · **A2** choose alerts + "hasn't moved" · **A3** last data kept on the phone, labelled with its age · **A4** groups with their own fence · A5 per-cow page polish (learning chart, track by day) |
+| **F. Faults** | The app must show and survive real problems; later the firmware must too | **F1** fault level per ranch: Off / Realistic (default, rates labelled as estimates) / Harsh, in the sandbox settings · F2 one page listing every simulated fault, its rate and where the rate came from (INF vs measured) · F3 a sandbox restart no longer reboots its collars (today: "Waiting for GPS" until the next report) |
+| **R. Realistic cows** | Cows that behave like cattle so the app's numbers mean something ([realism framework](docs/sim/realism-framework.md), [cow plan](docs/sim/cow-development.md)) | finish the A/C baseline (running, worktree `op-audit`) and score night make-up against it · Q4 cattle classes (C) · calves stopped by fences · D drinking/rest bouts |
+
+Tools built for the loop: `python tools/fleet.py` (every ranch, maps, hourly herd log), the standalone viewer
+(`opsim-cows --view`: tap a cow for why, draw fences/gates/water). Sandboxes keep running when closed (max 60x).
+
+Built 2026-11-30/12-01 under this direction: Q1-Q10 below, A1, heat-gated night grazing (A14), sandboxes never sleep,
+"Waiting for GPS". Lesson: batch deploys; each sandbox-worker restart reboots sandbox collars until F3 is done.
 
 **Sim build queue (Q1-Q10 built 2026-11-30/12-01):**
 | # | Feature | Watch it by |
 |---|---|---|
 | Q1 | Water you draw on the map becomes a real trough the cows drink from (audit F6). **Built 2026-11-30**, checked every 5 s; deleting the mark removes it | draw a water mark in your sandbox; thirsty cows walk to it |
 | Q2 | Tap a cow in the viewer: her needs, what she is doing and why (cow-development M). **Built 2026-11-30**: `why` + `odds` per cow in `observe()`, need bars, path line | `opsim-cows --view`, tap any cow |
-| Q3 | Daily rhythm: graze at dawn/dusk and in cool nights, rest in shade at midday heat (R) | viewer at 240x through a hot day |
+| Q3 | Daily rhythm: graze at dawn/dusk and in cool nights, rest in shade at midday heat (R). **Night make-up after hot days built 2026-12-01** (`709a847`, cow-fitting.md); full A/C re-score pending | viewer at 240x through a hot day |
 | Q4 | Cattle classes behave differently: calves stay near mothers, yearlings roam more (C) | `--cattle mixed`, watch pairs vs yearlings |
 | Q5 | Show the viewer's real speed when the machine cannot keep up (audit F3). **Built 2026-11-30** | set 1000x |
 | Q6 | Sim logs on the server: compact, pullable summaries (herd, cues, fences, per sandbox) to decide from (#99). **Built 2026-11-30**: one `metrics.jsonl` line per sim hour with doing/why/thirst/heat/spread, sandboxes too | `tools/` pull script prints a digest |
