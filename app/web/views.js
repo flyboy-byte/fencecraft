@@ -167,14 +167,43 @@ function learnCard(l, now) {
     h("div", { class: "muted" }, "Learned = 20 warnings and none of the last 20 ended in a pulse (counted from reports, so approximate)."));
 }
 
+const dayName = (t) => new Date(t * 1000).toLocaleDateString(undefined, { weekday: "short", day: "numeric", timeZone: "UTC" });
+
+// The last 14 ranch days: warnings with pulses on top (learning), and distance walked. A tap shows that day's track.
+function dayCharts(app, id, days) {
+  const pick = (i) => {
+    const t = days[i].t;
+    app.trackDay = app.trackDay === t ? null : t;
+    app.shock = null;
+    app.map.note(null);
+    app.map.thenFence(null);
+    animalSheet(app, id);
+  };
+  const km = (m) => (m / 1000).toFixed(m < 10000 ? 2 : 1);
+  return h("div", { class: "card" },
+    h("b", {}, "Last 14 days"),
+    bars(days.map((d) => ({ t: d.t, v: d.warnings, dot: d.pulses,
+      tip: [`${d.warnings} warnings, ${d.pulses} pulses`, `${km(d.m)} km walked`] })),
+    { label: "Warnings per day, pulses in red", format: dayName, onpick: pick }),
+    h("div", { class: "muted" }, "Warnings per day; a red dot counts that day's pulses. Fewer dots as warnings go on = learning."),
+    bars(days.map((d) => ({ t: d.t, v: +(d.m / 1000).toFixed(2),
+      tip: [`${km(d.m)} km walked`, `${d.fixes} positions`] })),
+    { label: "Kilometres walked per day", format: dayName, onpick: pick }),
+    h("div", { class: "muted" }, "Kilometres walked per day (straight lines between positions). Tap a day to see its track."));
+}
+
 export async function animalSheet(app, id) {
-  const hours = app.trackHours;
-  const [c, track] = await Promise.all([api(`collars/${id}`), api(`collars/${id}/track?hours=${hours}`)]);
+  if (app.trackDayFor !== id) { app.trackDay = null; app.trackDayFor = id; }
+  const hours = app.trackDay ? 24 : app.trackHours;
+  const trackUrl = app.trackDay ? `collars/${id}/track?hours=24&end=${app.trackDay + 86400}`
+    : `collars/${id}/track?hours=${hours}`;
+  const [c, track, days] = await Promise.all([api(`collars/${id}`), api(trackUrl),
+    api(`collars/${id}/days?days=14`).catch(() => null)]);
   if (app.selected !== id) return;
   app.map.track(track.points);
   sheetShocks = track.pulses.map((p, key) => ({ ...p, key }));
   shockMarks(app);
-  const span = TRACKS.find(([v]) => v === hours)?.[1] ?? `${hours} h`;
+  const span = app.trackDay ? `on ${dayName(app.trackDay)}` : `last ${TRACKS.find(([v]) => v === hours)?.[1] ?? `${hours} h`}`;
   const k = kind(c, c.ranch_time, app.state.report_interval_min);
   const tile = (v, label) => h("div", { class: "tile" }, h("b", {}, String(v)), h("span", {}, label));
   app.sheet.replaceChildren(
@@ -192,17 +221,19 @@ export async function animalSheet(app, id) {
       tile(c.last24h.warnings, "warnings, 24 h"), tile(c.last24h.pulses, "pulses, 24 h"),
       tile(c.fence_running || "none", "fence running")),
     learnCard(app.state.collars.find((x) => x.id === id)?.learning, c.ranch_time),
+    days && dayCharts(app, id, days.days),
     h("div", { class: "row" }, "Track and shocks:", ...TRACKS.map(([v, t]) =>
-      h("button", { class: v === hours ? "on" : "", onclick: () => {
+      h("button", { class: !app.trackDay && v === hours ? "on" : "", onclick: () => {
         app.trackHours = v;
+        app.trackDay = null;
         app.shock = null;
         app.map.note(null);
         app.map.thenFence(null);
         animalSheet(app, id);
       } }, t))),
     h("div", { class: "row" }, h("b", { class: "grow" },
-      `${sheetShocks.length || "No"} shock${sheetShocks.length === 1 ? "" : "s"}, last ${span}`),
-    h("button", { onclick: () => app.playback.open({ hours, collar: id,
+      `${sheetShocks.length || "No"} shock${sheetShocks.length === 1 ? "" : "s"}, ${span}`),
+    !app.trackDay && h("button", { onclick: () => app.playback.open({ hours, collar: id,
       at: sheetShocks.find((p) => p.t === app.shock)?.t ?? null }) }, "Play back")),
     sheetShocks.length > 0 && h("div", { class: "muted" },
       "Tap one to see where. The dashed pink line is the fence at that time."),

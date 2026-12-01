@@ -677,17 +677,46 @@ def create_app(settings: Settings) -> FastAPI:
         return {"ok": True}
 
     @app.get("/api/collars/{cid}/track", dependencies=app_api)
-    def track(cid: int, hours: float = 24, d: Database | SandboxDatabase = Depends(ranch_db)):
+    def track(cid: int, hours: float = 24, end: int | None = None,
+              d: Database | SandboxDatabase = Depends(ranch_db)):
+        """Positions and pulses for `hours` ending at `end` (ranch seconds; default now)."""
         hours = min(max(hours, 0.1), 24 * 31)
         with d.connection() as conn:
             now = ranch_now(conn)
-            since = now - int(hours * 3600)
+            until = min(end, now) if end is not None else now
+            since = until - int(hours * 3600)
             rows = conn.execute(
                 "SELECT extract(epoch FROM time)::bigint AS t, ST_Y(geom) AS lat, ST_X(geom) AS lon, state, warnings "
-                "FROM report WHERE collar_id=%s AND time>%s AND geom IS NOT NULL ORDER BY time",
-                (cid, when(since))).fetchall()
-            shocks = pulses(conn, since, cid)
+                "FROM report WHERE collar_id=%s AND time>%s AND time<=%s AND geom IS NOT NULL ORDER BY time",
+                (cid, when(since), when(until))).fetchall()
+            shocks = [p for p in pulses(conn, since, cid) if p["t"] <= until]
         return {"points": [[r["t"], r["lat"], r["lon"], r["state"], r["warnings"]] for r in rows], "pulses": shocks}
+
+    @app.get("/api/collars/{cid}/days", dependencies=app_api)
+    def collar_days(cid: int, days: int = 14, d: Database | SandboxDatabase = Depends(ranch_db)):
+        """Per ranch day (same day boundary as the collar's own counts), oldest first: warnings, pulses, metres walked.
+        Distance sums straight lines between fixes, so GPS jitter adds a little (about 1-2 m per report)."""
+        days = min(max(days, 1), 31)
+        with d.connection() as conn:
+            now = ranch_now(conn)
+            collar_or_404(conn, cid)
+            first = (now // 86400 - days + 1) * 86400
+            out = {first + i * 86400: {"t": first + i * 86400, "warnings": 0, "pulses": 0, "m": 0.0, "fixes": 0}
+                   for i in range(days)}
+            for r in conn.execute(
+                    "SELECT (extract(epoch FROM time)::bigint / 86400) * 86400 AS day, sum(warnings)::int AS w, "
+                    "sum(step)::float AS m, count(geom)::int AS fixes FROM ("
+                    "  SELECT time, warnings, geom, ST_Distance(geom::geography, "
+                    "    lag(geom) OVER (PARTITION BY geom IS NULL ORDER BY time)::geography) AS step "
+                    "  FROM report WHERE collar_id=%s AND time>=%s) x GROUP BY 1", (cid, when(first - 3600))):
+                if r["day"] in out:
+                    out[r["day"]].update(warnings=r["w"] or 0, m=round(r["m"] or 0.0, 1), fixes=r["fixes"])
+            for r in conn.execute(
+                    "SELECT (extract(epoch FROM time)::bigint / 86400) * 86400 AS day, count(*)::int AS n FROM event "
+                    "WHERE collar_id=%s AND name='PULSE' AND time>=%s GROUP BY 1", (cid, when(first))):
+                if r["day"] in out:
+                    out[r["day"]]["pulses"] = r["n"]
+        return {"ranch_time": now, "days": list(out.values())}
 
     @app.get("/api/history", dependencies=app_api)
     def history(hours: float = 24, d: Database | SandboxDatabase = Depends(ranch_db)):

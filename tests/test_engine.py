@@ -110,6 +110,12 @@ def test_ingest_once_and_live_state(app):
     assert len(app.get("/api/events", headers=h).json()) == 1
     track = app.get("/api/collars/1000/track?hours=2", headers=h).json()["points"]
     assert len(track) == 2 and [p[4] for p in track] == [0, 3]  # first report is the baseline, then 3 new warnings
+    early = app.get(f"/api/collars/1000/track?hours=2&end={T0 + 300}", headers=h).json()
+    assert len(early["points"]) == 1 and early["pulses"] == []  # a day picked on the cow page: only up to its end
+    days = app.get("/api/collars/1000/days?days=3", headers=h).json()["days"]
+    assert len(days) == 3 and days[0]["t"] < days[-1]["t"]
+    assert sum(x["warnings"] for x in days) == 3 and sum(x["pulses"] for x in days) == 1
+    assert all(x["m"] >= 0 for x in days) and sum(x["fixes"] for x in days) == len(track)  # the same fixes as the track
     stats = app.get("/api/stats/animals", headers=h).json()[0]
     assert stats["warnings"] == 3 and stats["pulses"] == 1
     assert sum(x["warnings"] for x in app.get("/api/stats/hourly?hours=2", headers=h).json()["hours"]) == 3

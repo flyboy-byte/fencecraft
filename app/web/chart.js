@@ -14,8 +14,9 @@ function niceMax(v) {
   return [1, 2, 4, 5, 10].map((m) => m * p).find((m) => m >= v);
 }
 
-// data: [{t, v, tip: [lines]}], marks: [t]
-export function bars(data, { marks = [], label, format = whenAxis } = {}) {
+// data: [{t, v, tip: [lines], dot?}], marks: [t]. dot: a small red count above the bar (pulses on a warnings chart).
+// onpick(i): a tap on bar i (the cow page uses it to show that day's track).
+export function bars(data, { marks = [], label, format = whenAxis, onpick = null } = {}) {
   const W = 360, H = 150, L = 30, B = 18, T = 8;
   const wrap = document.createElement("div");
   wrap.className = "chart";
@@ -33,6 +34,12 @@ export function bars(data, { marks = [], label, format = whenAxis } = {}) {
     const x = L + i * step, top = y(d.v), base = y(0), r = Math.min(3, width / 2, base - top);
     svg.append(s("path", { fill: "var(--series)", d: `M${x},${base}V${top + r}q0,${-r} ${r},${-r}`
       + `h${width - 2 * r}q${r},0 ${r},${r}V${base}z` }));
+  });
+  data.forEach((d, i) => {
+    if (!d.dot) return;
+    const cx = L + i * step + width / 2, cy = Math.max(y(d.v) - 7, T + 5);
+    svg.append(s("circle", { cx, cy, r: 6, fill: "var(--bad, #c0392b)" }),
+      s("text", { x: cx, y: cy + 3, "text-anchor": "middle", fill: "#fff", "font-size": 9 }, String(d.dot)));
   });
   const t0 = data[0]?.t ?? 0, span = data.length > 1 ? data[1].t - data[0].t : 3600;
   for (const t of marks) {
@@ -70,6 +77,14 @@ export function bars(data, { marks = [], label, format = whenAxis } = {}) {
   const hide = () => { tip.hidden = true; cursor.setAttribute("width", 0); };
   svg.addEventListener("pointermove", show);
   svg.addEventListener("pointerdown", show);
+  if (onpick) {
+    svg.style.cursor = "pointer";
+    svg.addEventListener("click", (e) => {
+      const box = svg.getBoundingClientRect();
+      const i = Math.floor(((e.clientX - box.left) / box.width * W - L) / step);
+      if (data[i]) onpick(i);
+    });
+  }
   svg.addEventListener("pointerleave", hide);
   wrap.append(svg, tip);
   return wrap;

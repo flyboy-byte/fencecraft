@@ -24,6 +24,7 @@ cell_kg = 20.0                           # dry matter a cell holds at biomass 1 
 grass_seed = 7                           # which layout of good and poor patches
 quality_spread = 0.12                    # how much patches differ in feed value (0 = all the same)
 margin = 0.0                             # open rangeland beyond the field on every side, m; the outer real fence is that far out
+fences = []
 origin = [34.3, -104.95]                 # [lat, lon] of the pasture's south-west corner
 
 [herd]
@@ -69,7 +70,8 @@ starve_owed = 5.0                        # kg behind on eating that gets a resti
 dawn_after_h = 2.5                       # dawn bout centre, hours after sunrise  # fit 2026-11-27 (was 1.5)
 dusk_before_h = 0.5                      # dusk bout centre, hours before sunset  # fit 2026-11-27 (was 1.3)
 night_graze = 0.2                        # night pull, times the day's  # fit 2026-11-27 (was 0.6)
-night_makeup = 0.0                       # extra night pull when well behind on eating  # fit 2026-11-27 (was 0.3)
+night_makeup = 0.3                       # extra night pull when behind on eating after a hot day (R, 2026-11-30; fit 2026-11-27 had 0)
+makeup_heat_load = 0.5                   # remembered heat at which night make-up is full; below, it scales down (R, INF)
 step_mps = 0.4                           # between spots  # fit 2026-11-27 (was 0.3)
 walk_mps = 0.75                          # cattle walk; the owner says they don't trot
 forage_pull = 4.0                        # how hard better grass pulls
