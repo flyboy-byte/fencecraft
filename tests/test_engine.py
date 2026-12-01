@@ -590,3 +590,23 @@ def test_a_guided_move_closes_in_behind_the_herd_and_never_leaves_a_cow_outside(
     assert plan["state"] == "complete" and "Guided in" in plan["reason"]
     east = next(p for p in app.get("/api/state", headers=h).json()["paddocks"] if p["id"] == b)
     assert east["herd_here"]
+
+
+def test_a_paddock_splits_in_two_along_a_line(app):
+    # #100: draw a line across a paddock; one piece keeps its history, the other is a new paddock.
+    h = login(app)
+    pad = app.post("/api/paddocks", json={"name": "Big", "inclusion": square(-106.9, 34.05, 0.004)},
+                   headers=h).json()["id"]
+    app.post(f"/api/paddocks/{pad}/notes", json={"notes": "keep me"}, headers=h)
+    mid = -106.898
+    r = app.post(f"/api/paddocks/{pad}/split", json={"line": [[mid, 34.049], [mid, 34.055]], "names": ["Big W", "Big E"]},
+                 headers=h)
+    assert r.status_code == 200, r.text
+    ids = r.json()["ids"]
+    got = {p["id"]: p for p in app.get("/api/state", headers=h).json()["paddocks"]}
+    a, b = got[ids[0]], got[ids[1]]
+    assert ids[0] == pad and a["notes"] == "keep me" and {a["name"], b["name"]} == {"Big W", "Big E"}
+    total = a["size"]["area_m2"] + b["size"]["area_m2"]
+    assert abs(total - 0.004 ** 2 * 111_320 ** 2 * 0.8287) / total < 0.02 and min(a["size"]["area_m2"], b["size"]["area_m2"]) > 0.4 * total
+    assert app.post(f"/api/paddocks/{pad}/split", json={"line": [[-106.95, 34.0], [-106.95, 34.01]], "names": ["X", "Y"]},
+                    headers=h).status_code == 422  # the line misses the paddock

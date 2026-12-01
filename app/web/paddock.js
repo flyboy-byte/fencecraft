@@ -61,6 +61,12 @@ export async function paddockSheet(app, id) {
       act("Strip graze", () => { app.openPaddock(null); app.setTab("fence"); fence.stripDraft = { paddock: p, heading: "N",
         step: 50, every: 24 }; app.refresh(true); }),
       (app.state.groups ?? []).length > 0 && act("Put a group here", () => fence.putGroup(p)),
+      act("Split in two", () => {
+        app.splitting = { id: p.id, name: p.name, pts: [] };
+        app.sheet.replaceChildren(h("div", { class: "row", style: "margin:0" },
+          h("b", { class: "grow" }, `Split ${p.name}: tap two points on the line to cut along (it runs right across)`),
+          h("button", { onclick: () => { app.splitting = null; app.map.note(null); paddockSheet(app, p.id); } }, "Cancel")));
+      }),
       act("Edit shape", () => { app.openPaddock(null); app.setTab("fence");
         fence.start(structuredClone(p.rings), p.zone_width_m, { mode: "paddock", paddock: p, name: p.name }); })),
     moving && h("div", { class: "muted" }, "A move is under way: new moves wait until it ends."),

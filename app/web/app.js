@@ -50,6 +50,33 @@ const app = {
     this.map.note(null);
   },
 
+  // Splitting a paddock (#100): two taps on the map give the line; then names, then the engine cuts it.
+  async splitTap(point) {
+    const sp = this.splitting;
+    sp.pts.push(point);
+    this.map.set("draft", sp.pts.length === 2 ? [{ type: "Feature", properties: {},
+      geometry: { type: "LineString", coordinates: sp.pts } }] : []);
+    if (sp.pts.length === 1) { this.map.note(point, "Now tap a second point on the cut line"); return true; }
+    this.map.note(null);
+    // The engine's first piece is on the right of the line as drawn (paddocks.split); say which way that is.
+    const [[x1, y1], [x2, y2]] = sp.pts, k = Math.cos(y1 * Math.PI / 180);
+    const rx = (y2 - y1), ry = -(x2 - x1) * k;  // right-hand normal, in metres-ish
+    const side = (sx, sy) => Math.abs(sx) > Math.abs(sy) ? (sx > 0 ? ["east", "E"] : ["west", "W"]) : (sy > 0 ? ["north", "N"] : ["south", "S"]);
+    const [one, oneShort] = side(rx, ry), [two, twoShort] = side(-rx, -ry);
+    const a = prompt(`Name for the ${one} piece`, `${sp.name} ${oneShort}`);
+    const b = a && prompt(`Name for the ${two} piece`, `${sp.name} ${twoShort}`);
+    this.splitting = null;
+    this.map.set("draft", []);
+    if (!a || !b) { toast("Split cancelled"); paddockSheet(this, sp.id); return true; }
+    try {
+      const out = await api(`paddocks/${sp.id}/split`, { line: sp.pts, names: [a.trim(), b.trim()] });
+      toast(out.warnings.length ? `Split. ${out.warnings.join(". ")}` : "Split in two");
+      await this.refresh(true);
+      this.openPaddock(sp.id);
+    } catch (e) { toast(e.message); paddockSheet(this, sp.id); }
+    return true;
+  },
+
   // The paddock page over the map (paddock.js); null closes it.
   async openPaddock(id) {
     this.paddock = id;
@@ -308,7 +335,7 @@ const app = {
         const parts = await (tab === "alerts" ? alertsView(this) : moreView(this));
         if (this.tab === tab) this.panel.replaceChildren(...parts.filter(Boolean));
       } else if (this.tab === "map" && this.paddock != null) {
-        if (!this.sheet.contains(document.activeElement)) await paddockSheet(this, this.paddock);  // not mid-notes
+        if (!this.splitting && !this.sheet.contains(document.activeElement)) await paddockSheet(this, this.paddock);  // not mid-notes or mid-split
       } else if (this.tab === "map" && this.selected !== null && this.editRecord !== this.selected) {
         await animalSheet(this, this.selected);  // not while her record is being edited: it would wipe the form
       }
@@ -501,7 +528,7 @@ async function start() {
   if (!app.map) {
     app.map = new RanchMap("map", {
       onAnimal: (id) => { if (app.tab === "map") app.select(id); },
-      onTap: (p) => app.tab === "fence" && app.fence.tap(p),
+      onTap: (p) => (app.splitting ? app.splitTap(p) : app.tab === "fence" && app.fence.tap(p)),
       onMark: (id) => {
         const mark = app.state?.marks?.find((m) => m.id === id);
         if (mark && !app.playback.active) app.map.note([mark.lon, mark.lat], markTitle(mark));

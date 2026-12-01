@@ -546,6 +546,14 @@ def create_app(settings: Settings) -> FastAPI:
         with d.connection() as conn:
             return paddocks.detail(conn, paddock_id)
 
+    @app.post("/api/paddocks/{paddock_id}/split", dependencies=edit_api)
+    def split_paddock(paddock_id: int, body: paddocks.SplitIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            out = paddocks.split(conn, paddock_id, body)
+        if isinstance(d, Database):
+            state["rev"] += 1
+        return out
+
     @app.post("/api/paddocks/{paddock_id}/notes", dependencies=edit_api)
     def paddock_notes(paddock_id: int, body: paddocks.NotesIn, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:

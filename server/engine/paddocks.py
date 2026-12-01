@@ -34,6 +34,12 @@ class RestIn(BaseModel):
     rest_ready_d: float = Field(ge=1, le=365)
 
 
+class SplitIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    line: list[list[float]] = Field(min_length=2, max_length=2)  # two [lon, lat] points; the cut runs through both
+    names: list[str] = Field(min_length=2, max_length=2)
+
+
 class NotesIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     notes: str = Field(max_length=1000)
@@ -210,3 +216,74 @@ def send(conn, paddock_id: int, body: SendIn) -> dict:
     p = get(conn, paddock_id)
     return fences.create(conn, p["rings"][0], p["rings"][1:], p["zone_width_m"], None, body.delay_s, p["name"],
                          body.accept_warnings, paddock_id=paddock_id)
+
+
+def split(conn, paddock_id: int, body: SplitIn) -> dict:
+    """Cut a paddock in two along the straight line through two points (#100). The first piece keeps the paddock's
+    id, history and notes under names[0]; the other becomes a new paddock. Keep-outs go with the piece they fall in
+    (one cut through gets cut too). Each piece is checked by the collar's rules like any saved paddock. The herd's
+    fence keeps its old shape until the herd is put in one of the pieces."""
+    import math
+
+    from shapely.geometry import LineString, MultiPolygon, Polygon
+    from shapely.geometry.polygon import orient
+    from shapely.ops import split as cut
+
+    conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK,))
+    row = get(conn, paddock_id)
+    names = [n.strip() for n in body.names]
+    if not all(names) or names[0].lower() == names[1].lower():
+        raise fences.Invalid(["give the two pieces two different names"])
+    _named(conn, names[0], paddock_id)
+    _named(conn, names[1])
+    lon0, lat0 = row["rings"][0][0]
+    k = 111_320 * math.cos(math.radians(lat0))
+    to = lambda p: ((p[0] - lon0) * k, (p[1] - lat0) * 111_320)  # noqa: E731
+    back = lambda p: [round(lon0 + p[0] / k, 7), round(lat0 + p[1] / 111_320, 7)]  # noqa: E731
+    area = Polygon([to(p) for p in row["rings"][0]], [[to(p) for p in r] for r in row["rings"][1:]])
+    if not area.is_valid:
+        area = area.buffer(0)
+    (x1, y1), (x2, y2) = to(body.line[0]), to(body.line[1])
+    d = math.hypot(x2 - x1, y2 - y1)
+    if d < 1:
+        raise fences.Invalid(["draw the line with two points apart"])
+    ux, uy, far = (x2 - x1) / d, (y2 - y1) / d, 1e5
+    knife = LineString([(x1 - ux * far, y1 - uy * far), (x2 + ux * far, y2 + uy * far)])
+    parts = sorted(cut(area, knife).geoms, key=lambda g: -g.area)
+    if len(parts) < 2:
+        raise fences.Invalid(["the line doesn't cross the paddock"])
+    # Each side of the line: its biggest piece (a concave paddock can fall into more than two).
+    side = lambda g: (g.representative_point().x - x1) * uy - (g.representative_point().y - y1) * ux  # noqa: E731
+    a = next(g for g in parts if side(g) > 0)
+    b = next((g for g in parts if side(g) < 0), None)
+    if b is None:
+        raise fences.Invalid(["the line doesn't cross the paddock"])
+    if min(a.area, b.area) < 0.02 * area.area:
+        raise fences.Invalid(["one piece would be tiny: move the line"])
+
+    def rings(g):
+        g = orient(g.simplify(0.3) if isinstance(g, Polygon) else g)
+        ring = lambda r: [back(p) for p in list(r.coords)[:-1]]  # noqa: E731
+        return ring(g.exterior), [ring(i) for i in g.interiors]
+
+    first, second = rings(a), rings(b)
+    zone = row["zone_width_m"]
+    pa = PaddockIn(name=names[0], inclusion=first[0], exclusions=first[1], zone_width_m=zone)
+    pb = PaddockIn(name=names[1], inclusion=second[0], exclusions=second[1], zone_width_m=zone)
+    try:
+        ra, wa = check(conn, pa)
+    except fences.Invalid as e:
+        raise fences.Invalid([f"{names[0]}: {t}" for t in e.errors]) from None
+    try:
+        rb, wb = check(conn, pb)
+    except fences.Invalid as e:
+        raise fences.Invalid([f"{names[1]}: {t}" for t in e.errors]) from None
+    if conn.execute("SELECT count(*) AS n FROM paddock").fetchone()["n"] >= MAX_PADDOCKS:
+        raise HTTPException(409, f"a ranch holds {MAX_PADDOCKS} paddocks: delete one first")
+    conn.execute("UPDATE paddock SET name=%s, rings=%s WHERE id=%s", (names[0], json.dumps(ra), paddock_id))
+    new = conn.execute("INSERT INTO paddock (name, rings, zone_width_m, created_ranch) VALUES (%s,%s,%s,%s) "
+                       "RETURNING id", (names[1], json.dumps(rb), zone, ranch_now(conn))).fetchone()["id"]
+    note = (["the herd's fence keeps the old shape until you put the herd in one of the pieces"]
+            if herd_in(conn) == paddock_id else [])
+    return {"ids": [paddock_id, new], "warnings": [f"{names[0]}: {w}" for w in wa] + [f"{names[1]}: {w}" for w in wb]
+            + note}
