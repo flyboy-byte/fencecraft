@@ -242,7 +242,10 @@ faults either: the app has to look right **and** handle a real ranch's problems.
 chips, tinted herd / ready / resting / never; built) · ~~paddock page~~ (stays, rest, water, notes, actions; built) ·
 ~~rotation plan~~ (days per paddock, moves itself on; built, `rotation.py`) · ~~guided move~~ (fence closes in behind
 the herd, [guided-move.md](docs/sim/guided-move.md); built) · ~~map top card: herd's paddock and rotation step~~ ·
-next: drawing that snaps to neighbouring paddocks, split a paddock, rest target per ranch, rotation calendar view.
+~~rest target per ranch~~ (Fence tab "Ready after N days rested") · ~~rotation calendar~~ (8-week strip) · ~~split a
+paddock~~ (paddock page → Split in two: two taps, pieces named by side) · ~~drawing snaps~~ to other paddocks' corners
+and edges and the land boundary (`snap.js`, node test). All built 2026-12-01. Next: owner feedback; lanes that snap;
+a paddock's grass (needs a forage estimate the app doesn't have).
 
 **Three tracks, worked in this order of priority (one feature at a time, rotating so no track stalls):**
 | Track | What it is for | Next items, in order |

@@ -15,6 +15,14 @@ A12 weekly report (More → print/PDF) · A13 "330 m NE of you" on the cow page 
 (base off, GPS off, reset, pulse fault, muddy panel) · `deploy/vps/ship.sh`. Tests: 199 passed (full run before F4
 extras); engine/sandbox subsets pass after.
 
+## Paddocks (owner, 2026-12-01, #100: "nail down paddocks way more")
+Built: paddocks on the map everywhere (chips tinted herd/ready/resting/never), paddock page (`paddock.js`, stays,
+notes, split), Fence-tab paddock cards, map top card "Herd in X · day 3 of 7 · then Y", rotation plan
+(`rotation.py`: days per paddock, moves itself on, reuses the last lane between two paddocks, alert when stuck,
+8-week strip), guided moves (`guide.py`, Move herd → "Guide them"; trials in docs/sim/guided-move.md: as safe as
+open in 3 seeds after two safeguards, modestly fewer pulses, not faster), rest target per ranch, split a paddock,
+drawing snaps (`snap.js`). Not tried in a live sandbox (quota): rotation, guide, split.
+
 ## In progress
 ~~R / A8 walking distance~~ done: thirst_trip_l 19, 72/81 (docs/sim/cow-fitting.md).
 
