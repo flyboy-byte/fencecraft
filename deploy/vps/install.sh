@@ -95,7 +95,7 @@ if [ "${FORCE_SIM:-0}" = 1 ] || ! sudo test -f $VAR/sim-code.sha || [ "$(sudo ca
         || ! systemctl is-active -q open-pasture-sim; then
     sudo systemctl restart open-pasture-sim open-pasture-agent
     echo "$SIMHASH" | sudo tee $VAR/sim-code.sha >/dev/null
-    echo "RESULT sim restarted (collars show Check collar for ~1-3 min while they boot)"
+    echo "RESULT sim restarted (collars reboot; the base waits until they have a fix, so the app keeps their last report)"
 else
     sudo systemctl restart open-pasture-agent
     echo "RESULT sim left running"
