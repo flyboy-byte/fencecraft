@@ -118,7 +118,7 @@ def _send(conn, plan: dict, now: int, accept: bool) -> dict:
     whole = plan["depth_m"] >= plan["length_m"]
     name = f"{saved['name']}" if whole else f"{saved['name']} strip {plan['n']}"
     return fences.create(conn, rings[0], rings[1:], saved["zone_width_m"], None, 0, name, accept,
-                         paddock_id=saved["id"] if whole else None)
+                         paddock_id=saved["id"])  # a strip of it still counts as being in that paddock
 
 
 def start(conn, body: StripIn) -> dict:

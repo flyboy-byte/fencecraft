@@ -44,9 +44,34 @@ def check(conn, body: PaddockIn) -> tuple[list, list[str]]:
     return rings, warnings
 
 
-def _json(row: dict, herd_in: int | None) -> dict:
+def _json(row: dict, herd_in: int | None, use: dict | None = None) -> dict:
     return {"id": row["id"], "name": row["name"], "rings": row["rings"], "zone_width_m": row["zone_width_m"],
-            "size": fences.measure(row["rings"][0], row["rings"][1:]), "herd_here": row["id"] == herd_in}
+            "size": fences.measure(row["rings"][0], row["rings"][1:]), "herd_here": row["id"] == herd_in,
+            **(use or {"grazed_s_90d": 0, "since": None, "left": None})}
+
+
+USE_WINDOW_S = 90 * 86400
+
+
+def grazing(conn, now: int) -> dict[int, dict]:
+    """Rotational-grazing facts per paddock (A10): seconds the herd spent in it over the last 90 days, when its
+    latest stay began ("since"), and when the herd last left ("left"; None while it is there). From the herd fences in
+    the order they switched on; a fence counts as the paddock's when it was sent from it (Move herd, Send, strips)."""
+    rows = conn.execute("SELECT paddock_id, active_from FROM fence WHERE herd AND active_from<=%s "
+                        "ORDER BY active_from, seq", (now,)).fetchall()
+    out: dict[int, dict] = {}
+    for i, r in enumerate(rows):
+        end = rows[i + 1]["active_from"] if i + 1 < len(rows) else now
+        pid = r["paddock_id"]
+        if pid is None:
+            continue
+        u = out.setdefault(pid, {"grazed_s_90d": 0, "since": None, "left": None})
+        u["grazed_s_90d"] += max(0, end - max(r["active_from"], now - USE_WINDOW_S))
+        continuing = i > 0 and rows[i - 1]["paddock_id"] == pid  # a strip step or resend: the same stay
+        if not continuing:
+            u["since"] = r["active_from"]
+        u["left"] = end if i + 1 < len(rows) else None
+    return out
 
 
 def herd_in(conn, now: int | None = None) -> int | None:
@@ -56,8 +81,10 @@ def herd_in(conn, now: int | None = None) -> int | None:
 
 
 def listed(conn, now: int | None = None) -> list[dict]:
-    here = herd_in(conn, now)
-    return [_json(r, here) for r in conn.execute("SELECT * FROM paddock ORDER BY lower(name), id").fetchall()]
+    now = ranch_now(conn) if now is None else now
+    here, use = herd_in(conn, now), grazing(conn, now)
+    return [_json(r, here, use.get(r["id"])) for r in
+            conn.execute("SELECT * FROM paddock ORDER BY lower(name), id").fetchall()]
 
 
 def get(conn, paddock_id: int) -> dict:

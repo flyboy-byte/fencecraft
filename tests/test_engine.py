@@ -473,6 +473,8 @@ def test_strip_grazing_opens_the_paddock_a_strip_at_a_time(app):
         assert get_meta(conn, "strip")["state"] == "complete"  # 400 m of steps covers 333 m
     whole = app.get("/api/strip", headers=h).json()
     assert whole["depth_m"] == whole["length_m"]
+    long_ = next(p for p in app.get("/api/state", headers=h).json()["paddocks"] if p["id"] == pad)
+    assert long_["herd_here"] and long_["since"] is not None and long_["left"] is None  # A10: the strips are one stay
     # A new strip, then someone sends a different fence: the strips stop.
     east = app.post("/api/strip", json={"paddock_id": pad, "heading": "E", "step_m": 50, "every_h": 2,
                                         "accept_warnings": True}, headers=h).json()
@@ -481,6 +483,8 @@ def test_strip_grazing_opens_the_paddock_a_strip_at_a_time(app):
     with app.app.state.db.connection() as conn:
         strips.advance(conn)
     assert app.get("/api/strip", headers=h).json()["state"] == "stopped"
+    long_ = next(p for p in app.get("/api/state", headers=h).json()["paddocks"] if p["id"] == pad)
+    assert not long_["herd_here"] and long_["left"] is not None  # a plain fence was sent: the herd left it
 
 
 def test_strip_rings_cut_a_paddock_along_each_heading():
