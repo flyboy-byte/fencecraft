@@ -61,9 +61,15 @@ export class FenceTab {
     if (this.selected) { this.selected = null; this.redraw(); return true; }
     if (ring.length >= 64) { toast("64 corners is the most a collar holds"); return true; }
     this.remember();
-    ring.push(point);
+    ring.push(this.app.map.snap(point));
     this.changed();
     return true;
+  }
+
+  // What new corners stick to: the other saved paddocks and the land boundary (map.snap).
+  snapTargets() {
+    const others = (this.app.state?.paddocks ?? []).filter((p) => p.id !== this.paddock?.id).map((p) => p.rings[0]);
+    this.app.map.snapTo = [...others, ...(this.app.state?.land ? [this.app.state.land] : [])];
   }
 
   remember() {
@@ -83,7 +89,9 @@ export class FenceTab {
     this.active = 0;
     this.selected = null;
     if (zone) this.zone = zone;
+    this.snapTargets();
     this.changed();
+    this.app.draw();  // hide the paddock chips while drawing
   }
 
   stop() {
@@ -91,6 +99,7 @@ export class FenceTab {
     this.check = this.confirm = null;
     this.app.map.draft(null);
     this.render();
+    this.app.draw();
   }
 
   changed() {

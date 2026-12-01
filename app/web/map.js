@@ -1,6 +1,7 @@
 // The map: fences with their warning zone, animals, marks, one animal's track, the heat map and the fence drawing
 // handles.
 import { MARK_KINDS, markIcon } from "./marks.js";
+import { snapPoint } from "./snap.js";
 
 const EMPTY = { type: "FeatureCollection", features: [] };
 const fc = (features) => ({ type: "FeatureCollection", features });
@@ -163,12 +164,12 @@ export class RanchMap {
   }
 
   // Saved paddocks: [{id, name, rings, status, chip}]; a tap on a chip calls onPick(id).
-  paddocks(list, onPick) {
+  paddocks(list, onPick, chips = true) {
     const COLORS = { herd: "#17663a", ready: "#2f9e5c", resting: "#d08a1e", never: "#6b8fb3" };
     this.set("paddocks", list.map((p) => feature({ type: "Polygon", coordinates: [closed(p.rings[0])] },
       { color: COLORS[p.status] ?? "#f5f5ef" })));
     for (const m of this.chips ?? []) m.remove();
-    this.chips = list.map((p) => {
+    this.chips = (chips ? list : []).map((p) => {
       const el = document.createElement("button");
       el.className = `pchip ${p.status}`;
       el.style.borderColor = COLORS[p.status] ?? "#999";
@@ -257,6 +258,13 @@ export class RanchMap {
       { o: 0.12 + 0.7 * Math.sqrt(n / top) })));
   }
 
+  // Snapping while drawing (#100): a corner within SNAP_PX of another paddock's corner (or the land boundary's) lands
+  // on it; else within SNAP_PX of one of their edges, on the edge. So neighbouring paddocks share a fence line with no
+  // gap or overlap. `snapTo`: rings [[lon, lat], ...] set by the fence editor.
+  snap(lngLat) {
+    return snapPoint(lngLat, this.snapTo ?? [], (q) => this.map.project(q));
+  }
+
   // The fence being drawn: draggable corners, small handles between them that add a corner.
   // `separate`: each ring is its own shape (a paddock and a lane), not an outline with keep-outs.
   draft(rings, active, selected, change, moving, separate = false) {
@@ -278,7 +286,8 @@ export class RanchMap {
         const m = handle(`vertex${chosen ? " sel" : ""}`, p);
         m.on("drag", () => {
           const l = m.getLngLat();
-          ring[i] = [l.lng, l.lat];
+          ring[i] = this.snap([l.lng, l.lat]);
+          if (ring[i][0] !== l.lng || ring[i][1] !== l.lat) m.setLngLat(ring[i]);  // show it stuck
           this.redrawDraft(rings);
           moving?.();
         });
@@ -291,7 +300,7 @@ export class RanchMap {
         const m = handle("vertex mid", [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]);
         const insert = () => {
           const l = m.getLngLat();
-          ring.splice(i + 1, 0, [l.lng, l.lat]);
+          ring.splice(i + 1, 0, this.snap([l.lng, l.lat]));
           change([r, i + 1]);
         };
         m.on("dragend", insert);

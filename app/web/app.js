@@ -159,8 +159,9 @@ const app = {
     this.map.move(move?.destination ?? this.fence.herdMove.draft?.paddock.rings ?? null,
       animals.filter((c) => arrived.has(c.id)));
     // Paddocks on the map everywhere (owner 2026-12-01: paddocks front and centre), named, tinted by rotation.
-    this.map.paddocks((this.fence.draft ? [] : s.paddocks ?? [])  // not while drawing: the chips catch taps
-      .map((p) => ({ ...p, chip: paddockChip(p, s.ranch_time) })), (id) => this.openPaddock(id));
+    // While drawing: outlines stay (corners snap to them), chips go (they'd catch the taps).
+    this.map.paddocks((s.paddocks ?? []).map((p) => ({ ...p, chip: paddockChip(p, s.ranch_time) })),
+      (id) => this.openPaddock(id), !this.fence.draft && !this.fence.herdMove.draft);
     this.drawMarks();
     this.map.animals(animals, this.selected);
   },
