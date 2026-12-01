@@ -126,12 +126,9 @@ def test_runner_delivers_ranch_fences_and_sleeps(fresh_db, tmp_path, monkeypatch
 
             with db.connection() as conn:
                 conn.execute("UPDATE public.sandbox SET last_seen=now()-interval '6 minutes'")
-            boss.tick()
-            assert not boss.sessions
-            assert (tmp_path / schema / "state.npz").exists()
-            assert client.get("/api/sandbox").json()["state"] == "sleeping"
-            boss.tick()
+            boss.tick()  # nobody watching for 6 minutes: it keeps running (owner, 2026-12-01), it no longer sleeps
             assert schema in boss.sessions
+            assert client.get("/api/sandbox").json()["state"] != "sleeping"
             assert client.get("/api/fences", headers=MINE).json()[0]["name"] == "Second paddock"
 
             assert client.delete("/api/sandbox").status_code == 204
