@@ -214,3 +214,9 @@ button.link { border: 0; background: none; padding: 0; min-height: 0; font: inhe
 .pchip b { font-size: 13px; } .pchip span { font-size: 11px; color: #4a554d; }
 .pchip.herd { background: #17663a; color: #fff; } .pchip.herd span { color: #d7efe0; }
 #sheet textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; margin-bottom: 6px; padding: 6px; border-radius: 8px; border: 1px solid var(--line); }
+/* Rotation calendar strip (fence.js) */
+.rotstrip { margin: 8px 0; }
+.rotbar { display: flex; height: 28px; border-radius: 8px; overflow: hidden; gap: 2px; }
+.rotbar div { color: #fff; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center;
+  overflow: hidden; white-space: nowrap; min-width: 0; }
+.rotticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 2px; }

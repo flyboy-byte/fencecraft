@@ -5,6 +5,34 @@ import { Marks } from "./marks.js";
 import { MoveHerd } from "./move.js";
 import { paddockChip } from "./paddock.js";
 
+// The next 8 weeks of a rotation as one strip: a block per stay, its width its days, a tick each Monday (#100).
+const ROT_COLORS = ["#2f9e5c", "#1565c0", "#d08a1e", "#6a1b9a", "#00838f", "#c2185b", "#5d4037", "#827717"];
+function rotationStrip(st, now) {
+  if (st.state !== "running") return null;
+  const span = 56 * 86400, end = now + span, blocks = [];
+  const color = new Map();
+  for (const x of st.steps) if (!color.has(x.paddock_id)) color.set(x.paddock_id, ROT_COLORS[color.size % ROT_COLORS.length]);
+  const cur = st.steps.findIndex((x) => x.now);
+  let t = now, i = cur;
+  const first = st.steps[cur];
+  let left = first.out - now;
+  for (let guard = 0; t < end && guard < 200; guard++) {
+    const x = st.steps[i];
+    const d = Math.min(Math.max(left, 0), end - t);
+    if (d > 0) blocks.push({ name: x.name, from: t, d, color: color.get(x.paddock_id) });
+    t += d;
+    i += 1;
+    if (i >= st.steps.length) { if (!st.loop) break; i = 0; }
+    left = st.steps[i].days * 86400;
+  }
+  const short = (v) => new Date(v * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return h("div", { class: "rotstrip" },
+    h("div", { class: "rotbar" }, blocks.map((b) => h("div", { style: `flex:${b.d};background:${b.color}`,
+      title: `${b.name}: ${short(b.from)} → ${short(b.from + b.d)}` }, b.d > 3 * 86400 ? b.name : ""))),
+    h("div", { class: "rotticks" }, h("span", {}, "now"), h("span", {}, short(now + span / 2)), h("span", {}, short(end))),
+    blocks.length && t < end ? h("div", { class: "muted" }, `The plan ends ${short(t)}; after that the herd stays put.`) : null);
+}
+
 
 export class FenceTab {
   constructor(app) {
@@ -260,6 +288,7 @@ export class FenceTab {
         h("td", {}, x.now ? "▶" : x.done ? "✓" : ""), h("td", {}, h("button", { class: "link", onclick: () => this.app.openPaddock(x.paddock_id) }, x.name)),
         h("td", {}, `${x.days} d`),
         h("td", { class: "muted" }, x.done ? "done" : x.now && !x.in ? `moving in · out ${day(x.out)}` : `${day(x.in)} → ${day(x.out)}`))))),
+      rotationStrip(st, this.app.state.ranch_time),
       h("div", { class: "muted" }, "Later dates assume each move is quick; each paddock's days start when the herd is in."));
   }
 
@@ -369,7 +398,7 @@ export class FenceTab {
           onchange: async (e) => {
             try { await api("paddock-rest", { rest_ready_d: +e.target.value }); toast("Rest target saved"); this.app.refresh(true); }
             catch (err) { toast(err.message); }
-          } }), "days of rest (your grass, your call)"));
+          } }), "days rested"));
     }
     const others = saved.filter((p) => !p.herd_here);
     if (!saved.length) out.push(h("p", { class: "muted" }, viewOnly() ? "No saved paddocks." :
