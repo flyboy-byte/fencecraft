@@ -278,7 +278,9 @@ const app = {
         const tab = this.tab;
         const parts = await (tab === "alerts" ? alertsView(this) : moreView(this));
         if (this.tab === tab) this.panel.replaceChildren(...parts.filter(Boolean));
-      } else if (this.tab === "map" && this.selected !== null) await animalSheet(this, this.selected);
+      } else if (this.tab === "map" && this.selected !== null && this.editRecord !== this.selected) {
+        await animalSheet(this, this.selected);  // not while her record is being edited: it would wipe the form
+      }
     } catch (e) {
       if (e.status === 401) return;
       if (!snapshotUpdated && !this.state) {  // opened with no signal: show the last ranch this phone saw (A3)

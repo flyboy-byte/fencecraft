@@ -5,6 +5,7 @@ import asyncio
 import contextlib
 import csv
 import hashlib
+import datetime
 import hmac
 import io
 import json
@@ -84,6 +85,11 @@ class ConfigIn(BaseModel):
 class CollarIn(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=40)
     retired: bool | None = None
+    # The animal record (A11). Empty string clears a field.
+    tag: str | None = Field(default=None, max_length=20)
+    animal_class: str | None = Field(default=None, pattern="^(|cow|heifer|steer|bull|calf|ewe|ram|lamb|other)$")
+    born: str | None = Field(default=None, pattern=r"^(|\d{4}-\d{2}-\d{2})$")
+    notes: str | None = Field(default=None, max_length=500)
 
 
 HISTORY_POINTS = 1000   # positions per animal in one playback
@@ -421,7 +427,7 @@ def create_app(settings: Settings) -> FastAPI:
 
     COLLAR = ("id, name, retired, lat, lon, state, zone, batt, temp, solar_mv, speed, flags, last_rx, last_fix, "
               "last_status, fence_running, audio_today, pulse_today, rssi, snr, "
-              "(SELECT a.version FROM collar_fence a WHERE a.collar_id=collar.id) AS own_fence, group_id")
+              "(SELECT a.version FROM collar_fence a WHERE a.collar_id=collar.id) AS own_fence, group_id, tag")
 
     @app.get("/api/state", dependencies=app_api)
     def get_state(d: Database | SandboxDatabase = Depends(ranch_db)):
@@ -680,7 +686,9 @@ def create_app(settings: Settings) -> FastAPI:
                                "WHERE collar_id=%s AND time>%s", (cid, when(now - 86400))).fetchone()
             day["pulses"] = conn.execute("SELECT count(*) AS n FROM event WHERE collar_id=%s AND name='PULSE' "
                                          "AND time>%s", (cid, when(now - 86400))).fetchone()["n"]
-        return {**c, "events": events, "last24h": day, "ranch_time": now}
+            rec = conn.execute("SELECT tag, class AS animal_class, born::text AS born, notes FROM collar WHERE id=%s",
+                               (cid,)).fetchone()
+        return {**c, **rec, "events": events, "last24h": day, "ranch_time": now}
 
     @app.post("/api/collars/{cid}", dependencies=edit_api)
     def set_collar(cid: int, body: CollarIn, request: Request, d: Database | SandboxDatabase = Depends(ranch_db)):
@@ -690,6 +698,15 @@ def create_app(settings: Settings) -> FastAPI:
             collar_or_404(conn, cid)
             if body.name is not None:
                 conn.execute("UPDATE collar SET name=%s WHERE id=%s", (body.name.strip() or f"#{cid}", cid))
+            for col, v in (("tag", body.tag), ("class", body.animal_class), ("born", body.born),
+                           ("notes", body.notes)):
+                if v is not None:  # fixed column names, not user input
+                    if col == "born" and v.strip():
+                        try:
+                            datetime.date.fromisoformat(v.strip())
+                        except ValueError:
+                            raise HTTPException(422, "born: not a real date") from None
+                    conn.execute(f"UPDATE collar SET {col}=%s WHERE id=%s", (v.strip() or None, cid))
             if body.retired is not None:
                 conn.execute("UPDATE collar SET retired=%s WHERE id=%s", (body.retired, cid))
                 if body.retired:

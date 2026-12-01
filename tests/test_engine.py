@@ -115,6 +115,15 @@ def test_ingest_once_and_live_state(app):
     days = app.get("/api/collars/1000/days?days=3", headers=h).json()["days"]
     assert len(days) == 3 and days[0]["t"] < days[-1]["t"]
     assert sum(x["warnings"] for x in days) == 3 and sum(x["pulses"] for x in days) == 1
+    # A11: the animal record.
+    assert app.post("/api/collars/1000", json={"tag": "B-17", "animal_class": "heifer", "born": "2024-03-01",
+                                               "notes": "Bad left foot"}, headers=h).status_code == 200
+    rec = app.get("/api/collars/1000", headers=h).json()
+    assert (rec["tag"], rec["animal_class"], rec["born"], rec["notes"]) == ("B-17", "heifer", "2024-03-01", "Bad left foot")
+    assert app.post("/api/collars/1000", json={"born": "2024-02-31"}, headers=h).status_code == 422
+    assert app.post("/api/collars/1000", json={"animal_class": "unicorn"}, headers=h).status_code == 422
+    app.post("/api/collars/1000", json={"notes": ""}, headers=h)
+    assert app.get("/api/collars/1000", headers=h).json()["notes"] is None and rec["tag"] == "B-17"
     health = {c["id"]: c for c in app.get("/api/fleet/health", headers=h).json()["collars"]}
     assert health[1000]["last_rx"] and health[1000]["per_day"] is None  # under a day of reports: no trend yet
     assert all(x["m"] >= 0 for x in days) and sum(x["fixes"] for x in days) == len(track)  # the same fixes as the track

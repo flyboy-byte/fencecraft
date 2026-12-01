@@ -114,7 +114,7 @@ export function herdView(app) {
   const { collars, ranch_time: now, report_interval_min: interval, fence } = app.state;
   const order = { out: 0, attention: 1, quiet: 2, gps: 3, nofence: 3, cued: 4, ok: 5 };
   const want = app.filter.toLowerCase();
-  const rows = collars.filter((c) => !c.retired && c.name.toLowerCase().includes(want))
+  const rows = collars.filter((c) => !c.retired && `${c.name} ${c.tag ?? ""}`.toLowerCase().includes(want))
     .map((c) => ({ ...c, k: kind(c, now, interval) }))
     .filter((c) => !app.herdFilter || c.k === app.herdFilter)
     .filter((c) => !app.learnFilter || c.learning?.status === app.learnFilter)
@@ -148,7 +148,7 @@ export function herdView(app) {
       h("div", { class: "row", style: "margin:0" },
         h("span", { class: "dot", style: `background:${KINDS[c.k].color}` }),
         app.groupEdit && h("span", {}, app.groupEdit.chosen.has(c.id) ? "☑" : "☐"),
-        h("b", { class: "grow" }, c.name),
+        h("b", { class: "grow" }, c.name, c.tag && h("span", { class: "muted" }, ` · ${c.tag}`)),
         c.group_id && h("span", { class: "dot", title: (app.state.groups ?? []).find((g) => g.id === c.group_id)?.name,
           style: `background:${(app.state.groups ?? []).find((g) => g.id === c.group_id)?.color ?? "#999"}` }),
         h("span", {}, KINDS[c.k].label)),
@@ -233,6 +233,45 @@ function dayCharts(app, id, days) {
       : "Kilometres walked per day (straight lines between positions). Tap a day to see its track."));
 }
 
+// The animal record (A11): ear tag, class, born, notes. Edited in place.
+const CLASSES = ["", "cow", "heifer", "steer", "bull", "calf", "other"];
+function recordCard(app, c) {
+  const has = c.tag || c.animal_class || c.born || c.notes;
+  if (app.editRecord !== c.id) {
+    if (!has && viewOnly()) return null;
+    const age = c.born ? (() => {
+      const months = Math.floor((c.ranch_time * 1000 - Date.parse(c.born)) / (30.44 * 86400000));
+      return months >= 24 ? `${Math.floor(months / 12)} yr` : `${Math.max(0, months)} mo`;
+    })() : null;
+    return h("div", { class: "card" },
+      h("div", { class: "row", style: "margin:0" }, h("b", { class: "grow" }, "Record"),
+        !viewOnly() && h("button", { onclick: () => { app.editRecord = c.id; animalSheet(app, c.id); } },
+          has ? "Edit" : "Add tag and notes")),
+      has && h("div", {}, [c.tag && `Tag ${c.tag}`, c.animal_class, c.born && `born ${c.born} (${age})`]
+        .filter(Boolean).join(" · ")),
+      c.notes && h("div", { class: "muted", style: "white-space:pre-wrap" }, c.notes));
+  }
+  const field = (label, el) => h("label", { class: "field" }, label, el);
+  const form = h("form", { class: "card", onsubmit: async (e) => {
+    e.preventDefault();
+    const d = new FormData(e.target);
+    try {
+      await api(`collars/${c.id}`, { tag: d.get("tag"), animal_class: d.get("cls"), born: d.get("born"),
+        notes: d.get("notes") });
+      app.editRecord = null;
+      toast("Saved");
+      animalSheet(app, c.id);
+    } catch (err) { toast(err.message); }
+  } },
+    field("Ear tag", h("input", { name: "tag", maxlength: 20, value: c.tag ?? "" })),
+    field("Class", h("select", { name: "cls" }, CLASSES.map((k) => h("option", { value: k, selected: k === (c.animal_class ?? "") }, k || "–")))),
+    field("Born", h("input", { name: "born", type: "date", value: c.born ?? "" })),
+    field("Notes", h("textarea", { name: "notes", maxlength: 500, rows: 3 }, c.notes ?? "")),
+    h("div", { class: "row" }, h("button", { class: "primary" }, "Save"),
+      h("button", { type: "button", onclick: () => { app.editRecord = null; animalSheet(app, c.id); } }, "Cancel")));
+  return form;
+}
+
 export async function animalSheet(app, id) {
   if (app.trackDayFor !== id) { app.trackDay = null; app.trackDayFor = id; }
   const hours = app.trackDay ? 24 : app.trackHours;
@@ -261,6 +300,7 @@ export async function animalSheet(app, id) {
     h("div", { class: "tiles", style: "margin:10px 0" }, tile(battery(c), "battery"),
       tile(c.last24h.warnings, "warnings, 24 h"), tile(c.last24h.pulses, "pulses, 24 h"),
       tile(c.fence_running || "none", "fence running")),
+    recordCard(app, c),
     learnCard(app.state.collars.find((x) => x.id === id)?.learning, c.ranch_time),
     days && dayCharts(app, id, days.days),
     h("div", { class: "row" }, "Track and shocks:", ...TRACKS.map(([v, t]) =>

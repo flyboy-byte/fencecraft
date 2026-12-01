@@ -144,3 +144,8 @@ CREATE TABLE IF NOT EXISTS herd_group (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE collar ADD COLUMN IF NOT EXISTS group_id bigint;
+-- Animal record (A11, 2026-12-01): what a rancher writes down about the animal wearing the collar.
+ALTER TABLE collar ADD COLUMN IF NOT EXISTS tag text;          -- ear tag
+ALTER TABLE collar ADD COLUMN IF NOT EXISTS class text;        -- cow, heifer, steer, bull, calf, ...
+ALTER TABLE collar ADD COLUMN IF NOT EXISTS born date;
+ALTER TABLE collar ADD COLUMN IF NOT EXISTS notes text;
