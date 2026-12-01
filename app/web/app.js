@@ -26,7 +26,7 @@ const savedBackground = () => {
 };
 
 const app = {
-  tab: "map", state: null, selected: null, filter: "", herdFilter: "", trackHours: 24, historyHours: 96,
+  tab: "map", state: null, selected: null, filter: "", herdFilter: "", learnFilter: "", trackHours: 24, historyHours: 96,
   heatOn: false, background: savedBackground(), panel: $("panel"), sheet: $("sheet"), map: null, fence: null,
 
   async show(id) { // from a list: jump to the animal on the map

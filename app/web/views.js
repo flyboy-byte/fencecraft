@@ -26,6 +26,10 @@ export async function alertsView(app) {
   ];
 }
 
+// Has she learned the fence? (engine/learning.py: 20 warnings, none of the last 20 ending in a pulse; approximate.)
+const LEARN = { learned: ["Learned the fence", "#3c8a3c"], learning: ["Still learning", "#d08a1e"],
+  too_few: ["Too few warnings to tell", "#8a8a8a"] };
+
 export function herdView(app) {
   const { collars, ranch_time: now, report_interval_min: interval, fence } = app.state;
   const order = { out: 0, attention: 1, quiet: 2, cued: 3, ok: 4 };
@@ -33,6 +37,7 @@ export function herdView(app) {
   const rows = collars.filter((c) => !c.retired && c.name.toLowerCase().includes(want))
     .map((c) => ({ ...c, k: kind(c, now, interval) }))
     .filter((c) => !app.herdFilter || c.k === app.herdFilter)
+    .filter((c) => !app.learnFilter || c.learning?.status === app.learnFilter)
     .sort((a, b) => order[a.k] - order[b.k] || a.name.localeCompare(b.name, undefined, { numeric: true }));
   // A cow with a fence of her own is measured against that one.
   const behind = (c) => fence?.current && c.fence_running !== (c.own_fence ?? fence.current.version);
@@ -46,13 +51,20 @@ export function herdView(app) {
       }); } })),
     app.herdFilter && h("div", {class: "row"}, h("b", {class: "grow"}, KINDS[app.herdFilter].label),
       h("button", {onclick: () => app.openHerd("")}, "Show all animals")),
+    h("div", { class: "row" }, ...Object.entries(LEARN).map(([key, [label, color]]) => {
+      const n = collars.filter((c) => !c.retired && c.learning?.status === key).length;
+      return h("button", { class: app.learnFilter === key ? "on" : "", onclick: () => {
+        app.learnFilter = app.learnFilter === key ? "" : key; app.refresh(true); } },
+        h("span", { class: "dot", style: `background:${color}` }), ` ${label}: ${n}`);
+    })),
     !rows.length && h("p", {class: "muted"}, app.herdFilter || app.filter ? "No animals match." : "No collars heard yet."),
     ...rows.map((c) => h("div", { class: "card tap", onclick: () => app.show(c.id) },
       h("div", { class: "row", style: "margin:0" },
         h("span", { class: "dot", style: `background:${KINDS[c.k].color}` }),
         h("b", { class: "grow" }, c.name), h("span", {}, KINDS[c.k].label)),
       h("div", { class: "muted" }, [`battery ${battery(c)}`, `heard ${ago(c.last_rx, now)}`,
-        `24 h: ${c.warnings_24h} warnings, ${c.pulses_24h} pulses`, behind(c) && "old fence"]
+        `24 h: ${c.warnings_24h} warnings, ${c.pulses_24h} pulses`, c.learning && LEARN[c.learning.status][0],
+        behind(c) && "old fence"]
         .filter(Boolean).join(" · ")),
       // Sandbox only: what the simulated cow is really doing, and why (#99). Not something a collar can know.
       app.movement?.cows?.[c.id] && h("div", { class: "muted" },
@@ -93,6 +105,16 @@ export async function showShock(app, key) {
   if (app.shock === p.t) app.map.thenFence(fence);
 }
 
+function learnCard(l, now) {
+  if (!l) return null;
+  const [label, color] = LEARN[l.status];
+  return h("div", { class: "card" },
+    h("div", { class: "row", style: "margin:0" }, h("span", { class: "dot", style: `background:${color}` }), h("b", {}, label)),
+    h("div", { class: "muted" }, `7 days: ${l.warnings_7d} warnings, ${l.pulses_7d} pulses, ${l.answered_7d} turned back on ` +
+      `the sound alone · last pulse ${l.last_pulse ? ago(l.last_pulse, now) : "none in 30 days"}`),
+    h("div", { class: "muted" }, "Learned = 20 warnings and none of the last 20 ended in a pulse (counted from reports, so approximate)."));
+}
+
 export async function animalSheet(app, id) {
   const hours = app.trackHours;
   const [c, track] = await Promise.all([api(`collars/${id}`), api(`collars/${id}/track?hours=${hours}`)]);
@@ -117,6 +139,7 @@ export async function animalSheet(app, id) {
     h("div", { class: "tiles", style: "margin:10px 0" }, tile(battery(c), "battery"),
       tile(c.last24h.warnings, "warnings, 24 h"), tile(c.last24h.pulses, "pulses, 24 h"),
       tile(c.fence_running || "none", "fence running")),
+    learnCard(app.state.collars.find((x) => x.id === id)?.learning, c.ranch_time),
     h("div", { class: "row" }, "Track and shocks:", ...TRACKS.map(([v, t]) =>
       h("button", { class: v === hours ? "on" : "", onclick: () => {
         app.trackHours = v;

@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field
 
 from opcodec import Config
 
-from . import alerts, fences, marks, moves, paddocks, research, sandbox
+from . import alerts, fences, learning, marks, moves, paddocks, research, sandbox
 from .config import Settings
 from .db import VISITOR_FENCED, Database, RanchMissing, SandboxDatabase, ranch_now, set_meta
 from .exports import CSV_SLOTS, RanchCSV
@@ -429,8 +429,11 @@ def create_app(settings: Settings) -> FastAPI:
                 "SELECT collar_id, sum(warnings)::int AS n FROM report WHERE time>%s GROUP BY 1", (day,))}
             pulsed = {r["collar_id"]: r["n"] for r in conn.execute(
                 "SELECT collar_id, count(*)::int AS n FROM event WHERE name='PULSE' AND time>%s GROUP BY 1", (day,))}
+            learned = learning.per_collar(conn, now, when)
             for c in collars:
                 c["warnings_24h"], c["pulses_24h"] = warned.get(c["id"], 0), pulsed.get(c["id"], 0)
+                c["learning"] = learned.get(c["id"], {"status": "too_few", "warnings_7d": 0, "pulses_7d": 0,
+                                                      "answered_7d": 0, "last_pulse": None})
             base = conn.execute("SELECT extract(epoch FROM now() - last_seen)::int AS ago, stats FROM base_station "
                                 "ORDER BY last_seen DESC NULLS LAST LIMIT 1").fetchone()
             running = fences.herd_fence(conn, now)
