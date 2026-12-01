@@ -45,7 +45,13 @@ export class MoveHerd {
       plan.waiting && `${plan.waiting} still to go`, plan.unknown && `${plan.unknown} without a recent position`]
       .filter(Boolean).join(" · ");
     return h("section", { class: "card move" },
-      h("h2", {}, `Moving to ${plan.name}`),
+      h("h2", {}, `${plan.mode === "guide" ? "Guiding" : "Moving"} to ${plan.name}`),
+      plan.mode === "guide" && plan.stage !== "opening" && h("div", {},
+        h("b", {}, `Back of the fence closed in ${Math.round(plan.back_m - plan.start_m)} of `
+          + `${Math.round(plan.dest_m - plan.start_m)} m`), ` · ${plan.steps} step${plan.steps === 1 ? "" : "s"}`,
+        h("div", { class: "bar", style: "margin:6px 0" },
+          h("i", { style: `flex:${Math.max(0, plan.back_m - plan.start_m)};background:#6a1b9a` }),
+          h("i", { style: `flex:${Math.max(1, plan.dest_m - plan.back_m)};background:var(--line)` }))),
       plan.stage === "opening" ? h("p", {}, `The fence opens ${when(plan.begin)}`) : [
         h("p", {}, h("b", { role: "status" }, `${plan.across} of ${plan.total} across`)),
         h("div", { class: "bar" }, part(plan.closed, "var(--ok)"), part(plan.across - plan.closed, "var(--series)"),
@@ -86,7 +92,8 @@ export class MoveHerd {
   // ---- setting one up: the paddock is chosen, only the lane is drawn ----
   start(paddock) {
     this.tab.marks.cancel();
-    this.draft = { paddock, lane: [], selected: null, history: [], delay: 0, share: 0.9, check: null, confirm: null };
+    this.draft = { paddock, lane: [], selected: null, history: [], delay: 0, share: 0.9, check: null, confirm: null,
+      mode: "open" };
     this.app.map.fit(paddock.rings[0].concat(this.app.state?.fence?.current?.rings[0] ?? []));
     this.changed();
     this.app.panel.scrollTop = 0;
@@ -152,7 +159,7 @@ export class MoveHerd {
   body() {
     const d = this.draft;
     return { paddock_id: d.paddock.id, lane: d.lane.length ? d.lane : null, delay_s: d.delay < 0 ? untilHour(this.app.state.ranch_time, -d.delay) : d.delay,
-      close_at: d.share };
+      close_at: d.share, mode: d.mode };
   }
 
   async preview() {
@@ -218,7 +225,14 @@ export class MoveHerd {
         } }, "Delete corner"),
         lane.length > 0 && h("button", { onclick: () => { this.remember(); d.lane = []; this.changed(); } }, "Clear lane")),
       select("Open the fence", STARTS, d.delay, (v) => { d.delay = v; }),
-      select("Start closing when", SHARES, d.share, (v) => { d.share = v; }),
+      h("label", { class: "field" }, "How",
+        h("select", { onchange: (e) => { d.mode = e.target.value; e.target.blur(); this.changed(); } },
+          [["open", "Open the way: they walk over in their own time"],
+            ["guide", "Guide them: the back of the fence closes in behind the herd"]].map(([v, t]) =>
+            h("option", { value: v, selected: v === d.mode }, t)))),
+      d.mode === "guide" ? h("div", { class: "muted" }, "Each step stops 5 m behind the last cow, so nobody is left "
+        + "outside: she hears the warning and walks on. One step every two reports at most; it waits if pulses climb.")
+        : select("Start closing when", SHARES, d.share, (v) => { d.share = v; }),
       seen && h("section", { class: "card" },
         h("h2", {}, "Before you start"),
         current?.size && h("p", {}, `Now: ${paddockSize(current.size)}`),

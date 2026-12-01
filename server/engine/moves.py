@@ -21,7 +21,7 @@ from shapely.ops import unary_union
 
 from opcodec import MAX_EXCL, MAX_VERTS, Config, FenceSpec
 
-from . import alerts, fences, marks, paddocks
+from . import alerts, fences, guide, marks, paddocks
 from .db import get_meta, ranch_now, set_meta
 
 KEY = "herd_move"
@@ -47,6 +47,7 @@ class MoveIn(BaseModel):
     delay_s: int = Field(default=0, ge=0, le=30 * 86400)         # never sooner than two report intervals
     close_at: float = Field(default=CLOSE_AT, ge=0.5, le=1)
     accept_warnings: bool = False
+    mode: str = Field(default="open", pattern="^(open|guide)$")  # guide: close in behind the herd (guide.py, #100)
 
 
 LANES_KEY = "lanes"  # {"from>to": lane ring}: the lane last used between two paddocks
@@ -247,6 +248,10 @@ def start(conn, body: MoveIn) -> dict:
             "started": now, "begin": p["begin"], "close_at": body.close_at, "ended": None, "reason": None,
             "paddock_id": body.paddock_id,
             "warnings": p["warnings"]}
+    if body.mode == "guide":
+        grouped = {r["id"] for r in conn.execute("SELECT id FROM collar WHERE group_id IS NOT NULL")}
+        herd = [c for c in fences.positions(conn) if c["id"] not in grouped]
+        plan.update(guide.setup(p["open"], p["destination"], herd), opened_rings=p["open"])
     set_meta(conn, KEY, plan)
     if body.lane and body.paddock_id is not None:  # remembered for the rotation plan (rotation.py)
         frm = paddocks.herd_in(conn, now)
@@ -303,6 +308,28 @@ def cancel(conn) -> dict:
     return status(conn)
 
 
+def _guide(conn, plan: dict, now: int) -> bool:
+    """One look at a guided move (guide.py). True when it finished."""
+    cows = conn.execute("SELECT id, lat, lon, last_fix FROM collar WHERE NOT retired AND group_id IS NULL").fetchall()
+    out = guide.step(conn, plan, now, cows, _interval(conn))
+    if out is None:
+        return False
+    if out.get("final"):
+        plan["dest"] = fences.create(conn, plan["destination"][0], plan["destination"][1:], plan["zone_width_m"],
+                                     None, 0, plan["name"], True, paddock_id=plan.get("paddock_id"))["version"]
+        _end(conn, plan, "complete", f"Guided in: the fence closed in behind the herd in {plan['steps'] + 1} steps.")
+        return True
+    try:
+        sent = fences.create(conn, out["rings"][0], out["rings"][1:], plan["zone_width_m"], None, 0,
+                             guide.fence_name(plan), True)
+    except fences.Invalid as e:
+        plan["reason"] = f"Couldn't make the next smaller fence ({'; '.join(e.errors)}): waiting."
+        return False
+    plan.update(open=sent["version"], steps=plan["steps"] + 1, last_step=now, moved_at=now,
+                reason=f"Closing in behind the herd: step {plan['steps'] + 1}.")
+    return False
+
+
 def _names(names: list[str]) -> str:
     return ", ".join(names[:5]) + ("…" if len(names) > 5 else "")
 
@@ -326,7 +353,10 @@ def advance(conn):
         plan["reason"] = "Waiting for the opened fence to switch on."
     else:
         t = tally(conn, plan, now)
-        if plan["dest"] is None:
+        if plan.get("mode") == "guide":
+            if _guide(conn, plan, now):
+                return
+        elif plan["dest"] is None:
             plan["stage"] = "waiting"
             # With most of the herd unheard (the base or radio down, say) "9 in 10" of the rest says nothing.
             if now < plan["begin"] + _interval(conn):

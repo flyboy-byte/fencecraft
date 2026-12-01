@@ -552,3 +552,37 @@ def test_rotation_plan_moves_the_herd_on_when_its_days_are_up(app):
     assert ("rotation_waiting", None) in open_alerts(app, h)
     assert app.post("/api/rotation", json={"steps": [{"paddock_id": a, "days": 1}, {"paddock_id": a, "days": 1}]},
                     headers=h).status_code in (400, 422)
+
+
+def test_a_guided_move_closes_in_behind_the_herd_and_never_leaves_a_cow_outside(app):
+    # #100: "area shrinking to guide cows". The back line stops 5 m behind the rearmost cow.
+    from engine import moves
+    from engine.db import get_meta
+    from shapely.geometry import Point, Polygon
+    h, feed = login(app), Feed(app)
+    cows = (1000, 1001, 1002)
+    feed.send(*[feed.status(cid, T0, lat=34.0515, lon=-106.8985 + 0.0002 * (cid - 1000)) for cid in cows])
+    a = app.post("/api/paddocks", json={"name": "West", "inclusion": square(-106.9, 34.05, 0.003)}, headers=h).json()["id"]
+    b = app.post("/api/paddocks", json={"name": "East", "inclusion": square(-106.897, 34.05, 0.003)}, headers=h).json()["id"]
+    app.post(f"/api/paddocks/{a}/send", json={"accept_warnings": True}, headers=h)
+    r = app.post("/api/move", json={"paddock_id": b, "mode": "guide", "accept_warnings": True}, headers=h)
+    assert r.status_code == 201, r.text
+    t = T0 + 3600  # past the opened fence's switch-on and two report intervals
+    feed.send(*[feed.status(cid, t, lat=34.0515, lon=-106.8985 + 0.0002 * (cid - 1000)) for cid in cows])
+    with app.app.state.db.connection() as conn:
+        moves.advance(conn)
+        plan = get_meta(conn, "herd_move")
+        assert plan["steps"] == 1 and plan["state"] == "running"
+        fence = conn.execute("SELECT rings FROM fence WHERE version=%s", (plan["open"],)).fetchone()["rings"]
+    poly = Polygon(fence[0])
+    assert all(poly.contains(Point(-106.8985 + 0.0002 * k, 34.0515)) for k in range(3))  # nobody left outside
+    assert min(p[0] for p in fence[0]) > -106.8986  # the back came in to just behind the rearmost cow
+    # They walk into East: the last step is East itself, as the herd's paddock.
+    t2 = t + 3 * 3600
+    feed.send(*[feed.status(cid, t2, lat=34.0515, lon=-106.8955 + 0.0002 * (cid - 1000)) for cid in cows])
+    with app.app.state.db.connection() as conn:
+        moves.advance(conn)
+        plan = get_meta(conn, "herd_move")
+    assert plan["state"] == "complete" and "Guided in" in plan["reason"]
+    east = next(p for p in app.get("/api/state", headers=h).json()["paddocks"] if p["id"] == b)
+    assert east["herd_here"]

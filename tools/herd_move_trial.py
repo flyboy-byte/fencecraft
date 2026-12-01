@@ -42,7 +42,7 @@ MOVE_AT = datetime(2026, 6, 10, 7, tzinfo=timezone(timedelta(hours=-7)))
 
 
 def trial(db_url: str, work: Path, seed: int = 1, cows: int = 30, before_s: int = 2 * 86400, after_s: int = 2 * 86400,
-          grazed: float = 1.0, close_at: float = 0.9) -> dict:
+          grazed: float = 1.0, close_at: float = 0.9, mode: str = "open") -> dict:
     """One run on an empty database. Returns what happened from the move's start for `after_s` seconds. The move is
     asked for at 7 in the morning, ranch time (cows lie down at night)."""
     first = datetime.fromtimestamp(MOVE_AT.timestamp() - before_s, MOVE_AT.tzinfo)
@@ -61,12 +61,12 @@ def trial(db_url: str, work: Path, seed: int = 1, cows: int = 30, before_s: int 
             boss.tick()
             session = next(iter(boss.sessions.values()))
             return _run(client, session, before_s, after_s, grazed, close_at, {"seed": seed, "cows": cows,
-                                                                               "grazed": grazed})
+                                                                               "grazed": grazed, "mode": mode}, mode)
         finally:
             boss.close()
 
 
-def _run(client, session, before_s, after_s, grazed, close_at, result) -> dict:
+def _run(client, session, before_s, after_s, grazed, close_at, result, mode="open") -> dict:
     runner, sim = session.runner, session.runner.sim
     tally = {"warnings": 0}
     sounding = np.zeros(result["cows"], dtype=bool)
@@ -107,7 +107,7 @@ def _run(client, session, before_s, after_s, grazed, close_at, result) -> dict:
         runner.pasture.grass[:int(EDGE / runner.pasture.cell), :] *= grazed
 
     move = ask("POST", "move", json={"inclusion": paddock(EDGE, WIDTH - 5), "name": "East", "close_at": close_at,
-                                     "accept_warnings": True})
+                                     "accept_warnings": True, "mode": mode})
     start, begin = runner.now(), move["begin"]
     mark = tally["warnings"], runner.metrics.pulses, runner.metrics.escapes
     outside_s = np.zeros(result["cows"])
@@ -205,15 +205,16 @@ def main(argv=None):
     ap.add_argument("--before-days", type=float, default=2.0)
     ap.add_argument("--after-days", type=float, default=2.0)
     ap.add_argument("--close-at", type=float, default=0.9)
+    ap.add_argument("--modes", nargs="+", default=["open"], choices=["open", "guide"])  # guide: #100
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--out", type=Path, default=Path("runs/herd-move"))
     a = ap.parse_args(argv)
     a.out.mkdir(parents=True, exist_ok=True)
     admin, container = _database()
     try:
-        jobs = [(admin, dict(work=str(a.out), seed=seed, cows=a.cows, grazed=grazed, close_at=a.close_at,
+        jobs = [(admin, dict(work=str(a.out), seed=seed, cows=a.cows, grazed=grazed, close_at=a.close_at, mode=mode,
                              before_s=int(a.before_days * 86400), after_s=int(a.after_days * 86400)))
-                for grazed in a.grazed for seed in a.seeds]
+                for mode in a.modes for grazed in a.grazed for seed in a.seeds]
         with ProcessPoolExecutor(a.jobs) as pool:
             results = list(pool.map(_one, jobs))
     finally:
