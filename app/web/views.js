@@ -294,10 +294,30 @@ export async function animalSheet(app, id) {
   app.sheet.hidden = false;
 }
 
+// Collar health (A8): worst first. Battery trend over 3 days; signal from the base's last frame (RSSI dBm, SNR dB).
+function healthTable(app, hl) {
+  const now = hl.ranch_time;
+  const score = (c) => (c.last_rx && now - c.last_rx < 3600 ? 0 : 1000) + (c.days_left !== null ? 500 / c.days_left : 0)
+    + (c.batt !== null ? 100 - c.batt : 50) + (c.snr !== null && c.snr < -5 ? 30 : 0);
+  const rows = [...hl.collars].sort((a, b) => score(b) - score(a));
+  const trend = (c) => c.per_day === null ? "–" : `${c.per_day > 0 ? "+" : ""}${c.per_day.toFixed(1)} %/d`;
+  const left = (c) => c.days_left === null ? (c.per_day === null ? "–" : "holding") : `${Math.round(c.days_left)} d`;
+  const signal = (c) => c.rssi === null ? "–" : `${c.rssi} dBm${c.snr !== null && c.snr < -5 ? " weak" : ""}`;
+  return h("div", {},
+    h("table", {}, h("thead", {}, h("tr", {}, ["Animal", "Batt", "Trend", "Lasts", "Signal", "Heard"]
+      .map((t) => h("th", {}, t)))),
+    h("tbody", {}, rows.map((c) => h("tr", { onclick: () => app.show(c.id) }, h("td", {}, c.name),
+      h("td", {}, battery(c)), h("td", {}, trend(c)), h("td", {}, left(c)), h("td", {}, signal(c)),
+      h("td", {}, ago(c.last_rx, now)))))),
+    h("div", { class: "muted" }, "Worst first. Trend: battery change per day over the last 3 days (solar charging "
+      + "included); Lasts: days until empty at that rate. Needs a full day of reports."));
+}
+
 export async function moreView(app) {
   const hours = app.historyHours;
-  const [hourly, animals, cfg, pushes] = await Promise.all([
-    api(`stats/hourly?hours=${hours}`), api(`stats/animals?hours=${hours}`), api("config"), api("alerts/settings")]);
+  const [hourly, animals, cfg, pushes, health] = await Promise.all([
+    api(`stats/hourly?hours=${hours}`), api(`stats/animals?hours=${hours}`), api("config"), api("alerts/settings"),
+    api("fleet/health").catch(() => null)]);
   // Which alerts reach the phone. Every alert is still listed in the app; welfare ones can't be switched off.
   const alertForm = h("div", { class: "card" },
     ...pushes.map((p) => h("label", { class: "field" }, p.locked ? `${p.title} (always)` : p.title,
@@ -362,6 +382,7 @@ export async function moreView(app) {
       h("td", {}, `${(a.distance_m / 1000).toFixed(1)} km`),
       h("td", {}, a.batt_min === null ? "–" : `${a.batt_min} %`))))),
     h("div", { class: "muted" }, "Distance is point to point between reports, so it reads low."),
+    health && h("h2", {}, "Collar health"), health && healthTable(app, health),
     !viewOnly() && h("h2", {}, "Collar settings"), !viewOnly() && form,
     h("h2", {}, "Phone alerts"), alertForm,
     h("h2", {}, "Take your data"),

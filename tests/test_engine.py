@@ -115,6 +115,8 @@ def test_ingest_once_and_live_state(app):
     days = app.get("/api/collars/1000/days?days=3", headers=h).json()["days"]
     assert len(days) == 3 and days[0]["t"] < days[-1]["t"]
     assert sum(x["warnings"] for x in days) == 3 and sum(x["pulses"] for x in days) == 1
+    health = {c["id"]: c for c in app.get("/api/fleet/health", headers=h).json()["collars"]}
+    assert health[1000]["last_rx"] and health[1000]["per_day"] is None  # under a day of reports: no trend yet
     assert all(x["m"] >= 0 for x in days) and sum(x["fixes"] for x in days) == len(track)  # the same fixes as the track
     stats = app.get("/api/stats/animals", headers=h).json()[0]
     assert stats["warnings"] == 3 and stats["pulses"] == 1

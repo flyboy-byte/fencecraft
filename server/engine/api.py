@@ -923,6 +923,29 @@ def create_app(settings: Settings) -> FastAPI:
                 "FROM collar c LEFT JOIN s ON s.collar_id=c.id LEFT JOIN e ON e.collar_id=c.id "
                 "WHERE NOT c.retired ORDER BY pulses DESC, warnings DESC, c.id", {"since": since}).fetchall()
 
+    @app.get("/api/fleet/health", dependencies=app_api)  # not under /collars/: {cid} would catch it
+    def collar_health(d: Database | SandboxDatabase = Depends(ranch_db)):
+        """Each collar's battery trend over the last 3 ranch days (% per day, from the first and last report of the
+        window, so a solar day/night swing evens out only over whole days), signal and last heard. A8 (#99)."""
+        with d.connection() as conn:
+            now = ranch_now(conn)
+            rows = conn.execute(
+                "SELECT c.id, c.name, c.batt, c.rssi, c.snr, c.last_rx, c.flags, "
+                " (SELECT extract(epoch FROM r.time)::bigint FROM report r WHERE r.collar_id=c.id AND r.time>%(s)s "
+                "  AND r.batt IS NOT NULL ORDER BY r.time LIMIT 1) AS t0, "
+                " (SELECT r.batt FROM report r WHERE r.collar_id=c.id AND r.time>%(s)s AND r.batt IS NOT NULL "
+                "  ORDER BY r.time LIMIT 1) AS b0 "
+                "FROM collar c WHERE NOT c.retired ORDER BY c.id", {"s": when(now - 3 * 86400)}).fetchall()
+        out = []
+        for r in rows:
+            days = (now - r["t0"]) / 86400 if r["t0"] else 0
+            rate = (r["batt"] - r["b0"]) / days if days >= 1 and r["batt"] is not None else None
+            left = r["batt"] / -rate if rate is not None and rate < -0.05 else None
+            out.append({"id": r["id"], "name": r["name"], "batt": r["batt"], "per_day": rate,
+                        "days_left": left, "rssi": r["rssi"], "snr": r["snr"], "last_rx": r["last_rx"],
+                        "flags": r["flags"]})
+        return {"ranch_time": now, "collars": out}
+
     @app.get("/api/heatmap", dependencies=app_api)
     def heatmap(hours: float = 24, cell: float = 10, d: Database | SandboxDatabase = Depends(ranch_db)):
         """Where the herd has been: reports counted on a grid of `cell` metres."""
