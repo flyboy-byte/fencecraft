@@ -90,7 +90,11 @@ the cows better or worse overall. That is gap T1 below, and it comes first.
 | U4 | **Sheep**: OpenCollar is sheep first; our cows are cattle only (sheep changes only collar limits) | Most of what OpenCollar needs first isn't modelled | A sheep model with its own targets and data (cow-expansion phase 4.1; Essex sheep data listed there) | L |
 | U5 | Their position cadence and link (LTE-M reports, not our LoRa slots) | Our radio model wouldn't describe their collar | Make the link model pluggable: report interval, loss and delay as settings | S-M |
 
-## 4. Order (PROPOSED, Claude)
+## 4. Earlier order (PROPOSED, Claude; superseded by #96 where it conflicts)
+
+**2026-11-30:** the owner chose an independent cattle simulator (#96). Current delivery order is PLAN.md §7;
+the [standalone assessment](../audits/standalone-cattle-sim-assessment-2026-11-30.md) separates core gaps from
+Fencecraft integration gaps. The earlier order below is retained as history.
 1. **T1 scoreboard**, then run it once on today's code: every later step is judged by it.
 2. **C1 and C2** (the fence learning gaps), with **C4** scored alongside: these decide whether the sim can tune the
    fence at all (cow-expansion gate "cows good enough for fence tuning").

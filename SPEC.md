@@ -9,6 +9,28 @@ _Decision history: docs/decisions.md. Ideas: IDEAS.md. Evidence: docs/._
 > **2026-11-28 (owner):** the end goal is real collars to sell, with the demo and sim as the proving ground (#70).
 > Cattle first, sheep later (#73). Hardware work stays paused for now.
 
+> **2026-11-30 — chosen architecture (owner, #96):** build an independent open cattle simulator. It owns the
+> animals, physical enclosure, pasture resources, weather, simulation clock, viewer, saved state and behavioural
+> validation. Fencecraft uses this simulator through an optional collar integration.
+
+### Independent simulator requirements (#96)
+
+- A simulation-only install must run and display cattle in a physically enclosed pasture without a firmware build,
+  collars, radio, database, base agent or Fencecraft service. The first enclosure may be rectangular.
+- The core owns simulation time and supports pause, speed control and save/resume. Saved state must include the
+  configuration, clock, random-generator state and scheduling state needed to continue reproducibly.
+- Observations expose animal positions, activities and destinations, calves and relevant world/resource state.
+  The core's outputs and viewer must be meaningful without collar telemetry.
+- Animal behaviour is evaluated against repeatable, versioned checks and real-data comparisons. Known misses remain
+  visible; improving one behaviour must be checked for regressions elsewhere. Cow-calf and yearling behaviour are
+  evaluated alongside dry cows. Broader realism claims require independent evidence.
+- Fencecraft connects through an explicit observation/cue interface and uses the same cow/world core. Collar
+  firmware, sensor/radio emulation and fencing-specific metrics belong to the optional integration.
+
+**Implementation status:** the cow library already runs independently in calibration, but the normal runner,
+viewer, packaging and checkpoints still need this separation. The [assessment](docs/audits/standalone-cattle-sim-assessment-2026-11-30.md)
+records the evidence; PLAN.md §7 holds the delivery plan.
+
 The browser-owned cattle sandbox (live since 2026-11-30) uses the ranch app for fence moves, herd and collar status, and alerts.
 It supports pause and fast-forward, with the full simulation settings catalog in the Ranch tab (decision #82).
 The map reports collar observations. The sandbox can also show modeled activity and destinations.

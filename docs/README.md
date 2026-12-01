@@ -94,6 +94,7 @@ Ranch files (every sim knob, presets): `sim/ranches/README.md`.
 ## audits/ — reviews of the repo, kept as separate artifacts
 | Doc | By | What |
 |---|---|---|
+| [standalone-cattle-sim-assessment-2026-11-30.md](audits/standalone-cattle-sim-assessment-2026-11-30.md) | Codex | Distance to an independent cattle simulator: existing core, coupling, behavioural evidence, checkpoint experiment and acceptance gates (#96) |
 | [sim-and-moves-audit-2026-11-30.md](audits/sim-and-moves-audit-2026-11-30.md) | Claude | The simulator, Move herd and the day's work: fake-owner restart and edit-rate bugs, move edge cases, what the trials never tried |
 | [work-log-2026-11-30.md](audits/work-log-2026-11-30.md) | Claude | Its own building work that day: approvals, commits, deploys, checks, weak spots. For audit |
 | [claude-pr-review-2026-11-30.md](audits/claude-pr-review-2026-11-30.md) | Claude | Review of Codex's PRs #15-#44: bugs, drift from plan, merge advice; how they were closed |
