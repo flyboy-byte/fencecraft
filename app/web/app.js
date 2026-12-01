@@ -222,9 +222,12 @@ const app = {
     const home = (this.state.paddocks ?? []).find((p) => p.herd_here);
     const rot = this.state.rotation?.state === "running" ? this.state.rotation : null;
     const step = rot?.steps.find((x) => x.now), after = rot?.steps[rot.steps.indexOf(step) + 1] ?? (rot?.loop ? rot.steps[0] : null);
-    const inDays = step?.in ? Math.floor((now - step.in) / 86400) + 1 : null;
-    const paddockCard = home && action(`Herd in ${home.name}`, rot && step?.paddock_id === home.id && inDays
-      ? `day ${inDays} of ${step.days}${after ? ` · then ${after.name}` : ""}` : paddockChip(home, now),
+    // Under a day: hours ("4 h of 6 h"); else days ("day 3 of 7", "day 2 of 2.5").
+    const stepAt = !step?.in ? null : step.days < 1
+      ? `${Math.floor((now - step.in) / 3600)} h of ${Math.round(step.days * 24)} h`
+      : `day ${Math.floor((now - step.in) / 86400) + 1} of ${+step.days.toFixed(1)}`;
+    const paddockCard = home && action(`Herd in ${home.name}`, rot && step?.paddock_id === home.id && stepAt
+      ? `${stepAt}${after ? ` · then ${after.name}` : ""}` : paddockChip(home, now),
     () => this.openPaddock(home.id));
     const attention = h("div", {class: "brief-attention"},
       needs.map((status) => action(KINDS[status].label, `${counts[status]} ${counts[status] === 1 ? "animal" : "animals"}`,
@@ -255,9 +258,12 @@ const app = {
         this.mapbar();
       } }, BACKGROUNDS[this.background]),
       h("button", { onclick: () => {
+        // The fence, every saved paddock and every cow heard (audit 2026-12-01: paddocks sat off screen).
         const f = this.state?.fence;
-        const rings = (f?.current ?? f?.next)?.rings;
-        this.map.fit(rings ? rings[0] : this.state.collars.filter((c) => c.lat !== null).map((c) => [c.lon, c.lat]));
+        const pts = [...((f?.current ?? f?.next)?.rings?.[0] ?? []),
+          ...(this.state.paddocks ?? []).flatMap((p) => p.rings[0]),
+          ...this.state.collars.filter((c) => c.lat !== null && !c.retired).map((c) => [c.lon, c.lat])];
+        if (pts.length) this.map.fit(pts);
       } }, "Show all"),
       h("button", { id: "show-land", hidden: !this.state?.land,
         title: "Brown dashed outline: the simulator’s physical boundary",

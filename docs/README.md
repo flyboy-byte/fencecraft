@@ -101,6 +101,7 @@ Ranch files (every sim knob, presets): `sim/ranches/README.md`.
 |---|---|---|
 | [standalone-cattle-sim-assessment-2026-11-30.md](audits/standalone-cattle-sim-assessment-2026-11-30.md) | Codex | Distance to an independent cattle simulator: existing core, coupling, behavioural evidence, checkpoint experiment and acceptance gates (#96) |
 | [audits/standalone-sim-pr46-audit-2026-11-30.md](audits/standalone-sim-pr46-audit-2026-11-30.md) | Claude's audit of PR #46/#47: two viewer fixes, merge | current |
+| [monil-rancher-audit-2026-12-01.md](audits/monil-rancher-audit-2026-12-01.md) | Claude | What a Monil user expects against our app (present / under / missing / over), the 2026-12-01 paddock build tried in a real sandbox, ordered proposals |
 | [sim-and-moves-audit-2026-11-30.md](audits/sim-and-moves-audit-2026-11-30.md) | Claude | The simulator, Move herd and the day's work: fake-owner restart and edit-rate bugs, move edge cases, what the trials never tried |
 | [work-log-2026-11-30.md](audits/work-log-2026-11-30.md) | Claude | Its own building work that day: approvals, commits, deploys, checks, weak spots. For audit |
 | [claude-pr-review-2026-11-30.md](audits/claude-pr-review-2026-11-30.md) | Claude | Review of Codex's PRs #15-#44: bugs, drift from plan, merge advice; how they were closed |

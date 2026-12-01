@@ -1,6 +1,6 @@
 // The fence tab: the paddock the herd is in, the saved paddocks (#90) and moving the herd between them; marks; and,
 // tucked away, sending a fence straight to the collars. Drawing is shared: a paddock is checked by the same rules.
-import { ago, api, fenceReadiness, h, paddockSize, toast, viewOnly, when } from "./ui.js";
+import { ago, api, fenceReadiness, h, paddockSize, toast, viewOnly, when, whenDate } from "./ui.js";
 import { Marks } from "./marks.js";
 import { MoveHerd } from "./move.js";
 import { paddockChip } from "./paddock.js";
@@ -25,7 +25,7 @@ function rotationStrip(st, now) {
     if (i >= st.steps.length) { if (!st.loop) break; i = 0; }
     left = st.steps[i].days * 86400;
   }
-  const short = (v) => new Date(v * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const short = whenDate;  // "Jun 29", or "Day 12" on a sandbox's own clock
   return h("div", { class: "rotstrip" },
     h("div", { class: "rotbar" }, blocks.map((b) => h("div", { style: `flex:${b.d};background:${b.color}`,
       title: `${b.name}: ${short(b.from)} → ${short(b.from + b.d)}` }, b.d > 3 * 86400 ? b.name : ""))),

@@ -134,7 +134,19 @@ def advance(conn):
             return
         lane = (get_meta(conn, moves.LANES_KEY) or {}).get(f"{here}>{step['paddock_id']}")
         try:
-            out = moves.start(conn, moves.MoveIn(paddock_id=step["paddock_id"], lane=lane, accept_warnings=True))
+            # Warnings such as "would start in the warning zone" are accepted; no water is not: the plan never shuts
+            # the herd away from water on its own (audit 2026-12-01: a 3-step plan walked into a dry paddock silently).
+            out = moves.start(conn, moves.MoveIn(paddock_id=step["paddock_id"], lane=lane))
+            dry = [w for w in out.get("needs_confirmation", []) if w.startswith("no water")]
+            if dry:
+                plan["retry_at"] = now + 600
+                _wait(conn, plan, f"{step_name(conn, step)} has no water marked inside, so the plan won't move the herd "
+                                  "there on its own. Mark its water on the map, or move them by hand.")
+                if plan != before:
+                    set_meta(conn, KEY, plan)
+                return
+            if "needs_confirmation" in out:
+                moves.start(conn, moves.MoveIn(paddock_id=step["paddock_id"], lane=lane, accept_warnings=True))
             plan.update(reason=None, moving=True)
             alerts.clear(conn, "rotation_waiting")
         except (fences.Invalid, HTTPException) as e:

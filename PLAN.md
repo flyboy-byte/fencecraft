@@ -214,6 +214,9 @@ Later (hardware is paused, or not needed yet):
 | Cow scoreboard 72/81: A2 rest 13+ h, A4 lying bouts 5-6/day, C3 mothers walk no less than dry cows; E (CPER) not re-run since the 19 L water change | cow-fitting.md | R |
 | Drills end early on a worker restart (not checkpointed) | faults.md F5 | small |
 | Paddock chips are HTML markers: many paddocks (50+) may crowd the map; no clustering | `map.js` | when it shows |
+| Guided move stalls while any cow is unheard ("Waiting to hear where 3 cows are", 2.5+ ranch h in the 2026-12-01 sandbox run; outcome not recorded) | audit §3 | S-M |
+| Rotation finds a missing lane only when it reaches that step (12 ranch h in) | audit §3 | S |
+| "Learned the fence" shows 25/30 still learning on the settled live herd (rule: no pulse in the last 20 warnings) | audit §1 | S |
 | A full test run went red after a deploy (test-only; fixed `64390c0`): read the pytest summary before `ship.sh` | process | — |
 
 ~~Also found 2026-11-30 while scoping, not yet harmful: **an existing sandbox never gets database changes** (`schema.sql` is
@@ -247,8 +250,12 @@ trial the board. Each has a "where to get it" in its scope doc ([docs/scope/](do
 ---
 
 ## 7. What comes next
-**Next session (owner, 2026-12-01): audits.** What a rancher who uses Monil expects to see, checked against the app as
-it stands: what's there, underbuilt, overbuilt or missing. Brief in HANDOFF.md.
+**Audit done 2026-12-01 ([Monil-rancher audit](docs/audits/monil-rancher-audit-2026-12-01.md)).** Fixed with it: a rotation
+no longer moves the herd into a paddock with no water marked; "day 1 of 0.25"; sandbox calendar dates; Show all fits
+paddocks. **Proposed next, in order (owner picks; table §4 of the audit):** 1 paddocks + rotation on the live demo (owner's
+call, overlaps step 7) · 2 "learned" = turns back on sound ≥ 90 % · 3 training card (day N of 7, heard/felt per cow) ·
+4 Off fence / Back on per animal · 5 "Pulse paused" alert at the firmware cap · 6 quieter map (legend folded, chips
+tappable) · 7 rotation checks lanes/water when made · 8 guided move doesn't stall on one silent cow · 9-11 small UI.
 
 **Direction (owner, 2026-12-01; #98/#99).** Fencecraft is a **commercial-style virtual-fence collar app running on a
 realistic simulated ranch**. The app is the product; the sim is what makes it real without hardware, and later the test

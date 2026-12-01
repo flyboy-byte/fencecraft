@@ -549,6 +549,20 @@ def test_rotation_plan_moves_the_herd_on_when_its_days_are_up(app):
         set_meta(conn, "rotation", {**p, "arrived_at": p["arrived_at"] - 3 * 86400})
         rotation.advance(conn)
         assert get_meta(conn, "rotation")["state"] == "complete"
+    # Water marked in B (where the herd is) but none in A: the plan won't shut the herd away from water on its own.
+    app.post("/api/marks", json={"kind": "water", "name": "B tank", "lon": -106.8955, "lat": 34.0515}, headers=h)
+    st = app.post("/api/rotation", json={"steps": [{"paddock_id": a, "days": 1}]}, headers=h).json()
+    assert st["state"] == "running" and "no water marked" in st["reason"]
+    with app.app.state.db.connection() as conn:
+        assert not moves.running(conn)
+    # Mark A's water and the plan carries on at its next look.
+    app.post("/api/marks", json={"kind": "water", "name": "A tank", "lon": -106.8985, "lat": 34.0515}, headers=h)
+    with app.app.state.db.connection() as conn:
+        set_meta(conn, "rotation", {**get_meta(conn, "rotation"), "retry_at": 0})
+        rotation.advance(conn)
+        assert moves.running(conn)["paddock_id"] == a
+        moves.cancel(conn)
+    app.post("/api/rotation/stop", headers=h)
     # Paddocks that don't touch and no lane used before: the plan waits and says so.
     app.post("/api/rotation", json={"steps": [{"paddock_id": far, "days": 1}]}, headers=h)
     st = app.get("/api/rotation", headers=h).json()

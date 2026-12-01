@@ -154,7 +154,7 @@ export function herdView(app) {
           style: `background:${(app.state.groups ?? []).find((g) => g.id === c.group_id)?.color ?? "#999"}` }),
         h("span", {}, KINDS[c.k].label)),
       h("div", { class: "muted" }, [`battery ${battery(c)}`, `heard ${ago(c.last_rx, now)}`,
-        `24 h: ${c.warnings_24h} warnings, ${c.pulses_24h} pulses`, c.learning && LEARN[c.learning.status][0],
+        `24 h: ${c.warnings_24h} warning${c.warnings_24h === 1 ? "" : "s"}, ${c.pulses_24h} pulse${c.pulses_24h === 1 ? "" : "s"}`, c.learning && LEARN[c.learning.status][0],
         behind(c) && "old fence"]
         .filter(Boolean).join(" · ")),
       // Sandbox only: what the simulated cow is really doing, and why (#99). Not something a collar can know.

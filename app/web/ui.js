@@ -108,6 +108,10 @@ function ranchClock(t, options) {
 export const when = (t) => dayOne !== null ? ranchClock(t, { hour: "numeric", minute: "2-digit" })
   : new Date(t * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
+// A date with no time: "Jun 29", or "Day 12" on a sandbox's own clock.
+export const whenDate = (t) => dayOne !== null ? `Day ${ranchDay(t)}`
+  : new Date(t * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+
 // To the second: for pinning down when something happened.
 export const whenExact = (t) => dayOne !== null ? ranchClock(t, { hour: "numeric", minute: "2-digit", second: "2-digit" })
   : new Date(t * 1000).toLocaleString([], {
