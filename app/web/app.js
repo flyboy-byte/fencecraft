@@ -313,6 +313,8 @@ function movementCard(data) {
     h("p", {}, list(data.activity)),
     Object.keys(data.destinations).length > 0 && h("p", {}, `Heading toward: ${list(data.destinations)}`),
     recent && h("p", {}, `Last ${data.recent_minutes} simulated min: ${recent}`),
+    data.why && Object.keys(data.why).length > 0 && h("p", {}, `Why: ${Object.entries(data.why)
+      .map(([key, n]) => `${key} ${n}`).join(" · ")}`),
     h("p", {class: "muted"}, `Simulator view at ${when(data.ranch_time)}. The map uses collar reports.`));
 }
 

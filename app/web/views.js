@@ -53,7 +53,10 @@ export function herdView(app) {
         h("b", { class: "grow" }, c.name), h("span", {}, KINDS[c.k].label)),
       h("div", { class: "muted" }, [`battery ${battery(c)}`, `heard ${ago(c.last_rx, now)}`,
         `24 h: ${c.warnings_24h} warnings, ${c.pulses_24h} pulses`, behind(c) && "old fence"]
-        .filter(Boolean).join(" · ")))),
+        .filter(Boolean).join(" · ")),
+      // Sandbox only: what the simulated cow is really doing, and why (#99). Not something a collar can know.
+      app.movement?.cows?.[c.id] && h("div", { class: "muted" },
+        `Simulator: ${app.movement.cows[c.id][0].replaceAll("_", " ")}, ${app.movement.cows[c.id][1]}`))),
     retired.length > 0 && h("h2", {}, "Retired"),
     ...retired.map((c) => h("div", { class: "card tap", onclick: () => app.show(c.id) }, c.name)),
   ];

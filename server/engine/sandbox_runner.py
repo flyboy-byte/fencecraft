@@ -30,7 +30,7 @@ from .ingest import ingest
 from .resources import ResourceBudget
 from .sandbox import MAX_SPEED
 from .sandbox_settings import scenario_data, validate_run
-from opsim.cattle.herd import ACTIVITIES
+from opsim.cattle.herd import ACTIVITIES, WHY
 
 LOG = logging.getLogger(__name__)
 RUNNER_LOCK = 0x4F54
@@ -183,6 +183,10 @@ class Session:
             movement = {
                 "ranch_time": runner.now(), "animals": herd.n, "activity": dict(activity),
                 "destinations": dict(destinations), "moving": int((herd.speed >= 0.25).sum()),
+                # What each cow is doing and why, by collar id: the sandbox shows the simulator's reasons (#99).
+                "why": dict(Counter(WHY[int(i)] for i in herd.why).most_common(5)),
+                "cows": {str(1000 + i): [ACTIVITIES[int(herd.activity[i])], WHY[int(herd.why[i])]]
+                         for i in range(herd.n)},
                 "recent_minutes": len(self.recent_activity),
                 "recent_activity": dict(sum(self.recent_activity, Counter())),
                 "collars_reporting": int(conn.execute("SELECT count(*) AS n FROM collar WHERE last_rx IS NOT NULL")
