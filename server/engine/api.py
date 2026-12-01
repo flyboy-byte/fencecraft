@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field
 
 from opcodec import Config
 
-from . import alerts, fences, groups, learning, marks, moves, paddocks, research, sandbox, strips
+from . import alerts, fences, groups, learning, marks, moves, paddocks, research, rotation, sandbox, strips
 from .config import Settings
 from .db import VISITOR_FENCED, Database, RanchMissing, SandboxDatabase, ranch_now, set_meta
 from .exports import CSV_SLOTS, RanchCSV
@@ -125,6 +125,7 @@ def create_app(settings: Settings) -> FastAPI:
         with db.connection() as conn:
             moves.advance(conn)
             strips.advance(conn)
+            rotation.advance(conn)
             alerts.tick(conn, settings, time.time())
             if settings.public:
                 visitors.flush(conn)
@@ -467,9 +468,10 @@ def create_app(settings: Settings) -> FastAPI:
             saved = paddocks.listed(conn, now)
             move = moves.status(conn)
             strip = strips.status(conn)
+            rot = rotation.status(conn)
             land = marks.land(conn)
         online = bool(base) and base["ago"] is not None and base["ago"] <= settings.base_offline_s
-        return {"ranch_time": now, "collars": collars, "fence": fence, "marks": marked, "paddocks": saved, "move": move, "strip": strip,
+        return {"ranch_time": now, "collars": collars, "fence": fence, "marks": marked, "paddocks": saved, "move": move, "strip": strip, "rotation": rot,
                 "groups": herd_groups,
                 "land": land, "alerts_open": n_alerts,
                 "report_interval_min": cfg["settings"]["report_interval_min"] if cfg else Config(1).report_interval_min,
@@ -633,6 +635,19 @@ def create_app(settings: Settings) -> FastAPI:
         if "needs_confirmation" in out:
             return JSONResponse({"warnings": out["needs_confirmation"]}, status_code=409)
         return out
+
+    @app.get("/api/rotation", dependencies=app_api)
+    def get_rotation(d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            return rotation.status(conn)
+
+    @app.post("/api/rotation", status_code=201, dependencies=edit_api)
+    def new_rotation(body: rotation.RotationIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        return change_move(d, lambda conn: rotation.start(conn, body), "rotation_started")
+
+    @app.post("/api/rotation/stop", dependencies=edit_api)
+    def stop_rotation(d: Database | SandboxDatabase = Depends(ranch_db)):
+        return change_move(d, rotation.stop) or {}
 
     @app.get("/api/strip", dependencies=app_api)
     def get_strip(d: Database | SandboxDatabase = Depends(ranch_db)):

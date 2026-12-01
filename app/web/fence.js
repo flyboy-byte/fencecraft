@@ -205,6 +205,64 @@ export class FenceTab {
       } }, "Stop"));
   }
 
+  // Rotation plan (#100, engine/rotation.py): paddocks with days in each; the herd is moved on by itself.
+  rotationCard() {
+    const st = this.app.state.rotation, d = this.rotationDraft, saved = this.app.state.paddocks ?? [];
+    const day = (t) => t ? when(t).replace(/,? \d+:\d+.*$/, "") : "–";
+    if (d) {
+      const rows = d.steps.map((step, i) => h("div", { class: "row" },
+        h("span", {}, `${i + 1}.`),
+        h("select", { class: "grow", onchange: (e) => { step.paddock_id = +e.target.value; } },
+          saved.map((p) => h("option", { value: p.id, selected: p.id === step.paddock_id }, p.name))),
+        h("input", { type: "number", min: 0.25, max: 365, step: 0.5, value: step.days, style: "width:4.5em",
+          onchange: (e) => { step.days = +e.target.value; } }), h("span", { class: "muted" }, "d"),
+        h("button", { "aria-label": "Remove", onclick: () => { d.steps.splice(i, 1); this.render(); } }, "✕")));
+      return h("div", { class: "card" }, h("b", {}, "Rotation plan"),
+        h("div", { class: "muted" }, "The herd spends these days in each paddock, in order; when they're up, Move herd "
+          + "starts to the next. Days count from when the herd is in. Paddocks that don't touch need a lane: the one you "
+          + "last used between them, or the plan waits for you."),
+        ...rows,
+        h("div", { class: "row" },
+          h("button", { onclick: () => { d.steps.push({ paddock_id: saved[0]?.id, days: 7 }); this.render(); } }, "+ Add paddock"),
+          h("label", { class: "row grow", style: "margin:0" }, h("input", { type: "checkbox", checked: d.loop,
+            onchange: (e) => { d.loop = e.target.checked; } }), "Start again at the top")),
+        h("div", { class: "row" },
+          h("button", { class: "primary", disabled: !d.steps.length, onclick: async () => {
+            try {
+              await api("rotation", { steps: d.steps.map((x) => ({ paddock_id: x.paddock_id, days: x.days })), loop: d.loop });
+              this.rotationDraft = null;
+              toast("Rotation started");
+              this.app.refresh(true);
+            } catch (e) { toast(e.message); }
+          } }, "Start rotation"),
+          h("button", { onclick: () => { this.rotationDraft = null; this.render(); } }, "Cancel")));
+    }
+    const edit = () => {
+      const base = st?.state === "running" ? st.steps : saved.slice(0, 6).map((p) => ({ paddock_id: p.id, days: 7 }));
+      this.rotationDraft = { steps: base.map((x) => ({ paddock_id: x.paddock_id, days: x.days })), loop: st?.loop ?? true };
+      this.render();
+    };
+    if (!st || st.state === "stopped") {
+      return saved.length >= 2 && !viewOnly() && h("div", { class: "card" },
+        h("div", { class: "row", style: "margin:0" }, h("b", { class: "grow" }, "Rotation plan"),
+          h("button", { onclick: edit }, "Plan a rotation")),
+        h("div", { class: "muted" }, "Set days in each paddock and the herd is moved on for you."));
+    }
+    const head = { running: "Rotation running", paused: "Rotation paused", complete: "Rotation finished" }[st.state];
+    return h("div", { class: "card" },
+      h("div", { class: "row", style: "margin:0" }, h("b", { class: "grow" }, `${head}${st.loop ? " · loops" : ""}`),
+        !viewOnly() && h("button", { onclick: edit }, st.state === "running" ? "Change" : "Plan again"),
+        !viewOnly() && st.state === "running" && h("button", { onclick: async () => {
+          if (!confirm("Stop the rotation? The herd stays where it is.")) return;
+          await api("rotation/stop", {}); this.app.refresh(true); } }, "Stop")),
+      st.reason && h("div", { class: "warn" }, st.reason),
+      h("table", {}, h("tbody", {}, st.steps.map((x) => h("tr", { style: x.now ? "font-weight:700" : x.done ? "opacity:0.55" : "" },
+        h("td", {}, x.now ? "▶" : x.done ? "✓" : ""), h("td", {}, h("button", { class: "link", onclick: () => this.app.openPaddock(x.paddock_id) }, x.name)),
+        h("td", {}, `${x.days} d`),
+        h("td", { class: "muted" }, x.done ? "done" : x.now && !x.in ? `moving in · out ${day(x.out)}` : `${day(x.in)} → ${day(x.out)}`))))),
+      h("div", { class: "muted" }, "Later dates assume each move is quick; each paddock's days start when the herd is in."));
+  }
+
   async startStrip(accept) {
     const d = this.stripDraft;
     try {
@@ -302,25 +360,34 @@ export class FenceTab {
     }
     out.push(this.herdMove.card());
     out.push(this.stripCard());
+    out.push(this.rotationCard());
     out.push(h("h2", {}, "Paddocks"));
     const others = saved.filter((p) => !p.herd_here);
     if (!saved.length) out.push(h("p", { class: "muted" }, viewOnly() ? "No saved paddocks." :
       "No saved paddocks yet. Draw the paddocks you graze, once; then move the herd between them."));
-    else out.push(h("ul", { class: "plain paddocks" }, saved.map((p) => h("li", { class: "row" },
-      h("button", { class: "link grow", style: "text-align:left", onclick: () => this.app.openPaddock(p.id) },
-        h("b", {}, p.name), h("span", { class: "muted" },
-          ` · ${paddockSize(p.size)?.split(" · ")[0] ?? ""} · ${paddockChip(p, this.app.state.ranch_time)}`)),
-      p.herd_here ? h("span", { class: "ok" }, "Herd is here") : !viewOnly() && h("button", { class: "primary",
-        disabled: Boolean(this.herdMove.running) || !current || this.app.sandboxWaiting(),
-        onclick: () => this.herdMove.start(p) }, "Move herd here"),
-      !viewOnly() && (this.app.state.groups ?? []).length > 0 && h("button", { onclick: () => this.putGroup(p) },
-        "Put a group here"),
-      !viewOnly() && h("button", { disabled: Boolean(this.herdMove.running), onclick: () => {
-        this.stripDraft = { paddock: p, heading: "N", step: 50, every: 24 };
-        this.app.refresh(true);
-      } }, "Strip graze"),
-      !viewOnly() && h("button", { "aria-label": `Edit ${p.name}`, onclick: () =>
-        this.start(structuredClone(p.rings), p.zone_width_m, { mode: "paddock", paddock: p, name: p.name }) }, "Edit")))));
+    else {
+      const COLORS = { herd: "#17663a", ready: "#2f9e5c", resting: "#d08a1e", never: "#6b8fb3" };
+      // Ready ones first (rested longest), then resting, then never grazed; the herd's at the top.
+      const order = { herd: 0, ready: 1, resting: 2, never: 3 };
+      const sorted = [...saved].sort((a, b) => order[a.status] - order[b.status] || (a.left ?? 0) - (b.left ?? 0));
+      out.push(h("div", { class: "paddocks" }, sorted.map((p) => h("div", { class: "card tap",
+        style: `border-left:6px solid ${COLORS[p.status]}`, onclick: (e) => { if (e.target.closest("button")) return;
+          this.app.openPaddock(p.id); } },
+        h("div", { class: "row", style: "margin:0" }, h("b", { class: "grow" }, p.name),
+          h("span", { class: "muted" }, paddockSize(p.size)?.split(" · ")[0] ?? "")),
+        h("div", { style: `color:${COLORS[p.status]};font-weight:600` }, paddockChip(p, this.app.state.ranch_time)),
+        !viewOnly() && h("div", { class: "row", style: "flex-wrap:wrap" },
+          !p.herd_here && h("button", { class: "primary",
+            disabled: Boolean(this.herdMove.running) || !current || this.app.sandboxWaiting(),
+            onclick: () => this.herdMove.start(p) }, "Move herd here"),
+          (this.app.state.groups ?? []).length > 0 && h("button", { onclick: () => this.putGroup(p) }, "Put a group here"),
+          h("button", { disabled: Boolean(this.herdMove.running), onclick: () => {
+            this.stripDraft = { paddock: p, heading: "N", step: 50, every: 24 };
+            this.app.refresh(true);
+          } }, "Strip graze"),
+          h("button", { "aria-label": `Edit ${p.name}`, onclick: () =>
+            this.start(structuredClone(p.rings), p.zone_width_m, { mode: "paddock", paddock: p, name: p.name }) }, "Edit"))))));
+    }
     if (!viewOnly()) {
       out.push(h("div", { class: "row" }, h("button", { class: saved.length ? "grow" : "primary grow",
         onclick: () => this.start([[]], null, { mode: "paddock" }) }, "+ Draw a paddock")));

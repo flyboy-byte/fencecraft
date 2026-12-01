@@ -25,7 +25,7 @@ KINDS = {
     "base_offline": ("Base station offline", 5), "radio_offline": ("Base radio unplugged", 5),
     "herd_silent": ("No collar heard", 5),
     "fence_behind": ("Fence not on every collar", 3), "move_waiting": ("Not everyone has moved", 3),
-    "not_moving": ("Hasn't moved", 4),
+    "not_moving": ("Hasn't moved", 4), "rotation_waiting": ("Rotation needs you", 3),
 }
 # The owner chooses which types reach the phone (all stay listed in the app). Welfare ones can't be switched off
 # (app-gaps §4, PROPOSED). Stored in meta as a list of the types switched off.

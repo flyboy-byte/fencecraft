@@ -1,0 +1,146 @@
+"""Rotation plan (#100, owner 2026-12-01): a list of saved paddocks with days in each. When the herd has had its days
+in one, the engine starts a Move herd to the next (decision #90 moves: open, wait, close). With "loop" it starts again
+at the top. The cows still walk on their own (#97): the plan only decides when the enclosure changes.
+
+The clock for a step starts when the herd is in that paddock (its fence came from it), not when the move began, so a
+slow move doesn't eat a paddock's days. Where two paddocks don't touch, the move needs a lane: the plan uses the lane
+last used between those two (remembered by moves.start); without one it waits and says so (an alert), and carries on
+once someone moves the herd there by hand.
+
+One plan per ranch, in the ranch's `meta`. PROPOSED (Claude) shape; the owner asked for a rotation plan."""
+from __future__ import annotations
+
+from fastapi import HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+
+from . import alerts, fences, moves, paddocks
+from .db import get_meta, ranch_now, set_meta
+
+KEY = "rotation"
+D = 86400
+
+
+class StepIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    paddock_id: int
+    days: float = Field(ge=0.25, le=365)
+
+
+class RotationIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    steps: list[StepIn] = Field(min_length=1, max_length=50)
+    loop: bool = False
+
+
+def current(conn) -> dict | None:
+    return get_meta(conn, KEY)
+
+
+def status(conn) -> dict | None:
+    """The plan for the app, with each step's planned in/out dates (later ones assume moves take no time)."""
+    plan = current(conn)
+    if not plan:
+        return None
+    now = ranch_now(conn)
+    names = {p["id"]: p["name"] for p in conn.execute("SELECT id, name FROM paddock").fetchall()}
+    steps, t = [], None
+    for k, st in enumerate(plan["steps"]):
+        if k < plan["i"]:
+            steps.append({**st, "name": names.get(st["paddock_id"], "deleted paddock"), "done": True})
+            continue
+        if k == plan["i"]:
+            t_in = plan.get("arrived_at")
+            t = (t_in if t_in is not None else now) + st["days"] * D
+            steps.append({**st, "name": names.get(st["paddock_id"], "deleted paddock"), "in": t_in, "out": t,
+                          "now": True})
+        else:
+            steps.append({**st, "name": names.get(st["paddock_id"], "deleted paddock"), "in": t,
+                          "out": t + st["days"] * D})
+            t += st["days"] * D
+    return {**{k: plan[k] for k in ("loop", "i", "state", "reason", "started")}, "steps": steps, "ranch_time": now}
+
+
+def start(conn, body: RotationIn) -> dict:
+    moves.lock(conn)
+    known = {r["id"] for r in conn.execute("SELECT id FROM paddock").fetchall()}
+    if any(s.paddock_id not in known for s in body.steps):
+        raise HTTPException(404, "a paddock in the plan doesn't exist")
+    if any(a.paddock_id == b.paddock_id for a, b in zip(body.steps, body.steps[1:])):
+        raise fences.Invalid(["the same paddock twice in a row: join them into one step"])
+    plan = {"steps": [s.model_dump() for s in body.steps], "loop": body.loop, "i": 0, "arrived_at": None,
+            "state": "running", "reason": None, "started": ranch_now(conn)}
+    set_meta(conn, KEY, plan)
+    advance(conn)
+    return status(conn)
+
+
+def stop(conn) -> dict | None:
+    plan = current(conn)
+    if plan and plan["state"] != "stopped":
+        plan.update(state="stopped", reason="Stopped by hand.")
+        set_meta(conn, KEY, plan)
+        alerts.clear(conn, "rotation_waiting")
+    return status(conn)
+
+
+def step_name(conn, step: dict) -> str:
+    row = conn.execute("SELECT name FROM paddock WHERE id=%s", (step["paddock_id"],)).fetchone()
+    return row["name"] if row else "the next paddock"
+
+
+def _wait(conn, plan: dict, reason: str):
+    if plan.get("reason") != reason:
+        plan["reason"] = reason
+        if not alerts.raise_alert(conn, "rotation_waiting", f"Rotation: {reason}"):
+            conn.execute("UPDATE alert SET message=%s WHERE type='rotation_waiting' AND cleared_at IS NULL",
+                         (f"Rotation: {reason}",))
+
+
+def advance(conn):
+    """Called with the ranch's other jobs, after moves.advance."""
+    plan = current(conn)
+    if not plan or plan["state"] != "running":
+        return
+    before = dict(plan)
+    now = ranch_now(conn)
+    step = plan["steps"][plan["i"]]
+    here = paddocks.herd_in(conn, now)
+    move = moves.running(conn)
+    if here == step["paddock_id"]:
+        if plan["arrived_at"] is None:
+            plan.update(arrived_at=now, moving=False)
+            plan["reason"] = None
+            alerts.clear(conn, "rotation_waiting")
+        if now >= plan["arrived_at"] + step["days"] * D and not move:
+            nxt = plan["i"] + 1
+            if nxt >= len(plan["steps"]):
+                if not plan["loop"]:
+                    plan.update(state="complete", reason="Every paddock in the plan has had its days.")
+                    set_meta(conn, KEY, plan)
+                    return
+                nxt = 0
+            plan.update(i=nxt, arrived_at=None)
+            step = plan["steps"][nxt]
+    if plan["arrived_at"] is None and here != step["paddock_id"] and not move:
+        if plan.get("moving"):  # the move this plan started ended without the herd in the paddock
+            plan["moving"] = False
+            last = moves.status(conn) or {}
+            plan.update(state="paused")
+            _wait(conn, plan, f"the move to {step_name(conn, step)} ended ({last.get('state', 'stopped')}"
+                              f"{': ' + last['reason'] if last.get('reason') else ''}). Start the plan again when ready.")
+            set_meta(conn, KEY, plan)
+            return
+        if now < plan.get("retry_at", 0):
+            return
+        lane = (get_meta(conn, moves.LANES_KEY) or {}).get(f"{here}>{step['paddock_id']}")
+        try:
+            out = moves.start(conn, moves.MoveIn(paddock_id=step["paddock_id"], lane=lane, accept_warnings=True))
+            plan.update(reason=None, moving=True)
+            alerts.clear(conn, "rotation_waiting")
+        except (fences.Invalid, HTTPException) as e:
+            text = "; ".join(getattr(e, "errors", None) or [str(getattr(e, "detail", e))])
+            plan["retry_at"] = now + 600
+            _wait(conn, plan, f"can't start the move to {step_name(conn, step)} ({text}). "
+                              "Move the herd there by hand and the plan carries on.")
+    if plan != before:
+        set_meta(conn, KEY, plan)

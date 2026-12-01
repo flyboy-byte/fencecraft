@@ -512,3 +512,43 @@ def test_strip_rings_cut_a_paddock_along_each_heading():
         else:
             assert abs((max(lons) - min(lons)) * 111_320 * 0.8287 - 50) < 1
     assert max(p[1] for p in strips.strip_rings(rings, "S", 50)[0]) == 34.053  # S starts from the north edge
+
+
+def test_rotation_plan_moves_the_herd_on_when_its_days_are_up(app):
+    # #100: paddocks with days in each; the engine starts Move herd to the next when the days are up.
+    from engine import moves, rotation
+    from engine.db import get_meta, set_meta
+    h, feed = login(app), Feed(app)
+    feed.send(*[feed.status(cid, T0, lat=34.0515, lon=-106.8985) for cid in (1000, 1001)])
+    a = app.post("/api/paddocks", json={"name": "A", "inclusion": square(-106.9, 34.05, 0.003)}, headers=h).json()["id"]
+    b = app.post("/api/paddocks", json={"name": "B", "inclusion": square(-106.897, 34.05, 0.003)}, headers=h).json()["id"]
+    far = app.post("/api/paddocks", json={"name": "Far", "inclusion": square(-106.88, 34.05, 0.003)},
+                   headers=h).json()["id"]
+    assert app.post(f"/api/paddocks/{a}/send", json={"accept_warnings": True}, headers=h).status_code == 200
+    r = app.post("/api/rotation", json={"steps": [{"paddock_id": a, "days": 3}, {"paddock_id": b, "days": 2}]},
+                 headers=h)
+    assert r.status_code == 201, r.text
+    plan = r.json()
+    assert plan["state"] == "running" and plan["steps"][0]["now"] and plan["steps"][1]["in"] == plan["steps"][0]["out"]
+    with app.app.state.db.connection() as conn:
+        p = get_meta(conn, "rotation")
+        set_meta(conn, "rotation", {**p, "arrived_at": p["arrived_at"] - 4 * 86400})  # A's 3 days are up
+        rotation.advance(conn)
+        assert get_meta(conn, "rotation")["i"] == 1 and moves.running(conn)["paddock_id"] == b
+    # The herd gets to B (here: sent by hand, which also ends the move), then B's days run out: done.
+    app.post(f"/api/paddocks/{b}/send", json={"accept_warnings": True}, headers=h)
+    with app.app.state.db.connection() as conn:
+        moves.advance(conn)
+        rotation.advance(conn)
+        p = get_meta(conn, "rotation")
+        assert p["arrived_at"] is not None
+        set_meta(conn, "rotation", {**p, "arrived_at": p["arrived_at"] - 3 * 86400})
+        rotation.advance(conn)
+        assert get_meta(conn, "rotation")["state"] == "complete"
+    # Paddocks that don't touch and no lane used before: the plan waits and says so.
+    app.post("/api/rotation", json={"steps": [{"paddock_id": far, "days": 1}]}, headers=h)
+    st = app.get("/api/rotation", headers=h).json()
+    assert st["state"] == "running" and "Move the herd there by hand" in st["reason"]
+    assert ("rotation_waiting", None) in open_alerts(app, h)
+    assert app.post("/api/rotation", json={"steps": [{"paddock_id": a, "days": 1}, {"paddock_id": a, "days": 1}]},
+                    headers=h).status_code in (400, 422)

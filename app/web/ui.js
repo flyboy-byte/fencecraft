@@ -182,5 +182,5 @@ export const ALERT_TITLES = {
   collar_off: "Collar off", overtemp: "Too hot", low_battery: "Low battery", gps_lost: "No GPS",
   many_pulses: "Many pulses", collar_silent: "Not heard", base_offline: "Base station offline",
   radio_offline: "Base radio unplugged", herd_silent: "No collar heard", fence_behind: "Fence not on every collar",
-  move_waiting: "Not everyone has moved", not_moving: "Hasn't moved",
+  move_waiting: "Not everyone has moved", not_moving: "Hasn't moved", rotation_waiting: "Rotation needs you",
 };

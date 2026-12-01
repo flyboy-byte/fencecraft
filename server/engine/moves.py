@@ -49,6 +49,9 @@ class MoveIn(BaseModel):
     accept_warnings: bool = False
 
 
+LANES_KEY = "lanes"  # {"from>to": lane ring}: the lane last used between two paddocks
+
+
 def lock(conn):
     # Serialize with fence creation so an operator edit never races a move.
     conn.execute("SELECT pg_advisory_xact_lock(%s)", (0x4F51,))
@@ -245,6 +248,11 @@ def start(conn, body: MoveIn) -> dict:
             "paddock_id": body.paddock_id,
             "warnings": p["warnings"]}
     set_meta(conn, KEY, plan)
+    if body.lane and body.paddock_id is not None:  # remembered for the rotation plan (rotation.py)
+        frm = paddocks.herd_in(conn, now)
+        if frm is not None:
+            lanes = get_meta(conn, LANES_KEY) or {}
+            set_meta(conn, LANES_KEY, {**lanes, f"{frm}>{body.paddock_id}": body.lane, f"{body.paddock_id}>{frm}": body.lane})
     return status(conn)
 
 
