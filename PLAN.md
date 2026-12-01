@@ -160,7 +160,7 @@ Later (hardware is paused, or not needed yet):
 | #43 | Pulse topology: SCR + cap (leaning) | Claude's design stays a proposal |
 | #50 | Go/no-go criteria for the pulse board | ROADMAP's proposed criteria |
 | #62 | Breeding states and alerts in the sim | not started |
-| #9 | Licences | parked; the repo is public with none (#83) |
+| ~~#9~~ | ~~Licences~~ | GPL-3.0-or-later, applied 2026-11-30 (owner: "gpl3 for now") |
 
 ### 6b. Known problems (found, not fixed)
 
@@ -294,7 +294,7 @@ realistic hide load, not only 500 Ω.
 ### Track E — the business and the outside world
 E1 after the sandbox and cows (#78), send the demo to ranchers with 3-4 questions (§8) · E2 the Monil family and other users of commercial systems:
 the 10 questions in validation.md · E3 ask the TX and NM NRCS offices whether an open system can be paid under EQIP ·
-E4 re-price the BOM with 2026 tariffs · E5 name and licence when going past friends.
+E4 re-price the BOM with 2026 tariffs · E5 name when going past friends (licence: GPL-3.0-or-later since 2026-11-30, #9).
 
 ## 8. Sending the demo to ranchers (after sandbox and cows, #78)
 

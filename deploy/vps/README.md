@@ -63,6 +63,11 @@ below, without stopping or disabling anything. A release before `33917cc` restar
 
 **To a release from before the sandbox (`6564171` or earlier):** all four steps.
 
+**To a release from before saved paddocks** (no `server/engine/paddocks.py`, e.g. `876c135`): steps 3 and 4 only. The
+`paddock` table and `fence.paddock_id` stay and are ignored. The simulator's code differs, so `install.sh` restarts the
+sim (collars show "Check collar" for 1-3 min), and the older sim's fake owner starts its strip again from 200 m: its
+next daily move pulls the fence back (the bug fixed in this release). Rehearsed: `tools/rehearse/rehearse_paddocks.py`.
+
 **To a release from before Move herd** (no `herd_move` in `server/engine/moves.py`): first cancel any running move
 (the Fence tab shows it), then send the herd a fence. An older engine ignores the move and would leave collars on
 different fences.

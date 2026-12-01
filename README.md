@@ -136,7 +136,8 @@ Board support (`firmware/boards`, `firmware/collar`) doesn't exist yet: the fram
 
 ## License
 
-None yet. The repo is public, all rights reserved (#83). FOSS is the end goal, with commercial use allowed. License choice
-is parked.
+GNU General Public License, version 3 or (at your option) any later version: [LICENSE](LICENSE). Chosen by the owner
+2026-11-30 (decision #9), "for now": it may change, and while the owner holds all the copyright that is his to do.
+Third-party code keeps its own licence.
 
 Owner: [flyboy-byte](https://github.com/flyboy-byte). Collaborator: sidewinderzz.

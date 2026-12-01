@@ -88,7 +88,8 @@ try:
         "SELECT to_regclass('ranch_live.report') IS NOT NULL") and snap("ranch_live")["reports"] > 150)
     # Let the old fake owner move the strip forward once, so a restart that forgets it would pull it back.
     until("the old owner never moved the strip", lambda: snap("ranch_live")["fences"] >= 2, 900)
-    live = ok(web.get("/api/state"))["fence"]["current"]
+    switched = lambda: (f := ok(web.get("/api/state"))["fence"]) and not f["next"] and f  # noqa: E731
+    live = until("the moved strip never switched on", switched, 600)["current"]  # the owner schedules 30 min ahead
     say("1 live release; the strip has moved:", {"fence": live["version"], "east": east_edge(live["rings"][0])})
 
     # Deploy as install.sh does when the simulator's code changed: everything restarts.
@@ -126,7 +127,9 @@ try:
     ok(web.post("/api/sandbox/clock", json={"speed": 240}))
     say("4 sandbox: own clock, starting paddock saved:", {"day_one": status["day_one"]})
 
-    # Move the live herd to a saved paddock that takes in the one they are in, so they are across at once.
+    # Move the live herd to a saved paddock that takes in the one they are in, so they are across at once. A move waits
+    # for a scheduled fence to switch on first (the owner schedules its strip 30 min ahead).
+    until("the strip never switched on", switched, 600)
     owner = owner_headers(web)
     ring = ok(web.get("/api/state"))["fence"]["current"]["rings"][0]
     big = ok(web.post("/api/paddocks", headers=owner, json={"name": "Round", "inclusion": wider(ring)}), 201)

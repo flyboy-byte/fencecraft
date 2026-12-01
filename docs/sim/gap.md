@@ -17,7 +17,7 @@ It earns its keep only by supporting decisions. Each gap below names the one it 
 | **The ranch app and engine** (alerts, moves, paddocks) | Believable positions, report timing and radio loss | Good enough for engine work (cow-expansion-plan §4 gates) |
 | **The demo and sandbox** | Cows that look right to a rancher at a glance, and fast enough to watch | 240x since 2026-11-30; not yet looked at by a rancher (#77) |
 | **Numbers quoted outside** (battery, alert rates, fence performance) | A second dataset that is not Colorado steers; classes scored | Not reached |
-| **Other projects** (the owner's "other open pasture repository") | A sim that runs without this repo's engine, documented, with a licence | Not packaged; **the repo has no licence (#9)**, so nobody else may use it yet |
+| **Other projects**: the owner means [OpenCollar](https://openpasture.dev/opencollar) (openpasture, [github.com/open-pasture/opencollar](https://github.com/open-pasture/opencollar)), an open-hardware virtual-fence collar, sheep first | A sim that runs without this repo's engine, speaks OpenCollar's own protocol, documented, with a compatible licence | Not packaged; **this repo has no licence (#9)**, so nobody else may use it yet |
 
 ## 2. Scoreboard (where each target set stands)
 | Set | What | Last result | Source |
@@ -84,9 +84,11 @@ the cows better or worse overall. That is gap T1 below, and it comes first.
 ### Using it elsewhere
 | # | Gap | Why it matters | How to close | Size |
 |---|---|---|---|---|
-| U1 | **No licence** (#9 parked; the repo is public, all rights reserved) | The owner wants the sim useful to another project; without a licence no one else may legally reuse it | Owner's pick of licence (#9) | owner |
-| U2 | The sim is tied to this repo's firmware library and engine API | Another project would want cows and GPS without the collar firmware | A documented "cows only" entry point: positions, activities, GPS fixes as a CSV or Python API; the firmware tier stays optional | M |
-| U3 | Which "other open pasture repository" | Shapes U2 | Ask the owner (not recorded) | — |
+| U1 | ~~No licence~~ GPL-3.0-or-later since 2026-11-30 | OpenCollar's code is Apache-2.0 (hardware CERN-OHL-W-2.0, docs CC BY 4.0); without a licence here, they may not legally take any of the sim | **GPL-3.0-or-later**, applied 2026-11-30 (#9). OpenCollar can then run the sim as a separate tool; copying its code into their Apache-2.0 firmware would make that part GPL. Apply with a LICENSE file once the owner says go | owner |
+| U2 | The sim is tied to this repo's firmware library and engine API | OpenCollar has its own firmware (Zephyr on nRF Connect SDK, nRF9151 LTE-M, u-blox M10 GPS; a LoRa relay collar in its README) and its own collar protocol. Our C++ core and LoRa protocol are not theirs | A "cows only" layer they can use directly: herd, pasture, weather and GPS error as a Python package with positions, activities and fixes out, and a hook where *their* collar logic decides cues. Our firmware tier stays optional | M |
+| U3 | ~~Which "other open pasture repository"~~ | | OpenCollar (owner, 2026-11-30) | done |
+| U4 | **Sheep**: OpenCollar is sheep first; our cows are cattle only (sheep changes only collar limits) | Most of what OpenCollar needs first isn't modelled | A sheep model with its own targets and data (cow-expansion phase 4.1; Essex sheep data listed there) | L |
+| U5 | Their position cadence and link (LTE-M reports, not our LoRa slots) | Our radio model wouldn't describe their collar | Make the link model pluggable: report interval, loss and delay as settings | S-M |
 
 ## 4. Order (PROPOSED, Claude)
 1. **T1 scoreboard**, then run it once on today's code: every later step is judged by it.
@@ -95,7 +97,8 @@ the cows better or worse overall. That is gap T1 below, and it comes first.
 3. **C7 moving cows** and **T4 trials**, with **O1** (step 7): the visible demo feature.
 4. **C5, C6**: the behaviour misses, judged by T1 so nothing slides back.
 5. **W2 grass and W4 water**, then **W1 terrain** (the largest, and what makes it look like a real ranch).
-6. **U2** packaging, once the owner answers U1 and U3.
+6. **U1 licence, then U2 packaging** for OpenCollar; **U4 sheep** if serving them matters more than our cattle-first
+   order (#73). Owner's call.
 
 Not now: S4 (needs hardware), C9 (large; after the classes pass), C10 (owner's rule).
 
@@ -107,7 +110,7 @@ Not now: S4 (needs hardware), C9 (large; after the classes pass), C10 (owner's r
 | To quote numbers outside the project | Phases 0 and 1, classes scored, a second dataset |
 
 ## 6. Questions for the owner
-- Which is the "other open pasture repository" the sim should serve (U3), and does it change the order above?
-- A licence for the repo or just the simulator (U1, #9)?
+- ~~Which other repository (U3)?~~ OpenCollar (owner, 2026-11-30). Does serving it move sheep (U4) ahead of the cows?
+- A licence for the repo or just the simulator (U1, #9)? Apache-2.0 would match OpenCollar's firmware.
 - What would make a herd move look wrong to you on the demo (C7)? How fast does a herd used to rotation walk to a
   fresh paddock when the gate opens?

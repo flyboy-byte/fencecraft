@@ -3,7 +3,7 @@
 Looks at the live ranch as a visitor would, then makes a sandbox, walks its herd to a wider paddock with Move herd,
 and deletes it. Uses one of this address's new sandboxes for the day (5). Needs only the standard library.
 
-Saved from the step 6 check of 2026-11-30, which ran it inline; not run again as a file. It asserts nothing: read the
+Saved from the step 6 check of 2026-11-30, which ran it inline; paddocks and the sandbox clock added after the audit. It asserts nothing: read the
 output. Expected: anonymous POSTs 403, the move ends "complete" with every collar on its fence, delete 204.
 """
 import http.cookiejar
@@ -50,7 +50,10 @@ print("live GET move", call("/api/move"), "| anonymous start",
       call("/api/move/cancel", {})[0])
 print("create", call("/api/sandbox", {})[0])
 try:
-    ring = ready()["fence"]["current"]["rings"][0]
+    mine = ready()
+    ring = mine["fence"]["current"]["rings"][0]
+    print("own clock: day_one", call("/api/sandbox")[1].get("day_one"), "(expect 1780318800) | paddocks",
+          [(p["name"], p["herd_here"]) for p in mine.get("paddocks", [])])
     lons, lats, d = [p[0] for p in ring], [p[1] for p in ring], 0.0004
     wider = [[min(lons) - d, min(lats) - d], [max(lons) + d, min(lats) - d], [max(lons) + d, max(lats) + d],
              [min(lons) - d, max(lats) + d]]
