@@ -28,7 +28,7 @@ body { max-width:1100px; margin:auto; } #clock { font-variant-numeric:tabular-nu
 #selected { min-height:70px; } .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin:8px 0; }
 .why { font-size:17px; font-weight:600; margin:2px 0 8px; } .needs { display:grid; grid-template-columns:auto 1fr auto; gap:4px 10px; align-items:center; font-size:13px; }
 .bar { height:8px; background:var(--line); border-radius:4px; overflow:hidden; } .bar i { display:block; height:100%; background:#bd7a24; }
-.odds { display:flex; flex-wrap:wrap; gap:6px 12px; font-size:13px; color:var(--dim); margin-top:8px; } .error { color:#b43523; } button:disabled { opacity:.5; }
+.odds { display:flex; flex-wrap:wrap; gap:6px 12px; font-size:13px; color:var(--dim); margin-top:8px; } .error { color:#b43523; } button:disabled { opacity:.5; } .tool[aria-pressed=true] { background:var(--ink); color:var(--bg); }
 </style></head><body>
 <h1>Cattle simulator</h1><p>Independent cattle in a physical enclosure. Tap an animal to see what it is doing.</p>
 <div class="row"><b id="clock">Connecting…</b><span id="weather"></span></div>
@@ -36,6 +36,9 @@ body { max-width:1100px; margin:auto; } #clock { font-variant-numeric:tabular-nu
 <option value="1">1×</option><option value="30">30×</option><option value="60" selected>60×</option>
 <option value="240">240×</option><option value="1000">1000×</option></select></label>
 <button id="save">Save now</button><span id="saved" role="status"></span><span id="actual" class="bad"></span></div>
+<div class="row" role="group" aria-label="Tap the pasture to"><span>Tap to:</span>
+<button class="tool" data-tool="inspect" aria-pressed="true">Inspect</button><button class="tool" data-tool="water" aria-pressed="false">Add trough</button>
+<button class="tool" data-tool="shade" aria-pressed="false">Add shade</button><button class="tool" data-tool="remove" aria-pressed="false">Remove</button></div>
 <p id="error" role="alert" class="error" hidden></p>
 <canvas id="world" aria-label="Enclosed pasture with cows, calves, water, shade and grass" role="img"></canvas>
 <div class="legend"><span>● Green: grazing</span><span>● Ochre: walking</span><span>● Brown: resting</span>
@@ -45,7 +48,9 @@ body { max-width:1100px; margin:auto; } #clock { font-variant-numeric:tabular-nu
 Resume with <code>--resume</code>. Behaviour is modeled; it is not a prediction for a real herd.</p>
 <script>
 const $=id=>document.getElementById(id), canvas=$('world'), ctx=canvas.getContext('2d');
-let state=null, selected=null, transform=null, busy=false;
+let state=null, selected=null, transform=null, busy=false, tool='inspect';
+for(const b of document.querySelectorAll('.tool'))b.onclick=()=>{tool=b.dataset.tool;for(const o of document.querySelectorAll('.tool'))o.setAttribute('aria-pressed',String(o===b));};
+function unproject(px,py){const {x0,y1,s,ox,oy}=transform;return [x0+(px-ox)/s,y1-(py-oy)/s];}
 const colors={graze:'#527332',walk:'#bd7a24',drink:'#307aa2'};
 function project(x,y){const {x0,y0,x1,y1,s,ox,oy}=transform;return [ox+(x-x0)*s,oy+(y1-y)*s];}
 function render(){
@@ -107,7 +112,13 @@ async function control(body){try{const r=await fetch('/api/control',{method:'POS
 $('pause').onclick=()=>state&&control({paused:!state.control.paused});
 $('speed').onchange=e=>control({speed:Number(e.target.value)});
 $('save').onclick=async()=>{if(await control({save:true}))$('saved').textContent='Saved';};
-canvas.onclick=e=>{if(!state)return;const box=canvas.getBoundingClientRect(),mx=e.clientX-box.left,my=e.clientY-box.top;let best=15;
+canvas.onclick=e=>{if(!state)return;const box=canvas.getBoundingClientRect(),mx=e.clientX-box.left,my=e.clientY-box.top;
+ if(tool==='water'||tool==='shade'){const [x,y]=unproject(mx,my);control({add:{kind:tool,x,y}});return;}
+ if(tool==='remove'){let pick=null,near=20;
+   state.world.water.forEach(([x,y],i)=>{const [px,py]=project(x,y),d=Math.hypot(px-mx,py-my);if(i>0&&d<near){near=d;pick={kind:'water',index:i};}});
+   state.world.shade.forEach(([x,y],i)=>{const [px,py]=project(x,y),d=Math.hypot(px-mx,py-my);if(d<near){near=d;pick={kind:'shade',index:i};}});
+   if(pick)control({remove:pick});else{$('error').textContent='Tap a trough you added or a shade clump. The first trough stays.';$('error').hidden=false;}return;}
+ let best=15;
  for(const [kind,animals] of [['cow',state.cows],['calf',state.calves]])for(const a of animals){const [x,y]=project(a.x,a.y),d=Math.hypot(x-mx,y-my);if(d<best){best=d;selected={kind,id:a.id};}}render();};
 window.addEventListener('resize',render);setInterval(refresh,500);refresh();
 </script></body></html>

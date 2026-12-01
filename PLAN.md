@@ -247,6 +247,8 @@ merged 2026-11-30 (independent simulator, cow plan, realism framework); audit:
 | Q5 | Show the viewer's real speed when the machine cannot keep up (audit F3). **Built 2026-11-30** | set 1000x |
 | Q6 | Sim logs on the server: compact, pullable summaries (herd, cues, fences, per sandbox) to decide from (#99). **Built 2026-11-30**: one `metrics.jsonl` line per sim hour with doing/why/thirst/heat/spread, sandboxes too | `tools/` pull script prints a digest |
 | Q7 | Automated sandbox review: one command that snapshots every sandbox (state, moves, alerts, cows) (#99). **Built 2026-11-30**: `python tools/fleet.py` | one report per run |
+| Q8 | Edit the world while it runs: tap to add/remove troughs and shade in the viewer (`Simulation.add_place/remove_place`, saved in checkpoints). **Built 2026-11-30** | `opsim-cows --view`, Tap to: Add trough |
+| Q9 | Sandbox herd list shows each simulated cow's activity and reason. **Built and live 2026-12-01 (`9624c4d`)** | `/mine`, Herd tab |
 Full A/C baseline running 2026-11-30 (seeds 1-3, 60 adults, 7 days); result goes here when done.
 
 **Decision #96 — build the independent cattle simulator (owner, 2026-11-30).**
