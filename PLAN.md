@@ -1,6 +1,6 @@
 # PLAN — where Fencecraft is, what's left, and what comes next
 
-Status: **public demo live at https://ranch.flyboybyte.com with sandbox ranches at `/mine` (deployed 2026-11-30), history playback, and app work steps 3-6 live (`876c135`, Move herd included); hardware paused.** Last updated 2026-11-30.
+Status: **public demo live at https://ranch.flyboybyte.com with sandbox ranches at `/mine`, history playback, Move herd, saved paddocks and the sandbox's own clock (`a16e034`, deployed 2026-12-01 02:37 UTC); repo GPL-3.0-or-later; hardware paused.** Last updated 2026-11-30 (MST).
 
 Written by Claude from the repo's own docs (sources linked in each section). Everything under "Next" and every order or
 recommendation here is **PROPOSED (Claude)**; owner choices are marked CHOSEN / LEANING with their row in
@@ -69,7 +69,7 @@ Feature by feature: [features.md](docs/design/features.md).
 | 2026-11-30 | **Per-collar fences** (step 5, herd-move H1): the engine can give some collars a fence of their own; nothing in the app did yet. Deployed (`4ea31ab`) after a rehearsal; the sim kept running; 30 collars on fence v4, no open alerts, no safety violations |
 | 2026-11-30 | **Move herd** (step 6, herd-move H2-H3, #87, #89): draw the new paddock, the fence opens, then closes behind each cow once 9 in 10 are across. 8 of 8 simulated moves finished with no safety violation; one cow in one of them was outside her new fence for 4 minutes (the owner said deploy). Also fixed three findings of Codex's audit (PR #45). Deployed (`876c135`) after a rehearsal; the sim kept running |
 | 2026-11-30 | The 30 old pull requests closed on the owner's word, branches kept ([record](docs/audits/claude-pr-review-2026-11-30.md#closed-2026-11-30)) |
-| 2026-11-30 | [Sim and moves audit](docs/audits/sim-and-moves-audit-2026-11-30.md), then on the owner's "Fix all that": the fake owner remembers its fence across restarts and makes edits as often as set (none on the demo, #94); the strip holds at the field's end; Move herd waits for two reports inside and one interval after the switch, names silent cows, says how many run the new fence (#95); the sandbox rotation stops once a visitor fences; the herd list counts the last 24 h; replay opens with every cow. **Saved paddocks** (#90) and Move herd from a paddock; the **sandbox on its own clock**, "Day N", up to 240x (#91). Step 7 rescoped ([demo-rotation-scope](docs/scope/demo-rotation-scope.md)); [simulator gap list](docs/sim/gap.md) (#93). **Built and tested; not yet deployed** |
+| 2026-11-30 | [Sim and moves audit](docs/audits/sim-and-moves-audit-2026-11-30.md), then on the owner's "Fix all that": the fake owner remembers its fence across restarts and makes edits as often as set (none on the demo, #94); the strip holds at the field's end; Move herd waits for two reports inside and one interval after the switch, names silent cows, says how many run the new fence (#95); the sandbox rotation stops once a visitor fences; the herd list counts the last 24 h; replay opens with every cow. **Saved paddocks** (#90) and Move herd from a paddock; the **sandbox on its own clock**, "Day N", up to 240x (#91). Step 7 rescoped ([demo-rotation-scope](docs/scope/demo-rotation-scope.md)); [simulator gap list](docs/sim/gap.md) (#93). Deployed (`a16e034`, 2026-12-01 02:37 UTC) after the full suite and a rehearsal; the sim restarted and its next strip went forward (v5, 26 → 30 acres). Repo licensed **GPL-3.0-or-later** (#9) |
 
 ---
 
@@ -148,7 +148,7 @@ Product and demo (these affect current work):
 | — | Merged but not in our plan: research data collection (opt-in), Android wrapper prep, collar repair note | keep, collection flags off |
 | — | ~~The 30 PRs (#15-#44) are still open on GitHub, though merged by hand (#16 not used)~~ CLOSED 2026-11-30 on the owner's word; branches kept ([record](docs/audits/claude-pr-review-2026-11-30.md#closed-2026-11-30)) | — |
 | — | Sandbox slots: 2 run at once, a watched ranch keeps its slot 5 min (#85). The box has room for more | 2 |
-| — | Five database dumps on the box (before the sandbox and steps 3-6) hold visitor IPs | delete all by 2026-12-30 (the visitor log's 30 days) |
+| — | Six database dumps on the box (before the sandbox, steps 3-6 and paddocks) hold visitor IPs | delete all by 2026-12-30 (the visitor log's 30 days) |
 
 Later (hardware is paused, or not needed yet):
 | # | Item | Default |
@@ -166,10 +166,10 @@ Later (hardware is paused, or not needed yet):
 
 | Problem | Where found | Size |
 |---|---|---|
-| ~~A herd move can start closing within the first report interval after the opened fence switches on, going by the half of the herd heard since~~ | live check 2026-11-30 | fixed in code 2026-11-30 (#95), not deployed |
+| ~~A herd move can start closing within the first report interval after the opened fence switches on, going by the half of the herd heard since~~ | live check 2026-11-30 | fixed and deployed 2026-11-30 (#95) |
 | ~~During a herd move the app's "N fenced in the new paddock" counts cows given the new fence, whether or not their collar runs it yet~~ | read 2026-11-30 | fixed in code 2026-11-30: "N given the new paddock, M running it" |
-| ~~**The sim's fake owner forgets its fence on restart**:~~ fixed in code 2026-11-30, **not deployed: the live pull-back still happens on the next move after a restart**; the next daily move pulls the fence back 40 m (live: 280 → 240 m, due about 2026-12-01 20:34 UTC); every deploy that restarts the sim repeats it (S1) | [sim audit](docs/audits/sim-and-moves-audit-2026-11-30.md), 2026-11-30 | small; **public-facing** |
-| ~~The fake owner's random edits run 60× less often than set~~ fixed in code 2026-11-30; (once-a-minute call, per-second chance), so soaks barely exercised keep-outs and fences moved onto cows (S2) | sim audit | small; turn edits off on the demo when fixed (owner's call) |
+| ~~**The sim's fake owner forgets its fence on restart**:~~ fixed and deployed 2026-11-30 (the next live strip went forward); the next daily move pulls the fence back 40 m (live: 280 → 240 m, due about 2026-12-01 20:34 UTC); every deploy that restarts the sim repeats it (S1) | [sim audit](docs/audits/sim-and-moves-audit-2026-11-30.md), 2026-11-30 | small; **public-facing** |
+| ~~The fake owner's random edits run 60× less often than set~~ fixed and deployed 2026-11-30; (once-a-minute call, per-second chance), so soaks barely exercised keep-outs and fences moved onto cows (S2) | sim audit | small; turn edits off on the demo when fixed (owner's call) |
 | Step 7 can't use the strip plan (rescoped: [demo-rotation-scope](docs/scope/demo-rotation-scope.md)); ~~sandbox rotations replace a visitor's paddock~~ fixed in code 2026-11-30: each new strip contains the old, so a move finishes at once. Needs 2-3 paddocks and a lane, water in each (S3). Sandbox rotations can replace a visitor's paddock right after their move (S4) | sim audit | design, before step 7 |
 | ~~A move waits forever, with no alert,~~ fixed in code 2026-11-30 (named in the alert): if a cow given the new fence goes silent before running it; another move is refused until cancelled (M2) | sim audit (read, not seen) | small |
 | ~~A cow can wander back out between the report that says "across" and the next report~~ fixed in code 2026-11-30 (two reports):, which delivers her fence: the trials' 4-minute miss, will recur (M3). Fix: two reports in a row, or a wider margin | sim audit | small |
