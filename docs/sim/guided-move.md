@@ -47,3 +47,20 @@ to a line that moves (eShepherd's moving fence, Nofence's moves), so steering by
 (audio-only "this way", or a pulse for walking the wrong way). That would change #97 and the firmware rule that a pulse
 only fires while heading out across a line. Halter's help says it does not pulse to enforce a move; Monil and Nofence do
 not steer. If wanted: audio-only first, in the simulator, then a separate decision on any pulse.
+
+## Merged design (owner + Claude, 2026-12-01) — PROPOSED, not built
+The owner wants both ideas together: the line follows the cows' predicted positions, **and** cows are kept in by cues
+driven by their trend, not only by where they last were. The cue loop is on the collar (the radio is never in it), so the
+two halves split by where they run:
+1. **Engine (buildable now, in `guide.py`):** per cow, a trend from her last fixes; the back line stays behind her
+   *predicted* worst-case position (no waiting for every fresh fix); the close rate follows the herd; the warning zone
+   on the closing fence widens for cows trending toward the line, so the collar's existing approach warning starts
+   earlier. Same safeguards as v4: nobody put outside the line, give up on any escape, old-water cap.
+2. **Collar (firmware, later):** warn on **time to the line** (distance over closing speed), not only distance, so a cow
+   walking fast at the back line is warned sooner than one drifting. Audio first; the pulse rule is unchanged (only after
+   the full audio escalation, only while heading out across a line).
+3. **Direction cues with no line** (audio-only "this way", or a pulse for the wrong direction) stay a separate decision:
+   they would change #97. Try audio-only in the simulator first if wanted.
+Gate for 1: the 3-seed trial, shipping only with no cow loose and pulses no higher than v4. Gate for 2: a firmware
+test on the host, then the simulator.
+
