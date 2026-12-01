@@ -131,3 +131,14 @@ wrap-up. They are not counted as completed. No Docker or live deployment was use
 The historical A 15/20 and E 6/9 scores are not proof this version passes them. Current baseline results are recorded
 separately when available. Broader behavioural work and independent data/rancher validation remain open; no missing
 behaviour is replaced by giving cows the visitor's requested destination.
+
+## Fences, gates and editing the world (2026-11-30, #99)
+
+`pasture.fences` holds real fences inside the land as `[x1, y1, x2, y2, kind]` (0 fence, 1 open gate, 2 shut gate).
+A cow cannot cross a fence or shut gate: a step that would cross it is undone and she turns along the wire. Walking
+somewhere behind a fence, she heads for the gate on the shortest way through open gates (cows learn their paddocks;
+INF, not fitted). Grazing spots and patches on the far side of a fence are out of reach. Calves are not stopped yet.
+Live edits: `Simulation.add_fence`, `set_fence`, `add_place("water"|"shade")`, `remove_place`; the viewer's
+"Tap to" row does the same. Edits are part of checkpoints. With no fences nothing changes (same paths, same draws).
+
+![Viewer with a fence and a gate](images/viewer-fences-phone.png)

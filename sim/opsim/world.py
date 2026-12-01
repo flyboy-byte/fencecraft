@@ -31,6 +31,9 @@ class Pasture:
     grass_seed: int = 7      # which layout of good and poor patches
     quality_spread: float = 0.12  # how much patches differ in feed value (0 = all the same)
     margin: float = 0.0      # open rangeland beyond the field on every side, m; the outer real fence is that far out
+    # Real fences inside the land (#99): (x1, y1, x2, y2, kind), kind 0 fence, 1 open gate, 2 shut gate. Cows can't
+    # cross a fence or a shut gate; they know where the gates are and walk round through one (they learn their paddocks).
+    fences: tuple[tuple[float, float, float, float, int], ...] = ()
     grass: np.ndarray = field(init=False)
     quality: np.ndarray = field(init=False)
 
@@ -83,6 +86,52 @@ class Pasture:
         ix = np.clip(np.floor((np.asarray(x) - self.x_min) / self.cell).astype(int), 0, self.grass.shape[0] - 1)
         iy = np.clip(np.floor((np.asarray(y) - self.y_min) / self.cell).astype(int), 0, self.grass.shape[1] - 1)
         return ix, iy
+
+    def walls(self) -> np.ndarray:
+        """The fence segments that stop a cow (fences and shut gates), as rows x1, y1, x2, y2."""
+        return np.array([f[:4] for f in self.fences if int(f[4]) != 1], dtype=float).reshape(-1, 4)
+
+    def crossing(self, ax, ay, bx, by, walls: np.ndarray | None = None) -> np.ndarray:
+        """For each path a->b (any matching shapes): the index of a wall it crosses, or -1."""
+        w = self.walls() if walls is None else walls
+        ax, ay, bx, by = (np.asarray(v, dtype=float)[..., None] for v in (ax, ay, bx, by))
+        if not len(w):
+            return np.full(np.broadcast(ax, ay, bx, by).shape[:-1], -1)
+        cx, cy, dx, dy = w[:, 0], w[:, 1], w[:, 2], w[:, 3]
+        def side(px, py, qx, qy, rx, ry):
+            return (qx - px) * (ry - py) - (qy - py) * (rx - px)
+        d1, d2 = side(cx, cy, dx, dy, ax, ay), side(cx, cy, dx, dy, bx, by)
+        d3, d4 = side(ax, ay, bx, by, cx, cy), side(ax, ay, bx, by, dx, dy)
+        hit = (d1 * d2 < 0) & (d3 * d4 < 0)
+        return np.where(hit.any(axis=-1), hit.argmax(axis=-1), -1)
+
+    def route(self, ax: float, ay: float, bx: float, by: float) -> tuple[float, float]:
+        """Where to head next to get from a to b: b itself if nothing is in the way, else the first gate on the
+        shortest path through open gates. With no way through, b (she ends up along the fence, as cows do)."""
+        walls = self.walls()
+        if not len(walls) or self.crossing(ax, ay, bx, by, walls) < 0:
+            return bx, by
+        gates = [((f[0] + f[2]) / 2, (f[1] + f[3]) / 2) for f in self.fences if int(f[4]) == 1]
+        nodes = [(ax, ay), *gates, (bx, by)]
+        k = len(nodes)
+        dist, prev, done = [math.inf] * k, [-1] * k, [False] * k
+        dist[0] = 0.0
+        for _ in range(k):  # Dijkstra over sight lines; a handful of gates, so plain lists will do
+            u = min((d, i) for i, d in enumerate(dist) if not done[i])[1]
+            if dist[u] == math.inf or u == k - 1:
+                break
+            done[u] = True
+            for v in range(k):
+                if not done[v] and self.crossing(*nodes[u], *nodes[v], walls) < 0:
+                    nd = dist[u] + math.hypot(nodes[v][0] - nodes[u][0], nodes[v][1] - nodes[u][1])
+                    if nd < dist[v]:
+                        dist[v], prev[v] = nd, u
+        if dist[-1] == math.inf:
+            return bx, by
+        step = k - 1
+        while prev[step] != 0:
+            step = prev[step]
+        return nodes[step]
 
     def on_land(self, x, y) -> np.ndarray:
         return (x >= self.x_min) & (x < self.x_max) & (y >= self.y_min) & (y < self.y_max)

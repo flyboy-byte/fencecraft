@@ -27,6 +27,10 @@ def look_around(h, idx, env):
         score += weight * (g - here[:, None])
         score -= weight * par.memory_avoid / par.forage_pull * learning.dread(h, idx, gx, gy)
     score = par.forage_pull * score * (1.0 + 0.25 * np.clip(h.bold[idx], -1.5, 1.5))[:, None]
+    if h.p.fences:  # a fence ahead: grass on the far side is out of reach
+        bx = h.x[idx][:, None] + NEAR_M * cos[None, :]
+        by = h.y[idx][:, None] + NEAR_M * sin[None, :]
+        score -= 50.0 * (h.p.crossing(h.x[idx][:, None], h.y[idx][:, None], bx, by) >= 0)
     # Keep going roughly the same way.
     score += par.keep_going * np.cos(ANGLES[None, :] - h.h[idx][:, None])
     # Company: stay with the near ones and the herd, but not on top of each other.
@@ -89,6 +93,8 @@ def find_patch(h, idx):
     # Nearer the herd is better, if she can tell where the herd is (owner: far out, she can't).
     knows = (np.hypot(h.x[idx] - h.cx, h.y[idx] - h.cy) < par.far_from_herd_m)[:, None]
     score = grass - r / 600.0 - knows * from_herd / 500.0 - 0.4 * par.memory_avoid * worry
+    if h.p.fences:  # she looks for grass on her own side
+        score = score - 10.0 * (h.p.crossing(h.x[idx][:, None], h.y[idx][:, None], gx, gy) >= 0)
     best = np.argmax(score, axis=1)
     rows = np.arange(m)
     gain = (grass[rows, best] - 0.4 * par.memory_avoid * worry[rows, best]
@@ -100,6 +106,18 @@ def find_patch(h, idx):
         h.why[go] = H.WHY_ID["looking for better grass"]
         h.tx[go], h.ty[go] = gx[rows, best][gain > 0.08], gy[rows, best][gain > 0.08]
         h.walk_left[go] = 600.0
+
+
+def gate_way(h, walk):
+    """Each walking cow's next point: her target, or the gate she must go through first (kept until she reaches it)."""
+    p = h.p
+    for i in np.flatnonzero(walk):
+        wx, wy = h.wx[i], h.wy[i]
+        key = round(h.tx[i] / 10) * 100_000 + round(h.ty[i] / 10)  # the herd target drifts: 10 m is the same place
+        if np.isnan(wx) or math.hypot(wx - h.x[i], wy - h.y[i]) < 4.0 or h.way_for[i] != key:
+            h.wx[i], h.wy[i] = p.route(h.x[i], h.y[i], h.tx[i], h.ty[i])
+            h.way_for[i] = key
+    return np.where(walk, h.wx, h.tx), np.where(walk, h.wy, h.ty)
 
 
 def update(h, dt: float, env):
@@ -146,7 +164,11 @@ def update(h, dt: float, env):
         h.ty[to_herd] = h.cy + (h.ty[to_herd] - h.cy) * 0.99
         dx, dy = h.tx - h.x, h.ty - h.y
         d = np.hypot(dx, dy)
-        aim = np.arctan2(dy, dx)
+        if h.p.fences:
+            way_x, way_y = gate_way(h, walk)
+            aim = np.arctan2(way_y - h.y, way_x - h.x)
+        else:
+            aim = np.arctan2(dy, dx)
         turn = np.clip(H.wrap(aim - h.h), -0.5 * dt, 0.5 * dt)
         h.h[walk] = H.wrap(h.h + turn + rng.normal(0, 0.12, n))[walk]
         # A spot she was warned at lies ahead: she bears away from it unless she badly wants to get there.
@@ -194,8 +216,18 @@ def update(h, dt: float, env):
         sp[off] = np.clip(rng.normal(0.4, 0.08, n), 0.15, 0.8)[off] * h.pace[off]
 
     h.speed = sp
+    x0, y0 = h.x.copy(), h.y.copy()
     h.x += sp * np.cos(h.h) * dt
     h.y += sp * np.sin(h.h) * dt
+    if h.p.fences:  # a real fence stops her: she stays put and turns along it
+        walls = h.p.walls()
+        hit = h.p.crossing(x0, y0, h.x, h.y, walls)
+        stopped = hit >= 0
+        if stopped.any():
+            h.x[stopped], h.y[stopped] = x0[stopped], y0[stopped]
+            w = walls[hit[stopped]]
+            along = np.arctan2(w[:, 3] - w[:, 1], w[:, 2] - w[:, 0])
+            h.h[stopped] = H.wrap(2 * along - h.h[stopped])  # reflect off the wire
     # The land's outer boundary is a real fence (the virtual fence is inside it): the field's edge, or `margin` beyond.
     wall, p = 2.0, h.p
     bx = (h.x < p.x_min + wall) | (h.x > p.x_max - wall)

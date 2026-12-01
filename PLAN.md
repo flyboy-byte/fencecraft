@@ -249,6 +249,7 @@ merged 2026-11-30 (independent simulator, cow plan, realism framework); audit:
 | Q7 | Automated sandbox review: one command that snapshots every sandbox (state, moves, alerts, cows) (#99). **Built 2026-11-30**: `python tools/fleet.py` | one report per run |
 | Q8 | Edit the world while it runs: tap to add/remove troughs and shade in the viewer (`Simulation.add_place/remove_place`, saved in checkpoints). **Built 2026-11-30** | `opsim-cows --view`, Tap to: Add trough |
 | Q9 | Sandbox herd list shows each simulated cow's activity and reason. **Built and live 2026-12-01 (`9624c4d`)** | `/mine`, Herd tab |
+| Q10 | Real fences and gates inside the land: cows can't cross wire or a shut gate, route through open gates they know, graze on their own side (`Pasture.fences`, `route`, `crossing`). Viewer: Fence / Gate tools. **Built 2026-11-30**; calves still pass under (not modelled) | `opsim-cows --view`, draw a fence; [screenshot](docs/sim/images/viewer-fences-phone.png) |
 Full A/C baseline running 2026-11-30 (seeds 1-3, 60 adults, 7 days); result goes here when done.
 
 **Decision #96 — build the independent cattle simulator (owner, 2026-11-30).**

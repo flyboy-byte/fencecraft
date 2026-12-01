@@ -100,6 +100,8 @@ class Herd:
         self.why = np.zeros(n, dtype=int)            # index into WHY
         self.choice_p = np.zeros((n, 5))             # her odds at the last free choice: lie, lie chew, stand, stand chew, graze
         self.tx, self.ty = np.zeros(n), np.zeros(n)  # where she is walking to
+        self.wx, self.wy = np.full(n, np.nan), np.full(n, np.nan)  # the gate on the way there, if a fence is between
+        self.way_for = np.full(n, np.nan)            # which target that gate was worked out for
         self.walk_left = np.zeros(n)
         self.station_left = rng.uniform(0, 10, n)    # grazing: time left biting here
         self.step_left = np.zeros(n)                 # grazing: time left stepping to the next spot

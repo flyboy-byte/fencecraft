@@ -82,9 +82,9 @@ class Run:
             self.track.close()
 
     def control(self, body):
-        if not isinstance(body, dict) or set(body) - {"speed", "paused", "save", "add", "remove"}:
-            raise ValueError("controls are speed, paused, save, add and remove")
-        for key in ("add", "remove"):
+        if not isinstance(body, dict) or set(body) - {"speed", "paused", "save", "add", "remove", "fence", "set_fence"}:
+            raise ValueError("controls are speed, paused, save, add, remove, fence and set_fence")
+        for key in ("add", "remove", "fence", "set_fence"):
             if key in body and not isinstance(body[key], dict):
                 raise ValueError(f"{key} is an object")
         if "speed" in body and (
@@ -104,6 +104,12 @@ class Run:
             if "add" in body:
                 a = body["add"]
                 self.sim.add_place(a.get("kind"), a.get("x"), a.get("y"))
+            if "fence" in body:
+                f = body["fence"]
+                self.sim.add_fence(f.get("x1"), f.get("y1"), f.get("x2"), f.get("y2"), f.get("kind", 0))
+            if "set_fence" in body:
+                f = body["set_fence"]
+                self.sim.set_fence(f.get("index"), f.get("kind"))
             if "remove" in body:
                 r = body["remove"]
                 self.sim.remove_place(r.get("kind"), r.get("index"))
