@@ -32,7 +32,7 @@ RANGES = {
     ("fence", "edits_per_week"): (0, 100), ("fence", "shift_m"): (0, 2000),
     # The model divides by these, so zero is not allowed.
     ("cows", "forage_pull"): (0.01, 40), ("cows", "memory_half_life_d"): (0.01, 20),
-    ("gps", "tau_s"): (1, 1200), ("gps", "bad_every_h"): (0.01, 60),
+    ("gps", "tau_s"): (1, 1200), ("gps", "bad_every_h"): (0.01, 1e6), ("gps", "drop_every_h"): (0.01, 1e6),
 }
 
 

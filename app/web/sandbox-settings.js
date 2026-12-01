@@ -1,4 +1,4 @@
-import { api, h } from "./ui.js";
+import { api, h, toast } from "./ui.js";
 
 const CATEGORIES = {
   run: "Simulation", pasture: "Pasture", herd: "Herd setup", cows: "Cattle behavior", weather: "Weather",
@@ -51,6 +51,17 @@ export async function openSandboxSettings(presetLabel) {
     content.textContent = error.message;
   }
 }
+
+// Fault level (F1, PLAN §7): one tap sets the simulated faults. Realistic = the preset's own values (estimates, not
+// measured on real collars yet); Off = clean GPS and no resets or outages; Harsh = a poor antenna, collar resets and a
+// base outage each day. The radio's own losses are physics and stay as they are.
+const FAULTS = {
+  off: {"gps.bad_every_h": 1000000, "gps.drop_every_h": 1000000, "gps.bad_factor": 1, "faults.reboots_per_day": 0,
+    "faults.outage": [], "faults.base_reboot": []},
+  harsh: {"gps.sigma_m": 3, "gps.white_m": 1, "gps.bad_every_h": 3, "gps.drop_every_h": 6, "gps.bad_factor": 3,
+    "faults.reboots_per_day": 0.5, "faults.outage": [[20, 2]], "faults.base_reboot": [12]},
+};
+const FAULT_KEYS = [...new Set([...Object.keys(FAULTS.off), ...Object.keys(FAULTS.harsh)])];
 
 function editor(dialog, model) {
   const drafts = new Map();
@@ -142,6 +153,23 @@ function editor(dialog, model) {
     }
   }
 
+  const setFaults = (level) => {
+    for (const id of FAULT_KEYS) {
+      const row = rows.find((r) => r.id === id);
+      if (!row) continue;
+      const spec = model.sections[row.group][row.name];
+      const value = level === "realistic" ? model.preset_values[row.group]?.[row.name] ?? spec.default : FAULTS[level][id]
+        ?? model.preset_values[row.group]?.[row.name] ?? spec.default;
+      row.input.value = text(value);
+      row.input.dispatchEvent(new Event("input"));
+    }
+    toast(`Faults: ${level}. Apply & reset to use it.`);
+  };
+  const faultRow = h("div", {class: "row", role: "group", "aria-label": "Fault level"}, h("b", {}, "Faults:"),
+    ...[["off", "Off"], ["realistic", "Realistic"], ["harsh", "Harsh"]].map(([level, name]) =>
+      h("button", {type: "button", onclick: () => setFaults(level)}, name)),
+    h("small", {class: "muted"}, "GPS dropouts, collar resets, base outages. Rates are estimates until real collars are measured."));
+
   search.addEventListener("input", () => { render(); scroll.scrollTop = 0; });
   changed.addEventListener("change", () => { render(); scroll.scrollTop = 0; });
   render();
@@ -182,6 +210,7 @@ function editor(dialog, model) {
       render();
     }
   }},
+  faultRow,
   h("div", {class: "settings-tools"}, search, h("label", {}, changed, " Custom only")),
   h("div", {class: "settings-categories", role: "group", "aria-label": "Settings categories"}, buttons.map(([, button]) => button)),
   h("div", {class: "settings-heading"}, heading, result),

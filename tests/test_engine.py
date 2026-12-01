@@ -381,3 +381,24 @@ def test_each_cow_says_whether_she_has_learned_the_fence(app):
     assert got[1000]["status"] == "learned" and got[1000]["warnings_7d"] == 25
     assert got[1001]["status"] == "learning" and got[1001]["pulses_7d"] == 1
     assert got[1002]["status"] == "too_few"
+
+
+def test_owner_chooses_phone_alerts_and_a_cow_that_has_not_moved_is_flagged(app):
+    # A2 (#99): welfare alerts stay on; a cow still for 8 h while the herd moves raises "not_moving".
+    h, feed = login(app), Feed(app)
+    got = {a["type"]: a for a in app.get("/api/alerts/settings", headers=h).json()}
+    assert got["escape"]["locked"] and got["low_battery"]["pushed"]
+    r = app.post("/api/alerts/settings", json={"off": ["low_battery", "escape"]}, headers=h).json()
+    got = {a["type"]: a for a in r}
+    assert not got["low_battery"]["pushed"] and got["escape"]["pushed"]  # escape can't be switched off
+    msgs = []
+    for k in range(10):  # 9 h of reports, one an hour: 1000 stays put, 1001-1003 wander 50 m an hour
+        t = T0 + k * 3600
+        msgs.append(feed.status(1000, t, lat=34.0515, lon=-106.8985))
+        for cid in (1001, 1002, 1003):
+            msgs.append(feed.status(cid, t, lat=34.0515 + 0.00045 * k, lon=-106.8985 + 0.0001 * (cid - 1000)))
+    feed.send(*msgs)
+    with app.app.state.db.connection() as conn:
+        alerts.not_moving(conn, T0 + 9 * 3600)
+    assert ("not_moving", 1000) in open_alerts(app, h)
+    assert not {c for t, c in open_alerts(app, h) if t == "not_moving"} - {1000}

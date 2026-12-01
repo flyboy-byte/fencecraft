@@ -716,6 +716,25 @@ def create_app(settings: Settings) -> FastAPI:
                 "acked_at IS NOT NULL AS acked, sent_at IS NOT NULL AS sent FROM alert "
                 "ORDER BY (cleared_at IS NULL AND acked_at IS NULL) DESC, raised_at DESC LIMIT 200").fetchall()
 
+    @app.get("/api/alerts/settings", dependencies=app_api)
+    def alert_settings(d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            off = alerts.push_off(conn)
+        return [{"type": k, "title": title, "pushed": k not in off, "locked": k in alerts.ALWAYS_PUSHED}
+                for k, (title, _) in alerts.KINDS.items()]
+
+    @app.post("/api/alerts/settings", dependencies=edit_api)
+    def set_alert_settings(body: dict, d: Database | SandboxDatabase = Depends(ranch_db)):
+        off = body.get("off")
+        if not isinstance(off, list) or not all(isinstance(t, str) for t in off) or len(off) > 50:
+            raise HTTPException(422, "send {\"off\": [alert types]}")
+        with d.connection() as conn:
+            try:
+                alerts.set_push_off(conn, off)
+            except ValueError as e:
+                raise HTTPException(422, str(e)) from e
+        return alert_settings(d)
+
     @app.post("/api/alerts/{aid}/ack", dependencies=edit_api)
     def ack(aid: int, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:

@@ -172,8 +172,17 @@ export async function animalSheet(app, id) {
 
 export async function moreView(app) {
   const hours = app.historyHours;
-  const [hourly, animals, cfg] = await Promise.all([
-    api(`stats/hourly?hours=${hours}`), api(`stats/animals?hours=${hours}`), api("config")]);
+  const [hourly, animals, cfg, pushes] = await Promise.all([
+    api(`stats/hourly?hours=${hours}`), api(`stats/animals?hours=${hours}`), api("config"), api("alerts/settings")]);
+  // Which alerts reach the phone. Every alert is still listed in the app; welfare ones can't be switched off.
+  const alertForm = h("div", { class: "card" },
+    ...pushes.map((p) => h("label", { class: "field" }, p.locked ? `${p.title} (always)` : p.title,
+      h("input", { type: "checkbox", checked: p.pushed, disabled: p.locked || viewOnly(), onchange: async () => {
+        const off = [...alertForm.querySelectorAll("input")].map((box, i) => [box, pushes[i]])
+          .filter(([box, q]) => !box.checked && !q.locked).map(([, q]) => q.type);
+        try { await api("alerts/settings", { off }); toast("Saved"); } catch (e) { toast(e.message); }
+      } }))),
+    h("div", { class: "muted" }, "Unticked alerts still show in the app; they just don't buzz your phone."));
   const total = (k) => hourly.hours.reduce((s, x) => s + x[k], 0);
   const warnings = bars(hourly.hours.map((x) => ({ t: x.t, v: x.collars ? x.warnings / x.collars : 0,
     tip: [`${x.collars ? (x.warnings / x.collars).toFixed(2) : 0} warnings per animal`,
@@ -230,6 +239,7 @@ export async function moreView(app) {
       h("td", {}, a.batt_min === null ? "–" : `${a.batt_min} %`))))),
     h("div", { class: "muted" }, "Distance is point to point between reports, so it reads low."),
     !viewOnly() && h("h2", {}, "Collar settings"), !viewOnly() && form,
+    h("h2", {}, "Phone alerts"), alertForm,
     h("h2", {}, "Take your data"),
     h("ul", { class: "plain" },
       exportLink("export/reports.csv?days=30", "Positions and health, 30 days (CSV)"),

@@ -5,6 +5,7 @@ The thresholds and the list itself are PROPOSED (Claude): see docs/design/engine
 from __future__ import annotations
 
 import logging
+import math
 
 import httpx
 
@@ -24,7 +25,57 @@ KINDS = {
     "base_offline": ("Base station offline", 5), "radio_offline": ("Base radio unplugged", 5),
     "herd_silent": ("No collar heard", 5),
     "fence_behind": ("Fence not on every collar", 3), "move_waiting": ("Not everyone has moved", 3),
+    "not_moving": ("Hasn't moved", 4),
 }
+# The owner chooses which types reach the phone (all stay listed in the app). Welfare ones can't be switched off
+# (app-gaps §4, PROPOSED). Stored in meta as a list of the types switched off.
+PUSH_OFF_KEY = "alert_push_off"
+ALWAYS_PUSHED = {"escape", "many_pulses", "base_offline"}
+# "Hasn't moved": every position over this long within this radius while the rest of the herd moved (app-gaps §4).
+STILL_S, STILL_M, HERD_MOVED_M, STILL_CHECK_S = 8 * 3600, 25.0, 100.0, 600
+
+
+def push_off(conn) -> set[str]:
+    return set(get_meta(conn, PUSH_OFF_KEY) or []) - ALWAYS_PUSHED
+
+
+def set_push_off(conn, types: list[str]):
+    unknown = set(types) - set(KINDS)
+    if unknown:
+        raise ValueError(f"unknown alert types: {', '.join(sorted(unknown))}")
+    set_meta(conn, PUSH_OFF_KEY, sorted(set(types) - ALWAYS_PUSHED))
+
+
+def not_moving(conn, now: int):
+    """A cow whose every fix in the last 8 h is within 25 m of the others, while the herd's typical cow moved 100 m+:
+    down, stuck or caught. A resting night doesn't fire it: then everyone is still."""
+    last = get_meta(conn, "still_checked") or 0
+    if 0 <= now - last < STILL_CHECK_S:
+        return
+    set_meta(conn, "still_checked", now)
+    rows = conn.execute(
+        "SELECT collar_id, ST_Y(geom) AS lat, ST_X(geom) AS lon, extract(epoch FROM time)::bigint AS t FROM report "
+        "WHERE geom IS NOT NULL AND time > to_timestamp(%s) ORDER BY collar_id, time", (now - STILL_S,)).fetchall()
+    by = {}
+    for r in rows:
+        by.setdefault(r["collar_id"], []).append(r)
+    spread = {}
+    for cid, pts in by.items():
+        if len(pts) < 4 or pts[-1]["t"] - pts[0]["t"] < 0.85 * STILL_S:
+            continue  # not enough of the window to judge
+        lat0 = sum(p["lat"] for p in pts) / len(pts)
+        lon0 = sum(p["lon"] for p in pts) / len(pts)
+        k = 111_320 * math.cos(math.radians(lat0))
+        spread[cid] = max(math.hypot((p["lon"] - lon0) * k, (p["lat"] - lat0) * 111_320) for p in pts)
+    if len(spread) < 3:
+        return
+    typical = sorted(spread.values())[len(spread) // 2]
+    for cid, m in spread.items():
+        if m < STILL_M and typical > HERD_MOVED_M:
+            raise_alert(conn, "not_moving", f"{name_of(conn, cid)} has stayed within {m:.0f} m for 8 h while the "
+                        "herd moved. Check on her", cid, now)
+        elif m > 2 * STILL_M:
+            clear(conn, "not_moving", cid)
 
 
 def raise_alert(conn, kind: str, message: str, collar: int | None = None, t: int | None = None) -> bool:
@@ -151,6 +202,7 @@ def tick(conn, settings, wall_now: float):
         else:
             clear(conn, "many_pulses", c["id"], before=now // 86400 * 86400)
     fence_behind(conn, now, 2 * interval * 60, base_ok)
+    not_moving(conn, now)
 
 
 def fence_behind(conn, now: int, grace: int, base_ok: bool):
@@ -178,6 +230,9 @@ def send_pending(db, settings, client: httpx.Client | None = None):
     if not settings.ntfy_url:
         return
     with db.connection() as conn:
+        off = list(push_off(conn))
+        if off:  # switched off for the phone: listed in the app, never pushed
+            conn.execute("UPDATE alert SET sent_at=now() WHERE sent_at IS NULL AND type = ANY(%s)", (off,))
         rows = conn.execute("SELECT id, type, message FROM alert WHERE sent_at IS NULL AND send_tries < 20 "
                             "AND cleared_at IS NULL ORDER BY id LIMIT 100").fetchall()
     if not rows:
