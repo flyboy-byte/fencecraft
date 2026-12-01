@@ -19,7 +19,7 @@ class Params:
     water_base_l_day: float = 30.0    # water a day at 15 C and below, L
     water_per_degree_l: float = 2.0  # extra per degree C above 15
     drink_l_min: float = 10.0         # how fast she drinks, L/min
-    thirst_trip_l: float = 12.0     # water owed that sends a cow to the trough  # fit 2026-11-27 (was 20.0)
+    thirst_trip_l: float = 19.0     # water owed that sends a cow to the trough  # R 2026-12-01: 19 (fit 2026-11-27 had 12, before that 20)
     water_range_m: float = 500.0    # past this from water, a thirsty-ish grazing cow drifts back  # fit 2026-11-27 (was 280.0)
     trough_places: int = 8            # cows that fit at one trough at once
     # ---- lying, heat ----

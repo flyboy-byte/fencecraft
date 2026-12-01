@@ -16,7 +16,7 @@ A12 weekly report (More → print/PDF) · A13 "330 m NE of you" on the cow page 
 extras); engine/sandbox subsets pass after.
 
 ## In progress
-R / A8 walking distance: two scoreboard runs, `runs/score/thirst16` and `thirst19` (`--cow thirst_trip_l=16|19`,
+~~R / A8 walking distance~~ done: thirst_trip_l 19, 72/81 (docs/sim/cow-fitting.md).
 fit value 12; logs `runs/score/thirst*.log`). Idea: fewer water trips (A11 visits 4.6/day, band 1-3.5) also cut
 walking (A8 7.2-7.8 km, band 3.5-7.5). Compare to `runs/score/nightmakeup-d8e6d9d/score.md` (68/81) by hand
 (`--compare` refuses a different `--cow`). Adopt in `sim/opsim/cattle/params.py` only if A8/A11 improve without new

@@ -143,3 +143,19 @@ A14 (hot share above mild) now passes in this run; hot cows no longer underfeed.
 **Full A/C re-score (2026-12-01, seeds 1-3, 60 adults, 7 days): 68/81, baseline 65/81.** A14 passes on every seed
 (0.40-0.44); C3 fixed on seed 1; one regression: A8 daily distance on seed 2, 7.31 -> 7.84 km (band 3.5-7.5), the
 extra night grazing adds walking. Results: `runs/score/nightmakeup-d8e6d9d/score.md`. E (CPER) not re-run yet.
+
+## 2026-12-01: fewer, bigger water trips (R, A8 + A11)
+Hypothesis: cows walked too far (A8 7.2-7.8 km/day, band 3.5-7.5) partly because they went to water too often (A11
+4.6-4.9 visits/day, band 1-3.5); the 2026-11-27 fit had cut `thirst_trip_l` from 20 to 12 L. Pre-set test: adopt a
+value only if A8 and A11 improve and nothing that passed turns into a real regression.
+
+| `thirst_trip_l` | Passes (A/C, seeds 1-3) | A8 km/day | A11 visits/day | New misses |
+|---|---|---|---|---|
+| 12 (before) | 68/81 | 7.66 / 7.84 / 7.22 | 4.56 / 4.92 / 4.77 | — |
+| 16 | 70/81 | 7.44 / 7.53 / 6.85 | 3.07 / 3.45 / 3.37 | A3 seed 3 (12.44 h lying), C3 seed 1 |
+| **19 (adopted)** | **72/81** | 6.95 / 7.25 / 6.65 | 2.80 / 2.91 / 3.02 | C3 seed 1: 0.98 -> 1.13 |
+
+C3 (cows with calves walk less than dry ones, ratio < 1.0) was 0.98 / 1.07 / 1.07 before: a coin-flip pass on seed
+1, not a working behaviour; calves don't slow their mothers yet (next C item). Results: `runs/score/thirst16/`,
+`runs/score/thirst19/` (run with `--cow thirst_trip_l=…` before the default changed). E (CPER) not re-run.
+Still missing every seed: A2 rest 13+ h, A4 lying bouts 5-6/day, C3.
