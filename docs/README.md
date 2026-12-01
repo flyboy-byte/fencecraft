@@ -65,6 +65,7 @@ Ranch files (every sim knob, presets): `sim/ranches/README.md`.
 | [demo-operations.md](scope/demo-operations.md) | Public-demo resources, security, PWA/TWA, and longitudinal data |
 | [firmware-update-scope.md](scope/firmware-update-scope.md) | Firmware update path |
 | [herd-move-scope.md](scope/herd-move-scope.md) | Walking the herd to a new paddock (#75, #87): design, sim trial, build steps (2026-11-30) |
+| [sim-land-scope.md](scope/sim-land-scope.md) | Land past the simulated field, so cows walk where a visitor draws; work on branch `sim-land-margin` (2026-11-30) |
 | [demo-rotation-scope.md](scope/demo-rotation-scope.md) | Step 7: the demo walks its herd round three saved paddocks; why the first version couldn't work (2026-11-30) |
 | [lora-network-scope.md](scope/lora-network-scope.md) | LoRa network vs existing designs; sensor network idea (#63) |
 | [pulse-stage-evidence-scope.md](scope/pulse-stage-evidence-scope.md) | Pulse stage go/no-go evidence |

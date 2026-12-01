@@ -41,6 +41,11 @@ rerun after.
    plan can't show a move). Not started.
 Full record: [work log](docs/audits/work-log-2026-11-30.md) "Evening".
 
+## 2b. Unfinished: land past the field (branch `sim-land-margin`, pushed, not merged)
+The owner's sandbox move could never finish: his new paddock was drawn past the 600 x 400 m simulated field, behind an
+invisible fence. "thats wrong and needs a fix". Code started on the branch; read
+[sim-land-scope](docs/scope/sim-land-scope.md) for what is done and what is left. **Session ended here (out of credits).**
+
 ## 3. Open with the owner
 - Step 7: owner "idk" (2026-11-30). Not started; don't push it. Defaults in demo-rotation-scope §9.
 - Sim order in gap.md §4 (scoreboard first). Sheep for OpenCollar: "no sheep no" (owner, 2026-11-30); cattle first stays.
