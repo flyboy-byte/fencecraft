@@ -1,8 +1,9 @@
 # HANDOFF — Fencecraft
 
 Written 2026-11-30 MST. PR #46 implements the independent simulator foundation, head `07bee92`, not deployed.
-Active branch `docs/cow-behaviour-development-plan` adds a separate planning PR, stacked on PR #46's branch while
-#46 remains open. Owner requested a plan for improving cows themselves; this change adds no animal/runtime code.
+Active branch `docs/cattle-realism-framework` adds a new documentation PR, distinct from #47, as the owner explicitly
+requested. It defines the required realism/evidence standard and validation process. Based on #47 while that PR
+remains open, so its review shows only the framework additions. No animal/runtime code or deployment change.
 Cow-development plan opened as PR #47 (stacked on #46). Read docs/sim/cow-development.md; proposed execution order
 remains PLAN.md §7. The subsequent sandbox gap inspection is complete: the original opened fence has a connected
 route, verified with the real firmware geometry (136 sample points, minimum margin 25.25 m versus 15 m warning

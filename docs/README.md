@@ -44,6 +44,7 @@ Numbered log. CHOSEN / LEANING are the owner's; PROPOSED is Claude's; OPEN; PARK
 | [simulator.md](sim/simulator.md) | Plan: firmware, herd, GPS, radio and backend with no hardware | plan; how to run is `sim/README.md` |
 | [cow-model.md](sim/cow-model.md) | How the cows work, the targets (A-G) and the scores | as built + targets |
 | [cow-fitting.md](sim/cow-fitting.md) | Fitting the cows to real cattle: how, results, when to redo | as built |
+| [realism-framework.md](sim/realism-framework.md) | Required dimensions of cattle realism, evidence by use, validation method and acceptance checklist | proposal (Codex, 2026-11-30) |
 | [cow-development.md](sim/cow-development.md) | Current proposal for improving the animals themselves: baseline, decision diagnostics, specific experiments and evidence gates after PR #46 | proposal (Codex, 2026-11-30) |
 | [cow-expansion-plan.md](sim/cow-expansion-plan.md) | Cow behaviour expansion plan: phases, data to get, gates | proposal |
 | [movement-strategies.md](sim/movement-strategies.md) | How the collar judges movement: strategies tried (#54) | information, nothing decided |

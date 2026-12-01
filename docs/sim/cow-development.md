@@ -4,6 +4,9 @@
 priorities here are proposals. This is the detailed work packet for PLAN.md §7, which alone orders the work.
 No model parameter, target band, firmware rule or deployed ranch changes in this PR.
 
+The companion [realism framework](realism-framework.md) defines the fidelity and evidence needed for each use;
+this document supplies concrete work packages for attaining it.
+
 ## The outcome
 
 Cows should have credible daily lives in an ordinary physical enclosure: feeding, chewing, resting, drinking,

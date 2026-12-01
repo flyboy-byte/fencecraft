@@ -252,6 +252,11 @@ interrupted at the owner's request to wrap up. No new behavioural pass count, Do
 3. Improve cows against that baseline: heat/night grazing, rest bouts, water trips, long walking days, class differences and physical-boundary/social behaviour; independent data and rancher review for broader claims.
 4. **Native-collar adapter example built and tested on PR #46:** independent world plus real host-built firmware, ideal GPS, radio reports/fence delivery, audio/pulse-only feedback. Full engine/GPS-error integration remains in the legacy runner. Physical barriers/gates/resources remain future work.
 
+**Realism standard proposal (Codex, 2026-11-30):** [framework](docs/sim/realism-framework.md), requested as a
+separate PR from #47. Covers coherent body needs, routines, space/resources, individuals/relationships and memory;
+credibility requires agreement across patterns and controlled responses. Evidence gates are specific to demo,
+behavioural testing, collar testing or quantitative prediction. This establishes no new biological pass counts.
+
 **Cow-development proposal (Codex, 2026-11-30):** [work packet](docs/sim/cow-development.md), requested after PR #46.
 Proposed order within item 3: **B baseline → M measurement/decision diagnostics → R rhythm and C class scoring**;
 then choose D drinking/rest, V individual distance variation or S social/resource knowledge according to those results.
