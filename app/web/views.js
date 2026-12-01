@@ -4,8 +4,45 @@ import { bars } from "./chart.js";
 
 const battery = (c) => c.batt === null ? "–" : `${c.batt} %${c.flags & FLAG.charging ? " ⚡" : ""}`;
 
+// "Since you last looked" (A6): what happened on the ranch since this phone last opened Alerts, in ranch time.
+const LOOKED_KEY = `fencecraft-looked-${sandboxPage ? "mine" : "ranch"}`;
+function lookedFrom(app) {
+  const now = app.state.ranch_time;
+  if (app.lookedFrom === undefined) {
+    let t = null;
+    try { t = Number(localStorage.getItem(LOOKED_KEY)) || null; } catch { /* private mode */ }
+    app.lookedFrom = t && t < now ? t : now - 86400;  // first visit, or the sandbox was reset: the last day
+  }
+  try { localStorage.setItem(LOOKED_KEY, String(now)); } catch { /* private mode */ }
+  return app.lookedFrom;
+}
+
+function summaryCard(app, animals, from) {
+  const now = app.state.ranch_time;
+  const sum = (k) => animals.reduce((n, a) => n + a[k], 0);
+  const pulsed = animals.filter((a) => a.pulses > 0).sort((a, b) => b.pulses - a.pulses);
+  const low = animals.filter((a) => a.batt_min !== null && a.batt_min < 20);
+  const collars = app.state.collars.filter((c) => !c.retired);
+  const count = (k) => collars.filter((c) => kind(c, now, app.state.report_interval_min) === k).length;
+  const out = count("out"), quiet = count("quiet");
+  const cow = (a, extra) => h("button", { class: "link", onclick: () => app.show(a.id) }, `${a.name}${extra}`);
+  const line = (text, ...kids) => h("div", {}, text, ...kids);
+  const fence = app.state.fence;
+  return h("div", { class: "card" },
+    h("b", {}, `Since you last looked · ${ago(from, now).replace(/ ago$/, "")}`),
+    line(`${sum("warnings")} warnings, ${sum("pulses")} pulses${sum("escapes") ? `, ${sum("escapes")} escapes` : ""}. `
+      + `The herd walked ${(sum("distance_m") / 1000 / Math.max(collars.length, 1)).toFixed(1)} km a cow.`),
+    pulsed.length > 0 && line("Pulsed: ", ...pulsed.slice(0, 5).flatMap((a, i) => [i ? ", " : "", cow(a, ` ×${a.pulses}`)]),
+      pulsed.length > 5 ? ` and ${pulsed.length - 5} more` : ""),
+    low.length > 0 && line("Battery under 20 %: ", ...low.slice(0, 5).flatMap((a, i) => [i ? ", " : "", cow(a, ` ${a.batt_min} %`)])),
+    line(out || quiet ? `Now: ${out} outside, ${quiet} not heard.` : `Now: all ${collars.length} inside and heard.`,
+      fence?.current ? ` Fence ${fence.current.name ?? fence.current.version} running.` : ""));
+}
+
 export async function alertsView(app) {
-  const list = await api("alerts");
+  const from = lookedFrom(app);
+  const hours = Math.min(Math.max((app.state.ranch_time - from) / 3600, 1), 744);
+  const [list, animals] = await Promise.all([api("alerts"), api(`stats/animals?hours=${hours.toFixed(2)}`).catch(() => null)]);
   const open = list.filter((a) => !a.cleared && !a.acked);
   const row = (a) => h("div", { class: "card" },
     h("div", { class: "row", style: "margin:0" },
@@ -19,6 +56,7 @@ export async function alertsView(app) {
       } }, "Seen")));
   const rest = list.filter((a) => a.cleared || a.acked);
   return [
+    animals && summaryCard(app, animals, from),
     h("h2", {}, open.length ? `${open.length} to look at` : "Nothing needs you"),
     ...open.map(row),
     rest.length > 0 && h("h2", {}, "Earlier"),
