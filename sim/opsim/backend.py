@@ -43,6 +43,8 @@ class SimBackend:
             self.queued[(cid, DG_CONFIG)] = msg
             self.sim.usb_write(usb_frame(msg))
 
+    map_water: list[tuple[float, float]] | None = None  # [lon, lat] of water drawn on the ranch map, if any
+
     def mark_water(self, water: list[tuple[float, float]], *, land=None):
         """Troughs as [lon, lat], for a ranch app's map. The stand-in has no map."""
 

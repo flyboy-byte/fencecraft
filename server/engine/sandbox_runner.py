@@ -77,6 +77,12 @@ class RanchCommands:
         self.db = db
         self.seeding = True
 
+    def get(self, path: str):
+        if path != "/api/marks":
+            raise ValueError("unexpected simulator read")
+        with self.db.connection() as conn:
+            return marks.listed(conn)
+
     def post(self, path: str, body: dict) -> dict:
         with self.db.connection() as conn:
             if path == "/api/config":

@@ -203,3 +203,36 @@ def test_the_simulated_rotation_stops_once_the_visitor_fences_the_herd(fresh_db,
             assert rotation.post("/api/fences", body)["version"] == first + 1  # held: nothing new is made
         finally:
             boss.close()
+
+
+def test_water_drawn_on_the_map_is_a_trough_the_cows_use(fresh_db, tmp_path):
+    # #98 Q1: map water marks used to be labels only; the cows drank from the scenario's trough alone.
+    try:
+        find_lib()
+    except FileNotFoundError:
+        pytest.skip("build the firmware simulator first")
+    settings = Settings(db=fresh_db, password="ranch-password", agent_token="agent-token",
+                        sandbox=True, public=True, tick_s=3600)
+    app = create_app(settings)
+    with TestClient(app) as client:
+        assert client.post("/api/sandbox", json={"preset": "demo"}).status_code == 201
+        assert client.post("/api/sandbox/reset", json={"overrides": {"run": {"cows": 4}}}).status_code == 200
+        budget = ResourceBudget(tmp_path, probe=lambda _: Capacity(2048, 1024, None, None))
+        boss = Supervisor(app.state.db, settings, RANCHES, tmp_path, limit=1, budget=budget)
+        try:
+            boss.tick()
+            runner = next(iter(boss.sessions.values())).runner
+            p = runner.pasture
+            lon, lat = p.to_lonlat(500, 300)
+            assert client.post("/api/marks", headers=MINE, json={"kind": "water", "name": "New trough",
+                                                                   "lat": lat, "lon": lon}).status_code == 201
+            runner.backend.marks_at = 0
+            runner.step(1)
+            assert any(abs(x - 500) < 1 and abs(y - 300) < 1 for x, y in p.waters)
+            mark = [m for m in client.get("/api/marks", headers=MINE).json() if m["name"] == "New trough"][0]
+            assert client.delete(f"/api/marks/{mark['id']}", headers=MINE).status_code == 204
+            runner.backend.marks_at = 0
+            runner.step(1)
+            assert not any(abs(x - 500) < 1 and abs(y - 300) < 1 for x, y in p.waters)
+        finally:
+            boss.close()

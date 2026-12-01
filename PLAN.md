@@ -238,7 +238,7 @@ merged 2026-11-30 (independent simulator, cow plan, realism framework); audit:
 **Build queue (in order; each is one PR the owner can watch in the viewer or sandbox):**
 | # | Feature | Watch it by |
 |---|---|---|
-| Q1 | Water you draw on the map becomes a real trough the cows drink from (audit F6) | draw a water mark in your sandbox; thirsty cows walk to it |
+| Q1 | Water you draw on the map becomes a real trough the cows drink from (audit F6). **Built 2026-11-30**, checked every 5 s; deleting the mark removes it | draw a water mark in your sandbox; thirsty cows walk to it |
 | Q2 | Tap a cow in the viewer: her needs, what she is doing and why (cow-development M) | `opsim-cows --view`, tap any cow |
 | Q3 | Daily rhythm: graze at dawn/dusk and in cool nights, rest in shade at midday heat (R) | viewer at 240x through a hot day |
 | Q4 | Cattle classes behave differently: calves stay near mothers, yearlings roam more (C) | `--cattle mixed`, watch pairs vs yearlings |

@@ -236,6 +236,22 @@ class Runner:
     def now(self) -> int:
         return self.t0 + self.sim.now_ms() // 1000
 
+    def use_map_water(self):
+        """Troughs drawn on the map join the scenario's own; removing a drawn mark removes its trough."""
+        drawn = self.backend.map_water
+        if drawn is None or drawn == getattr(self, "_map_water", None):
+            return
+        self._map_water = drawn
+        p = self.pasture
+        if not hasattr(self, "_own_water"):
+            self._own_water = tuple(p.more_water)
+        troughs = [tuple(p.water), *self._own_water]
+        for lon, lat in drawn:
+            x, y = p.to_local(lat, lon)
+            if p.on_land(x, y) and all(math.hypot(x - tx, y - ty) > 10 for tx, ty in troughs):
+                troughs.append((x, y))
+        p.more_water = tuple(troughs[1:])
+
     def step(self, k: int):
         t = self.now()
         herd, inp = self.herd, self.sim.inp
@@ -267,6 +283,7 @@ class Runner:
             self.sim.set_param("base_down", down)
         self.sim.step(int(DT * 1000))
         self.backend.poll()
+        self.use_map_water()
         o = self.sim.out
         for p in self.sim.pulses():
             self.metrics.on_pulse(p, p.t_ms / 1000.0, herd, o)
