@@ -533,6 +533,14 @@ def create_app(settings: Settings) -> FastAPI:
             state["rev"] += 1
         return out
 
+    @app.post("/api/paddock-rest", dependencies=edit_api)  # not /paddocks/rest: {paddock_id} would catch it
+    def paddock_rest(body: paddocks.RestIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            paddocks.set_rest_days(conn, body.rest_ready_d)
+        if isinstance(d, Database):
+            state["rev"] += 1
+        return {"rest_ready_d": body.rest_ready_d}
+
     @app.get("/api/paddocks/{paddock_id}", dependencies=app_api)
     def paddock_page(paddock_id: int, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:

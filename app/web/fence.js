@@ -362,6 +362,15 @@ export class FenceTab {
     out.push(this.stripCard());
     out.push(this.rotationCard());
     out.push(h("h2", {}, "Paddocks"));
+    if (saved.length) {
+      const rest = saved[0].rest_ready_d;
+      out.push(h("div", { class: "row muted", style: "margin-top:0" }, "Ready after",
+        h("input", { type: "number", min: 1, max: 365, value: rest, style: "width:4.5em", disabled: viewOnly(),
+          onchange: async (e) => {
+            try { await api("paddock-rest", { rest_ready_d: +e.target.value }); toast("Rest target saved"); this.app.refresh(true); }
+            catch (err) { toast(err.message); }
+          } }), "days of rest (your grass, your call)"));
+    }
     const others = saved.filter((p) => !p.herd_here);
     if (!saved.length) out.push(h("p", { class: "muted" }, viewOnly() ? "No saved paddocks." :
       "No saved paddocks yet. Draw the paddocks you graze, once; then move the herd between them."));

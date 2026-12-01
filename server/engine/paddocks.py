@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from opcodec import MAX_EXCL
 
 from . import fences, marks
-from .db import ranch_now
+from .db import get_meta, ranch_now, set_meta
 from .ingest import when
 
 MAX_PADDOCKS = 100
@@ -27,6 +27,11 @@ class PaddockIn(BaseModel):
     exclusions: list[list] = Field(default=[], max_length=MAX_EXCL)
     zone_width_m: float = 15.0
     herd_fence: bool = False  # "Save as paddock" for the fence the herd runs now: the herd is then in it
+
+
+class RestIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    rest_ready_d: float = Field(ge=1, le=365)
 
 
 class NotesIn(BaseModel):
@@ -55,15 +60,29 @@ def check(conn, body: PaddockIn) -> tuple[list, list[str]]:
 REST_READY_D = 30
 
 
-def _json(row: dict, herd_in: int | None, use: dict | None = None, now: int | None = None) -> dict:
+REST_KEY = "rest_ready_d"
+
+
+def rest_days(conn) -> float:
+    """The ranch's own rest target (meta), else the default."""
+    return float(get_meta(conn, REST_KEY) or REST_READY_D)
+
+
+def set_rest_days(conn, days: float) -> float:
+    set_meta(conn, REST_KEY, days)
+    return days
+
+
+def _json(row: dict, herd_in: int | None, use: dict | None = None, now: int | None = None,
+          rest: float = REST_READY_D) -> dict:
     use = use or {"grazed_s_90d": 0, "since": None, "left": None, "stays": 0}
     here = row["id"] == herd_in
     rested = (now - use["left"]) / 86400 if now is not None and use["left"] and not here else None
     status = ("herd" if here else "never" if not use["stays"] else
-              "ready" if rested is not None and rested >= REST_READY_D else "resting")
+              "ready" if rested is not None and rested >= rest else "resting")
     return {"id": row["id"], "name": row["name"], "rings": row["rings"], "zone_width_m": row["zone_width_m"],
             "size": fences.measure(row["rings"][0], row["rings"][1:]), "herd_here": here,
-            "notes": row.get("notes"), "status": status, "rest_ready_d": REST_READY_D, **use}
+            "notes": row.get("notes"), "status": status, "rest_ready_d": rest, **use}
 
 
 USE_WINDOW_S = 90 * 86400
@@ -115,7 +134,7 @@ def detail(conn, paddock_id: int) -> dict:
         warn = conn.execute("SELECT coalesce(sum(warnings),0)::int AS n FROM report WHERE time>=%s AND time<%s",
                             span).fetchone()["n"]
         history.append({**st, "pulses": pulses, "warnings": warn})
-    return {**_json(row, herd_in(conn, now), use, now), "history": history, "ranch_time": now}
+    return {**_json(row, herd_in(conn, now), use, now, rest_days(conn)), "history": history, "ranch_time": now}
 
 
 def set_notes(conn, paddock_id: int, notes: str) -> dict:
@@ -132,8 +151,8 @@ def herd_in(conn, now: int | None = None) -> int | None:
 
 def listed(conn, now: int | None = None) -> list[dict]:
     now = ranch_now(conn) if now is None else now
-    here, use = herd_in(conn, now), grazing(conn, now)
-    return [_json(r, here, use.get(r["id"]), now) for r in
+    here, use, rest = herd_in(conn, now), grazing(conn, now), rest_days(conn)
+    return [_json(r, here, use.get(r["id"]), now, rest) for r in
             conn.execute("SELECT * FROM paddock ORDER BY lower(name), id").fetchall()]
 
 
