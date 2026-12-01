@@ -230,8 +230,9 @@ export class MoveHerd {
           [["open", "Open the way: they walk over in their own time"],
             ["guide", "Guide them: the back of the fence closes in behind the herd"]].map(([v, t]) =>
             h("option", { value: v, selected: v === d.mode }, t)))),
-      d.mode === "guide" ? h("div", { class: "muted" }, "Each step stops 5 m behind the last cow, so nobody is left "
-        + "outside: she hears the warning and walks on. One step every two reports at most; it waits if pulses climb.")
+      d.mode === "guide" ? h("div", { class: "muted" }, "The back follows the herd, staying the warning zone + 15 m "
+        + "behind the last cow so nobody is left outside, and never passes the old water until 9 in 10 are across. "
+        + "If pulses spike or a cow escapes, the way opens again and it finishes as an ordinary move.")
         : select("Start closing when", SHARES, d.share, (v) => { d.share = v; }),
       seen && h("section", { class: "card" },
         h("h2", {}, "Before you start"),

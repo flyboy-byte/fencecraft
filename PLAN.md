@@ -238,6 +238,12 @@ bed for real collars and firmware. Build, commit to `main`, deploy without waiti
 watch and a quick check; the owner gives feedback. Don't drift into cow-sim-only work, and don't strip out realism or
 faults either: the app has to look right **and** handle a real ranch's problems.
 
+**Paddocks first (owner, 2026-12-01, #100: "nail down paddocks way more"):** ~~paddocks on the map everywhere~~ (named
+chips, tinted herd / ready / resting / never; built) · ~~paddock page~~ (stays, rest, water, notes, actions; built) ·
+~~rotation plan~~ (days per paddock, moves itself on; built, `rotation.py`) · ~~guided move~~ (fence closes in behind
+the herd, [guided-move.md](docs/sim/guided-move.md); built) · ~~map top card: herd's paddock and rotation step~~ ·
+next: drawing that snaps to neighbouring paddocks, split a paddock, rest target per ranch, rotation calendar view.
+
 **Three tracks, worked in this order of priority (one feature at a time, rotating so no track stalls):**
 | Track | What it is for | Next items, in order |
 |---|---|---|

@@ -251,7 +251,7 @@ def start(conn, body: MoveIn) -> dict:
     if body.mode == "guide":
         grouped = {r["id"] for r in conn.execute("SELECT id FROM collar WHERE group_id IS NOT NULL")}
         herd = [c for c in fences.positions(conn) if c["id"] not in grouped]
-        plan.update(guide.setup(p["open"], p["destination"], herd), opened_rings=p["open"])
+        plan.update(guide.setup(p["open"], p["destination"], herd, marks.waters(conn)), opened_rings=p["open"])
     set_meta(conn, KEY, plan)
     if body.lane and body.paddock_id is not None:  # remembered for the rotation plan (rotation.py)
         frm = paddocks.herd_in(conn, now)
@@ -311,8 +311,16 @@ def cancel(conn) -> dict:
 def _guide(conn, plan: dict, now: int) -> bool:
     """One look at a guided move (guide.py). True when it finished."""
     cows = conn.execute("SELECT id, lat, lon, last_fix FROM collar WHERE NOT retired AND group_id IS NULL").fetchall()
-    out = guide.step(conn, plan, now, cows, _interval(conn))
+    t = tally(conn, plan, now)
+    out = guide.step(conn, plan, now, cows, _interval(conn), most_across=t["across"] >= t["needed"])
     if out is None:
+        return False
+    if out.get("give_up"):  # back to the whole opened fence; the ordinary move takes it from here
+        sent = fences.create(conn, plan["opened_rings"][0], plan["opened_rings"][1:], plan["zone_width_m"], None, 0,
+                             f"Opened for {plan['name']}", True)
+        plan.update(mode="open", open=sent["version"], reason=f"Guiding stopped ({out['give_up']}): the way is open "
+                    "again and the move carries on as an ordinary one.")
+        alerts.raise_alert(conn, "move_waiting", f"Move to {plan['name']}: {plan['reason']}", t=now)
         return False
     if out.get("final"):
         plan["dest"] = fences.create(conn, plan["destination"][0], plan["destination"][1:], plan["zone_width_m"],
@@ -323,9 +331,9 @@ def _guide(conn, plan: dict, now: int) -> bool:
         sent = fences.create(conn, out["rings"][0], out["rings"][1:], plan["zone_width_m"], None, 0,
                              guide.fence_name(plan), True)
     except fences.Invalid as e:
-        plan["reason"] = f"Couldn't make the next smaller fence ({'; '.join(e.errors)}): waiting."
+        plan.update(reason=f"Couldn't make the next smaller fence ({'; '.join(e.errors)}): waiting.", last_step=now)
         return False
-    plan.update(open=sent["version"], steps=plan["steps"] + 1, last_step=now, moved_at=now,
+    plan.update(open=sent["version"], back_m=out["back_m"], steps=plan["steps"] + 1, last_step=now, moved_at=now,
                 reason=f"Closing in behind the herd: step {plan['steps'] + 1}.")
     return False
 

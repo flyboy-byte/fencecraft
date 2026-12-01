@@ -113,7 +113,7 @@ def _run(client, session, before_s, after_s, grazed, close_at, result, mode="ope
     outside_s = np.zeros(result["cows"])
     escaped_s = np.zeros(result["cows"])
     times = {"closing_h": None, "all_closed_h": None, "done_h": None}
-    series, seen, incidents = [], {}, []
+    series, seen, incidents, reasons = [], {}, [], []
     was = sim.out["state"].copy()
 
     def watch():
@@ -133,6 +133,8 @@ def _run(client, session, before_s, after_s, grazed, close_at, result, mode="ope
         got = ask("GET", "move")
         hours = round((now - begin) / 3600, 2)
         seen.update(got)
+        if got.get("reason") and (not reasons or reasons[-1][1] != got["reason"]):
+            reasons.append([hours, got["reason"]])  # what the move said it was waiting for, as it changed
         if got.get("dest") and times["closing_h"] is None:
             times["closing_h"] = hours
         if got["state"] == "running":
@@ -148,7 +150,7 @@ def _run(client, session, before_s, after_s, grazed, close_at, result, mode="ope
     step(after_s - (runner.now() - start), watch)
     final = ask("GET", "move")
     result.update(
-        move_state=final["state"], reason=final["reason"], **times,
+        move_state=final["state"], reason=final["reason"], reasons=reasons[:60], **times,
         loose_cows=int((outside_s > 0).sum()), loose_cow_h=round(float(outside_s.sum()) / 3600, 3),
         loose_longest_min=round(float(outside_s.max()) / 60, 1),
         escaped_cow_h=round(float(escaped_s.sum()) / 3600, 3), escapes=runner.metrics.escapes - mark[2],

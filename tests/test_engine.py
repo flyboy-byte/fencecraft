@@ -576,7 +576,7 @@ def test_a_guided_move_closes_in_behind_the_herd_and_never_leaves_a_cow_outside(
         fence = conn.execute("SELECT rings FROM fence WHERE version=%s", (plan["open"],)).fetchone()["rings"]
     poly = Polygon(fence[0])
     assert all(poly.contains(Point(-106.8985 + 0.0002 * k, 34.0515)) for k in range(3))  # nobody left outside
-    assert min(p[0] for p in fence[0]) > -106.8986  # the back came in to just behind the rearmost cow
+    assert min(p[0] for p in fence[0]) > -106.8989  # the back came in to the zone + 15 m behind the rearmost cow
     # They walk into East: the last step is East itself, as the herd's paddock.
     t2 = t + 3 * 3600
     feed.send(*[feed.status(cid, t2, lat=34.0515, lon=-106.8955 + 0.0002 * (cid - 1000)) for cid in cows])
