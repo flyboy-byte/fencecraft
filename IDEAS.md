@@ -229,3 +229,4 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - 2026-11-30 [cows, requested plan] Owner requested a separate PR for developing the cows themselves after PR #46. Codex proposal: frozen A/C/E baseline, measurement/decision diagnostics, then targeted rhythm, class, resource and social experiments; details in docs/sim/cow-development.md, order in PLAN.md §7.
 
 - 2026-11-30 [realism, requested framework] Owner requested a new PR, distinct from #47, defining the realism needed and how to attain it. Codex proposal: multiple behavioural patterns and controlled responses, appropriate observation resolution, independent validation, rancher review and explicit uncertainty; docs/sim/realism-framework.md.
+- 2026-11-30 [process, owner #98] Build fast: features test themselves (watchable scene + quick check), owner gives feedback; full suite only before deploy. Queue Q1-Q5 in PLAN.md §7.

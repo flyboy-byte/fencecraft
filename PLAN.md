@@ -230,6 +230,21 @@ trial the board. Each has a "where to get it" in its scope doc ([docs/scope/](do
 ---
 
 ## 7. What comes next
+**Direction (owner, #98, 2026-11-30): progress over ceremony.** Build features, each with something to watch and a
+quick self-check; the owner watches and gives feedback. Full suite and rehearsal only before a deploy. PRs #46-#48
+merged 2026-11-30 (independent simulator, cow plan, realism framework); audit:
+[standalone-sim-pr46-audit](docs/audits/standalone-sim-pr46-audit-2026-11-30.md).
+
+**Build queue (in order; each is one PR the owner can watch in the viewer or sandbox):**
+| # | Feature | Watch it by |
+|---|---|---|
+| Q1 | Water you draw on the map becomes a real trough the cows drink from (audit F6) | draw a water mark in your sandbox; thirsty cows walk to it |
+| Q2 | Tap a cow in the viewer: her needs, what she is doing and why (cow-development M) | `opsim-cows --view`, tap any cow |
+| Q3 | Daily rhythm: graze at dawn/dusk and in cool nights, rest in shade at midday heat (R) | viewer at 240x through a hot day |
+| Q4 | Cattle classes behave differently: calves stay near mothers, yearlings roam more (C) | `--cattle mixed`, watch pairs vs yearlings |
+| Q5 | Show the viewer's real speed when the machine cannot keep up (audit F3) | set 1000x |
+Full A/C baseline running 2026-11-30 (seeds 1-3, 60 adults, 7 days); result goes here when done.
+
 **Decision #96 — build the independent cattle simulator (owner, 2026-11-30).**
 The simulator owns cattle behaviour, their physically enclosed world, simulation time, observation, persistence and
 validation. It must run and be useful without collars, firmware, radio, a database or the Fencecraft application.
