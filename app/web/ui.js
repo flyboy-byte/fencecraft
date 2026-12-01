@@ -167,6 +167,7 @@ export function kind(c, now, interval) {
   // Safe mode with no fix is usually a collar that just started (a restart or a sandbox waking) and is finding
   // satellites. Not a fault: the "No GPS" alert fires if it lasts.
   if (c.state === 5 && !(c.flags & FLAG.gps)) return "gps";
+  if (c.state === 5 && !c.fence_running) return "nofence";  // a new collar: its first fence is on the way
   if (c.state === 5) return "attention";
   return "ok";
 }
@@ -174,6 +175,7 @@ export const KINDS = {
   ok: { label: "OK", color: "#1e8f4e" }, cued: { label: "Cued", color: "#e0a100" },
   out: { label: "Outside", color: "#d63b2f" }, attention: { label: "Check collar", color: "#8a4fd3" },
   quiet: { label: "Not heard", color: "#7d847f" }, gps: { label: "Waiting for GPS", color: "#6b8fb3" },
+  nofence: { label: "Waiting for fence", color: "#6b8fb3" },
 };
 export const ALERT_TITLES = {
   escape: "Escaped", outside_fence: "Outside the new fence", stim_fault: "Pulse board fault", misfire: "Misfire",

@@ -74,7 +74,7 @@ function groupsCard(app) {
 
 export function herdView(app) {
   const { collars, ranch_time: now, report_interval_min: interval, fence } = app.state;
-  const order = { out: 0, attention: 1, quiet: 2, gps: 3, cued: 4, ok: 5 };
+  const order = { out: 0, attention: 1, quiet: 2, gps: 3, nofence: 3, cued: 4, ok: 5 };
   const want = app.filter.toLowerCase();
   const rows = collars.filter((c) => !c.retired && c.name.toLowerCase().includes(want))
     .map((c) => ({ ...c, k: kind(c, now, interval) }))
