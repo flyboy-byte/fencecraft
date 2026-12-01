@@ -33,6 +33,7 @@ PUSH_OFF_KEY = "alert_push_off"
 ALWAYS_PUSHED = {"escape", "many_pulses", "base_offline"}
 # "Hasn't moved": every position over this long within this radius while the rest of the herd moved (app-gaps §4).
 STILL_S, STILL_M, HERD_MOVED_M, STILL_CHECK_S = 8 * 3600, 25.0, 100.0, 600
+HERD_SHARE = 0.85  # this share of the herd must have moved HERD_MOVED_M+ for a still cow to stand out
 
 
 def push_off(conn) -> set[str]:
@@ -47,7 +48,7 @@ def set_push_off(conn, types: list[str]):
 
 
 def not_moving(conn, now: int):
-    """A cow whose every fix in the last 8 h is within 25 m of the others, while the herd's typical cow moved 100 m+:
+    """A cow whose every fix in the last 8 h is within 25 m of the others, while 85 % of the herd moved 100 m+:
     down, stuck or caught. A resting night doesn't fire it: then everyone is still."""
     last = get_meta(conn, "still_checked") or 0
     if 0 <= now - last < STILL_CHECK_S:
@@ -69,9 +70,11 @@ def not_moving(conn, now: int):
         spread[cid] = max(math.hypot((p["lon"] - lon0) * k, (p["lat"] - lat0) * 111_320) for p in pts)
     if len(spread) < 3:
         return
-    typical = sorted(spread.values())[len(spread) // 2]
+    # Most of the herd must have moved, not just half: on 2026-12-01 8 of 30 live cows rested through the evening and
+    # all fired against a median rule. A cow down or caught is an outlier; a quarter of the herd resting is not.
+    moved = sum(m > HERD_MOVED_M for m in spread.values())
     for cid, m in spread.items():
-        if m < STILL_M and typical > HERD_MOVED_M:
+        if m < STILL_M and moved >= HERD_SHARE * (len(spread) - 1):  # of the others
             raise_alert(conn, "not_moving", f"{name_of(conn, cid)} has stayed within {m:.0f} m for 8 h while the "
                         "herd moved. Check on her", cid, now)
         elif m > 2 * STILL_M:
