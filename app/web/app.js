@@ -252,6 +252,7 @@ const app = {
       }
       this.state = await api("state");
       this.snapshotAt = Date.now();
+      saveLast(this.state, this.snapshotAt);
       this.snapshotStale = false;
       $("ranch-connection").hidden = true;
       this.header();
@@ -275,16 +276,27 @@ const app = {
       } else if (this.tab === "map" && this.selected !== null) await animalSheet(this, this.selected);
     } catch (e) {
       if (e.status === 401) return;
+      if (!snapshotUpdated && !this.state) {  // opened with no signal: show the last ranch this phone saw (A3)
+        const last = loadLast();
+        if (last) {
+          this.state = last.state;
+          this.snapshotAt = last.at;
+          this.header();
+          this.draw();
+        }
+      }
       if (!snapshotUpdated) {
         this.snapshotStale = true;
         $("base").textContent = "No connection";
         $("base").className = "pill bad";
         $("ranch-brief").hidden = true;
         const notice = $("ranch-connection");
-        const received = this.snapshotAt && new Date(this.snapshotAt).toLocaleTimeString([], {
-          hour: "numeric", minute: "2-digit", second: "2-digit",
+        const received = this.snapshotAt && new Date(this.snapshotAt).toLocaleString([], {
+          weekday: "short", hour: "numeric", minute: "2-digit",
         });
-        const message = received ? `Last ranch update at ${received} · Reconnecting…` : "Waiting for ranch data…";
+        const age = this.snapshotAt && Math.round((Date.now() - this.snapshotAt) / 60000);
+        const message = received ? `No signal · showing the ranch as of ${received}${age >= 2 ? ` (${age < 120 ? `${age} min`
+          : `${Math.round(age / 60)} h`} ago)` : ""} · Reconnecting…` : "Waiting for ranch data…";
         if (notice.textContent !== message) notice.textContent = message;
         notice.hidden = false;
       }
@@ -294,6 +306,16 @@ const app = {
 
   busy() { return this.panel.contains(document.activeElement) && document.activeElement.matches("input, select"); },
 };
+
+// A3: the last ranch this phone saw, so the app opens with no signal (labelled with its age). Per page; cleared at
+// log out. Storage can be missing or full: then the app just waits for data as before.
+const LAST_KEY = `fencecraft-last-${sandboxPage ? "mine" : "ranch"}`;
+function saveLast(state, at) {
+  try { localStorage.setItem(LAST_KEY, JSON.stringify({ at, state })); } catch { /* private mode or full */ }
+}
+function loadLast() {
+  try { return JSON.parse(localStorage.getItem(LAST_KEY) || "null"); } catch { return null; }
+}
 
 const WORDS = {
   lie: "Lying", lie_chew: "Lying and chewing", stand: "Standing", stand_chew: "Standing and chewing",

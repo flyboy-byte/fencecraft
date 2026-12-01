@@ -245,7 +245,9 @@ export async function moreView(app) {
       exportLink("export/reports.csv?days=30", "Positions and health, 30 days (CSV)"),
       exportLink("export/events.csv", "Events, a year (CSV)"),
       exportLink("export/fences.geojson", "Fences (GeoJSON)")),
-    !sandboxPage && h("div", { class: "row" }, h("button", { onclick: async () => { await api("logout", {}); location.reload(); } },
+    !sandboxPage && h("div", { class: "row" }, h("button", { onclick: async () => {
+      try { localStorage.removeItem("fencecraft-last-ranch"); } catch { /* nothing kept */ }
+      await api("logout", {}); location.reload(); } },
       "Log out")),
   ];
 }
