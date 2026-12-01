@@ -108,6 +108,8 @@ class Simulation:
         for key in ("water", "base"):
             if key in pasture:
                 pasture[key] = tuple(pasture[key])
+        if "fences" in pasture:
+            pasture["fences"] = tuple((float(a), float(b), float(c), float(d), int(k)) for a, b, c, d, k in pasture["fences"])
         for key in ("shade", "more_water"):
             if key in pasture:
                 pasture[key] = tuple(tuple(p) for p in pasture[key])
@@ -209,6 +211,34 @@ class Simulation:
             h = self.herd
             h.shade_fear = np.concatenate([h.shade_fear, np.zeros((h.n, 1))], axis=1)
 
+    def add_fence(self, x1: float, y1: float, x2: float, y2: float, kind: int = 0):
+        """A real fence (kind 0) or gate (1 open, 2 shut) from (x1, y1) to (x2, y2), on the land."""
+        p = self.pasture
+        pts = (x1, y1, x2, y2)
+        if not all(type(v) in (int, float) and math.isfinite(v) for v in pts) or kind not in (0, 1, 2):
+            raise ValueError("a fence is four finite numbers and a kind 0, 1 or 2")
+        if not (p.on_land(x1, y1) and p.on_land(x2, y2)) or math.hypot(x2 - x1, y2 - y1) < 2:
+            raise ValueError("a fence must be on the land and at least 2 m long")
+        if len(p.fences) >= 200:
+            raise ValueError("at most 200 fence pieces")
+        p.fences = tuple(p.fences) + ((float(x1), float(y1), float(x2), float(y2), int(kind)),)
+        self.herd.way_for[:] = np.nan  # everyone works out her way again
+
+    def set_fence(self, index: int, kind: int | None = None):
+        """Make a piece a fence, an open gate or a shut gate; kind None removes it."""
+        p = self.pasture
+        if type(index) is not int or not 0 <= index < len(p.fences):
+            raise ValueError("no such fence piece")
+        fences = list(p.fences)
+        if kind is None:
+            fences.pop(index)
+        elif kind in (0, 1, 2):
+            fences[index] = (*fences[index][:4], int(kind))
+        else:
+            raise ValueError("kind is 0 fence, 1 open gate, 2 shut gate")
+        p.fences = tuple(fences)
+        self.herd.way_for[:] = np.nan
+
     def remove_place(self, kind: str, index: int):
         """Take one away. The first trough is the ranch's own and stays."""
         p, h = self.pasture, self.herd
@@ -248,6 +278,7 @@ class Simulation:
             "bounds": [p.x_min, p.y_min, p.x_max, p.y_max],
             "water": p.waters.tolist(),
             "shade": list(p.shade),
+            "fences": [list(f) for f in p.fences],
             "origin": [p.origin_lat, p.origin_lon],
         }
         if grass:

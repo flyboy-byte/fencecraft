@@ -287,3 +287,19 @@ def test_troughs_and_shade_can_be_added_and_removed_while_it_runs(tmp_path):
         s.remove_place("water", 0)  # the ranch's own trough stays
     with pytest.raises(ValueError):
         s.add_place("water", 1e6, 0)
+
+
+def test_cows_go_round_a_real_fence_through_its_gate():
+    # A fence splits the field at x=300 with one open gate at y 190-210; the only trough is on the west side and the
+    # herd starts on the east. Thirsty cows must walk through the gate, and nobody may cross the wire.
+    fences = [[300, 0, 300, 190, 0], [300, 190, 300, 210, 1], [300, 210, 300, 400, 0]]
+    s = Simulation(Scenario(cows=8, seed=2, pasture={"fences": fences}, start_box=[350, 50, 550, 350]))
+    s.herd.water_owed[:] = 60.0  # all thirsty now
+    px, py = s.herd.x.copy(), s.herd.y.copy()
+    for _ in range(4 * 3600):
+        s.step()
+        h = s.herd
+        crossed = (px - 300) * (h.x - 300) < 0
+        assert not (crossed & ((h.y < 189) | (h.y > 211))).any(), "a cow went through the wire"
+        px, py = h.x.copy(), h.y.copy()
+    assert (s.herd.drunk_l > 0).sum() >= 6
