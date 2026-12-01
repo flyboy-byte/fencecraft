@@ -191,7 +191,8 @@ export class MoveHerd {
     return [
       h("h2", {}, `Move herd to ${d.paddock.name}`),
       h("p", { class: "muted" }, "The herd's fence opens to take in both paddocks (purple: where they're going), "
-        + "and the lane if there is one. Once most cows are across, each one's fence closes behind her."),
+        + "and the lane if there is one. Once most cows are across, each one's fence closes behind her. "
+        + "Cows in a group stay on their group's fence."),
       h("p", {}, step),
       (lane.length > 0 || d.history.length > 0) && h("div", { class: "row" },
         h("button", { disabled: !d.history.length, onclick: () => {

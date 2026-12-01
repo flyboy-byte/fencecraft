@@ -69,7 +69,7 @@ function groupsCard(app) {
         if (!confirm(`Delete ${g.name}? Its animals go back on the herd fence.`)) return;
         try { await api(`groups/${g.id}`, undefined, "DELETE"); app.refresh(true); } catch (e) { toast(e.message); }
       } }, "Delete"))),
-    groups.length > 0 && h("div", { class: "muted" }, "Put a group in a paddock from the Fence tab. Move herd moves everyone."));
+    groups.length > 0 && h("div", { class: "muted" }, "Put a group in a paddock from the Fence tab. Move herd moves the cows not in a group; groups stay on their own fence."));
 }
 
 export function herdView(app) {

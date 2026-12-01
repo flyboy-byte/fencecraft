@@ -202,7 +202,8 @@ def promote(conn, version: int):
     """Make a fence some collars hold the herd fence. Whoever has it is sent nothing new; it must be newer than the
     herd fence it replaces."""
     conn.execute("UPDATE fence SET herd=true WHERE version=%s", (version,))
-    conn.execute("DELETE FROM collar_fence")
+    conn.execute("DELETE FROM collar_fence WHERE collar_id NOT IN "  # groups keep their own fence (A4)
+                 "(SELECT id FROM collar WHERE group_id IS NOT NULL)")
 
 
 def create(conn, inclusion, exclusions, zone_w: float, active_from: int | None, delay_s: int, name: str,

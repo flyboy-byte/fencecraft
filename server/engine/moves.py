@@ -9,6 +9,7 @@ docs/scope/herd-move-scope.md, decision #87, PROPOSED).
 3. Close: each cow that is across gets the new paddock as a fence of her own; later ones as they arrive.
 4. Done: when every collar runs it, it becomes the herd fence. No new download.
 
+Cows in a group (groups.py) are not part of a move: they keep their group's fence and are not counted or waited for.
 Nothing here cues an animal or asks anything new of a collar: the engine only chooses which fence each one is sent.
 One move at a time. It lives in the ranch's `meta` table, so it needs no table of its own."""
 import math
@@ -133,7 +134,9 @@ def prepare(conn, body: MoveIn) -> dict:
     elif not body.inclusion:
         raise fences.Invalid(["choose the paddock to move to"])
     zone = body.zone_width_m if body.zone_width_m is not None else current["zone_width_m"]
-    scale, collars, water = fences.audio_scale(conn), fences.positions(conn), marks.waters(conn)
+    grouped = {r["id"] for r in conn.execute("SELECT id FROM collar WHERE group_id IS NOT NULL")}
+    scale, water = fences.audio_scale(conn), marks.waters(conn)
+    collars = [c for c in fences.positions(conn) if c["id"] not in grouped]  # a move leaves groups on their fence
     try:
         spec, _ = fences.check(body.inclusion, body.exclusions, zone, scale, land=marks.land(conn))
     except fences.Invalid as e:
@@ -182,7 +185,7 @@ def tally(conn, plan: dict, now: int) -> dict:
     cows, loose = [], 0
     for c in conn.execute("SELECT c.id, c.name, c.lat, c.lon, c.last_fix, c.last_rx, c.fence_running, "
                           "a.version AS own, a.since FROM collar c LEFT JOIN collar_fence a ON a.collar_id=c.id "
-                          "WHERE NOT c.retired ORDER BY c.id").fetchall():
+                          "WHERE NOT c.retired AND c.group_id IS NULL ORDER BY c.id").fetchall():  # groups stay put
         known = c["last_fix"] is not None and c["lat"] is not None and now - c["last_fix"] <= fresh
         silent = False
         if plan["dest"] is not None and c["own"] == plan["dest"]:

@@ -430,6 +430,16 @@ def test_a_group_keeps_its_own_fence_when_the_herd_gets_a_new_one(app):
     newer = app.post("/api/fences", json={"inclusion": big, "accept_warnings": True}, headers=h).json()["version"]
     by = {c["id"]: c for c in app.get("/api/state", headers=h).json()["collars"]}
     assert newer != herd and by[1000]["own_fence"] == own  # the group kept its paddock
+    # Move herd: the end of a move (promote) keeps the group's fence, and the move counts only the others.
+    from engine import moves
+    with app.app.state.db.connection() as conn:
+        fences.assign(conn, newer, [1002])
+        fences.promote(conn, newer)
+        plan = {"destination": [square(-106.899, 34.051, 0.001)], "zone_width_m": 10, "begin": T0, "dest": None,
+                "close_at": 0.9}
+        assert {c["id"] for c in moves.tally(conn, plan, T0 + 60)["cows"]} == {1002, 1003}
+    by = {c["id"]: c for c in app.get("/api/state", headers=h).json()["collars"]}
+    assert by[1000]["own_fence"] == own and by[1002]["own_fence"] is None
     assert app.delete(f"/api/groups/{gid}", headers=h).status_code == 204
     by = {c["id"]: c for c in app.get("/api/state", headers=h).json()["collars"]}
     assert by[1000]["own_fence"] is None and by[1000]["group_id"] is None  # back on the herd fence
