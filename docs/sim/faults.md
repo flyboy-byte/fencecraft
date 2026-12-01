@@ -1,0 +1,35 @@
+# Simulated faults: what, how often, and how much to trust it (F2, 2026-12-01)
+
+Why the sim has faults at all (owner, 2026-12-01: "i still need realism and faults"): the app must show and survive a
+real ranch's problems (no GPS, a quiet collar, a dead base station), and later the real firmware must too. Seeing the
+screens handle them is the point; the **rates are estimates** until real collars are measured.
+
+Evidence labels: **MEASURED** (from real hardware or data), **DATASHEET** (a part's published figure), **INF** (an
+informed guess), **PHYSICS** (a standard model with guessed constants).
+
+## Every fault
+
+| Fault | Default (Realistic) | Knob | Source | What the app shows |
+|---|---|---|---|---|
+| GPS bad-geometry spell (error x3) | starts ~every 6 h per collar | `gps.bad_every_h`, `bad_factor` | INF | wider track scatter |
+| GPS dropout (no fix) | ~every 12 h per collar in open sky, more lying down or under trees | `gps.drop_every_h`; `cows.lying_gps_penalty` 1.5, `shade_gps_penalty` 1.4 | INF | "No GPS" alert after ~1.5 report intervals; "Waiting for GPS" |
+| GPS wander | 1.5 m slow wander, 0.5 m fix noise | `gps.sigma_m`, `white_m`, `tau_s` | DATASHEET-ish (u-blox class open sky) | position jitter |
+| GPS start-up | 32 s cold, 3 s hot (within 4 h) | `firmware.ttff_cold_ms`, `ttff_hot_ms` | DATASHEET | "Waiting for GPS" after a reboot |
+| Radio frames lost | log-distance path loss, exp 2.9, 6 dB shadowing, -124 dBm sensitivity, 6 dB capture | `firmware.pl_exp`, `shadow_db`, `sens_dbm`, `capture_db` | PHYSICS (SX1262 sensitivity: DATASHEET) | late reports; "Not heard" |
+| Collar reset | off (0 per collar per day) | `faults.reboots_per_day` | INF | BOOT events; brief "Waiting for GPS" |
+| Base radio outage | none | `faults.outage` [[start h, hours]] | scenario | "Base radio unplugged" / "No collar heard" |
+| Base radio reboot (loses its memory) | none | `faults.base_reboot` [hour] | scenario | delivery catches up |
+| Battery and solar | 3000 mAh, starts 85 %, solar by sun angle and cloud, no charge below 0 / above 45 C | `firmware.batt_mah`, `soc0` | INF (power numbers "replace with T3/T4 measurements") | battery %, "Low battery" |
+| Pulse board misfire / fault | only if injected (`opsim_inject`) | test API | INF | "Pulse misfire", "Pulse board fault" |
+| Sim restart | collars reboot; base held deaf until they have a fix (F3) | — | sim artefact, not a real fault | nothing (by design) |
+
+## Fault levels in a sandbox (F1)
+Advanced settings → **Faults: Off / Realistic / Harsh**.
+- **Off**: no GPS spells or dropouts, no resets or outages. Radio losses stay (they are physics).
+- **Realistic**: the preset's own values above.
+- **Harsh**: poor antenna (`sim/ranches/gps-poor.toml` values), 0.5 resets per collar per day, base radio off 2 h once,
+  from sim hour 20 of the run; base radio reboot once at sim hour 12.
+
+## When real collars exist
+Replace each INF row with a measured rate (bench and field logs), keep the old value in this table struck through
+with the date, and re-run the scoreboard and a sandbox week. Until then, nothing here is a claim about real hardware.
