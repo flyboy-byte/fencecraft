@@ -1,6 +1,6 @@
 # PLAN — where Fencecraft is, what's left, and what comes next
 
-Status: **public demo live at https://ranch.flyboybyte.com with sandbox ranches at `/mine`, history playback, Move herd, saved paddocks and the sandbox's own clock (`ff9d6bf` 2026-12-01 evening: audit fixes; `c6ba38c`: paddocks, rotation, guided moves; `bea3e1c` ~14:50 UTC: cow-page day charts, groups left out of moves, Since you last looked, collar health, timed moves; `81e3b27` 06:30 UTC: map water = real troughs, cow reasons, hourly herd logs, `tools/fleet.py`; before that `1bce301`, land-boundary repair deployed 2026-12-01 03:42 UTC); repo GPL-3.0-or-later; hardware paused.** Last updated 2026-12-01 (evening).
+Status: **public demo live at https://ranch.flyboybyte.com with sandbox ranches at `/mine`, history playback, Move herd, saved paddocks and the sandbox's own clock (`62d29df` 2026-12-01 evening: learned-the-fence rule; `ff9d6bf`: audit fixes; `c6ba38c`: paddocks, rotation, guided moves; `bea3e1c` ~14:50 UTC: cow-page day charts, groups left out of moves, Since you last looked, collar health, timed moves; `81e3b27` 06:30 UTC: map water = real troughs, cow reasons, hourly herd logs, `tools/fleet.py`; before that `1bce301`, land-boundary repair deployed 2026-12-01 03:42 UTC); repo GPL-3.0-or-later; hardware paused.** Last updated 2026-12-01 (evening).
 
 Owner decisions and their delivery plans are labelled with their row in [docs/decisions.md](docs/decisions.md).
 Other recommendations remain proposals attributed to their author. The current priority is the independent cattle
