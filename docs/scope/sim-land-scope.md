@@ -10,7 +10,7 @@ the edge, and 0.3 % of dif2 was on simulated land.
   bounds (`x_min..x_max`). Default 0, so fitting and scoring runs (real pastures with real fences) are unchanged.
 - The demo and all sandbox presets: `margin = 2000`. The field's grass and feed patches are identical with or without it.
 - A run saved without a margin carries on (`Pasture.fit_grass`). Settings: 151 (was 150); `ALL-KNOBS.toml` regenerated.
-- Tests: `tests/test_land.py` (4). **Not yet passing as a whole:** the last run was cut off; run
+- Tests: `tests/test_land.py` (4) with `test_ranchfile`, `test_fake_owner`, `test_world`: 25 passed on the branch (2026-11-30). Still to run:
   `pytest tests/test_land.py tests/test_ranchfile.py tests/test_world.py tests/test_sandbox_runner.py` first.
 
 **Still to do:**
