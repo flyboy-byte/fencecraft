@@ -1,6 +1,6 @@
 # PLAN — where Fencecraft is, what's left, and what comes next
 
-Status: **public demo live at https://ranch.flyboybyte.com with sandbox ranches at `/mine`, history playback, Move herd, saved paddocks and the sandbox's own clock (`bea3e1c` 2026-12-01 ~14:50 UTC: cow-page day charts, groups left out of moves, Since you last looked, collar health, timed moves; `81e3b27` 06:30 UTC: map water = real troughs, cow reasons, hourly herd logs, `tools/fleet.py`; before that `1bce301`, land-boundary repair deployed 2026-12-01 03:42 UTC); repo GPL-3.0-or-later; hardware paused.** Last updated 2026-12-01.
+Status: **public demo live at https://ranch.flyboybyte.com with sandbox ranches at `/mine`, history playback, Move herd, saved paddocks and the sandbox's own clock (`c6ba38c` 2026-12-01 evening: paddocks, rotation, guided moves; `bea3e1c` ~14:50 UTC: cow-page day charts, groups left out of moves, Since you last looked, collar health, timed moves; `81e3b27` 06:30 UTC: map water = real troughs, cow reasons, hourly herd logs, `tools/fleet.py`; before that `1bce301`, land-boundary repair deployed 2026-12-01 03:42 UTC); repo GPL-3.0-or-later; hardware paused.** Last updated 2026-12-01 (evening).
 
 Owner decisions and their delivery plans are labelled with their row in [docs/decisions.md](docs/decisions.md).
 Other recommendations remain proposals attributed to their author. The current priority is the independent cattle
@@ -201,6 +201,21 @@ Later (hardware is paused, or not needed yet):
 | ACTIVITY message never sent; heat and calving alerts (#62) would need new firmware or must work from positions | checked 2026-11-28 | blocks activity features |
 | Sandbox checkpoint and database clock can diverge after a crash | `sandbox_runner.py`, `sim/opsim/state.py` | Fast-forward completion now waits for both writes in review. General crash reconciliation needs a checkpoint timestamp. |
 
+**Open from 2026-12-01 (the app/paddock build day)**
+| Item | Where | Size |
+|---|---|---|
+| Rotation plan, guided moves, strip grazing, split and drills never run in a live sandbox (the box's 5-a-day sandbox quota was used up); checked by tests, the local ranch and `tools/herd_move_trial.py` only | HANDOFF | check first thing |
+| Snapping: logic unit-tested (`tests/web/snap.test.mjs`), never seen snapping in a browser; lanes in Move herd don't snap | `app/web/snap.js` | small |
+| Guided move: 3 seeds of a cow model never fitted to moves; not tried with a lane, calves, night start, radio outage; trial pulses windows differ from older open runs | [guided-move.md](docs/sim/guided-move.md) | trial more before claiming |
+| Rotation: a move that needs a lane waits unless one was drawn between those two paddocks before; no lane editor inside the plan; days count from the herd being in, so the calendar's later dates are optimistic | `rotation.py` | small-medium |
+| Rest target 30 d is a Claude guess (PROPOSED), now a ranch setting | `paddocks.py` | owner's call |
+| Paddock page "stays" count only fences sent from a saved paddock; history from before 2026-12-01 strips (no paddock id) is missing | `paddocks.stays` | expected |
+| "Hasn't moved" fired on 8 of 30 live cows resting through the evening; rule tightened (85 % of the rest moved), but the cows themselves lie still through the dusk bout (A2/A4 misses) | alerts.py, R track | R item |
+| Cow scoreboard 72/81: A2 rest 13+ h, A4 lying bouts 5-6/day, C3 mothers walk no less than dry cows; E (CPER) not re-run since the 19 L water change | cow-fitting.md | R |
+| Drills end early on a worker restart (not checkpointed) | faults.md F5 | small |
+| Paddock chips are HTML markers: many paddocks (50+) may crowd the map; no clustering | `map.js` | when it shows |
+| A full test run went red after a deploy (test-only; fixed `64390c0`): read the pytest summary before `ship.sh` | process | — |
+
 ~~Also found 2026-11-30 while scoping, not yet harmful: **an existing sandbox never gets database changes** (`schema.sql` is
 applied only when it is created), so the next new table would break older sandboxes.~~ Fixed in code 2026-11-30 (§7
 step 3), deployed 2026-11-30: the engine applies it to every sandbox at start; one that can't take it shows "reset to try
@@ -219,8 +234,8 @@ Codex's [current state audit](docs/audits/current-state-audit-2026-11-30.md) (PR
 replacing a stored fence, a busy sandbox holding up engine start, and long playback dropping fence changes. All three
 were fixed with step 6 ([what was done](docs/audits/work-log-2026-11-30.md)).
 
-**Sandbox limits as they are** (differ from sandbox-scope): 2 awake (scope: 8), sleep after 5 min (30), 5 new per
-address per day (3), 32 in all; every settings change resets and clears history; no ranch-file export; all ranches run
+**Sandbox limits as they are** (differ from sandbox-scope): 4 awake, never sleep (unwatched capped at 60x, since
+2026-12-01), 5 new per address per day (3), 32 in all; every settings change resets and clears history; no ranch-file export; all ranches run
 in one process, so a native crash stops them all until it restarts.
 
 ### 6c. Unknowns only the outside world can answer
@@ -232,6 +247,9 @@ trial the board. Each has a "where to get it" in its scope doc ([docs/scope/](do
 ---
 
 ## 7. What comes next
+**Next session (owner, 2026-12-01): audits.** What a rancher who uses Monil expects to see, checked against the app as
+it stands: what's there, underbuilt, overbuilt or missing. Brief in HANDOFF.md.
+
 **Direction (owner, 2026-12-01; #98/#99).** Fencecraft is a **commercial-style virtual-fence collar app running on a
 realistic simulated ranch**. The app is the product; the sim is what makes it real without hardware, and later the test
 bed for real collars and firmware. Build, commit to `main`, deploy without waiting; each feature ships with something to
