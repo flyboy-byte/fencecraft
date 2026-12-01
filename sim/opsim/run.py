@@ -17,6 +17,7 @@ import shutil
 import signal
 import sys
 import time
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -27,7 +28,8 @@ from opcodec import Config
 from . import state
 from .backend import SimBackend
 from .bridge import BridgeBackend, EngineClient, RadioPort
-from .cattle import CATTLE, PURPOSES, SEASONS, Herd, Params, Weather
+from .cattle import ACTIVITIES, CATTLE, PURPOSES, SEASONS, Herd, Params, Weather
+from .cattle.herd import WHY
 from .datalog import DataLog
 from .native import NativeSim, find_lib
 from .scenario import PLANS, FenceBook, Metrics, relearn
@@ -344,6 +346,30 @@ class Runner:
             "misfires": int(o["misfires"].sum()), "events_dropped": int(o["events_dropped"].sum()),
         }
 
+    def hour_line(self, k: int, wall_s: float) -> dict:
+        """The hourly log line (#99 Q6): collars and fence, plus what the herd did and why, for pulling later."""
+        sim_s = k * DT
+        snap = self.snapshot(sim_s, wall_s)
+        h, o = self.herd, self.sim.out
+        audio = int(o["audio_cues"].sum())
+        pulses = self.metrics.pulses
+        last = getattr(self, "_hour_mark", (audio, pulses))
+        self._hour_mark = (audio, pulses)
+        env = self.weather.sample(self.now())
+        snap |= {
+            "t": int(self.now()),
+            "hour_audio": audio - last[0], "hour_pulses": pulses - last[1],
+            "doing": dict(Counter(ACTIVITIES[int(i)] for i in h.activity)),
+            "why": dict(Counter(WHY[int(i)] for i in h.why).most_common(6)),
+            "thirst_l": round(float(h.water_owed.mean()), 1), "hunger_kg": round(float(h.owed.mean()), 2),
+            "heat": round(float(h.heat.mean()), 2),
+            "spread_m": round(float(np.hypot(h.x - h.cx, h.y - h.cy).mean()), 1),
+            "troughs": len(self.pasture.waters),
+        }
+        if env is not None:
+            snap["temp_c"] = round(env.temp_c, 1)
+        return snap
+
     def day_line(self, day: int, sim_s: float) -> dict:
         m, n = self.metrics, self.a.cows
         now = self._totals()
@@ -513,7 +539,7 @@ class Runner:
                 self.hourly_warnings.append(audio - self.last_audio)
                 self.last_audio = audio
             if k % 3600 == 0 or k == steps:
-                snap = self.snapshot(sim_s, time.monotonic() - t_wall)
+                snap = self.hour_line(k, time.monotonic() - t_wall)
                 m.emit(snap)
                 self.write_json("status.json", snap)
                 print(json.dumps(snap), flush=True)
