@@ -12,7 +12,7 @@ from psycopg.errors import LockNotAvailable
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import research
-from .db import LOCK_ID, Database, SandboxDatabase, create_schema, get_meta, sandbox_clock, select_schema
+from .db import LOCK_ID, Database, SandboxDatabase, create_schema, get_meta, sandbox_clock, select_schema, set_meta
 from .sandbox_settings import catalogue, scenario_data, validate, validate_run
 from .public import Visitors
 
@@ -259,6 +259,27 @@ def settings(db: Database, request: Request, presets) -> dict:
             "values": scenario_data(presets, row["preset"], row["overrides"]),
             "overrides": row["overrides"]}
 
+
+
+DRILLS = ("base_off", "gps_off", "reset", "pulse_fault")
+
+
+class DrillIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    kind: str = Field(pattern="^(base_off|gps_off|reset|pulse_fault)$")
+    collar_id: int | None = None  # for the collar drills; a random one if not given
+
+
+def drill(db: Database, request: Request, body: DrillIn) -> dict:
+    """Queue a fault drill (F4) for the sandbox worker to apply on its next sync: the visitor breaks something on
+    purpose and watches the app cope. Kept in the ranch's meta; the worker empties the queue."""
+    with resolve(db, request).connection() as conn:
+        require_clock(conn)
+        queue = get_meta(conn, "drills") or []
+        if len(queue) >= 10:
+            raise HTTPException(429, "Too many drills waiting; give the ranch a moment")
+        set_meta(conn, "drills", queue + [{"kind": body.kind, "collar_id": body.collar_id}])
+    return {"queued": body.kind}
 
 
 def movement(db: Database, request: Request):

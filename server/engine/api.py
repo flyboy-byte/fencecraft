@@ -263,6 +263,10 @@ def create_app(settings: Settings) -> FastAPI:
     def sandbox_settings(request: Request, d: Database = Depends(db)):
         return sandbox.settings(d, request, settings.sandbox_presets)
 
+    @app.post("/api/sandbox/drill", dependencies=[Depends(sandbox_enabled)])
+    def sandbox_drill(body: sandbox.DrillIn, request: Request, d: Database = Depends(db)):
+        return sandbox.drill(d, request, body)
+
     @app.get("/api/sandbox/movement", dependencies=[Depends(sandbox_enabled)])
     def sandbox_movement(request: Request, d: Database = Depends(db)):
         return sandbox.movement(d, request)

@@ -30,6 +30,12 @@ Advanced settings → **Faults: Off / Realistic / Harsh**.
 - **Harsh**: poor antenna (`sim/ranches/gps-poor.toml` values), 0.5 resets per collar per day, base radio off 2 h once,
   from sim hour 20 of the run; base radio reboot once at sim hour 12.
 
+## Break something now (F4, 2026-12-01)
+Sandbox More tab → **Break something**: unplug the base radio for 30 min, block one collar's GPS for 1 h, reset one
+collar, or break one pulse board for 2 h (firmware `opsim_inject` kind 1). `POST /api/sandbox/drill {kind, collar_id?}`
+queues it in the ranch's meta; the worker applies it at its next sync (`Runner.drill`) and lists what it did in meta
+`drills_done`. Drills aren't checkpointed: a worker restart ends one early.
+
 ## When real collars exist
 Replace each INF row with a measured rate (bench and field logs), keep the old value in this table struck through
 with the date, and re-run the scoreboard and a sandbox week. Until then, nothing here is a claim about real hardware.

@@ -174,6 +174,18 @@ class Session:
                        items, sim_clock=(runner.now(), speed, paused))
         self.store.delete_through(acked)
         with self.db.connection() as conn:
+            queue = get_meta(conn, "drills")
+            if queue:  # F4: faults the visitor asked for, applied now
+                set_meta(conn, "drills", [])
+                done = []
+                for d in queue:
+                    cid = d.get("collar_id")
+                    try:
+                        done.append(runner.drill(d["kind"], None if cid is None else cid - 1000))
+                    except (ValueError, IndexError):
+                        continue
+                set_meta(conn, "drills_done", (get_meta(conn, "drills_done") or [])[-9:] +
+                         [{"t": runner.now(), "what": w} for w in done])
             if not paused:
                 moves.advance(conn)
                 strips.advance(conn)

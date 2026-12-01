@@ -365,7 +365,20 @@ export async function moreView(app) {
       try { await downloadRanchFile(path); } catch (e) { toast(e.message); }
     } : null,
   }, text));
+  // Sandbox only (F4): break something on purpose and watch the app cope.
+  const DRILLS = [["base_off", "Unplug the base radio (30 min)", "The top bar turns red; collars keep their fence "
+    + "and store reports, which arrive when it's back."], ["gps_off", "Block one collar's GPS (1 h)", "No GPS alert "
+    + "after a couple of reports; she keeps her last fence."], ["reset", "Reset one collar", "It reboots, waits for "
+    + "GPS, then carries on."], ["pulse_fault", "Break one pulse board (2 h)", "Pulse board fault alert; the collar "
+    + "goes to safe mode."]];
+  const drills = sandboxPage && !viewOnly() && h("div", { class: "card" },
+    h("b", {}, "Break something"), h("div", { class: "muted" }, "Real ranches have bad days. Try one and watch the "
+      + "map, the top bar and Alerts."),
+    ...DRILLS.map(([kind, label, then]) => h("div", { class: "row" }, h("button", { onclick: async () => {
+      try { await api("sandbox/drill", { kind }); toast(`Done. ${then}`); } catch (e) { toast(e.message); }
+    } }, label))));
   return [
+    drills,
     h("div", { class: "row" }, h("h2", { class: "grow", style: "margin:8px 0" }, "History"),
       ...[[24, "1 day"], [96, "4 days"], [336, "2 weeks"]].map(([v, t]) =>
         h("button", { class: v === hours ? "on" : "", onclick: () => { app.historyHours = v; app.refresh(true); } }, t))),

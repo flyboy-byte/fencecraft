@@ -178,6 +178,10 @@ class Runner:
             except (ValueError, KeyError) as e:
                 sys.exit(f"--set {s}: {e}")
         self.outages = [tuple(float(v) for v in o.split(":")) for o in a.outage]
+        self.drill_down_until = 0  # drills (F4): base off until this step; per collar GPS off / pulse fault until
+        self.drill_gps_until = np.zeros(a.cows, dtype=np.int64)
+        self.drill_pulse_until = np.zeros(a.cows, dtype=np.int64)
+        self.drill_reset = np.zeros(a.cows, dtype=bool)
         self.base_down = False
         # F3: a resumed run restarts the collars (their RAM isn't saved). Keep the base deaf until they have a GPS fix
         # (cold start ~32 s), so the app keeps their last real report instead of a burst of "no fix" boot reports.
@@ -258,6 +262,30 @@ class Runner:
                 troughs.append((x, y))
         p.more_water = tuple(troughs[1:])
 
+    DRILL_S = {"base_off": 1800, "gps_off": 3600, "pulse_fault": 7200}
+
+    def drill(self, kind: str, collar: int | None = None) -> str:
+        """A fault on purpose, from now (F4, sandbox "Break something"). Collar drills hit `collar` (an index) or a
+        random one. Returns what happened, for the app. Not saved in checkpoints: a restart ends a drill early."""
+        k = getattr(self, "k", 0)
+        i = int(self.rng.integers(self.a.cows)) if collar is None else collar
+        if not 0 <= i < self.a.cows:
+            raise IndexError(f"no collar {collar}")
+        if kind == "base_off":
+            self.drill_down_until = k + int(self.DRILL_S[kind] / DT)
+            return "base radio unplugged for 30 min"
+        if kind == "gps_off":
+            self.drill_gps_until[i] = k + int(self.DRILL_S[kind] / DT)
+            return f"#{1000 + i}: GPS blocked for 1 h"
+        if kind == "reset":
+            self.drill_reset[i] = True
+            return f"#{1000 + i}: collar reset"
+        if kind == "pulse_fault":
+            self.sim.inject(i, 1)
+            self.drill_pulse_until[i] = k + int(self.DRILL_S[kind] / DT)
+            return f"#{1000 + i}: pulse board broken for 2 h"
+        raise ValueError(kind)
+
     def step(self, k: int):
         t = self.now()
         herd, inp = self.herd, self.sim.inp
@@ -266,6 +294,8 @@ class Runner:
         mx, my, hdop, sats, speed, course, valid = self.gps.sample(herd.x, herd.y, herd.speed, herd.h, DT,
                                                                     herd.head_jitter(), herd.gps_penalty())
         inp["lat_e7"], inp["lon_e7"] = self.pasture.to_latlon_e7(mx, my)
+        if (self.drill_gps_until > k).any():  # a drill: this collar's GPS finds nothing for a while
+            valid = valid & ~(self.drill_gps_until > k)
         inp["hdop"], inp["sats"], inp["valid"] = hdop, sats, valid
         inp["moving"] = herd.imu_moving()
         inp["speed_mps"], inp["course_deg"] = speed, course
@@ -283,10 +313,20 @@ class Runner:
             reset = self.rng.random(self.a.cows) < self.a.reboots_per_day * DT / 86400
             self.sim.inp["reboot"] = reset
             self.metrics.boots += reset
+        self.k = k
+        if self.drill_reset.any():
+            self.sim.inp["reboot"] = self.sim.inp["reboot"] | self.drill_reset
+            self.metrics.boots += self.drill_reset
+            self.drill_reset[:] = False
+        fixed = (self.drill_pulse_until > 0) & (k >= self.drill_pulse_until)
+        for i in np.flatnonzero(fixed):
+            self.sim.inject(int(i), 0)
+            self.drill_pulse_until[i] = 0
         if self.warmup_left > 0:  # done early once every collar is out of safe mode (has a fix and a fence)
             ready = WARMUP_S - self.warmup_left >= 30 and not (self.sim.out["safe"] != 0).any()
             self.warmup_left = 0 if ready else self.warmup_left - 1
-        down = any(start <= k * DT / 3600 < start + hours for start, hours in self.outages) or self.warmup_left > 0
+        down = (any(start <= k * DT / 3600 < start + hours for start, hours in self.outages) or self.warmup_left > 0
+                or k < self.drill_down_until)
         if down != self.base_down:
             self.base_down = down
             self.sim.set_param("base_down", down)

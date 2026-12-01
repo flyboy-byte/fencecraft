@@ -309,3 +309,43 @@ def test_a_restarted_sandbox_does_not_flood_the_app_with_no_gps_boot_reports(fre
             assert bad == 0
         finally:
             boss.close()
+
+
+def test_fault_drills_break_things_on_purpose(fresh_db, tmp_path):
+    # F4 (#99): the visitor unplugs the base, blocks one collar's GPS, resets one, breaks a pulse board.
+    try:
+        find_lib()
+    except FileNotFoundError:
+        pytest.skip("build the firmware simulator first")
+    settings = Settings(db=fresh_db, password="ranch-password", agent_token="agent-token",
+                        sandbox=True, public=True, tick_s=3600)
+    app = create_app(settings)
+    with TestClient(app) as client:
+        assert client.post("/api/sandbox", json={"preset": "demo"}).status_code == 201
+        assert client.post("/api/sandbox/reset", json={"overrides": {"run": {"cows": 4}}}).status_code == 200
+        budget = ResourceBudget(tmp_path, probe=lambda _: Capacity(2048, 1024, None, None))
+        boss = Supervisor(app.state.db, settings, RANCHES, tmp_path, limit=1, budget=budget)
+        try:
+            boss.tick()
+            session = next(iter(boss.sessions.values()))
+            runner = session.runner
+            for kind, cid in (("base_off", None), ("gps_off", 1001), ("reset", 1002), ("pulse_fault", 1003)):
+                assert client.post("/api/sandbox/drill", json={"kind": kind, "collar_id": cid}).status_code == 200
+            assert client.post("/api/sandbox/drill", json={"kind": "meteor"}).status_code == 422
+            assert client.post("/api/sandbox/drill", json={"kind": "reset", "collar_id": 99}).status_code == 200  # skipped
+            session.sync(1, False)
+            k = runner.k if hasattr(runner, "k") else 0
+            assert runner.drill_down_until > k and runner.drill_gps_until[1] > k and runner.drill_reset[2]
+            assert runner.drill_pulse_until[3] > k
+            runner.step(k + 1)
+            assert not runner.drill_reset.any() and runner.sim.inp["valid"][1] == 0
+            done = [d["what"] for d in _done(session)]
+            assert len(done) == 4 and done[0].startswith("base radio") and done[1].startswith("#1001")
+        finally:
+            boss.close()
+
+
+def _done(session):
+    from engine.db import get_meta
+    with session.db.connection() as conn:
+        return get_meta(conn, "drills_done") or []
