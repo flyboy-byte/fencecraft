@@ -68,7 +68,17 @@ def ranch(conn, schema: str) -> dict:
         on = q("SELECT version, count(*) AS n FROM collar_fence GROUP BY version ORDER BY version")
         alerts = q("SELECT type, message FROM alert WHERE cleared_at IS NULL ORDER BY id DESC LIMIT 10")
         move = get_meta(conn, MOVE_KEY)
+        # Geometry for the digest's maps: the fence in force, saved paddocks, marks, where each collar last was.
+        shapes = {
+            "fence": fence_rings[0]["rings"] if (fence_rings := q(
+                "SELECT rings FROM fence ORDER BY seq DESC LIMIT 1")) else None,
+            "paddocks": [r["rings"] for r in q("SELECT rings FROM paddock ORDER BY id")],
+            "marks": [[m["kind"], m["lon"], m["lat"]] for m in q("SELECT kind, lon, lat FROM mark")],
+            "collars": [[c["lon"], c["lat"]] for c in q(
+                "SELECT lon, lat FROM collar WHERE NOT retired AND lat IS NOT NULL")],
+        }
         return {
+            "map": shapes,
             "ranch_now": now,
             "collars": collars["n"],
             "quiet_s": (now - collars["last_rx"]) if collars["last_rx"] else None,
