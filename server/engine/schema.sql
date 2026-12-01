@@ -88,7 +88,7 @@ CREATE TABLE IF NOT EXISTS collar_fence (
 );
 CREATE INDEX IF NOT EXISTS report_collar_time ON report (collar_id, time DESC);
 
--- Water, gates and other places worth knowing (server/engine/marks.py). Notes only: no collar sees them.
+-- Water, gates and other places worth knowing (server/engine/marks.py). No collar sees them; the sim drinks from water marks (#98 Q1).
 CREATE TABLE IF NOT EXISTS mark (
   id bigserial PRIMARY KEY,
   kind text NOT NULL CHECK (kind IN ('water', 'gate', 'other')),

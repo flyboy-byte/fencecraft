@@ -212,6 +212,8 @@ class Session:
             self.steps += 1
             if self.steps % 60 == 0:
                 self.recent_activity.append(Counter(ACTIVITIES[int(i)] for i in self.runner.herd.activity))
+            if self.steps % 3600 == 0:  # the same hourly log line as the live sim (#99 Q6)
+                self.runner.metrics.emit(self.runner.hour_line(self.steps, 0.0))
             if self.runner.metrics.violations:
                 raise SafetyViolation("sandbox stopped on a simulation invariant violation")
         finished = self.runner.now() >= self.end_at

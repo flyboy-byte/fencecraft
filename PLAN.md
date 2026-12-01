@@ -243,8 +243,8 @@ merged 2026-11-30 (independent simulator, cow plan, realism framework); audit:
 | Q3 | Daily rhythm: graze at dawn/dusk and in cool nights, rest in shade at midday heat (R) | viewer at 240x through a hot day |
 | Q4 | Cattle classes behave differently: calves stay near mothers, yearlings roam more (C) | `--cattle mixed`, watch pairs vs yearlings |
 | Q5 | Show the viewer's real speed when the machine cannot keep up (audit F3). **Built 2026-11-30** | set 1000x |
-| Q6 | Sim logs on the server: compact, rotating, pullable summaries (herd, cues, fences, per sandbox) to decide from (#99) | `tools/` pull script prints a digest |
-| Q7 | Automated sandbox review: one command that snapshots every sandbox (state, moves, alerts, cows) (#99) | one report per run |
+| Q6 | Sim logs on the server: compact, pullable summaries (herd, cues, fences, per sandbox) to decide from (#99). **Built 2026-11-30**: one `metrics.jsonl` line per sim hour with doing/why/thirst/heat/spread, sandboxes too | `tools/` pull script prints a digest |
+| Q7 | Automated sandbox review: one command that snapshots every sandbox (state, moves, alerts, cows) (#99). **Built 2026-11-30**: `python tools/fleet.py` | one report per run |
 Full A/C baseline running 2026-11-30 (seeds 1-3, 60 adults, 7 days); result goes here when done.
 
 **Decision #96 — build the independent cattle simulator (owner, 2026-11-30).**

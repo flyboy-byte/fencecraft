@@ -236,3 +236,38 @@ def test_water_drawn_on_the_map_is_a_trough_the_cows_use(fresh_db, tmp_path):
             assert not any(abs(x - 500) < 1 and abs(y - 300) < 1 for x, y in p.waters)
         finally:
             boss.close()
+
+
+def test_fleet_digest_sees_every_ranch_and_the_hourly_herd_log(fresh_db, tmp_path, monkeypatch, capsys):
+    # #99 Q6/Q7: the sandbox writes the same hourly herd line as the live sim, and one command reads every ranch.
+    import json
+
+    from engine import fleet
+    try:
+        find_lib()
+    except FileNotFoundError:
+        pytest.skip("build the firmware simulator first")
+    settings = Settings(db=fresh_db, password="ranch-password", agent_token="agent-token",
+                        sandbox=True, public=True, tick_s=3600)
+    app = create_app(settings)
+    with TestClient(app) as client:
+        assert client.post("/api/sandbox", json={"preset": "demo"}).status_code == 201
+        assert client.post("/api/sandbox/reset", json={"overrides": {"run": {"cows": 4}}}).status_code == 200
+        budget = ResourceBudget(tmp_path, probe=lambda _: Capacity(2048, 1024, None, None))
+        boss = Supervisor(app.state.db, settings, RANCHES, tmp_path, limit=1, budget=budget)
+        try:
+            boss.tick()
+            session = next(iter(boss.sessions.values()))
+            session.runner.metrics.emit(session.runner.hour_line(3600, 0.0))
+            monkeypatch.setenv("OP_DB", fresh_db)
+            fleet.main(["--live-run", str(tmp_path / "no-live"), "--sandbox-runs", str(tmp_path)])
+        finally:
+            boss.close()
+    data = json.loads(capsys.readouterr().out)
+    names = [r["name"] for r in data["ranches"]]
+    assert names[0] == "live" and len(names) == 2
+    box = data["ranches"][1]
+    assert "error" not in box, box
+    assert box["fence"]["version"] >= 1 and box["paddocks"] == 1  # collars appear once they report
+    assert box["sim"]["hours"] == 1 and sum(box["sim"]["doing"].values()) == 4 and box["sim"]["why"]
+    assert data["ranches"][0]["sim"] == {"log": "missing"}

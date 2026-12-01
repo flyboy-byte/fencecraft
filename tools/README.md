@@ -7,6 +7,8 @@
 - `soak.py`: leaves a whole simulated ranch running, injects restarts and outages if asked, then reports crashes,
   lost events, memory and disk growth, and every alert checked against where the cows really were.
 - `vps-pull.sh`: copies the live demo's data from the VPS and reports on it (sim/README.md).
+- `fleet.py`: one digest of every ranch on the server (live and each sandbox): fence, collars, move, alerts and the
+  last 24 sim hours of what the herd did and why. Saves to `runs/fleet/`. Runs `engine.fleet` there over ssh (#99).
 - `research-export.py`: archive authorized demo observations and daily totals in SQLite ([runbook](../docs/scope/demo-operations.md#data-collection)).
 - `research-coverage.py`: check a private demo archive and summarize observed and missing ranch hours.
 - `herd_move_trial.py`: runs Move herd on simulated cows through the real engine and firmware, and says how long
