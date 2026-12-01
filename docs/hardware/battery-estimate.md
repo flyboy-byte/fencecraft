@@ -6,7 +6,7 @@ current below. Owner asked for specs and speculation, not a bench run (2026-12-0
 
 Reference design: the one in [electrical-architecture.md](../design/electrical-architecture.md): one protected 18650
 (~3000 mAh, 80 % usable), nRF52840 class MCU, SX1262 at +22 dBm, a GNSS receiver that is switched off between fixes,
-0.5 W panel. **The board itself is still OPEN** (decisions #19, #51): if the board is settled, its datasheet currents go
+0.5 W panel. The board is the Wio Tracker L1 (#101, owner, 2026-12-01); its datasheet currents go
 into `Parts` in `tools/battery_budget.py` and this page is regenerated: `python tools/battery_budget.py`.
 
 ## Result
