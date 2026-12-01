@@ -1,6 +1,6 @@
 # PLAN — where Fencecraft is, what's left, and what comes next
 
-Status: **public demo live at https://ranch.flyboybyte.com with sandbox ranches at `/mine`, history playback, Move herd, saved paddocks and the sandbox's own clock (`1bce301`, land-boundary repair deployed 2026-12-01 03:42 UTC); repo GPL-3.0-or-later; hardware paused.** Last updated 2026-11-30 (MST).
+Status: **public demo live at https://ranch.flyboybyte.com with sandbox ranches at `/mine`, history playback, Move herd, saved paddocks and the sandbox's own clock (`81e3b27` 2026-12-01 06:30 UTC: map water = real troughs, cow reasons, hourly herd logs, `tools/fleet.py`; before that `1bce301`, land-boundary repair deployed 2026-12-01 03:42 UTC); repo GPL-3.0-or-later; hardware paused.** Last updated 2026-11-30 (MST).
 
 Owner decisions and their delivery plans are labelled with their row in [docs/decisions.md](docs/decisions.md).
 Other recommendations remain proposals attributed to their author. The current priority is the independent cattle
@@ -49,6 +49,8 @@ Feature by feature: [features.md](docs/design/features.md).
 | ⏸ | Pulse board | Scaffolded, requirements drafted, unanswered; nothing ordered | [STATE.md](hardware/stimulus/STATE.md) |
 | ⏸ | Collar board, base hardware, mechanics, field tests | None chosen or run; Pi 4 on hand | [docs index "Paused hardware"](docs/README.md) |
 | ❌ | Customer validation | 0 interviews; target 5+ interviews, 2+ pilot sites | [validation.md](docs/design/validation.md) |
+
+**2026-12-01 06:30 UTC feature release `81e3b27`** (#99, no owner wait): Q1/Q2/Q5/Q6/Q7. Backup `pre-fleet-20261201T0627Z` (VPS only); old code `~/open-pasture-1bce301-pre-fleet-20261201T0627Z`; box_check passed; four services active. `python tools/fleet.py` reads every ranch.
 
 **2026-11-30 land repair:** release `1bce301` installed 2026-12-01 03:42 UTC; all four services active, live herd 30/30 on fence v5. VPS-only database/state backup and retained old release; no PR. Boundary API verified with a disposable ranch, then deleted. No artificial destination steering (#97). See [land fix](docs/scope/sim-land-scope.md) for validation limits and rollback.
 

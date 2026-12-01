@@ -1,13 +1,13 @@
 # HANDOFF — Fencecraft
 
 Written 2026-11-30 MST. `main` has PRs #46 (independent cattle simulator), #47 (cow plan) and #48 (realism framework)
-merged, plus Claude's audit (`docs/audits/standalone-sim-pr46-audit-2026-11-30.md`, two viewer fixes). Nothing new
-deployed: live is `1bce301` (land fix, 2026-12-01 03:42 UTC), four services active, 30 collars on fence v5.
+merged, plus Claude's audit (`docs/audits/standalone-sim-pr46-audit-2026-11-30.md`, two viewer fixes). Live is
+`81e3b27` (2026-12-01 06:30 UTC): Q1 map water troughs, Q2 cow reasons, Q5 viewer speed, Q6 hourly herd log, Q7
+`python tools/fleet.py` (digest of every ranch). Owner granted full autonomy incl. deploys (#99).
 
 ## Direction (#98, owner)
-Progress over ceremony. Build features from the queue in PLAN.md §7 (Q1 water marks become real troughs, Q2 tap a
-cow to see why, Q3 daily rhythm, Q4 cattle classes, Q5 viewer real speed). Each ships with something to watch and a
-quick self-check; the owner gives feedback. Full suite and rehearsal only before a deploy (deploy still needs a yes).
+Progress over ceremony. Next in PLAN.md §7: Q3 daily rhythm, Q4 cattle classes, then more. Each ships with something to watch and a
+quick self-check; the owner gives feedback. Deploy without waiting (backup + box_check).
 Cows choose their own movement (#97): never steer them toward a paddock.
 
 ## In flight
