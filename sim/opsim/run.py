@@ -36,6 +36,7 @@ from .scenario import PLANS, FenceBook, Metrics, relearn
 from .world import GpsModel, Pasture
 
 DT = 1.0  # world step, seconds
+WARMUP_S = 45  # after a resume: base off while the restarted collars find satellites (F3)
 SAVE_EVERY_S = 60  # sim seconds between saves of state.npz
 # 0.5 W panel, ~340 mAh/day in a clear summer day (electrical-architecture.md, INF).
 PANEL_PEAK_MA = 45.0
@@ -178,6 +179,9 @@ class Runner:
                 sys.exit(f"--set {s}: {e}")
         self.outages = [tuple(float(v) for v in o.split(":")) for o in a.outage]
         self.base_down = False
+        # F3: a resumed run restarts the collars (their RAM isn't saved). Keep the base deaf until they have a GPS fix
+        # (cold start ~32 s), so the app keeps their last real report instead of a burst of "no fix" boot reports.
+        self.warmup_left = WARMUP_S if self.resumed else 0
         ids = [1000 + i for i in range(n)]
         for i, cid in enumerate(ids):
             if self.resumed:
@@ -279,7 +283,8 @@ class Runner:
             reset = self.rng.random(self.a.cows) < self.a.reboots_per_day * DT / 86400
             self.sim.inp["reboot"] = reset
             self.metrics.boots += reset
-        down = any(start <= k * DT / 3600 < start + hours for start, hours in self.outages)
+        down = any(start <= k * DT / 3600 < start + hours for start, hours in self.outages) or self.warmup_left > 0
+        self.warmup_left = max(0, self.warmup_left - 1)
         if down != self.base_down:
             self.base_down = down
             self.sim.set_param("base_down", down)

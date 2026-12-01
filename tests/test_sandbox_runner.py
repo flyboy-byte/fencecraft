@@ -268,3 +268,44 @@ def test_fleet_digest_sees_every_ranch_and_the_hourly_herd_log(fresh_db, tmp_pat
     assert box["fence"]["version"] >= 1 and box["paddocks"] == 1  # collars appear once they report
     assert box["sim"]["hours"] == 1 and sum(box["sim"]["doing"].values()) == 4 and box["sim"]["why"]
     assert data["ranches"][0]["sim"] == {"log": "missing"}
+
+
+def test_a_restarted_sandbox_does_not_flood_the_app_with_no_gps_boot_reports(fresh_db, tmp_path):
+    # F3 (2026-12-01): every worker restart rebooted the collars and their first reports said "safe mode, no GPS",
+    # which the owner saw as "Check collar". The base now stays deaf until they have a fix.
+    try:
+        find_lib()
+    except FileNotFoundError:
+        pytest.skip("build the firmware simulator first")
+    settings = Settings(db=fresh_db, password="ranch-password", agent_token="agent-token",
+                        sandbox=True, public=True, tick_s=3600)
+    app = create_app(settings)
+    with TestClient(app) as client:
+        assert client.post("/api/sandbox", json={"preset": "demo"}).status_code == 201
+        assert client.post("/api/sandbox/reset", json={"overrides": {"run": {"cows": 4}}}).status_code == 200
+        budget = ResourceBudget(tmp_path, probe=lambda _: Capacity(2048, 1024, None, None))
+        boss = Supervisor(app.state.db, settings, RANCHES, tmp_path, limit=1, budget=budget)
+        boss.tick()
+        session = next(iter(boss.sessions.values()))
+        for _ in range(900):
+            session.runner.step(session.steps)
+            session.steps += 1
+        session.sync(1, False, checkpoint=True)
+        restart = session.runner.now()
+        boss.close()
+        boss = Supervisor(app.state.db, settings, RANCHES, tmp_path, limit=1, budget=budget)
+        try:
+            boss.tick()
+            session = next(iter(boss.sessions.values()))
+            for _ in range(300):
+                session.runner.step(session.steps)
+                session.steps += 1
+                if session.steps % 30 == 0:
+                    session.sync(1, False)
+            session.sync(1, False)
+            with session.db.connection() as conn:
+                bad = conn.execute("SELECT count(*) AS n FROM report WHERE time >= to_timestamp(%s) AND state=5 "
+                                   "AND sats=0", (restart,)).fetchone()["n"]
+            assert bad == 0
+        finally:
+            boss.close()
