@@ -2,9 +2,9 @@
 
 Status: **public demo live at https://ranch.flyboybyte.com with sandbox ranches at `/mine`, history playback, Move herd, saved paddocks and the sandbox's own clock (`1bce301`, land-boundary repair deployed 2026-12-01 03:42 UTC); repo GPL-3.0-or-later; hardware paused.** Last updated 2026-11-30 (MST).
 
-Written by Claude from the repo's own docs (sources linked in each section). Everything under "Next" and every order or
-recommendation here is **PROPOSED (Claude)**; owner choices are marked CHOSEN / LEANING with their row in
-[docs/decisions.md](docs/decisions.md). This file is the living state; [ROADMAP.md](ROADMAP.md) stays the picture of
+Owner decisions and their delivery plans are labelled with their row in [docs/decisions.md](docs/decisions.md).
+Other recommendations remain proposals attributed to their author. The current priority is the independent cattle
+simulator chosen in #96. This file is the living state; [ROADMAP.md](ROADMAP.md) stays the picture of
 each scale, [HANDOFF.md](HANDOFF.md) the session-to-session notes. Update this file when a section stops being true.
 
 ---
@@ -14,6 +14,7 @@ each scale, [HANDOFF.md](HANDOFF.md) the session-to-session notes. Update this f
 |---|---|
 | End goal: real collars to sell; the demo and sim are the proving ground | #70 (owner) |
 | Now: a full ranch sim with geofencing as a public demo; hardware paused, not cancelled | #58 (owner) |
+| Simulator identity: independent open cattle/world simulation in a physical enclosure; Fencecraft is an optional integration, not required to run cows | #96 (owner, 2026-11-30); assessed, not implemented |
 | Next chapter: a sandbox ranch per browser on the same address, with every simulator setting and commercial-style workflows | #64-#67, #82 (owner) |
 | In the sandbox a rancher judging virtual fencing beats fun | #71 (owner) |
 | Cattle first, sheep later | #73 (owner) |
@@ -229,11 +230,32 @@ trial the board. Each has a "where to get it" in its scope doc ([docs/scope/](do
 ---
 
 ## 7. What comes next
-This is the only place that says what's next (#79). The sandbox goes live first (#84); sandbox and cows before ranchers
-is the owner's order (#72, #78); the steps inside it are PROPOSED (Claude).
+**Decision #96 — build the independent cattle simulator (owner, 2026-11-30).**
+The simulator owns cattle behaviour, their physically enclosed world, simulation time, observation, persistence and
+validation. It must run and be useful without collars, firmware, radio, a database or the Fencecraft application.
+Fencecraft becomes an optional integration that observes the same world and supplies collar cues. This is the
+current development priority. The [earlier assessment](docs/audits/standalone-cattle-sim-assessment-2026-11-30.md)
+identified the coupling and incomplete checkpoints. **Built on PR #46 (2026-11-30), not deployed:** a NumPy-only
+world/package, CLI and phone/desktop viewer, exact world checkpoints, A/C/E scoreboard and optional real-collar
+adapter example. [As-built guide](docs/sim/standalone.md). No destination steering (#97) or cow-parameter refit.
+Historical A 15/20 and E 6/9 remain historical; the new full A/C run was interrupted when the owner requested a prompt
+PR wrap-up. C remains unscored. Engineering smoke checks do not count as animal realism validation.
 
+Verification for this PR: **33 focused tests passed; 6/6 engineering smoke checks** (three seeds); NumPy-only wheel
+built/installed/tested in an isolated environment; actual phone/desktop viewer checked in Chromium; optional
+native-collar adapter confirmed all six collars reporting on fence 1. Longer A/C evaluation and world-test selection
+interrupted at the owner's request to wrap up. No new behavioural pass count, Docker run or deploy for this PR.
 
-**Now: sandbox and cows**
+**Delivery plan for #96:**
+1. **Tooling built on PR #46:** A/C/E scoreboard and complete world checkpoints. **Still open:** finish a full baseline evaluation; B/G/D stay in the optional integrated calibrator.
+2. ~~Expose the existing cows/world loop as a simulation-only runner, output and viewer~~ — built on PR #46, 2026-11-30; independent wheel/install and rectangle enclosure checked. Not deployed.
+3. Improve cows against that baseline: heat/night grazing, rest bouts, water trips, long walking days, class differences and physical-boundary/social behaviour; independent data and rancher review for broader claims.
+4. **Native-collar adapter example built and tested on PR #46:** independent world plus real host-built firmware, ideal GPS, radio reports/fence delivery, audio/pulse-only feedback. Full engine/GPS-error integration remains in the legacy runner. Physical barriers/gates/resources remain future work.
+
+The older demo steps below remain backlog. The sandbox launch (#84) is complete; its former priority and
+Track B's older fence-first order are superseded by #96. Hardware remains paused.
+
+**Existing demo backlog and completed work**
 | # | Step | Done when |
 |---|---|---|
 | ~~0~~ | ~~Combine PRs #17-#20 and #22-#44, fix the five in §6b, merge once, back up, deploy (owner's go, #84)~~ DONE 2026-11-30 | tests passed; rollback rehearsed; live ranch data unchanged |
@@ -276,8 +298,9 @@ The tracks below are the full backlog.
 | A13 | Move the demo ranch toward the Texas panhandle (#16); needs a fresh sim run | eastern NM was Claude's default; owner says it doesn't matter much | S |
 
 ### Track B — sim fidelity ("dial it in")
-**The owner's focus while there is no money for hardware (#93). The full gap list and proposed order:
-[docs/sim/gap.md](docs/sim/gap.md)** (scoreboard first). The phases below are the older cow-only view.
+**Current focus: the independent simulator (#96), delivered in the sequence at the top of §7.**
+[docs/sim/gap.md](docs/sim/gap.md) remains the detailed gap inventory. Its older fence-first order and the
+phases below are historical proposals, superseded where they conflict with #96.
 From [cow-expansion-plan](docs/sim/cow-expansion-plan.md) Phase 0, now with live data:
 B1 explain B2 (switch off the outside-grass pull; add a "knows hot wire" trait) → B2 score cows with calves (C/D) →
 B3 find why the dry cows dropped (refit with fit settings rolled back one at a time) → B4 the E misses → B5 breeding

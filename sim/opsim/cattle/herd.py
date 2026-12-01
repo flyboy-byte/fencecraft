@@ -6,6 +6,7 @@ behaviour.py, how she moves in movement.py, how she takes the virtual fence in l
 from __future__ import annotations
 
 import math
+import json
 
 import numpy as np
 
@@ -261,8 +262,6 @@ class Herd:
         return self.v_hist.max(axis=1) < 0.03
 
     # ---------------------------------------------------------------- saving
-    _NOT_SAVED = ("dist", "near", "nn", "third")
-
     def calf_apart(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Per cow: metres to her calf (0 without one) and the direction to it."""
         d, dx, dy = np.zeros(self.n), np.zeros(self.n), np.zeros(self.n)
@@ -273,9 +272,12 @@ class Herd:
         return d, dx, dy
 
     def save(self) -> dict:
-        data = {k: v for k, v in vars(self).items() if isinstance(v, np.ndarray) and k not in self._NOT_SAVED}
+        data = {k: v for k, v in vars(self).items() if isinstance(v, np.ndarray)}
         data["k"] = np.array(self.k)
         data["model"] = np.array(MODEL)
+        continuation = {"version": 1, "t_s": self.t_s, "last": self._last, "cx": self.cx, "cy": self.cy,
+                        "rng": self.rng.bit_generator.state}
+        data["continuation"] = np.frombuffer(json.dumps(continuation).encode(), dtype=np.uint8)
         data |= {f"calf.{k}": v for k, v in self.calves.save().items()}
         return data
 
@@ -283,7 +285,7 @@ class Herd:
         """Carry on from saved arrays. From an older model only the positions carry over (returns False)."""
         same = int(data.get("model", 0)) == MODEL
         for key, value in data.items():
-            if key == "model" or key.startswith("calf.") or (not same and key not in ("x", "y", "h")):
+            if key in ("model", "continuation") or key.startswith("calf.") or (not same and key not in ("x", "y", "h")):
                 continue
             if key == "k":
                 self.k = int(value)
@@ -291,7 +293,16 @@ class Herd:
                 setattr(self, key, value.copy())
         if same:
             self.calves.load({k[5:]: v for k, v in data.items() if k.startswith("calf.")})
-        self._social()
+        if same and "continuation" in data:
+            saved = json.loads(data["continuation"].tobytes())
+            if saved["version"] != 1:
+                raise ValueError("unsupported herd continuation version")
+            self.t_s, self._last = saved["t_s"], saved["last"]
+            self.cx, self.cy = saved["cx"], saved["cy"]
+            self.rng.bit_generator.state = saved["rng"]
+            # Keep the cached neighbour arrays too: recomputing them between social ticks changes decisions.
+        else:
+            self._social()
         return same
 
 

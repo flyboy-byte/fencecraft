@@ -223,3 +223,5 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
   real time (#92), effort goes into the simulator (#93). One deploy at the end, when everything is tested.
 
 - 2026-11-30 [simulator, owner #97] Moving a virtual fence must never tell the cows to head toward the requested paddock. Their movement follows their own state and the world; the land fix only removes the hidden physical obstruction.
+
+- 2026-11-30 [simulator, owner #96] Build the independent open cattle simulator; Fencecraft is its optional collar integration. Owner confirmed the decision and requested continued implementation on PR #46.

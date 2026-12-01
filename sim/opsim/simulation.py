@@ -1,0 +1,331 @@
+"""Collar-free cattle/world simulation. Only NumPy and the standard library are required.
+
+External integrations may observe and supply audio/pulse cues. They do not supply destinations or movement goals.
+The clock always advances in one-second steps, independent of viewer speed and wall time.
+"""
+
+from __future__ import annotations
+
+import json
+import hashlib
+import math
+import os
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+from .cattle import ACTIVITIES, CALF_ACTIVITIES, Herd, Params, Weather
+from .cattle.classes import NAMES
+from .cattle.herd import MODEL
+from .world import Pasture
+
+FORMAT = 1
+GOALS = ("none", "water", "shade", "herd", "forage", "calf")
+
+
+@dataclass
+class Scenario:
+    cows: int = 30
+    cattle: str = "mixed"
+    seed: int = 1
+    start_unix: int = 1780318800  # a fixed summer morning, not the wall clock
+    pasture: dict = field(default_factory=dict)
+    cow_params: dict = field(default_factory=dict)
+    weather: str | list = "summer"
+    start_box: list | None = None
+
+    def validate(self):
+        if type(self.cows) is not int or not 1 <= self.cows <= 500:
+            raise ValueError("cows must be an integer from 1 to 500")
+        if type(self.seed) is not int or not 0 <= self.seed < 2**32:
+            raise ValueError("seed must be an integer from 0 to 2**32-1")
+        if type(self.start_unix) is not int or not 0 <= self.start_unix <= 4102444800:
+            raise ValueError("start_unix must be an integer between 1970 and 2100")
+        if not isinstance(self.pasture, dict) or not isinstance(self.cow_params, dict):
+            raise ValueError("pasture and cow_params must be objects")
+        known = {k: v for k, v in Pasture.__dataclass_fields__.items() if v.init}
+        if set(self.pasture) - set(known):
+            raise ValueError(
+                "unknown pasture settings: "
+                + ", ".join(sorted(set(self.pasture) - set(known)))
+            )
+
+        def number(name, default, minimum):
+            value = self.pasture.get(name, default)
+            if (
+                type(value) not in (float, int)
+                or not math.isfinite(value)
+                or value < minimum
+            ):
+                raise ValueError(
+                    f"pasture.{name} must be finite and at least {minimum}"
+                )
+            return value
+
+        w, h, cell = (
+            number("width", 600, 25),
+            number("height", 400, 25),
+            number("cell", 10, 1),
+        )
+        edge = round(number("margin", 0, 0) / cell)
+        if (
+            min(w, h) < cell
+            or (int(w / cell) + 2 * edge) * (int(h / cell) + 2 * edge) > 250_000
+        ):
+            raise ValueError(
+                "pasture must have 1–250,000 grass cells, including its margin"
+            )
+        for name, value in self.cow_params.items():
+            if type(value) not in (float, int) or not math.isfinite(value):
+                raise ValueError(f"cow_params.{name} must be finite")
+        if isinstance(self.weather, list):
+            if len(self.weather) != 7 or not all(
+                type(v) in (int, float) and math.isfinite(v) for v in self.weather
+            ):
+                raise ValueError("custom weather must contain seven finite numbers")
+            lo, hi, humidity, cloud, wind, showers, length = self.weather
+            if not (
+                -70 <= lo <= hi <= 70
+                and 0 <= humidity <= 100
+                and 0 <= cloud <= 1
+                and wind >= 0
+                and 0 <= showers <= 100
+                and length > 0
+            ):
+                raise ValueError("invalid custom weather ranges")
+
+
+class Simulation:
+    def __init__(self, scenario: Scenario | None = None):
+        # Own a configuration copy: changing an input dict later cannot change a checkpoint's meaning.
+        self.scenario = Scenario(
+            **json.loads(json.dumps(asdict(scenario or Scenario())))
+        )
+        cfg = self.scenario
+        cfg.validate()
+        pasture = dict(cfg.pasture)
+        for key in ("water", "base"):
+            if key in pasture:
+                pasture[key] = tuple(pasture[key])
+        for key in ("shade", "more_water"):
+            if key in pasture:
+                pasture[key] = tuple(tuple(p) for p in pasture[key])
+        self.pasture = p = Pasture(**pasture)
+        params = Params()
+        for key, value in cfg.cow_params.items():
+            params.set(f"{key}={value}")
+        # Avoid division by zero in the model rather than producing an invalid trajectory.
+        for key in (
+            "forage_pull",
+            "memory_half_life_d",
+            "forget_half_life_d",
+            "choice_temperature",
+            "thirst_trip_l",
+            "intake_half_biomass",
+            "spacing_graze_m",
+            "spacing_rest_m",
+        ):
+            if getattr(params, key) <= 0:
+                raise ValueError(f"cow_params.{key} must be positive")
+        box = cfg.start_box or [5, 5, min(200, p.width - 5), p.height - 5]
+        if (
+            len(box) != 4
+            or not all(type(v) in (int, float) and math.isfinite(v) for v in box)
+            or not (
+                p.x_min + 2 <= box[0] < box[2] <= p.x_max - 2
+                and p.y_min + 2 <= box[1] < box[3] <= p.y_max - 2
+            )
+            or min(box[2] - box[0], box[3] - box[1]) <= 20
+        ):
+            raise ValueError(
+                "start_box must fit inside the physical enclosure and exceed 20 m per side"
+            )
+        self.herd = Herd(
+            cfg.cows,
+            p,
+            np.random.default_rng(cfg.seed),
+            tuple(box),
+            params=params,
+            cattle=cfg.cattle,
+        )
+        self.weather = Weather(cfg.seed, p.origin_lat, p.origin_lon, cfg.weather)
+        self.elapsed_s = 0
+        self.model_signature = self._model_signature()
+
+    @staticmethod
+    def _model_signature():
+        root = Path(__file__).resolve().parent
+        digest = hashlib.sha256()
+        for path in sorted(
+            [root / "world.py", root / "simulation.py", *(root / "cattle").glob("*.py")]
+        ):
+            digest.update(path.name.encode())
+            digest.update(path.read_bytes())
+        return digest.hexdigest()
+
+    @property
+    def now(self):
+        return self.scenario.start_unix + self.elapsed_s
+
+    def step(self, seconds: int = 1):
+        if type(seconds) is not int or seconds < 0:
+            raise ValueError("seconds must be a nonnegative integer")
+        for _ in range(seconds):
+            if self.elapsed_s % 3600 == 0:
+                self.pasture.regrow(3600)
+            self.herd.step(1.0, self.weather.sample(self.now))
+            self.elapsed_s += 1
+
+    def audio(self, cows: list[int], scale_s: float = 10):
+        """A collar adapter's audible cue. No fence or destination enters the cow model."""
+        if not math.isfinite(scale_s) or scale_s <= 0:
+            raise ValueError("audio scale must be positive")
+        mask = np.zeros(self.herd.n, dtype=bool)
+        for cow in cows:
+            self._cow(cow)
+            mask[cow] = True
+        self.herd.hear_audio(mask, scale_s)
+
+    def pulse(self, cow: int):
+        """A modeled collar stimulus, supplied by an external collar implementation."""
+        self._cow(cow)
+        self.herd.feel_pulse(cow)
+
+    def _cow(self, cow):
+        if type(cow) is not int or not 0 <= cow < self.herd.n:
+            raise ValueError("cow id is outside this herd")
+
+    def observe(self, *, grass: bool = False):
+        h, p, c = self.herd, self.pasture, self.herd.calves
+        env = self.weather.sample(self.now)
+        world = {
+            "bounds": [p.x_min, p.y_min, p.x_max, p.y_max],
+            "water": p.waters.tolist(),
+            "shade": list(p.shade),
+            "origin": [p.origin_lat, p.origin_lon],
+        }
+        if grass:
+            stride = max(1, math.ceil(max(p.grass.shape) / 60))
+            world["grass"] = {
+                "cell_m": p.cell * stride,
+                "quantity": p.grass[::stride, ::stride].tolist(),
+            }
+        return {
+            "format": FORMAT,
+            "model": MODEL,
+            "clock": {
+                "elapsed_s": self.elapsed_s,
+                "unix_s": self.now,
+                "day": 1 + self.elapsed_s // 86400,
+                "hour": env.hour,
+            },
+            "world": world,
+            "weather": {
+                "temp_c": env.temp_c,
+                "raining": env.raining,
+                "wind_mps": env.wind_mps,
+                "night": env.night,
+            },
+            "cows": [
+                {
+                    "id": i,
+                    "kind": NAMES[int(h.kind[i])],
+                    "x": float(h.x[i]),
+                    "y": float(h.y[i]),
+                    "heading": float(h.h[i]),
+                    "speed": float(h.speed[i]),
+                    "activity": ACTIVITIES[int(h.activity[i])],
+                    "destination": GOALS[int(h.goal[i])],
+                    "target": [float(h.tx[i]), float(h.ty[i])] if h.goal[i] else None,
+                    "body": {
+                        "gut_kg": float(h.fill[i]),
+                        "hunger_kg": float(h.owed[i]),
+                        "water_owed_l": float(h.water_owed[i]),
+                        "heat": float(h.heat[i]),
+                        "lie_need_h": float(h.lie_need[i]),
+                    },
+                }
+                for i in range(h.n)
+            ],
+            "calves": [
+                {
+                    "id": i,
+                    "dam": int(c.dam[i]),
+                    "x": float(c.x[i]),
+                    "y": float(c.y[i]),
+                    "heading": float(c.h[i]),
+                    "activity": CALF_ACTIVITIES[int(c.activity[i])],
+                }
+                for i in range(c.m)
+            ],
+        }
+
+    def save(self, path: str | Path):
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        config = asdict(self.scenario)
+        config["pasture"] = {
+            name: getattr(self.pasture, name)
+            for name, f in Pasture.__dataclass_fields__.items()
+            if f.init
+        }
+        config["cow_params"] = asdict(self.herd.par)
+        config["weather"] = list(self.weather.values)
+        meta = {
+            "format": FORMAT,
+            "model": MODEL,
+            "scenario": config,
+            "elapsed_s": self.elapsed_s,
+            "model_sha256": self.model_signature,
+            "numpy": np.__version__,
+        }
+        data = {
+            "meta": np.frombuffer(json.dumps(meta).encode(), dtype=np.uint8),
+            "grass": self.pasture.grass,
+            **{f"herd.{k}": v for k, v in self.herd.save().items()},
+        }
+        temp = path.with_name(path.name + ".tmp")
+        with temp.open("wb") as out:
+            np.savez(out, **data)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(temp, path)
+
+    @classmethod
+    def load(cls, path: str | Path):
+        with np.load(path, allow_pickle=False) as saved:
+            data = {k: saved[k] for k in saved.files}
+        meta = json.loads(data["meta"].tobytes())
+        if meta["format"] != FORMAT or meta["model"] != MODEL:
+            raise ValueError(
+                "checkpoint format or cow-model version differs; exact continuation is unavailable"
+            )
+        if (
+            meta.get("numpy") != np.__version__
+            or meta.get("model_sha256") != cls._model_signature()
+        ):
+            raise ValueError(
+                "checkpoint requires the same cow/world source and NumPy version for exact continuation"
+            )
+        sim = cls(Scenario(**meta["scenario"]))
+        if data["grass"].shape != sim.pasture.grass.shape:
+            raise ValueError("checkpoint grass does not match its scenario")
+        sim.pasture.grass[:] = data["grass"]
+        herd = {k[5:]: v for k, v in data.items() if k.startswith("herd.")}
+        expected = sim.herd.save()
+        if set(herd) != set(expected):
+            raise ValueError("checkpoint has incomplete cow continuation state")
+        for key, value in herd.items():
+            if key != "continuation" and not key.endswith("rng_state"):
+                if (
+                    value.shape != expected[key].shape
+                    or value.dtype != expected[key].dtype
+                ):
+                    raise ValueError(
+                        f"checkpoint array {key} does not match its scenario"
+                    )
+        if not sim.herd.load(herd):
+            raise ValueError("checkpoint lacks exact cow continuation state")
+        sim.elapsed_s = meta["elapsed_s"]
+        return sim

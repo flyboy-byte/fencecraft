@@ -39,6 +39,7 @@ Numbered log. CHOSEN / LEANING are the owner's; PROPOSED is Claude's; OPEN; PARK
 ## sim/ — the simulator and the cows
 | Doc | What | Status |
 |---|---|---|
+| [standalone.md](sim/standalone.md) | Independent NumPy-only world, runner/viewer, reproducible checkpoints, scoreboard and optional native-collar example (#96, #97) | as built on PR #46 |
 | [gap.md](sim/gap.md) | **Start here for sim work.** Every known simulator gap: cows, world, sensors, fake owner, tooling, reuse; with an order (2026-11-30, #93) | gap list + proposal |
 | [simulator.md](sim/simulator.md) | Plan: firmware, herd, GPS, radio and backend with no hardware | plan; how to run is `sim/README.md` |
 | [cow-model.md](sim/cow-model.md) | How the cows work, the targets (A-G) and the scores | as built + targets |
@@ -94,6 +95,8 @@ Ranch files (every sim knob, presets): `sim/ranches/README.md`.
 ## audits/ — reviews of the repo, kept as separate artifacts
 | Doc | By | What |
 |---|---|---|
+| [standalone-cattle-sim-assessment-2026-11-30.md](audits/standalone-cattle-sim-assessment-2026-11-30.md) | Codex | Distance to an independent cattle simulator: existing core, coupling, behavioural evidence, checkpoint experiment and acceptance gates (#96) |
+| [audits/standalone-sim-pr46-audit-2026-11-30.md](audits/standalone-sim-pr46-audit-2026-11-30.md) | Claude's audit of PR #46/#47: two viewer fixes, merge | current |
 | [sim-and-moves-audit-2026-11-30.md](audits/sim-and-moves-audit-2026-11-30.md) | Claude | The simulator, Move herd and the day's work: fake-owner restart and edit-rate bugs, move edge cases, what the trials never tried |
 | [work-log-2026-11-30.md](audits/work-log-2026-11-30.md) | Claude | Its own building work that day: approvals, commits, deploys, checks, weak spots. For audit |
 | [claude-pr-review-2026-11-30.md](audits/claude-pr-review-2026-11-30.md) | Claude | Review of Codex's PRs #15-#44: bugs, drift from plan, merge advice; how they were closed |
