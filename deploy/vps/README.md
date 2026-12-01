@@ -23,6 +23,9 @@ Box at the time of checking (2026-11-27, read-only): Ubuntu 24.04, 4 cores, 7.7 
 free, Python 3.12, g++, no cmake. The code was tested on Python 3.12.
 
 ## Deploy
+**Usual update (2026-12-01):** `deploy/vps/ship.sh "what changed"` from a clean, pushed main does push, backup,
+install, live-commit check and the hardening-log line in one go (sudo needs no password from the laptop). The steps
+below are the first install and what ship.sh does underneath.
 ```sh
 # 1. Laptop: copy the committed code to ~/open-pasture on the box (no sudo)
 deploy/vps/push.sh

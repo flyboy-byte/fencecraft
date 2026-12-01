@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# One-command deploy for the live demo (#99: no need to wait for the owner). Run from the laptop, on a clean, pushed main:
+#   deploy/vps/ship.sh "what changed"
+# Steps: push.sh (copies the committed tree) -> DB backup on the box (root 600, never copied off: it holds visitor
+# IPs) -> install.sh -> one line in the box's ~/security/hardening-log.md. Each install restarts the sandbox worker,
+# so sandbox collars reboot: batch changes rather than shipping each commit.
+set -euo pipefail
+note=${1:?usage: ship.sh "what changed"}
+cd "$(dirname "$0")/../.."
+commit=$(git rev-parse --short HEAD)
+deploy/vps/push.sh >/dev/null
+ssh flyboybyte bash -s -- "$commit" "$note" <<'REMOTE'
+set -euo pipefail
+commit=$1 note=$2
+T=$(date -u +%Y%m%dT%H%M%SZ)
+dump=/var/backups/open-pasture/pre-$T.dump
+sudo -u pasture sh -c 'set -a; . /etc/open-pasture/env; set +a; pg_dump -Fc "$OP_DB"' | sudo tee "$dump" >/dev/null
+sudo chmod 600 "$dump"
+bash ~/open-pasture/deploy/vps/install.sh ranch.flyboybyte.com | grep RESULT
+live=$(cat /opt/open-pasture/DEPLOYED_COMMIT)
+[ "$live" = "$commit" ] || { echo "live is $live, expected $commit" >&2; exit 1; }
+echo "- $(date -u '+%F %H:%MZ') deployed open-pasture $commit ($note); backup $(basename "$dump")" >> ~/security/hardening-log.md
+echo "live $live; backup $(sudo stat -c %s "$dump") bytes; $(systemctl is-active open-pasture-{engine,sim,agent,sandbox} | tr '\n' ' ')"
+REMOTE
