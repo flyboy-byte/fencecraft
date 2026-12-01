@@ -445,3 +445,51 @@ def test_a_group_keeps_its_own_fence_when_the_herd_gets_a_new_one(app):
     assert app.delete(f"/api/groups/{gid}", headers=h).status_code == 204
     by = {c["id"]: c for c in app.get("/api/state", headers=h).json()["collars"]}
     assert by[1000]["own_fence"] is None and by[1000]["group_id"] is None  # back on the herd fence
+
+
+def test_strip_grazing_opens_the_paddock_a_strip_at_a_time(app):
+    # A9 (#99): the front steps north 100 m at a time until the whole paddock is open; another fence stops it.
+    from engine import strips
+    from engine.db import get_meta, set_meta
+    h, feed = login(app), Feed(app)
+    feed.send(*[feed.status(cid, T0, lat=34.0505, lon=-106.8985) for cid in (1000, 1001)])
+    app.post("/api/fences", json={"inclusion": square(-106.9, 34.05, 0.003), "accept_warnings": True}, headers=h)
+    pad = app.post("/api/paddocks", json={"name": "Long", "inclusion": square(-106.9, 34.05, 0.003)},
+                   headers=h).json()["id"]
+    r = app.post("/api/strip", json={"paddock_id": pad, "heading": "N", "step_m": 100, "every_h": 24,
+                                     "accept_warnings": True}, headers=h)
+    assert r.status_code == 201, r.text
+    first = r.json()
+    assert first["n"] == 1 and first["state"] == "running" and 320 < first["length_m"] < 345
+    st = app.get("/api/state", headers=h).json()
+    size = st["fence"]["next"] or st["fence"]["current"]
+    assert 0.25 < size["size"]["area_m2"] / (276 * 333) < 0.35  # about 100 m of the 333 m
+    with app.app.state.db.connection() as conn:
+        for n in (2, 3, 4):
+            plan = get_meta(conn, "strip")
+            set_meta(conn, "strip", {**plan, "next_at": 0})
+            strips.advance(conn)
+            assert get_meta(conn, "strip")["n"] == n
+        assert get_meta(conn, "strip")["state"] == "complete"  # 400 m of steps covers 333 m
+    whole = app.get("/api/strip", headers=h).json()
+    assert whole["depth_m"] == whole["length_m"]
+    # A new strip, then someone sends a different fence: the strips stop.
+    app.post("/api/strip", json={"paddock_id": pad, "heading": "E", "step_m": 50, "every_h": 2,
+                                 "accept_warnings": True}, headers=h)
+    app.post("/api/fences", json={"inclusion": square(-106.9, 34.05, 0.003), "accept_warnings": True}, headers=h)
+    with app.app.state.db.connection() as conn:
+        strips.advance(conn)
+    assert app.get("/api/strip", headers=h).json()["state"] == "stopped"
+
+
+def test_strip_rings_cut_a_paddock_along_each_heading():
+    from engine import strips
+    rings = [square(-106.9, 34.05, 0.003)]
+    for heading in "NESW":
+        part = strips.strip_rings(rings, heading, 50)
+        lons, lats = [p[0] for p in part[0]], [p[1] for p in part[0]]
+        if heading in "NS":
+            assert abs((max(lats) - min(lats)) * 111_320 - 50) < 1
+        else:
+            assert abs((max(lons) - min(lons)) * 111_320 * 0.8287 - 50) < 1
+    assert max(p[1] for p in strips.strip_rings(rings, "S", 50)[0]) == 34.053  # S starts from the north edge

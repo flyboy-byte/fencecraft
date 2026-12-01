@@ -172,6 +172,52 @@ export class FenceTab {
   }
 
   // A4: a group gets the paddock as a fence of its own; the rest of the herd stays where it is.
+  // Strip grazing (A9, engine/strips.py): the front steps forward on a schedule until the paddock is open.
+  stripCard() {
+    const st = this.app.state.strip, d = this.stripDraft;
+    const HEAD = { N: "north", E: "east", S: "south", W: "west" };
+    if (d) {
+      const sel = (label, key, options) => h("label", { class: "field" }, label, h("select", {
+        onchange: (e) => { d[key] = e.target.value; } }, options.map(([v, t]) => h("option", { value: v, selected: String(v) === String(d[key]) }, t))));
+      return h("div", { class: "card" }, h("b", {}, `Strip graze ${d.paddock.name}`),
+        h("div", { class: "muted" }, "The herd gets the first strip now; the fence's front then steps forward on a "
+          + "schedule until the whole paddock is open. Nothing closes behind them."),
+        sel("Front moves", "heading", Object.entries(HEAD).map(([k, v]) => [k, `to the ${v}`])),
+        sel("Each step", "step", [[25, "25 m"], [50, "50 m"], [100, "100 m"], [200, "200 m"]]),
+        sel("Every", "every", [[6, "6 hours"], [12, "12 hours"], [24, "day"], [48, "2 days"], [72, "3 days"]]),
+        h("div", { class: "row" },
+          h("button", { class: "primary", onclick: () => this.startStrip(false) }, "Start"),
+          h("button", { onclick: () => { this.stripDraft = null; this.app.refresh(true); } }, "Cancel")));
+    }
+    if (!st || (st.state === "stopped" && st.reason === "Stopped by hand.")) return null;
+    const open = `${Math.round(st.depth_m)} of ${Math.round(st.length_m)} m open`;
+    return h("div", { class: "card" },
+      h("b", {}, `Strip grazing ${st.name}`),
+      h("div", {}, st.state === "running" ? `Strip ${st.n} · ${open} · next step ${when(st.next_at)}`
+        : st.state === "complete" ? `Finished: the whole paddock is open (${st.n} strips).` : st.reason),
+      st.state === "running" && h("div", { class: "muted" }, `The front moves ${st.step_m} m ${HEAD[st.heading]} every `
+        + `${st.every_s / 3600} h.`),
+      st.state === "running" && !viewOnly() && h("button", { onclick: async () => {
+        if (!confirm("Stop strip grazing? The herd keeps the strip it has.")) return;
+        await api("strip/stop", {}); this.app.refresh(true);
+      } }, "Stop"));
+  }
+
+  async startStrip(accept) {
+    const d = this.stripDraft;
+    try {
+      await api("strip", { paddock_id: d.paddock.id, heading: d.heading, step_m: +d.step, every_h: +d.every,
+        accept_warnings: accept });
+      this.stripDraft = null;
+      toast(`The first strip of ${d.paddock.name} is on its way to the collars`);
+      this.app.refresh(true);
+    } catch (e) {
+      if (e.status === 409 && Array.isArray(e.body?.warnings)) {
+        if (confirm(`${e.body.warnings.join(". ")}. Start anyway?`)) return this.startStrip(true);
+      } else toast(e.message);
+    }
+  }
+
   async putGroup(paddock, groupId = null, accept = false) {
     const groups = this.app.state.groups ?? [];
     if (groupId === null) {
@@ -253,6 +299,7 @@ export class FenceTab {
         this.deliveryVersion === d.version && this.deliveryDetails(status)));
     }
     out.push(this.herdMove.card());
+    out.push(this.stripCard());
     out.push(h("h2", {}, "Paddocks"));
     const others = saved.filter((p) => !p.herd_here);
     if (!saved.length) out.push(h("p", { class: "muted" }, viewOnly() ? "No saved paddocks." :
@@ -265,6 +312,10 @@ export class FenceTab {
         onclick: () => this.herdMove.start(p) }, "Move herd here"),
       !viewOnly() && (this.app.state.groups ?? []).length > 0 && h("button", { onclick: () => this.putGroup(p) },
         "Put a group here"),
+      !viewOnly() && h("button", { disabled: Boolean(this.herdMove.running), onclick: () => {
+        this.stripDraft = { paddock: p, heading: "N", step: 50, every: 24 };
+        this.app.refresh(true);
+      } }, "Strip graze"),
       !viewOnly() && h("button", { "aria-label": `Edit ${p.name}`, onclick: () =>
         this.start(structuredClone(p.rings), p.zone_width_m, { mode: "paddock", paddock: p, name: p.name }) }, "Edit")))));
     if (!viewOnly()) {

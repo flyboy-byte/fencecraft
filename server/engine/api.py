@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field
 
 from opcodec import Config
 
-from . import alerts, fences, groups, learning, marks, moves, paddocks, research, sandbox
+from . import alerts, fences, groups, learning, marks, moves, paddocks, research, sandbox, strips
 from .config import Settings
 from .db import VISITOR_FENCED, Database, RanchMissing, SandboxDatabase, ranch_now, set_meta
 from .exports import CSV_SLOTS, RanchCSV
@@ -118,6 +118,7 @@ def create_app(settings: Settings) -> FastAPI:
         purge = time.monotonic() >= state["research_prune_at"]
         with db.connection() as conn:
             moves.advance(conn)
+            strips.advance(conn)
             alerts.tick(conn, settings, time.time())
             if settings.public:
                 visitors.flush(conn)
@@ -455,9 +456,10 @@ def create_app(settings: Settings) -> FastAPI:
             herd_groups = groups.listed(conn)
             saved = paddocks.listed(conn, now)
             move = moves.status(conn)
+            strip = strips.status(conn)
             land = marks.land(conn)
         online = bool(base) and base["ago"] is not None and base["ago"] <= settings.base_offline_s
-        return {"ranch_time": now, "collars": collars, "fence": fence, "marks": marked, "paddocks": saved, "move": move,
+        return {"ranch_time": now, "collars": collars, "fence": fence, "marks": marked, "paddocks": saved, "move": move, "strip": strip,
                 "groups": herd_groups,
                 "land": land, "alerts_open": n_alerts,
                 "report_interval_min": cfg["settings"]["report_interval_min"] if cfg else Config(1).report_interval_min,
@@ -608,6 +610,22 @@ def create_app(settings: Settings) -> FastAPI:
         if "needs_confirmation" in out:
             return JSONResponse({"warnings": out["needs_confirmation"]}, status_code=409)
         return out
+
+    @app.get("/api/strip", dependencies=app_api)
+    def get_strip(d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            return strips.status(conn)
+
+    @app.post("/api/strip", status_code=201, dependencies=edit_api)
+    def new_strip(body: strips.StripIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        out = change_move(d, lambda conn: strips.start(conn, body), "strip_started")
+        if "needs_confirmation" in out:
+            return JSONResponse({"warnings": out["needs_confirmation"]}, status_code=409)
+        return out
+
+    @app.post("/api/strip/stop", dependencies=edit_api)
+    def stop_strip(d: Database | SandboxDatabase = Depends(ranch_db)):
+        return change_move(d, strips.stop) or {}
 
     @app.post("/api/move/close", dependencies=edit_api)
     def close_move(d: Database | SandboxDatabase = Depends(ranch_db)):
