@@ -19,7 +19,7 @@ RANGES = {
     ("run", "cows"): (1, 50), ("run", "days"): (1 / 24, 60), ("run", "speed"): (1, 240),
     ("run", "seed"): (0, 2**32 - 1), ("pasture", "grass_seed"): (0, 2**32 - 1),
     ("pasture", "width"): (100, 10000), ("pasture", "height"): (100, 10000),
-    ("pasture", "cell"): (1, 500), ("pasture", "cell_kg"): (0.01, 1000),
+    ("pasture", "margin"): (0, 10000), ("pasture", "cell"): (1, 500), ("pasture", "cell_kg"): (0.01, 1000),
     ("firmware", "sf"): (5, 12), ("firmware", "bw_hz"): (7800, 500000),
     ("firmware", "batt_mah"): (100, 20000), ("firmware", "soc0"): (0, 1),
     ("firmware", "vbat"): (1, 10), ("firmware", "pl_exp"): (1, 8),
@@ -128,7 +128,10 @@ def validate_run(data):
     pasture = data.get("pasture", {})
     width, height, cell = (pasture.get(name, default) for name, default in
                            (("width", 600), ("height", 400), ("cell", 10)))
-    if min(width, height) < cell or (width / cell) * (height / cell) > 250_000:
+    margin = pasture.get("margin", 0)
+    edge = int(round(margin / cell))
+    cells = (int(width / cell) + 2 * edge) * (int(height / cell) + 2 * edge)
+    if min(width, height) < cell or cells > 250_000:
         raise ValueError("Pasture needs at least one cell per side and can have at most 250,000 cells")
     box = data.get("herd", {}).get("start_box")
     if box and not (0 <= box[0] < box[2] <= width and 0 <= box[1] < box[3] <= height

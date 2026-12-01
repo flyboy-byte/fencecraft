@@ -451,9 +451,10 @@ def create_app(settings: Settings) -> FastAPI:
             marked = marks.listed(conn)
             saved = paddocks.listed(conn, now)
             move = moves.status(conn)
+            land = marks.land(conn)
         online = bool(base) and base["ago"] is not None and base["ago"] <= settings.base_offline_s
         return {"ranch_time": now, "collars": collars, "fence": fence, "marks": marked, "paddocks": saved, "move": move,
-                "alerts_open": n_alerts,
+                "land": land, "alerts_open": n_alerts,
                 "report_interval_min": cfg["settings"]["report_interval_min"] if cfg else Config(1).report_interval_min,
                 "base": {"online": online, "seen_s_ago": base["ago"] if base else None,
                          "radio_connected": bool(base and base["stats"].get("radio_connected")),
@@ -474,7 +475,7 @@ def create_app(settings: Settings) -> FastAPI:
     def seed_marks(body: marks.SeedIn, d: Database | SandboxDatabase = Depends(ranch_db)):
         """The simulator marks its troughs here, once per ranch."""
         with d.connection() as conn:
-            return {"added": marks.seed(conn, body.water)}
+            return {"added": marks.seed(conn, body.water, body.land)}
 
     @app.delete("/api/marks/{mark_id}", status_code=204, dependencies=[Depends(ranch_owner)])
     def delete_mark(mark_id: int, d: Database | SandboxDatabase = Depends(ranch_db)):
@@ -748,7 +749,7 @@ def create_app(settings: Settings) -> FastAPI:
             try:
                 spec, warnings = fences.check(body.inclusion, body.exclusions, body.zone_width_m,
                                               fences.audio_scale(conn), positions=fences.positions(conn),
-                                              waters=marks.waters(conn))
+                                              waters=marks.waters(conn), land=marks.land(conn))
                 now = ranch_now(conn)
                 activate = body.active_from if body.active_from is not None else now + body.delay_s
                 preview = fences.move_preview(conn, spec, now, activate)

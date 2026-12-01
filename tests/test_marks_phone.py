@@ -65,3 +65,23 @@ def test_phone_draws_with_acres_and_marks_water(phone_page, tmp_path):  # noqa: 
     panel.get_by_role("button", name="Delete Tank").click()
     expect(panel).to_contain_text("Nothing marked yet")
     assert not errors, errors
+
+
+def test_phone_shows_the_simulated_land_boundary(phone_page, tmp_path):
+    playwright, page, url = phone_page
+    page.goto(url)
+    page.get_by_role('link', name='Make your own ranch').click()
+    page.get_by_label('Starting ranch').select_option('empty')
+    page.get_by_role('button', name='Create ranch').click()
+    playwright.expect(page.locator('#summary')).to_have_text('0 animals')
+    land = [[-104.953,34.298],[-104.944,34.298],[-104.944,34.305],[-104.953,34.305]]
+    seeded = page.evaluate('''async (land) => {
+      const response = await fetch('/api/marks/seed', {method:'POST', headers:{
+        'Content-Type':'application/json','X-Ranch':'mine'}, body:JSON.stringify({water:[],land})});
+      return response.status;
+    }''', land)
+    assert seeded == 200
+    page.get_by_role('button', name='Fence', exact=True).click()
+    playwright.expect(page.locator('.land-note')).to_contain_text('Brown dashed outline')
+    page.wait_for_timeout(1500)
+    page.screenshot(path=str(tmp_path / 'land-boundary.png'))

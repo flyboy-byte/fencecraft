@@ -166,6 +166,7 @@ Later (hardware is paused, or not needed yet):
 
 | Problem | Where found | Size |
 |---|---|---|
+| Invisible physical field border blocks the owner’s `dif2` move | [land fix](docs/scope/sim-land-scope.md), confirmed against running sandbox 2026-11-30 | fixed on `sim-land-margin`; deployment pending; cows’ lane-finding remains C7 |
 | ~~A herd move can start closing within the first report interval after the opened fence switches on, going by the half of the herd heard since~~ | live check 2026-11-30 | fixed and deployed 2026-11-30 (#95) |
 | ~~During a herd move the app's "N fenced in the new paddock" counts cows given the new fence, whether or not their collar runs it yet~~ | read 2026-11-30 | fixed in code 2026-11-30: "N given the new paddock, M running it" |
 | ~~**The sim's fake owner forgets its fence on restart**:~~ fixed and deployed 2026-11-30 (the next live strip went forward); the next daily move pulls the fence back 40 m (live: 280 → 240 m, due about 2026-12-01 20:34 UTC); every deploy that restarts the sim repeats it (S1) | [sim audit](docs/audits/sim-and-moves-audit-2026-11-30.md), 2026-11-30 | small; **public-facing** |

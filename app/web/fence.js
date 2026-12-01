@@ -193,7 +193,10 @@ export class FenceTab {
     // Typing must survive the five-second refresh.
     if (this.app.panel.contains(document.activeElement) && document.activeElement.matches("input, select")) return;
     const parts = this.draft ? this.editor() : this.herdMove.draft ? this.herdMove.editor() : this.overview();
-    this.app.panel.replaceChildren(...parts.filter(Boolean));
+    this.app.panel.replaceChildren(
+      ...(this.app.state?.land ? [h("p", { class: "muted land-note" },
+        "Brown dashed outline: simulated land boundary. Keep paddocks and lanes inside it.")] : []),
+      ...parts.filter(Boolean));
   }
 
   overview() {

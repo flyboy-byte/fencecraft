@@ -210,7 +210,10 @@ class Runner:
         self.hourly_warnings: list[int] = []
         self.last_audio = 0
         # Every start, resumed too: the engine keeps only the first, so an existing ranch gets its troughs once.
-        self.backend.mark_water([self.pasture.to_lonlat(x, y) for x, y in self.pasture.waters])
+        p = self.pasture
+        self.backend.mark_water([p.to_lonlat(x, y) for x, y in p.waters],
+                                land=[p.to_lonlat(x, y) for x, y in ((p.x_min, p.y_min), (p.x_max, p.y_min),
+                                                                     (p.x_max, p.y_max), (p.x_min, p.y_max))])
         if self.resumed:  # the fence is already on the collars (and in the engine): carry on where the owner was
             saved = self.resumed["meta"].get("owner")
             newest = max(self.book.by_version.values(), key=lambda f: f.created_at, default=None)

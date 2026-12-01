@@ -1,60 +1,29 @@
-# HANDOFF — Fencecraft (folder still `open-pasture`) (replaced at each pause point, not appended)
+# HANDOFF — Fencecraft
 
-Written 2026-11-30 evening MST (2026-12-01 ~02:45 UTC), checked against the repo, GitHub and the server.
+Written 2026-11-30 MST. Active task: fix and deploy the owner's blocked ranch move on `sim-land-margin`.
+Owner authorized assessment, repair, direct push/deploy using the existing native VPS workflow, **no PR**.
+Owner then requested no Docker; the Docker-backed full test run was interrupted, not completed.
 
-**Deployed and pushed. Nothing is half-done.** Live release `a16e034` (https://ranch.flyboybyte.com, sandbox at
-`/mine`). The owner's "Deploy all when done" was for this batch and is used up: **no standing permission to deploy or to
-start step 7.** The repo is public and now **GPL-3.0-or-later** (#9): anything pushed is published.
+## Current fix
 
-## 1. First five minutes
-Read: this file, [PLAN.md](PLAN.md) §6-7, [AGENTS.md](AGENTS.md); for sim work [docs/sim/gap.md](docs/sim/gap.md).
-```sh
-cd ~/projects/open-pasture
-git status -sb && git fetch -q && git log --oneline -3 origin/main main
-gh pr list --state open                  # another model may have filed an audit: read it first
-ssh flyboybyte 'cat /opt/open-pasture/DEPLOYED_COMMIT; systemctl is-active open-pasture-{engine,sim,agent,sandbox}'
-```
-| Expect | Value at writing |
-|---|---|
-| `origin/main` | the commit carrying this file (pushed with it) |
-| Server | `a16e034`, four services active; sim restarted 2026-12-01 02:37:22 UTC |
-| Live ranch | 30 collars, fence v5 (the strip moved forward, 30 acres, on at 03:07 UTC); no saved paddocks on the live ranch |
+Read [land fix](docs/scope/sim-land-scope.md). The old 600 x 400 m physical perimeter blocked the owner's `dif2`
+destination. Land margin, grass migration, actual bounds in the map/API, validation and hosted grid limits are built.
+The owner's ranch and move are preserved. Deployment pending at this writing; live release was `a16e034`.
+A VPS-only database and state backup plus retained code release are being made before installing.
 
-Tests: firmware `ninja -C firmware/build && firmware/build/op_tests` (40); Python `.venv/bin/python -m pytest -q`
-(about 175, 8-20 min, docker, Chrome on PATH as `chromium`). Last full run: 165 passed + 2 failed on `58164c0`, both
-fixed (a new table missing from `RANCH_TABLES` and `rollback-live.sql`) and their 18 tests rerun; the full suite was not
-rerun after.
+## Verification
 
-## 2. What happened 2026-11-30 evening
-1. [Sim and moves audit](docs/audits/sim-and-moves-audit-2026-11-30.md), then the owner: "Fix all that".
-2. Fixed: sim owner kept across restarts (it used to pull the live fence back), edits as often as set (off on the demo,
-   #94), strip holds at the field's end; Move herd needs two reports inside and an interval after the switch, names
-   silent cows, counts collars running the new fence (#95); sandbox rotation stops once a visitor fences; herd list
-   counts 24 h; replay starts with every cow.
-3. Owner's choices by multiple choice: **saved paddocks** (#90) and Move herd from a paddock (lane only if needed);
-   **sandbox on its own clock**, "Day N", up to 240x (#91); live demo stays real time (#92); deploy at the end.
-4. Owner: effort goes into the **simulator** (#93): [gap list](docs/sim/gap.md). The "other repository" is
-   **OpenCollar** (openpasture.dev/opencollar; Apache-2.0, sheep first, Zephyr/LTE-M): gap.md U1-U5.
-5. Licence: owner "gpl3 for now. switch it": `LICENSE` is GPL-3.0-or-later, pushed. Claude had offered MPL-2.0 for the
-   sim so OpenCollar could take code; not chosen.
-6. Step 7 rescoped: [demo-rotation-scope](docs/scope/demo-rotation-scope.md) (three paddocks side by side; the strip
-   plan can't show a move). Not started.
-Full record: [work log](docs/audits/work-log-2026-11-30.md) "Evening".
+35 existing targeted tests passed; later land/upgrade checks passed with one phone test setup race corrected.
+Final Docker-free selection: 17 passed. Firmware: 40 tests, no failed checks. Compile/JS syntax checks passed.
+Docker-free Chromium phone map check passed; screenshots inspected. Full suite stopped after 36 passes on owner request.
+The local copy contains only the simulated sandbox schema and state, not visitor tables; under ignored
+`runs/land-fix-2026-11-30/`. The saved move is physically inside the new bounds. Cows do not promptly discover the
+narrow lane themselves: known cow-model C7, not a guarantee of completed herd movement.
 
-## 3. Open with the owner
-- Step 7: owner "idk" (2026-11-30). Not started; don't push it. Defaults in demo-rotation-scope §9.
-- Sim order in gap.md §4 (scoreboard first). Sheep for OpenCollar: "no sheep no" (owner, 2026-11-30); cattle first stays.
-- Licence detail: AGPL for a hosted server, CERN-OHL-S for hardware (#9 notes).
-- Still open from before: safety rules #30-#35 "dumb", believable cows #77, autonomy #69, sandbox slots #85.
-- UI ideas given earlier, not built: one-line top bar, wording ("pulses" vs "shocks", "Fence running: 4", km vs mi,
-  "More" = history), compact herd list, cow panel track, shorter first visit, desktop layout.
+## Separate work
 
-## 4. Weak spots (also in the work log)
-- Rollback of `a16e034` was checked at the collars only (the rehearsal's sped-up sim moves its clock back on restart).
-- A live sim run faster than real time and restarted goes back in time; harmless at 1x, but every sped-up rehearsal
-  that restarts the sim hits it. Worth making the sim's clock never go backwards (gap.md T5).
-- Sandboxes made before `a16e034` keep their real-date clock; only the "Day N" display counts from their start.
-- "Day N" assumes Mountain time for every preset.
+PR #46 records the independent simulator decision and assessment on `docs/standalone-cattle-simulator-decision`.
+It is separate from this repair. Do not merge that PR as part of this deploy.
 
 ## 5. Deploying next time
 As before ([tools/README.md](tools/README.md), [deploy/vps/README.md](deploy/vps/README.md)): rehearse, dump the database,

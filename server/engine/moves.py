@@ -135,7 +135,7 @@ def prepare(conn, body: MoveIn) -> dict:
     zone = body.zone_width_m if body.zone_width_m is not None else current["zone_width_m"]
     scale, collars, water = fences.audio_scale(conn), fences.positions(conn), marks.waters(conn)
     try:
-        spec, _ = fences.check(body.inclusion, body.exclusions, zone, scale)
+        spec, _ = fences.check(body.inclusion, body.exclusions, zone, scale, land=marks.land(conn))
     except fences.Invalid as e:
         raise fences.Invalid([f"new paddock: {text}" for text in e.errors]) from None
     destination = [[list(p) for p in r] for r in [spec.inclusion] + spec.exclusions]
@@ -145,7 +145,7 @@ def prepare(conn, body: MoveIn) -> dict:
                               f"{2 * (zone + ACROSS_PAD_M):g} m wide"])
     opened = join(current["rings"], destination, body.lane)
     try:
-        _, warnings = fences.check(opened[0], opened[1:], zone, scale, positions=collars)
+        _, warnings = fences.check(opened[0], opened[1:], zone, scale, positions=collars, land=marks.land(conn))
     except fences.Invalid as e:
         raise fences.Invalid([f"opened fence (a lane needs {2 * zone + 5:g} m of width): {text}"
                               for text in e.errors]) from None

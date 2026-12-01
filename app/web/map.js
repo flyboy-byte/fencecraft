@@ -72,11 +72,13 @@ export class RanchMap {
 
   layers() {
     const m = this.map;
-    for (const id of ["heat", "paddocks", "fence", "next", "zone", "dest", "then", "draft", "track", "marks", "across", "animals",
+    for (const id of ["heat", "land", "paddocks", "fence", "next", "zone", "dest", "then", "draft", "track", "marks", "across", "animals",
       "selected", "shocks"]) m.addSource(id, { type: "geojson", data: EMPTY });
     for (const kind of Object.keys(MARK_KINDS)) m.addImage(`mark-${kind}`, markIcon(kind), { pixelRatio: 2 });
     const add = (id, type, source, paint, extra = {}) => m.addLayer({ id, type, source, paint, ...extra });
     add("heat", "fill", "heat", { "fill-color": "#1c5cab", "fill-opacity": ["get", "o"] });
+    add("land-edge", "line", "land", { "line-color": "#3a2920", "line-width": 4,
+      "line-dasharray": [2, 1] });
     // Saved paddocks (Fence tab): a thin dashed outline. The one the herd is in is drawn as the fence anyway.
     add("paddocks", "line", "paddocks", { "line-color": "#f5f5ef", "line-width": 1.6, "line-opacity": 0.85,
       "line-dasharray": [3, 2] });
@@ -105,6 +107,11 @@ export class RanchMap {
       "circle-color": ["get", "color"], "circle-stroke-color": "#fff", "circle-stroke-width": 2 });
     add("shocks", "circle", "shocks", { "circle-radius": ["case", ["get", "big"], 10, 5.5],
       "circle-color": "#e0197d", "circle-opacity": 0.9, "circle-stroke-color": "#1b0010", "circle-stroke-width": 1.5 });
+  }
+
+  // Physical simulator limit; distinct from a virtual fence or saved paddock.
+  land(ring) {
+    this.set("land", ring ? [feature({ type: "LineString", coordinates: closed(ring) })] : []);
   }
 
   // Water, gates and other marks. `pending`: one being placed, {kind, point}.

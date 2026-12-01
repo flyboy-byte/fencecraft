@@ -63,7 +63,7 @@ def measure(inclusion, exclusions) -> dict | None:
 
 
 def check(inclusion, exclusions, zone_w: float, audio_scale_s: int, version: int = 1, active_from: int = 0,
-          positions: list[dict] = (), waters: list[dict] = ()) -> tuple[FenceSpec, list[str]]:
+          positions: list[dict] = (), waters: list[dict] = (), land=None) -> tuple[FenceSpec, list[str]]:
     """Returns (spec, warnings) or raises Invalid. `positions`: [{"id", "name", "lat", "lon"}] last known.
     `waters`: [{"lat", "lon"}] of the water marked on the map; with none marked, nothing is said about water."""
     errors: list[str] = []
@@ -76,6 +76,8 @@ def check(inclusion, exclusions, zone_w: float, audio_scale_s: int, version: int
     excl = [_ring(r, f"keep-out {i + 1}", errors) for i, r in enumerate(exclusions[:MAX_EXCL])]
     if errors:
         raise Invalid(errors)
+    if land is not None and not Polygon(land).covers(Polygon(inc)):
+        raise Invalid(["this shape extends beyond the simulated land boundary: keep the paddock and lane inside the land outline"])
     spec = FenceSpec(version, inc, excl, zone_w, active_from)
     frame = spec.frame()
     far = max(math.hypot(*frame.to_local(lat * 1e7, lon * 1e7)) for r in [inc] + excl for lon, lat in r)
@@ -227,7 +229,7 @@ def create(conn, inclusion, exclusions, zone_w: float, active_from: int | None, 
             raise Invalid(["send the herd a fence first"])
         placed = [p for p in placed if p["id"] in known]
     spec, warnings = check(inclusion, exclusions, zone_w, audio_scale(conn), version, active_from, placed,
-                           marks.waters(conn))
+                           marks.waters(conn), land=marks.land(conn))
     if warnings and not accept_warnings:
         return {"needs_confirmation": warnings}
     rings = [spec.inclusion] + spec.exclusions
