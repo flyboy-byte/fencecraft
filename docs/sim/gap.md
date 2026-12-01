@@ -93,6 +93,12 @@ PR; T1 is partial until that evaluation is recorded.
 | U4 | **Sheep**: OpenCollar is sheep first; our cows are cattle only (sheep changes only collar limits) | Most of what OpenCollar needs first isn't modelled | A sheep model with its own targets and data (cow-expansion phase 4.1; Essex sheep data listed there) | L |
 | U5 | Their position cadence and link (LTE-M reports, not our LoRa slots) | Our radio model wouldn't describe their collar | Make the link model pluggable: report interval, loss and delay as settings | S-M |
 
+## Cow-development work packet (PROPOSED, Codex, 2026-11-30)
+
+[cow-development.md](cow-development.md) turns the animal gaps into baseline/measurement gates and independent
+behaviour experiments. It preserves the existing bands and separates cow truth from observation errors. PLAN.md §7
+holds the recommended order; the earlier ordering below is historical.
+
 ## 4. Earlier order (PROPOSED, Claude; superseded by #96 where it conflicts)
 
 **2026-11-30:** the owner chose an independent cattle simulator (#96). Current delivery order is PLAN.md §7;

@@ -1,8 +1,15 @@
 # HANDOFF — Fencecraft
 
-Written 2026-11-30 MST. PR #46 now implements the independent cattle-simulator foundation, on
-`docs/standalone-cattle-simulator-decision`, merged with deployed main through `4012e8a`.
-Owner requested continuation after the land repair, then a prompt wrap-up as a substantial PR.
+Written 2026-11-30 MST. PR #46 implements the independent simulator foundation, head `07bee92`, not deployed.
+Active branch `docs/cow-behaviour-development-plan` adds a separate planning PR, stacked on PR #46's branch while
+#46 remains open. Owner requested a plan for improving cows themselves; this change adds no animal/runtime code.
+Cow-development plan opened as PR #47 (stacked on #46). Read docs/sim/cow-development.md; proposed execution order
+remains PLAN.md §7. The subsequent sandbox gap inspection is complete: the original opened fence has a connected
+route, verified with the real firmware geometry (136 sample points, minimum margin 25.25 m versus 15 m warning
+zone). All collars were running the intended opened fence. User was editing the ranch throughout, so move-state
+snapshots do not establish one unchanged trial or a causal explanation for crossing time. A separate verified
+integration mismatch remains: added map water marks are annotations; the demo scenario still has only its original
+modeled trough at local (40,200). No ranch state or cow movement was changed during this inspection. #97 applies.
 
 ## Built on this PR (not deployed)
 

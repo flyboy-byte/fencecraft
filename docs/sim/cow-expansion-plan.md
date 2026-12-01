@@ -1,5 +1,9 @@
 # Cow behaviour expansion plan (2026-11-27)
 
+**2026-11-30:** the current cow-development work packet is [cow-development.md](cow-development.md), for the
+independent simulator (#96) and natural movement (#97). PLAN.md §7 holds its proposed order. The earlier plan below
+is retained as history and a list of dataset/feature leads; its firmware-first order is superseded where it conflicts.
+
 Status: **PROPOSED** (Claude), written at the owner's request: "a cow behavior expansion plan. And how to get there."
 Plan only. Nothing here is coded, no target is changed, and no rule is touched. The owner can come back to it later.
 Builds on #57 (take cow behaviour to an over-engineered level), #58 (full ranch sim, public demo), #60 (all cattle
