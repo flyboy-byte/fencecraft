@@ -167,7 +167,8 @@ function learnCard(l, now) {
     h("div", { class: "muted" }, "Learned = 20 warnings and none of the last 20 ended in a pulse (counted from reports, so approximate)."));
 }
 
-const dayName = (t) => new Date(t * 1000).toLocaleDateString(undefined, { weekday: "short", day: "numeric", timeZone: "UTC" });
+const dayName = (t) => { const d = new Date(t * 1000);
+  return `${d.toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" })} ${d.getUTCDate()}`; };
 
 // The last 14 ranch days: warnings with pulses on top (learning), and distance walked. A tap shows that day's track.
 function dayCharts(app, id, days) {
@@ -180,16 +181,18 @@ function dayCharts(app, id, days) {
     animalSheet(app, id);
   };
   const km = (m) => (m / 1000).toFixed(m < 10000 ? 2 : 1);
+  const picked = days.findIndex((d) => d.t === app.trackDay);
   return h("div", { class: "card" },
     h("b", {}, "Last 14 days"),
     bars(days.map((d) => ({ t: d.t, v: d.warnings, dot: d.pulses,
       tip: [`${d.warnings} warnings, ${d.pulses} pulses`, `${km(d.m)} km walked`] })),
-    { label: "Warnings per day, pulses in red", format: dayName, onpick: pick }),
+    { label: "Warnings per day, pulses in red", format: dayName, onpick: pick, picked }),
     h("div", { class: "muted" }, "Warnings per day; a red dot counts that day's pulses. Fewer dots as warnings go on = learning."),
     bars(days.map((d) => ({ t: d.t, v: +(d.m / 1000).toFixed(2),
       tip: [`${km(d.m)} km walked`, `${d.fixes} positions`] })),
-    { label: "Kilometres walked per day", format: dayName, onpick: pick }),
-    h("div", { class: "muted" }, "Kilometres walked per day (straight lines between positions). Tap a day to see its track."));
+    { label: "Kilometres walked per day", format: dayName, onpick: pick, picked }),
+    h("div", { class: "muted" }, app.trackDay ? `Showing ${dayName(app.trackDay)} on the map; tap it again for the usual track.`
+      : "Kilometres walked per day (straight lines between positions). Tap a day to see its track."));
 }
 
 export async function animalSheet(app, id) {
