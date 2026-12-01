@@ -192,6 +192,51 @@ class Simulation:
         self._cow(cow)
         self.herd.feel_pulse(cow)
 
+    # ---- editing the world while it runs (#99): the cows find out the way they would on a real ranch ----
+    def add_place(self, kind: str, x: float, y: float):
+        """Put a trough ("water") or a clump of trees ("shade") on the land."""
+        p = self.pasture
+        if kind not in ("water", "shade"):
+            raise ValueError("kind is water or shade")
+        if not all(type(v) in (int, float) and math.isfinite(v) for v in (x, y)) or not p.on_land(x, y):
+            raise ValueError("that spot is off the land")
+        if len(p.waters) + len(p.shade) >= 64:
+            raise ValueError("at most 64 troughs and shade clumps")
+        if kind == "water":
+            p.more_water = tuple(p.more_water) + ((float(x), float(y)),)
+        else:
+            p.shade = tuple(p.shade) + ((float(x), float(y)),)
+            h = self.herd
+            h.shade_fear = np.concatenate([h.shade_fear, np.zeros((h.n, 1))], axis=1)
+
+    def remove_place(self, kind: str, index: int):
+        """Take one away. The first trough is the ranch's own and stays."""
+        p, h = self.pasture, self.herd
+        if kind == "water":
+            if type(index) is not int or not 1 <= index < len(p.waters):
+                raise ValueError("that trough can't be removed")
+            more = list(p.more_water)
+            more.pop(index - 1)
+            p.more_water = tuple(more)
+            self._rethink(h.goal == GOALS.index("water"))  # cows heading for a trough think again
+        elif kind == "shade":
+            if type(index) is not int or not 0 <= index < len(p.shade):
+                raise ValueError("no such shade")
+            shade = list(p.shade)
+            shade.pop(index)
+            p.shade = tuple(shade)
+            h.shade_fear = np.delete(h.shade_fear, index, axis=1)
+            self._rethink(h.goal == GOALS.index("shade"))
+        else:
+            raise ValueError("kind is water or shade")
+
+    def _rethink(self, who):
+        h = self.herd
+        walking = who & (h.activity == ACTIVITIES.index("walk"))
+        h.goal[who] = 0
+        h.activity[walking] = ACTIVITIES.index("stand")
+        h.bout_left[walking] = 0.0
+
     def _cow(self, cow):
         if type(cow) is not int or not 0 <= cow < self.herd.n:
             raise ValueError("cow id is outside this herd")

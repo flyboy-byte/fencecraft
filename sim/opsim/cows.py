@@ -82,8 +82,11 @@ class Run:
             self.track.close()
 
     def control(self, body):
-        if not isinstance(body, dict) or set(body) - {"speed", "paused", "save"}:
-            raise ValueError("controls are speed, paused and save")
+        if not isinstance(body, dict) or set(body) - {"speed", "paused", "save", "add", "remove"}:
+            raise ValueError("controls are speed, paused, save, add and remove")
+        for key in ("add", "remove"):
+            if key in body and not isinstance(body[key], dict):
+                raise ValueError(f"{key} is an object")
         if "speed" in body and (
             type(body["speed"]) not in (float, int)
             or not math.isfinite(body["speed"])
@@ -98,6 +101,12 @@ class Run:
                 self.speed = body["speed"]
             if "paused" in body:
                 self.paused = body["paused"]
+            if "add" in body:
+                a = body["add"]
+                self.sim.add_place(a.get("kind"), a.get("x"), a.get("y"))
+            if "remove" in body:
+                r = body["remove"]
+                self.sim.remove_place(r.get("kind"), r.get("index"))
             if body.get("save"):
                 self.save()
             return {"speed": self.speed, "paused": self.paused}

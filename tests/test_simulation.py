@@ -267,3 +267,23 @@ def test_each_cow_says_why_and_the_reason_never_changes_her_path():
     b.herd.choice_p[:] = 0
     a.step(1800), b.step(1800)
     assert np.array_equal(a.herd.x, b.herd.x)
+
+
+def test_troughs_and_shade_can_be_added_and_removed_while_it_runs(tmp_path):
+    s = Simulation(Scenario(cows=6, seed=5))
+    s.step(600)
+    s.add_place("water", 500, 300)
+    s.add_place("shade", 450, 100)
+    assert len(s.pasture.waters) == 2 and s.herd.shade_fear.shape == (6, len(s.pasture.shade))
+    s.step(600)
+    s.save(tmp_path / "w.npz")
+    back = Simulation.load(tmp_path / "w.npz")  # the edited world is part of the checkpoint
+    assert len(back.pasture.waters) == 2 and len(back.pasture.shade) == len(s.pasture.shade)
+    s.remove_place("water", 1)
+    s.remove_place("shade", 0)
+    s.step(600)
+    assert len(s.pasture.waters) == 1 and s.herd.shade_fear.shape[1] == len(s.pasture.shade)
+    with pytest.raises(ValueError):
+        s.remove_place("water", 0)  # the ranch's own trough stays
+    with pytest.raises(ValueError):
+        s.add_place("water", 1e6, 0)
