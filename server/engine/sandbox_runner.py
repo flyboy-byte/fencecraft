@@ -35,9 +35,11 @@ from opsim.cattle.herd import ACTIVITIES, WHY
 LOG = logging.getLogger(__name__)
 RUNNER_LOCK = 0x4F54
 COW_LIMIT = 50
-IDLE_SECONDS = 300
 WATCHED_SECONDS = 30       # the app polls every 5 s and the engine notes it at most every 10 s
 MIN_HOLD_SECONDS = 300     # a watched ranch keeps its slot at least this long when others are waiting
+# A ranch keeps running when nobody has it open (owner, 2026-12-01: "why would it sleep when not open"), but no faster
+# than this until someone is watching again, so closed ranches can't starve the live demo of CPU.
+UNWATCHED_MAX_SPEED = 60
 RETRY_DELAYS = (5, 30, 120)  # sandbox-scope 5.4; a failure after the last one within an hour stops the ranch
 FAILURE_WINDOW = 3600
 STEP_LIMIT = 120           # most simulated seconds in one turn of the loop (it turns about 4 times a second)
@@ -204,6 +206,8 @@ class Session:
         target = row["skip_to"]
         saved_speed, saved_pause = row["speed"], row["paused"]
         speed, paused = (MAX_SPEED, False) if target is not None else (saved_speed, saved_pause)
+        if not row.get("watched", True):
+            speed = min(speed, UNWATCHED_MAX_SPEED)
         elapsed, self.last_tick = max(0.0, now - self.last_tick), now
         self.credit = 0.0 if paused else min(STEP_LIMIT, self.credit + elapsed * speed)
         remaining = self.end_at - self.runner.now()
@@ -343,9 +347,8 @@ class Supervisor:
             rows = conn.execute(
                 "SELECT schema_name, browser_hash, preset, speed, paused, runner_state, skip_to, overrides, "
                 "(skip_to IS NOT NULL OR last_seen>now()-make_interval(secs => %s)) AS watched FROM public.sandbox "
-                "WHERE expires_at>now() AND (skip_to IS NOT NULL OR last_seen>now()-make_interval(secs => %s)) "
-                "AND preset<>'empty' AND runner_state NOT IN ('error','finished')",
-                (WATCHED_SECONDS, IDLE_SECONDS),
+                "WHERE expires_at>now() AND preset<>'empty' AND runner_state NOT IN ('error','finished')",
+                (WATCHED_SECONDS,),
             ).fetchall()
         self.db.upgrade_behind()
         rows = [r for r in rows if r["schema_name"] not in self.db.behind]  # not yet on this schema

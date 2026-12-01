@@ -14,7 +14,7 @@ Environment=OP_SANDBOX_PRESETS=/opt/open-pasture/sim/ranches
 StateDirectory=open-pasture-sandbox
 StateDirectoryMode=0700
 WorkingDirectory=/var/lib/open-pasture-sandbox
-ExecStart=/opt/open-pasture/.venv/bin/python -m engine.sandbox_runner --runs /var/lib/open-pasture-sandbox/runs --max-awake 2
+ExecStart=/opt/open-pasture/.venv/bin/python -m engine.sandbox_runner --runs /var/lib/open-pasture-sandbox/runs --max-awake 4
 Restart=always
 RestartSec=15
 CPUQuota=75%

@@ -31,7 +31,7 @@ def test_runner_delivers_ranch_fences_and_sleeps(fresh_db, tmp_path, monkeypatch
         created = client.post("/api/sandbox", json={"preset": "demo", "research_opt_in": True})
         assert created.status_code == 201
         editor = client.get("/api/sandbox/settings").json()
-        assert sum(map(len, editor["sections"].values())) == 151
+        assert sum(map(len, editor["sections"].values())) == 153
         assert editor["sections"]["run"]["species"]["fixed"]
         assert client.post("/api/sandbox/reset", json={"overrides": {"run": {"cows": 1000}}}).status_code == 422
         assert client.post("/api/sandbox/reset", json={

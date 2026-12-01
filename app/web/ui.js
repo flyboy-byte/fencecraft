@@ -163,13 +163,17 @@ export function kind(c, now, interval) {
   if (!c.last_rx || now - c.last_rx > Math.max(35, 3 * interval + 5) * 60) return "quiet";
   if (c.state === 3 || c.state === 4) return "out";
   if (c.state === 1 || c.state === 2) return "cued";
-  if (c.state === 5 || (c.flags & (FLAG.stimFault | FLAG.lowBatt))) return "attention";
+  if (c.flags & (FLAG.stimFault | FLAG.lowBatt)) return "attention";
+  // Safe mode with no fix is usually a collar that just started (a restart or a sandbox waking) and is finding
+  // satellites. Not a fault: the "No GPS" alert fires if it lasts.
+  if (c.state === 5 && !(c.flags & FLAG.gps)) return "gps";
+  if (c.state === 5) return "attention";
   return "ok";
 }
 export const KINDS = {
   ok: { label: "OK", color: "#1e8f4e" }, cued: { label: "Cued", color: "#e0a100" },
   out: { label: "Outside", color: "#d63b2f" }, attention: { label: "Check collar", color: "#8a4fd3" },
-  quiet: { label: "Not heard", color: "#7d847f" },
+  quiet: { label: "Not heard", color: "#7d847f" }, gps: { label: "Waiting for GPS", color: "#6b8fb3" },
 };
 export const ALERT_TITLES = {
   escape: "Escaped", outside_fence: "Outside the new fence", stim_fault: "Pulse board fault", misfire: "Misfire",
