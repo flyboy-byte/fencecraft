@@ -1,6 +1,6 @@
 # HANDOFF — Fencecraft
 
-Written 2026-12-01 ~16:30 UTC. Live is `9dc8a3c` (four services active); `main` is ahead by `d4cfd83` (find-my-cow,
+Written 2026-12-01 ~17:30 UTC. Live is `82089a5` (four services active), everything on `main` is deployed (incl. find-my-cow,
 stray "null"/"false" text on the cow page). **Read PLAN.md §7 first**: direction (the collar app is the product, on a
 realistic sim; faults and realism stay), tracks A app (first) / F faults / R realistic cows. Full autonomy (#99):
 build, commit straight to `main` (no PRs), deploy without asking: **`deploy/vps/ship.sh "what changed"`** (push,
@@ -17,10 +17,6 @@ extras); engine/sandbox subsets pass after.
 
 ## In progress
 ~~R / A8 walking distance~~ done: thirst_trip_l 19, 72/81 (docs/sim/cow-fitting.md).
-fit value 12; logs `runs/score/thirst*.log`). Idea: fewer water trips (A11 visits 4.6/day, band 1-3.5) also cut
-walking (A8 7.2-7.8 km, band 3.5-7.5). Compare to `runs/score/nightmakeup-d8e6d9d/score.md` (68/81) by hand
-(`--compare` refuses a different `--cow`). Adopt in `sim/opsim/cattle/params.py` only if A8/A11 improve without new
-misses; record either way in docs/sim/cow-fitting.md, regenerate `sim/ranches/ALL-KNOBS.toml`.
 
 ## Next
 R: rest bouts (A4 lying bouts 5-6/day vs 7-15; 8 of 30 live cows lay still 16:45-00:45 local, which real cattle
