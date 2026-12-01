@@ -49,7 +49,8 @@ class Params:
     dawn_after_h: float = 2.5       # dawn bout centre, hours after sunrise  # fit 2026-11-27 (was 1.5)
     dusk_before_h: float = 0.5      # dusk bout centre, hours before sunset  # fit 2026-11-27 (was 1.3)
     night_graze: float = 0.2        # night pull, times the day's  # fit 2026-11-27 (was 0.6)
-    night_makeup: float = 0.0       # extra night pull when well behind on eating  # fit 2026-11-27 (was 0.3)
+    night_makeup: float = 0.3       # extra night pull when behind on eating after a hot day (R, 2026-11-30; fit 2026-11-27 had 0)
+    makeup_heat_load: float = 0.5   # remembered heat at which night make-up is full; below, it scales down (R, INF)
     step_mps: float = 0.4          # between spots  # fit 2026-11-27 (was 0.3)
     walk_mps: float = 0.75          # cattle walk; the owner says they don't trot
     forage_pull: float = 4.0        # how hard better grass pulls

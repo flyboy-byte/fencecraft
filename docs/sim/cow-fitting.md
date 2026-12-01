@@ -126,3 +126,17 @@ Not needed when only the firmware, engine or app change; the cows don't depend o
    whole fencing gambit in the same way").
 2. Optional, owner's call: one more round on the three misses above.
 3. Breeding states (#62, §4F), then the demo.
+
+## 2026-11-30: night make-up tied to heat (R, A14)
+Night make-up grazing now scales with the day's remembered heat (`heat_load`, ~8 h memory; full at
+`makeup_heat_load` 0.5) and `night_makeup` is back to 0.3. Experiment, 30 dry cows, seed 1, 2 scored days
+(`calibrate.observe`):
+
+| Setting | Hot: night share / graze h | Mild: night share / graze h |
+|---|---|---|
+| before (makeup 0) | 0.065 / 6.3 | 0.126 / 8.8 |
+| flat makeup 0.3 | 0.463 / 8.7 | 0.348 / 8.8 |
+| **heat-gated 0.3 (adopted)** | **0.469 / 8.6** | **0.188 / 8.2** |
+
+A14 (hot share above mild) now passes in this run; hot cows no longer underfeed. Still to do: a full A/C score
+against the 2026-11-30 baseline, and E (CPER) with the real-data reference, before calling it settled.

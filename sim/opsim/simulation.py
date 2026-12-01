@@ -222,7 +222,7 @@ class Simulation:
         if len(p.fences) >= 200:
             raise ValueError("at most 200 fence pieces")
         p.fences = tuple(p.fences) + ((float(x1), float(y1), float(x2), float(y2), int(kind)),)
-        self.herd.way_for[:] = np.nan  # everyone works out her way again
+        self.herd.way_for[:] = np.inf  # everyone works out her way again
 
     def set_fence(self, index: int, kind: int | None = None):
         """Make a piece a fence, an open gate or a shut gate; kind None removes it."""
@@ -237,7 +237,7 @@ class Simulation:
         else:
             raise ValueError("kind is 0 fence, 1 open gate, 2 shut gate")
         p.fences = tuple(fences)
-        self.herd.way_for[:] = np.nan
+        self.herd.way_for[:] = np.inf
 
     def remove_place(self, kind: str, index: int):
         """Take one away. The first trough is the ranch's own and stays."""

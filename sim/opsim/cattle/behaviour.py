@@ -34,7 +34,9 @@ def utilities(h, idx, env):
     hunger = np.clip(h.owed[idx] / 2.5 + 0.35, 0.0, 2.0) * np.clip((h.fill_max[idx] - h.fill[idx]) / 2.0, 0.0, 1.0)
     clock = graze_clock(env, h.clock[idx], par)
     if env.night:  # cattle graze mostly by day; a shortfall is made up in the cool
-        clock = par.night_graze * clock + par.night_makeup * np.clip((h.owed[idx] - 1.0) / 3.0, 0, 1)
+        # After a hot day: the feeding put off in the heat is made up in the cool of the night (R, cow-fitting A14).
+        after_heat = np.clip(h.heat_load[idx] / par.makeup_heat_load, 0, 1)
+        clock = par.night_graze * clock + par.night_makeup * after_heat * np.clip((h.owed[idx] - 1.0) / 3.0, 0, 1)
     else:
         clock = clock * (1.0 / (1.0 + 0.6 * heat * np.where(h.shaded()[idx], 1.5, 1.0)))
     graze = par.graze_drive * hunger * clock * (1 - 0.25 * wet)

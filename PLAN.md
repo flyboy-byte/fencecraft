@@ -237,7 +237,12 @@ quick self-check; the owner watches and gives feedback. Full suite and rehearsal
 merged 2026-11-30 (independent simulator, cow plan, realism framework); audit:
 [standalone-sim-pr46-audit](docs/audits/standalone-sim-pr46-audit-2026-11-30.md).
 
-**Build queue (in order; each is one PR the owner can watch in the viewer or sandbox):**
+**Balance (owner, 2026-11-30):** the sim carries a commercial-style collar app; don't drift into cow-sim-only work.
+Commit straight to `main` (no PR per change). **Next, app first:** A1 per-cow "learned the fence" (app-gaps §3),
+A2 choose alerts + "hasn't moved" (§4), A3 last data kept on the phone (§5), A4 groups with their own fence (§6).
+Sim items below continue alongside.
+
+**Sim build queue (Q1-Q10 built 2026-11-30/12-01):**
 | # | Feature | Watch it by |
 |---|---|---|
 | Q1 | Water you draw on the map becomes a real trough the cows drink from (audit F6). **Built 2026-11-30**, checked every 5 s; deleting the mark removes it | draw a water mark in your sandbox; thirsty cows walk to it |

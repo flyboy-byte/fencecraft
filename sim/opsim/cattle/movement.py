@@ -114,7 +114,7 @@ def gate_way(h, walk):
     for i in np.flatnonzero(walk):
         wx, wy = h.wx[i], h.wy[i]
         key = round(h.tx[i] / 10) * 100_000 + round(h.ty[i] / 10)  # the herd target drifts: 10 m is the same place
-        if np.isnan(wx) or math.hypot(wx - h.x[i], wy - h.y[i]) < 4.0 or h.way_for[i] != key:
+        if np.isinf(wx) or math.hypot(wx - h.x[i], wy - h.y[i]) < 4.0 or h.way_for[i] != key:
             h.wx[i], h.wy[i] = p.route(h.x[i], h.y[i], h.tx[i], h.ty[i])
             h.way_for[i] = key
     return np.where(walk, h.wx, h.tx), np.where(walk, h.wy, h.ty)

@@ -91,6 +91,7 @@ class Herd:
         self.unchewed = rng.uniform(0, 3, n)         # kg waiting to be chewed
         self.water_owed = rng.uniform(0, par.thirst_trip_l, n)
         self.heat = np.zeros(n)                      # 0 comfortable, 1 hot, 2+ very hot
+        self.heat_load = np.zeros(n)                 # the day's heat, remembered over about 8 h (night make-up, R)
         self.lie_need = rng.uniform(0, 2, n)         # hours
 
         # ---- doing ----
@@ -100,8 +101,8 @@ class Herd:
         self.why = np.zeros(n, dtype=int)            # index into WHY
         self.choice_p = np.zeros((n, 5))             # her odds at the last free choice: lie, lie chew, stand, stand chew, graze
         self.tx, self.ty = np.zeros(n), np.zeros(n)  # where she is walking to
-        self.wx, self.wy = np.full(n, np.nan), np.full(n, np.nan)  # the gate on the way there, if a fence is between
-        self.way_for = np.full(n, np.nan)            # which target that gate was worked out for
+        self.wx, self.wy = np.full(n, np.inf), np.full(n, np.inf)  # the gate on the way there (inf: none worked out)
+        self.way_for = np.full(n, np.inf)            # which target that gate was worked out for (inf: none)
         self.walk_left = np.zeros(n)
         self.station_left = rng.uniform(0, 10, n)    # grazing: time left biting here
         self.step_left = np.zeros(n)                 # grazing: time left stepping to the next spot
@@ -225,6 +226,7 @@ class Herd:
         felt = env.thi + 7.0 * env.sun * (1 - 0.7 * env.cloud) * ~self.shaded() - 0.6 * env.wind_mps - self.heat_tol
         target = np.clip((felt - par.heat_thi) / 7.0, 0.0, 3.0)
         self.heat += (target - self.heat) * min(1.0, dt / 2400.0)
+        self.heat_load += (self.heat - self.heat_load) * min(1.0, dt / 28800.0)
         # The need to lie builds while she is up.
         up = par.lie_h_day / (24.0 - par.lie_h_day) * np.where(self.lame, 1.35, 1.0)
         if env.raining:
