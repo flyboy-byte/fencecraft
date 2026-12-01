@@ -332,6 +332,7 @@ def test_fault_drills_break_things_on_purpose(fresh_db, tmp_path):
             for kind, cid in (("base_off", None), ("gps_off", 1001), ("reset", 1002), ("pulse_fault", 1003)):
                 assert client.post("/api/sandbox/drill", json={"kind": kind, "collar_id": cid}).status_code == 200
             assert client.post("/api/sandbox/drill", json={"kind": "meteor"}).status_code == 422
+            assert client.post("/api/sandbox/drill", json={"kind": "muddy_panel", "collar_id": 1000}).status_code == 200
             assert client.post("/api/sandbox/drill", json={"kind": "reset", "collar_id": 99}).status_code == 200  # skipped
             session.sync(1, False)
             k = runner.k if hasattr(runner, "k") else 0
@@ -340,7 +341,8 @@ def test_fault_drills_break_things_on_purpose(fresh_db, tmp_path):
             runner.step(k + 1)
             assert not runner.drill_reset.any() and runner.sim.inp["valid"][1] == 0
             done = [d["what"] for d in _done(session)]
-            assert len(done) == 4 and done[0].startswith("base radio") and done[1].startswith("#1001")
+            assert len(done) == 5 and done[0].startswith("base radio") and done[1].startswith("#1001")
+            assert runner.panel[0] <= 0.12  # the muddy one charges at a tenth (panels start 0.5-1.2)
         finally:
             boss.close()
 

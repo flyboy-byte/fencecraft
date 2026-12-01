@@ -410,7 +410,8 @@ export async function moreView(app) {
     + "and store reports, which arrive when it's back."], ["gps_off", "Block one collar's GPS (1 h)", "No GPS alert "
     + "after a couple of reports; she keeps her last fence."], ["reset", "Reset one collar", "It reboots, waits for "
     + "GPS, then carries on."], ["pulse_fault", "Break one pulse board (2 h)", "Pulse board fault alert; the collar "
-    + "goes to safe mode."]];
+    + "goes to safe mode."], ["muddy_panel", "Cover one solar panel in mud", "Her battery trend turns down in "
+    + "More → Collar health; at low battery she goes to safe mode."]];
   const drills = sandboxPage && !viewOnly() && h("div", { class: "card" },
     h("b", {}, "Break something"), h("div", { class: "muted" }, "Real ranches have bad days. Try one and watch the "
       + "map, the top bar and Alerts."),

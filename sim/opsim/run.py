@@ -280,6 +280,9 @@ class Runner:
         if kind == "reset":
             self.drill_reset[i] = True
             return f"#{1000 + i}: collar reset"
+        if kind == "muddy_panel":  # caked or cracked: a tenth of the charge, until the run restarts
+            self.panel[i] *= 0.1
+            return f"#{1000 + i}: solar panel covered in mud"
         if kind == "pulse_fault":
             self.sim.inject(i, 1)
             self.drill_pulse_until[i] = k + int(self.DRILL_S[kind] / DT)
