@@ -478,7 +478,8 @@ async function start() {
     for (const b of document.querySelectorAll("nav button")) b.addEventListener("click", () => app.setTab(b.dataset.tab));
     app.mapbar();
   }
-  await app.map.ready;
+  // With no signal the map's background may never finish loading: don't wait on it for ever.
+  await Promise.race([app.map.ready, new Promise((resolve) => setTimeout(resolve, 5000))]);
   app.map.basemap(app.background);
   app.setTab(app.tab);
   let n = 0;
@@ -523,11 +524,13 @@ $("feedback-form").addEventListener("submit", async (e) => {
 if (sandboxPage) {
   whoAmI().then(() => api("sandbox")).then(start, (error) => {
     if (error.status === 404) showSandboxStart();
+    else if (!error.status && loadLast()) start();  // no signal: open with the last ranch this phone saw (A3)
     else showUnavailable();
   });
 } else {
   whoAmI().then(() => api("state")).then(start, (error) => {
     if (error.status === 401) showLogin();
+    else if (!error.status && loadLast()) start();  // no signal: open with the last ranch this phone saw (A3)
     else showUnavailable();
   });
 }
