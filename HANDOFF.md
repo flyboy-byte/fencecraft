@@ -1,27 +1,35 @@
 # HANDOFF — Fencecraft
 
-Written 2026-12-01 ~08:30 UTC. Live is `e8f1ccf` (all four services active); `main` is ahead only by docs.
-**Read PLAN.md §7 first**: direction (the collar app is the product, on a realistic sim; faults and realism stay) and
-three tracks: A app (first), F faults, R realistic cows. Owner granted full autonomy (#99): build, commit straight to
-`main` (no PRs), deploy without asking. Deploy = `deploy/vps/push.sh` (refuses a dirty tree: commit first), backup
-(`pg_dump` into /var/backups/open-pasture, root 600), `install.sh`, a line in the VPS `~/security/hardening-log.md`.
-`box_check.py` makes a sandbox: 5 a day per address, 429 after.
+Written 2026-12-01 ~16:30 UTC. Live is `9dc8a3c` (four services active); `main` is ahead by `d4cfd83` (find-my-cow,
+stray "null"/"false" text on the cow page). **Read PLAN.md §7 first**: direction (the collar app is the product, on a
+realistic sim; faults and realism stay), tracks A app (first) / F faults / R realistic cows. Full autonomy (#99):
+build, commit straight to `main` (no PRs), deploy without asking: **`deploy/vps/ship.sh "what changed"`** (push,
+backup, install, live-commit check, hardening-log line). Each deploy restarts the sandbox worker (collars reboot):
+batch. `box_check.py`/sandbox creation from the box: 5 a day per address (429 used up on 2026-12-01).
 
-## Shipped this session (2026-11-30/12-01)
-PRs #46-#48 (Codex's independent sim, cow plan, realism framework) merged + audited; Q1-Q10 sim items (map water =
-troughs, cow "why", hourly herd log, `tools/fleet.py`, viewer world editing, fences/gates); A1 learned the fence, A2
-phone alert choices + "Hasn't moved", A3 offline last data, A4 groups with their own fence; F1 sandbox fault level,
-F2 docs/sim/faults.md, F3 base held deaf after a sim restart until collars have a fix; sandboxes never sleep
-(unwatched max 60x, 4 slots); heat-gated night make-up grazing. Scoreboard 65/81 -> 68/81 (`runs/score/`).
+## Shipped 2026-12-01 (this stretch)
+A5 cow page 14-day charts (tap a day = its track) · Move herd leaves grouped cows alone · A6 "Since you last looked"
+(Alerts) · A7 move at 6 AM/6 PM · A8 collar health (More) · "Hasn't moved" needs 85 % of the rest to have moved ·
+A9 strip grazing (`strips.py`) · A10 paddock "in 3 d"/"rested 12 d" · A11 animal record (tag, class, born, notes) ·
+A12 weekly report (More → print/PDF) · A13 "330 m NE of you" on the cow page · F4 sandbox "Break something" drills
+(base off, GPS off, reset, pulse fault, muddy panel) · `deploy/vps/ship.sh`. Tests: 199 passed (full run before F4
+extras); engine/sandbox subsets pass after.
+
+## In progress
+R / A8 walking distance: two scoreboard runs, `runs/score/thirst16` and `thirst19` (`--cow thirst_trip_l=16|19`,
+fit value 12; logs `runs/score/thirst*.log`). Idea: fewer water trips (A11 visits 4.6/day, band 1-3.5) also cut
+walking (A8 7.2-7.8 km, band 3.5-7.5). Compare to `runs/score/nightmakeup-d8e6d9d/score.md` (68/81) by hand
+(`--compare` refuses a different `--cow`). Adopt in `sim/opsim/cattle/params.py` only if A8/A11 improve without new
+misses; record either way in docs/sim/cow-fitting.md, regenerate `sim/ranches/ALL-KNOBS.toml`.
 
 ## Next
-A5 cow page polish (learning chart, track by day); R: A8 walking distance back in band (seeds 1-2 over 7.5 km);
-then Q4 cattle classes (C), calves stopped by fences. Rotate tracks.
+R: rest bouts (A4 lying bouts 5-6/day vs 7-15; 8 of 30 live cows lay still 16:45-00:45 local, which real cattle
+don't through the dusk bout) · Q4 cattle classes · calves stopped by fences · F5 drills survive a worker restart ·
+A: more commercial-app parity as ideas come; owner feedback first.
 
 ## Known
-- Move herd still moves everyone and ends group fences (documented in groups.py).
-- Owner's sandbox sbx_169f8e3209de76c4: move to "/.." closing, #1029 not across; runs at 1x.
-- Engine test `test_fence_delivery_pipeline` flakes under heavy CPU (passes alone).
+- `test_fence_delivery_pipeline` flakes under heavy CPU (passes alone).
+- Strip grazing and drills were checked on the local ranch / tests, not in a live sandbox (quota).
 
 ## Housekeeping
 VPS DB dumps hold visitor IPs: never copy off; delete all `pre-*`/older dumps by 2026-12-31.
