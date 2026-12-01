@@ -52,7 +52,7 @@ export function herdView(app) {
         h("span", { class: "dot", style: `background:${KINDS[c.k].color}` }),
         h("b", { class: "grow" }, c.name), h("span", {}, KINDS[c.k].label)),
       h("div", { class: "muted" }, [`battery ${battery(c)}`, `heard ${ago(c.last_rx, now)}`,
-        `today ${c.audio_today} warnings, ${c.pulse_today} pulses`, behind(c) && "old fence"]
+        `24 h: ${c.warnings_24h} warnings, ${c.pulses_24h} pulses`, behind(c) && "old fence"]
         .filter(Boolean).join(" · ")))),
     retired.length > 0 && h("h2", {}, "Retired"),
     ...retired.map((c) => h("div", { class: "card tap", onclick: () => app.show(c.id) }, c.name)),

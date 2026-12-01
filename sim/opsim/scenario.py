@@ -98,6 +98,21 @@ class FencePlan:
     def change(self):
         return None
 
+    # What it must remember across a restart, or its next move starts again from the first paddock.
+    SAVED = ("next_move", "k")
+
+    def save_state(self) -> dict:
+        return {k: getattr(self, k) for k in self.SAVED}
+
+    def load_state(self, saved: dict):
+        for k in self.SAVED:
+            if k in saved:
+                setattr(self, k, saved[k])
+
+    def guess_state(self, rings, created_s: int, now_s: int):
+        """A run saved before owners were saved: carry on from the newest fence it made."""
+        self.next_move = max(created_s + self.move_s, now_s)
+
     def tick(self, now_s, herd_x, submit):
         if self.next_move is None or now_s < self.next_move:
             return
@@ -170,7 +185,15 @@ class FakeOwner(FencePlan):
         self.edit_rate = edits_per_week / (7 * 86400)
         self.next_move = None
         self.exclusion = None
+        self.last_tick = None
         self.log: list[dict] = []
+
+    SAVED = ("next_move", "front", "exclusion")
+
+    def guess_state(self, rings, created_s: int, now_s: int):
+        super().guess_state(rings, created_s, now_s)
+        self.front = max(x for x, _ in rings[0])
+        self.exclusion = [tuple(p) for p in rings[1]] if len(rings) > 1 else None
 
     def rings(self):
         r = [rect(5, 5, self.front, self.p.height - 5)]
@@ -181,14 +204,18 @@ class FakeOwner(FencePlan):
     def tick(self, now_s: int, herd_x: np.ndarray, submit):
         if self.next_move and now_s >= self.next_move:
             self.next_move = now_s + self.move_s
-            if self.front + self.step_m <= self.p.width - 5:
-                self.front += self.step_m
-            else:  # end of the paddock: back to the start (a new rotation)
-                self.front = 200.0
+            if self.front + self.step_m > self.p.width - 5:
+                # End of the field. It used to jump back to 200 m, a fence pulled onto most of the herd. Until the
+                # herd is walked to another paddock (PLAN §7 step 7) it keeps the whole field.
+                return
+            self.front += self.step_m
             v = submit(self.rings(), self.zone_w, now_s + self.lead)
             self.log.append({"t": now_s, "action": "move_front", "version": v, "front": self.front})
             return
-        if self.rng.random() < self.edit_rate:
+        # Called about once a minute: the chance of an edit is for the time since the last call, not for one second.
+        elapsed = 60.0 if self.last_tick is None else max(0.0, now_s - self.last_tick)
+        self.last_tick = now_s
+        if self.rng.random() < -math.expm1(-self.edit_rate * elapsed):
             kind = self.rng.choice(["exclusion", "shrink_onto_animals", "clear_exclusion"])
             if kind == "exclusion" and self.exclusion is None:
                 cx = self.rng.uniform(80, max(90, self.front - 60))

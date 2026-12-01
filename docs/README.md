@@ -39,6 +39,7 @@ Numbered log. CHOSEN / LEANING are the owner's; PROPOSED is Claude's; OPEN; PARK
 ## sim/ — the simulator and the cows
 | Doc | What | Status |
 |---|---|---|
+| [gap.md](sim/gap.md) | **Start here for sim work.** Every known simulator gap: cows, world, sensors, fake owner, tooling, reuse; with an order (2026-11-30, #93) | gap list + proposal |
 | [simulator.md](sim/simulator.md) | Plan: firmware, herd, GPS, radio and backend with no hardware | plan; how to run is `sim/README.md` |
 | [cow-model.md](sim/cow-model.md) | How the cows work, the targets (A-G) and the scores | as built + targets |
 | [cow-fitting.md](sim/cow-fitting.md) | Fitting the cows to real cattle: how, results, when to redo | as built |
@@ -64,6 +65,7 @@ Ranch files (every sim knob, presets): `sim/ranches/README.md`.
 | [demo-operations.md](scope/demo-operations.md) | Public-demo resources, security, PWA/TWA, and longitudinal data |
 | [firmware-update-scope.md](scope/firmware-update-scope.md) | Firmware update path |
 | [herd-move-scope.md](scope/herd-move-scope.md) | Walking the herd to a new paddock (#75, #87): design, sim trial, build steps (2026-11-30) |
+| [demo-rotation-scope.md](scope/demo-rotation-scope.md) | Step 7: the demo walks its herd round three saved paddocks; why the first version couldn't work (2026-11-30) |
 | [lora-network-scope.md](scope/lora-network-scope.md) | LoRa network vs existing designs; sensor network idea (#63) |
 | [pulse-stage-evidence-scope.md](scope/pulse-stage-evidence-scope.md) | Pulse stage go/no-go evidence |
 | [repeater-scope.md](scope/repeater-scope.md) | The repeater hop |
@@ -91,6 +93,7 @@ Ranch files (every sim knob, presets): `sim/ranches/README.md`.
 ## audits/ — reviews of the repo, kept as separate artifacts
 | Doc | By | What |
 |---|---|---|
+| [sim-and-moves-audit-2026-11-30.md](audits/sim-and-moves-audit-2026-11-30.md) | Claude | The simulator, Move herd and the day's work: fake-owner restart and edit-rate bugs, move edge cases, what the trials never tried |
 | [work-log-2026-11-30.md](audits/work-log-2026-11-30.md) | Claude | Its own building work that day: approvals, commits, deploys, checks, weak spots. For audit |
 | [claude-pr-review-2026-11-30.md](audits/claude-pr-review-2026-11-30.md) | Claude | Review of Codex's PRs #15-#44: bugs, drift from plan, merge advice; how they were closed |
 | [current-state-audit-2026-11-30.md](audits/current-state-audit-2026-11-30.md) | Codex | Step 5 live snapshot, Step 6 cancellation, startup lock, and playback findings |

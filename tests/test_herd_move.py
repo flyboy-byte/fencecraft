@@ -172,10 +172,13 @@ def test_the_fence_opens_then_closes_behind_each_cow_and_becomes_the_herd_fence(
     ranch.walk(COWS[:8])
     ranch.walk(COWS[8:9], AT_THE_GATE)                # just over the line is not across
     move = ranch.turn()
+    assert (move["across"], move["dest"]) == (0, None)  # one report inside is not enough: she may wander back
+    move = ranch.turn()
     assert (move["across"], move["dest"]) == (8, None)
     assert move["loose_if_closed"] == 1               # the one at the gate is inside, the one behind is not
 
     ranch.walk(COWS[8:9])
+    assert ranch.turn()["dest"] is None
     move = ranch.turn()
     dest = move["dest"]
     assert move["stage"] == "closing" and dest != opened
@@ -191,6 +194,7 @@ def test_the_fence_opens_then_closes_behind_each_cow_and_becomes_the_herd_fence(
     ranch.walk(COWS[:2])
 
     ranch.walk(COWS[9:])
+    ranch.turn()
     move = ranch.turn()                               # the last one is given the fence
     assert ranch.sent() == {c: dest for c in COWS} and move["state"] == "running"
     move = ranch.turn()                               # and says she is running it
@@ -228,7 +232,8 @@ def test_it_does_not_close_while_most_of_the_herd_is_unheard(ranch):
         move = ranch.turn()
     assert move["dest"] is None and move["across"] == 4 and "hear from the herd" in move["reason"]
     ranch.silent = set()
-    assert ranch.turn()["dest"]
+    ranch.turn()
+    assert ranch.turn()["dest"]                       # two reports each inside
 
 
 def test_the_share_that_starts_closing_is_a_setting(ranch):
@@ -237,6 +242,7 @@ def test_the_share_that_starts_closing_is_a_setting(ranch):
     ranch.walk(COWS[:4])
     assert ranch.turn()["dest"] is None
     ranch.walk(COWS[:5])
+    ranch.turn()
     assert ranch.turn()["dest"]
 
 
@@ -252,6 +258,7 @@ def test_after_a_day_an_alert_names_those_still_to_go(ranch):
     [alert] = [a for a in ranch.c.get("/api/alerts", headers=ranch.h).json() if a["type"] == "move_waiting"]
     assert alert["message"] == "Move to East: 2 not across after 24 h (#1008, #1009)"
     ranch.walk(COWS)
+    ranch.turn()
     ranch.turn()
     ranch.turn()
     assert ranch.advance()["state"] == "complete"
@@ -300,6 +307,7 @@ def test_close_now_before_anyone_has_moved(ranch):
 def test_sending_a_different_fence_ends_the_move(ranch):
     ranch.open()
     ranch.walk(COWS[:9])
+    ranch.turn()
     assert ranch.turn()["dest"]
     sent = ranch.post("fences", {"inclusion": box(0, .006), "accept_warnings": True})
     move = ranch.c.get("/api/move", headers=ranch.h).json()
@@ -341,6 +349,7 @@ def test_a_live_ranch_runs_a_move_from_the_engines_own_jobs(ranch):
     ranch.open()
     ranch.walk(COWS)
     ranch.report()
+    ranch.report()
     ranch.c.app.state.run_jobs(ranch.c.app.state.db)
     assert ranch.c.get("/api/move", headers=ranch.h).json()["dest"]
 
@@ -358,3 +367,34 @@ def test_only_the_owner_moves_the_live_ranch(fresh_db):
         assert c.post("/api/sandbox", json={}).status_code == 201
         waiting = c.post("/api/move", json={"inclusion": NEW}, headers={"X-Ranch": "mine"})
         assert waiting.status_code == 409 and "simulator" in waiting.json()["detail"]
+
+
+def test_it_does_not_close_within_a_report_interval_of_the_switch(ranch):
+    # Audit 2026-11-30 M1: closing went by whichever half of the herd had reported since the switch.
+    ranch.start()
+    ranch.walk(COWS)                                  # all already in the new paddock
+    ranch.turn(1230)                                  # just after the switch
+    move = ranch.turn(60)                             # two reports inside, but within one report interval of it
+    assert move["dest"] is None and "report on the opened fence" in move["reason"]
+    assert ranch.turn(600)["dest"]
+
+
+def test_a_cow_given_the_new_fence_who_goes_silent_is_named_and_holds_the_move(ranch):
+    # Audit 2026-11-30 M2: the move waited for her for ever and no alert said why.
+    ranch.open()
+    ranch.walk(COWS)
+    ranch.turn()
+    ranch.report()
+    move = ranch.advance()
+    assert move["closed"] == 10
+    ranch.silent = {COWS[0]}                          # goes quiet before her collar takes the new fence
+    ranch.obey()
+    for _ in range(4):
+        move = ranch.turn()
+    assert move["state"] == "running"
+    [alert] = [a for a in ranch.c.get("/api/alerts", headers=ranch.h).json() if a["type"] == "move_waiting"]
+    assert alert["message"] == "Move to East: 1 given the new paddock but not heard lately (#1000)"
+    ranch.silent = set()
+    ranch.turn()
+    assert ranch.turn()["state"] == "complete"
+    assert ("move_waiting", None) not in open_alerts(ranch.c, ranch.h)

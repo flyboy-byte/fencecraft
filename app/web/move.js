@@ -1,11 +1,12 @@
-// Move herd: draw or pick the new paddock, check it, start, and watch the herd walk across
-// (server/engine/moves.py does the moving).
+// Move herd: walk the herd from the paddock it is in to a saved one (decision #90), drawing a lane only when the two
+// don't touch, then watch it go (server/engine/moves.py does the moving).
 import { api, h, paddockSize, toast, viewOnly, when } from "./ui.js";
 
 const STARTS = [[0, "as soon as every collar has it"], [7200, "in 2 hours"], [43200, "in 12 hours"], [86400, "in a day"]];
 const SHARES = [[0.9, "9 in 10 are across"], [0.66, "2 in 3 are across"], [1, "everyone is across"]];
 const ENDED = { complete: "Finished", cancelled: "Cancelled", stopped: "Stopped" };
 const RECENT_S = 86400; // how long a finished move stays on the Fence tab
+const NEEDS_LANE = "draw a lane";
 
 export class MoveHerd {
   constructor(app, tab) {
@@ -21,24 +22,19 @@ export class MoveHerd {
   card() {
     const plan = this.app.state?.move;
     if (this.running) return this.progress(this.running);
-    const recent = plan && this.app.state.ranch_time - plan.ended < RECENT_S;
-    if (viewOnly() && !recent) return null;
+    if (!plan || this.app.state.ranch_time - plan.ended >= RECENT_S) return null;
     return h("section", { class: "card move" },
-      recent && h("p", {}, h("b", {}, `${ENDED[plan.state]}: move to ${plan.name}`)),
-      recent && plan.reason && h("p", { class: "muted" }, plan.reason),
-      !viewOnly() && h("button", { class: "primary", disabled: this.app.sandboxWaiting(),
-        onclick: () => this.start() }, "Move herd"),
-      !viewOnly() && h("p", { class: "muted" },
-        "Opens the fence to a new paddock, then closes it behind each cow once most of the herd is there."),
-      this.app.sandboxWaiting() && h("p", { class: "muted" }, "Waiting for a fresh simulator report."));
+      h("p", {}, h("b", {}, `${ENDED[plan.state]}: move to ${plan.name}`)),
+      plan.reason && h("p", { class: "muted" }, plan.reason));
   }
 
   progress(plan) {
     const closing = plan.dest !== null;
     const part = (n, color) => n > 0 && h("i", { style: `flex:${n};background:${color}` });
     const togo = plan.cows.filter((c) => c.where === "waiting" || c.where === "unknown");
-    const counts = [closing && `${plan.closed} fenced in the new paddock`, plan.waiting && `${plan.waiting} still to go`,
-      plan.unknown && `${plan.unknown} without a recent position`].filter(Boolean).join(" · ");
+    const counts = [closing && `${plan.closed} given the new paddock, ${plan.running_new ?? 0} running it`,
+      plan.waiting && `${plan.waiting} still to go`, plan.unknown && `${plan.unknown} without a recent position`]
+      .filter(Boolean).join(" · ");
     return h("section", { class: "card move" },
       h("h2", {}, `Moving to ${plan.name}`),
       plan.stage === "opening" ? h("p", {}, `The fence opens ${when(plan.begin)}`) : [
@@ -78,11 +74,11 @@ export class MoveHerd {
     this.app.refresh(true);
   }
 
-  // ---- setting one up ----
-  start() {
+  // ---- setting one up: the paddock is chosen, only the lane is drawn ----
+  start(paddock) {
     this.tab.marks.cancel();
-    this.draft = { rings: [[], []], keepOuts: [], active: 0, selected: null, history: [], name: "", delay: 0,
-      share: 0.9, check: null, confirm: null };
+    this.draft = { paddock, lane: [], selected: null, history: [], delay: 0, share: 0.9, check: null, confirm: null };
+    this.app.map.fit(paddock.rings[0].concat(this.app.state?.fence?.current?.rings[0] ?? []));
     this.changed();
     this.app.panel.scrollTop = 0;
   }
@@ -93,23 +89,27 @@ export class MoveHerd {
     clearTimeout(this.timer);
     this.app.map.draft(null);
     this.app.map.thenFence(null);
+    this.app.draw();
     this.tab.render();
   }
 
-  // A tap on the map adds a corner to the ring being drawn: the new paddock, or the lane to it.
+  get needsLane() { return Boolean(this.draft?.check?.errors?.some((e) => e.includes(NEEDS_LANE))); }
+
+  // A tap on the map adds a corner to the lane.
   tap(point) {
-    const d = this.draft, ring = d.rings[d.active];
+    const d = this.draft;
     if (d.selected) { d.selected = null; this.redraw(); return true; }
-    if (ring.length >= 64) { toast("64 corners is the most a collar holds"); return true; }
+    if (!d.lane.length && d.check?.ok) { toast("These paddocks touch: no lane needed"); return true; }
+    if (d.lane.length >= 64) { toast("64 corners is the most a collar holds"); return true; }
     this.remember();
-    ring.push(point);
+    d.lane.push(point);
     this.changed();
     return true;
   }
 
   remember() {
     const d = this.draft;
-    d.history.push(JSON.stringify([d.rings, d.keepOuts]));
+    d.history.push(JSON.stringify(d.lane));
     if (d.history.length > 50) d.history.shift();
   }
 
@@ -123,30 +123,26 @@ export class MoveHerd {
   }
 
   redraw() {
-    const d = this.draft, before = JSON.stringify(d.rings), kept = JSON.stringify([d.rings, d.keepOuts]);
-    this.app.map.draft(d.rings, d.active, d.selected, (sel) => {
-      if (JSON.stringify(d.rings) !== before) {
-        d.history.push(kept);
+    const d = this.draft, before = JSON.stringify(d.lane);
+    this.app.draw(); // shows where the herd is going
+    this.app.map.draft([d.lane], 0, d.selected, (sel) => {
+      if (JSON.stringify(d.lane) !== before) {
+        d.history.push(before);
         d.selected = null;
         this.changed();
       } else {
         d.selected = sel;
-        d.active = sel[0];
         this.redraw();
       }
     }, null, true);
     this.tab.render();
   }
 
-  ready() {
-    const [paddock, lane] = this.draft.rings;
-    return paddock.length >= 3 && (!lane.length || lane.length >= 3);
-  }
+  ready() { return !this.draft.lane.length || this.draft.lane.length >= 3; }
 
   body() {
-    const d = this.draft, [paddock, lane] = d.rings;
-    return { inclusion: paddock, exclusions: d.keepOuts, lane: lane.length ? lane : null, name: d.name,
-      delay_s: d.delay, close_at: d.share };
+    const d = this.draft;
+    return { paddock_id: d.paddock.id, lane: d.lane.length ? d.lane : null, delay_s: d.delay, close_at: d.share };
   }
 
   async preview() {
@@ -168,7 +164,7 @@ export class MoveHerd {
     this.sending = true;
     try {
       await api("move", { ...this.body(), accept_warnings: accept });
-      toast("Move started: the opened fence is on its way");
+      toast(`Moving to ${d.paddock.name}: the opened fence is on its way`);
       this.stop();
       this.app.panel.scrollTop = 0;
       this.app.refresh(true);
@@ -180,63 +176,48 @@ export class MoveHerd {
     } finally { this.sending = false; }
   }
 
-  pick(version) {
-    const f = this.tab.savedFences?.find((x) => x.version === version);
-    if (!f) return;
-    this.remember();
-    const [paddock, ...keepOuts] = structuredClone(f.rings);
-    Object.assign(this.draft, { rings: [paddock, []], keepOuts, active: 0, selected: null });
-    if (!this.draft.name) this.draft.name = (f.name || `Fence ${f.version}`).slice(0, 60);
-    this.app.map.fit(paddock);
-    this.changed();
-  }
-
   editor() {
-    const d = this.draft, ring = d.rings[d.active];
+    const d = this.draft, check = d.check, seen = check?.preview, lane = d.lane;
     const current = this.app.state?.fence?.current;
-    const saved = (this.tab.savedFences ?? []).filter((f) => f.herd && f.version !== current?.version);
-    const check = d.check, seen = check?.preview;
-    const choose = (index, label) => h("button", { class: d.active === index ? "on" : "", "aria-pressed": String(d.active === index),
-      onclick: () => { d.active = index; d.selected = null; this.redraw(); } }, label);
     const select = (label, options, value, change) => h("label", { class: "field" }, label,
       h("select", { onchange: (e) => { change(Number(e.target.value)); e.target.blur(); this.changed(); } },
         options.map(([v, text]) => h("option", { value: v, selected: v === value }, text))));
+    const step = !check ? "Checking the way there…"
+      : this.needsLane && lane.length < 3 ? h("b", {}, `${d.paddock.name} doesn't touch the herd's paddock. Tap the map `
+        + "at each corner of a lane joining them; it must overlap both.")
+      : lane.length ? "The lane (orange): drag corners to move them, small dots add one."
+      : "The paddocks touch: no lane needed.";
+    const errors = (check?.errors ?? []).filter((t) => !(t.includes(NEEDS_LANE) && lane.length < 3));
     return [
-      h("h2", {}, "Move herd"),
-      h("p", { class: "muted" }, ring.length >= 3 ? "Drag corners to move them. Small dots add a corner."
-        : d.active ? "Tap the map at each corner of the lane. It must overlap both paddocks."
-          : "Tap the map at each corner of the new paddock."),
-      h("div", { class: "row" }, choose(0, "New paddock"), choose(1, "Lane"),
+      h("h2", {}, `Move herd to ${d.paddock.name}`),
+      h("p", { class: "muted" }, "The herd's fence opens to take in both paddocks (purple: where they're going), "
+        + "and the lane if there is one. Once most cows are across, each one's fence closes behind her."),
+      h("p", {}, step),
+      (lane.length > 0 || d.history.length > 0) && h("div", { class: "row" },
         h("button", { disabled: !d.history.length, onclick: () => {
-          [d.rings, d.keepOuts] = JSON.parse(d.history.pop());
+          d.lane = JSON.parse(d.history.pop());
           d.selected = null;
           this.changed();
         } }, "Undo"),
         h("button", { disabled: !d.selected, onclick: () => {
-          const [r, i] = d.selected;
           this.remember();
-          d.rings[r].splice(i, 1);
+          d.lane.splice(d.selected[1], 1);
           d.selected = null;
           this.changed();
-        } }, "Delete corner")),
-      saved.length > 0 && h("label", { class: "field" }, "Or use a saved paddock",
-        h("select", { onchange: (e) => { e.target.blur(); this.pick(Number(e.target.value)); } },
-          h("option", { value: "" }, "Choose…"),
-          saved.map((f) => h("option", { value: f.version }, f.name || `Fence ${f.version}`)))),
+        } }, "Delete corner"),
+        lane.length > 0 && h("button", { onclick: () => { this.remember(); d.lane = []; this.changed(); } }, "Clear lane")),
       select("Open the fence", STARTS, d.delay, (v) => { d.delay = v; }),
       select("Start closing when", SHARES, d.share, (v) => { d.share = v; }),
-      h("label", { class: "field" }, "Name", h("input", { maxlength: 60, value: d.name, placeholder: "New paddock",
-        oninput: (e) => { d.name = e.target.value; } })),
       seen && h("section", { class: "card" },
-        h("h2", {}, "Move preview"),
+        h("h2", {}, "Before you start"),
         current?.size && h("p", {}, `Now: ${paddockSize(current.size)}`),
-        check.size && h("p", {}, `New paddock: ${paddockSize(check.size)}`),
+        check.size && h("p", {}, `${d.paddock.name}: ${paddockSize(check.size)}`),
         h("p", {}, `${seen.inside} already there · ${seen.elsewhere} to walk · ${seen.unknown} without a recent position`),
         h("p", {}, `The opened fence (dashed) switches on ${when(check.begin)}.`),
         h("p", { class: "muted" }, "Calves have no collar: check they are across before relying on the closed fence.")),
-      check && h("ul", { class: "plain" },
-        check.errors.map((t) => h("li", { class: "bad" }, `✕ ${t}`)),
-        !d.confirm && check.warnings.map((t) => h("li", { class: "warn" }, `! ${t}`))),
+      (errors.length > 0 || (!d.confirm && check?.warnings?.length > 0)) && h("ul", { class: "plain" },
+        errors.map((t) => h("li", { class: "bad" }, `✕ ${t}`)),
+        !d.confirm && (check?.warnings ?? []).map((t) => h("li", { class: "warn" }, `! ${t}`))),
       d.confirm && h("div", { class: "card" }, h("b", {}, "Start it anyway?"),
         h("ul", { class: "plain" }, d.confirm.map((t) => h("li", { class: "warn" }, `! ${t}`)))),
       this.app.sandboxWaiting() && h("p", { class: "warn" }, "Waiting for a fresh simulator report."),

@@ -20,6 +20,7 @@ COOKIE = "op_sandbox"
 COOKIE_DAYS = 14
 PRESETS = ("demo", "nm-dry-cows", "cper-yearlings", "big-rangeland", "empty")
 DAILY_CREATES = 5
+MAX_SPEED = 240  # a day in 6 minutes: about what the server sustains with two ranches awake (#91, measured 2026-11-30)
 MAX_SANDBOXES = 32
 EXPIRY_BATCH = 4
 SCHEMA_NAME = re.compile(r"sbx_[0-9a-f]{16}")
@@ -47,7 +48,7 @@ class ResearchConsent(BaseModel):
 
 class ClockIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    speed: int | None = Field(default=None, ge=1, le=60)
+    speed: int | None = Field(default=None, ge=1, le=MAX_SPEED)
     paused: bool | None = None
     skip_s: int | None = Field(default=None, ge=0, le=86400)
 
@@ -133,7 +134,8 @@ def status(db: Database, request: Request, response: Response) -> dict:
             row["expires_at"] = kept["expires_at"]
     keep_cookie(request, response, request.cookies[COOKIE])
     with SandboxDatabase(db, row["schema_name"], key).connection() as conn:
-        return {**describe(row), "clock": clock_status(conn, row["runner_state"])}
+        # Its first moment: the app counts "Day 1, Day 2…" from it, on the ranch's own clock (#91).
+        return {**describe(row), "clock": clock_status(conn, row["runner_state"]), "day_one": get_meta(conn, "sandbox_start")}
 
 
 def change_clock(db: Database, request: Request, body: ClockIn, *, collect: bool = False) -> dict:

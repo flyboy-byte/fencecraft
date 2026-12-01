@@ -69,6 +69,7 @@ Feature by feature: [features.md](docs/design/features.md).
 | 2026-11-30 | **Per-collar fences** (step 5, herd-move H1): the engine can give some collars a fence of their own; nothing in the app did yet. Deployed (`4ea31ab`) after a rehearsal; the sim kept running; 30 collars on fence v4, no open alerts, no safety violations |
 | 2026-11-30 | **Move herd** (step 6, herd-move H2-H3, #87, #89): draw the new paddock, the fence opens, then closes behind each cow once 9 in 10 are across. 8 of 8 simulated moves finished with no safety violation; one cow in one of them was outside her new fence for 4 minutes (the owner said deploy). Also fixed three findings of Codex's audit (PR #45). Deployed (`876c135`) after a rehearsal; the sim kept running |
 | 2026-11-30 | The 30 old pull requests closed on the owner's word, branches kept ([record](docs/audits/claude-pr-review-2026-11-30.md#closed-2026-11-30)) |
+| 2026-11-30 | [Sim and moves audit](docs/audits/sim-and-moves-audit-2026-11-30.md), then on the owner's "Fix all that": the fake owner remembers its fence across restarts and makes edits as often as set (none on the demo, #94); the strip holds at the field's end; Move herd waits for two reports inside and one interval after the switch, names silent cows, says how many run the new fence (#95); the sandbox rotation stops once a visitor fences; the herd list counts the last 24 h; replay opens with every cow. **Saved paddocks** (#90) and Move herd from a paddock; the **sandbox on its own clock**, "Day N", up to 240x (#91). Step 7 rescoped ([demo-rotation-scope](docs/scope/demo-rotation-scope.md)); [simulator gap list](docs/sim/gap.md) (#93). **Built and tested; not yet deployed** |
 
 ---
 
@@ -165,8 +166,14 @@ Later (hardware is paused, or not needed yet):
 
 | Problem | Where found | Size |
 |---|---|---|
-| A herd move can start closing within the first report interval after the opened fence switches on, going by the half of the herd heard since (on the server: closing began with 19 of 30 across; all 30 were a moment later). Only cows that are across are ever fenced, so nobody is closed out, but it starts sooner than "9 in 10 of the herd" reads | live check 2026-11-30 | small: wait one report interval, or count cows not yet heard as still to go |
-| During a herd move the app's "N fenced in the new paddock" counts cows given the new fence, whether or not their collar runs it yet | read in `moves.tally` and `move.js`, 2026-11-30; not seen to mislead | small |
+| ~~A herd move can start closing within the first report interval after the opened fence switches on, going by the half of the herd heard since~~ | live check 2026-11-30 | fixed in code 2026-11-30 (#95), not deployed |
+| ~~During a herd move the app's "N fenced in the new paddock" counts cows given the new fence, whether or not their collar runs it yet~~ | read 2026-11-30 | fixed in code 2026-11-30: "N given the new paddock, M running it" |
+| ~~**The sim's fake owner forgets its fence on restart**:~~ fixed in code 2026-11-30, **not deployed: the live pull-back still happens on the next move after a restart**; the next daily move pulls the fence back 40 m (live: 280 → 240 m, due about 2026-12-01 20:34 UTC); every deploy that restarts the sim repeats it (S1) | [sim audit](docs/audits/sim-and-moves-audit-2026-11-30.md), 2026-11-30 | small; **public-facing** |
+| ~~The fake owner's random edits run 60× less often than set~~ fixed in code 2026-11-30; (once-a-minute call, per-second chance), so soaks barely exercised keep-outs and fences moved onto cows (S2) | sim audit | small; turn edits off on the demo when fixed (owner's call) |
+| Step 7 can't use the strip plan (rescoped: [demo-rotation-scope](docs/scope/demo-rotation-scope.md)); ~~sandbox rotations replace a visitor's paddock~~ fixed in code 2026-11-30: each new strip contains the old, so a move finishes at once. Needs 2-3 paddocks and a lane, water in each (S3). Sandbox rotations can replace a visitor's paddock right after their move (S4) | sim audit | design, before step 7 |
+| ~~A move waits forever, with no alert,~~ fixed in code 2026-11-30 (named in the alert): if a cow given the new fence goes silent before running it; another move is refused until cancelled (M2) | sim audit (read, not seen) | small |
+| ~~A cow can wander back out between the report that says "across" and the next report~~ fixed in code 2026-11-30 (two reports):, which delivers her fence: the trials' 4-minute miss, will recur (M3). Fix: two reports in a row, or a wider margin | sim audit | small |
+| Move trials never tried a lane, cows with calves, no water, a night start or a radio outage | sim audit §3 | trial before step 7 |
 | Warnings rise over a week instead of staying flat (B2 2.29, band 0.5-1.3); top-tenth cows not distinct enough (B4); cows avoid the virtual line more than steers avoid a real fence (G1 0.11) | cow-model §9 | biggest sim-fidelity gap for the fence |
 | Dry cows fell from 20/20 to 15/20 when fitted to steers (A2, A4, A8, A11, A14) | cow-model §9 | fit overreach or easy targets: unknown |
 | Cows with calves and yearlings never scored (C, D), yet a third of the demo herd is pairs | cow-model §9 | medium |
@@ -233,7 +240,7 @@ is the owner's order (#72, #78); the steps inside it are PROPOSED (Claude).
 | ~~4~~ | ~~Paddock facts: acres and fence length; water and gates on the map (app-gaps §1-2)~~ DONE 2026-11-30 | acres change while drawing; a fence without water warns |
 | ~~5~~ | ~~Different cows on different fences, in the engine (herd-move H1)~~ DONE 2026-11-30 | two fences held through the simulated radio; one-fence ranches unchanged |
 | ~~6~~ | ~~**Move the herd** in the sandbox, engine and app (herd-move H2-H3)~~ DONE 2026-11-30, with one miss the owner accepted: [one close in 240](docs/scope/herd-move-scope.md#5a-run-again-through-the-real-engine-2026-11-30) left a cow outside for 4 minutes | sim: all across, nobody loose from a close, no safety violation; works on a phone |
-| 7 | The demo ranch moves itself that way (herd-move H4) | a week on the live ranch, checked with `vps-pull` |
+| 7 | The demo ranch walks its herd round three saved paddocks (herd-move H4). Couldn't work with the strip plan; rescoped 2026-11-30: [demo-rotation-scope](docs/scope/demo-rotation-scope.md). A trial with the demo herd first | a week on the live ranch, checked with `vps-pull` |
 | 8 | Who has learned the fence; choose alerts, add "hasn't moved" (app-gaps §3-4) | numbers match the sim's record; no false "hasn't moved" in a normal week |
 | 9 | Last data on the phone with no signal (app-gaps §5) | phone test offline |
 | 10 | Groups with their own fence (app-gaps §6; the biggest gap, needs step 5) | two groups, two paddocks, a sim week |
@@ -266,6 +273,8 @@ The tracks below are the full backlog.
 | A13 | Move the demo ranch toward the Texas panhandle (#16); needs a fresh sim run | eastern NM was Claude's default; owner says it doesn't matter much | S |
 
 ### Track B — sim fidelity ("dial it in")
+**The owner's focus while there is no money for hardware (#93). The full gap list and proposed order:
+[docs/sim/gap.md](docs/sim/gap.md)** (scoreboard first). The phases below are the older cow-only view.
 From [cow-expansion-plan](docs/sim/cow-expansion-plan.md) Phase 0, now with live data:
 B1 explain B2 (switch off the outside-grass pull; add a "knows hot wire" trait) → B2 score cows with calves (C/D) →
 B3 find why the dry cows dropped (refit with fit settings rolled back one at a time) → B4 the E misses → B5 breeding

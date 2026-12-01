@@ -1,4 +1,5 @@
-// The fence tab: draw or edit, check against the collar's rules, send, and watch it reach every collar.
+// The fence tab: the paddock the herd is in, the saved paddocks (#90) and moving the herd between them; marks; and,
+// tucked away, sending a fence straight to the collars. Drawing is shared: a paddock is checked by the same rules.
 import { ago, api, fenceReadiness, h, paddockSize, toast, viewOnly, when } from "./ui.js";
 import { Marks } from "./marks.js";
 import { MoveHerd } from "./move.js";
@@ -16,6 +17,8 @@ export class FenceTab {
     this.check = null;
     this.confirm = null;
     this.size = null;
+    this.mode = "fence"; // what the drawing is for: "fence" (send to collars) or "paddock" (save)
+    this.paddock = null; // the saved paddock being edited, if any
     this.marks = new Marks(app);
     this.herdMove = new MoveHerd(app, this);
   }
@@ -38,10 +41,13 @@ export class FenceTab {
     if (this.history.length > 50) this.history.shift();
   }
 
-  start(rings, zone) {
+  start(rings, zone, { mode = "fence", paddock = null, name = "" } = {}) {
     this.herdMove.stop();
     this.marks.cancel();
     this.size = null;
+    this.mode = mode;
+    this.paddock = paddock;
+    this.name = name;
     this.draft = rings;
     this.history = [];
     this.active = 0;
@@ -104,15 +110,19 @@ export class FenceTab {
   }
 
   body() {
-    return { inclusion: this.draft[0], exclusions: this.draft.slice(1).filter((r) => r.length),
-      zone_width_m: this.zone, delay_s: this.delay, name: this.name };
+    const shape = { inclusion: this.draft[0], exclusions: this.draft.slice(1).filter((r) => r.length),
+      zone_width_m: this.zone };
+    return this.mode === "paddock" ? { ...shape, name: this.name.trim() || "Paddock" }
+      : { ...shape, delay_s: this.delay, name: this.name };
   }
+
+  get checkPath() { return this.mode === "paddock" ? "paddocks/validate" : "fences/validate"; }
 
   async validate() {
     if (!this.draft || this.draft[0].length < 3) return;
     const asked = JSON.stringify(this.body());
     try {
-      const r = await api("fences/validate", this.body());
+      const r = await api(this.checkPath, this.body());
       if (this.draft && JSON.stringify(this.body()) === asked) {
         this.check = r;
         this.size = r.size;
@@ -122,7 +132,47 @@ export class FenceTab {
     } catch (e) { toast(e.message); }
   }
 
+  async save() {
+    if (!this.name.trim()) { toast("Give the paddock a name"); return; }
+    try {
+      const r = await api(this.paddock ? `paddocks/${this.paddock.id}` : "paddocks", this.body());
+      toast(r.warnings?.length ? `Saved ${r.name}. ${r.warnings.join(". ")}` : `Saved ${r.name}`);
+      this.stop();
+      this.app.refresh(true);
+    } catch (e) {
+      if (e.status === 422) this.check = { ok: false, errors: e.body?.errors ?? [e.message], warnings: [] };
+      else toast(e.message);
+      this.render();
+    }
+  }
+
+  async removePaddock() {
+    if (!confirm(`Delete the paddock ${this.paddock.name}? A fence already sent from it stays as it is.`)) return;
+    try { await api(`paddocks/${this.paddock.id}`, undefined, "DELETE"); } catch (e) { toast(e.message); return; }
+    this.stop();
+    this.app.refresh(true);
+  }
+
+  // "Put the herd here now": the paddock becomes the herd's fence at once, no walking.
+  async putHerd(paddock, accept = false) {
+    if (!accept && !confirm(`Switch the herd's fence to ${paddock.name} now? Cows outside it get no cues until they `
+      + "walk in. To walk them there, use Move herd.")) return;
+    const move = this.herdMove.running;
+    if (move && !confirm(`The herd is moving to ${move.name}. This ends that move. Go on?`)) return;
+    try {
+      await api(`paddocks/${paddock.id}/send`, { accept_warnings: accept });
+      toast(`${paddock.name} is on its way to the collars`);
+      this.stop();
+      this.app.refresh(true);
+    } catch (e) {
+      if (e.status === 409 && Array.isArray(e.body?.warnings)) {
+        if (confirm(`${e.body.warnings.join(". ")}. Send anyway?`)) return this.putHerd(paddock, true);
+      } else toast(e.message);
+    }
+  }
+
   async send(accept) {
+    if (this.mode === "paddock") return this.save();
     const move = this.herdMove.running;
     if (move && !confirm(`The herd is moving to ${move.name}. Sending this fence ends that move. Send it?`)) return;
     try {
@@ -149,35 +199,80 @@ export class FenceTab {
   overview() {
     const f = this.app.state?.fence;
     const current = f?.current ?? f?.next;
-    const out = viewOnly() ? [] : [h("div", { class: "row" },
-      current && h("button", { class: "primary grow", onclick: () =>
-        this.start(structuredClone(current.rings), current.zone_width_m) }, "Edit fence"),
-      h("button", { class: current ? "grow" : "primary grow", onclick: () => this.start([[]]) }, "Draw new"))];
-    if (!f) return [...out, h("p", { class: "muted" }, viewOnly()
-      ? "No fence yet." : "No fence yet. Draw one: tap the map at each corner."), this.marks.card()];
-    const status = fenceReadiness(f, this.app.state.ranch_time);
-    const d = status.delivery;
-    const part = (n, color) => n > 0 && h("i", { style: `flex:${n};background:${color}` });
-    out.push(h("div", { class: "card" },
-      h("b", {}, status.name),
-      h("div", {class: status.remaining || this.app.sandboxWaiting() ? "warn" : "muted"},
-        this.app.sandboxWaiting() ? `Last known delivery · ${status.label}` : status.label),
-      status.time && h("div", {class: "muted"}, `Scheduled for ${status.time}`),
-      h("div", { class: "bar", style: "margin:8px 0" }, part(d.running, "var(--ok)"), part(d.stored, "var(--series)"),
-        part(d.waiting, "var(--warn)")),
-      h("div", {}, `${d.running} running · ${d.stored} stored · ${d.waiting} not yet received (of ${d.target})`),
-      f.current?.size && h("div", { class: "paddock-size" }, `${f.next ? "Now: " : ""}${paddockSize(f.current.size)}`),
-      f.next?.size && h("div", { class: "paddock-size" }, `Next: ${paddockSize(f.next.size)}`),
-      !this.herdMove.running && f.own?.map((own) => h("div", { class: "warn" }, `${own.collars.length === 1 ? "1 animal has" :
-        `${own.collars.length} animals have`} another fence: ${own.name || `Fence ${own.version}`} · ${
-        own.delivery.running} running it`)),
-      h("button", { style: "margin-top:8px", onclick: () => this.openDelivery(d.version) }, "Which collars?"),
-      this.deliveryVersion === d.version && this.deliveryDetails(status)));
+    const saved = this.app.state?.paddocks ?? [];
+    const home = saved.find((p) => p.herd_here);
+    const out = [];
+    if (f) {
+      const status = fenceReadiness(f, this.app.state.ranch_time);
+      const d = status.delivery;
+      const part = (n, color) => n > 0 && h("i", { style: `flex:${n};background:${color}` });
+      out.push(h("div", { class: "card" },
+        h("span", { class: "muted" }, "The herd is in"),
+        h("div", {}, h("b", {}, home ? home.name : status.name),
+          !home && !this.herdMove.running && h("span", { class: "muted" }, " · not a saved paddock")),
+        h("div", {class: status.remaining || this.app.sandboxWaiting() ? "warn" : "muted"},
+          this.app.sandboxWaiting() ? `Last known delivery · ${status.label}` : status.label),
+        status.time && h("div", {class: "muted"}, `Scheduled for ${status.time}`),
+        h("div", { class: "bar", style: "margin:8px 0" }, part(d.running, "var(--ok)"), part(d.stored, "var(--series)"),
+          part(d.waiting, "var(--warn)")),
+        h("div", {}, `${d.running} running · ${d.stored} stored · ${d.waiting} not yet received (of ${d.target})`),
+        f.current?.size && h("div", { class: "paddock-size" }, `${f.next ? "Now: " : ""}${paddockSize(f.current.size)}`),
+        f.next?.size && h("div", { class: "paddock-size" }, `Next: ${paddockSize(f.next.size)}`),
+        !this.herdMove.running && f.own?.map((own) => h("div", { class: "warn" }, `${own.collars.length === 1 ? "1 animal has" :
+          `${own.collars.length} animals have`} another fence: ${own.name || `Fence ${own.version}`} · ${
+          own.delivery.running} running it`)),
+        h("div", { class: "row" },
+          h("button", { onclick: () => this.openDelivery(d.version) }, "Which collars?"),
+          !viewOnly() && !home && current && !this.herdMove.running && h("button", { onclick: () =>
+            this.saveCurrent(current) }, "Save as paddock")),
+        this.deliveryVersion === d.version && this.deliveryDetails(status)));
+    }
     out.push(this.herdMove.card());
+    out.push(h("h2", {}, "Paddocks"));
+    const others = saved.filter((p) => !p.herd_here);
+    if (!saved.length) out.push(h("p", { class: "muted" }, viewOnly() ? "No saved paddocks." :
+      "No saved paddocks yet. Draw the paddocks you graze, once; then move the herd between them."));
+    else out.push(h("ul", { class: "plain paddocks" }, saved.map((p) => h("li", { class: "row" },
+      h("span", { class: "grow" }, h("b", {}, p.name), h("span", { class: "muted" },
+        ` · ${paddockSize(p.size)?.split(" · ")[0] ?? ""}`)),
+      p.herd_here ? h("span", { class: "ok" }, "Herd is here") : !viewOnly() && h("button", { class: "primary",
+        disabled: Boolean(this.herdMove.running) || !current || this.app.sandboxWaiting(),
+        onclick: () => this.herdMove.start(p) }, "Move herd here"),
+      !viewOnly() && h("button", { "aria-label": `Edit ${p.name}`, onclick: () =>
+        this.start(structuredClone(p.rings), p.zone_width_m, { mode: "paddock", paddock: p, name: p.name }) }, "Edit")))));
+    if (!viewOnly()) {
+      out.push(h("div", { class: "row" }, h("button", { class: saved.length ? "grow" : "primary grow",
+        onclick: () => this.start([[]], null, { mode: "paddock" }) }, "+ Draw a paddock")));
+      if (saved.length && !others.length) out.push(h("p", { class: "muted" },
+        "Draw another paddock to move the herd to."));
+    }
     out.push(this.marks.card());
-    out.push(h("h2", {}, "Earlier fences"), this.pastList ?? h("p", { class: "muted" }, "Loading…"));
-    if (this.pastFor !== d.version) this.loadPast(d.version);
+    if (!viewOnly() || f) out.push(h("details", { class: "advanced", open: this.advancedOpen,
+      ontoggle: (e) => {
+        this.advancedOpen = e.target.open;
+        if (e.target.open && f && this.pastFor !== f.delivery.version) this.loadPast(f.delivery.version);
+      } },
+      h("summary", {}, "Advanced: send a fence straight to the collars"),
+      !viewOnly() && h("p", { class: "muted" }, "This replaces the herd's fence. Cows outside the new line get no cues "
+        + "until they walk in. To walk them somewhere new, save it as a paddock and use Move herd."),
+      !viewOnly() && h("div", { class: "row" },
+        current && h("button", { class: "grow", onclick: () =>
+          this.start(structuredClone(current.rings), current.zone_width_m) }, "Edit the herd's fence"),
+        h("button", { class: "grow", onclick: () => this.start([[]]) }, "Draw a fence to send")),
+      f && h("h2", {}, "Earlier fences"), f && (this.pastList ?? h("p", { class: "muted" }, "Loading…"))));
     return out;
+  }
+
+  async saveCurrent(current) {
+    const name = prompt("Name this paddock", current.name && !/^(sim owner|Simulated rotation)$/.test(current.name)
+      ? current.name : "");
+    if (!name?.trim()) return;
+    try {
+      await api("paddocks", { name: name.trim(), inclusion: current.rings[0], exclusions: current.rings.slice(1),
+        zone_width_m: current.zone_width_m, herd_fence: true });
+      toast(`Saved ${name.trim()}: the herd is in it`);
+      this.app.refresh(true);
+    } catch (e) { toast(e.body?.errors?.join("; ") ?? e.message); }
   }
 
   openDelivery(version) {
@@ -245,13 +340,19 @@ export class FenceTab {
   editor() {
     const ring = this.draft[this.active];
     const ready = this.draft[0].length >= 3 && this.draft.every((r, i) => i === 0 || !r.length || r.length >= 3);
-    const hint = ring.length < 3 ? `Tap the map at each corner of the ${this.active ? "keep-out area" : "fence"}.`
-      : "Drag corners to move them. Small dots add a corner. Tap a corner to select it.";
+    const paddock = this.mode === "paddock";
+    const hint = ring.length < 3 ? `Tap the map at each corner of the ${this.active ? "keep-out area" :
+      paddock ? "paddock" : "fence"}.` : "Drag corners to move them. Small dots add a corner. Tap a corner to select it.";
     const number = (v) => this.draft && Number.isFinite(v);
     const preview = this.check?.preview;
     this.sizeLine = h("p", { class: "paddock-size", role: "status" });
     this.showSize();
     return [
+      h("h2", {}, paddock ? (this.paddock ? `Edit ${this.paddock.name}` : "New paddock") : "Fence to send to the collars"),
+      paddock && h("p", { class: "muted" }, "Saving a paddock sends nothing to the collars. Move the herd into it from "
+        + "the paddock list."),
+      paddock && h("label", { class: "field" }, "Name", h("input", { maxlength: 60, value: this.name,
+        placeholder: "e.g. North 40", oninput: (e) => { this.name = e.target.value; } })),
       h("p", { class: "muted" }, hint),
       this.sizeLine,
       h("div", { class: "row" },
@@ -285,13 +386,13 @@ export class FenceTab {
         } }, "Remove keep-out")),
       h("label", { class: "field" }, "Warning zone (m)", h("input", { type: "number", min: 5, max: 50, step: 1,
         value: this.zone, onchange: (e) => { if (number(+e.target.value)) { this.zone = +e.target.value; e.target.blur(); this.changed(); } } })),
-      h("label", { class: "field" }, "Switch on", h("select", { onchange: (e) => { this.delay = +e.target.value; e.target.blur(); this.changed(); } },
+      !paddock && h("label", { class: "field" }, "Switch on", h("select", { onchange: (e) => { this.delay = +e.target.value; e.target.blur(); this.changed(); } },
         [[0, "as each collar gets it"], [1800, "in 30 minutes"], [7200, "in 2 hours"], [43200, "in 12 hours"],
           [86400, "in a day"]].map(([v, t]) => h("option", { value: v, selected: v === this.delay }, t)))),
-      h("label", { class: "field" }, "Name", h("input", { maxlength: 80, value: this.name, placeholder: "optional",
+      !paddock && h("label", { class: "field" }, "Name", h("input", { maxlength: 80, value: this.name, placeholder: "optional",
         oninput: (e) => { this.name = e.target.value; } })),
-      preview && h("section", {class: "card"},
-        h("h2", {}, "Move preview"),
+      !paddock && preview && h("section", {class: "card"},
+        h("h2", {}, "Before you send it"),
         h("p", {}, `${preview.inside} inside the target · ${preview.outside} outside · ${preview.uncertain} without a recent fix`),
         this.app.state?.fence?.current?.size && h("p", {}, `Now: ${paddockSize(this.app.state.fence.current.size)}`),
         this.size && h("p", {}, `This one: ${paddockSize(this.size)}`),
@@ -302,14 +403,23 @@ export class FenceTab {
       this.check && h("ul", { class: "plain" },
         this.check.errors.map((t) => h("li", { class: "bad" }, `✕ ${t}`)),
         this.check.warnings.map((t) => h("li", { class: "warn" }, `! ${t}`)),
-        this.check.ok && !this.check.warnings.length && h("li", { class: "ok" }, "✓ This fence can be sent")),
+        this.check.ok && !this.check.warnings.length && h("li", { class: "ok" },
+          paddock ? "✓ A collar can hold this paddock" : "✓ This fence can be sent")),
       this.confirm && h("div", { class: "card" }, h("b", {}, "Send it anyway?"),
         h("ul", { class: "plain" }, this.confirm.map((t) => h("li", { class: "warn" }, `! ${t}`)))),
       this.app.sandboxWaiting() && h("p", {class: "warn"}, "Waiting for a fresh simulator report. You can still edit this draft."),
-      h("div", { class: "row" },
-        h("button", { class: "primary grow", disabled: !ready || this.app.sandboxWaiting() || (this.check && !this.check.ok),
-          onclick: () => this.send(Boolean(this.confirm)) }, this.confirm ? "Send anyway" : "Send to collars"),
-        h("button", { onclick: () => this.stop() }, "Cancel")),
+      paddock ? h("div", { class: "row" },
+        h("button", { class: "primary grow", disabled: !ready || (this.check && !this.check.ok),
+          onclick: () => this.save() }, "Save paddock"),
+        h("button", { onclick: () => this.stop() }, "Cancel")) :
+        h("div", { class: "row" },
+          h("button", { class: "primary grow", disabled: !ready || this.app.sandboxWaiting() || (this.check && !this.check.ok),
+            onclick: () => this.send(Boolean(this.confirm)) }, this.confirm ? "Send anyway" : "Send to collars"),
+          h("button", { onclick: () => this.stop() }, "Cancel")),
+      paddock && this.paddock && h("div", { class: "row" },
+        !this.paddock.herd_here && h("button", { class: "grow", disabled: this.app.sandboxWaiting(),
+          onclick: () => this.putHerd(this.paddock) }, "Put the herd here now"),
+        h("button", { class: "grow bad", onclick: () => this.removePaddock() }, "Delete paddock")),
     ];
   }
 }

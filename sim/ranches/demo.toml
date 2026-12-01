@@ -15,4 +15,4 @@ season = "summer"
 [fence]
 plan = "strip"
 move_days = 1.0
-edits_per_week = 3.0
+edits_per_week = 0.0          # no random edits on the public demo: one leaves cows outside (#94)

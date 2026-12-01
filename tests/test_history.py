@@ -65,6 +65,8 @@ def test_history_gives_everything_to_play_back(client):
     # A stretch that starts after the second fence still gets the one in force.
     short = client.get("/api/history?hours=0.5", headers=h).json()
     assert [f["version"] for f in short["fences"]] == [2] and short["from"] >= T0 + 5400
+    # Every cow has a place from the stretch's first moment: her last report before it.
+    assert all(c["points"][0][0] <= short["from"] for c in short["collars"]) and len(short["collars"]) == 2
     assert client.get("/api/history").status_code == 401  # not a public ranch
 
 

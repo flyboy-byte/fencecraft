@@ -32,7 +32,7 @@ Every doc, by folder, with status: `docs/README.md` (also where a new doc goes).
 |---|---|
 | Sandbox | `docs/scope/sandbox-scope.md` |
 | Engine, app, base agent | `docs/design/engine.md` (as built), `deploy/vps/README.md` (live demo), `docs/design/data-model.md`, `docs/design/features.md` |
-| Simulator and cows | `sim/README.md`, `docs/sim/cow-model.md`, `docs/sim/cow-fitting.md`, `docs/sim/cow-expansion-plan.md` |
+| Simulator and cows | `docs/sim/gap.md` (start here), `sim/README.md`, `docs/sim/cow-model.md`, `docs/sim/cow-fitting.md`, `docs/sim/cow-expansion-plan.md` |
 | Firmware and protocol | `docs/design/firmware-spec.md`, `docs/design/protocol-spec.md` |
 | Reusing existing projects | `docs/research/prior-art-github.md` (check BEFORE building anything) |
 | Competitors | `docs/research/ref/` (the Monil photo is the owner's) |

@@ -106,6 +106,7 @@ def test_ingest_once_and_live_state(app):
     c = st["collars"][0]
     assert c["id"] == 1000 and abs(c["lat"] - 34.0515) < 1e-6  # the last valid position stays
     assert c["audio_today"] == 8 and st["base"]["online"] and 0 <= st["ranch_time"] - (T0 + 612) < 5
+    assert c["warnings_24h"] == 3  # the herd list's count: the first report is only the baseline
     assert len(app.get("/api/events", headers=h).json()) == 1
     track = app.get("/api/collars/1000/track?hours=2", headers=h).json()["points"]
     assert len(track) == 2 and [p[4] for p in track] == [0, 3]  # first report is the baseline, then 3 new warnings

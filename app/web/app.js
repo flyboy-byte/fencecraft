@@ -1,4 +1,4 @@
-import { KINDS, api, fenceReadiness, h, kind, sandboxPage, session, setLoggedOut, toast, when } from "./ui.js";
+import { KINDS, api, fenceReadiness, h, kind, sandboxPage, session, setDayOne, setLoggedOut, toast, when } from "./ui.js";
 import { openSandboxSettings } from "./sandbox-settings.js";
 import { RanchMap } from "./map.js";
 import { FenceTab } from "./fence.js";
@@ -105,7 +105,10 @@ const app = {
     this.map.fences(s.fence?.current, s.fence?.next); // first: the opening view is the paddock, if there is one
     const move = s.move?.state === "running" ? s.move : null;
     const arrived = new Set(move?.cows.filter((c) => c.where === "across" || c.where === "closed").map((c) => c.id));
-    this.map.move(move?.destination, animals.filter((c) => arrived.has(c.id)));
+    // Where the herd is going: the running move's paddock, or the one a move is being set up for.
+    this.map.move(move?.destination ?? this.fence.herdMove.draft?.paddock.rings ?? null,
+      animals.filter((c) => arrived.has(c.id)));
+    this.map.paddocks(this.tab === "fence" ? (s.paddocks ?? []).filter((p) => !p.herd_here) : []);
     this.drawMarks();
     this.map.animals(animals, this.selected);
   },
@@ -231,7 +234,7 @@ const app = {
     let snapshotUpdated = false;
     try {
       if (sandboxPage) {
-        try { this.sandbox = await api("sandbox"); } catch (e) {
+        try { this.sandbox = await api("sandbox"); setDayOne(this.sandbox.day_one); } catch (e) {
           if (e.status !== 404) throw e;
           showSandboxStart();
           return;
@@ -307,6 +310,11 @@ function movementCard(data) {
     h("p", {class: "muted"}, `Simulator view at ${when(data.ranch_time)}. The map uses collar reports.`));
 }
 
+// What each speed means on the ranch's own clock (#91). 240x is about what the server sustains for one 30-cow ranch
+// with a second one awake (measured 2026-11-30: 410x on one core, before the engine's share).
+const SPEEDS = [[1, "1× (real time)"], [10, "10× (an hour in 6 min)"], [60, "60× (an hour a minute)"],
+  [120, "120× (a day in 12 min)"], [240, "240× (a day in 6 min)"]];
+
 function ranchControls(ranch) {
   const change = async (body) => {
     try {
@@ -325,7 +333,7 @@ function ranchControls(ranch) {
     h("div", {class: "row"},
       h("label", {}, "Speed ", h("select", {"aria-label": "Simulation speed",
         onchange: (event) => change({speed: Number(event.target.value)})},
-        [1, 5, 10, 30, 60].map((n) => h("option", {value: n, selected: n === ranch.speed}, `${n}×`)))),
+        SPEEDS.map(([n, text]) => h("option", {value: n, selected: n === ranch.speed}, text)))),
       h("button", {onclick: () => change({paused: !ranch.paused})}, ranch.paused ? "Resume" : "Pause")),
     h("div", {class: "row"},
       [1, 6, 24].map((hours) => h("button", {disabled: !canSkip || ranch.skip_to != null,

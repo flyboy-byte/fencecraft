@@ -37,7 +37,8 @@ def test_phone_draws_with_acres_and_marks_water(phone_page, tmp_path):  # noqa: 
     page.screenshot(path=str(tmp_path / "marks.png"))
 
     # A fence below the water.
-    panel.get_by_role("button", name="Draw new").click()
+    panel.get_by_text("Advanced: send a fence straight to the collars").click()
+    panel.get_by_role("button", name="Draw a fence to send").click()
     size = panel.locator("p.paddock-size")
     expect(size).to_contain_text("Acres show")
     page.wait_for_timeout(1500)

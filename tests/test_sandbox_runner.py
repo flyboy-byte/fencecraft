@@ -171,3 +171,35 @@ def test_empty_ranch_leaves_the_runner_slot_for_cattle(fresh_db, tmp_path):
             assert client.get("/api/sandbox").json()["state"] == "empty"
         finally:
             supervisor.close()
+
+
+def test_the_simulated_rotation_stops_once_the_visitor_fences_the_herd(fresh_db, tmp_path):
+    # Audit 2026-11-30 S4: the rotation replaced a visitor's new paddock right after their move.
+    from engine.db import VISITOR_FENCED, set_meta
+    from engine.sandbox_runner import RanchCommands
+    try:
+        find_lib()
+    except FileNotFoundError:
+        pytest.skip("build the firmware simulator first")
+    settings = Settings(db=fresh_db, password="ranch-password", agent_token="agent-token",
+                        sandbox=True, public=True, tick_s=3600)
+    app = create_app(settings)
+    with TestClient(app) as client:
+        assert client.post("/api/sandbox", json={"preset": "demo"}).status_code == 201
+        assert client.post("/api/sandbox/reset", json={"overrides": {"run": {"cows": 4}}}).status_code == 200
+        budget = ResourceBudget(tmp_path, probe=lambda _: Capacity(2048, 1024, None, None))
+        boss = Supervisor(app.state.db, settings, RANCHES, tmp_path, limit=1, budget=budget)
+        try:
+            boss.tick()
+            session = next(iter(boss.sessions.values()))
+            ring = client.get("/api/fences", headers=MINE).json()[0]["rings"][0]
+            rotation = RanchCommands(session.db)
+            rotation.seeding = False
+            body = {"inclusion": ring, "exclusions": [], "zone_width_m": 15, "active_from": None}
+            first = rotation.post("/api/fences", body)["version"]
+            assert rotation.post("/api/fences", body)["version"] == first + 1  # the rotation runs
+            with session.db.connection() as conn:
+                set_meta(conn, VISITOR_FENCED, True)
+            assert rotation.post("/api/fences", body)["version"] == first + 1  # held: nothing new is made
+        finally:
+            boss.close()

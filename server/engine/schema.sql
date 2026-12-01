@@ -122,3 +122,15 @@ CREATE TABLE IF NOT EXISTS alert (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS alert_open ON alert (coalesce(collar_id, 0), type) WHERE cleared_at IS NULL;
 CREATE INDEX IF NOT EXISTS alert_recent ON alert (raised_at DESC);
+
+-- Saved paddocks (server/engine/paddocks.py, decision #90): drawn once and kept; saving one sends nothing. A fence sent
+-- from a paddock remembers which, so the app can say which paddock the herd is in. The fence keeps its own shape.
+CREATE TABLE IF NOT EXISTS paddock (
+  id bigserial PRIMARY KEY,
+  name text NOT NULL,
+  rings jsonb NOT NULL,        -- [outline, keep-out...] as [lon, lat]
+  zone_width_m real NOT NULL,
+  created_ranch bigint NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE fence ADD COLUMN IF NOT EXISTS paddock_id bigint;

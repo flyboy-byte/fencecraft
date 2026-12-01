@@ -72,11 +72,14 @@ export class RanchMap {
 
   layers() {
     const m = this.map;
-    for (const id of ["heat", "fence", "next", "zone", "dest", "then", "draft", "track", "marks", "across", "animals",
+    for (const id of ["heat", "paddocks", "fence", "next", "zone", "dest", "then", "draft", "track", "marks", "across", "animals",
       "selected", "shocks"]) m.addSource(id, { type: "geojson", data: EMPTY });
     for (const kind of Object.keys(MARK_KINDS)) m.addImage(`mark-${kind}`, markIcon(kind), { pixelRatio: 2 });
     const add = (id, type, source, paint, extra = {}) => m.addLayer({ id, type, source, paint, ...extra });
     add("heat", "fill", "heat", { "fill-color": "#1c5cab", "fill-opacity": ["get", "o"] });
+    // Saved paddocks (Fence tab): a thin dashed outline. The one the herd is in is drawn as the fence anyway.
+    add("paddocks", "line", "paddocks", { "line-color": "#f5f5ef", "line-width": 1.6, "line-opacity": 0.85,
+      "line-dasharray": [3, 2] });
     add("fence-fill", "fill", "fence", { "fill-color": "#2f9e5c", "fill-opacity": 0.1 });
     add("zone", "line", "zone", { "line-color": "#e0a100", "line-opacity": 0.28, "line-width": 1, "line-offset": 0 },
       { layout: { "line-join": "miter" } });
@@ -124,6 +127,11 @@ export class RanchMap {
     this.set("dest", rings ? [feature({ type: "Polygon", coordinates: rings.map(closed) })] : []);
     this.set("across", arrived.filter((c) => c.lat !== null).map((c) =>
       feature({ type: "Point", coordinates: [c.lon, c.lat] })));
+  }
+
+  // Saved paddocks: [{rings}] (only their outlines).
+  paddocks(list) {
+    this.set("paddocks", list.map((p) => feature({ type: "LineString", coordinates: closed(p.rings[0]) })));
   }
 
   // The fence as it was at an earlier moment, dashed, over today's.

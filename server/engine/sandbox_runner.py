@@ -23,11 +23,12 @@ from opsim.bridge import BridgeBackend
 from opsim.native import find_lib
 from opsim.run import Runner, parse_args
 
-from . import alerts, fences, marks, moves, research
+from . import alerts, fences, marks, moves, paddocks, research
 from .config import Settings
-from .db import Database, RanchMissing, SandboxDatabase, get_meta, set_meta, set_ranch_clock
+from .db import VISITOR_FENCED, Database, RanchMissing, SandboxDatabase, get_meta, set_meta, set_ranch_clock
 from .ingest import ingest
 from .resources import ResourceBudget
+from .sandbox import MAX_SPEED
 from .sandbox_settings import scenario_data
 from opsim.cattle.herd import ACTIVITIES
 
@@ -39,7 +40,10 @@ WATCHED_SECONDS = 30       # the app polls every 5 s and the engine notes it at 
 MIN_HOLD_SECONDS = 300     # a watched ranch keeps its slot at least this long when others are waiting
 RETRY_DELAYS = (5, 30, 120)  # sandbox-scope 5.4; a failure after the last one within an hour stops the ranch
 FAILURE_WINDOW = 3600
-STEP_LIMIT = 60
+STEP_LIMIT = 120           # most simulated seconds in one turn of the loop (it turns about 4 times a second)
+# A sandbox's own clock starts here, not at the real time (#91): its times show as "Day N", and fast-forward can't land
+# in the future. A June morning matches the presets' summer weather; cows lie at night, so it starts at 7 am MDT.
+DEFAULT_START = "2026-06-01T13:00:00+00:00"
 SANDBOX_DIR = re.compile(r"sbx_[0-9a-f]{16}")
 
 
@@ -86,8 +90,16 @@ class RanchCommands:
                 return latest
             if moves.running(conn):  # the ranch's own rotation waits: sending it would end the visitor's move
                 return latest
+            if get_meta(conn, VISITOR_FENCED):  # and stops once the visitor fences the herd themselves
+                return latest
+            if self.seeding:  # the visitor's ranch starts with its paddock saved, the herd in it (#90)
+                saved = paddocks.add(conn, paddocks.PaddockIn(name="Starting paddock", inclusion=body["inclusion"],
+                                                              exclusions=body["exclusions"],
+                                                              zone_width_m=body["zone_width_m"]))
+                return fences.create(conn, body["inclusion"], body["exclusions"], body["zone_width_m"],
+                                     body["active_from"], 0, "Starting paddock", True, paddock_id=saved["id"])
             return fences.create(conn, body["inclusion"], body["exclusions"], body["zone_width_m"],
-                                 body["active_from"], 0, "Starting paddock" if self.seeding else "Simulated rotation", True)
+                                 body["active_from"], 0, "Simulated rotation", True)
 
 
 class Session:
@@ -104,7 +116,7 @@ class Session:
                 when = datetime.fromisoformat(requested)
                 first = int((when if when.tzinfo else when.replace(tzinfo=timezone.utc)).timestamp())
             else:
-                first = int(time.time())
+                first = int(datetime.fromisoformat(DEFAULT_START).timestamp())
             start = clock["ranch"] if clock else first
             origin = get_meta(conn, "sandbox_start", start)
             set_meta(conn, "sandbox_start", origin)
@@ -179,7 +191,7 @@ class Session:
     def tick(self, row: dict, now: float):
         target = row["skip_to"]
         saved_speed, saved_pause = row["speed"], row["paused"]
-        speed, paused = (60, False) if target is not None else (saved_speed, saved_pause)
+        speed, paused = (MAX_SPEED, False) if target is not None else (saved_speed, saved_pause)
         elapsed, self.last_tick = max(0.0, now - self.last_tick), now
         self.credit = 0.0 if paused else min(STEP_LIMIT, self.credit + elapsed * speed)
         remaining = self.end_at - self.runner.now()

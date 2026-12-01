@@ -96,7 +96,7 @@ sandbox's staged move between saved fences. Code: `server/engine/moves.py`, `app
 | Stage | What the engine does | Ends when |
 |---|---|---|
 | opening | Sends the current paddock, any lane and the new paddock as one herd fence, due two report intervals ahead (or later, as asked) | it is due |
-| waiting | Counts who is **across**: newest position inside the new paddock by the warning zone plus 5 m | the share asked for (9 in 10) of the cows heard lately is across, and at least half the herd is heard |
+| waiting | Counts who is **across**: her **last two** positions since the switch inside the new paddock by the warning zone plus 5 m (two since 2026-11-30: the fence reaches her only at her next report, and one position just inside let a cow wander back out in the trials, audit M3) | the share asked for (9 in 10) of the cows heard lately is across, at least half the herd is heard, **and one report interval has passed since the switch** (audit M1) |
 | closing | Gives each cow across the new paddock as her own fence; later ones as they arrive | every active collar says it runs it |
 | complete | Makes that fence the herd fence (`fences.promote`); nothing new is sent | |
 
@@ -105,16 +105,18 @@ sandbox's staged move between saved fences. Code: `server/engine/moves.py`, `app
 | Heard lately | A position newer than 3 report intervals, and from after the opened fence was due. Others are "not heard": left out of the share, listed, and keep the move from finishing |
 | A cow wandering back | Keeps the new fence. If she is outside it when it switches on, the firmware gives her no cues until 5 m inside (not new; she shows as "outside the new fence") |
 | After 24 h | Alert `move_waiting` names those not across. The move keeps waiting |
+| A cow given the new fence goes silent | Not running it and not heard for 3 report intervals: named in `move_waiting` at once ("given the new paddock but not heard lately"); the move waits for her (audit M2). The alert's text follows who is late (audit M4) |
 | Close now | The new paddock becomes the herd fence at once; the confirm says how many would be outside it |
 | Cancel | At least one report interval before the switch everyone is sent the old fence, later the opened one, **always as a new version**. A collar answers "already have it" to the fence it is running and keeps any later one it stored (`collar.cpp`, FENCE_COMMIT), so only a new fence is sure to replace what it holds ([audit](../audits/current-state-audit-2026-11-30.md)) |
 | Another fence sent | The move stops; the new fence goes to everyone |
-| The sandbox's own fence rotation | Held back while a move runs (`sandbox_runner.RanchCommands`) |
+| The sandbox's own fence rotation | Held back while a move runs, and stops for good once the visitor sends a fence, a paddock or a move (`meta.visitor_fenced`, audit S4) |
+| Going to a saved paddock | `paddock_id` (#90): its shape, zone and name. The fences made for it carry `paddock_id`, so the app says "the herd is in East" when it finishes. Refused if the herd is already in that paddock |
 | Joining the shapes | `moves.join`: gaps under 0.5 m closed, both paddocks' keep-outs kept, straightened by at most 1 m to fit 64 corners. It must pass the ordinary fence check, so a lane needs 2 x zone + 5 m of width (35 m by default). The new paddock needs 2 x (zone + 5 m) |
 | Who runs it | Sandbox worker (not while paused); on the live ranch the engine's own jobs |
 | Storage | `meta` keys `herd_move` (the one move) and `herd_move_log` (last 20, for playback). No new table |
 
 API: `GET /api/move`, `POST /api/move/preview`, `POST /api/move`, `POST /api/move/close`, `POST /api/move/cancel`;
-`state.move`; `history.moves`. On the live ranch it is a fence change (owner only while sandboxes are on). `history`
+`state.move` (with `running_new`: collars running the new paddock's fence, not only given it); `history.moves`. On the live ranch it is a fence change (owner only while sandboxes are on). `history`
 sends at most 200 fence changes; when it leaves older ones out, `fences_from` says from when they are complete and
 playback draws no fence before that.
 
@@ -122,10 +124,32 @@ Tested: `tests/test_herd_move.py` (collars played by hand: stages, silence, canc
 `tests/test_herd_move_sim.py` (real firmware and radio; cows placed by hand), `tests/test_herd_move_phone.py` (phone
 width), `tools/herd_move_trial.py` (whether simulated cows walk it; results in [herd-move-scope](../scope/herd-move-scope.md) §5a).
 
-Limits: closing can start within the first report interval after the switch, going by whichever half of the herd has
-reported since (PLAN §6b); one move at a time and one whole herd; no schedule or chain of moves; a paddock saved with a lane can't be
+Limits: one move at a time and one whole herd; no schedule or chain of moves; a paddock saved with a lane can't be
 picked as lane; the preview's "already there" counts anyone inside the new paddock, edge included; nothing checks that
-calves (no collar) are across; the live demo's own daily fence would end a move there (PLAN §7 step 7).
+calves (no collar) are across; the live demo's own daily fence would end a move there (PLAN §7 step 7,
+[demo-rotation-scope](../scope/demo-rotation-scope.md)).
+
+## Saved paddocks (2026-11-30, #90)
+The owner's choice after finding Move herd confusing on a phone. `server/engine/paddocks.py`, table `paddock`, column
+`fence.paddock_id`. A paddock is a named shape checked by the collar's rules when saved; **saving sends nothing**. The
+herd is "in" a paddock when the running herd fence came from it (`POST /api/paddocks/{id}/send`, "Put the herd here
+now", or the end of a move). Each fence keeps its own copy of the shape: editing or deleting a paddock never changes a
+fence already sent. A sandbox starts with its starting paddock saved and the herd in it.
+
+API: `GET /api/paddocks` (also `state.paddocks`, each with `herd_here`), `POST /api/paddocks/validate`, `POST
+/api/paddocks` (`herd_fence: true` = "Save as paddock" for the fence running now), `POST /api/paddocks/{id}` (edit),
+`DELETE /api/paddocks/{id}`, `POST /api/paddocks/{id}/send`. Names are unique per ranch, ignoring case; 100 a ranch.
+
+App (Fence tab): "The herd is in …", the paddock list with **Move herd here** and **Edit**, **+ Draw a paddock**, marks,
+and, folded away, "Advanced: send a fence straight to the collars". Move herd starts from a paddock and asks for a lane
+only when the two don't touch. Tests: `tests/test_paddocks.py`, `tests/test_herd_move_phone.py`.
+
+## Sandbox clock (2026-11-30, #91)
+A sandbox runs on its own clock: new ones start at 2026-06-01 07:00 MDT (a summer morning, matching the presets'
+weather), and the app shows its times as "Day 3, 7:15 AM" in ranch time (`ui.js` `setDayOne`, from `GET
+/api/sandbox` `day_one`). Speeds 1x to 240x; fast-forward runs at 240x. Measured 2026-11-30 for 30 cows on one core:
+about 610x on the laptop, 410x on the server, before the engine's share; the worker runs every awake ranch in one
+process, so two awake ranches share that. The live ranch stays real time (#92).
 
 ## Paddock size and marks (2026-11-30)
 **Size** (`fences.measure`): grazing area (keep-outs taken out) and the length of the outer line, worked out in the

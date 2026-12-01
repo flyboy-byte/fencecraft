@@ -19,7 +19,8 @@ def save(runner):
     data |= {f"herd.{k}": v for k, v in herd.save().items()}
     data["grass"] = runner.pasture.grass
     meta = {"cows": herd.n, "seed": runner.a.seed, "origin": [runner.pasture.origin_lat, runner.pasture.origin_lon], "version": runner.backend.version,
-            "fences": [[f.version, f.rings_local, f.active_from, f.created_at] for f in book.by_version.values()]}
+            "fences": [[f.version, f.rings_local, f.active_from, f.created_at] for f in book.by_version.values()],
+            "owner": runner.owner.save_state()}
     data["meta"] = np.frombuffer(json.dumps(meta, default=float).encode(), dtype=np.uint8)
     tmp = runner.out / (FILE + ".tmp")
     with open(tmp, "wb") as f:

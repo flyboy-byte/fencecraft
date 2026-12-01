@@ -85,14 +85,38 @@ export function toast(text) {
   toastTimer = setTimeout(() => t.classList.remove("show"), 4000);
 }
 
-export const when = (t) => new Date(t * 1000).toLocaleString([], {
-  month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
-});
+// A sandbox runs on its own clock (decision #91): its times read "Day 3, 7:15 AM" in ranch time, never a calendar date,
+// so fast-forward doesn't land in the future. The live ranch is real time and keeps real dates.
+// Every preset ranch is in Mountain time (eastern New Mexico, northern Colorado).
+const RANCH_ZONE = "America/Denver";
+let dayOne = null; // ranch time of the sandbox's first moment; null on the live ranch
+export function setDayOne(t) { dayOne = t ?? null; }
+
+function ranchDay(t) {
+  const date = (x) => {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: RANCH_ZONE, year: "numeric",
+      month: "numeric", day: "numeric" }).formatToParts(new Date(x * 1000)).map((q) => [q.type, q.value]));
+    return Date.UTC(+p.year, p.month - 1, +p.day);
+  };
+  return Math.round((date(t) - date(dayOne)) / 86400000) + 1;
+}
+
+function ranchClock(t, options) {
+  return `Day ${ranchDay(t)}, ${new Date(t * 1000).toLocaleTimeString([], { timeZone: RANCH_ZONE, ...options })}`;
+}
+
+export const when = (t) => dayOne !== null ? ranchClock(t, { hour: "numeric", minute: "2-digit" })
+  : new Date(t * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
 // To the second: for pinning down when something happened.
-export const whenExact = (t) => new Date(t * 1000).toLocaleString([], {
-  weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit",
-});
+export const whenExact = (t) => dayOne !== null ? ranchClock(t, { hour: "numeric", minute: "2-digit", second: "2-digit" })
+  : new Date(t * 1000).toLocaleString([], {
+    weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit",
+  });
+
+// A chart's time axis: day and hour.
+export const whenAxis = (t) => dayOne !== null ? `Day ${ranchDay(t)} ${new Date(t * 1000).toLocaleTimeString([],
+  { timeZone: RANCH_ZONE, hour: "numeric" })}` : new Date(t * 1000).toLocaleString([], { weekday: "short", hour: "2-digit" });
 
 // A paddock's size as a grazier says it: acres, then feet of fence for a small one and miles for a big one.
 export function paddockSize(size) {

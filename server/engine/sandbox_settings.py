@@ -16,7 +16,7 @@ FIXED = {
     ("run", "track_s"): "The hosted app keeps collar report history; raw truth tracks are available with the local runner.",
 }
 RANGES = {
-    ("run", "cows"): (1, 50), ("run", "days"): (1 / 24, 60), ("run", "speed"): (1, 60),
+    ("run", "cows"): (1, 50), ("run", "days"): (1 / 24, 60), ("run", "speed"): (1, 240),
     ("run", "seed"): (0, 2**32 - 1), ("pasture", "grass_seed"): (0, 2**32 - 1),
     ("pasture", "width"): (100, 10000), ("pasture", "height"): (100, 10000),
     ("pasture", "cell"): (1, 500), ("pasture", "cell_kg"): (0.01, 1000),

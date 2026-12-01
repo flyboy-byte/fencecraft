@@ -1,4 +1,5 @@
 // A single-series bar chart with fence-change markers and a tooltip. One hue, thin bars, quiet grid.
+import { whenAxis } from "./ui.js";
 const NS = "http://www.w3.org/2000/svg";
 function s(tag, attrs, text) {
   const el = document.createElementNS(NS, tag);
@@ -14,8 +15,7 @@ function niceMax(v) {
 }
 
 // data: [{t, v, tip: [lines]}], marks: [t]
-export function bars(data, { marks = [], label, format = (t) => new Date(t * 1000).toLocaleString([], {
-  weekday: "short", hour: "2-digit" }) } = {}) {
+export function bars(data, { marks = [], label, format = whenAxis } = {}) {
   const W = 360, H = 150, L = 30, B = 18, T = 8;
   const wrap = document.createElement("div");
   wrap.className = "chart";

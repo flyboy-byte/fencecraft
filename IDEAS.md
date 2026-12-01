@@ -216,3 +216,8 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
   herd) is to be built as proposed (#87).
 - 2026-11-30 owner: "Close the prs if they are still open, and keep documenting so[ ]I can audit"; then "Oh ya finish and
   deploy it" (step 6). Move herd is live (`876c135`); the choices in it are still Claude's (#87, #89).
+
+## 2026-11-30 — after the sim audit
+- Owner: "Fix all that, fix the date bug, and scope out step 7 … scope out how to improve cows … a better gap.md for just
+  the simulator". Chosen the same day: saved paddocks (#90), the sandbox on its own faster clock (#91), the live demo stays
+  real time (#92), effort goes into the simulator (#93). One deploy at the end, when everything is tested.

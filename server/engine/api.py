@@ -22,9 +22,9 @@ from pydantic import BaseModel, Field
 
 from opcodec import Config
 
-from . import alerts, fences, marks, moves, research, sandbox
+from . import alerts, fences, marks, moves, paddocks, research, sandbox
 from .config import Settings
-from .db import Database, RanchMissing, SandboxDatabase, ranch_now
+from .db import VISITOR_FENCED, Database, RanchMissing, SandboxDatabase, ranch_now, set_meta
 from .exports import CSV_SLOTS, RanchCSV
 from .ingest import ingest, when
 from .limits import WindowLimit
@@ -88,6 +88,7 @@ class CollarIn(BaseModel):
 
 HISTORY_POINTS = 1000   # positions per animal in one playback
 HISTORY_FENCES = 200
+HISTORY_SEED_S = 2 * 3600  # how far back to look for where an animal was when a playback stretch begins
 MAX_PULSES = 5000
 
 
@@ -405,7 +406,7 @@ def create_app(settings: Settings) -> FastAPI:
     def fence_json(f: dict) -> dict:
         return {"version": f["version"], "name": f["name"], "zone_width_m": f["zone_width_m"], "rings": f["rings"],
                 "active_from": f["active_from"], "created": f["created_ranch"], "warnings": f["warnings"],
-                "herd": f["herd"],
+                "herd": f["herd"], "paddock_id": f.get("paddock_id"),
                 "size": fences.measure(f["rings"][0], f["rings"][1:])}
 
     def today(c: dict, now: int) -> dict:
@@ -422,6 +423,14 @@ def create_app(settings: Settings) -> FastAPI:
         with d.connection() as conn:
             now = ranch_now(conn)
             collars = [today(c, now) for c in conn.execute(f"SELECT {COLLAR} FROM collar ORDER BY id").fetchall()]
+            # The last 24 h, as on each cow's own page. A collar's "today" runs from midnight UTC, 5 pm in New Mexico.
+            day = when(now - 86400)
+            warned = {r["collar_id"]: r["n"] for r in conn.execute(
+                "SELECT collar_id, sum(warnings)::int AS n FROM report WHERE time>%s GROUP BY 1", (day,))}
+            pulsed = {r["collar_id"]: r["n"] for r in conn.execute(
+                "SELECT collar_id, count(*)::int AS n FROM event WHERE name='PULSE' AND time>%s GROUP BY 1", (day,))}
+            for c in collars:
+                c["warnings_24h"], c["pulses_24h"] = warned.get(c["id"], 0), pulsed.get(c["id"], 0)
             base = conn.execute("SELECT extract(epoch FROM now() - last_seen)::int AS ago, stats FROM base_station "
                                 "ORDER BY last_seen DESC NULLS LAST LIMIT 1").fetchone()
             running = fences.herd_fence(conn, now)
@@ -440,9 +449,11 @@ def create_app(settings: Settings) -> FastAPI:
                              "JOIN fence f USING (version) JOIN collar c ON c.id=a.collar_id AND NOT c.retired "
                              "GROUP BY f.version ORDER BY f.seq").fetchall()]}
             marked = marks.listed(conn)
+            saved = paddocks.listed(conn, now)
             move = moves.status(conn)
         online = bool(base) and base["ago"] is not None and base["ago"] <= settings.base_offline_s
-        return {"ranch_time": now, "collars": collars, "fence": fence, "marks": marked, "move": move, "alerts_open": n_alerts,
+        return {"ranch_time": now, "collars": collars, "fence": fence, "marks": marked, "paddocks": saved, "move": move,
+                "alerts_open": n_alerts,
                 "report_interval_min": cfg["settings"]["report_interval_min"] if cfg else Config(1).report_interval_min,
                 "base": {"online": online, "seen_s_ago": base["ago"] if base else None,
                          "radio_connected": bool(base and base["stats"].get("radio_connected")),
@@ -470,6 +481,61 @@ def create_app(settings: Settings) -> FastAPI:
         with d.connection() as conn:
             marks.remove(conn, mark_id)
 
+    # ---- saved paddocks (engine/paddocks.py, #90). Saving one sends nothing; "send" puts the herd in it at once. ----
+    @app.get("/api/paddocks", dependencies=app_api)
+    def get_paddocks(d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            return paddocks.listed(conn)
+
+    @app.post("/api/paddocks/validate", dependencies=app_api)
+    def validate_paddock(body: paddocks.PaddockIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        size = fences.measure(body.inclusion, body.exclusions)
+        with d.connection() as conn:
+            try:
+                _, warnings = paddocks.check(conn, body)
+            except fences.Invalid as e:
+                return {"ok": False, "errors": e.errors, "warnings": [], "size": size}
+        return {"ok": True, "errors": [], "warnings": warnings, "size": size}
+
+    @app.post("/api/paddocks", status_code=201, dependencies=edit_api)
+    def add_paddock(body: paddocks.PaddockIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            out = paddocks.add(conn, body)
+        if isinstance(d, Database):
+            state["rev"] += 1
+        return out
+
+    @app.post("/api/paddocks/{paddock_id}", dependencies=edit_api)
+    def change_paddock(paddock_id: int, body: paddocks.PaddockIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            out = paddocks.change(conn, paddock_id, body)
+        if isinstance(d, Database):
+            state["rev"] += 1
+        return out
+
+    @app.delete("/api/paddocks/{paddock_id}", status_code=204, dependencies=edit_api)
+    def delete_paddock(paddock_id: int, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            paddocks.remove(conn, paddock_id)
+        if isinstance(d, Database):
+            state["rev"] += 1
+
+    @app.post("/api/paddocks/{paddock_id}/send", dependencies=edit_api)
+    def send_paddock(paddock_id: int, body: paddocks.SendIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            if isinstance(d, SandboxDatabase):
+                moves.lock(conn)
+                sandbox.require_clock(conn, allow_empty=True)
+            out = paddocks.send(conn, paddock_id, body)
+            if isinstance(d, SandboxDatabase) and "version" in out:
+                set_meta(conn, VISITOR_FENCED, True)  # the simulated rotation stops: it would replace this fence
+            moves.advance(conn)  # a fence sent during a move ends it
+        if "needs_confirmation" in out:
+            return JSONResponse({"warnings": out["needs_confirmation"]}, status_code=409)
+        if isinstance(d, Database):
+            state["rev"] += 1
+        return out
+
     # ---- Move herd (engine/moves.py). On the live ranch it counts as a fence change; anyone watching may look. ----
     @app.get("/api/move", dependencies=app_api)
     def get_move(d: Database | SandboxDatabase = Depends(ranch_db)):
@@ -492,6 +558,7 @@ def create_app(settings: Settings) -> FastAPI:
             if isinstance(d, SandboxDatabase):
                 moves.lock(conn)
                 sandbox.require_clock(conn, allow_empty=True)
+                set_meta(conn, VISITOR_FENCED, True)  # the simulated rotation stops: it would undo the visitor's move
             out = change(conn)
             if used and settings.demo_research and isinstance(d, SandboxDatabase) and "needs_confirmation" not in out:
                 research.attempt(conn, research.sandbox_usage, used)
@@ -596,9 +663,15 @@ def create_app(settings: Settings) -> FastAPI:
             since = now - int(hours * 3600)
             first = conn.execute("SELECT extract(epoch FROM min(time))::bigint AS t FROM report WHERE time>%s "
                                  "AND geom IS NOT NULL", (when(since),)).fetchone()["t"]
-            start = now if first is None else min(first, now)
+            # Where each animal was just before the stretch, so all of them are on the map from its first moment
+            # (without it, playback opened on the one cow that happened to report first).
+            seeds = conn.execute(
+                "SELECT DISTINCT ON (collar_id) collar_id, extract(epoch FROM time)::bigint AS t, ST_Y(geom) AS lat, "
+                "ST_X(geom) AS lon, state FROM report WHERE time<=%s AND time>%s AND geom IS NOT NULL "
+                "ORDER BY collar_id, time DESC", (when(since), when(since - HISTORY_SEED_S))).fetchall()
+            start = now if first is None else min(since if seeds else first, now)
             step = max(1, math.ceil((now - start) / HISTORY_POINTS))
-            rows = conn.execute(
+            rows = seeds + conn.execute(
                 "SELECT DISTINCT ON (collar_id, bucket) collar_id, t, lat, lon, state FROM ("
                 " SELECT collar_id, extract(epoch FROM time)::bigint AS t, ST_Y(geom) AS lat, ST_X(geom) AS lon, "
                 " state, floor(extract(epoch FROM time) / %s)::bigint AS bucket FROM report "
@@ -691,6 +764,8 @@ def create_app(settings: Settings) -> FastAPI:
                 sandbox.require_clock(conn, allow_empty=True)
             out = fences.create(conn, body.inclusion, body.exclusions, body.zone_width_m, body.active_from,
                                 body.delay_s, body.name, body.accept_warnings)
+            if isinstance(d, SandboxDatabase) and "version" in out:
+                set_meta(conn, VISITOR_FENCED, True)  # the simulated rotation stops: it would replace this fence
             moves.advance(conn)  # a fence sent during a move ends it
             if settings.demo_research and isinstance(d, SandboxDatabase) and "version" in out:
                 research.attempt(conn, research.sandbox_usage, "fence_sent")

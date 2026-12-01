@@ -2,7 +2,10 @@
 docs/scope/herd-move-scope.md, decision #87, PROPOSED).
 
 1. Open: the herd fence becomes the current paddock, the new one and any lane between them, as one shape.
-2. Wait: until 9 in 10 of the cows heard lately are across (inside the new paddock by the warning zone plus 5 m).
+2. Wait: until 9 in 10 of the cows heard lately are across: their last two reports inside the new paddock by the
+   warning zone plus 5 m. Two, because the fence reaches a collar only at her next report, and a cow seen once just
+   inside can have wandered back by then (audit 2026-11-30 M3). Never within one report interval of the switch, so
+   every collar has been heard on the opened fence first (M1).
 3. Close: each cow that is across gets the new paddock as a fence of her own; later ones as they arrive.
 4. Done: when every collar runs it, it becomes the herd fence. No new download.
 
@@ -17,7 +20,7 @@ from shapely.ops import unary_union
 
 from opcodec import MAX_EXCL, MAX_VERTS, Config, FenceSpec
 
-from . import alerts, fences, marks
+from . import alerts, fences, marks, paddocks
 from .db import get_meta, ranch_now, set_meta
 
 KEY = "herd_move"
@@ -34,7 +37,8 @@ SLIVER_M2 = 4.0              # a smaller gap left between the shapes is filled
 
 class MoveIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    inclusion: list = Field(max_length=200)                      # the new paddock
+    paddock_id: int | None = None                                # a saved paddock to go to (#90); or draw one:
+    inclusion: list = Field(default=[], max_length=200)          # the new paddock
     exclusions: list[list] = Field(default=[], max_length=20)    # its keep-outs
     lane: list | None = Field(default=None, max_length=200)      # joins the paddocks if they don't touch
     zone_width_m: float | None = None                            # of both fences; the current one's if not given
@@ -119,6 +123,15 @@ def prepare(conn, body: MoveIn) -> dict:
         raise fences.Invalid(["send the herd a fence first"])
     if current["active_from"] > now:
         raise HTTPException(409, "wait for the scheduled fence to switch on first")
+    if body.paddock_id is not None:  # a saved paddock: its shape, zone and name
+        saved = paddocks.get(conn, body.paddock_id)
+        if current.get("paddock_id") == body.paddock_id:
+            raise fences.Invalid(["the herd is already in that paddock"])
+        body = body.model_copy(update={"inclusion": saved["rings"][0], "exclusions": saved["rings"][1:],
+                                       "name": body.name or saved["name"], "zone_width_m": body.zone_width_m
+                                       if body.zone_width_m is not None else saved["zone_width_m"]})
+    elif not body.inclusion:
+        raise fences.Invalid(["choose the paddock to move to"])
     zone = body.zone_width_m if body.zone_width_m is not None else current["zone_width_m"]
     scale, collars, water = fences.audio_scale(conn), fences.positions(conn), marks.waters(conn)
     try:
@@ -147,34 +160,49 @@ def prepare(conn, body: MoveIn) -> dict:
         else:
             seen["inside" if _inside(local, area, c) else "elsewhere"] += 1
     return {"current": current, "zone": zone, "destination": destination, "open": opened, "warnings": warnings,
+            "name": body.name,
             "preview": seen, "begin": now + max(body.delay_s, 2 * _interval(conn))}
 
 
 # ---- where everyone is ----
 def tally(conn, plan: dict, now: int) -> dict:
     """Each active collar: "closed" (given the new fence), "across" (arrived, not yet given it), "waiting" (still to
-    go) or "unknown" (no recent position). Positions from before the opened fence switched on don't count."""
+    go) or "unknown" (no recent position). Positions from before the opened fence switched on don't count; "across"
+    needs her last two positions inside. "silent": given the new fence a while ago, not running it, not heard since."""
     local, area = _shape(plan["destination"])
     core = area.buffer(-(plan["zone_width_m"] + ACROSS_PAD_M))
     fresh = FRESH_INTERVALS * _interval(conn)
+    # Each collar's last two positions since the switch.
+    fixes: dict[int, list[dict]] = {}
+    for r in conn.execute(
+            "SELECT collar_id, lat, lon FROM (SELECT collar_id, ST_Y(geom) AS lat, ST_X(geom) AS lon, row_number() "
+            "OVER (PARTITION BY collar_id ORDER BY time DESC) AS k FROM report WHERE time>=to_timestamp(%s) "
+            "AND geom IS NOT NULL) r WHERE k<=2", (plan["begin"],)).fetchall():
+        fixes.setdefault(r["collar_id"], []).append(r)
     cows, loose = [], 0
-    for c in conn.execute("SELECT c.id, c.name, c.lat, c.lon, c.last_fix, c.fence_running, a.version AS own "
-                          "FROM collar c LEFT JOIN collar_fence a ON a.collar_id=c.id WHERE NOT c.retired "
-                          "ORDER BY c.id").fetchall():
+    for c in conn.execute("SELECT c.id, c.name, c.lat, c.lon, c.last_fix, c.last_rx, c.fence_running, "
+                          "a.version AS own, a.since FROM collar c LEFT JOIN collar_fence a ON a.collar_id=c.id "
+                          "WHERE NOT c.retired ORDER BY c.id").fetchall():
         known = c["last_fix"] is not None and c["lat"] is not None and now - c["last_fix"] <= fresh
+        silent = False
         if plan["dest"] is not None and c["own"] == plan["dest"]:
             where = "closed"
+            silent = (c["fence_running"] != plan["dest"] and now - c["since"] > fresh
+                      and (c["last_rx"] is None or now - c["last_rx"] > fresh))
         elif not known or c["last_fix"] < plan["begin"]:
             where = "unknown"
         else:
-            where = "across" if _inside(local, core, c) else "waiting"
+            two = fixes.get(c["id"], [])
+            where = "across" if len(two) == 2 and all(_inside(local, core, f) for f in two) else "waiting"
         if where != "closed" and not (known and _inside(local, area, c)):
             loose += 1  # would be outside if the fence closed on everyone now
-        cows.append({"id": c["id"], "name": c["name"], "where": where, "running": c["fence_running"]})
+        cows.append({"id": c["id"], "name": c["name"], "where": where, "running": c["fence_running"],
+                     "silent": silent})
     count = {k: sum(c["where"] == k for c in cows) for k in ("closed", "across", "waiting", "unknown")}
     heard = len(cows) - count["unknown"]
     return {"cows": cows, "total": len(cows), "heard": heard,
             "needed": max(1, math.ceil(plan["close_at"] * heard - 1e-9)), "loose_if_closed": loose, **count,
+            "running_new": sum(plan["dest"] is not None and c["running"] == plan["dest"] for c in cows),
             "across": count["closed"] + count["across"]}  # arrived, whether or not given the new fence yet
 
 
@@ -206,11 +234,12 @@ def start(conn, body: MoveIn) -> dict:
     if p["warnings"] and not body.accept_warnings:
         return {"needs_confirmation": p["warnings"]}
     now = ranch_now(conn)
-    name = body.name.strip() or "New paddock"
+    name = p["name"].strip() or "New paddock"
     sent = fences.create(conn, p["open"][0], p["open"][1:], p["zone"], p["begin"], 0, f"Opened for {name}", True)
     plan = {"state": "running", "stage": "opening", "name": name, "zone_width_m": p["zone"],
             "destination": p["destination"], "previous": p["current"]["version"], "open": sent["version"], "dest": None,
             "started": now, "begin": p["begin"], "close_at": body.close_at, "ended": None, "reason": None,
+            "paddock_id": body.paddock_id,
             "warnings": p["warnings"]}
     set_meta(conn, KEY, plan)
     return status(conn)
@@ -238,7 +267,7 @@ def close_now(conn) -> dict:
     loose = tally(conn, plan, ranch_now(conn))["loose_if_closed"]
     if plan["dest"] is None:
         plan["dest"] = fences.create(conn, plan["destination"][0], plan["destination"][1:], plan["zone_width_m"],
-                                     None, 0, plan["name"], True)["version"]
+                                     None, 0, plan["name"], True, paddock_id=plan.get("paddock_id"))["version"]
     else:
         fences.promote(conn, plan["dest"])
     _end(conn, plan, "complete", f"Closed by hand with {loose} not in the new paddock." if loose else "Closed by hand.")
@@ -256,10 +285,15 @@ def cancel(conn) -> dict:
     keep = conn.execute("SELECT * FROM fence WHERE version=%s", (plan["previous"] if early else plan["open"],)).fetchone()
     if keep is None:  # its number has been used again since
         raise HTTPException(409, "that fence is gone: send the herd a fence instead")
-    fences.create(conn, keep["rings"][0], keep["rings"][1:], keep["zone_width_m"], None, 0, keep["name"], True)
+    fences.create(conn, keep["rings"][0], keep["rings"][1:], keep["zone_width_m"], None, 0, keep["name"], True,
+                  paddock_id=keep.get("paddock_id"))  # still the same paddock
     _end(conn, plan, "cancelled", "Cancelled before it started. The old fence stays." if early else
          "Cancelled. Everyone keeps the opened fence; send a fence to close it.")
     return status(conn)
+
+
+def _names(names: list[str]) -> str:
+    return ", ".join(names[:5]) + ("…" if len(names) > 5 else "")
 
 
 # ---- the engine's turn ----
@@ -284,7 +318,9 @@ def advance(conn):
         if plan["dest"] is None:
             plan["stage"] = "waiting"
             # With most of the herd unheard (the base or radio down, say) "9 in 10" of the rest says nothing.
-            if t["heard"] * 2 < t["total"] or not t["heard"]:
+            if now < plan["begin"] + _interval(conn):
+                plan["reason"] = "Waiting for every collar to report on the opened fence."
+            elif t["heard"] * 2 < t["total"] or not t["heard"]:
                 plan["reason"] = "Waiting to hear from the herd."
             elif t["across"] < t["needed"]:
                 plan["reason"] = f"Waiting for {t['needed']} to be across before closing."
@@ -292,7 +328,8 @@ def advance(conn):
                 arrived = [c["id"] for c in t["cows"] if c["where"] == "across"]
                 try:
                     plan["dest"] = fences.create(conn, plan["destination"][0], plan["destination"][1:],
-                                                 plan["zone_width_m"], None, 0, plan["name"], True, arrived)["version"]
+                                                 plan["zone_width_m"], None, 0, plan["name"], True, arrived,
+                                                 paddock_id=plan.get("paddock_id"))["version"]
                 except fences.Invalid as e:
                     _end(conn, plan, "stopped", str(e))
                     return
@@ -305,11 +342,17 @@ def advance(conn):
                 fences.promote(conn, plan["dest"])
                 _end(conn, plan, "complete", None)
                 return
-        if now - plan["begin"] >= LATE_S:
-            late = [c["name"] for c in t["cows"] if c["where"] not in ("closed", "across")]
-            if late:
-                alerts.raise_alert(conn, "move_waiting",
-                                   f"Move to {plan['name']}: {len(late)} not across after {LATE_S // 3600} h "
-                                   f"({', '.join(late[:5])}{'…' if len(late) > 5 else ''})", t=now)
+        late = [c["name"] for c in t["cows"] if c["where"] not in ("closed", "across")] if (
+            now - plan["begin"] >= LATE_S) else []
+        silent = [c["name"] for c in t["cows"] if c["silent"]]
+        parts = [late and f"{len(late)} not across after {LATE_S // 3600} h ({_names(late)})",
+                 silent and f"{len(silent)} given the new paddock but not heard lately ({_names(silent)})"]
+        if late or silent:
+            message = f"Move to {plan['name']}: " + "; ".join(p for p in parts if p)
+            if not alerts.raise_alert(conn, "move_waiting", message, t=now):  # already open: keep it current
+                conn.execute("UPDATE alert SET message=%s WHERE type='move_waiting' AND cleared_at IS NULL "
+                             "AND message<>%s", (message, message))
+        else:
+            alerts.clear(conn, "move_waiting")
     if plan != before:
         set_meta(conn, KEY, plan)

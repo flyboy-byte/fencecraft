@@ -199,3 +199,8 @@ p.paddock-size { margin: 4px 0; }
 }
 
 .move summary { cursor: pointer; padding: 6px 0; font-weight: 600; }
+
+.advanced { margin-top: 16px; border-top: 1px solid var(--line); }
+.advanced summary { cursor: pointer; padding: 10px 0; font-weight: 600; color: var(--muted); }
+ul.paddocks li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+button.bad { color: var(--bad); }

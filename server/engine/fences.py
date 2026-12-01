@@ -204,7 +204,7 @@ def promote(conn, version: int):
 
 
 def create(conn, inclusion, exclusions, zone_w: float, active_from: int | None, delay_s: int, name: str,
-           accept_warnings: bool, collars: list[int] | None = None) -> dict:
+           accept_warnings: bool, collars: list[int] | None = None, paddock_id: int | None = None) -> dict:
     """Validate and store a new fence. Returns {"version", "warnings"} or {"needs_confirmation": warnings}.
 
     Without `collars` it is the herd fence: every collar gets it, and any fence of their own ends. With `collars` it is
@@ -240,9 +240,9 @@ def create(conn, inclusion, exclusions, zone_w: float, active_from: int | None, 
     conn.execute("DELETE FROM collar_fence WHERE version=%s", (version,))
     conn.execute(
         "INSERT INTO fence (version, name, zone_width_m, rings, geom, active_from, created_ranch, frames, warnings, "
-        "herd) VALUES (%s,%s,%s,%s, ST_SetSRID(ST_GeomFromGeoJSON(%s),4326), %s,%s,%s,%s,%s)",
+        "herd, paddock_id) VALUES (%s,%s,%s,%s, ST_SetSRID(ST_GeomFromGeoJSON(%s),4326), %s,%s,%s,%s,%s,%s)",
         (version, name[:80], zone_w, json.dumps(rings), json.dumps(geojson), active_from, now, json.dumps(frames),
-         json.dumps(warnings), collars is None))
+         json.dumps(warnings), collars is None, paddock_id))
     if collars is None:
         conn.execute("DELETE FROM collar_fence")
     else:
