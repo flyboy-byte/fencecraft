@@ -22,3 +22,28 @@ Reading: with the safeguards, guiding is as safe as opening the way in these run
 faster (one seed slower). Its real use is that cows can't drift back once the back has passed them. Three seeds of a
 cow model never fitted to moves: a direction, not a claim about real cattle. Results: `runs/herd-move-guide*/`,
 `runs/herd-move-open1/`.
+
+## v5 tried and not shipped (2026-12-01, commit `f0c7fbd`, on `main`, **not deployed**)
+A real sandbox run (240x) stalled after step 1 on "Waiting to hear where 6 cows are": a step needs every cow's fix from
+the latest report, and with radio loss one is nearly always late. v5 let one cow in ten be one report late, with 60 m more
+room behind her. Trial, seeds 1-3, same layout: done 12.3 / 10.3 / 6.2 h (v4: 12.3 / 10.5 / 6.2: no faster), no escape,
+no violation, but **1 / 0 / 2 cows briefly outside (6.6 min each)** where v4 had none. The trial shows 4-6 of 30 cows
+unheard at a time, more than a tenth, so the tolerance rarely applied. Not attributed to v5 without an old-code rerun.
+
+## Idea: a boundary computed from each cow's trend (owner, 2026-12-01) — PROPOSED, not built
+The owner's idea, after the v5 result: shrink the fence by an **algorithm over each cow's trend**, a calculated circle
+that closes as the herd trends toward the new ground, rather than waiting for fresh fixes. Cows learn a cue and carry it
+to a line that moves (eShepherd's moving fence, Nofence's moves), so steering by the line is sound.
+- Per cow: direction and speed from her last few fixes, and so where she can be by the next report (worst case).
+- The back line stays behind the *predicted* rearmost cow, not the last-reported one: a late cow is no reason to wait,
+  and one walking back toward the old ground meets the line sooner and is warned.
+- The close rate follows the herd: faster while most cows trend forward, holds while many press the line (warnings and
+  pulses).
+- Unchanged: no cow put outside the line, pulse only after the full audio escalation and only while heading out,
+  give up on any escape. Cows still choose their own way (#97): only the line moves.
+- Gate: the same 3-seed trial; ship only with no cow loose and no more pulses than v4.
+
+**Not part of this idea, and the owner's call:** cues that steer a cow by direction with no line in front of her
+(audio-only "this way", or a pulse for walking the wrong way). That would change #97 and the firmware rule that a pulse
+only fires while heading out across a line. Halter's help says it does not pulse to enforce a move; Monil and Nofence do
+not steer. If wanted: audio-only first, in the simulator, then a separate decision on any pulse.
