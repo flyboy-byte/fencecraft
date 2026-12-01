@@ -282,7 +282,7 @@ def test_a_restarted_sandbox_does_not_flood_the_app_with_no_gps_boot_reports(fre
     app = create_app(settings)
     with TestClient(app) as client:
         assert client.post("/api/sandbox", json={"preset": "demo"}).status_code == 201
-        assert client.post("/api/sandbox/reset", json={"overrides": {"run": {"cows": 4}}}).status_code == 200
+        assert client.post("/api/sandbox/reset", json={"overrides": {"run": {"cows": 30}}}).status_code == 200
         budget = ResourceBudget(tmp_path, probe=lambda _: Capacity(2048, 1024, None, None))
         boss = Supervisor(app.state.db, settings, RANCHES, tmp_path, limit=1, budget=budget)
         boss.tick()

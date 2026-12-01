@@ -36,7 +36,7 @@ from .scenario import PLANS, FenceBook, Metrics, relearn
 from .world import GpsModel, Pasture
 
 DT = 1.0  # world step, seconds
-WARMUP_S = 45  # after a resume: base off while the restarted collars find satellites (F3)
+WARMUP_S = 180  # after a resume: base off (at most this long) until the restarted collars have a fix (F3)
 SAVE_EVERY_S = 60  # sim seconds between saves of state.npz
 # 0.5 W panel, ~340 mAh/day in a clear summer day (electrical-architecture.md, INF).
 PANEL_PEAK_MA = 45.0
@@ -283,8 +283,10 @@ class Runner:
             reset = self.rng.random(self.a.cows) < self.a.reboots_per_day * DT / 86400
             self.sim.inp["reboot"] = reset
             self.metrics.boots += reset
+        if self.warmup_left > 0:  # done early once every collar is out of safe mode (has a fix and a fence)
+            ready = WARMUP_S - self.warmup_left >= 30 and not (self.sim.out["safe"] != 0).any()
+            self.warmup_left = 0 if ready else self.warmup_left - 1
         down = any(start <= k * DT / 3600 < start + hours for start, hours in self.outages) or self.warmup_left > 0
-        self.warmup_left = max(0, self.warmup_left - 1)
         if down != self.base_down:
             self.base_down = down
             self.sim.set_param("base_down", down)
