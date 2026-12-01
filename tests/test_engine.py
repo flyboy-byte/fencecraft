@@ -402,3 +402,28 @@ def test_owner_chooses_phone_alerts_and_a_cow_that_has_not_moved_is_flagged(app)
         alerts.not_moving(conn, T0 + 9 * 3600)
     assert ("not_moving", 1000) in open_alerts(app, h)
     assert not {c for t, c in open_alerts(app, h) if t == "not_moving"} - {1000}
+
+
+def test_a_group_keeps_its_own_fence_when_the_herd_gets_a_new_one(app):
+    # A4 (#99): groups with their own fence; a herd fence goes to everyone else.
+    h, feed = login(app), Feed(app)
+    feed.send(*[feed.status(cid, T0) for cid in (1000, 1001, 1002, 1003)])
+    big = square(-106.9, 34.05, 0.003)
+    herd = app.post("/api/fences", json={"inclusion": big, "accept_warnings": True}, headers=h).json()["version"]
+    pad = app.post("/api/paddocks", json={"name": "North", "inclusion": square(-106.899, 34.051, 0.001)},
+                   headers=h).json()["id"]
+    g = app.post("/api/groups", json={"name": "Heifers", "collars": [1000, 1001]}, headers=h)
+    assert g.status_code == 201, g.text
+    gid = g.json()["id"]
+    sent = app.post(f"/api/paddocks/{pad}/send", json={"group_id": gid, "accept_warnings": True}, headers=h).json()
+    own = sent["version"]
+    st = app.get("/api/state", headers=h).json()
+    by = {c["id"]: c for c in st["collars"]}
+    assert by[1000]["own_fence"] == own and by[1001]["own_fence"] == own and by[1002]["own_fence"] is None
+    assert st["groups"][0]["name"] == "Heifers" and st["groups"][0]["count"] == 2
+    newer = app.post("/api/fences", json={"inclusion": big, "accept_warnings": True}, headers=h).json()["version"]
+    by = {c["id"]: c for c in app.get("/api/state", headers=h).json()["collars"]}
+    assert newer != herd and by[1000]["own_fence"] == own  # the group kept its paddock
+    assert app.delete(f"/api/groups/{gid}", headers=h).status_code == 204
+    by = {c["id"]: c for c in app.get("/api/state", headers=h).json()["collars"]}
+    assert by[1000]["own_fence"] is None and by[1000]["group_id"] is None  # back on the herd fence

@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field
 
 from opcodec import Config
 
-from . import alerts, fences, learning, marks, moves, paddocks, research, sandbox
+from . import alerts, fences, groups, learning, marks, moves, paddocks, research, sandbox
 from .config import Settings
 from .db import VISITOR_FENCED, Database, RanchMissing, SandboxDatabase, ranch_now, set_meta
 from .exports import CSV_SLOTS, RanchCSV
@@ -416,7 +416,7 @@ def create_app(settings: Settings) -> FastAPI:
 
     COLLAR = ("id, name, retired, lat, lon, state, zone, batt, temp, solar_mv, speed, flags, last_rx, last_fix, "
               "last_status, fence_running, audio_today, pulse_today, rssi, snr, "
-              "(SELECT a.version FROM collar_fence a WHERE a.collar_id=collar.id) AS own_fence")
+              "(SELECT a.version FROM collar_fence a WHERE a.collar_id=collar.id) AS own_fence, group_id")
 
     @app.get("/api/state", dependencies=app_api)
     def get_state(d: Database | SandboxDatabase = Depends(ranch_db)):
@@ -452,11 +452,13 @@ def create_app(settings: Settings) -> FastAPI:
                              "JOIN fence f USING (version) JOIN collar c ON c.id=a.collar_id AND NOT c.retired "
                              "GROUP BY f.version ORDER BY f.seq").fetchall()]}
             marked = marks.listed(conn)
+            herd_groups = groups.listed(conn)
             saved = paddocks.listed(conn, now)
             move = moves.status(conn)
             land = marks.land(conn)
         online = bool(base) and base["ago"] is not None and base["ago"] <= settings.base_offline_s
         return {"ranch_time": now, "collars": collars, "fence": fence, "marks": marked, "paddocks": saved, "move": move,
+                "groups": herd_groups,
                 "land": land, "alerts_open": n_alerts,
                 "report_interval_min": cfg["settings"]["report_interval_min"] if cfg else Config(1).report_interval_min,
                 "base": {"online": online, "seen_s_ago": base["ago"] if base else None,
@@ -524,13 +526,43 @@ def create_app(settings: Settings) -> FastAPI:
         if isinstance(d, Database):
             state["rev"] += 1
 
+    # ---- groups with their own fence (engine/groups.py, A4) ----
+    @app.get("/api/groups", dependencies=app_api)
+    def list_groups(d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            return groups.listed(conn)
+
+    @app.post("/api/groups", status_code=201, dependencies=edit_api)
+    def add_group(body: groups.GroupIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            out = groups.add(conn, body)
+        if isinstance(d, Database):
+            state["rev"] += 1
+        return out
+
+    @app.post("/api/groups/{group_id}", dependencies=edit_api)
+    def change_group(group_id: int, body: groups.GroupIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            out = groups.change(conn, group_id, body)
+        if isinstance(d, Database):
+            state["rev"] += 1
+        return out
+
+    @app.delete("/api/groups/{group_id}", status_code=204, dependencies=edit_api)
+    def delete_group(group_id: int, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            groups.remove(conn, group_id)
+        if isinstance(d, Database):
+            state["rev"] += 1
+
     @app.post("/api/paddocks/{paddock_id}/send", dependencies=edit_api)
     def send_paddock(paddock_id: int, body: paddocks.SendIn, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
             if isinstance(d, SandboxDatabase):
                 moves.lock(conn)
                 sandbox.require_clock(conn, allow_empty=True)
-            out = paddocks.send(conn, paddock_id, body)
+            out = (groups.send_paddock(conn, body.group_id, paddock_id, body) if body.group_id is not None
+                   else paddocks.send(conn, paddock_id, body))
             if isinstance(d, SandboxDatabase) and "version" in out:
                 set_meta(conn, VISITOR_FENCED, True)  # the simulated rotation stops: it would replace this fence
             moves.advance(conn)  # a fence sent during a move ends it

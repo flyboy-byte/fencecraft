@@ -26,7 +26,7 @@ const savedBackground = () => {
 };
 
 const app = {
-  tab: "map", state: null, selected: null, filter: "", herdFilter: "", learnFilter: "", trackHours: 24, historyHours: 96,
+  tab: "map", state: null, selected: null, filter: "", herdFilter: "", learnFilter: "", groupEdit: null, trackHours: 24, historyHours: 96,
   heatOn: false, background: savedBackground(), panel: $("panel"), sheet: $("sheet"), map: null, fence: null,
 
   async show(id) { // from a list: jump to the animal on the map
@@ -100,8 +100,13 @@ const app = {
   draw() {
     const s = this.state;
     if (!s || this.playback?.active) return; // playback owns the map
+    const groupColor = new Map((s.groups ?? []).map((g) => [g.id, g.color]));
     const animals = s.collars.filter((c) => !c.retired)
-      .map((c) => ({ ...c, color: KINDS[kind(c, s.ranch_time, s.report_interval_min)].color }));
+      .map((c) => ({ ...c, color: KINDS[kind(c, s.ranch_time, s.report_interval_min)].color,
+        groupColor: groupColor.get(c.group_id) }));
+    const groupOf = new Map(s.collars.map((c) => [c.id, c.group_id]));
+    this.map.groupFences((s.fence?.own ?? []).map((f) => ({ rings: f.rings,
+      color: groupColor.get(groupOf.get(f.collars[0])) })).filter((f) => f.color));
     this.map.land(s.land);
     const landButton = document.getElementById("show-land");
     if (landButton) landButton.hidden = !s.land;

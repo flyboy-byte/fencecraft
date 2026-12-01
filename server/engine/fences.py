@@ -245,8 +245,9 @@ def create(conn, inclusion, exclusions, zone_w: float, active_from: int | None, 
         "herd, paddock_id) VALUES (%s,%s,%s,%s, ST_SetSRID(ST_GeomFromGeoJSON(%s),4326), %s,%s,%s,%s,%s,%s)",
         (version, name[:80], zone_w, json.dumps(rings), json.dumps(geojson), active_from, now, json.dumps(frames),
          json.dumps(warnings), collars is None, paddock_id))
-    if collars is None:
-        conn.execute("DELETE FROM collar_fence")
+    if collars is None:  # the herd fence: collars in a group keep their group's fence (groups.py, A4)
+        conn.execute("DELETE FROM collar_fence WHERE collar_id NOT IN "
+                     "(SELECT id FROM collar WHERE group_id IS NOT NULL)")
     else:
         assign(conn, version, collars, now)
     return {"version": version, "warnings": warnings, "active_from": active_from}

@@ -72,7 +72,7 @@ export class RanchMap {
 
   layers() {
     const m = this.map;
-    for (const id of ["heat", "land", "paddocks", "fence", "next", "zone", "dest", "then", "draft", "track", "marks", "across", "animals",
+    for (const id of ["heat", "land", "paddocks", "groups", "fence", "next", "zone", "dest", "then", "draft", "track", "marks", "across", "animals",
       "selected", "shocks"]) m.addSource(id, { type: "geojson", data: EMPTY });
     for (const kind of Object.keys(MARK_KINDS)) m.addImage(`mark-${kind}`, markIcon(kind), { pixelRatio: 2 });
     const add = (id, type, source, paint, extra = {}) => m.addLayer({ id, type, source, paint, ...extra });
@@ -82,6 +82,9 @@ export class RanchMap {
     // Saved paddocks (Fence tab): a thin dashed outline. The one the herd is in is drawn as the fence anyway.
     add("paddocks", "line", "paddocks", { "line-color": "#f5f5ef", "line-width": 1.6, "line-opacity": 0.85,
       "line-dasharray": [3, 2] });
+    // Groups with their own fence (A4): each in its group's colour.
+    add("group-fill", "fill", "groups", { "fill-color": ["get", "color"], "fill-opacity": 0.08 });
+    add("group-line", "line", "groups", { "line-color": ["get", "color"], "line-width": 3, "line-dasharray": [3, 1] });
     add("fence-fill", "fill", "fence", { "fill-color": "#2f9e5c", "fill-opacity": 0.1 });
     add("zone", "line", "zone", { "line-color": "#e0a100", "line-opacity": 0.28, "line-width": 1, "line-offset": 0 },
       { layout: { "line-join": "miter" } });
@@ -104,7 +107,8 @@ export class RanchMap {
     add("across", "circle", "across", { "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 7, 17, 13],
       "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#6a1b9a", "circle-stroke-width": 3 });
     add("animals", "circle", "animals", { "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 4, 17, 8],
-      "circle-color": ["get", "color"], "circle-stroke-color": "#fff", "circle-stroke-width": 2 });
+      "circle-color": ["get", "color"], "circle-stroke-color": ["get", "ring"],
+      "circle-stroke-width": ["case", ["==", ["get", "ring"], "#fff"], 2, 3] });
     add("shocks", "circle", "shocks", { "circle-radius": ["case", ["get", "big"], 10, 5.5],
       "circle-color": "#e0197d", "circle-opacity": 0.9, "circle-stroke-color": "#1b0010", "circle-stroke-width": 1.5 });
   }
@@ -134,6 +138,11 @@ export class RanchMap {
     this.set("dest", rings ? [feature({ type: "Polygon", coordinates: rings.map(closed) })] : []);
     this.set("across", arrived.filter((c) => c.lat !== null).map((c) =>
       feature({ type: "Point", coordinates: [c.lon, c.lat] })));
+  }
+
+  // Each group's own fence: [{rings, color}].
+  groupFences(list) {
+    this.set("groups", list.map((g) => feature({ type: "Polygon", coordinates: g.rings.map(closed) }, { color: g.color })));
   }
 
   // Saved paddocks: [{rings}] (only their outlines).
@@ -188,7 +197,7 @@ export class RanchMap {
   animals(list, selected) {
     const placed = list.filter((c) => c.lat !== null);
     this.set("animals", placed.map((c) => feature({ type: "Point", coordinates: [c.lon, c.lat] },
-      { id: c.id, color: c.color })));
+      { id: c.id, color: c.color, ring: c.groupColor ?? "#fff" })));
     const s = placed.find((c) => c.id === selected);
     this.set("selected", s ? [feature({ type: "Point", coordinates: [s.lon, s.lat] })] : []);
     if (!this.fitted && placed.length) this.fit(placed.map((c) => [c.lon, c.lat]));

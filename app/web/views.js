@@ -30,6 +30,48 @@ export async function alertsView(app) {
 const LEARN = { learned: ["Learned the fence", "#3c8a3c"], learning: ["Still learning", "#d08a1e"],
   too_few: ["Too few warnings to tell", "#8a8a8a"] };
 
+// Groups with their own fence (A4). Choosing members: tap animals in the list, then Save.
+function groupsCard(app) {
+  const groups = app.state.groups ?? [];
+  const ge = app.groupEdit;
+  if (ge) {
+    return h("div", { class: "card" },
+      h("b", {}, `Choose the animals in ${ge.name}`), h("div", { class: "muted" }, `${ge.chosen.size} chosen · tap animals below`),
+      h("div", { class: "row" },
+        h("button", { class: "primary", onclick: async () => {
+          try { await api(`groups/${ge.id}`, { collars: [...ge.chosen] }); app.groupEdit = null; toast("Group saved");
+            app.refresh(true); } catch (e) { toast(e.message); } } }, "Save"),
+        h("button", { onclick: () => { app.groupEdit = null; app.refresh(true); } }, "Cancel")));
+  }
+  const fenceName = (v) => (app.state.fence?.own ?? []).find((f) => f.version === v)?.name;
+  return h("div", { class: "card" },
+    h("div", { class: "row", style: "margin:0" }, h("b", { class: "grow" }, "Groups"),
+      !viewOnly() && h("button", { onclick: async () => {
+        const name = prompt("Name for the group (e.g. Heifers, Sick pen)");
+        if (!name?.trim()) return;
+        try {
+          const g = await api("groups", { name: name.trim().slice(0, 40) });
+          app.groupEdit = { id: g.id, name: g.name, chosen: new Set() };
+          app.refresh(true);
+        } catch (e) { toast(e.message); }
+      } }, "+ New group")),
+    !groups.length && h("div", { class: "muted" }, "Split the herd so a group can graze its own paddock: heifers, a sick pen, bulls."),
+    ...groups.map((g) => h("div", { class: "row" },
+      h("span", { class: "dot", style: `background:${g.color}` }),
+      h("span", { class: "grow" }, h("b", {}, g.name), h("span", { class: "muted" },
+        ` · ${g.count} animal${g.count === 1 ? "" : "s"} · ${g.fence_version ? fenceName(g.fence_version) ?? `fence ${g.fence_version}` : "on the herd fence"}`)),
+      !viewOnly() && h("button", { onclick: () => {
+        app.groupEdit = { id: g.id, name: g.name,
+          chosen: new Set(app.state.collars.filter((c) => c.group_id === g.id).map((c) => c.id)) };
+        app.refresh(true);
+      } }, "Animals"),
+      !viewOnly() && h("button", { onclick: async () => {
+        if (!confirm(`Delete ${g.name}? Its animals go back on the herd fence.`)) return;
+        try { await api(`groups/${g.id}`, undefined, "DELETE"); app.refresh(true); } catch (e) { toast(e.message); }
+      } }, "Delete"))),
+    groups.length > 0 && h("div", { class: "muted" }, "Put a group in a paddock from the Fence tab. Move herd moves everyone."));
+}
+
 export function herdView(app) {
   const { collars, ranch_time: now, report_interval_min: interval, fence } = app.state;
   const order = { out: 0, attention: 1, quiet: 2, gps: 3, cued: 4, ok: 5 };
@@ -57,11 +99,21 @@ export function herdView(app) {
         app.learnFilter = app.learnFilter === key ? "" : key; app.refresh(true); } },
         h("span", { class: "dot", style: `background:${color}` }), ` ${label}: ${n}`);
     })),
+    groupsCard(app),
     !rows.length && h("p", {class: "muted"}, app.herdFilter || app.filter ? "No animals match." : "No collars heard yet."),
-    ...rows.map((c) => h("div", { class: "card tap", onclick: () => app.show(c.id) },
+    ...rows.map((c) => h("div", { class: `card tap${app.groupEdit?.chosen.has(c.id) ? " on" : ""}`, onclick: () => {
+      const ge = app.groupEdit;
+      if (!ge) return app.show(c.id);
+      if (ge.chosen.has(c.id)) ge.chosen.delete(c.id); else ge.chosen.add(c.id);
+      app.refresh(true);
+    } },
       h("div", { class: "row", style: "margin:0" },
         h("span", { class: "dot", style: `background:${KINDS[c.k].color}` }),
-        h("b", { class: "grow" }, c.name), h("span", {}, KINDS[c.k].label)),
+        app.groupEdit && h("span", {}, app.groupEdit.chosen.has(c.id) ? "☑" : "☐"),
+        h("b", { class: "grow" }, c.name),
+        c.group_id && h("span", { class: "dot", title: (app.state.groups ?? []).find((g) => g.id === c.group_id)?.name,
+          style: `background:${(app.state.groups ?? []).find((g) => g.id === c.group_id)?.color ?? "#999"}` }),
+        h("span", {}, KINDS[c.k].label)),
       h("div", { class: "muted" }, [`battery ${battery(c)}`, `heard ${ago(c.last_rx, now)}`,
         `24 h: ${c.warnings_24h} warnings, ${c.pulses_24h} pulses`, c.learning && LEARN[c.learning.status][0],
         behind(c) && "old fence"]

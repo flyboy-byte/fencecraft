@@ -32,6 +32,7 @@ class SendIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     delay_s: int = Field(default=0, ge=0, le=30 * 86400)
     accept_warnings: bool = False
+    group_id: int | None = None  # send to one group only (groups.py, A4); none = the whole herd
 
 
 def check(conn, body: PaddockIn) -> tuple[list, list[str]]:

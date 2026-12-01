@@ -134,3 +134,13 @@ CREATE TABLE IF NOT EXISTS paddock (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE fence ADD COLUMN IF NOT EXISTS paddock_id bigint;
+
+-- Groups with their own fence (server/engine/groups.py, app-gaps §6, A4). A collar is in at most one group. A group's
+-- fence is a per-collar fence (collar_fence) for each member; a new herd fence leaves grouped collars on theirs.
+CREATE TABLE IF NOT EXISTS herd_group (
+  id bigserial PRIMARY KEY,
+  name text NOT NULL,
+  color text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE collar ADD COLUMN IF NOT EXISTS group_id bigint;

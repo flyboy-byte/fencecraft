@@ -171,6 +171,28 @@ export class FenceTab {
     }
   }
 
+  // A4: a group gets the paddock as a fence of its own; the rest of the herd stays where it is.
+  async putGroup(paddock, groupId = null, accept = false) {
+    const groups = this.app.state.groups ?? [];
+    if (groupId === null) {
+      const list = groups.map((g, i) => `${i + 1}. ${g.name} (${g.count})`).join("\n");
+      const pick = prompt(`Put which group in ${paddock.name}? Its fence switches now; cows outside it get no cues `
+        + `until they walk in.\n${list}`, "1");
+      const g = groups[Number(pick) - 1];
+      if (!g) return;
+      groupId = g.id;
+    }
+    try {
+      await api(`paddocks/${paddock.id}/send`, { group_id: groupId, accept_warnings: accept });
+      toast(`${paddock.name} is on its way to the group's collars`);
+      this.app.refresh(true);
+    } catch (e) {
+      if (e.status === 409 && Array.isArray(e.body?.warnings)) {
+        if (confirm(`${e.body.warnings.join(". ")}. Send anyway?`)) return this.putGroup(paddock, groupId, true);
+      } else toast(e.message);
+    }
+  }
+
   async send(accept) {
     if (this.mode === "paddock") return this.save();
     const move = this.herdMove.running;
@@ -241,6 +263,8 @@ export class FenceTab {
       p.herd_here ? h("span", { class: "ok" }, "Herd is here") : !viewOnly() && h("button", { class: "primary",
         disabled: Boolean(this.herdMove.running) || !current || this.app.sandboxWaiting(),
         onclick: () => this.herdMove.start(p) }, "Move herd here"),
+      !viewOnly() && (this.app.state.groups ?? []).length > 0 && h("button", { onclick: () => this.putGroup(p) },
+        "Put a group here"),
       !viewOnly() && h("button", { "aria-label": `Edit ${p.name}`, onclick: () =>
         this.start(structuredClone(p.rings), p.zone_width_m, { mode: "paddock", paddock: p, name: p.name }) }, "Edit")))));
     if (!viewOnly()) {
