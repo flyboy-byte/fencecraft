@@ -92,12 +92,18 @@ class EngineClient:
         self.token = None
 
     def post(self, path: str, body: dict) -> dict:
+        return self._call("POST", path, body)
+
+    def get(self, path: str):
+        return self._call("GET", path, None)
+
+    def _call(self, method: str, path: str, body):
         for attempt in (1, 2):
             if not self.token:
                 r = self.http.post("/api/login", json={"password": self.password})
                 r.raise_for_status()
                 self.token = r.json()["token"]
-            r = self.http.post(path, json=body, headers={"Authorization": f"Bearer {self.token}"})
+            r = self.http.request(method, path, json=body, headers={"Authorization": f"Bearer {self.token}"})
             if r.status_code != 401 or attempt == 2:
                 break
             self.token = None
@@ -119,6 +125,7 @@ class BridgeBackend(SimBackend):
         self.pending_water = None
         self.retry_at = 0.0
         self.errors: list[str] = []
+        self.marks_at = 0.0
 
     def confirm(self, collar: int, seq: int):
         pass  # the base agent confirms, once it has really stored the event
@@ -135,6 +142,18 @@ class BridgeBackend(SimBackend):
                     self.heard_downlink(msg)
         if (self.pending_water or self.pending_fence or self.pending_config) and time.monotonic() >= self.retry_at:
             self.flush()
+        if self.engine and not self.pending_water and time.monotonic() >= self.marks_at:
+            self.read_map_water()
+
+    def read_map_water(self):
+        """Water drawn on the ranch map is a real trough to the cows (#98 Q1). Checked every few seconds."""
+        self.marks_at = time.monotonic() + 5
+        try:
+            rows = self.engine.get("/api/marks")
+        except (httpx.HTTPError, OSError) as e:
+            self.errors.append(f"marks: {e}"[:300])
+            return
+        self.map_water = [(float(m["lon"]), float(m["lat"])) for m in rows if m["kind"] == "water"]
 
     def radio_message_safe(self, raw: bytes):
         m = usb_parse(raw)
