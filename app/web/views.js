@@ -1,6 +1,7 @@
 // The alerts, herd and "more" tabs, and the animal sheet over the map.
 import { ALERT_TITLES, FLAG, KINDS, STATES, ago, api, downloadRanchFile, h, kind, sandboxPage, toast, viewOnly, when, whenExact } from "./ui.js";
 import { bars } from "./chart.js";
+import { weeklyReport } from "./report.js";
 
 const battery = (c) => c.batt === null ? "–" : `${c.batt} %${c.flags & FLAG.charging ? " ⚡" : ""}`;
 
@@ -440,6 +441,8 @@ export async function moreView(app) {
     !viewOnly() && h("h2", {}, "Collar settings"), !viewOnly() && form,
     h("h2", {}, "Phone alerts"), alertForm,
     h("h2", {}, "Take your data"),
+    h("div", { class: "row" }, h("button", { onclick: () => weeklyReport(app).catch((e) => toast(e.message)) },
+      "Weekly report (print or PDF)")),
     h("ul", { class: "plain" },
       exportLink("export/reports.csv?days=30", "Positions and health, 30 days (CSV)"),
       exportLink("export/events.csv", "Events, a year (CSV)"),
