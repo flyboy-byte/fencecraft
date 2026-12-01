@@ -97,8 +97,8 @@ the cows better or worse overall. That is gap T1 below, and it comes first.
 3. **C7 moving cows** and **T4 trials**, with **O1** (step 7): the visible demo feature.
 4. **C5, C6**: the behaviour misses, judged by T1 so nothing slides back.
 5. **W2 grass and W4 water**, then **W1 terrain** (the largest, and what makes it look like a real ranch).
-6. **U1 licence, then U2 packaging** for OpenCollar; **U4 sheep** if serving them matters more than our cattle-first
-   order (#73). Owner's call.
+6. **U2 packaging** for OpenCollar (licence settled, U1). **No sheep for now** (owner, 2026-11-30: "no sheep no"):
+   U4 waits; cattle first stays (#73).
 
 Not now: S4 (needs hardware), C9 (large; after the classes pass), C10 (owner's rule).
 
@@ -110,7 +110,7 @@ Not now: S4 (needs hardware), C9 (large; after the classes pass), C10 (owner's r
 | To quote numbers outside the project | Phases 0 and 1, classes scored, a second dataset |
 
 ## 6. Questions for the owner
-- ~~Which other repository (U3)?~~ OpenCollar (owner, 2026-11-30). Does serving it move sheep (U4) ahead of the cows?
+- ~~Which other repository (U3)?~~ OpenCollar (owner, 2026-11-30). Sheep ahead of the cows? "no sheep no" (owner, 2026-11-30).
 - A licence for the repo or just the simulator (U1, #9)? Apache-2.0 would match OpenCollar's firmware.
 - What would make a herd move look wrong to you on the demo (C7)? How fast does a herd used to rotation walk to a
   fresh paddock when the gate opens?

@@ -42,8 +42,8 @@ rerun after.
 Full record: [work log](docs/audits/work-log-2026-11-30.md) "Evening".
 
 ## 3. Open with the owner
-- Step 7: go ahead? Defaults in demo-rotation-scope §9 (three paddocks, 3 days each, 7 am).
-- Sim order in gap.md §4 (scoreboard first). Does OpenCollar move **sheep** ahead of cattle (#73)?
+- Step 7: owner "idk" (2026-11-30). Not started; don't push it. Defaults in demo-rotation-scope §9.
+- Sim order in gap.md §4 (scoreboard first). Sheep for OpenCollar: "no sheep no" (owner, 2026-11-30); cattle first stays.
 - Licence detail: AGPL for a hosted server, CERN-OHL-S for hardware (#9 notes).
 - Still open from before: safety rules #30-#35 "dumb", believable cows #77, autonomy #69, sandbox slots #85.
 - UI ideas given earlier, not built: one-line top bar, wording ("pulses" vs "shocks", "Fence running: 4", km vs mi,
@@ -81,6 +81,6 @@ copy `~/open-pasture-876c135/` back and run `install.sh`; no database step (the 
 ## Do not re-raise
 Lambs; collar mass; species over the air; Heltec as the owner's pick; enclosure/collar layout; regulations; the
 collaborator; where the server runs; anything past Scale 3. Sim cows are trained and don't bolt or trot. Calves never
-get collars. Cattle first (#73) unless the owner moves sheep up for OpenCollar. Settled: repo public (#83), all settings in
+get collars. Cattle first (#73); no sheep for OpenCollar (owner, 2026-11-30). Settled: repo public (#83), all settings in
 the sandbox (#82), name Fencecraft (#10), saved paddocks (#90), sandbox own clock (#91), live demo real time (#92),
 GPL-3.0-or-later (#9).

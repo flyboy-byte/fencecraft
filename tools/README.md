@@ -17,6 +17,10 @@
   /var/lib/postgresql/data openpasture-db -p 55439 -c listen_addresses=127.0.0.1`; then, with absolute paths, `python
   tools/rehearse/rehearse_stepN.py <that folder> <repo>`. One script per step; `rehearse.py` is the first one and holds
   the shared helpers. A later release may break an older script: they record what was checked at the time.
+  **Keep the next one to about 10 minutes** (owner agreed 2026-11-30): in its own `sim()`, run the live sim with
+  `--speed=600 --move-days=0.1` (a fence move every 2.4 ranch hours, 15 s apart) instead of 120x and daily moves,
+  which made `rehearse_paddocks.py` take 40 minutes waiting for strip moves. A sped-up live sim that restarts moves its
+  clock back to the real time, so check collars by their reports, not the engine's collar table (HANDOFF §4).
   `rehearse/box_check.py` is different: it runs on the server after a deploy.
 - `loadgen.py`: loads the engine with a synthetic herd and times the speed targets (docs/design/engine.md).
 
