@@ -30,8 +30,14 @@ Confirmed on the VPS at release `a16e034`: the move was waiting for 27 cows; the
 - Firmware: 40 tests, no failed checks. Full Python run interrupted at the owner's request to skip Docker: 36 passed
   before interruption. No claim of a completed full-suite run.
 - The saved owner-ranch simulator state was exercised locally on the enlarged land; the entire `dif2` destination is
-  inside it. The model still has no explicit gate/lane-finding or owner-driving behaviour. Removing the wall makes
-  the move physically possible; it does not establish prompt or guaranteed herd arrival. This is the existing C7 gap
-  in `docs/sim/gap.md`, not a reason to teleport cows or silently change the destination.
+  inside it. In the 24-hour continuation, one cow was north of the former border at an hourly observation; no cows
+  were deep inside the destination at those observations, and there were no safety violations. Arrival is not a
+  condition of this repair: owner #97 explicitly requires cows to choose their own movement. No destination
+  attraction, herding command, teleport or artificial lane-following was added.
 
-Deployment status and the running release are recorded in PLAN.md §2 and HANDOFF.md.
+Deployed release `1bce301` at 2026-12-01 03:42 UTC (2026-11-30 MST). Four services active, 30 live collars on fence v5.
+Live API boundary validation passed (inside allowed, outside refused even with warning acceptance); disposable test
+ranch deleted. Existing owner sandbox/move preserved and verified after waking: expanded `sim_land` present, `dif2` still running with opened fence 2; worker memory about 62 MB. Database and state backups stay on the VPS under
+`/var/backups/open-pasture/pre-land-20261201T033933Z.dump` and `pre-land-state-20261201T033933Z.tar.gz`;
+retained code `~/open-pasture-a16e034-pre-land-20261201T033933Z`. Delete backups containing visitor data by 2026-12-31.
+Rollback to a smaller land needs the saved pre-land state if cows have moved beyond it.

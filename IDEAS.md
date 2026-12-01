@@ -221,3 +221,5 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 - Owner: "Fix all that, fix the date bug, and scope out step 7 … scope out how to improve cows … a better gap.md for just
   the simulator". Chosen the same day: saved paddocks (#90), the sandbox on its own faster clock (#91), the live demo stays
   real time (#92), effort goes into the simulator (#93). One deploy at the end, when everything is tested.
+
+- 2026-11-30 [simulator, owner #97] Moving a virtual fence must never tell the cows to head toward the requested paddock. Their movement follows their own state and the world; the land fix only removes the hidden physical obstruction.

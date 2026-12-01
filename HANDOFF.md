@@ -1,6 +1,6 @@
 # HANDOFF — Fencecraft
 
-Written 2026-11-30 MST. Active task: fix and deploy the owner's blocked ranch move on `sim-land-margin`.
+Written 2026-11-30 MST. Completed task: fix and deploy the owner's blocked ranch move on `sim-land-margin`.
 Owner authorized assessment, repair, direct push/deploy using the existing native VPS workflow, **no PR**.
 Owner then requested no Docker; the Docker-backed full test run was interrupted, not completed.
 
@@ -8,8 +8,11 @@ Owner then requested no Docker; the Docker-backed full test run was interrupted,
 
 Read [land fix](docs/scope/sim-land-scope.md). The old 600 x 400 m physical perimeter blocked the owner's `dif2`
 destination. Land margin, grass migration, actual bounds in the map/API, validation and hosted grid limits are built.
-The owner's ranch and move are preserved. Deployment pending at this writing; live release was `a16e034`.
-A VPS-only database and state backup plus retained code release are being made before installing.
+The owner’s ranch and move are preserved. Deployed `1bce301` at 2026-12-01 03:42 UTC via push.sh/install.sh;
+four services active, 30 live collars on fence v5. VPS-only database/state backups and retained old release are
+listed in the scope doc. Owner sandbox verified running with expanded `sim_land`, same `dif2` move/opened fence 2;
+worker memory about 62 MB. No PR used. Owner #97: do not direct cows toward a requested paddock; natural discovery
+time is expected, not a bug. No movement steering was added.
 
 ## Verification
 
@@ -17,8 +20,8 @@ A VPS-only database and state backup plus retained code release are being made b
 Final Docker-free selection: 17 passed. Firmware: 40 tests, no failed checks. Compile/JS syntax checks passed.
 Docker-free Chromium phone map check passed; screenshots inspected. Full suite stopped after 36 passes on owner request.
 The local copy contains only the simulated sandbox schema and state, not visitor tables; under ignored
-`runs/land-fix-2026-11-30/`. The saved move is physically inside the new bounds. Cows do not promptly discover the
-narrow lane themselves: known cow-model C7, not a guarantee of completed herd movement.
+`runs/land-fix-2026-11-30/`. The saved destination is physically inside the new bounds. Cows choose their own movement (#97); a completed
+move is not forced or promised. Live boundary API regression passed; temporary test ranch deleted.
 
 ## Separate work
 

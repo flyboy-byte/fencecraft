@@ -48,6 +48,7 @@ Outdated, don't build from these: `docs/background/` (predates #22, Meshtastic c
 - **Pulse only after full audio escalation, only while heading outward.** Escape state after 3 zones. Safe state on fault, low battery, bad GPS or no valid fence.
 - **Stimulus has a hardware energy cap** firmware cannot exceed. Stay far below IEC 60335-2-76 limits (5 J / 1 Hz / 10 ms); targets ~0.34 J sheep, ~0.7 J cattle; must be measured.
 - **No dog-collar 433 MHz triggering.** Purpose-built large-animal stimulus stage.
+- **Cows choose their own movement** (#97, owner, 2026-11-30). A virtual-fence move changes the enclosure and collar cues, never cow destinations or attraction toward the requested paddock.
 - **Reuse first** (decision #29): check `docs/research/prior-art-github.md` and reuse/integrate where licenses allow. Watch license compatibility (AGPL/GPL/CC-NC code can't be pasted in casually).
 - **Own firmware, not Meshtastic** (decision #22). Meshtastic docs in the repo are background only.
 
