@@ -168,7 +168,8 @@ const app = {
   brief() {
     const area = $("ranch-brief");
     // An open animal sheet or playback needs the room more.
-    area.hidden = this.tab !== "map" || this.snapshotStale || this.selected !== null || Boolean(this.playback?.active);
+    area.hidden = this.tab !== "map" || this.snapshotStale || this.selected !== null || this.paddock != null
+      || Boolean(this.playback?.active);
     if (area.hidden) return;
     const {collars, ranch_time: now, report_interval_min: interval, fence, alerts_open: alerts} = this.state;
     const counts = {out: 0, attention: 0, quiet: 0};
@@ -189,13 +190,24 @@ const app = {
       `${readiness.name} · ${this.sandboxWaiting() ? "Last known delivery" : readiness.label}`,
       () => this.openDelivery(readiness.delivery.version), readiness.remaining || this.sandboxWaiting() ? "warn" : "") :
       action("Fence", "No fence set", () => this.setTab("fence"));
+    // Where the herd is, as a paddock (#100), and what the rotation plan does next.
+    const home = (this.state.paddocks ?? []).find((p) => p.herd_here);
+    const rot = this.state.rotation?.state === "running" ? this.state.rotation : null;
+    const step = rot?.steps.find((x) => x.now), after = rot?.steps[rot.steps.indexOf(step) + 1] ?? (rot?.loop ? rot.steps[0] : null);
+    const inDays = step?.in ? Math.floor((now - step.in) / 86400) + 1 : null;
+    const paddockCard = home && action(`Herd in ${home.name}`, rot && step?.paddock_id === home.id && inDays
+      ? `day ${inDays} of ${step.days}${after ? ` · then ${after.name}` : ""}` : paddockChip(home, now),
+    () => this.openPaddock(home.id));
     const attention = h("div", {class: "brief-attention"},
       needs.map((status) => action(KINDS[status].label, `${counts[status]} ${counts[status] === 1 ? "animal" : "animals"}`,
         () => this.openHerd(status), status === "out" ? "bad" : "warn")),
       action("Alerts", alertsLabel, () => this.setTab("alerts"), alerts ? "warn" : ""));
     const focused = area.contains(document.activeElement);
     const index = focused ? Array.from(area.querySelectorAll("button")).indexOf(document.activeElement) : -1;
-    area.replaceChildren(move, attention);
+    // The paddock card replaces "Current fence" unless the fence is still reaching collars (then both).
+    const first = walking || !paddockCard ? move : paddockCard;
+    const fenceToo = !walking && paddockCard && (readiness?.remaining || readiness?.pending) ? move : null;
+    area.replaceChildren(...[first, fenceToo, attention].filter(Boolean));
     if (index >= 0) area.querySelectorAll("button")[index]?.focus({preventScroll: true});
   },
 
