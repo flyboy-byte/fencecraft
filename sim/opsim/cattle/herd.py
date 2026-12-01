@@ -20,6 +20,14 @@ LIE, LIE_CHEW, STAND, STAND_CHEW, GRAZE, WALK, DRINK = range(7)
 ACTIVITIES = ["lie", "lie_chew", "stand", "stand_chew", "graze", "walk", "drink"]
 # Where a walking cow is headed.
 NOWHERE, TO_WATER, TO_SHADE, TO_HERD, TO_PATCH, TO_CALF = range(6)
+# Why a cow is doing what she is doing: the last decision that set it (diagnostics only; never read by the model).
+WHY = ["settling in", "her own choice", "thirsty", "very thirsty", "hot: heading for shade", "cut off from the herd",
+       "going to her calf", "in heat, restless", "following others to water", "following others to shade",
+       "joining the herd to lie down", "waiting for room at the trough", "drinking", "done drinking",
+       "looking for better grass", "lost: too far out to find the herd", "stopped by a collar beep",
+       "turned away by a collar pulse", "back to grazing after a cue", "her calf is nursing", "arrived"]
+WHY_ID = {w: i for i, w in enumerate(WHY)}
+
 PURPOSES = ["grazing", "to water", "to shade", "to the herd", "to a patch", "to her calf", "other"]
 MEMORY_SPOTS = 48          # places remembered for a warning or pulse
 SAME_SPOT_M = 8.0          # a warning this close to a remembered one refreshes it
@@ -89,6 +97,8 @@ class Herd:
         self.activity = rng.choice([LIE_CHEW, STAND, GRAZE], n, p=[0.3, 0.1, 0.6])
         self.bout_left = rng.uniform(60, 1800, n)
         self.goal = np.zeros(n, dtype=int)
+        self.why = np.zeros(n, dtype=int)            # index into WHY
+        self.choice_p = np.zeros((n, 5))             # her odds at the last free choice: lie, lie chew, stand, stand chew, graze
         self.tx, self.ty = np.zeros(n), np.zeros(n)  # where she is walking to
         self.walk_left = np.zeros(n)
         self.station_left = rng.uniform(0, 10, n)    # grazing: time left biting here

@@ -230,3 +230,4 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
 
 - 2026-11-30 [realism, requested framework] Owner requested a new PR, distinct from #47, defining the realism needed and how to attain it. Codex proposal: multiple behavioural patterns and controlled responses, appropriate observation resolution, independent validation, rancher review and explicit uncertainty; docs/sim/realism-framework.md.
 - 2026-11-30 [process, owner #98] Build fast: features test themselves (watchable scene + quick check), owner gives feedback; full suite only before deploy. Queue Q1-Q5 in PLAN.md §7.
+- 2026-11-30 [process, owner #99] Full autonomy: build, merge and deploy without waiting; features over bugs. Add Q6 server sim logs and Q7 automated sandbox review.

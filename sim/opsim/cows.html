@@ -25,14 +25,17 @@
   details { margin:8px 0; } summary { cursor:pointer; color:var(--dim); }
 
 body { max-width:1100px; margin:auto; } #clock { font-variant-numeric:tabular-nums; } canvas { height: min(62vh,650px); }
-#selected { min-height:70px; } .error { color:#b43523; } button:disabled { opacity:.5; }
+#selected { min-height:70px; } .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin:8px 0; }
+.why { font-size:17px; font-weight:600; margin:2px 0 8px; } .needs { display:grid; grid-template-columns:auto 1fr auto; gap:4px 10px; align-items:center; font-size:13px; }
+.bar { height:8px; background:var(--line); border-radius:4px; overflow:hidden; } .bar i { display:block; height:100%; background:#bd7a24; }
+.odds { display:flex; flex-wrap:wrap; gap:6px 12px; font-size:13px; color:var(--dim); margin-top:8px; } .error { color:#b43523; } button:disabled { opacity:.5; }
 </style></head><body>
 <h1>Cattle simulator</h1><p>Independent cattle in a physical enclosure. Tap an animal to see what it is doing.</p>
 <div class="row"><b id="clock">Connecting…</b><span id="weather"></span></div>
 <div class="row"><button id="pause">Pause</button><label>Speed <select id="speed">
 <option value="1">1×</option><option value="30">30×</option><option value="60" selected>60×</option>
 <option value="240">240×</option><option value="1000">1000×</option></select></label>
-<button id="save">Save now</button><span id="saved" role="status"></span></div>
+<button id="save">Save now</button><span id="saved" role="status"></span><span id="actual" class="bad"></span></div>
 <p id="error" role="alert" class="error" hidden></p>
 <canvas id="world" aria-label="Enclosed pasture with cows, calves, water, shade and grass" role="img"></canvas>
 <div class="legend"><span>● Green: grazing</span><span>● Ochre: walking</span><span>● Brown: resting</span>
@@ -69,6 +72,7 @@ function render(){
    const [px,py]=project(a.x,a.y),r=kind==='calf'?3:5;ctx.fillStyle=colors[a.activity]||'#7c6653';
    ctx.beginPath();ctx.arc(px,py,r,0,2*Math.PI);ctx.fill();ctx.strokeStyle='#f7f6ec';ctx.lineWidth=1;ctx.stroke();
    ctx.strokeStyle=ctx.fillStyle;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+Math.cos(a.heading)*(r+4),py-Math.sin(a.heading)*(r+4));ctx.stroke();
+   if(selected?.kind===kind&&selected.id===a.id&&a.target){const [tx,ty]=project(a.target[0],a.target[1]);ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle='#111';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(tx,ty);ctx.stroke();ctx.restore();}
    if(selected?.kind===kind&&selected.id===a.id){ctx.strokeStyle='#111';ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,r+4,0,2*Math.PI);ctx.stroke();}
  }
  const c=state.clock,hour=Math.floor(c.hour),minute=Math.floor(c.hour%1*60);
@@ -77,11 +81,23 @@ function render(){
  $('pause').textContent=state.control.paused?'Resume':'Pause';
  if(![...$('speed').options].some(o=>o.value===String(state.control.speed))){const option=document.createElement('option');option.value=String(state.control.speed);option.textContent=`${state.control.speed}×`;$('speed').append(option);}
  $('speed').value=String(state.control.speed);
+ const act=state.control.actual||0;$('actual').textContent=!state.control.paused&&act>0&&act<state.control.speed*0.85?`running at ${Math.round(act)}× (this computer's top speed)`:'';
  $('counts').textContent=`${state.cows.length} adults · ${state.calves.length} calves · `+Object.entries(state.activity).map(([a,n])=>`${n} ${a.replaceAll('_',' ')}`).join(' · ');
  const a=selected&&(selected.kind==='calf'?state.calves:state.cows).find(a=>a.id===selected.id);
- if(a){$('selected').textContent=selected.kind==='calf'?`Calf ${a.id+1} · mother: cow ${a.dam+1} · ${a.activity}`:
-   `Cow ${a.id+1} · ${a.kind} · ${a.activity.replaceAll('_',' ')}${a.destination==='none'?'':` · heading for ${a.destination}`} · gut ${a.body.gut_kg.toFixed(1)} kg · water owed ${a.body.water_owed_l.toFixed(1)} L`;}
+ if(a)$('selected').innerHTML=selected.kind==='calf'?`<div class="card">Calf ${a.id+1} · mother: cow ${a.dam+1} · ${esc(a.activity)}</div>`:cowCard(a);
 }
+function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);}
+const ACT={lie:'lie',lie_chew:'lie & chew',stand:'stand',stand_chew:'stand & chew',graze:'graze'};
+function bar(label,value,max,text){const w=Math.max(0,Math.min(1,value/max))*100;return `<span>${label}</span><span class="bar"><i style="width:${w}%"></i></span><span>${text}</span>`;}
+function cowCard(a){const b=a.body,odds=Object.entries(a.odds||{});
+ return `<div class="card"><div>Cow ${a.id+1} · ${esc(a.kind)} · ${esc(a.activity.replaceAll('_',' '))}${a.destination==='none'?'':` → ${esc(a.destination)}`}</div>
+ <div class="why">Why: ${esc(a.why||'')}</div><div class="needs">
+ ${bar('Hunger',b.hunger_kg,5,`${b.hunger_kg.toFixed(1)} kg owed`)}
+ ${bar('Thirst',b.water_owed_l,40,`${b.water_owed_l.toFixed(0)} L owed`)}
+ ${bar('Heat',b.heat,2,b.heat<.5?'comfortable':b.heat<1?'warm':'hot')}
+ ${bar('Needs rest',b.lie_need_h+1.5,9.5,`${b.lie_need_h.toFixed(1)} h`)}
+ ${bar('Gut',b.gut_kg,15,`${b.gut_kg.toFixed(1)} kg`)}</div>
+ ${odds.some(([,v])=>v>0)?`<div class="odds">Her odds at her last choice: ${odds.map(([k,v])=>`${ACT[k]||k} ${Math.round(v*100)}%`).join(' · ')}</div>`:''}</div>`;}
 async function refresh(){if(busy)return;busy=true;try{
  const r=await fetch('/api/state');if(!r.ok)throw Error('Simulation unavailable');state=await r.json();$('error').hidden=true;render();
 }catch(e){$('error').textContent=e.message;$('error').hidden=false;}finally{busy=false;}}

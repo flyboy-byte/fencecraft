@@ -129,6 +129,7 @@ def react(h, dt: float):
         m = int(due.sum())
         short = rng.random(m) < 0.3  # some turn almost at once
         h.stop_left[due] = np.where(short, rng.uniform(1, 3, m), rng.uniform(3, 15, m))
+        h.why[due] = H.WHY_ID["stopped by a collar beep"]
     standing = h.stop_left > 0
     h.stop_left = np.maximum(h.stop_left - dt, 0)
     go = standing & (h.stop_left <= 0)
@@ -142,6 +143,7 @@ def react(h, dt: float):
     if done.any():  # back to grazing, wherever she was headed
         h.activity[done] = H.GRAZE
         h.goal[done] = H.NOWHERE
+        h.why[done] = H.WHY_ID["back to grazing after a cue"]
         h.step_left[done] = 0.0
         h.station_left[done] = rng.uniform(3, 12, int(done.sum()))
         h.bout_left[done] = rng.uniform(300, 1500, int(done.sum()))
@@ -158,6 +160,7 @@ def pulse(h, i: int):
     h.away_left[i] = rng.uniform(20, 40)
     h.activity[i] = H.WALK
     h.goal[i] = H.NOWHERE
+    h.why[i] = H.WHY_ID["turned away by a collar pulse"]
     h.walk_left[i] = h.away_left[i]
     h.wary_left[i] = rng.uniform(600, 1800)
     h.assoc[i] += h.learn_rate[i] * (1.0 - h.assoc[i])

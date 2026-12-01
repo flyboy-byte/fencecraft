@@ -31,6 +31,7 @@ class Run:
     ):
         self.sim, self.out = sim, out
         self.track_s, self.speed, self.paused = track_s, speed, paused
+        self.actual = 0.0  # simulated seconds per real second, measured (#98 Q5)
         self.lock = threading.RLock()
         self.stop = threading.Event()
         self.saved_at = sim.elapsed_s
@@ -56,7 +57,7 @@ class Run:
         with self.lock:
             return {
                 **self.sim.observe(grass=grass),
-                "control": {"speed": self.speed, "paused": self.paused},
+                "control": {"speed": self.speed, "paused": self.paused, "actual": round(self.actual, 1)},
                 "activity": dict(
                     Counter(c["activity"] for c in self.sim.observe()["cows"])
                 ),
@@ -165,6 +166,7 @@ def serve(run: Run, host="127.0.0.1", port=8788, *, max_seconds=None):
     )
     last, credit = time.monotonic(), 0.0
     started = run.sim.elapsed_s
+    window_t, window_s = last, run.sim.elapsed_s
     try:
         while not run.stop.is_set():
             now = time.monotonic()
@@ -191,6 +193,9 @@ def serve(run: Run, host="127.0.0.1", port=8788, *, max_seconds=None):
                             break
                         run.step()
                         credit -= 1
+                if now - window_t >= 1.0:
+                    run.actual = (run.sim.elapsed_s - window_s) / (now - window_t)
+                    window_t, window_s = now, run.sim.elapsed_s
             run.stop.wait(0.01)
     finally:
         server.shutdown()

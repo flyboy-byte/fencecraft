@@ -97,6 +97,7 @@ def find_patch(h, idx):
     if len(go):
         h.activity[go] = H.WALK
         h.goal[go] = H.TO_PATCH
+        h.why[go] = H.WHY_ID["looking for better grass"]
         h.tx[go], h.ty[go] = gx[rows, best][gain > 0.08], gy[rows, best][gain > 0.08]
         h.walk_left[go] = 600.0
 
@@ -138,6 +139,7 @@ def update(h, dt: float, env):
         lost = to_herd & (np.hypot(h.cx - h.x, h.cy - h.y) > par.far_from_herd_m)
         if lost.any():
             h.activity[lost], h.goal[lost], h.bout_left[lost] = H.STAND, H.NOWHERE, 0.0
+            h.why[lost] = H.WHY_ID["lost: too far out to find the herd"]
             to_herd &= ~lost
             walk &= ~lost
         h.tx[to_herd] = h.cx + (h.tx[to_herd] - h.cx) * 0.99
@@ -173,6 +175,7 @@ def update(h, dt: float, env):
             rest = done & ~patch
             h.activity[rest] = H.STAND
             h.bout_left[rest] = rng.uniform(20, 120, int(rest.sum()))
+            h.why[done & (h.goal != H.TO_WATER)] = H.WHY_ID["arrived"]
             h.goal[done] = H.NOWHERE
 
     # ---- resting: the odd shuffle; tail to a wet wind ----

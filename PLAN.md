@@ -230,7 +230,7 @@ trial the board. Each has a "where to get it" in its scope doc ([docs/scope/](do
 ---
 
 ## 7. What comes next
-**Direction (owner, #98, 2026-11-30): progress over ceremony.** Build features, each with something to watch and a
+**Direction (owner, #98/#99, 2026-11-30): progress over ceremony, full autonomy, deploy without waiting.** Build features, each with something to watch and a
 quick self-check; the owner watches and gives feedback. Full suite and rehearsal only before a deploy. PRs #46-#48
 merged 2026-11-30 (independent simulator, cow plan, realism framework); audit:
 [standalone-sim-pr46-audit](docs/audits/standalone-sim-pr46-audit-2026-11-30.md).
@@ -239,10 +239,12 @@ merged 2026-11-30 (independent simulator, cow plan, realism framework); audit:
 | # | Feature | Watch it by |
 |---|---|---|
 | Q1 | Water you draw on the map becomes a real trough the cows drink from (audit F6). **Built 2026-11-30**, checked every 5 s; deleting the mark removes it | draw a water mark in your sandbox; thirsty cows walk to it |
-| Q2 | Tap a cow in the viewer: her needs, what she is doing and why (cow-development M) | `opsim-cows --view`, tap any cow |
+| Q2 | Tap a cow in the viewer: her needs, what she is doing and why (cow-development M). **Built 2026-11-30**: `why` + `odds` per cow in `observe()`, need bars, path line | `opsim-cows --view`, tap any cow |
 | Q3 | Daily rhythm: graze at dawn/dusk and in cool nights, rest in shade at midday heat (R) | viewer at 240x through a hot day |
 | Q4 | Cattle classes behave differently: calves stay near mothers, yearlings roam more (C) | `--cattle mixed`, watch pairs vs yearlings |
-| Q5 | Show the viewer's real speed when the machine cannot keep up (audit F3) | set 1000x |
+| Q5 | Show the viewer's real speed when the machine cannot keep up (audit F3). **Built 2026-11-30** | set 1000x |
+| Q6 | Sim logs on the server: compact, rotating, pullable summaries (herd, cues, fences, per sandbox) to decide from (#99) | `tools/` pull script prints a digest |
+| Q7 | Automated sandbox review: one command that snapshots every sandbox (state, moves, alerts, cows) (#99) | one report per run |
 Full A/C baseline running 2026-11-30 (seeds 1-3, 60 adults, 7 days); result goes here when done.
 
 **Decision #96 — build the independent cattle simulator (owner, 2026-11-30).**

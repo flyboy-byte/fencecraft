@@ -250,3 +250,20 @@ def test_viewer_refuses_controls_from_a_rebound_name(tmp_path):
         run.stop.set()
         thread.join(5)
         run.close()
+
+
+def test_each_cow_says_why_and_the_reason_never_changes_her_path():
+    from opsim.cattle.herd import WHY
+
+    s = Simulation(Scenario(cows=8, cattle="pairs", seed=3))
+    s.step(7200)
+    cows = s.observe()["cows"]
+    assert all(c["why"] in WHY for c in cows)
+    assert all(abs(sum(c["odds"].values()) - 1) < 0.01 for c in cows if c["why"] == "her own choice")
+    # The reason is bookkeeping only: wiping it mid-run leaves the herd's future identical.
+    a, b = Simulation(Scenario(cows=8, seed=3)), Simulation(Scenario(cows=8, seed=3))
+    a.step(600), b.step(600)
+    b.herd.why[:] = 0
+    b.herd.choice_p[:] = 0
+    a.step(1800), b.step(1800)
+    assert np.array_equal(a.herd.x, b.herd.x)

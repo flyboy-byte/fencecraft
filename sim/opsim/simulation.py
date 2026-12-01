@@ -17,7 +17,7 @@ import numpy as np
 
 from .cattle import ACTIVITIES, CALF_ACTIVITIES, Herd, Params, Weather
 from .cattle.classes import NAMES
-from .cattle.herd import MODEL
+from .cattle.herd import MODEL, WHY
 from .world import Pasture
 
 FORMAT = 1
@@ -238,6 +238,8 @@ class Simulation:
                     "activity": ACTIVITIES[int(h.activity[i])],
                     "destination": GOALS[int(h.goal[i])],
                     "target": [float(h.tx[i]), float(h.ty[i])] if h.goal[i] else None,
+                    "why": WHY[int(h.why[i])],
+                    "odds": {name: round(float(v), 3) for name, v in zip(ACTIVITIES[:5], h.choice_p[i])},
                     "body": {
                         "gut_kg": float(h.fill[i]),
                         "hunger_kg": float(h.owed[i]),

@@ -72,6 +72,8 @@ def choose(h, idx, env):
     pick = (p.cumsum(axis=1) < rng.random(len(idx))[:, None]).sum(axis=1).clip(0, 4)
     h.activity[idx] = pick
     h.goal[idx] = H.NOWHERE
+    h.why[idx] = H.WHY_ID["her own choice"]
+    h.choice_p[idx] = p
     mean = np.array([par.lie_bout_min, par.lie_bout_min, par.stand_bout_min, par.stand_bout_min,
                      par.graze_bout_min])[pick] * 60.0
     h.bout_left[idx] = rng.gamma(2.0, mean / 2.0)
@@ -79,6 +81,7 @@ def choose(h, idx, env):
     alone = (pick <= H.LIE_CHEW) & env.night & (h.third[idx] > 18 * h.sociable[idx])
     if alone.any():
         set_walk(h, idx[alone], H.TO_HERD, h.cx, h.cy, spread=15.0)
+        h.why[idx[alone]] = H.WHY_ID["joining the herd to lie down"]
 
 
 def set_walk(h, idx, goal, x, y, spread=0.0, limit_s=1800.0):
@@ -138,11 +141,14 @@ def update(h, dt: float, env):
         want = idle & (h.water_owed > need) & (rng.random(n) < check / 600 * np.where(h.lying(), 0.4, 1.0))
         parched = idle & (h.water_owed > 2.5 * par.thirst_trip_l)
         go_for(h, np.flatnonzero(want | parched), H.TO_WATER)
+        h.why[want & ~parched & (h.goal == H.TO_WATER)] = H.WHY_ID["thirsty"]
+        h.why[parched & (h.goal == H.TO_WATER)] = H.WHY_ID["very thirsty"]
         # Heat: off to the trees.
         if h.p.shade and not env.night:
             hot = (idle & ~want & ~parched & (h.heat > 0.9) & ~h.shaded()
                    & (rng.random(n) < check / 2400 * (h.heat - 0.5)))
             go_for(h, np.flatnonzero(hot), H.TO_SHADE)
+            h.why[hot & (h.goal == H.TO_SHADE)] = H.WHY_ID["hot: heading for shade"]
         # Cut off from the others: go back, through the line if need be, unless she is far out (OWN).
         if n > 3:
             d = np.hypot(h.x - h.cx, h.y - h.cy)
@@ -152,6 +158,7 @@ def update(h, dt: float, env):
             idx = np.flatnonzero(lost)
             if len(idx):
                 set_walk(h, idx, H.TO_HERD, h.cx, h.cy, spread=10.0)
+                h.why[idx] = H.WHY_ID["cut off from the herd"]
         # Her calf is a long way off: go to it.
         apart, cdx, cdy = h.calf_apart()
         fetch = np.flatnonzero(free & (apart > 90) & (apart < par.far_from_herd_m) & (a != H.DRINK)
@@ -159,12 +166,14 @@ def update(h, dt: float, env):
                                & (rng.random(n) < check / np.where(h.lying(), 2400, 600)))
         if len(fetch):
             set_walk(h, fetch, H.TO_CALF, h.x[fetch] + cdx[fetch], h.y[fetch] + cdy[fetch], limit_s=600)
+            h.why[fetch] = H.WHY_ID["going to her calf"]
         # In heat she can't settle.
         restless = np.flatnonzero(h.in_heat & free & (a != H.WALK) & (a != H.DRINK)
                                   & (rng.random(n) < check / 900))
         if len(restless):
             set_walk(h, restless, H.TO_PATCH, h.x[restless] + rng.normal(0, 60, len(restless)),
                      h.y[restless] + rng.normal(0, 60, len(restless)), limit_s=300)
+            h.why[restless] = H.WHY_ID["in heat, restless"]
 
     # Following: a cow that just set off close by takes others with her.
     social = h.due("follow", H.SOCIAL_EVERY_S)
@@ -183,7 +192,10 @@ def update(h, dt: float, env):
                 friend = (h.group[can][:, None] == h.group[who][None, :])
                 pull = ((d < 60) * (0.5 + h.rank[who])[None, :] * np.where(friend, 2.0, 1.0)).sum(axis=1)
                 p = par.follow_rate * social * np.minimum(pull, 5.0) * np.where(h.lame[can], 0.4, 1.0)
-                go_for(h, can[rng.random(len(can)) < p], goal)
+                joined = can[rng.random(len(can)) < p]
+                go_for(h, joined, goal)
+                h.why[joined[h.goal[joined] == goal]] = H.WHY_ID[
+                    "following others to water" if goal == H.TO_WATER else "following others to shade"]
 
     # Bouts that ended.
     ended = (h.bout_left <= 0) & free & (h.activity != H.DRINK)
@@ -201,14 +213,17 @@ def update(h, dt: float, env):
         order = idx[np.argsort(-(h.rank[idx] + 2.0 * (h.activity[idx] == H.DRINK)))]
         inside, outside = order[:par.trough_places], order[par.trough_places:]
         h.activity[inside] = H.DRINK
+        h.why[inside] = H.WHY_ID["drinking"]
         h.water_owed[inside] -= par.drink_l_min * dt / 60.0
         h.drunk_l[inside] += par.drink_l_min * dt / 60.0
         new = outside[h.activity[outside] == H.WALK]
         h.activity[outside] = H.STAND  # waits at the edge for room
+        h.why[outside] = H.WHY_ID["waiting for room at the trough"]
         h.bout_left[new] = rng.uniform(600, 1200, len(new))  # and gives up if it takes too long
         done = inside[h.water_owed[inside] <= 0.5]
         if len(done):
             h.activity[done] = H.STAND
             h.goal[done] = H.NOWHERE
+            h.why[done] = H.WHY_ID["done drinking"]
             h.bout_left[done] = rng.exponential(240, len(done))
     h.activity[(h.activity == H.DRINK) & ~at] = H.STAND

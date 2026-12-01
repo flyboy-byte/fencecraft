@@ -61,6 +61,7 @@ class Calves:
             cows = d[ready]
             herd.activity[cows] = H.STAND
             herd.goal[cows] = H.NOWHERE
+            herd.why[cows] = H.WHY_ID["her calf is nursing"]
             herd.bout_left[cows] = self.left[ready]
         nursing = self.activity == C_NURSE
         broke = nursing & ((apart > 4) | (self.left <= 0))
