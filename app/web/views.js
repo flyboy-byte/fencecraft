@@ -273,6 +273,18 @@ function recordCard(app, c) {
   return form;
 }
 
+// "320 m NE of you" (A13): from the phone's position, if the rancher has tapped locate in the last 10 minutes.
+function fromMe(app, c) {
+  const me = app.map.me;
+  if (!me || Date.now() - me.t > 600000 || c.lat === null) return null;
+  const k = 111320 * Math.cos(me.lat * Math.PI / 180);
+  const dx = (c.lon - me.lon) * k, dy = (c.lat - me.lat) * 111320;
+  const m = Math.hypot(dx, dy);
+  const dir = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(((Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360) / 45) % 8];
+  return h("div", {}, h("b", {}, m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`),
+    ` ${dir} of you`, h("span", { class: "muted" }, " (her last position)"));
+}
+
 export async function animalSheet(app, id) {
   if (app.trackDayFor !== id) { app.trackDay = null; app.trackDayFor = id; }
   const hours = app.trackDay ? 24 : app.trackHours;
@@ -287,7 +299,7 @@ export async function animalSheet(app, id) {
   const span = app.trackDay ? `on ${dayName(app.trackDay)}` : `last ${TRACKS.find(([v]) => v === hours)?.[1] ?? `${hours} h`}`;
   const k = kind(c, c.ranch_time, app.state.report_interval_min);
   const tile = (v, label) => h("div", { class: "tile" }, h("b", {}, String(v)), h("span", {}, label));
-  app.sheet.replaceChildren(
+  app.sheet.replaceChildren(...[
     h("div", { class: "row", style: "margin-top:0" },
       h("span", { class: "dot", style: `background:${KINDS[k].color}` }),
       h("b", { class: "grow" }, c.name),
@@ -301,6 +313,7 @@ export async function animalSheet(app, id) {
     h("div", { class: "tiles", style: "margin:10px 0" }, tile(battery(c), "battery"),
       tile(c.last24h.warnings, "warnings, 24 h"), tile(c.last24h.pulses, "pulses, 24 h"),
       tile(c.fence_running || "none", "fence running")),
+    fromMe(app, c),
     recordCard(app, c),
     learnCard(app.state.collars.find((x) => x.id === id)?.learning, c.ranch_time),
     days && dayCharts(app, id, days.days),
@@ -331,7 +344,7 @@ export async function animalSheet(app, id) {
       app.select(null);
       app.refresh(true);
     } }, c.retired ? "Bring back" : "Retire collar"),
-  );
+  ].filter(Boolean));  // null/false parts (visitor-only buttons, empty cards) aren't text
   app.sheet.hidden = false;
 }
 
