@@ -15,10 +15,14 @@ import time
 from .simulation import Scenario, Simulation
 
 
-def atomic_json(path, data):
+def atomic_text(path, text):
     tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps(data, allow_nan=False))
+    tmp.write_text(text)
     tmp.replace(path)
+
+
+def atomic_json(path, data):
+    atomic_text(path, json.dumps(data, allow_nan=False))
 
 
 class Run:
@@ -30,7 +34,16 @@ class Run:
         self.lock = threading.RLock()
         self.stop = threading.Event()
         self.saved_at = sim.elapsed_s
-        self.track = (out / "observations.jsonl").open("a" if resume else "w")
+        path = out / "observations.jsonl"
+        if resume and path.exists():
+            # After a hard stop the file can hold rows past the checkpoint; resuming would write them twice.
+            keep = [
+                line
+                for line in path.read_text().splitlines(keepends=True)
+                if line.strip() and json.loads(line)["clock"]["elapsed_s"] <= sim.elapsed_s
+            ]
+            atomic_text(path, "".join(keep))
+        self.track = path.open("a" if resume else "w")
         if not resume:
             self.record()
 
@@ -126,6 +139,10 @@ def serve(run: Run, host="127.0.0.1", port=8788, *, max_seconds=None):
                 return self.reply(415, {"error": "send JSON"})
             # This local viewer is not an account service: another website must not drive it via browser requests.
             origin = self.headers.get("Origin")
+            hostname = self.headers.get("Host", "").rsplit(":", 1)[0]
+            # A page whose DNS name is rebound to 127.0.0.1 sends its own name as Host; refuse it on loopback.
+            if host in ("127.0.0.1", "localhost", "::1") and hostname not in ("127.0.0.1", "localhost", "[::1]"):
+                return self.reply(403, {"error": "open the viewer at its loopback address"})
             if origin and origin != "http://" + self.headers.get("Host", ""):
                 return self.reply(
                     403, {"error": "use this viewer to control its simulation"}

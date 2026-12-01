@@ -192,3 +192,61 @@ def test_checkpoint_is_self_contained_and_rejects_partial_or_different_models(tm
     np.savez(tmp_path / "other.npz", **content)
     with pytest.raises(ValueError, match="same cow/world source"):
         Simulation.load(tmp_path / "other.npz")
+
+
+def test_resume_drops_truth_rows_written_after_the_checkpoint(tmp_path):
+    from opsim.cows import Run
+
+    run = Run(Simulation(Scenario(cows=2)), tmp_path, track_s=30)
+    for _ in range(90):
+        run.step()  # rows at 0, 30, 60, 90; the checkpoint is at 60; then a hard stop
+    run.track.close()
+    run = Run(Simulation.load(tmp_path / "world.npz"), tmp_path, resume=True, track_s=30)
+    try:
+        for _ in range(60):
+            run.step()
+    finally:
+        run.close()
+    track = [json.loads(x)["clock"]["elapsed_s"] for x in (tmp_path / "observations.jsonl").read_text().splitlines()]
+    assert track == [0, 30, 60, 90, 120]
+
+
+def test_viewer_refuses_controls_from_a_rebound_name(tmp_path):
+    import http.client
+    import threading
+    from opsim.cows import Run, serve
+
+    run = Run(Simulation(Scenario(cows=2)), tmp_path, paused=True)
+    import socket
+
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    thread = threading.Thread(target=serve, args=(run, "127.0.0.1", port), daemon=True)
+    thread.start()
+    try:
+        for _ in range(100):
+            try:
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
+                conn.request("GET", "/api/state")
+                conn.getresponse().read()
+                break
+            except OSError:
+                import time
+
+                time.sleep(0.05)
+
+        def post(host):
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
+            conn.request("POST", "/api/control", body=b'{"speed": 5}',
+                         headers={"Host": host, "Origin": f"http://{host}", "Content-Type": "application/json"})
+            return conn.getresponse().status
+
+        assert post(f"evil.example:{port}") == 403
+        assert run.speed == 60
+        assert post(f"127.0.0.1:{port}") == 200
+        assert run.speed == 5
+    finally:
+        run.stop.set()
+        thread.join(5)
+        run.close()
