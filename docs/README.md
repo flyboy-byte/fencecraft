@@ -57,6 +57,7 @@ Ranch files (every sim knob, presets): `sim/ranches/README.md`.
 | Doc | What | Status |
 |---|---|---|
 | [hardware-options.md](hardware/hardware-options.md) | Menu: collar, stimulus, base, repeater | proposal |
+| [battery-estimate.md](hardware/battery-estimate.md) | Collar battery life from specs: mAh/day, days with no sun, solar cover (tools/battery_budget.py) | proposal, unmeasured |
 | [phase1-bench-plan.md](hardware/phase1-bench-plan.md) | Cheap bench and field kit and tests | draft |
 
 ## scope/ — what is unknown, per subject (decide nothing)
