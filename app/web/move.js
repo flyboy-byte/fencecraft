@@ -2,7 +2,16 @@
 // don't touch, then watch it go (server/engine/moves.py does the moving).
 import { api, h, paddockSize, toast, viewOnly, when } from "./ui.js";
 
-const STARTS = [[0, "as soon as every collar has it"], [7200, "in 2 hours"], [43200, "in 12 hours"], [86400, "in a day"]];
+// Negative: at that hour of the ranch's clock (A7: ranchers move at first light or in the evening cool).
+const STARTS = [[0, "as soon as every collar has it"], [-6, "at 6 AM"], [-18, "at 6 PM"], [7200, "in 2 hours"],
+  [43200, "in 12 hours"], [86400, "in a day"]];
+// Seconds from `now` to the next `hour`:00 in Mountain time (every preset ranch's zone, ui.js RANCH_ZONE).
+function untilHour(now, hour) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/Denver", hourCycle: "h23",
+    hour: "numeric", minute: "numeric", second: "numeric" }).formatToParts(new Date(now * 1000)).map((q) => [q.type, +q.value]));
+  const into = parts.hour * 3600 + parts.minute * 60 + parts.second;
+  return ((hour * 3600 - into) % 86400 + 86400) % 86400 || 86400;
+}
 const SHARES = [[0.9, "9 in 10 are across"], [0.66, "2 in 3 are across"], [1, "everyone is across"]];
 const ENDED = { complete: "Finished", cancelled: "Cancelled", stopped: "Stopped" };
 const RECENT_S = 86400; // how long a finished move stays on the Fence tab
@@ -142,7 +151,8 @@ export class MoveHerd {
 
   body() {
     const d = this.draft;
-    return { paddock_id: d.paddock.id, lane: d.lane.length ? d.lane : null, delay_s: d.delay, close_at: d.share };
+    return { paddock_id: d.paddock.id, lane: d.lane.length ? d.lane : null, delay_s: d.delay < 0 ? untilHour(this.app.state.ranch_time, -d.delay) : d.delay,
+      close_at: d.share };
   }
 
   async preview() {
