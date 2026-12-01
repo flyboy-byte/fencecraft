@@ -9,7 +9,7 @@ note=${1:?usage: ship.sh "what changed"}
 cd "$(dirname "$0")/../.."
 commit=$(git rev-parse --short HEAD)
 deploy/vps/push.sh >/dev/null
-ssh flyboybyte bash -s -- "$commit" "$note" <<'REMOTE'
+ssh flyboybyte "bash -s -- $(printf %q "$commit") $(printf %q "$note")" <<'REMOTE'
 set -euo pipefail
 commit=$1 note=$2
 T=$(date -u +%Y%m%dT%H%M%SZ)
