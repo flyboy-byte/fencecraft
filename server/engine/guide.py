@@ -11,7 +11,7 @@ audio escalation and only while heading out):
   outside a fence gets no cues at all, which would lose her. Tried 2026-12-01 with 5 m: in the simulator cows walked
   back past the line before the fence landed (2 outside, 1 escape, 11 pulses in one report near the old trough).
   So the back follows the herd and stops it turning back, rather than pressing on the last cow.
-- No step until every cow in the move has a fresh fix, and at most one step per two report intervals, so each step
+- No step until every cow in the move has a fresh fix (one cow in ten may be one report late, with 60 m more room behind her), and at most one step per two report intervals, so each step
   is judged on where the cows are now, not where they were.
 - A step must gain at least MIN_STEP_M, or it waits (no fence churn for a few metres).
 - If the herd had more than PULSE_HOLD pulses in the last report interval, it waits to let them settle; more than
@@ -39,6 +39,7 @@ from .ingest import when
 BACK_MARGIN_M = 15.0  # plus the warning zone: a report is up to an interval old and the fence lands a report later
 MIN_STEP_M = 10.0
 STALL_S = 6 * 3600
+STALE_EXTRA_M = 60.0  # extra room behind a cow whose last fix is one report late
 PULSE_HOLD = 3
 PULSE_GIVE_UP = 8  # this many in one report, or any escape: open the way again and finish as an ordinary move
 
@@ -122,8 +123,15 @@ def step(conn, plan: dict, now: int, cows: list[dict], interval: int, most_acros
     for a smaller opened fence to send, or None to wait (plan["reason"] says why)."""
     if plan["last_step"] is not None and now - plan["last_step"] < 2 * interval:
         return None
-    fresh = interval + 60  # judge each step on the latest report only
-    unknown = [c for c in cows if c["last_fix"] is None or c["lat"] is None or now - c["last_fix"] > fresh]
+    # Judge each step on the latest report. With real radio loss some collar nearly always missed the last report
+    # (2026-12-01 sandbox: "waiting to hear where 6 cows are" for hours after step 1), so up to one cow in ten may be
+    # one report late; her older fix counts with STALE_EXTRA_M more room behind her. Older than that, or more of them: wait.
+    fresh, late_ok = interval + 60, 2 * interval + 60
+    known = [c for c in cows if c["last_fix"] is not None and c["lat"] is not None]
+    unknown = [c for c in cows if c not in known or now - c["last_fix"] > late_ok]
+    late = [c for c in known if fresh < now - c["last_fix"] <= late_ok]
+    if not unknown and len(late) > max(1, len(cows) // 10):
+        unknown = late
     if unknown:
         plan["reason"] = f"Waiting to hear where {len(unknown)} cow{'s are' if len(unknown) > 1 else ' is'} before " \
                          "closing in."
@@ -139,7 +147,10 @@ def step(conn, plan: dict, now: int, cows: list[dict], interval: int, most_acros
         return None
     to, _ = _frame(*plan["origin"])
     ux, uy = plan["axis"]
-    rear = min((to((c["lon"], c["lat"]))[0] * ux + to((c["lon"], c["lat"]))[1] * uy for c in cows), default=math.inf)
+    def along(c):
+        x, y = to((c["lon"], c["lat"]))
+        return x * ux + y * uy - (STALE_EXTRA_M if now - c["last_fix"] > fresh else 0.0)
+    rear = min((along(c) for c in cows), default=math.inf)
     target = min(rear - BACK_MARGIN_M - plan["zone_width_m"], plan["dest_m"])
     if plan.get("water_m") is not None and not most_across:  # keep the old water in reach, with room around it
         target = min(target, plan["water_m"] - plan["zone_width_m"] - BACK_MARGIN_M)
