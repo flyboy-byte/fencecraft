@@ -531,6 +531,19 @@ def create_app(settings: Settings) -> FastAPI:
             state["rev"] += 1
         return out
 
+    @app.get("/api/paddocks/{paddock_id}", dependencies=app_api)
+    def paddock_page(paddock_id: int, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            return paddocks.detail(conn, paddock_id)
+
+    @app.post("/api/paddocks/{paddock_id}/notes", dependencies=edit_api)
+    def paddock_notes(paddock_id: int, body: paddocks.NotesIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            out = paddocks.set_notes(conn, paddock_id, body.notes)
+        if isinstance(d, Database):
+            state["rev"] += 1
+        return out
+
     @app.delete("/api/paddocks/{paddock_id}", status_code=204, dependencies=edit_api)
     def delete_paddock(paddock_id: int, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:

@@ -207,3 +207,10 @@ button.bad { color: var(--bad); }
 .card.tap.on { outline: 2px solid var(--accent, #2f7de1); }
 button.link { border: 0; background: none; padding: 0; min-height: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
 .field textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; font: inherit; }
+/* Paddock name chips on the map (paddock.js) */
+.pchip { display: flex; flex-direction: column; align-items: center; padding: 3px 8px; border-radius: 10px; border: 2px solid;
+  background: rgba(255,255,255,0.92); color: #17211a; font-size: 12px; line-height: 1.2; min-height: 0; cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+.pchip b { font-size: 13px; } .pchip span { font-size: 11px; color: #4a554d; }
+.pchip.herd { background: #17663a; color: #fff; } .pchip.herd span { color: #d7efe0; }
+#sheet textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; margin-bottom: 6px; padding: 6px; border-radius: 8px; border: 1px solid var(--line); }

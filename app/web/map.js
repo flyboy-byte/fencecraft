@@ -16,6 +16,17 @@ function area(ring) {
 // Outer rings anticlockwise and keep-outs clockwise, so "left of the line" is always the grazing side.
 const oriented = (ring, anticlockwise) => (area(ring) > 0) === anticlockwise ? ring : [...ring].reverse();
 const closed = (ring) => [...ring, ring[0]];
+// Area-weighted centre of a ring [[lon, lat], ...] (where a paddock's name goes).
+function centre(ring) {
+  let a = 0, x = 0, y = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const [x0, y0] = ring[i], [x1, y1] = ring[(i + 1) % ring.length];
+    const f = x0 * y1 - x1 * y0;
+    a += f; x += (x0 + x1) * f; y += (y0 + y1) * f;
+  }
+  if (Math.abs(a) < 1e-14) return ring[0];
+  return [x / (3 * a), y / (3 * a)];
+}
 // The same loop as a line that starts halfway along an edge, so every corner gets a proper join.
 const loop = (ring) => {
   const [a, b] = [ring[ring.length - 1], ring[0]];
@@ -83,8 +94,10 @@ export class RanchMap {
     add("heat", "fill", "heat", { "fill-color": "#1c5cab", "fill-opacity": ["get", "o"] });
     add("land-edge", "line", "land", { "line-color": "#3a2920", "line-width": 4,
       "line-dasharray": [2, 1] });
-    // Saved paddocks (Fence tab): a thin dashed outline. The one the herd is in is drawn as the fence anyway.
-    add("paddocks", "line", "paddocks", { "line-color": "#f5f5ef", "line-width": 1.6, "line-opacity": 0.85,
+    // Saved paddocks: tinted by where they are in the rotation (herd in, ready, resting, never grazed), with a name
+    // chip each (HTML markers: the map has no text font). The herd's own paddock is drawn as the fence anyway.
+    add("paddock-fill", "fill", "paddocks", { "fill-color": ["get", "color"], "fill-opacity": 0.13 });
+    add("paddocks", "line", "paddocks", { "line-color": ["get", "color"], "line-width": 2, "line-opacity": 0.9,
       "line-dasharray": [3, 2] });
     // Groups with their own fence (A4): each in its group's colour.
     add("group-fill", "fill", "groups", { "fill-color": ["get", "color"], "fill-opacity": 0.08 });
@@ -149,9 +162,24 @@ export class RanchMap {
     this.set("groups", list.map((g) => feature({ type: "Polygon", coordinates: g.rings.map(closed) }, { color: g.color })));
   }
 
-  // Saved paddocks: [{rings}] (only their outlines).
-  paddocks(list) {
-    this.set("paddocks", list.map((p) => feature({ type: "LineString", coordinates: closed(p.rings[0]) })));
+  // Saved paddocks: [{id, name, rings, status, chip}]; a tap on a chip calls onPick(id).
+  paddocks(list, onPick) {
+    const COLORS = { herd: "#17663a", ready: "#2f9e5c", resting: "#d08a1e", never: "#6b8fb3" };
+    this.set("paddocks", list.map((p) => feature({ type: "Polygon", coordinates: [closed(p.rings[0])] },
+      { color: COLORS[p.status] ?? "#f5f5ef" })));
+    for (const m of this.chips ?? []) m.remove();
+    this.chips = list.map((p) => {
+      const el = document.createElement("button");
+      el.className = `pchip ${p.status}`;
+      el.style.borderColor = COLORS[p.status] ?? "#999";
+      const b = document.createElement("b");
+      b.textContent = p.name;
+      const sub = document.createElement("span");
+      sub.textContent = p.chip;
+      el.append(b, sub);
+      el.addEventListener("click", (e) => { e.stopPropagation(); onPick?.(p.id); });
+      return new maplibregl.Marker({ element: el }).setLngLat(centre(p.rings[0])).addTo(this.map);
+    });
   }
 
   // The fence as it was at an earlier moment, dashed, over today's.

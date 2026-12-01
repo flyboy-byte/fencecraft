@@ -494,6 +494,11 @@ def test_strip_grazing_opens_the_paddock_a_strip_at_a_time(app):
     assert app.get("/api/strip", headers=h).json()["state"] == "stopped"
     long_ = next(p for p in app.get("/api/state", headers=h).json()["paddocks"] if p["id"] == pad)
     assert not long_["herd_here"] and long_["left"] is not None  # a plain fence was sent: the herd left it
+    assert long_["status"] == "resting" and long_["stays"] == 1  # both strip plans back to back: one stay
+    page = app.get(f"/api/paddocks/{pad}", headers=h).json()
+    assert len(page["history"]) == 1 and page["history"][0]["end"] is not None and "pulses" in page["history"][0]
+    assert app.post(f"/api/paddocks/{pad}/notes", json={"notes": "Wet corner by the gate"},
+                    headers=h).json()["notes"] == "Wet corner by the gate"
 
 
 def test_strip_rings_cut_a_paddock_along_each_heading():

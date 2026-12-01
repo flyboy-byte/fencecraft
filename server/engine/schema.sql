@@ -149,3 +149,4 @@ ALTER TABLE collar ADD COLUMN IF NOT EXISTS tag text;          -- ear tag
 ALTER TABLE collar ADD COLUMN IF NOT EXISTS class text;        -- cow, heifer, steer, bull, calf, ...
 ALTER TABLE collar ADD COLUMN IF NOT EXISTS born date;
 ALTER TABLE collar ADD COLUMN IF NOT EXISTS notes text;
+ALTER TABLE paddock ADD COLUMN IF NOT EXISTS notes text;  -- the paddock page (2026-12-01)

@@ -5,6 +5,7 @@ import { FenceTab } from "./fence.js";
 import { markTitle } from "./marks.js";
 import { Playback } from "./playback.js";
 import { alertsView, animalSheet, herdView, moreView, showShock } from "./views.js";
+import { paddockChip, paddockSheet } from "./paddock.js";
 
 const $ = (id) => document.getElementById(id);
 const REFRESH_MS = 5000;
@@ -49,10 +50,24 @@ const app = {
     this.map.note(null);
   },
 
+  // The paddock page over the map (paddock.js); null closes it.
+  async openPaddock(id) {
+    this.paddock = id;
+    if (id === null) { this.sheet.hidden = true; this.layout(); return; }
+    if (this.tab !== "map") this.setTab("map");
+    if (this.selected !== null) { this.selected = null; this.clearAnimal(); this.draw(); }
+    try { await paddockSheet(this, id); } catch (e) { toast(e.message); return; }
+    this.layout();
+    const p = (this.state.paddocks ?? []).find((x) => x.id === id);
+    const mid = (k) => p.rings[0].reduce((a, q) => a + q[k], 0) / p.rings[0].length;
+    if (p && this.paddock === id) this.map.reveal([mid(0), mid(1)], this.sheet.offsetHeight, 15);
+  },
+
   async select(id, zoom) {
     // In playback a tap on a cow follows her; a tap on bare ground keeps the view (there is a Whole herd button).
     if (this.playback?.active) return id === null ? undefined : this.playback.follow(id);
     if (id !== this.selected) this.clearAnimal();
+    this.paddock = null;  // a cow (or bare ground) replaces the paddock page
     this.selected = id;
     if (id === null) this.clearAnimal();
     this.layout();
@@ -90,7 +105,7 @@ const app = {
     this.panel.hidden = tab === "map";
     $("app").classList.toggle("split", tab === "fence");
     if (this.state) this.brief();
-    if (tab !== "map") { this.selected = null; this.clearAnimal(); }
+    if (tab !== "map") { this.selected = null; this.paddock = null; this.clearAnimal(); }
     this.panel.replaceChildren();
     this.panel.scrollTop = 0;
     this.map.map.resize();
@@ -116,7 +131,9 @@ const app = {
     // Where the herd is going: the running move's paddock, or the one a move is being set up for.
     this.map.move(move?.destination ?? this.fence.herdMove.draft?.paddock.rings ?? null,
       animals.filter((c) => arrived.has(c.id)));
-    this.map.paddocks(this.tab === "fence" ? (s.paddocks ?? []).filter((p) => !p.herd_here) : []);
+    // Paddocks on the map everywhere (owner 2026-12-01: paddocks front and centre), named, tinted by rotation.
+    this.map.paddocks((this.fence.draft ? [] : s.paddocks ?? [])  // not while drawing: the chips catch taps
+      .map((p) => ({ ...p, chip: paddockChip(p, s.ranch_time) })), (id) => this.openPaddock(id));
     this.drawMarks();
     this.map.animals(animals, this.selected);
   },
@@ -278,6 +295,8 @@ const app = {
         const tab = this.tab;
         const parts = await (tab === "alerts" ? alertsView(this) : moreView(this));
         if (this.tab === tab) this.panel.replaceChildren(...parts.filter(Boolean));
+      } else if (this.tab === "map" && this.paddock != null) {
+        if (!this.sheet.contains(document.activeElement)) await paddockSheet(this, this.paddock);  // not mid-notes
       } else if (this.tab === "map" && this.selected !== null && this.editRecord !== this.selected) {
         await animalSheet(this, this.selected);  // not while her record is being edited: it would wipe the form
       }

@@ -14,6 +14,7 @@ from opcodec import MAX_EXCL
 
 from . import fences, marks
 from .db import ranch_now
+from .ingest import when
 
 MAX_PADDOCKS = 100
 LOCK = 0x4F56
@@ -26,6 +27,11 @@ class PaddockIn(BaseModel):
     exclusions: list[list] = Field(default=[], max_length=MAX_EXCL)
     zone_width_m: float = 15.0
     herd_fence: bool = False  # "Save as paddock" for the fence the herd runs now: the herd is then in it
+
+
+class NotesIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    notes: str = Field(max_length=1000)
 
 
 class SendIn(BaseModel):
@@ -44,34 +50,78 @@ def check(conn, body: PaddockIn) -> tuple[list, list[str]]:
     return rings, warnings
 
 
-def _json(row: dict, herd_in: int | None, use: dict | None = None) -> dict:
+# A paddock is "ready" once it has rested this long (PROPOSED, Claude 2026-12-01: 30 days is a common rest for dry
+# rangeland in growing season; a ranch setting later). Drives the map colours and the rotation plan.
+REST_READY_D = 30
+
+
+def _json(row: dict, herd_in: int | None, use: dict | None = None, now: int | None = None) -> dict:
+    use = use or {"grazed_s_90d": 0, "since": None, "left": None, "stays": 0}
+    here = row["id"] == herd_in
+    rested = (now - use["left"]) / 86400 if now is not None and use["left"] and not here else None
+    status = ("herd" if here else "never" if not use["stays"] else
+              "ready" if rested is not None and rested >= REST_READY_D else "resting")
     return {"id": row["id"], "name": row["name"], "rings": row["rings"], "zone_width_m": row["zone_width_m"],
-            "size": fences.measure(row["rings"][0], row["rings"][1:]), "herd_here": row["id"] == herd_in,
-            **(use or {"grazed_s_90d": 0, "since": None, "left": None})}
+            "size": fences.measure(row["rings"][0], row["rings"][1:]), "herd_here": here,
+            "notes": row.get("notes"), "status": status, "rest_ready_d": REST_READY_D, **use}
 
 
 USE_WINDOW_S = 90 * 86400
 
 
-def grazing(conn, now: int) -> dict[int, dict]:
-    """Rotational-grazing facts per paddock (A10): seconds the herd spent in it over the last 90 days, when its
-    latest stay began ("since"), and when the herd last left ("left"; None while it is there). From the herd fences in
-    the order they switched on; a fence counts as the paddock's when it was sent from it (Move herd, Send, strips)."""
+def stays(conn, now: int) -> dict[int, list[dict]]:
+    """Every stay of the herd in each paddock, oldest first: {"start", "end" (None while there), "s"}. From the herd
+    fences in the order they switched on; a fence counts as the paddock's when it was sent from it (Move herd's last
+    step, Send, strips). Back-to-back fences from one paddock (strip steps, a resend) are one stay."""
     rows = conn.execute("SELECT paddock_id, active_from FROM fence WHERE herd AND active_from<=%s "
                         "ORDER BY active_from, seq", (now,)).fetchall()
-    out: dict[int, dict] = {}
+    out: dict[int, list[dict]] = {}
     for i, r in enumerate(rows):
-        end = rows[i + 1]["active_from"] if i + 1 < len(rows) else now
+        end = rows[i + 1]["active_from"] if i + 1 < len(rows) else None
         pid = r["paddock_id"]
         if pid is None:
             continue
-        u = out.setdefault(pid, {"grazed_s_90d": 0, "since": None, "left": None})
-        u["grazed_s_90d"] += max(0, end - max(r["active_from"], now - USE_WINDOW_S))
-        continuing = i > 0 and rows[i - 1]["paddock_id"] == pid  # a strip step or resend: the same stay
-        if not continuing:
-            u["since"] = r["active_from"]
-        u["left"] = end if i + 1 < len(rows) else None
+        if i > 0 and rows[i - 1]["paddock_id"] == pid:
+            out[pid][-1]["end"] = end
+        else:
+            out.setdefault(pid, []).append({"start": r["active_from"], "end": end})
+    for list_ in out.values():
+        for st in list_:
+            st["s"] = (st["end"] if st["end"] is not None else now) - st["start"]
     return out
+
+
+def grazing(conn, now: int) -> dict[int, dict]:
+    """Rotational-grazing facts per paddock (A10): seconds grazed in the last 90 days, when the latest stay began
+    ("since"), when the herd last left ("left"; None while there) and how many stays."""
+    out = {}
+    for pid, ss in stays(conn, now).items():
+        last = ss[-1]
+        out[pid] = {"grazed_s_90d": sum(max(0, (st["end"] or now) - max(st["start"], now - USE_WINDOW_S)) for st in ss),
+                    "since": last["start"], "left": last["end"], "stays": len(ss)}
+    return out
+
+
+def detail(conn, paddock_id: int) -> dict:
+    """The paddock page: the paddock, every stay with its pulses and warnings, and the water marks inside it."""
+    now = ranch_now(conn)
+    row = get(conn, paddock_id)
+    use = grazing(conn, now).get(paddock_id)
+    history = []
+    for st in reversed(stays(conn, now).get(paddock_id, [])):
+        span = (when(st["start"]), when(st["end"] if st["end"] is not None else now))
+        pulses = conn.execute("SELECT count(*) AS n FROM event WHERE name='PULSE' AND time>=%s AND time<%s",
+                              span).fetchone()["n"]
+        warn = conn.execute("SELECT coalesce(sum(warnings),0)::int AS n FROM report WHERE time>=%s AND time<%s",
+                            span).fetchone()["n"]
+        history.append({**st, "pulses": pulses, "warnings": warn})
+    return {**_json(row, herd_in(conn, now), use, now), "history": history, "ranch_time": now}
+
+
+def set_notes(conn, paddock_id: int, notes: str) -> dict:
+    get(conn, paddock_id)
+    conn.execute("UPDATE paddock SET notes=%s WHERE id=%s", (notes.strip() or None, paddock_id))
+    return detail(conn, paddock_id)
 
 
 def herd_in(conn, now: int | None = None) -> int | None:
@@ -83,7 +133,7 @@ def herd_in(conn, now: int | None = None) -> int | None:
 def listed(conn, now: int | None = None) -> list[dict]:
     now = ranch_now(conn) if now is None else now
     here, use = herd_in(conn, now), grazing(conn, now)
-    return [_json(r, here, use.get(r["id"])) for r in
+    return [_json(r, here, use.get(r["id"]), now) for r in
             conn.execute("SELECT * FROM paddock ORDER BY lower(name), id").fetchall()]
 
 

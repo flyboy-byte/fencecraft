@@ -3,14 +3,8 @@
 import { ago, api, fenceReadiness, h, paddockSize, toast, viewOnly, when } from "./ui.js";
 import { Marks } from "./marks.js";
 import { MoveHerd } from "./move.js";
+import { paddockChip } from "./paddock.js";
 
-// Rotational grazing at a glance (A10, paddocks.grazing): how long the herd has been in, or how long it has rested.
-const days = (s) => s < 86400 ? `${Math.max(1, Math.round(s / 3600))} h` : `${Math.round(s / 86400)} d`;
-function paddockUse(p, now) {
-  if (p.herd_here && p.since) return ` · in ${days(now - p.since)}`;
-  if (p.left) return ` · rested ${days(now - p.left)}`;
-  return p.grazed_s_90d ? "" : " · not grazed yet";
-}
 
 export class FenceTab {
   constructor(app) {
@@ -313,8 +307,9 @@ export class FenceTab {
     if (!saved.length) out.push(h("p", { class: "muted" }, viewOnly() ? "No saved paddocks." :
       "No saved paddocks yet. Draw the paddocks you graze, once; then move the herd between them."));
     else out.push(h("ul", { class: "plain paddocks" }, saved.map((p) => h("li", { class: "row" },
-      h("span", { class: "grow" }, h("b", {}, p.name), h("span", { class: "muted" },
-        ` · ${paddockSize(p.size)?.split(" · ")[0] ?? ""}${paddockUse(p, this.app.state.ranch_time)}`)),
+      h("button", { class: "link grow", style: "text-align:left", onclick: () => this.app.openPaddock(p.id) },
+        h("b", {}, p.name), h("span", { class: "muted" },
+          ` · ${paddockSize(p.size)?.split(" · ")[0] ?? ""} · ${paddockChip(p, this.app.state.ranch_time)}`)),
       p.herd_here ? h("span", { class: "ok" }, "Herd is here") : !viewOnly() && h("button", { class: "primary",
         disabled: Boolean(this.herdMove.running) || !current || this.app.sandboxWaiting(),
         onclick: () => this.herdMove.start(p) }, "Move herd here"),
