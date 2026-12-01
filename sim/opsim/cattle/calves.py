@@ -85,8 +85,9 @@ class Calves:
         self.h[settling] = np.arctan2(self.ty - self.y, self.tx - self.x)[settling]
         sp[settling] = 0.5
         self.speed = sp
-        self.x = np.clip(self.x + sp * np.cos(self.h) * dt, 2.0, herd.p.width - 2.0)
-        self.y = np.clip(self.y + sp * np.sin(self.h) * dt, 2.0, herd.p.height - 2.0)
+        p = herd.p
+        self.x = np.clip(self.x + sp * np.cos(self.h) * dt, p.x_min + 2.0, p.x_max - 2.0)
+        self.y = np.clip(self.y + sp * np.sin(self.h) * dt, p.y_min + 2.0, p.y_max - 2.0)
 
     def _choose(self, idx, herd, env):
         rng, k = self.rng, len(idx)

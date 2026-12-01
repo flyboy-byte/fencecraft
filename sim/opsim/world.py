@@ -30,15 +30,37 @@ class Pasture:
     cell_kg: float = 20.0    # dry matter a cell holds at biomass 1 (about 2 t/ha) (INF)
     grass_seed: int = 7      # which layout of good and poor patches
     quality_spread: float = 0.12  # how much patches differ in feed value (0 = all the same)
+    margin: float = 0.0      # open rangeland beyond the field on every side, m; the outer real fence is that far out
     grass: np.ndarray = field(init=False)
     quality: np.ndarray = field(init=False)
 
+    # The field (0..width, 0..height) is where the ranch starts: its troughs, trees and first paddock. The land the cows
+    # can walk on reaches `margin` further on every side (2026-11-30: with none, a visitor's paddock drawn past the field
+    # was behind an invisible fence). Fitting and scoring runs keep margin 0, the real pastures they copy.
+    @property
+    def x_min(self) -> float: return -self.margin_used
+
+    @property
+    def y_min(self) -> float: return -self.margin_used
+
+    @property
+    def x_max(self) -> float: return self.width + self.margin_used
+
+    @property
+    def y_max(self) -> float: return self.height + self.margin_used
+
     def __post_init__(self):
-        nx, ny = int(self.width / self.cell), int(self.height / self.cell)
+        self.edge = int(round(max(0.0, self.margin) / self.cell))  # grid cells of land beyond the field
+        self.margin_used = self.edge * self.cell
+        fx, fy = int(self.width / self.cell), int(self.height / self.cell)
+        nx, ny = fx + 2 * self.edge, fy + 2 * self.edge
         rng = np.random.default_rng(self.grass_seed)
-        self.grass = self.biomass0 * (0.7 + 0.3 * rng.random((nx, ny)))
-        # Better and worse feed in patches some tens of metres across (INF).
-        gx, gy = np.meshgrid(np.arange(nx), np.arange(ny), indexing="ij")
+        field_grass = rng.random((fx, fy))  # drawn first, as before the margin existed, so the field is unchanged
+        self.grass = self.biomass0 * (0.7 + 0.3 * np.random.default_rng(self.grass_seed + 1).random((nx, ny)))
+        self.grass[self.edge:self.edge + fx, self.edge:self.edge + fy] = self.biomass0 * (0.7 + 0.3 * field_grass)
+        # Better and worse feed in patches some tens of metres across (INF). Counted from the field's corner, so the
+        # field's patches are where they would be without the margin.
+        gx, gy = np.meshgrid(np.arange(nx) - self.edge, np.arange(ny) - self.edge, indexing="ij")
         q = np.zeros((nx, ny))
         for _ in range(6):
             a, k = rng.uniform(0, 2 * math.pi), 2 * math.pi / rng.uniform(5, 15)
@@ -57,21 +79,33 @@ class Pasture:
         j = np.argmin(np.hypot(np.asarray(x)[..., None] - w[:, 0], np.asarray(y)[..., None] - w[:, 1]), axis=-1)
         return w[j, 0], w[j, 1]
 
+    def _cells(self, x, y):
+        ix = np.clip(np.floor((np.asarray(x) - self.x_min) / self.cell).astype(int), 0, self.grass.shape[0] - 1)
+        iy = np.clip(np.floor((np.asarray(y) - self.y_min) / self.cell).astype(int), 0, self.grass.shape[1] - 1)
+        return ix, iy
+
+    def on_land(self, x, y) -> np.ndarray:
+        return (x >= self.x_min) & (x < self.x_max) & (y >= self.y_min) & (y < self.y_max)
+
     def grass_at(self, x: np.ndarray, y: np.ndarray) -> np.ndarray:
-        ix = np.clip((x / self.cell).astype(int), 0, self.grass.shape[0] - 1)
-        iy = np.clip((y / self.cell).astype(int), 0, self.grass.shape[1] - 1)
-        inside = (x >= 0) & (x < self.width) & (y >= 0) & (y < self.height)
-        return np.where(inside, self.grass[ix, iy], 0.0)
+        ix, iy = self._cells(x, y)
+        return np.where(self.on_land(x, y), self.grass[ix, iy], 0.0)
 
     def quality_at(self, x: np.ndarray, y: np.ndarray) -> np.ndarray:
-        ix = np.clip((x / self.cell).astype(int), 0, self.grass.shape[0] - 1)
-        iy = np.clip((y / self.cell).astype(int), 0, self.grass.shape[1] - 1)
+        ix, iy = self._cells(x, y)
         return self.quality[ix, iy]
 
+    def fit_grass(self, saved: np.ndarray):
+        """Grass saved by a run with a smaller or larger margin: lay it over the same ground."""
+        old_edge = (saved.shape[0] - int(self.width / self.cell)) // 2
+        d = self.edge - old_edge  # cells to shift by (positive: there is more land now)
+        src = saved[max(0, -d):saved.shape[0] - max(0, -d), max(0, -d):saved.shape[1] - max(0, -d)]
+        o = max(0, d)
+        self.grass[o:o + src.shape[0], o:o + src.shape[1]] = src[:self.grass.shape[0] - o, :self.grass.shape[1] - o]
+
     def graze(self, x: np.ndarray, y: np.ndarray, amount: np.ndarray):
-        inside = (x >= 0) & (x < self.width) & (y >= 0) & (y < self.height)
-        ix = np.clip((x[inside] / self.cell).astype(int), 0, self.grass.shape[0] - 1)
-        iy = np.clip((y[inside] / self.cell).astype(int), 0, self.grass.shape[1] - 1)
+        inside = self.on_land(x, y)
+        ix, iy = self._cells(x[inside], y[inside])
         np.subtract.at(self.grass, (ix, iy), amount[inside])
         np.clip(self.grass, 0.0, None, out=self.grass)
 

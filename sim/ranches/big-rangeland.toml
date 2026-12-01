@@ -4,6 +4,7 @@
 cows = 80
 
 [pasture]
+margin = 2000.0                # open land 2 km past the field on every side: draw paddocks there too
 width = 2000.0
 height = 1500.0
 origin = [34.30, -104.95]

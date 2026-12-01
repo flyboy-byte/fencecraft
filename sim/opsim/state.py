@@ -50,7 +50,10 @@ def restore_world(runner, data: dict):
     herd, meta = runner.herd, data["meta"]
     if not herd.load({key[5:]: value for key, value in data.items() if key.startswith("herd.")}):
         print("saved by an older cow model: the cows stay where they were, everything else about them starts fresh")
-    runner.pasture.grass[...] = data["grass"]
+    if data["grass"].shape == runner.pasture.grass.shape:
+        runner.pasture.grass[...] = data["grass"]
+    else:  # saved with another margin (all runs before 2026-11-30 had none)
+        runner.pasture.fit_grass(data["grass"])
     for version, rings, active_from, created in meta["fences"]:
         rings = [[tuple(p) for p in ring] for ring in rings]
         runner.book.add(FenceRecord(version, rings, active_from, created))

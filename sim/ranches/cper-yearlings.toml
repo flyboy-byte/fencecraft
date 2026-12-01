@@ -4,6 +4,7 @@ cows = 40
 start = "2026-07-15T06:00:00"
 
 [pasture]
+margin = 2000.0                # open land 2 km past the field on every side: draw paddocks there too
 width = 1160.0
 height = 1160.0
 origin = [40.82, -104.72]      # USDA Central Plains Experimental Range, near Nunn, Colorado

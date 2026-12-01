@@ -394,7 +394,7 @@ class Runner:
         else:
             return
         # Keep it inside the real perimeter fence and valid.
-        rings[0] = [(min(max(x, 3), p.width - 3), min(max(y, 3), p.height - 3)) for x, y in rings[0]]
+        rings[0] = [(min(max(x, p.x_min + 3), p.x_max - 3), min(max(y, p.y_min + 3), p.y_max - 3)) for x, y in rings[0]]
         rings = [[(round(x, 1), round(y, 1)) for x, y in r] for r in rings if len(r) >= 3][:9]
         if not rings or not Polygon(rings[0]).is_valid or Polygon(rings[0]).area < 400:
             self.owner.log.append({"t": self.now(), "action": f"page: {act} rejected (bad shape)"})
@@ -430,7 +430,7 @@ class Runner:
                         "night": env.night},
             "wall": time.time(), "done": done, "paused": self.paused, "speed": self.speed, "days": self.a.days,
             "local_unix": now + p.origin_lon * 240,  # solar time at the pasture
-            "pasture": {"width": p.width, "height": p.height, "water": p.water, "waters": p.waters.tolist(), "shade": p.shade},
+            "pasture": {"width": p.width, "height": p.height, "margin": p.margin_used, "water": p.water, "waters": p.waters.tolist(), "shade": p.shade},
             "fences": fences, "cows": cows, "zone_w": self.a.zone_w,
             "hourly": self.hourly_warnings[-96:], "hour_now": len(self.hourly_warnings),
             "changes_h": [round((f.active_from - self.t0) / 3600, 2) for v, f in self.book.by_version.items() if v > 1],
