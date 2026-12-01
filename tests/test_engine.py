@@ -384,19 +384,19 @@ def test_public_demo(fresh_db):
 
 
 def test_each_cow_says_whether_she_has_learned_the_fence(app):
-    # A1 (#99): learned = 20 warnings, none of the last 20 ending in a pulse; a pulse among them = still learning.
+    # A1 (#99), revised 2026-12-01: learned = 20+ warnings and pulses on at most 10 % of the week's warnings.
     h, feed = login(app), Feed(app)
     msgs = []
     for i, audio in enumerate((0, 10, 25)):  # 25 warnings, never pulsed
         msgs.append(feed.status(1000, T0 + 600 * i, audio=audio))
     for i, audio in enumerate((0, 10, 25)):  # 25 warnings, pulsed in between
         msgs.append(feed.status(1001, T0 + 600 * i, audio=audio))
-    msgs.append(feed.event(1001, T0 + 900, 3, 1))
+    msgs += [feed.event(1001, T0 + 900 + 60 * k, 3, 1) for k in range(5)]  # 5 pulses in 25 warnings: 20 %
     msgs += [feed.status(1002, T0, audio=0), feed.status(1002, T0 + 600, audio=4)]
     feed.send(*msgs)
     got = {c["id"]: c["learning"] for c in app.get("/api/state", headers=h).json()["collars"]}
     assert got[1000]["status"] == "learned" and got[1000]["warnings_7d"] == 25
-    assert got[1001]["status"] == "learning" and got[1001]["pulses_7d"] == 1
+    assert got[1001]["status"] == "learning" and got[1001]["pulses_7d"] == 5
     assert got[1002]["status"] == "too_few"
 
 

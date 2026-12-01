@@ -1,9 +1,11 @@
 """Has each cow learned the fence? (app-gaps scope §3, commercial-app-screens §6 item 5; #99 A1)
 
 From what collars already report: `report.warnings` (audio warnings since the previous report) and PULSE events.
-Rule (PROPOSED, from Nofence's published count of 20): **learned** = at least 20 warnings in the last 30 days and none
-of the most recent 20 ended in a pulse. Reports give counts per interval, not each warning's outcome, so "the most
-recent 20" is approximate: we walk back report by report until 20 warnings are covered and count pulses since then.
+Rule (PROPOSED, revised 2026-12-01 after the Monil-rancher audit): **learned** = at least 20 warnings in the last 30 days
+and pulses on at most PULSE_SHARE_MAX (10 %) of the last 7 days' warnings: she turns back on the sound alone
+at least 90 % of the time. The first rule (no pulse among the latest 20 warnings) showed 25 of 30 cows "still learning"
+on a settled herd that was pulsed on about 9 % of warnings; Monil calls training done when "shocks decline", not zero.
+Reports give counts per interval, not each warning's outcome, so the share is pulses over warnings in the window.
 """
 from __future__ import annotations
 
@@ -11,6 +13,7 @@ from collections import defaultdict
 
 WINDOW_S = 30 * 86400
 NEEDED = 20
+PULSE_SHARE_MAX = 0.10  # learned: pulses are at most this share of the week's warnings
 
 
 def per_collar(conn, now: int, when) -> dict[int, dict]:
@@ -27,19 +30,13 @@ def per_collar(conn, now: int, when) -> dict[int, dict]:
     out = {}
     for cid in set(warns) | set(pulses):
         w, p = warns.get(cid, []), pulses.get(cid, [])
-        total, start = 0, None
-        for t, n in w:
-            total += n
-            if total >= NEEDED:
-                start = t
-                break
-        if start is None:
-            status = "learning" if p else "too_few"  # a pulse already says she is still learning
-        else:
-            # The 20th warning back came in the interval before that report: count pulses from about then on.
-            status = "learned" if not any(t >= start - 900 for t in p) else "learning"  # 900 s: one report interval
+        total = sum(n for _, n in w)
         w7 = sum(n for t, n in w if t >= week)
         p7 = sum(1 for t in p if t >= week)
+        if total < NEEDED:
+            status = "learning" if p else "too_few"  # a pulse already says she is still learning
+        else:
+            status = "learned" if p7 <= PULSE_SHARE_MAX * max(w7, 1) else "learning"
         out[cid] = {"status": status, "warnings_7d": w7, "pulses_7d": p7, "answered_7d": max(0, w7 - p7),
-                    "last_pulse": p[0] if p else None}
+                    "turns_back": round(100 * (1 - min(1, p7 / w7))) if w7 else None, "last_pulse": p[0] if p else None}
     return out
