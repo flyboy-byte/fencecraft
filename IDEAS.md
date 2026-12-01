@@ -222,4 +222,4 @@ Append new ideas at the bottom. Format: `- YYYY-MM-DD [area] idea`.
   the simulator". Chosen the same day: saved paddocks (#90), the sandbox on its own faster clock (#91), the live demo stays
   real time (#92), effort goes into the simulator (#93). One deploy at the end, when everything is tested.
 
-- 2026-11-30 [simulator, owner #96] Make the open cattle simulator its own thing: credible cows inside a physical enclosure, usable without Fencecraft; Fencecraft becomes an optional collar integration. Owner confirmed this direction, requested a distance assessment, then requested a PR recording it as an actual decision.
+- 2026-11-30 [simulator, owner #97] Moving a virtual fence must never tell the cows to head toward the requested paddock. Their movement follows their own state and the world; the land fix only removes the hidden physical obstruction.

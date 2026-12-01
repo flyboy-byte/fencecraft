@@ -180,8 +180,10 @@ class BridgeBackend(SimBackend):
         self.retry_at = 0.0
         self.flush()
 
-    def mark_water(self, water):
+    def mark_water(self, water, *, land=None):
         self.pending_water = {"water": [[float(lon), float(lat)] for lon, lat in water]}
+        if land is not None:
+            self.pending_water["land"] = land
         self.retry_at = 0.0
         self.flush()
 

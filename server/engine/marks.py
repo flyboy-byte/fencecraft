@@ -5,7 +5,8 @@ from __future__ import annotations
 from typing import Annotated, Literal
 
 from fastapi import HTTPException
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from shapely.geometry import Polygon
 
 from .db import get_meta, set_meta
 
@@ -28,6 +29,20 @@ class SeedIn(BaseModel):
     """Water the simulator knows about: [lon, lat] of each trough."""
     model_config = ConfigDict(extra="forbid")
     water: list[tuple[Longitude, Latitude]] = Field(max_length=20)
+    land: list[tuple[Longitude, Latitude]] | None = Field(default=None, min_length=4, max_length=4)
+
+    @field_validator("land")
+    @classmethod
+    def valid_land(cls, ring):
+        if ring is not None and (not Polygon(ring).is_valid or Polygon(ring).area <= 0):
+            raise ValueError("simulated land must be a valid perimeter")
+        return ring
+
+
+def land(conn):
+    """Actual simulator perimeter, refreshed on every start; absent on ranches with no simulator."""
+    return get_meta(conn, "sim_land")
+
 
 
 def listed(conn) -> list[dict]:
@@ -56,12 +71,14 @@ def remove(conn, mark_id: int):
         raise HTTPException(404, "no such mark")
 
 
-def seed(conn, water: list[tuple[float, float]]) -> int:
+def seed(conn, water: list[tuple[float, float]], land=None) -> int:
     """Mark the simulator's troughs, once per ranch: a mark the owner deletes stays deleted. Returns how many were
     added."""
     marks = [MarkIn(kind="water", name="Trough" if len(water) == 1 else f"Trough {i}", lon=lon, lat=lat)
              for i, (lon, lat) in enumerate(water, 1)]
     conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK,))
+    if land is not None:
+        set_meta(conn, "sim_land", land)  # unlike trough marks, the perimeter tracks the running simulator
     if get_meta(conn, SEEDED):
         return 0
     for mark in marks:

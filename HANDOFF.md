@@ -1,51 +1,34 @@
-# HANDOFF — Fencecraft (folder still `open-pasture`)
+# HANDOFF — Fencecraft
 
-Written 2026-11-30 (MST), after Codex's standalone-cattle-simulator assessment.
+Written 2026-11-30 MST. Active task: continue PR #46 on `docs/standalone-cattle-simulator-decision`.
+The owner requested this after the land repair. Main’s deployed fix and no-steering rule (#97) are merged here.
+Work now follows PLAN.md §7 for the independent simulator (#96). The deployment below is completed context.
+Owner authorized assessment, repair, direct push/deploy using the existing native VPS workflow, **no PR**.
+Owner then requested no Docker; the Docker-backed full test run was interrupted, not completed.
 
-## 1. Current owner direction
+## Current fix
 
-Owner: "i need to make good cows. and a open sim thats just encloses the cows in. that makes it its own thing".
-He confirmed a standalone open cattle simulator: physically enclosed pasture, believable cattle, their world,
-clock, viewer and evidence. Fencecraft becomes an optional collar integration (#96).
-Assessment completed. The owner then requested a PR and explicitly required this to be written as an actual
-decision. Decision #96 is the selected architecture and current priority; SPEC.md states its requirements, and
-PLAN.md §7 records the delivery sequence. This PR changes documentation only.
+Read [land fix](docs/scope/sim-land-scope.md). The old 600 x 400 m physical perimeter blocked the owner's `dif2`
+destination. Land margin, grass migration, actual bounds in the map/API, validation and hosted grid limits are built.
+The owner’s ranch and move are preserved. Deployed `1bce301` at 2026-12-01 03:42 UTC via push.sh/install.sh;
+four services active, 30 live collars on fence v5. VPS-only database/state backups and retained old release are
+listed in the scope doc. Owner sandbox verified running with expanded `sim_land`, same `dif2` move/opened fence 2;
+worker memory about 62 MB. No PR used. Owner #97: do not direct cows toward a requested paddock; natural discovery
+time is expected, not a bug. No movement steering was added.
 
-Read PLAN.md §7, decision #96 and
-[the assessment](docs/audits/standalone-cattle-sim-assessment-2026-11-30.md).
-The assessment records the code evidence and completion gates; only PLAN.md orders future work.
+## Verification
 
-## 2. What was established
+35 existing targeted tests passed; later land/upgrade checks passed with one phone test setup race corrected.
+Final Docker-free selection: 17 passed. Firmware: 40 tests, no failed checks. Compile/JS syntax checks passed.
+Docker-free Chromium phone map check passed; screenshots inspected. Full suite stopped after 36 passes on owner request.
+The local copy contains only the simulated sandbox schema and state, not visitor tables; under ignored
+`runs/land-fix-2026-11-30/`. The saved destination is physically inside the new bounds. Cows choose their own movement (#97); a completed
+move is not forced or promised. Live boundary API regression passed; temporary test ranch deleted.
 
-Audited code `61dc3dc` on main. The working tree became clean during the read-only code audit before these doc edits;
-land-margin work seen at initial orientation was no longer in the checked-out code. Its separate scope remains
-`docs/scope/sim-land-scope.md`; do not claim that feature is shipped based on this session.
+## Separate work
 
-- Herd/Pasture/Weather already run without firmware or engine. Measured: 12 adults, six calves, one simulated hour,
-  all finite and inside physical bounds; neither firmware nor engine modules imported.
-- Normal runner, clock, viewer schema, logs, state and package are still Fencecraft-oriented.
-- Exact save/resume is broken: Herd.save omits RNG, elapsed `t_s` and scheduling `_last`.
-  In the local comparison, restoring after one hour reset elapsed time to zero; after another minute adult positions
-  differed by up to 31.45 m. Existing save test only checks selected arrays immediately after loading.
-- Two targeted existing world tests passed (`saved_herd or trained_cow`). No full suite/calibration/browser check.
-- A 15/20, E 6/9 are historical 2026-11-27 scores, not new scores. C class evaluation remains undocumented.
-- Basic social following exists; general physical gates/barriers and route finding do not. Physical perimeter is
-  rectangular clipping/reflection; grass/water/weather are simple models.
-- No open PRs found with `gh pr list` during orientation.
-
-## 3. Files changed
-
-Assessment added under docs/audits and indexed. Direction recorded in docs/decisions.md (#96), SPEC.md, IDEAS.md,
-PLAN.md and this handoff. Application code was not changed. No new repository/name/license was selected.
-
-## 4. Deployment context (historical, not rechecked this session)
-
-Prior handoff reported live release `a16e034` at https://ranch.flyboybyte.com (`/mine` sandboxes), four services active,
-last sim restart 2026-12-01 02:37:22 UTC; 30 collars on fence v5. Repo GPL-3.0-or-later and public.
-Prior full Python run had two failures fixed with their 18 tests rerun, but no subsequent full-suite rerun.
-Previous evening work: docs/audits/work-log-2026-11-30.md and docs/audits/sim-and-moves-audit-2026-11-30.md.
-Remaining known clock issues: sped-up live sim restart can go backwards; old sandboxes keep real-date clocks;
-Day N assumes Mountain time. These were not fixed by this assessment.
+PR #46 records the independent simulator decision and assessment on `docs/standalone-cattle-simulator-decision`.
+It is separate from this repair. Do not merge that PR as part of this deploy.
 
 ## 5. Deploying next time
 As before ([tools/README.md](tools/README.md), [deploy/vps/README.md](deploy/vps/README.md)): rehearse, dump the database,

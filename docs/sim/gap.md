@@ -8,6 +8,8 @@ it and how big it is. It points at the detail (cow-model, cow-fitting, cow-expan
 **Evidence tags:** *measured* (a run or a test, source given), *read* (in the code), *inferred* (reasoned, not seen),
 *owner* (the owner said so). Everything under "Order" is PROPOSED (Claude).
 
+**Owner constraint, 2026-11-30 (#97):** a virtual-fence move must not set cow goals, direct them along the lane or add attraction to the destination. C7 is an investigation of natural behaviour and evidence, not permission to feed the app’s intended move into cow decisions. A cow taking time to discover an opening is not itself a bug.
+
 ## 1. What the simulator is for
 It earns its keep only by supporting decisions. Each gap below names the one it blocks.
 

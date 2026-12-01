@@ -23,6 +23,7 @@ regrow_per_day = 0.01                    # share of the gap to biomass0 that gro
 cell_kg = 20.0                           # dry matter a cell holds at biomass 1 (about 2 t/ha) (INF)
 grass_seed = 7                           # which layout of good and poor patches
 quality_spread = 0.12                    # how much patches differ in feed value (0 = all the same)
+margin = 0.0                             # open rangeland beyond the field on every side, m; the outer real fence is that far out
 origin = [34.3, -104.95]                 # [lat, lon] of the pasture's south-west corner
 
 [herd]

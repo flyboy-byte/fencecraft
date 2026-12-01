@@ -253,3 +253,11 @@ The sandbox runner writes a checkpoint and publishes the completed ranch time be
 request. If either write fails, the request remains pending and the runner retries completion. The conditional
 clear preserves a more recent operator request. Filesystem checkpoints and Postgres are separate durability
 boundaries. Recovery of a checkpoint captured between their writes still needs explicit time reconciliation.
+
+## Simulated land boundary (2026-11-30)
+
+The simulator refreshes `sim_land` in the ranch meta table through `/api/marks/seed` alongside its one-time water marks.
+`/api/state.land` returns that polygon (or null without a simulator). The app draws a brown dashed perimeter and a
+Land boundary control. Saving/sending paddocks and preparing moves rejects shapes outside known simulated land,
+including the opened lane. The simulator expands grass and movement bounds with `Pasture.margin` and aligns saved
+pasture grass when the margin changes. Details and verification: [land fix](../scope/sim-land-scope.md).

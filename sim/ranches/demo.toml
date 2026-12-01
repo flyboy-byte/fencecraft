@@ -4,6 +4,7 @@
 cows = 30
 
 [pasture]
+margin = 2000.0                # open land 2 km past the field on every side: draw paddocks there too
 origin = [34.30, -104.95]      # eastern New Mexico rangeland (checked on aerial imagery)
 
 [herd]

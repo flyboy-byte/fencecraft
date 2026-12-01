@@ -4,6 +4,7 @@
 cows = 80
 
 [pasture]
+margin = 1500.0                # open land beyond the field, within the hosted grass-grid budget
 width = 2000.0
 height = 1500.0
 origin = [34.30, -104.95]

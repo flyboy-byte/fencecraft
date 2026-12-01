@@ -102,6 +102,9 @@ const app = {
     if (!s || this.playback?.active) return; // playback owns the map
     const animals = s.collars.filter((c) => !c.retired)
       .map((c) => ({ ...c, color: KINDS[kind(c, s.ranch_time, s.report_interval_min)].color }));
+    this.map.land(s.land);
+    const landButton = document.getElementById("show-land");
+    if (landButton) landButton.hidden = !s.land;
     this.map.fences(s.fence?.current, s.fence?.next); // first: the opening view is the paddock, if there is one
     const move = s.move?.state === "running" ? s.move : null;
     const arrived = new Set(move?.cows.filter((c) => c.where === "across" || c.where === "closed").map((c) => c.id));
@@ -194,6 +197,9 @@ const app = {
         const rings = (f?.current ?? f?.next)?.rings;
         this.map.fit(rings ? rings[0] : this.state.collars.filter((c) => c.lat !== null).map((c) => [c.lon, c.lat]));
       } }, "Show all"),
+      h("button", { id: "show-land", hidden: !this.state?.land,
+        title: "Brown dashed outline: the simulator’s physical boundary",
+        onclick: () => this.map.fit(this.state.land) }, "Land boundary"),
       h("div", { class: "legend" }, Object.values(KINDS).map((k) =>
         h("span", {}, h("span", { class: "dot", style: `background:${k.color}` }), k.label))),
     );

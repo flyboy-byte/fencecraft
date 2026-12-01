@@ -35,6 +35,8 @@ The browser-owned cattle sandbox (live since 2026-11-30) uses the ranch app for 
 It supports pause and fast-forward, with the full simulation settings catalog in the Ranch tab (decision #82).
 The map reports collar observations. The sandbox can also show modeled activity and destinations.
 
+**Cow-model constraint (owner, 2026-11-30, #97):** changing a virtual fence changes the enclosure and resulting collar cues. It must not set cow destinations, steer them along a lane or add attraction to the requested paddock. Cow movement remains a result of animal state, resources, environment and herd behaviour.
+
 ## 1. What it is
 A fully open-source virtual fencing and herd management system for **cattle** first and **sheep** later (#73): GPS collars with on-collar fence logic, audio and pulse cues, our own LoRa radio network (star with repeaters), a Raspberry Pi base station with internet backhaul, and a backend that records where the herd has been, what has been grazed, animal welfare and device health. A cheaper, repairable, subscription-optional alternative to Halter, Nofence, Vence, eShepherd and Monil.
 

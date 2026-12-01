@@ -29,7 +29,7 @@ from .db import VISITOR_FENCED, Database, RanchMissing, SandboxDatabase, get_met
 from .ingest import ingest
 from .resources import ResourceBudget
 from .sandbox import MAX_SPEED
-from .sandbox_settings import scenario_data
+from .sandbox_settings import scenario_data, validate_run
 from opsim.cattle.herd import ACTIVITIES
 
 LOG = logging.getLogger(__name__)
@@ -82,7 +82,8 @@ class RanchCommands:
             if path == "/api/config":
                 return {"version": fences.set_config(conn, body)}
             if path == "/api/marks/seed":
-                return {"added": marks.seed(conn, marks.SeedIn(**body).water)}
+                seed = marks.SeedIn(**body)
+                return {"added": marks.seed(conn, seed.water, seed.land)}
             if path != "/api/fences":
                 raise ValueError("unexpected simulator command")
             latest = conn.execute("SELECT version FROM fence ORDER BY seq DESC LIMIT 1").fetchone()
@@ -108,6 +109,7 @@ class Session:
         self.out = out
         out.mkdir(parents=True, exist_ok=True)
         data = scenario_data(ranches, row["preset"], row["overrides"])
+        validate_run(data)
         run = data.get("run", {})
         with db.connection() as conn:
             clock = get_meta(conn, "ranch_clock")

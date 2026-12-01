@@ -79,8 +79,8 @@ def find_patch(h, idx):
     par, rng, m, k = h.par, h.rng, len(idx), 10
     ang = rng.uniform(-math.pi, math.pi, (m, k))
     r = rng.uniform(25, 90, (m, k))
-    gx = np.clip(h.x[idx][:, None] + r * np.cos(ang), 3, h.p.width - 3)
-    gy = np.clip(h.y[idx][:, None] + r * np.sin(ang), 3, h.p.height - 3)
+    gx = np.clip(h.x[idx][:, None] + r * np.cos(ang), h.p.x_min + 3, h.p.x_max - 3)
+    gy = np.clip(h.y[idx][:, None] + r * np.sin(ang), h.p.y_min + 3, h.p.y_max - 3)
     grass = (h.p.grass_at(gx.ravel(), gy.ravel()) * h.p.quality_at(gx.ravel(), gy.ravel())).reshape(m, k)
     from_herd = np.hypot(gx - h.cx, gy - h.cy)
     # Anywhere along the way that she remembers being warned counts against the place.
@@ -193,11 +193,11 @@ def update(h, dt: float, env):
     h.speed = sp
     h.x += sp * np.cos(h.h) * dt
     h.y += sp * np.sin(h.h) * dt
-    # The paddock's outer boundary is a real fence (the virtual fence is inside it).
-    wall = 2.0
-    bx = (h.x < wall) | (h.x > h.p.width - wall)
-    by = (h.y < wall) | (h.y > h.p.height - wall)
-    h.x = np.clip(h.x, wall, h.p.width - wall)
-    h.y = np.clip(h.y, wall, h.p.height - wall)
+    # The land's outer boundary is a real fence (the virtual fence is inside it): the field's edge, or `margin` beyond.
+    wall, p = 2.0, h.p
+    bx = (h.x < p.x_min + wall) | (h.x > p.x_max - wall)
+    by = (h.y < p.y_min + wall) | (h.y > p.y_max - wall)
+    h.x = np.clip(h.x, p.x_min + wall, p.x_max - wall)
+    h.y = np.clip(h.y, p.y_min + wall, p.y_max - wall)
     h.h[bx] = H.wrap(math.pi - h.h[bx])
     h.h[by] = H.wrap(-h.h[by])

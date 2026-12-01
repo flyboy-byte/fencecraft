@@ -38,7 +38,7 @@ def check(conn, body: PaddockIn) -> tuple[list, list[str]]:
     """The paddock as stored ([outline, keep-out...]) and what to warn about, or raises fences.Invalid. The cows'
     positions are left out: where they are now says nothing about a paddock kept for later."""
     spec, warnings = fences.check(body.inclusion, body.exclusions, body.zone_width_m, fences.audio_scale(conn),
-                                  waters=marks.waters(conn))
+                                  waters=marks.waters(conn), land=marks.land(conn))
     rings = [[list(p) for p in r] for r in [spec.inclusion] + spec.exclusions]
     return rings, warnings
 
