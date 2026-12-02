@@ -70,8 +70,9 @@ Codex's reports hold runnable reproductions for most items: turn each one into t
      `runs/` is git-ignored.
 4. **`deploy/vps/ship.sh`:** before `push.sh`, require `runs/receipts/$(git rev-parse --short HEAD).json` with
    `failed == 0` and no required-layer skips. `SHIP_WITHOUT_RECEIPT=1` overrides, and says so in the
-   hardening-log line.
-- **Test:** run `tools/check.sh` once. Then call `ship.sh` on a commit with no receipt and expect a refusal before
+   hardening-log line. **Owner unsure (2026-12-02: "Idk"):** build it to warn first (print loudly,
+   then deploy). Switch to refusing after a few batches if the receipts prove reliable, and ask again then.
+- **Test:** run `tools/check.sh` once. Then call `ship.sh` on a commit with no receipt and expect the warning (later: a refusal) before
   anything reaches the server. This needs no deploy: stop it before `push.sh` with a dry-run flag.
 - **Docs:** the AGENTS "How to work here" line changes from "after reading the pytest summary" to "after
   `tools/check.sh`".
