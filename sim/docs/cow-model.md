@@ -207,6 +207,12 @@ firmware.
   standing. Now: no body movement at all for 10 s.
 
 ## 9. Results
+**Latest (2026-12-02, after the audit fixes: walls C2, missed-beep learning C3), seed 1, `calibrate --fence`:**
+23 of 28 pass. Misses: A2 lying + standing 13.8 h (9-13), A4 lying bouts 6.44 (7-15), B2 warnings late/early 1.82
+(0.5-1.3; was 2.29), B4 top tenth over median 1.43 (≥ 1.8), G1 use of the 25 m strip 0.153 (0.3-1.5). Passes include
+B1 pulses per warning 0.0465, B3 time inside 1.0, B6 no safety violations. Output: `runs/rescore-2026-12-02/` (not in
+git). Seeds 2-3 not run yet (PLAN §4b F2). The older tables below are history, kept for comparison.
+
 ### A. Behaviour, 2026-11-27, commit 50c87e8 (before the cattle classes), 60 cows, seed 1: 20 of 20 pass
 | # | Measure | Result | Pass if | |
 |---|---|---|---|---|

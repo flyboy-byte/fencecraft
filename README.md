@@ -15,7 +15,7 @@ repairable, subscription-optional alternative to Nofence, Halter, Vence, eShephe
 ![radio](https://img.shields.io/badge/radio-LoRa%20915%20MHz-blue)
 ![region](https://img.shields.io/badge/region-TX%20%2F%20NM-orange)
 
-[Roadmap](ROADMAP.md) · [Plan](PLAN.md) · [Features](app/docs/features.md) · [Spec](SPEC.md) · [Decisions](docs/decisions.md) · [Status](#status) · [How it works](#how-it-works) ·
+**[Website and manual](https://flyboy-byte.github.io/fencecraft/)** · [Roadmap](ROADMAP.md) · [Plan](PLAN.md) · [Features](app/docs/features.md) · [Spec](SPEC.md) · [Decisions](docs/decisions.md) · [Status](#status) · [How it works](#how-it-works) ·
 [Docs](#docs) · [For coding agents](AGENTS.md)
 
 ---
@@ -34,16 +34,17 @@ fire a pulse or raise a limit.
 
 ## Status
 
-What exists, versus what is only written down. Feature by feature: [app/docs/features.md](app/docs/features.md).
+What exists, versus what is only written down (checked 2026-12-02, live release `5b1b0fb`). Feature by feature:
+[app/docs/features.md](app/docs/features.md). How each part behaves, in truth tables: [the manual](https://flyboy-byte.github.io/fencecraft/manual.html) ([source](docs/manual.md)).
 
 | | Area | State |
 |---|---|---|
 | ✅ | **Public demo** | Live: 30 simulated cows running the real collar firmware, explainer, feedback form, history playback ([deploy/vps/](deploy/vps/README.md)) |
-| ✅ | **Ranch app and engine** | Map, saved paddocks, rotation plans, herd moves (open or guided), strip grazing, groups, alerts, history, grazing heat map, export; tested against the simulator ([engine.md](server/docs/engine.md)) |
-| 🚧 | **Collar firmware core and base radio** | 40 host tests; runs unchanged in the simulator. Never run on a board |
-| 🚧 | **Herd simulator** | Cattle fitted to 17,553 days of real USDA steer collars: scoreboard 72/81 (2026-12-01), 6 of 9 checks on held-out steers; warnings still rise over a week where studies show them flat ([cow-fitting](sim/docs/cow-fitting.md)). Two simulators today; becoming one engine ([ROADMAP](ROADMAP.md)) |
+| ✅ | **Ranch app and engine** | Map, saved paddocks, rotation plans, herd moves (open or guided), strip grazing, groups, Off fence per cow, alerts, history, grazing heat map, export; 240 Python tests (8 skipped) against the simulator ([engine.md](server/docs/engine.md)) |
+| 🚧 | **Collar firmware core and base radio** | 42 host tests; runs unchanged in the simulator. Never run on a board |
+| 🚧 | **Herd simulator** | Cattle fitted to 17,553 days of real USDA steer collars: scoreboard 72/81 (2026-12-01), 6 of 9 checks on held-out steers. Fence behaviour still off target: warnings rise over a week (B2 1.82, seed 1, 2026-12-02) where studies show them flat ([cow-model §9](sim/docs/cow-model.md)). One engine since 2026-12-01: cows, land, collars, faults and drills in one world ([ranch-engine](sim/docs/ranch-engine.md)) |
 | 🚧 | **Base agent** | Tested against the simulator, including kills and restarts. Never met a real radio or a Pi |
-| 🚧 | **Sandbox** (your own ranch per browser) | Live at [ranch.flyboybyte.com/mine](https://ranch.flyboybyte.com/mine): all settings, fast-forward, fence moves; 2 ranches run at once; not load tested ([sandbox-scope](docs/history/scopes/sandbox-scope.md)) |
+| 🚧 | **Sandbox** (your own ranch per browser) | Live at [ranch.flyboybyte.com/mine](https://ranch.flyboybyte.com/mine): all settings, fast-forward, moves, fault drills, the collar inspector; 4 ranches run at once; not load tested ([sandbox-scope](docs/history/scopes/sandbox-scope.md)) |
 | ❌ | **Hardware** | Paused. Board chosen (Seeed Wio Tracker L1), none bought; no pulse board built |
 | ❌ | **Bench or animal tests** | None |
 
@@ -70,7 +71,7 @@ Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, al
 | Fence logic on the collar; own firmware and radio protocol, not Meshtastic | Pulse circuit and energy targets |
 | LoRa, US 915 MHz | Radio parameters, report interval |
 | Raspberry Pi base station (a Pi 4 is on hand) | Base power at the antenna site |
-| Reuse existing open projects before building | License, name |
+| Reuse existing open projects before building | |
 | Phase 1 under $500, cheapest viable kit | |
 
 ---
@@ -107,7 +108,8 @@ The road: **[ROADMAP.md](ROADMAP.md)**. Coding agents: **[AGENTS.md](AGENTS.md)*
 | [ROADMAP.md](ROADMAP.md) | The road: one engine → the collar as it will ship → the business in the engine → show it → hardware |
 | [PLAN.md](PLAN.md) | Where we are on the road, next steps, open items |
 | [app/docs/features.md](app/docs/features.md) | Every feature and where it stands |
-| [docs/history/scopes/sandbox-scope.md](docs/history/scopes/sandbox-scope.md) | The sandbox |
+| [docs/manual.md](docs/manual.md) | How it all works, in truth tables (also [on the website](https://flyboy-byte.github.io/fencecraft/manual.html)) |
+| [docs/audits/claude-full-audit-2026-12-02.md](docs/audits/claude-full-audit-2026-12-02.md) | Latest full audit, fixed the same day; what's left is PLAN §4b |
 | [firmware/docs/firmware-spec.md](firmware/docs/firmware-spec.md) | Collar firmware: geofence, cue state machine, hard limits |
 | [firmware/docs/protocol-spec.md](firmware/docs/protocol-spec.md) | Radio protocol |
 | [server/docs/engine.md](server/docs/engine.md) | Base agent, engine and ranch app as built |
@@ -128,6 +130,7 @@ base/       Raspberry Pi base agent                                             
 server/     engine: ingest, database, API, fence pipeline, alerts                  [built]
 app/        ranch app (PWA)                                                        [built]
 deploy/     VPS install (live) and Docker Compose (laptop only)                    [built]
+site/       the GitHub Pages website; tools/build_site.py adds docs/manual.md       [built]
 hardware/   stimulus/ pulse board project (pcb-design scaffold); collar, base     [scoping]
 docs/       design, sim, hardware, scope, research, background, audits
             (index: docs/README.md)

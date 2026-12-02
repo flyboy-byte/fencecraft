@@ -55,7 +55,8 @@ misses above are small next to where the cows started.
 | 10 | Two finalists scored on TRM, then once on CARM | Chose the first (better on both). CARM: 6 of 9 (table above) |
 | 11 | Made the winner the defaults (`params.py`, each line says `fit 2026-11-27 (was ...)`) | Behaviour targets A re-checked: see "Side effects" |
 
-Settings changed by the fit (old → new): `step_mps` 0.3 → 0.4, `station_s` 12 → 9, `station_sd` 0 → 0.4 (new: slow
+Settings changed by the 2026-11-27 fit (old → new; two were changed again later: `thirst_trip_l` is now 19 and
+`night_makeup` 0.3, see below and `params.py`): `step_mps` 0.3 → 0.4, `station_s` 12 → 9, `station_sd` 0 → 0.4 (new: slow
 and fast grazers), `copy_drive` 1.6 → 2.2, `thirst_trip_l` 20 → 12, `water_range_m` 280 → 500 (was fixed in code),
 `patch_try` 0.06 → 0.15, `graze_dawn` 1.0 → 1.5, `graze_dusk` 1.15 → 1.6, `graze_noon` 0.35 → 0.7,
 `graze_afternoon` 0 → 0.5 (new), `graze_midnight` 0.18 → 0, `dawn_after_h` 1.5 → 2.5, `dusk_before_h` 1.3 → 0.5,

@@ -14,7 +14,8 @@ Authoritative for all agents (Claude, Codex, others). `CLAUDE.md` imports this f
 - **Where we are:** [ROADMAP.md](ROADMAP.md) Phase 1, **one engine**: the two simulators become one world that is a test
   harness, a business simulator and a demo at once (#102). Current steps and remaining work: [PLAN.md](PLAN.md) §3.
 - **Repo shape:** rooms (`firmware/` collar, `base/`, `server/` engine, `app/`, `sim/`, `hardware/` pulse board,
-  `deploy/`), each with its code, its own `docs/` and a README in one shape. Cross-room docs only in `docs/`.
+  `deploy/`), each with its code, its own `docs/` and a README in one shape. Website: `site/` (GitHub Pages,
+  https://flyboy-byte.github.io/fencecraft/, rebuilt by `.github/workflows/pages.yml` on push). Cross-room docs only in `docs/`.
 - **How it works, in tables:** [docs/manual.md](docs/manual.md) (collar states, pulse rules, fences, moves, alerts, drills).
 - **Decisions:** only the short "Live now" list at the top of [docs/decisions.md](docs/decisions.md) steers work. The
   other ~90 rows are history: the why behind something built, or replaced. Don't act on an old row without checking.
@@ -95,6 +96,7 @@ base/             base agent (built)
 server/           engine: ingest, DB, API, fences, alerts (built)
 app/              ranch PWA (built)
 deploy/           Docker Compose
+site/             GitHub Pages website (manual built from docs/manual.md by tools/build_site.py)
 hardware/         collar, stimulus, base
 tools/            airtime calc, provisioning, log decoders
 docs/             cross-room only: decisions, business, research, audits, history (index: docs/README.md). Each room keeps its own docs/

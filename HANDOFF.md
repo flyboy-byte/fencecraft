@@ -2,17 +2,26 @@
 
 Written 2026-12-02. Direction: [ROADMAP.md](ROADMAP.md); current phase and next steps: [PLAN.md](PLAN.md).
 
-## Full audit and fixes (Claude, 2026-12-02, latest)
-- The owner asked for a full audit (built vs promised, does it work, cows, engine), then "fix all". Report:
-  `docs/audits/claude-full-audit-2026-12-02.md`. Codex audited in parallel: PR #56 (collar/base) and PR #57
-  (cows/world engine). Both PRs only add reports, and both are still open: ask the owner before merging them.
-- **Fixed, one commit and one deploy.** Every Claude P1/P2 except the cow-model ones, plus all of Codex's R1-R3,
-  C1-C3 and E1. Done and still open: PLAN §4b "Full audit 2026-12-02".
-- **Tests:** 240 passed, 8 skipped; firmware 42.
-- **C2 and C3 change cow behaviour:** a wall's end now blocks a cow, and a missed beep earns no learning credit. The cow
-  re-score is in `runs/rescore-2026-12-02/` (gitignored). The guided-move 3-seed gate has not been re-run on the new
-  cows yet.
-- **Codex brief:** `docs/audits/codex-brief-full-audit-2026-12-02.md`.
+## Latest (Claude, 2026-12-02 afternoon)
+- **Full audit, then "fix all":** one commit and one deploy, live `5b1b0fb`; 240 passed / 8 skipped, firmware 42.
+  - Report: `docs/audits/claude-full-audit-2026-12-02.md`.
+  - Codex PRs #56-#59 merged.
+- **Remaining work, scoped:** F1-F14 in PLAN §4b, with a "Scope audit" and the owner's picks:
+  - F1 gate: v6 against an open move on the same cows.
+  - F13: an engine rotation on the live ranch, with the simulated owner set to static.
+  - F11: a STATUS flag for when the pulse budget is spent.
+  - F7: cows learn to avoid a trough they were warned away from.
+  - F5: times shown as "Day N, 7:33 AM".
+  - F14 (OpenCollar adapter) comes after F1-F13.
+  - The owner is short on credits: batch the work, run the tests once, deploy once, no subagents.
+- **Owner's manual:** `docs/manual.md`, truth tables for the collar, fences, moves, alerts and drills.
+- **Website:** https://flyboy-byte.github.io/fencecraft/, built from `site/` plus the manual by `tools/build_site.py`,
+  deployed by `.github/workflows/pages.yml`.
+- **Cow re-score, seed 1 after the fixes:** 23 of 28 pass; B2 1.82, B4 1.43, G1 0.153, A2 and A4 still miss.
+  Recorded in cow-model §9.
+- **Codex kept auditing:** PRs #60-#64 are open (alert recovery, record attribution, fence version reuse, nonce
+  recovery, drill rollback). Some of them check today's fixes. They are not merged or scoped yet: ask the owner.
+- **Not cleaned up:** about 70 old branches. Codex has several checked out in worktrees, so ask before deleting any.
 
 ## Where the work stands (Claude, merged 2026-12-02)
 - **Owner's order (2026-12-01):** lane A (engine E1-E4), then lane D (guided move). Bar for the Monil demo: "impress
