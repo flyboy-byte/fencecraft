@@ -165,7 +165,9 @@ do. #97 holds, because only the enclosure and the collar cues change.*
 v6-press against an open move on the same cows. Firmware is unchanged: the warning and pulse rules stay on the collar.
 
 *Owner's call:* press mode means the fence itself makes the rear cows hear the sound to keep them moving, within the
-v6 hold and give-up rules. That's a step beyond v6's "never cue anyone to move them". Question asked 2026-12-02.
+v6 hold and give-up rules. That's a step beyond v6's "never cue anyone to move them". **Owner, 2026-12-02: "Not sure".** So: build it only
+in the simulator, behind a setting that is off by default; trial it sound-only against v6 on the same cows and seeds;
+show the owner the numbers and the map video, then he decides. Nothing reaches the live ranch until then.
 
 **Scope audit (Claude, 2026-12-02, checked against the code; INFERRED where marked).** Changes to the table above:
 - **Order (updated after Codex #60-#64, merged 2026-12-02).** First F21 and F23 (gaps in today's own fixes). Then batch 1 also
