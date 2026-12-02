@@ -45,6 +45,10 @@ Attempt log (same three seeds, 30 cows, grass multiplier 1, two days before and 
   scenario as the original gate; this does not establish real-cattle performance.
 
 
+**Gate changed 2026-12-02 (owner):** the walls (C2) and learning (C3) fixes changed the cows, so v4's pulse counts no
+longer apply. New gate: v6 and an open move on the same cows and seeds; ship if no cow is loose and v6 pulses ≤ the
+open move's. Not yet run (PLAN §4b F1).
+
 ## Trials (`tools/herd_move_trial.py --modes open guide`, 30 simulated cows, two 7.8 ha paddocks, a trough in each, move asked at 7 am)
 | Version | Seeds | Result |
 |---|---|---|

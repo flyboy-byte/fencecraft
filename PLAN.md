@@ -135,7 +135,7 @@ Scoped 2026-12-02 (PROPOSED, Claude; owner: "just wait, come back to this", so n
   Batch 3 = F6, F7, F8 together: all three change the fitted cows, so F2 and F1 run again after them. Then F14.
 - **F1 baseline.** v4's 39/40/52 pulses were measured on the old cows. C2 and C3 changed the cows, so the old numbers
   no longer bound anything. Gate proposal: run v6 *and* an open move on the same new cows and seeds; ship if no cow is
-  loose and v6 pulses ≤ open-move pulses. That is a gate change, so it needs the owner and a dated why (question asked).
+  loose and v6 pulses ≤ open-move pulses. That is a gate change, so it needs the owner and a dated why. **CHOSEN (owner, 2026-12-02): v6 against an open move on the same cows and seeds.** Why: the cows changed, so the old v4 numbers bound nothing.
 - **F2.** Seed 1 is running (`runs/rescore-2026-12-02/`). Seeds 2-3 come after it. Batch 3 makes these numbers
   provisional.
 - **F3.** Reuse the existing audit sandbox (its checkpoint now holds batteries since `5b1b0fb`), so no new sandbox
@@ -159,7 +159,7 @@ Scoped 2026-12-02 (PROPOSED, Claude; owner: "just wait, come back to this", so n
     calendar-day counts, so it can't tell when the cap is reached.
   - Plan: a new STATUS flag bit 128 "pulse budget spent" (bits 1-64 are used, flags are u16), plus firmware test,
     protocol-spec row and app state.
-  - The hard limits stay compile-time; this only reports, never sets.
+  - The hard limits stay compile-time; this only reports, never sets. **Flag OK'd (owner, 2026-12-02).**
   - Size M.
 - **F12.** Lanes are remembered per paddock pair only after a move uses one (`moves.LANES_KEY`). Touching paddocks need
   none. So the preflight can say "needs a lane" but can't draw one. Water checks use marks. Size S.
@@ -167,7 +167,7 @@ Scoped 2026-12-02 (PROPOSED, Claude; owner: "just wait, come back to this", so n
   - The live ranch's fake owner runs strip grazing through the engine (`run.py --plan strip`, fence "sim owner").
   - An engine rotation on top would fight it.
   - The choice: switch the live sim to `--plan static` and let an engine rotation run it, or only name paddocks that
-    match its strips (question asked).
+    match its strips. **CHOSEN (owner, 2026-12-02): the engine rotation runs it; the sim owner goes `--plan static`.**
 - **F14.**
   - Check OpenCollar's licence against #29 (reuse rule) before any code is vendored. Their core is pinned, not
     pasted.
