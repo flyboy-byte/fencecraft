@@ -88,7 +88,7 @@ export class RanchMap {
 
   layers() {
     const m = this.map;
-    for (const id of ["heat", "land", "paddocks", "groups", "fence", "next", "zone", "dest", "then", "draft", "track", "marks", "across", "truth-links", "truth", "animals",
+    for (const id of ["heat", "land", "paddocks", "groups", "fence", "next", "zone", "dest", "then", "draft", "track", "marks", "across", "truth-links", "truth", "guide", "animals",
       "selected", "shocks"]) m.addSource(id, { type: "geojson", data: EMPTY });
     for (const kind of Object.keys(MARK_KINDS)) m.addImage(`mark-${kind}`, markIcon(kind), { pixelRatio: 2 });
     const add = (id, type, source, paint, extra = {}) => m.addLayer({ id, type, source, paint, ...extra });
@@ -130,6 +130,13 @@ export class RanchMap {
       "line-opacity": ["get", "o"], "line-dasharray": [2, 2] });
     add("truth", "circle", "truth", { "circle-radius": ["get", "r"], "circle-color": "rgba(0,0,0,0)",
       "circle-stroke-color": ["get", "color"], "circle-stroke-width": 2.5 });
+    // A guided move at work (#100): each cow's trend to where she could be when the next fence lands (red: walking back
+    // at the line), the back of the fence now (solid) and where it would go next (dashed).
+    add("guide-lines", "line", "guide", { "line-color": ["get", "color"], "line-width": ["get", "w"],
+      "line-dasharray": ["case", ["get", "dash"], ["literal", [2, 1.5]], ["literal", [1, 0]]] },
+      { filter: ["==", ["geometry-type"], "LineString"] });
+    add("guide-ends", "circle", "guide", { "circle-radius": 3, "circle-color": ["get", "color"] },
+      { filter: ["==", ["geometry-type"], "Point"] });
     add("animals", "circle", "animals", { "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 4, 17, 8],
       "circle-color": ["get", "color"], "circle-stroke-color": ["get", "ring"],
       "circle-stroke-width": ["case", ["==", ["get", "ring"], "#fff"], 2, 3] });
@@ -240,6 +247,20 @@ export class RanchMap {
     const s = placed.find((c) => c.id === selected);
     this.set("selected", s ? [feature({ type: "Point", coordinates: [s.lon, s.lat] })] : []);
     if (!this.fitted && placed.length) this.fit(placed.map((c) => [c.lon, c.lat]));
+  }
+
+  // A guided move's view from the engine (guide._view), or null.
+  guide(view) {
+    if (!view) return this.set("guide", []);
+    const out = [];
+    for (const [, from, to, back] of view.arrows) {
+      const color = back ? "#d63b2f" : "#6a1b9a";
+      out.push(feature({ type: "LineString", coordinates: [from, to] }, { color, w: back ? 2.5 : 1.5, dash: false }));
+      out.push(feature({ type: "Point", coordinates: to }, { color }));
+    }
+    if (view.line_now) out.push(feature({ type: "LineString", coordinates: view.line_now }, { color: "#6a1b9a", w: 5, dash: false }));
+    if (view.line_next) out.push(feature({ type: "LineString", coordinates: view.line_next }, { color: "#6a1b9a", w: 3, dash: true }));
+    this.set("guide", out);
   }
 
   // E4 (sandbox): `truth` from Runner.collar_truth() or null to hide; `reported`: the app's collars, for the gap lines.

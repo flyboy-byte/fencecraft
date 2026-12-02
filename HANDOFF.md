@@ -25,7 +25,7 @@ Written 2026-12-01, late. Only what's in progress and what a new session would t
 - Guided-move v5 (`f0c7fbd`) was reverted on main (`bbaa824`, owner, 2026-12-01) so E1 could ship; lane D builds the
   merged trend design fresh (sim/docs/guided-move.md).
 - Read the pytest summary before `deploy/vps/ship.sh`; each deploy restarts sandbox collars. `test_fence_delivery_pipeline`
-  flakes under heavy CPU. Full suite last: 215 passed, 8 skipped; firmware 41 (2026-12-01, Off fence).
+  flakes under heavy CPU. Full suite last: 217 passed, 8 skipped; firmware 41 (2026-12-01, guided v6).
 - #103 is "openpasture is a peer, room for both": not a rule to check their code before building (owner corrected this).
 - Sandbox creation from the laptop works (5 a day per address).
 

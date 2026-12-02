@@ -46,6 +46,10 @@ export class MoveHerd {
       .filter(Boolean).join(" · ");
     return h("section", { class: "card move" },
       h("h2", {}, `${plan.mode === "guide" ? "Guiding" : "Moving"} to ${plan.name}`),
+      plan.mode === "guide" && plan.stage !== "opening" && plan.view && h("div", { class: "muted" },
+        "On the map: arrows run from each cow to where she could be when the next fence lands (red: walking back at "
+        + "the line). Thick purple: the back of the fence now; dashed: where it could close to next"
+        + (plan.view.zone_m > plan.zone_width_m ? `. Warning zone widened to ${plan.view.zone_m} m for the cows walking back.` : ".")),
       plan.mode === "guide" && plan.stage !== "opening" && h("div", {},
         h("b", {}, `Back of the fence closed in ${Math.round(plan.back_m - plan.start_m)} of `
           + `${Math.round(plan.dest_m - plan.start_m)} m`), ` · ${plan.steps} step${plan.steps === 1 ? "" : "s"}`,
@@ -230,8 +234,9 @@ export class MoveHerd {
           [["open", "Open the way: they walk over in their own time"],
             ["guide", "Guide them: the back of the fence closes in behind the herd"]].map(([v, t]) =>
             h("option", { value: v, selected: v === d.mode }, t)))),
-      d.mode === "guide" ? h("div", { class: "muted" }, "The back follows the herd, staying the warning zone + 15 m "
-        + "behind the last cow so nobody is left outside, and never passes the old water until 9 in 10 are across. "
+      d.mode === "guide" ? h("div", { class: "muted" }, "The back follows the herd: it stays behind where each cow "
+        + "could be by the time the fence reaches her (her own trend, more room if her report is late), so nobody is "
+        + "left outside, and never passes the old water until 9 in 10 are across. "
         + "If pulses spike or a cow escapes, the way opens again and it finishes as an ordinary move.")
         : select("Start closing when", SHARES, d.share, (v) => { d.share = v; }),
       seen && h("section", { class: "card" },

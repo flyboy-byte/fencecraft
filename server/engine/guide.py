@@ -11,10 +11,16 @@ audio escalation and only while heading out):
   outside a fence gets no cues at all, which would lose her. Tried 2026-12-01 with 5 m: in the simulator cows walked
   back past the line before the fence landed (2 outside, 1 escape, 11 pulses in one report near the old trough).
   So the back follows the herd and stops it turning back, rather than pressing on the last cow.
-- No step until every cow in the move has a fresh fix, and at most one step per two report intervals, so each step
-  is judged on where the cows are now, not where they were.
+- Each cow's trend (v6, the owner's idea merged with Claude's, sim/docs/guided-move.md): her speed toward or away from
+  the new paddock from her last few fixes. The back line stays behind her *predicted* worst case by the time the fence
+  lands, not her last fix: a cow walking back gets room for where she's heading, a cow whose latest report was missed
+  gets more room the older her fix is. So a step no longer waits for a fresh fix from every cow (v4 spent most of a move
+  "waiting to hear where 3 cows are"); it waits only for a cow unheard for LOST_REPORTS reports. While cows trend back
+  toward the line, the closing fence's warning zone is ZONE_EXTRA_M wider, so their collars warn earlier.
+- At most one step per two report intervals.
 - A step must gain at least MIN_STEP_M, or it waits (no fence churn for a few metres).
-- If the herd had more than PULSE_HOLD pulses in the last report interval, it waits to let them settle; more than
+- If the herd had more than PULSE_HOLD pulses, or WARN_HOLD_PER_COW warnings a cow, in the last report interval, it
+  waits to let them settle (the close rate follows the herd); more than
   PULSE_GIVE_UP, or any escape since the move began, and it gives up: the opened fence goes back and the move carries
   on as an ordinary one.
 - The back never passes water that is in the old ground but not the new paddock until the move's share of the herd
@@ -28,7 +34,7 @@ from __future__ import annotations
 
 import math
 
-from shapely.geometry import MultiPolygon, Point, Polygon
+from shapely.geometry import LineString, MultiPolygon, Point, Polygon
 from shapely.geometry.polygon import orient
 
 from opcodec import MAX_VERTS
@@ -41,6 +47,14 @@ MIN_STEP_M = 10.0
 STALL_S = 6 * 3600
 PULSE_HOLD = 3
 PULSE_GIVE_UP = 8  # this many in one report, or any escape: open the way again and finish as an ordinary move
+# v6, trends (PROPOSED, Claude, from the owner's idea; INF values, set by the 3-seed trial):
+TREND_REPORTS = 4        # a cow's trend is read from her fixes over this many report intervals
+LOST_REPORTS = 3         # unheard this many reports: her trend is too old to trust, wait for her
+SPREAD_MPS = 0.1         # how far a cow whose fix is late may have walked back, a second (60 m a 10-minute report)
+TREND_MAX_MPS = 0.5      # a trend faster than a brisk walk is GPS error
+BACK_TREND_MPS = 0.03    # walking back toward the line faster than this (grazing drifts slower)
+ZONE_EXTRA_M = 15.0      # wider warning zone on the closing fence while cows trend back at it
+WARN_HOLD_PER_COW = 0.5  # warnings in the last report, per cow in the move: hold
 
 
 def _frame(lon0: float, lat0: float):
@@ -117,15 +131,83 @@ def _cut(plan: dict, line_m: float) -> list:
     return [r for r in rings if len(r) >= 3]
 
 
+def trends(conn, cows: list[dict], now: int, interval: int, to, axis) -> dict[int, tuple]:
+    """Per cow: (where she was last along the axis, m; her speed along it, m/s, + toward the new paddock; her velocity
+    east and north, m/s), from her fixes over the last TREND_REPORTS reports. No speed from a single fix."""
+    ux, uy = axis
+    rows = conn.execute(
+        "SELECT collar_id, extract(epoch FROM time)::bigint AS t, ST_X(geom) AS lon, ST_Y(geom) AS lat FROM report "
+        "WHERE geom IS NOT NULL AND time > %s AND collar_id = ANY(%s) ORDER BY collar_id, time",
+        (when(now - TREND_REPORTS * interval - 60), [c["id"] for c in cows])).fetchall()
+    fixes: dict[int, list] = {}
+    for r in rows:
+        fixes.setdefault(r["collar_id"], []).append((r["t"], to((r["lon"], r["lat"]))))
+    out = {}
+    for c in cows:
+        px, py = to((c["lon"], c["lat"]))
+        pts = fixes.get(c["id"], [])
+        vx = vy = 0.0
+        if len(pts) >= 2 and pts[-1][0] - pts[0][0] >= interval / 2:
+            dt = pts[-1][0] - pts[0][0]
+            vx, vy = (pts[-1][1][0] - pts[0][1][0]) / dt, (pts[-1][1][1] - pts[0][1][1]) / dt
+        speed = math.hypot(vx, vy)
+        if speed > TREND_MAX_MPS:  # GPS error, not a walk
+            vx, vy = vx * TREND_MAX_MPS / speed, vy * TREND_MAX_MPS / speed
+        out[c["id"]] = (px * ux + py * uy, vx * ux + vy * uy, vx, vy)
+    return out
+
+
+def _across(plan: dict, line_m: float):
+    """The line x*ux + y*uy = line_m across the opened fence, as two lon/lat points (None if it misses)."""
+    to, back = _frame(*plan["origin"])
+    ux, uy = plan["axis"]
+    area = _poly(plan["opened_rings"], to)
+    big = 1e5
+    cut = LineString([(line_m * ux - big * uy, line_m * uy + big * ux), (line_m * ux + big * uy, line_m * uy - big * ux)])
+    seg = area.intersection(cut)
+    if seg.is_empty:
+        return None
+    pts = [q for g in getattr(seg, "geoms", [seg]) for q in g.coords]
+    a = min(pts, key=lambda q: -q[0] * uy + q[1] * ux)
+    b = max(pts, key=lambda q: -q[0] * uy + q[1] * ux)
+    return [back(a), back(b)]
+
+
+def _view(plan: dict, cows: list[dict], trend: dict, now: int, interval: int, back_ids: set) -> dict:
+    """What the map draws during a guided move (#100, owner 2026-12-01: "the sim should be able to visualize it working"):
+    each cow's trend as an arrow to where she could be when the next fence lands (red: walking back at the line), the
+    back of the fence now, and (set by step) where it would go next."""
+    _, back = _frame(*plan["origin"])
+    to, _ = _frame(*plan["origin"])
+    arrows = []
+    for c in cows:
+        if c["id"] not in trend:
+            continue
+        _, _, vx, vy = trend[c["id"]]
+        x, y = to((c["lon"], c["lat"]))
+        ahead = (now - c["last_fix"]) + interval
+        arrows.append([c["id"], back((x, y)), back((x + vx * ahead, y + vy * ahead)), c["id"] in back_ids])
+    return {"t": now, "arrows": arrows, "line_now": _across(plan, plan["back_m"]), "line_next": None}
+
+
 def step(conn, plan: dict, now: int, cows: list[dict], interval: int, most_across: bool = False) -> dict | None:
-    """One look at a guided move. Returns {"final": True} when the next fence is the new paddock itself, {"rings"}
-    for a smaller opened fence to send, or None to wait (plan["reason"] says why)."""
+    """One look at a guided move. Returns {"final": True} when the next fence is the new paddock itself, {"rings",
+    "back_m", "zone_width_m"} for a smaller opened fence to send, or None to wait (plan["reason"] says why)."""
+    fresh = interval + 60  # a fix from the latest report
+    lost = [c for c in cows if c["last_fix"] is None or c["lat"] is None or now - c["last_fix"] > LOST_REPORTS * interval]
+    heard = [c for c in cows if c not in lost]
+    to, _ = _frame(*plan["origin"])
+    zone = plan["zone_width_m"]
+    if now - (plan.get("view") or {}).get("t", -10**9) >= 60 or plan["last_step"] is None or \
+            now - plan["last_step"] >= 2 * interval:
+        trend = trends(conn, heard, now, interval, to, plan["axis"])
+        last = min((t[0] for t in trend.values()), default=math.inf)  # the rearmost last-heard position
+        back_ids = {i for i, t in trend.items() if t[1] < -BACK_TREND_MPS and t[0] - last < 3 * zone + BACK_MARGIN_M}
+        plan["view"] = _view(plan, heard, trend, now, interval, back_ids)
     if plan["last_step"] is not None and now - plan["last_step"] < 2 * interval:
         return None
-    fresh = interval + 60  # judge each step on the latest report only
-    unknown = [c for c in cows if c["last_fix"] is None or c["lat"] is None or now - c["last_fix"] > fresh]
-    if unknown:
-        plan["reason"] = f"Waiting to hear where {len(unknown)} cow{'s are' if len(unknown) > 1 else ' is'} before " \
+    if lost:
+        plan["reason"] = f"Waiting to hear where {len(lost)} cow{'s are' if len(lost) > 1 else ' is'} before " \
                          "closing in."
         return None
     pulses = conn.execute("SELECT count(*) AS n FROM event WHERE name='PULSE' AND time>%s",
@@ -137,14 +219,27 @@ def step(conn, plan: dict, now: int, cows: list[dict], interval: int, most_acros
     if pulses > PULSE_HOLD:
         plan["reason"] = f"{pulses} pulses in the last report: letting the herd settle before closing in."
         return None
-    to, _ = _frame(*plan["origin"])
-    ux, uy = plan["axis"]
-    rear = min((to((c["lon"], c["lat"]))[0] * ux + to((c["lon"], c["lat"]))[1] * uy for c in cows), default=math.inf)
-    target = min(rear - BACK_MARGIN_M - plan["zone_width_m"], plan["dest_m"])
+    warnings = conn.execute("SELECT coalesce(sum(warnings), 0) AS n FROM report WHERE time > %s AND collar_id = ANY(%s)",
+                            (when(now - interval), [c["id"] for c in cows])).fetchone()["n"]
+    if cows and warnings > WARN_HOLD_PER_COW * len(cows):
+        plan["reason"] = f"{warnings} warnings in the last report: letting the herd settle before closing in."
+        return None
+    # Where each cow could be, at worst, by the time this fence reaches her (a report from now): back along her trend,
+    # and back by SPREAD_MPS for every second her fix is older than the latest report.
+    def worst(c):
+        x, v = trend[c["id"]][:2]
+        age = now - c["last_fix"]
+        return x + min(v, 0.0) * (age + interval) - SPREAD_MPS * max(0, age - fresh)
+    rear = min((worst(c) for c in cows), default=math.inf)
+    if back_ids:  # someone at the back of the herd is walking back at the line: warn earlier on the next fence
+        zone = min(zone + ZONE_EXTRA_M, 50.0)
+    plan["view"]["zone_m"] = zone
+    target = min(rear - BACK_MARGIN_M - zone, plan["dest_m"])
     if plan.get("water_m") is not None and not most_across:  # keep the old water in reach, with room around it
-        target = min(target, plan["water_m"] - plan["zone_width_m"] - BACK_MARGIN_M)
+        target = min(target, plan["water_m"] - zone - BACK_MARGIN_M)
     if target >= plan["dest_m"] - 1:
         return {"final": True}
+    plan["view"]["line_next"] = _across(plan, target) if target > plan["back_m"] else None
     if target - plan["back_m"] < MIN_STEP_M:
         since = plan["moved_at"] or plan["begin"]
         plan["reason"] = "Waiting for the back of the herd to walk on."
@@ -152,7 +247,7 @@ def step(conn, plan: dict, now: int, cows: list[dict], interval: int, most_acros
             alerts.raise_alert(conn, "move_waiting", f"Move to {plan['name']}: the back of the herd hasn't moved on "
                                f"for {STALL_S // 3600} h. Have a look, or finish the move by hand.", t=now)
         return None
-    return {"rings": _cut(plan, target), "back_m": target}  # moves._guide records back_m once the fence is sent
+    return {"rings": _cut(plan, target), "back_m": target, "zone_width_m": zone}  # moves._guide records them once sent
 
 
 def fence_name(plan: dict) -> str:

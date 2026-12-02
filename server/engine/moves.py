@@ -329,8 +329,8 @@ def _guide(conn, plan: dict, now: int) -> bool:
         _end(conn, plan, "complete", f"Guided in: the fence closed in behind the herd in {plan['steps'] + 1} steps.")
         return True
     try:
-        sent = fences.create(conn, out["rings"][0], out["rings"][1:], plan["zone_width_m"], None, 0,
-                             guide.fence_name(plan), True)
+        sent = fences.create(conn, out["rings"][0], out["rings"][1:], out.get("zone_width_m", plan["zone_width_m"]),
+                             None, 0, guide.fence_name(plan), True)
     except fences.Invalid as e:
         plan.update(reason=f"Couldn't make the next smaller fence ({'; '.join(e.errors)}): waiting.", last_step=now)
         return False

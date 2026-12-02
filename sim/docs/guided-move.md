@@ -30,7 +30,27 @@ room behind her. Trial, seeds 1-3, same layout: done 12.3 / 10.3 / 6.2 h (v4: 12
 no violation, but **1 / 0 / 2 cows briefly outside (6.6 min each)** where v4 had none. The trial shows 4-6 of 30 cows
 unheard at a time, more than a tenth, so the tolerance rarely applied. Not attributed to v5 without an old-code rerun.
 
-## Idea: a boundary computed from each cow's trend (owner, 2026-12-01) — PROPOSED, not built
+## v6 built: the trend design (2026-12-01, owner + Claude) and a corrected baseline
+**Baseline corrected.** The v4 row above (12 / 17 / 3 pulses, none loose) does not reproduce: the committed v4 code
+(`2646bca`), run again on 2026-12-01 evening, gives exactly today's v4 numbers below (seed 3: 2 loose, 52 pulses, both
+runs identical, so the trial is deterministic). The table row came from a run made before that commit (10:44 vs 10:58).
+So **v5's "1 / 0 / 2 cows briefly outside" was v4's own behaviour, not v5's** (same counts, seed for seed).
+
+v6 (`server/engine/guide.py`): each cow's trend from her last fixes; the back line stays behind her predicted worst case
+when the fence lands (her trend back, plus 0.1 m/s of room for every second her fix is older than the latest report);
+no waiting for every fresh fix (only for a cow unheard 3 reports); the closing fence's warning zone widens 15 m while
+cows at the back trend toward it; it holds while warnings run over 0.5 a cow a report. Trial, same layout, seeds 1-3
+(`runs/herd-move-v4-e1`, `runs/herd-move-v6`):
+| | Seed 1 | Seed 2 | Seed 3 |
+|---|---|---|---|
+| v4 (today) | 12.3 h, **1 cow loose**, 39 pulses, 688 warnings | 10.5 h, none loose, 40 pulses, 957 warnings | 6.2 h, **2 loose**, 52 pulses, 886 warnings |
+| **v6** | 13.0 h, none loose, 34 pulses, 727 warnings | 12.7 h, none loose, 33 pulses, 563 warnings | 6.0 h, none loose, 30 pulses, 706 warnings |
+Gate (no cow loose, pulses no higher than v4): **passed** on all three. Not faster (seed 2 held early on warnings); the
+owner: "V6 didn't need to be fast but the sim should be able to visualize it working". So the map draws it: each cow's
+trend arrow to where she could be when the next fence lands (red: walking back at the line), the back of the fence
+now (thick purple) and where it could close to next (dashed). Still three seeds of a cow model never fitted to moves.
+
+## Idea: a boundary computed from each cow's trend (owner, 2026-12-01) — built as v6 (above)
 The owner's idea, after the v5 result: shrink the fence by an **algorithm over each cow's trend**, a calculated circle
 that closes as the herd trends toward the new ground, rather than waiting for fresh fixes. Cows learn a cue and carry it
 to a line that moves (eShepherd's moving fence, Nofence's moves), so steering by the line is sound.
@@ -48,7 +68,7 @@ to a line that moves (eShepherd's moving fence, Nofence's moves), so steering by
 only fires while heading out across a line. Halter's help says it does not pulse to enforce a move; Monil and Nofence do
 not steer. If wanted: audio-only first, in the simulator, then a separate decision on any pulse.
 
-## Merged design (owner + Claude, 2026-12-01) — PROPOSED, not built
+## Merged design (owner + Claude, 2026-12-01) — part 1 built as v6; parts 2-3 not built
 The owner wants both ideas together: the line follows the cows' predicted positions, **and** cows are kept in by cues
 driven by their trend, not only by where they last were. The cue loop is on the collar (the radio is never in it), so the
 two halves split by where they run:

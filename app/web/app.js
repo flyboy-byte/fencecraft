@@ -158,6 +158,7 @@ const app = {
     // Where the herd is going: the running move's paddock, or the one a move is being set up for.
     this.map.move(move?.destination ?? this.fence.herdMove.draft?.paddock.rings ?? null,
       animals.filter((c) => arrived.has(c.id)));
+    this.map.guide(move?.mode === "guide" ? move.view ?? null : null);
     // Paddocks on the map everywhere (owner 2026-12-01: paddocks front and centre), named, tinted by rotation.
     // While drawing: outlines stay (corners snap to them), chips go (they'd catch the taps).
     this.map.paddocks((s.paddocks ?? []).map((p) => ({ ...p, chip: paddockChip(p, s.ranch_time) })),

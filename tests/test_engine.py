@@ -606,6 +606,66 @@ def test_a_guided_move_closes_in_behind_the_herd_and_never_leaves_a_cow_outside(
     assert east["herd_here"]
 
 
+def _guided_setup(app, cows):
+    h, feed = login(app), Feed(app)
+    feed.send(*[feed.status(cid, T0, lat=34.0515, lon=-106.8985 + 0.0002 * (cid - 1000)) for cid in cows])
+    a = app.post("/api/paddocks", json={"name": "West", "inclusion": square(-106.9, 34.05, 0.003)}, headers=h).json()["id"]
+    b = app.post("/api/paddocks", json={"name": "East", "inclusion": square(-106.897, 34.05, 0.003)}, headers=h).json()["id"]
+    app.post(f"/api/paddocks/{a}/send", json={"accept_warnings": True}, headers=h)
+    assert app.post("/api/move", json={"paddock_id": b, "mode": "guide", "accept_warnings": True},
+                    headers=h).status_code == 201
+    return h, feed
+
+
+def _back_edge(app):
+    from engine.db import get_meta
+    with app.app.state.db.connection() as conn:
+        plan = get_meta(conn, "herd_move")
+        f = conn.execute("SELECT rings, zone_width_m FROM fence WHERE version=%s", (plan["open"],)).fetchone()
+    return plan, min(p[0] for p in f["rings"][0]), f["zone_width_m"]
+
+
+def test_a_guided_move_does_not_wait_for_a_late_cow_but_leaves_her_room(app):
+    """v6 (owner's trend idea): one cow's latest report was lost. v4 waited for her; v6 steps, keeping the back line
+    behind where she could have walked since her fix."""
+    from engine import moves
+    cows = (1000, 1001, 1002)
+    h, feed = _guided_setup(app, cows)
+    t = T0 + 3600
+    feed.send(feed.status(1002, t - 1500, lat=34.0515, lon=-106.8981),  # 25 min old: two reports late
+              feed.status(1000, t, lat=34.0515, lon=-106.8985), feed.status(1001, t, lat=34.0515, lon=-106.8983))
+    with app.app.state.db.connection() as conn:
+        moves.advance(conn)
+    plan, back, zone = _back_edge(app)
+    assert plan["steps"] == 1
+    k = 111_320 * 0.8287
+    late_room = 0.1 * (1500 + 1 - 660)  # SPREAD_MPS a second beyond the latest report
+    assert back < -106.8985 - (15 + zone) / k  # behind the rearmost cow by the usual margin
+    assert back < -106.8981 - (15 + zone + late_room - 1) / k  # and behind the late cow's worst case
+
+
+def test_a_guided_move_warns_earlier_when_a_cow_walks_back_at_the_line(app):
+    """v6: a cow trending back toward the closing line: the next fence keeps room for her trend and has a wider
+    warning zone, so her collar warns sooner."""
+    from engine import moves
+    cows = (1000, 1001, 1002)
+    h, feed = _guided_setup(app, cows)
+    t = T0 + 3600
+    feed.send(*[feed.status(c, t - 600, lat=34.0515, lon=-106.8970) for c in cows])
+    feed.send(feed.status(1000, t, lat=34.0515, lon=-106.8975),  # 1000 walked ~46 m back west in 10 min
+              feed.status(1001, t, lat=34.0515, lon=-106.8970), feed.status(1002, t, lat=34.0515, lon=-106.8970))
+    with app.app.state.db.connection() as conn:
+        moves.advance(conn)
+    plan, back, zone = _back_edge(app)
+    assert plan["steps"] == 1 and zone >= 15 + 15, plan.get("reason")  # the usual 15 m zone, widened
+    k = 111_320 * 0.8287
+    assert back < -106.8975 - (15 + zone + 0.0005 * k / 600 * 600 - 1) / k  # room for her trend until it lands
+    view = plan["view"]  # what the map draws: her arrow red (walking back at the line), the line now and next
+    arrows = {a[0]: a for a in view["arrows"]}
+    assert arrows[1000][3] and not arrows[1001][3] and arrows[1000][2][0] < arrows[1000][1][0]  # points back west
+    assert view["line_now"] and view["line_next"] and view["zone_m"] == zone
+
+
 def test_a_paddock_splits_in_two_along_a_line(app):
     # #100: draw a line across a paddock; one piece keeps its history, the other is a new paddock.
     h = login(app)
