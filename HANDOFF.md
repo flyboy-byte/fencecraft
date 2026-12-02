@@ -6,14 +6,22 @@ Written 2026-12-02. Direction: [ROADMAP.md](ROADMAP.md); current phase and next 
 - **Full audit, then "fix all":** one commit and one deploy, live `5b1b0fb`; 240 passed / 8 skipped, firmware 42.
   - Report: `docs/audits/claude-full-audit-2026-12-02.md`.
   - Codex PRs #56-#59 merged.
-- **Remaining work, scoped:** F1-F14 in PLAN §4b, with a "Scope audit" and the owner's picks:
-  - F1 gate: v6 against an open move on the same cows.
-  - F13: an engine rotation on the live ranch, with the simulated owner set to static.
-  - F11: a STATUS flag for when the pulse budget is spent.
-  - F7: cows learn to avoid a trough they were warned away from.
-  - F5: times shown as "Day N, 7:33 AM".
-  - F14 (OpenCollar adapter) comes after F1-F13.
-  - The owner is short on credits: batch the work, run the tests once, deploy once, no subagents.
+- **Start here next:** PLAN §3 "Work queue", W1-W8, in the order the owner confirmed. Each batch is one test run and
+  one deploy, and updates the manual (F25). Item detail is in §4b. Move system v7 (the owner's push-fence design,
+  studies W3, numbers W4, build W5) is in `sim/docs/guided-move.md` "Move system v7: the plan".
+  Owner's picks:
+  - pulse rule kept;
+  - report rate picked by the numbers;
+  - a lagging cow is still in the old paddock: her own fence closing in (a), or a guiding algorithm (b, needs the
+    owner);
+  - v7 improves the guided move, it is not a new mode;
+  - F1 gate: v6 against an open move;
+  - F13: an engine rotation on the live ranch;
+  - F11 flag OK;
+  - F7: cows learn to avoid;
+  - F5: "Day N, 7:33 AM";
+  - F14 last.
+  The owner is short on credits: no subagents.
 - **Owner's manual:** `docs/manual.md`, truth tables for the collar, fences, moves, alerts and drills.
 - **Website:** https://flyboy-byte.github.io/fencecraft/, built from `site/` plus the manual by `tools/build_site.py`,
   deployed by `.github/workflows/pages.yml`.
