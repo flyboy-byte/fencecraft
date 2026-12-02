@@ -342,6 +342,7 @@ class Runner:
             for f in self.faults.active(kind, now):
                 broken.setdefault(f.collar, []).append(kind)
         bx, by = self.pasture.base
+        to = self.pasture.to_lonlat
         collars = {}
         for i in range(self.a.cows):
             x, y = (herd.x[i], herd.y[i]) if on[i] else self.dropped[i]
@@ -349,8 +350,10 @@ class Runner:
                 "state": int(o["state"][i]), "sound": bool(o["buzzer_hz"][i] > 0), "battery": round(100 * float(o["soc"][i])),
                 "gps": bool(o["gnss_on"][i]), "safe": bool(o["safe"][i]), "fence": int(o["fence_version"][i]),
                 "margin_m": round(float(o["margin_m"][i])), "faults": broken.get(i, []), "on_cow": bool(on[i]),
-                "base_m": round(math.hypot(x - bx, y - by)), "warnings": int(o["audio_cues"][i]), "pulses": int(o["pulses"][i])}
-        return {"base_off": bool(self.faults.base_down(now)), "collars": collars}
+                "base_m": round(math.hypot(x - bx, y - by)), "warnings": int(o["audio_cues"][i]), "pulses": int(o["pulses"][i]),
+                "at": [round(v, 6) for v in to(x, y)]}  # where the collar really is: lon, lat
+        return {"base_off": bool(self.faults.base_down(now)), "base": [round(v, 6) for v in to(bx, by)],
+                "collars": collars}
 
     def step(self, k: int):
         herd, inp = self.herd, self.sim.inp

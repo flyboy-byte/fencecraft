@@ -88,7 +88,7 @@ export class RanchMap {
 
   layers() {
     const m = this.map;
-    for (const id of ["heat", "land", "paddocks", "groups", "fence", "next", "zone", "dest", "then", "draft", "track", "marks", "across", "animals",
+    for (const id of ["heat", "land", "paddocks", "groups", "fence", "next", "zone", "dest", "then", "draft", "track", "marks", "across", "truth-links", "truth", "animals",
       "selected", "shocks"]) m.addSource(id, { type: "geojson", data: EMPTY });
     for (const kind of Object.keys(MARK_KINDS)) m.addImage(`mark-${kind}`, markIcon(kind), { pixelRatio: 2 });
     const add = (id, type, source, paint, extra = {}) => m.addLayer({ id, type, source, paint, ...extra });
@@ -124,6 +124,12 @@ export class RanchMap {
     // A ring round the cows that have arrived where the herd is moving to.
     add("across", "circle", "across", { "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 7, 17, 13],
       "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#6a1b9a", "circle-stroke-width": 3 });
+    // Sandbox only (E4): the simulator's truth. Faint radio lines from the base mast, a dashed line from the app's dot
+    // to where the collar really is, and a ring there: amber sounding, pink pulsing, brown a dropped collar.
+    add("truth-links", "line", "truth-links", { "line-color": ["get", "color"], "line-width": ["get", "w"],
+      "line-opacity": ["get", "o"], "line-dasharray": [2, 2] });
+    add("truth", "circle", "truth", { "circle-radius": ["get", "r"], "circle-color": "rgba(0,0,0,0)",
+      "circle-stroke-color": ["get", "color"], "circle-stroke-width": 2.5 });
     add("animals", "circle", "animals", { "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 4, 17, 8],
       "circle-color": ["get", "color"], "circle-stroke-color": ["get", "ring"],
       "circle-stroke-width": ["case", ["==", ["get", "ring"], "#fff"], 2, 3] });
@@ -234,6 +240,25 @@ export class RanchMap {
     const s = placed.find((c) => c.id === selected);
     this.set("selected", s ? [feature({ type: "Point", coordinates: [s.lon, s.lat] })] : []);
     if (!this.fitted && placed.length) this.fit(placed.map((c) => [c.lon, c.lat]));
+  }
+
+  // E4 (sandbox): `truth` from Runner.collar_truth() or null to hide; `reported`: the app's collars, for the gap lines.
+  truth(truth, reported = []) {
+    if (!truth) { this.set("truth-links", []); this.set("truth", []); return; }
+    const seen = new Map(reported.filter((c) => c.lat !== null).map((c) => [String(c.id), [c.lon, c.lat]]));
+    const links = [], rings = [];
+    for (const [id, t] of Object.entries(truth.collars)) {
+      links.push(feature({ type: "LineString", coordinates: [truth.base, t.at] },
+        { color: truth.base_off ? "#d63b2f" : "#6b8fb3", w: 1, o: truth.base_off ? 0.5 : 0.25 }));
+      const dot = seen.get(id);
+      if (dot && Math.hypot((dot[0] - t.at[0]) * 92000, (dot[1] - t.at[1]) * 111000) > 8)
+        links.push(feature({ type: "LineString", coordinates: [dot, t.at] }, { color: "#333", w: 1.5, o: 0.7 }));
+      const color = !t.on_cow ? "#8d6e63" : t.state === 2 ? "#e0197d" : t.sound ? "#e0a100" : "#222";
+      rings.push(feature({ type: "Point", coordinates: t.at }, { color, r: t.sound || t.state === 2 ? 10 : 5 }));
+    }
+    rings.push(feature({ type: "Point", coordinates: truth.base }, { color: truth.base_off ? "#d63b2f" : "#111", r: 8 }));
+    this.set("truth-links", links);
+    this.set("truth", rings);
   }
 
   // Move the map just enough that a point isn't hidden under a sheet `covered` pixels tall.

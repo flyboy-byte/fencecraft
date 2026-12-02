@@ -163,3 +163,7 @@ def test_collar_truth_shows_what_each_collar_is_doing(runner):
     assert t["collars"]["1000"]["on_cow"] is False and t["collars"]["1001"]["faults"] == ["gps_off"]
     one = t["collars"]["1002"]
     assert 0 <= one["battery"] <= 100 and one["base_m"] > 0 and one["state"] in range(6)
+    lon, lat = runner.pasture.to_lonlat(runner.herd.x[2], runner.herd.y[2])
+    assert one["at"] == pytest.approx([lon, lat], abs=1e-5) and len(t["base"]) == 2
+    x, y = runner.dropped[0]
+    assert t["collars"]["1000"]["at"] == pytest.approx(list(runner.pasture.to_lonlat(x, y)), abs=1e-5)

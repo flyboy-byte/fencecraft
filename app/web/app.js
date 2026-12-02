@@ -327,7 +327,8 @@ const app = {
       this.brief();
       this.draw();
       snapshotUpdated = true;
-      if (sandboxPage && (this.tab === "ranch" || this.tab === "herd")) this.movement = await api("sandbox/movement");
+      if (sandboxPage && (this.tab === "ranch" || this.tab === "herd" || this.showTruth)) this.movement = await api("sandbox/movement");
+      if (sandboxPage) this.map.truth(this.showTruth ? this.movement?.truth : null, this.state.collars ?? []);
       if (sandboxPage && this.tab === "ranch" && (redraw || !this.busy() && !$("sandbox-settings").open)) {
         this.panel.replaceChildren(ranchControls(this.sandbox));
       }
@@ -409,7 +410,11 @@ function movementCard(data) {
     recent && h("p", {}, `Last ${data.recent_minutes} simulated min: ${recent}`),
     data.why && Object.keys(data.why).length > 0 && h("p", {}, `Why: ${Object.entries(data.why)
       .map(([key, n]) => `${key} ${n}`).join(" · ")}`),
-    h("p", {class: "muted"}, `Simulator view at ${when(data.ranch_time)}. The map uses collar reports.`));
+    h("p", {class: "muted"}, `Simulator view at ${when(data.ranch_time)}. The map uses collar reports.`),
+    data.truth && h("button", {onclick: () => { app.showTruth = !app.showTruth; app.refresh(true); }},
+      app.showTruth ? "Hide the simulator on the map" : "Show the simulator on the map"),
+    app.showTruth && h("p", {class: "muted"}, "Rings: where each collar really is (amber sounding, pink pulsing, "
+      + "brown dropped). Dashed: from the app's dot to her, and radio lines from the base mast (red: unplugged)."));
 }
 
 // What each speed means on the ranch's own clock (#91). 240x is about what the server sustains for one 30-cow ranch
