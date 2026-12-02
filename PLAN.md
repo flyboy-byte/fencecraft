@@ -64,28 +64,23 @@ Order confirmed by the owner 2026-12-02.
 | W1 fix today's gaps | F21 (base with no counters gets a reservation), F23 (drill ids, no double hit) | — | Codex's #63 R1 and #64 D1 cases pass as tests | S |
 | W2 trust and demo | F3, F4, F5, F9, F10, F12, F15-F19, then F13 (live rotation, sim owner static) | W1 | each row's "done when"; phone walk at 412 px; F13 visible on the public ranch | M |
 | W3 move evidence (research, no code) | F24a: studies → `sim/docs/move-evidence.md`, bands M1-M6 | — (any time; cheap) | the file exists, every band sourced or "no data"; owner read it | S |
-| W4 move numbers (no code change) | F24c: battery and airtime for move mode at 1, 2, 3 and 5 min (one small script, `tools/airtime.py`); F1 and F2 re-runs on today's cows | — | a table in guided-move.md; the owner picks the rate | S |
+| W4 move numbers (one small tool, no product code) | F24c: battery and airtime for move mode at 1, 2, 3 and 5 min (one small script, `tools/airtime.py`); F1 and F2 re-runs on today's cows | — | a table in guided-move.md; the owner picks the rate | S |
 | W5 move system v7 in the simulator | F24b parts 1-3 behind a setting (push fence, move-mode config, recovery (a)); lane-following cut; old-water rule from positions | W3, W4 | F24b gate: against v6 and an open move, same cows, no `--grazed`; owner watches the map video and decides | L |
 | W6 protocol and firmware | F11 (pulse-budget flag), F20 (safe version reuse), F22 (radio ceiling and renewal), move-mode deadline in firmware, collar part 4 (warn on time to the line) | W5 decision for part 4 | firmware tests and protocol-spec rows; sandbox shows each | M-L |
 | W7 cows | F6 step size, F7 water memory, F8 refit, F24 cow side (mechanism from W3) | W3, W5 | cow-model bands incl. M1-M6; F1 gate re-run | L |
 | W8 OpenCollar | F14 (licence check first, then Codex's gates) | W1-W7 | Codex #58 gates | L |
 
-**Engine continuity repairs (built 2026-12-01, deployed 2026-12-02 as `6934f08`):** guided moves retain connected ground,
-check the encoded polygon against cows and predicted positions, and finish only when every participating collar runs
-the final fence. Physical batteries now checkpoint independently of firmware flash (including low charge and failing
-cells); the sandbox collar inspector shows used/solar mAh and fault drain in mA. Existing pre-battery saves remain readable; their missing energy history cannot be recovered. Regression
-checks: `tests/test_guide_geometry.py`, `tests/test_one_world.py`, and the guided delivery test in `tests/test_engine.py`.
-The original [audit](docs/audits/codex-engine-moves-2026-12-01.md) remains as the record of what failed and why.
-Verification: full candidate suite 223 passed / 8 skipped; final scoped checks 31 engine/geometry and 26 native/sandbox;
-41 firmware tests; phone UI inspected. Final unchanged 3-seed move gate passed: no loose cows or escapes, pulses
-34/31/30 (v4 ceilings 39/40/52). Failed attempts are preserved in the guided-move doc. No Docker or live DB used in tests.
+**Engine continuity repairs** (Codex, deployed 2026-12-02 as `6934f08`): guided moves keep connected ground and
+check cows against the encoded polygon; batteries checkpoint apart from flash. Detail:
+[codex-engine-moves audit](docs/audits/codex-engine-moves-2026-12-01.md), [guided-move.md](sim/docs/guided-move.md).
+**Audit fixes** (Claude, deployed 2026-12-02 as `5b1b0fb`): see §4b.
 
 **Carried into later phases** (from the old tracks; history has the detail):
 | Phase | Items |
 |---|---|
 | 2 collar | board layer for the Wio L1 (needs #51 Zephyr vs Arduino); firmware GPS/sleep power policy; firmware version in STATUS; event times before the first fix; collision loss at 100 collars; collar-off detection; Renode |
 | 3 business | ranch-year report; bases needed per ranch; support load from alerts; battery by season (`tools/battery_budget.py` vs engine) |
-| 4 show | Monil-audit proposals still open (Off fence/Back on done 2026-12-01, #106): training card, "Pulse paused" alert, quieter map and tappable chips, rotation checks lanes/water when made, paddock "resting" timing, escape check-list, phone trims ([audit §4](docs/audits/monil-rancher-audit-2026-12-01.md)); paddocks and a rotation on the live ranch (owner's call); simulated-data hygiene and NRCS 528 / lease reports (from openpasture) |
+| 4 show | Monil-audit proposals still open (Off fence/Back on done 2026-12-01, #106): training card, "Pulse paused" alert (now F11, W6), quieter map and tappable chips, paddock "resting" timing, escape check-list, phone trims ([audit §4](docs/audits/monil-rancher-audit-2026-12-01.md)); rotation checks and the live-ranch rotation are now W2 (F12, F13); simulated-data hygiene and NRCS 528 / lease reports (from openpasture) |
 | cows, only if a test needs it | rest bouts (A2/A4), calves slowing mothers (C3), warnings rising over a week (B2), classes (C/D) |
 
 ## 4. Open items, all in one place
@@ -134,14 +129,14 @@ Scoped 2026-12-02 (PROPOSED, Claude; owner: "just wait, come back to this", so n
 | F1 | Guided-move gate not re-run on the changed cows (walls C2, learning C3) | `tools/herd_move_trial.py --modes guide --grazed 1 --seeds 1 2 3 --jobs 3`; compare to 34/31/30 pulses, none loose | no cow loose, pulses no higher than v4 (39/40/52); numbers in guided-move.md | S (runs ~1 h) |
 | F2 | Cow scores after C3 (missed beep no longer teaches) | `calibrate --fence` seeds 1-3 (seed 1 running in `runs/rescore-2026-12-02/`); update cow-model §9, drop its "20/20" lead, fix cow-fitting's settings list (`thirst_trip_l` 19, `night_makeup` 0.3) | §9 shows today's A/C, B, G per seed | S |
 | F3 | Battery shows 85 % after a wake (audit #8) | wake a sandbox made after `6934f08` twice; read `collar_truth` battery and mAh | battery carries over; if not, fix `state.py` battery restore | S (check) |
-| F4 | Stored fence never switched to: alerts now, nothing re-sends it (see scope audit: M) | engine: after `active_from` + grace, drop that collar's stored delivery row so `desired_downlinks` offers it again; test with the R3/#6 setup | the collar runs it a report later, alert clears | S-M |
+| F4 | Stored fence never switched to: alerts now, nothing re-sends it (see notes below: M) | engine: after `active_from` + grace, drop that collar's stored delivery row so `desired_downlinks` offers it again; test with the R3/#6 setup | the collar runs it a report later, alert clears | S-M |
 | F5 | App polish: one time format; legend for the simulator overlay; sandbox wakes shown as "boot" | `ui.js` one formatter: **"Day N, 7:33 AM" in the sandbox, real dates on the live ranch** (CHOSEN, owner, 2026-12-02); legend entries when the overlay is on; mark boots in a sandbox wake as "simulator restarted" (or hide) | phone check at 412 px | S |
 | F6 | Cow model depends on step size (latent; production steps 1 s) | scale the per-step draws (heading noise, pause, far step, `look_around`) by dt, or fix dt=1 in `opsim.cattle.fit`; test: dt 1 vs 5 within bands | dt 1 and 5 give the same daily totals within 5 % | S |
 | F7 | Water choice: always the straight-line nearest trough, even across a virtual line; never another (audit #11) | pre-register bands first (cow-model §4: a cow told off a trough's side uses another within N h). Then: **she learns to avoid** (CHOSEN, owner, 2026-12-02): water by distance plus a learned cost for crossing a line she's been warned at (her own memory, no map knowledge, #97); re-fit B; rerun F1 | bands met; F1 gate passes | M-L |
 | F8 | Fence behaviour off-band: B2 2.29, B4 1.46, G1 0.11 (audit #12) | after F7, fit B/G on held-out runs (E gate re-run) | B and G inside bands, E ≥ 6/9 | M |
 | F9 | Off fence shows as done before the collar confirms (Codex #59 R1); the map hides a cow still being cued | card says "Taking off fence: waiting for her collar" until a fresh report shows no fence; same for Back on; `ui.kind` shows cue state before the request | request with the base down: stays pending, then confirmed | S |
 | F10 | "Learned the fence" text still says the old rule; verdict has no evidence age (Codex #59 R2) | one shared explanation (app + weekly report) with counts, window and last warning; "met before" separate from this week | the two Codex cases read truthfully | S |
-| F11 | No pulse-availability state (Codex #59 R3; needs a STATUS flag, see scope audit) | available / limited / paused / unknown with reason and age, from firmware telemetry only (GPS, daily cap, stim fault, off fence) | each cause shows its own state and action | M |
+| F11 | No pulse-availability state (Codex #59 R3; needs a STATUS flag, see notes below) | available / limited / paused / unknown with reason and age, from firmware telemetry only (GPS, daily cap, stim fault, off fence) | each cause shows its own state and action | M |
 | F12 | Rotation problems (no lane, no water) found only when the step starts (Codex #59 R4; was §4b) | preflight every transition, loop included, when the plan is saved; keep the runtime checks | a 3-step plan missing a lane is flagged before it starts | S |
 | F13 | Public ranch shows no paddocks, rotation or move (Codex #59 R5, Monil audit) | seed named paddocks, water and a rotation on the live sim (owner OK'd, 2026-12-02); a clear "try your own" link | a visitor can say where the herd is and what's next | S |
 | F14 | Collar firmware isn't interchangeable; OpenCollar's C core can run in our world (Codex #58, #59 part A) | **after F1-F13** (owner, 2026-12-02). Codex's order: device boundary keeping our firmware; host the pinned OpenCollar core, one store per collar; its acceptance gates before any comparison; timed sounds; board image later | Codex's gates in [#58](docs/audits/codex-engine-completeness-opencollar-2026-12-02.md) pass | L |
@@ -154,182 +149,16 @@ Scoped 2026-12-02 (PROPOSED, Claude; owner: "just wait, come back to this", so n
 | F21 | **Today's R1 fix misses a brand-new base**: no reservation when the store has a downlink but no counters (Codex #63 R1) | always reserve before the radio may transmit (drop the `if base_fc or collars` guard; reserve from 0) | Codex's fresh-store case gives unique counters | S, **first** |
 | F22 | The radio can run past its reserved range (Codex #63 R2) | firmware: the restore carries a ceiling; at the ceiling the radio stops sending downlinks and asks the Pi for a new range (protocol row + firmware test) | Codex's 1024-downlink case never reuses a counter | M |
 | F23 | **Today's checkpoint-after-drill lets a retried drill hit a second collar** (Codex #64 D1) | each queued drill gets an id and its target is picked when queued; the checkpoint records applied ids; a retry acknowledges, never reapplies | Codex's rollback case touches one collar | S-M, **first** |
-| F24 | **Moving the herd: the shrinking fence and the cow model, as one design** (owner, 2026-12-02: the cow gaps "need to be combined with more fence shrinking stuff") | see "F24 design" below | sandbox guided moves finish within study-based bands, with no `--grazed` thinning, no cow loose, pulses within budget | L |
+| F24 | **Moving the herd: the shrinking fence and the cow model, as one design** (owner, 2026-12-02: the cow gaps "need to be combined with more fence shrinking stuff") | design and scopes in [guided-move.md](sim/docs/guided-move.md) "Move system v7" | sandbox guided moves finish within study-based bands, with no `--grazed` thinning, no cow loose, pulses within budget | L |
 | F25 | Manual rework (owner, 2026-12-02: "plan needs more manual rework") | every batch updates `docs/manual.md` in the same commit (the site rebuilds); add: the app screen by screen (what each card means), sandbox vs live ranch, the simulator's fault timeline, a glossary (fence version, zone, stored/running, report interval), and "how to check it yourself" per table; mark each table checked-against-code with a date | a cold reader answers "what will happen if…" from the manual alone (cold-read skill) | M, ongoing |
 
-**F24 design: shrinking fence + moving cow (PROPOSED, Claude, 2026-12-02; manual §8b)**
+**F24 (move system v7), F24a (study search), F24c (move-mode numbers):** full design and scopes are in
+[sim/docs/guided-move.md](sim/docs/guided-move.md) §"Move system v7: the plan". Owner's answers so far: pulse rule kept;
+report rate picked by the numbers; recovery: a lagging cow is still in the old paddock, so she gets her own fence
+(a) closing toward the herd or (b) a guiding algorithm (b needs the owner, #97); v7 improves the guided move, not a
+new mode.
 
-*The loop that stalls today.* v6 closes the back line only after the rearmost cow walks on: it stays behind her
-predicted position plus the zone plus 15 m, so no cow ever hears it. A cow walks on only for grass within 90 m, the
-herd, or a nearer trough. In a sandbox, with no `--grazed` thinning, nobody has a reason to go, so nothing moves.
-Trials hid this by thinning the old paddock's grass.
-
-*The fix lives on both sides. Fence: the enclosure may press, within limits. Cow: she responds the way real cattle
-do. #97 holds, because only the enclosure and the collar cues change.*
-
-| Cow gap (manual §8b) | Fence side (`guide.py`) | Cow side (`sim/opsim/cattle`) | Check |
-|---|---|---|---|
-| Sees only 90 m; no reason to leave | **Press mode**: the back line may close to the rear cows' warning zone at a walking-pace rate, so the rearmost hear it and turn forward. Rate limits: warnings per cow per report, pulses per report (v6's hold and give-up stay), never a cow put outside. Shrinking also leaves less grass per cow behind the line | her grass search already counts the shrinking area; no change needed at first | time to 9 in 10 across, warnings and pulses per cow, no loose cow |
-| Warned places remembered | each step's warnings land along the back line, so her memory ("dread") marks the old ground | already built (`learning.dread`, bears away from warned places) | dread points lie behind the line, not in the new ground |
-| Lanes used only by chance | the back line follows the lane's path (cut along the route, not straight across the old-to-new axis), so an L-shaped lane still funnels | following others along a line already exists (herd pull) | an L-lane trial |
-| Always the nearest trough | the old-water rule stays. The line passes old water only when the cows have drunk recently: last near a trough, from positions, time-limited. Preflight requires water in the new paddock (F12) | F7: a trough she was warned on the way to costs more (her own memory), so she uses the new one | no stall at old water in a hot-afternoon seed (v3 seed 1's 482-pulse case) |
-| No real move timings | — | — | published studies first (owner): moving virtual-fence herding trials (e.g. Campbell et al., CSIRO/eShepherd, reported to herd cattle by moving the line: **to verify**) give the bands, fixed before tuning |
-
-**F24b: the move system v7, the owner's design (LEANING, owner, 2026-12-02; written up by Claude for the next model
-to build)**
-
-*In the owner's words, condensed:* "If you design the whole system so that a cow never gets left behind then we just
-run in circles." The closing fence is "literally a closing fence": not the paddock shrinking, but "a generated virtual
-shrinking fence algorithm to push the cows". The algorithm decides when to shrink "based on projected and cow behavior
-engine and their history". The second lever is a faster refresh during a move ("every couple minutes", even "one" for
-a cow that is out), because "it's not like you move fences all the time". The third: "if the cow goes out, which is
-inevitable", a strategy to get her back in, using "the same algorithm with a trend", decided by "the internal computer
-that the cow is wearing combined with the server".
-
-*Three parts and a collar half (PROPOSED shape, Claude; parts are owner's):*
-
-1. **The push fence (algorithm).** During a move, the engine runs its own generated fence: an enclosure around the
-   herd that starts as the old paddock and closes toward the new one. It is not a paddock and it is never saved as one.
-   - Each step is chosen from each cow's projected path: the trend from her history plus the cow-behaviour model's
-     forecast, i.e. where she is likely to head next, not only where she is.
-   - It steps when the projection says most cows will be ahead of the new line by the time it lands, and holds when
-     too many would hit it head-on.
-   - Unlike v6, **a cow left behind is not a deadlock**: the fence keeps closing for the herd, and she goes to part 3.
-   - Limits kept: v6's warning hold and pulse give-up, per-cow cue budgets, the old-water rule, and the lane-following
-     cut (F24 design).
-2. **Move mode (refresh).** At move start the engine sends a time-limited config: uplink every 2-5 min (owner: "every
-   couple minutes") for the herd, 1 min for a cow that is out. Each fence step is pushed as soon as it is made.
-   - The collar drops back to normal on its own when the move ends **or a deadline passes**, so a dead server can't
-     drain batteries.
-   - GPS is already 1 Hz near any line (firmware-spec §7). The extra cost is radio, not GPS.
-   - Still to be numbered (F24c): battery per move from `tools/battery_budget.py`, and airtime per base. For example,
-     100 collars every 2 min plus fence-step downlinks, against slot capacity (protocol-spec) and FCC dwell. The
-     report interval's OTA range (1-60 min) already allows it: no hard-limit change.
-3. **Recovery (a cow left behind the push fence).** "Inevitable", so it is designed for, not around.
-   - **Owner, 2026-12-02:** "If she was out in a move she is still in the old paddock." So she isn't loose. She's on
-     the old ground behind the closing line, and the old paddock's edge still holds her.
-   - The engine gives her an **own fence = the old paddock** (minus nothing). She is contained, the collar's normal
-     rules apply, and she never sits in OUTSIDE_ON_ACTIVATION. She is reported every minute.
-   - Then one of the owner's two strategies (open; the simulator trial picks):
-     - **(a) a second shrinking fence:** her own fence closes toward the herd with the same algorithm (her trend,
-       her history), until it joins the herd's push fence.
-     - **(b) a guiding algorithm on its own:** steer her with cues and no closing enclosure. This touches #97's
-       "direction cues with no line", so it is the owner's call before building. Every pulse keeps today's rule.
-   - Built on the per-collar own-fence path that groups use, so (a) needs no new collar behaviour.
-   - A cow who runs past the old paddock's own edge is a real escape: today's ESCAPED and alert, unchanged.
-4. **Collar half (merged design part 2, firmware later).** Warn on time to the line, not only distance, so the
-   collar's audio starts earlier for a cow walking fast at a moving line. Better audio is what makes the push work.
-
-*Owner's answers 2026-12-02:* pulse rule **kept** (a pulse only after the full sound escalation, only while heading out
-across a line); move-mode rate **picked by the numbers** (F24c works out 1, 2, 3 and 5 min); recovery as in part 3.
-
-*Conflicts with today's rules, as asked:*
-- "You can shock him at any point during this." Today's core rule: a pulse only after the full audio escalation, only
-  while heading out across a line. Changing it needs the owner and a dated why in decisions.md. Claude's reading:
-  parts 1-3 need no change to that rule, because every cue in them is a normal cue at a real line.
-- Cueing a cow toward the herd with no line in front of her is #97's open question ("direction cues with no line").
-  Part 3 avoids it by always giving her a real line.
-
-*Gates (fixed before building):*
-- **Simulator first, behind a setting.**
-- **Compare against v6 and an open move, same cows and seeds, no `--grazed`:** time to 9 in 10 across (F24a bands),
-  cows needing recovery, recovery time, cues and pulses per cow, battery used per move, airtime per base.
-- **Ship rule:** ship only if no cow stays out longer than a fixed limit, and pulses per cow are within budget.
-
-*Not a new mode* (owner, 2026-12-02: "What we're doing is improving. It's definitely not a new mode"): v7 is the next
-version of the guided move, built in place in `guide.py` behind a setting until its gate passes, then the default.
-v6 stays only as the trial baseline.
-
-*Order:* F24a (studies) → F24c (battery and airtime numbers for move mode) → part 1 in the simulator → part 3 →
-part 2 on the simulated radio → the gate → the owner decides → firmware part 4 later. This supersedes "press mode"
-above: press is part 1 with the projection.
-
-**F24c: move-mode numbers, scoped (PROPOSED, Claude, 2026-12-02; one small tool, no product code)**
-
-What it answers: what a move costs in battery and airtime if collars report every 1, 2, 3 or 5 minutes for the
-length of a move, plus one fence step pushed every report. The owner picks the rate from this table (owner: "let
-numbers pick").
-- **Battery:** `tools/battery_budget.py` (read it first, including where its TX current and airtime come from) for a
-  12 h move at each rate. Report extra mAh per move and days of battery per year at 1 move a week and at 1 a day.
-  Sources: the firmware power policy and the simulator's `firmware.batt_mah` 3000 mAh. Tag the TX current INF until
-  T3/T4 bench measurements.
-- **Airtime:**
-  - **What to count:** STATUS at SF8/BW250 (the protocol-spec default) for 30, 100 and 300 collars per base; uplink
-    slots per interval against `N_SLOTS`; fence-step downlinks (chunks × collars, using the shared herd-fence copy);
-    the FCC 400 ms dwell and channel use.
-  - **Tools:** there is no airtime calculator yet (`tools/README.md`: "not built"; `loadgen.py` measures engine
-    load, not radio). Write a small `tools/airtime.py` from the standard LoRa time-on-air formula (Semtech's), with
-    frame sizes from `opcodec`. That one script is F24c's only code; it also fills the old "airtime calculator" gap.
-  - **Baseline:** SPEC.md estimates about 2.8 % channel use with one hop (lora-network-scope §5).
-  - **Watch for:** BW250 is already outside the FCC 500 kHz digital-modulation case (§4b). State the case each number
-    assumes.
-- **Collision check:** the simulated radio's measured loss at those rates, from a short `opsim.run` trial with
-  `--report-min`. Prefer the measurement to the formula when they disagree.
-- **Output:** a table in `sim/docs/guided-move.md` (rate × herd size → mAh per move, airtime share, expected loss),
-  with a recommended rate and why.
-- **Done when:** the owner picks a rate.
-
-**F24a: the study search, scoped (PROPOSED, Claude, 2026-12-02; owner: scope it, don't run it yet)**
-
-What it is: one research pass. Claude searches the web inline: no code, no subagents, about 15-25 searches, then
-reads the 5-8 best papers. Output is one file, `sim/docs/move-evidence.md`, with every claim tagged DOCUMENTED (read
-in the paper), REPORTED (secondhand) or INFERRED. Then the bands go into cow-model §4 as "M" targets, **before** any
-tuning. The pass ends there: it changes no code.
-
-*Questions it must answer (each becomes a band or a "no data" line):*
-1. **Time to move.** After a virtual fence is moved or opened to new ground, how long until most of the herd is in
-   it, by paddock size and grass contrast?
-2. **What drives it.** Grass contrast, water, learned routine, leaders, or the cue itself? (This decides F24's cow
-   side: the owner left the mechanism open.)
-3. **Moving-line herding.** Trials that herd cattle by moving the virtual line: speed of the line, how many cues per
-   cow, pulses per cow, how many lagged or escaped.
-4. **Rear cows.** Do the last cows lag, double back or test the line, and how often?
-5. **Water.** Do cattle walk back across a line to a known trough, and how fast do they switch to a new one?
-6. **Lanes.** Walking speed and order (leaders, followers) along lanes and trails.
-7. **Learning over moves.** Do cues per cow fall from the first move to the fifth?
-
-*Where to look first (names to verify, not yet read):*
-- **Moving-fence herding:** Butler et al. (2006), directional virtual fencing; Anderson (2007); Campbell et al.
-  (CSIRO / eShepherd, 2017-2019), including the trial reported to herd cattle by moving the line.
-- **Strip and rotational moves under virtual fences:** Lomax et al. (2019); Langworthy et al. (2021); Verdon et al.;
-  Colusso et al. (2020).
-- **Nofence on rangeland and pasture:** Boyd et al. (2022); Aaser et al.; Hamidi et al.
-- **Ordinary rotational grazing and cattle movement:** Bailey and Provenza on grazing distribution and learning;
-  lane and trailing walking speeds.
-- **Vendor material:** eShepherd's moving fence, Nofence's moves, Halter's help pages. Tag it REPORTED, never
-  DOCUMENTED.
-
-*Search terms:* "virtual fence" moving boundary cattle herding; "virtual fencing" strip grazing time to move;
-eShepherd "moving fence"; Nofence rotational grazing cattle "time"; cattle "gate opened" new paddock behaviour;
-cattle trailing speed lane order leader.
-
-*Bands to fill (a placeholder until sourced, never invented):*
-
-| Band | Value |
-|---|---|
-| M1 | hours to 9 in 10 across |
-| M2 | audio cues per cow per move |
-| M3 | pulses per cow per move |
-| M4 | share of cows lagging more than 2 h |
-| M5 | first move against fifth (learning) |
-| M6 | crossings back to old water |
-
-Each band records its source, its herd (class, size, region) and how far that is from Texas/New Mexico cows.
-
-*Done when:* the file exists with M1-M6 filled or marked "no data", each with a source, and the owner has read it.
-Only then do steps 2-5 below start. Cost is roughly one cheap session; it can run any time, ahead of the build
-batches.
-
-*Order:* 1) studies and bands (F24a). 2) Press mode behind a setting, off by default; trial on the current cows without
-`--grazed`. 3) The water rule from positions, then the lane-following cut. 4) F7 cow water memory. 5) The F1 gate:
-v6-press against an open move on the same cows. Firmware is unchanged: the warning and pulse rules stay on the collar.
-
-*Owner's call:* press mode means the fence itself makes the rear cows hear the sound to keep them moving, within the
-v6 hold and give-up rules. That's a step beyond v6's "never cue anyone to move them". **Owner, 2026-12-02: "Not sure".** So: build it only
-in the simulator, behind a setting that is off by default; trial it sound-only against v6 on the same cows and seeds;
-show the owner the numbers and the map video, then he decides. Nothing reaches the live ranch until then.
-
-**Scope audit (Claude, 2026-12-02, checked against the code; INFERRED where marked).** Changes to the table above:
+**Notes per item (scope audit, Claude, 2026-12-02, checked against the code; INFERRED where marked):**
 - **Order (updated after Codex #60-#64, merged 2026-12-02).** First F21 and F23 (gaps in today's own fixes). Then batch 1 also
   takes F15-F19. F20 and F22 go with F11 (protocol/firmware batch). Batch 1 = F1-F5, F9, F10, F12, F13, with one test run and one deploy. Batch 2 = F11 (needs firmware).
   Batch 3 = F24 (the moving cow) with F6, F7, F8 together: all three change the fitted cows, so F2 and F1 run again after them. F25 (manual) runs alongside every batch. Then F14.
