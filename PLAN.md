@@ -106,20 +106,23 @@ Later (hardware is paused, or not needed yet):
 
 **Full audit 2026-12-02** ([Claude](docs/audits/claude-full-audit-2026-12-02.md); Codex
 [#56](docs/audits/codex-collar-base-recovery-2026-12-02.md) and [#57](docs/audits/codex-cows-world-engine-2026-12-02.md),
-reports on those PR branches). **Fixed 2026-12-02 (owner: "fix all"):** Claude #1-#7, #9, #10, #13-#16 (except below);
+merged). **Fixed 2026-12-02 (owner: "fix all"):** Claude #1-#7, #9, #10, #13-#16 (except below);
 Codex R1 counter reservation, R2 slot only after auth, R3 fence-active matched to this collar; C1 calves stop at wire,
 C2 touching wall pieces, C3 no credit for a missed beep, E1 checkpoints keep world edits. Regression tests:
 `tests/test_audit_2026_12_02.py`, `test_cow_world_audit.py`, `test_history_promote.py`, two in `test_one_world.py`,
 one in `test_agent.py`, firmware `base_frames_that_fail_authentication_take_no_collar_slot`. C3 changes learning, so
 cow scores were re-run (cow-model §9). **Still open, scoped:**
-| Problem | Plan | Size |
-|---|---|---|
-| Cows always aim at the straight-line nearest trough, even across a virtual line, never another (audit #11) | water choice by route cost with the virtual line as a learned cost (fear of that side); then re-fit B and rerun the guided gate; model change, so pre-register bands first | M-L |
-| Fence behaviour off-band: B2 2.29, B4 1.46, G1 0.11 (audit #12) | after #11, fit B/G on held-out runs; don't touch the guided gate until then | M |
-| Per-step random draws make the cow model depend on step size (latent: production steps 1 s) | scale draws by dt or lock dt=1 in `fit` | S |
-| Batteries read 85 % after a wake in an old sandbox (audit #8) | check on a sandbox made after `6934f08`, woken twice | S (check) |
-| Mixed time formats ("Day 3", calendar dates, seconds); simulator overlay has no legend; sandbox wakes show as collar "boot" events | one app pass | S |
-| A collar that stored a fence but runs the old one now alerts, but nothing re-offers it | re-offer stored-not-running after the grace (agent or engine) | S-M |
+Scoped 2026-12-02 (PROPOSED, Claude; owner: "just wait, come back to this", so none started). Codex PRs #56/#57 merged 2026-12-02; their findings are fixed above. Each item: steps, done when, size; suggested order.
+| # | Problem | Steps | Done when | Size |
+|---|---|---|---|---|
+| F1 | Guided-move gate not re-run on the changed cows (walls C2, learning C3) | `tools/herd_move_trial.py --modes guide --grazed 1 --seeds 1 2 3 --jobs 3`; compare to 34/31/30 pulses, none loose | no cow loose, pulses no higher than v4 (39/40/52); numbers in guided-move.md | S (runs ~1 h) |
+| F2 | Cow scores after C3 (missed beep no longer teaches) | `calibrate --fence` seeds 1-3 (seed 1 running in `runs/rescore-2026-12-02/`); update cow-model §9, drop its "20/20" lead, fix cow-fitting's settings list (`thirst_trip_l` 19, `night_makeup` 0.3) | §9 shows today's A/C, B, G per seed | S |
+| F3 | Battery shows 85 % after a wake (audit #8) | wake a sandbox made after `6934f08` twice; read `collar_truth` battery and mAh | battery carries over; if not, fix `state.py` battery restore | S (check) |
+| F4 | Stored fence never switched to: alerts now, nothing re-sends it | engine: after `active_from` + grace, drop that collar's stored delivery row so `desired_downlinks` offers it again; test with the R3/#6 setup | the collar runs it a report later, alert clears | S-M |
+| F5 | App polish: one time format; legend for the simulator overlay; sandbox wakes shown as "boot" | `ui.js` one formatter: **"Day N, 7:33 AM" in the sandbox, real dates on the live ranch** (CHOSEN, owner, 2026-12-02); legend entries when the overlay is on; mark boots in a sandbox wake as "simulator restarted" (or hide) | phone check at 412 px | S |
+| F6 | Cow model depends on step size (latent; production steps 1 s) | scale the per-step draws (heading noise, pause, far step, `look_around`) by dt, or fix dt=1 in `opsim.cattle.fit`; test: dt 1 vs 5 within bands | dt 1 and 5 give the same daily totals within 5 % | S |
+| F7 | Water choice: always the straight-line nearest trough, even across a virtual line; never another (audit #11) | pre-register bands first (cow-model §4: a cow told off a trough's side uses another within N h). Then: **she learns to avoid** (CHOSEN, owner, 2026-12-02): water by distance plus a learned cost for crossing a line she's been warned at (her own memory, no map knowledge, #97); re-fit B; rerun F1 | bands met; F1 gate passes | M-L |
+| F8 | Fence behaviour off-band: B2 2.29, B4 1.46, G1 0.11 (audit #12) | after F7, fit B/G on held-out runs (E gate re-run) | B and G inside bands, E ≥ 6/9 | M |
 
 | Problem | Where found | Size |
 |---|---|---|
