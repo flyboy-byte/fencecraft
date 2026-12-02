@@ -46,7 +46,7 @@ business; cows only change when a test needs it.
 | E2 (next) | Part registry: collars, bases, troughs, gates as things with ids, added and removed while running | a collar can be fitted or taken off a cow in a sandbox ("Off fence", Monil audit #4) | |
 | E3 | Faults as parts with a timeline (GPS spell, base outage, muddy panel, slowly failing battery) | drills survive a worker restart (was F5); a slowly failing battery exists (was F6) | |
 | E4 | Viewer shows collars: rings, cues, battery, radio links | tap a cow in the viewer, see her collar | |
-| — | Guided move: the merged trend design ([guided-move.md](sim/docs/guided-move.md)): line follows predicted positions, warning zone widens for cows trending at it | 3-seed trial: no cow loose, pulses ≤ v4 | ready to build; `f0c7fbd` (v5) on main, **not deployed**, didn't help |
+| — | Guided move: the merged trend design ([guided-move.md](sim/docs/guided-move.md)): line follows predicted positions, warning zone widens for cows trending at it | 3-seed trial: no cow loose, pulses ≤ v4 | ready to build (lane D, after E1-E4; owner 2026-12-01); v5 (`f0c7fbd`) didn't help and was reverted (`bbaa824`) |
 
 **Carried into later phases** (from the old tracks; history has the detail):
 | Phase | Items |

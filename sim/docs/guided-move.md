@@ -23,7 +23,7 @@ faster (one seed slower). Its real use is that cows can't drift back once the ba
 cow model never fitted to moves: a direction, not a claim about real cattle. Results: `runs/herd-move-guide*/`,
 `runs/herd-move-open1/`.
 
-## v5 tried and not shipped (2026-12-01, commit `f0c7fbd`, on `main`, **not deployed**)
+## v5 tried and not shipped (2026-12-01, commit `f0c7fbd`, never deployed, reverted in `bbaa824`)
 A real sandbox run (240x) stalled after step 1 on "Waiting to hear where 6 cows are": a step needs every cow's fix from
 the latest report, and with radio loss one is nearly always late. v5 let one cow in ten be one report late, with 60 m more
 room behind her. Trial, seeds 1-3, same layout: done 12.3 / 10.3 / 6.2 h (v4: 12.3 / 10.5 / 6.2: no faster), no escape,

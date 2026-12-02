@@ -15,8 +15,8 @@ Written 2026-12-01, late. Only what's in progress and what a new session would t
 - **Next code step:** Phase 1 E1 (PLAN §3), unless the owner picks otherwise.
 
 ## Trip-wires
-- Live is `62d29df`. `main` also has `f0c7fbd` (guided-move v5), **not to be deployed as is**: no faster in trials, 3
-  cows briefly outside (sim/docs/guided-move.md).
+- Guided-move v5 (`f0c7fbd`) was reverted on main (`bbaa824`, owner, 2026-12-01) so E1 could ship; lane D builds the
+  merged trend design fresh (sim/docs/guided-move.md).
 - Read the pytest summary before `deploy/vps/ship.sh`; each deploy restarts sandbox collars. `test_fence_delivery_pipeline`
   flakes under heavy CPU. Full suite last: 205 passed, 8 skipped (2026-12-01, after the doc moves).
 - #103 is "openpasture is a peer, room for both": not a rule to check their code before building (owner corrected this).
