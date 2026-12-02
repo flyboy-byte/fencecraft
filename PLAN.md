@@ -136,7 +136,8 @@ Scoped 2026-12-02 (PROPOSED, Claude; owner: "just wait, come back to this", so n
 - **F1 baseline.** v4's 39/40/52 pulses were measured on the old cows. C2 and C3 changed the cows, so the old numbers
   no longer bound anything. Gate proposal: run v6 *and* an open move on the same new cows and seeds; ship if no cow is
   loose and v6 pulses ≤ open-move pulses. That is a gate change, so it needs the owner and a dated why. **CHOSEN (owner, 2026-12-02): v6 against an open move on the same cows and seeds.** Why: the cows changed, so the old v4 numbers bound nothing.
-- **F2.** Seed 1 is running (`runs/rescore-2026-12-02/`). Seeds 2-3 come after it. Batch 3 makes these numbers
+- **F2.** Seed 1 done 2026-12-02 on the fixed cows: 23 of 28 pass; B2 1.82 (was 2.29), B4 1.43, G1 0.153, A2 13.8 h, A4 6.44
+  still miss (`runs/rescore-2026-12-02/seed1.txt`; calibrate exits 1 when anything misses). Seeds 2-3 come after it. Batch 3 makes these numbers
   provisional.
 - **F3.** Reuse the existing audit sandbox (its checkpoint now holds batteries since `5b1b0fb`), so no new sandbox
   is used. Wake it twice and compare `collar_truth` mAh.
