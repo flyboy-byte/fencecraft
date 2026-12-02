@@ -1,6 +1,6 @@
 # One ranch engine: from a patchwork sim to a world the collars run in
 
-Status: **PROPOSED** (Claude, 2026-12-01), after the owner asked for the sim to be "less a patchy thing, and a whole
+Status: **E1 built 2026-12-01** (rest PROPOSED, Claude, 2026-12-01), after the owner asked for the sim to be "less a patchy thing, and a whole
 gamy engine that we run collars etc on", and for the collars to move forward with it. Nothing here is built. Decision
 #96 (independent simulator) and #97 (cows choose their own movement) stand; this is how to get there.
 
@@ -52,7 +52,7 @@ HITL), ordered systems over components (Gazebo Sim), seed + input log for replay
 ## 3. Steps (each ends with something to watch, #98)
 | # | Step | Done when | Size |
 |---|---|---|---|
-| E1 | `Runner` keeps no world of its own: it holds a `Simulation` and adds collars, radio and base as parts | live ranch and sandboxes run on `Simulation`; the viewer and the sandbox show the same world; one checkpoint | M-L |
+| E1 | `Runner` keeps no world of its own: it holds a `Simulation` and adds collars, radio and base as parts | live ranch and sandboxes run on `Simulation`; the viewer and the sandbox show the same world; one checkpoint | M-L; **done 2026-12-01** |
 | E2 | A part registry: collars, bases, troughs, gates are things in the world with ids, added and removed while it runs | a sandbox can add a collar to a cow, or take one off ("Off fence", audit #4) | M |
 | E3 | Faults as parts with a timeline (GPS spell, base outage, muddy panel, slowly failing battery) | drills survive a restart (F5); a fault timeline is part of a scenario file | S-M |
 | E4 | Viewer = a renderer of `observe()` with collars: rings, cues, battery, radio links | tap a cow in the viewer and see her collar's state | M |

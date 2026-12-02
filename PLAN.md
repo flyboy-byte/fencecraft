@@ -42,8 +42,8 @@ Design: [sim/docs/ranch-engine.md](sim/docs/ranch-engine.md). Rule (#102): the e
 business; cows only change when a test needs it.
 | # | Step | Done when | State |
 |---|---|---|---|
-| E1 | `Runner` holds a `Simulation` instead of its own world; collars, radio and base become parts of it | live ranch, sandboxes, trials and viewer run one world; one checkpoint and clock | next |
-| E2 | Part registry: collars, bases, troughs, gates as things with ids, added and removed while running | a collar can be fitted or taken off a cow in a sandbox ("Off fence", Monil audit #4) | |
+| E1 | `Runner` holds a `Simulation` instead of its own world; collars, radio and base become parts of it | live ranch, sandboxes, trials and viewer run one world; one checkpoint and clock | ~~next~~ **done 2026-12-01**: `Runner.world` is a `Simulation` (land, grass, weather, cows, clock); collars' clock checked equal; `state.npz` keeps the world's settings and `opsim-cows --from-ranch` opens it (tests/test_one_world.py). Not yet deployed |
+| E2 (next) | Part registry: collars, bases, troughs, gates as things with ids, added and removed while running | a collar can be fitted or taken off a cow in a sandbox ("Off fence", Monil audit #4) | |
 | E3 | Faults as parts with a timeline (GPS spell, base outage, muddy panel, slowly failing battery) | drills survive a worker restart (was F5); a slowly failing battery exists (was F6) | |
 | E4 | Viewer shows collars: rings, cues, battery, radio links | tap a cow in the viewer, see her collar | |
 | — | Guided move: the merged trend design ([guided-move.md](sim/docs/guided-move.md)): line follows predicted positions, warning zone widens for cows trending at it | 3-seed trial: no cow loose, pulses ≤ v4 | ready to build; `f0c7fbd` (v5) on main, **not deployed**, didn't help |

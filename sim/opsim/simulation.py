@@ -34,6 +34,7 @@ class Scenario:
     cow_params: dict = field(default_factory=dict)
     weather: str | list = "summer"
     start_box: list | None = None
+    response: str = "normal"  # "poor": cows that respond to audio less and learn slower
 
     def validate(self):
         if type(self.cows) is not int or not 1 <= self.cows <= 500:
@@ -97,7 +98,13 @@ class Scenario:
 
 
 class Simulation:
-    def __init__(self, scenario: Scenario | None = None):
+    """The one world (#102, ranch-engine E1): land, grass, weather and cows on one clock. The collar runner
+    (`opsim.run.Runner`) holds one of these and adds collars, radio and base around it; the viewer and the scoreboard
+    use it alone."""
+
+    def __init__(self, scenario: Scenario | None = None, *, rng: np.random.Generator | None = None):
+        """`rng`: the cows' random stream; default one seeded from `scenario.seed`. The runner passes its own so runs
+        made before E1 keep their seeds."""
         # Own a configuration copy: changing an input dict later cannot change a checkpoint's meaning.
         self.scenario = Scenario(
             **json.loads(json.dumps(asdict(scenario or Scenario())))
@@ -146,8 +153,9 @@ class Simulation:
         self.herd = Herd(
             cfg.cows,
             p,
-            np.random.default_rng(cfg.seed),
+            rng if rng is not None else np.random.default_rng(cfg.seed),
             tuple(box),
+            response=cfg.response,
             params=params,
             cattle=cfg.cattle,
         )
@@ -170,14 +178,20 @@ class Simulation:
     def now(self):
         return self.scenario.start_unix + self.elapsed_s
 
+    def tick(self):
+        """One second of the world: grass (hourly), weather, cows. Returns the weather the cows had."""
+        if self.elapsed_s % 3600 == 0:
+            self.pasture.regrow(3600)
+        env = self.weather.sample(self.now)
+        self.herd.step(1.0, env)
+        self.elapsed_s += 1
+        return env
+
     def step(self, seconds: int = 1):
         if type(seconds) is not int or seconds < 0:
             raise ValueError("seconds must be a nonnegative integer")
         for _ in range(seconds):
-            if self.elapsed_s % 3600 == 0:
-                self.pasture.regrow(3600)
-            self.herd.step(1.0, self.weather.sample(self.now))
-            self.elapsed_s += 1
+            self.tick()
 
     def audio(self, cows: list[int], scale_s: float = 10):
         """A collar adapter's audible cue. No fence or destination enters the cow model."""
@@ -358,17 +372,42 @@ class Simulation:
             "model_sha256": self.model_signature,
             "numpy": np.__version__,
         }
-        data = {
-            "meta": np.frombuffer(json.dumps(meta).encode(), dtype=np.uint8),
-            "grass": self.pasture.grass,
-            **{f"herd.{k}": v for k, v in self.herd.save().items()},
-        }
+        data = {"meta": np.frombuffer(json.dumps(meta).encode(), dtype=np.uint8), **self.arrays()}
         temp = path.with_name(path.name + ".tmp")
         with temp.open("wb") as out:
             np.savez(out, **data)
             out.flush()
             os.fsync(out.fileno())
         os.replace(temp, path)
+
+    def arrays(self) -> dict:
+        """The world's part of any checkpoint: grass and cows. The runner's state.npz holds these same keys."""
+        return {"grass": self.pasture.grass, **{f"herd.{k}": v for k, v in self.herd.save().items()}}
+
+    def restore(self, data: dict) -> bool:
+        """Carry on from `arrays()` saved by another build (the live ranch after a deploy). Not exact: grass saved
+        with another margin is fitted, and cows saved by an older model keep only where they were. Returns whether
+        the cows came back whole."""
+        if data["grass"].shape == self.pasture.grass.shape:
+            self.pasture.grass[...] = data["grass"]
+        else:  # saved with another margin (all runs before 2026-11-30 had none)
+            self.pasture.fit_grass(data["grass"])
+        return bool(self.herd.load({k[5:]: v for k, v in data.items() if k.startswith("herd.")}))
+
+    @classmethod
+    def from_ranch(cls, path: str | Path):
+        """The world inside a collar run's checkpoint (`<out>/state.npz` of the live ranch, a sandbox or a trial):
+        the same land, grass, weather and cows at the same moment, without the collars. Not exact (a run that
+        resumed restarts its clock); for watching and what-ifs."""
+        with np.load(path, allow_pickle=False) as saved:
+            data = {k: saved[k] for k in saved.files}
+        meta = json.loads(data["meta"].tobytes())
+        if "world" not in meta:
+            raise ValueError("this checkpoint predates the one world (E1, 2026-12-01): let the run save once more")
+        sim = cls(Scenario(**meta["world"]["scenario"]))
+        sim.restore(data)
+        sim.elapsed_s = int(meta["world"]["elapsed_s"])
+        return sim
 
     @classmethod
     def load(cls, path: str | Path):

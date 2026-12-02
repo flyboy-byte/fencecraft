@@ -28,12 +28,13 @@ from opcodec import Config
 from . import state
 from .backend import SimBackend
 from .bridge import BridgeBackend, EngineClient, RadioPort
-from .cattle import ACTIVITIES, CATTLE, PURPOSES, SEASONS, Herd, Params, Weather
+from .cattle import ACTIVITIES, CATTLE, PURPOSES, SEASONS, Params
 from .cattle.herd import WHY
 from .datalog import DataLog
 from .native import NativeSim, find_lib
 from .scenario import PLANS, FenceBook, Metrics, relearn
-from .world import GpsModel, Pasture
+from .simulation import Scenario, Simulation
+from .world import GpsModel
 
 DT = 1.0  # world step, seconds
 WARMUP_S = 180  # after a resume: base off (at most this long) until the restarted collars have a fix (F3)
@@ -120,6 +121,9 @@ def parse_args(argv=None, *, ranch_data=None):
 
 
 class Runner:
+    """Collars, radio, base and the fake owner around one world (`self.world`, an `opsim.simulation.Simulation`:
+    land, grass, weather, cows and the clock). `self.pasture`, `self.herd` and `self.weather` are the world's own."""
+
     def __init__(self, a, *, backend_factory=None):
         self.a = a
         n = a.cows
@@ -131,34 +135,34 @@ class Runner:
         self.out.mkdir(parents=True, exist_ok=True)
         self.speed, self.paused = a.speed, False
 
-        cow_params = Params()
+        cow_params, given = Params(), []
         try:
             for s in a.cow:
                 cow_params.set(s)
+                given.append(s.partition("=")[0])
         except ValueError as e:
             sys.exit(str(e))
-        try:
-            self.pasture = Pasture(**a.pasture_kw)
-        except TypeError as e:
-            sys.exit(f"[pasture]: {e}")
+        pasture = dict(a.pasture_kw)
         if a.origin:
             lat, lon = (float(v) for v in a.origin.split(","))
             if not (-85 <= lat <= 85 and -180 <= lon <= 180):
                 sys.exit("--origin is LAT,LON in degrees")
-            self.pasture.origin_lat, self.pasture.origin_lon = lat, lon
+            pasture["origin_lat"], pasture["origin_lon"] = lat, lon
+        # The one world (E1): land, grass, weather and cows, on the clock that starts at t0.
+        scenario = Scenario(cows=n, cattle=a.cattle, seed=a.seed, start_unix=self.t0, pasture=pasture,
+                            cow_params={name: getattr(cow_params, name) for name in given},
+                            weather=list(a.weather_custom) if a.weather_custom else a.weather,
+                            start_box=list(a.start_box) if a.start_box else None, response=a.cow_response)
+        try:
+            self.world = Simulation(scenario, rng=herd_rng)
+        except (ValueError, TypeError) as e:
+            sys.exit(f"ranch: {e}")
+        self.pasture, self.herd, self.weather = self.world.pasture, self.world.herd, self.world.weather
         self.resumed = state.load(self.out, n, a.seed, self.pasture) if a.resume else None
         for old in ("control.json", "summary.json") + (() if self.resumed else ("metrics.jsonl", "state.npz")):
             (self.out / old).unlink(missing_ok=True)
-        try:
-            box = tuple(a.start_box) if a.start_box else (5, 5, min(200, self.pasture.width - 5),
-                                                          self.pasture.height - 5)
-            self.herd = Herd(n, self.pasture, herd_rng, box, a.cow_response, cow_params, a.cattle)
-        except ValueError as e:
-            sys.exit(str(e))
         self.inside_s, self.fenced_s = np.zeros(n), np.zeros(n)  # per animal, for the split by kind
         self.calf_inside_s = self.calf_fenced_s = 0.0
-        self.weather = Weather(a.seed, self.pasture.origin_lat, self.pasture.origin_lon,
-                               a.weather_custom or a.weather)
         self.gps = GpsModel(n, gps_rng, **a.gps_kw)
         species = 0 if a.species == "sheep" else 1
         self.species = np.full(n, species)
@@ -170,6 +174,8 @@ class Runner:
                 shutil.copy2(lib_src, lib_copy)
                 os.environ["OPSIM_LIB"] = str(lib_copy)
         self.sim = NativeSim(n, a.seed, self.t0, net=0x4F50, ranch_key=key_rng.bytes(16))
+        # One clock: the collars' starts at 1 s, so the world starts there too (runs before E1 kept that time).
+        self.world.scenario.start_unix = self.t0 + self.sim.now_ms() // 1000
         self.sim.set_param("motion_mode", 1 if a.motion == "track" else 0)
         for s in a.set:
             name, value = s.split("=", 1)
@@ -244,7 +250,8 @@ class Runner:
         self.mark = self._totals()
 
     def now(self) -> int:
-        return self.t0 + self.sim.now_ms() // 1000
+        """The world's clock. The collars' own clock (`self.sim.now_ms()`) is stepped alongside it, second for second."""
+        return self.world.now
 
     def use_map_water(self):
         """Troughs drawn on the map join the scenario's own; removing a drawn mark removes its trough."""
@@ -290,10 +297,8 @@ class Runner:
         raise ValueError(kind)
 
     def step(self, k: int):
-        t = self.now()
         herd, inp = self.herd, self.sim.inp
-        env = self.weather.sample(t)
-        herd.step(DT, env)
+        env = self.world.tick()  # grass, weather and cows: one second
         mx, my, hdop, sats, speed, course, valid = self.gps.sample(herd.x, herd.y, herd.speed, herd.h, DT,
                                                                     herd.head_jitter(), herd.gps_penalty())
         inp["lat_e7"], inp["lon_e7"] = self.pasture.to_latlon_e7(mx, my)
@@ -304,8 +309,6 @@ class Runner:
         inp["speed_mps"], inp["course_deg"] = speed, course
         inp["x_m"] = herd.x - self.pasture.base[0]
         inp["y_m"] = herd.y - self.pasture.base[1]
-        if k % 3600 == 0:
-            self.pasture.regrow(3600)
         inp["solar_ma"] = PANEL_PEAK_MA * env.sun * (1.0 - 0.7 * env.cloud) * self.panel
         inp["temp_c"] = env.temp_c
 

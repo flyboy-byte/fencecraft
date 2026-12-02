@@ -225,6 +225,13 @@ def parser():
         type=Path,
         help="JSON object with Scenario fields; no firmware configuration needed",
     )
+    p.add_argument(
+        "--from-ranch",
+        type=Path,
+        metavar="DIR",
+        help="start from the world a collar run saved (its <DIR>/state.npz: the live ranch, a sandbox, a trial), "
+        "without the collars",
+    )
     p.add_argument("--cows", type=int)
     p.add_argument("--cattle", help="dry, pairs, yearlings, mixed, or explicit counts")
     p.add_argument("--seed", type=int)
@@ -279,6 +286,12 @@ def main(argv=None):
                     "resume uses its saved scenario; use another output directory for different settings"
                 )
             sim = Simulation.load(checkpoint)
+        elif a.from_ranch:
+            if any(v is not None for v in (a.scenario, a.cows, a.cattle, a.seed)):
+                raise ValueError("--from-ranch uses that run's world; drop the scenario settings")
+            if checkpoint.exists() or (a.out / "observations.jsonl").exists():
+                raise ValueError("run already exists: use --resume or choose another --out")
+            sim = Simulation.from_ranch(a.from_ranch / "state.npz")
         else:
             if checkpoint.exists() or (a.out / "observations.jsonl").exists():
                 raise ValueError(

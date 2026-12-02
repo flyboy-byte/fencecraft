@@ -1,6 +1,6 @@
 # Sim room (the ranch engine)
 
-The simulated ranch that runs every other room at once: cows in a physical world, the real collar firmware on each, a simulated radio and base, the real engine and app on top. One engine, three faces (#102): test harness, business simulator, demo. Today it is two simulators stitched together; Phase 1 makes it one ([ranch-engine.md](docs/ranch-engine.md)).
+The simulated ranch that runs every other room at once: cows in a physical world, the real collar firmware on each, a simulated radio and base, the real engine and app on top. One engine, three faces (#102): test harness, business simulator, demo. Since E1 (2026-12-01) the collar runner holds the one world rather than its own; E2-E4 follow ([ranch-engine.md](docs/ranch-engine.md)).
 
 ## Run it
 Commands are below, unchanged.
@@ -8,8 +8,8 @@ Commands are below, unchanged.
 ## Pieces
 | Piece | What |
 |---|---|
-| `opsim/simulation.py` | the independent world: clock, cows, fences, gates, checkpoints (viewer, scoreboard) |
-| `opsim/run.py` | the full ranch: firmware per cow, radio, base, fake owner, drills (live ranch, sandboxes, trials) |
+| `opsim/simulation.py` | **the one world**: clock, land, grass, weather, cows, fences, gates, checkpoints. Used alone by the viewer and scoreboard |
+| `opsim/run.py` | collars around that world (`Runner.world`): firmware per cow, radio, base, fake owner, drills (live ranch, sandboxes, trials) |
 | `opsim/cattle/` | the cows: behaviour, herd, calves, classes, learning, fitting to real collars |
 | `opsim/world.py` | land, grass, water, shade, sun, GPS error |
 | `opsim/cows.py`, `ui.py` | the viewer and the old web page |
@@ -22,7 +22,7 @@ Commands are below, unchanged.
 - **Engine room:** sandboxes run this per visitor.
 
 ## State (2026-12-01)
-Two sims (Runner, Simulation); Phase 1, step E1 joins them. Cows: good enough (#102).
+E1 done (2026-12-01): `Runner` holds a `Simulation`; one clock; the runner's `state.npz` carries the world's settings, so `opsim-cows --view --from-ranch <run dir>` opens the same world without collars. Next E2-E4. Cows: good enough (#102).
 
 ## Docs in this room
 | Doc | What |
@@ -51,6 +51,8 @@ python3 -m venv .venv-cows
 .venv-cows/bin/opsim-cows --view --cows 30 --cattle mixed --out runs/my-cows
 # Open http://127.0.0.1:8788 (phone and desktop). Ctrl-C saves and stops.
 .venv-cows/bin/opsim-cows --view --resume --out runs/my-cows
+# The world a collar run saved (live ranch, sandbox, trial), cows only, from where it was (E1):
+.venv/bin/python -m opsim.cows --view --from-ranch runs/ranch --out runs/ranch-view
 ```
 
 For an existing full-repo installation use `.venv/bin/python -m opsim.cows` with the same options.
@@ -77,7 +79,8 @@ Binding `--host 0.0.0.0` permits other machines on that network to view/control 
 Runs keep `observations.jsonl` (default every 60 simulated seconds), `status.json` and `world.npz`.
 Checkpoints contain resolved settings, grass, all animal state, adult/calf random-generator state, elapsed time,
 scheduling and cached social geometry. Exact continuation requires the same cow/world source and NumPy version;
-a mismatch is rejected explicitly. These checkpoints are separate from Fencecraft's `state.npz`.
+a mismatch is rejected explicitly. A collar run's `state.npz` holds the same grass and cow arrays plus each collar's flash
+and the fences; `--from-ranch` opens its world (not exact: a resumed run restarts its clock).
 They do not make the entire legacy firmware/radio process exactly resumable.
 
 Library API, scenario format, evidence and adapter example: [standalone simulator](docs/standalone.md).

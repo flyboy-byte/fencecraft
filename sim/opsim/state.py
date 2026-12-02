@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+from dataclasses import asdict
 from pathlib import Path
 
 import numpy as np
@@ -16,11 +17,12 @@ FILE = "state.npz"
 def save(runner):
     sim, herd, book = runner.sim, runner.herd, runner.book
     data = {f"nv{i}": np.frombuffer(sim.nv_export(i), dtype=np.uint8) for i in range(herd.n)}
-    data |= {f"herd.{k}": v for k, v in herd.save().items()}
-    data["grass"] = runner.pasture.grass
+    data |= runner.world.arrays()  # the same grass and cow keys a Simulation checkpoint holds
     meta = {"cows": herd.n, "seed": runner.a.seed, "origin": [runner.pasture.origin_lat, runner.pasture.origin_lon], "version": runner.backend.version,
             "fences": [[f.version, f.rings_local, f.active_from, f.created_at] for f in book.by_version.values()],
-            "owner": runner.owner.save_state()}
+            "owner": runner.owner.save_state(),
+            # The world's settings and clock (E1), so a viewer can open this same world: Simulation.from_ranch().
+            "world": {"scenario": asdict(runner.world.scenario), "elapsed_s": runner.world.elapsed_s}}
     data["meta"] = np.frombuffer(json.dumps(meta, default=float).encode(), dtype=np.uint8)
     tmp = runner.out / (FILE + ".tmp")
     with open(tmp, "wb") as f:
@@ -47,13 +49,9 @@ def load(out: Path, cows: int, seed: int, pasture) -> dict | None:
 
 
 def restore_world(runner, data: dict):
-    herd, meta = runner.herd, data["meta"]
-    if not herd.load({key[5:]: value for key, value in data.items() if key.startswith("herd.")}):
+    meta = data["meta"]
+    if not runner.world.restore(data):
         print("saved by an older cow model: the cows stay where they were, everything else about them starts fresh")
-    if data["grass"].shape == runner.pasture.grass.shape:
-        runner.pasture.grass[...] = data["grass"]
-    else:  # saved with another margin (all runs before 2026-11-30 had none)
-        runner.pasture.fit_grass(data["grass"])
     for version, rings, active_from, created in meta["fences"]:
         rings = [[tuple(p) for p in ring] for ring in rings]
         runner.book.add(FenceRecord(version, rings, active_from, created))
