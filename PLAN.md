@@ -139,8 +139,33 @@ Scoped 2026-12-02 (PROPOSED, Claude; owner: "just wait, come back to this", so n
 | F21 | **Today's R1 fix misses a brand-new base**: no reservation when the store has a downlink but no counters (Codex #63 R1) | always reserve before the radio may transmit (drop the `if base_fc or collars` guard; reserve from 0) | Codex's fresh-store case gives unique counters | S, **first** |
 | F22 | The radio can run past its reserved range (Codex #63 R2) | firmware: the restore carries a ceiling; at the ceiling the radio stops sending downlinks and asks the Pi for a new range (protocol row + firmware test) | Codex's 1024-downlink case never reuses a counter | M |
 | F23 | **Today's checkpoint-after-drill lets a retried drill hit a second collar** (Codex #64 D1) | each queued drill gets an id and its target is picked when queued; the checkpoint records applied ids; a retry acknowledges, never reapplies | Codex's rollback case touches one collar | S-M, **first** |
-| F24 | **The moving cow isn't nailed down** (owner, 2026-12-02; manual §8b): she sees only 90 m, has no memory of places, never learns "an opened fence means fresh grass", uses lanes only by chance, always aims at the nearest trough; no real move timings to check against | 1) **published studies first** (owner, 2026-12-02): how fast and why a herd changes paddocks on a rotation or a virtual-fence move; tag every claim; 2) pre-register move bands (time to 9 in 10 across, by paddock size and grass contrast); 3) **mechanism not chosen**: the owner isn't sure about the candidates Claude offered (a learned routine, memory of places, seeing farther, following leaders; 2026-12-02). Let the studies decide what drives real herds into new ground, then propose; cow-side only (#97); F7's water choice joins it. 4) Re-fit, rerun the F1 gate and the trials **without** `--grazed` | sandbox moves finish within the bands without thinning grass; F1 passes | L |
+| F24 | **Moving the herd: the shrinking fence and the cow model, as one design** (owner, 2026-12-02: the cow gaps "need to be combined with more fence shrinking stuff") | see "F24 design" below | sandbox guided moves finish within study-based bands, with no `--grazed` thinning, no cow loose, pulses within budget | L |
 | F25 | Manual rework (owner, 2026-12-02: "plan needs more manual rework") | every batch updates `docs/manual.md` in the same commit (the site rebuilds); add: the app screen by screen (what each card means), sandbox vs live ranch, the simulator's fault timeline, a glossary (fence version, zone, stored/running, report interval), and "how to check it yourself" per table; mark each table checked-against-code with a date | a cold reader answers "what will happen if…" from the manual alone (cold-read skill) | M, ongoing |
+
+**F24 design: shrinking fence + moving cow (PROPOSED, Claude, 2026-12-02; manual §8b)**
+
+*The loop that stalls today.* v6 closes the back line only after the rearmost cow walks on: it stays behind her
+predicted position plus the zone plus 15 m, so no cow ever hears it. A cow walks on only for grass within 90 m, the
+herd, or a nearer trough. In a sandbox, with no `--grazed` thinning, nobody has a reason to go, so nothing moves.
+Trials hid this by thinning the old paddock's grass.
+
+*The fix lives on both sides. Fence: the enclosure may press, within limits. Cow: she responds the way real cattle
+do. #97 holds, because only the enclosure and the collar cues change.*
+
+| Cow gap (manual §8b) | Fence side (`guide.py`) | Cow side (`sim/opsim/cattle`) | Check |
+|---|---|---|---|
+| Sees only 90 m; no reason to leave | **Press mode**: the back line may close to the rear cows' warning zone at a walking-pace rate, so the rearmost hear it and turn forward. Rate limits: warnings per cow per report, pulses per report (v6's hold and give-up stay), never a cow put outside. Shrinking also leaves less grass per cow behind the line | her grass search already counts the shrinking area; no change needed at first | time to 9 in 10 across, warnings and pulses per cow, no loose cow |
+| Warned places remembered | each step's warnings land along the back line, so her memory ("dread") marks the old ground | already built (`learning.dread`, bears away from warned places) | dread points lie behind the line, not in the new ground |
+| Lanes used only by chance | the back line follows the lane's path (cut along the route, not straight across the old-to-new axis), so an L-shaped lane still funnels | following others along a line already exists (herd pull) | an L-lane trial |
+| Always the nearest trough | the old-water rule stays. The line passes old water only when the cows have drunk recently: last near a trough, from positions, time-limited. Preflight requires water in the new paddock (F12) | F7: a trough she was warned on the way to costs more (her own memory), so she uses the new one | no stall at old water in a hot-afternoon seed (v3 seed 1's 482-pulse case) |
+| No real move timings | — | — | published studies first (owner): moving virtual-fence herding trials (e.g. Campbell et al., CSIRO/eShepherd, reported to herd cattle by moving the line: **to verify**) give the bands, fixed before tuning |
+
+*Order:* 1) studies and bands. 2) Press mode behind a setting, off by default; trial on the current cows without
+`--grazed`. 3) The water rule from positions, then the lane-following cut. 4) F7 cow water memory. 5) The F1 gate:
+v6-press against an open move on the same cows. Firmware is unchanged: the warning and pulse rules stay on the collar.
+
+*Owner's call:* press mode means the fence itself makes the rear cows hear the sound to keep them moving, within the
+v6 hold and give-up rules. That's a step beyond v6's "never cue anyone to move them". Question asked 2026-12-02.
 
 **Scope audit (Claude, 2026-12-02, checked against the code; INFERRED where marked).** Changes to the table above:
 - **Order (updated after Codex #60-#64, merged 2026-12-02).** First F21 and F23 (gaps in today's own fixes). Then batch 1 also
