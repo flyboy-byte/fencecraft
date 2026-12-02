@@ -2,7 +2,7 @@
 
 Authoritative for all agents (Claude, Codex, others). `CLAUDE.md` imports this file; edit here, not there.
 
-## In 60 seconds (current truths, 2026-12-01)
+## In 60 seconds (current truths, 2026-12-02)
 - **What:** Fencecraft, an open-source virtual-fence GPS collar for **cattle** you buy once (no subscription), a LoRa
   base on a Raspberry Pi, a self-hostable engine and a phone app. Owner: Logan (flyboy-byte). Public repo, GPL-3.0-or-later:
   anything pushed is published. (Code paths still say open-pasture; the product is Fencecraft.)

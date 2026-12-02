@@ -8,7 +8,8 @@ The owner asked to keep building toward the ranch engine. The three findings now
 checks: guided moves preserve connected geometry and polygon membership, wait for final fence delivery, and worker
 checkpoints retain native physical battery state independently of firmware flash. The original findings and baseline
 reproduction blocks below are retained as history; use the new tests on the repaired build. Validation/deployment
-status lives in PLAN.md and HANDOFF.md.
+status lives in PLAN.md and HANDOFF.md. Repairs deployed **2026-12-02** as `6934f08`; the original
+three-seed gate passed with no loose cows or escapes and pulses 34/31/30.
 
 ## Findings
 

@@ -1,8 +1,8 @@
 # PLAN — where Fencecraft is on the road, and what's next
 
-Status: **Phase 1 of [ROADMAP.md](ROADMAP.md): one engine** (#102, owner, 2026-12-01). Live release `b1dde70`
+Status: **Phase 1 of [ROADMAP.md](ROADMAP.md): one engine** (#102, owner, 2026-12-01). Live release `6934f08`
 (2026-12-01) at https://ranch.flyboybyte.com with sandboxes at `/mine`; deploy with `deploy/vps/ship.sh`. Board chosen:
-Wio Tracker L1 (#101), none bought; hardware paused. Last updated 2026-12-01.
+Wio Tracker L1 (#101), none bought; hardware paused. Last updated 2026-12-02.
 
 Read [ROADMAP.md](ROADMAP.md) first: it says the order of the phases. The repo is in **rooms** (collar `firmware/`, base, engine `server/`, app, sim, pulse board `hardware/`, deploy), each with its code, its `docs/` and a README in one shape; index: [docs/README.md](docs/README.md). This file says where we are, the next steps of
 the current phase, and every open item. Everything this file said before 2026-12-01 (the dated "done" table, parity
@@ -17,6 +17,12 @@ exists** and **no rancher has seen it** (0 interviews). Honest assessment: [wher
 Business: [business plan](docs/business/business-plan.md). The open competitor: [openpasture](docs/research/competitor-openpasture-2026-12-01.md) (#103).
 
 ## 2. Status by layer
+
+Live verification **2026-12-02**: release **`6934f08`**, all four services active, public health check OK,
+30 collars on herd fence 6, base online with zero backlog, and collar reports received after the simulator restart.
+The live checkpoint now contains finite float64 battery state with shape `(30, 5)`; phone UI cache `pasture-61`
+serves the battery inspector. Deployed via `ship.sh`; VPS-only DB backup `pre-20261202T133631Z.dump` and source
+rollback copy `~/open-pasture-b1dde70-pre-continuity`. Tests used an isolated cluster, which was stopped and removed.
 ✅ built and tested · 🚧 partial, or built but unproven · ❌ not started · ⏸ paused or deferred by the owner
 Feature by feature: [features.md](app/docs/features.md).
 
@@ -42,13 +48,13 @@ Design: [sim/docs/ranch-engine.md](sim/docs/ranch-engine.md). Rule (#102): the e
 business; cows only change when a test needs it.
 | # | Step | Done when | State |
 |---|---|---|---|
-| E1 | `Runner` holds a `Simulation` instead of its own world; collars, radio and base become parts of it | live ranch, sandboxes, trials and viewer run one world; one checkpoint and clock | ~~next~~ **done 2026-12-01**: `Runner.world` is a `Simulation` (land, grass, weather, cows, clock); collars' clock checked equal; `state.npz` keeps the world's settings and `opsim-cows --from-ranch` opens it (tests/test_one_world.py). Not yet deployed |
+| E1 | `Runner` holds a `Simulation` instead of its own world; collars, radio and base become parts of it | live ranch, sandboxes, trials and viewer run one world; one checkpoint and clock | ~~next~~ **done 2026-12-01**: `Runner.world` is a `Simulation` (land, grass, weather, cows, clock); collars' clock checked equal; `state.npz` keeps the world's settings and `opsim-cows --from-ranch` opens it (tests/test_one_world.py). Live since 2026-12-01 |
 | E2 | Part registry: collars, bases, troughs, gates as things with ids, added and removed while running | a collar can be fitted or taken off a cow in a sandbox ("Off fence", Monil audit #4) | **sim half done 2026-12-01**: collars are fitted parts; drills "Break one collar strap" / "Put it back on", kept across restarts (troughs and gates were already world parts). Per-cow **Off fence / Back on** built 2026-12-01 (#106): new `FENCE_OFF` message end to end, cow sheet buttons, tested through the real firmware in a sandbox |
 | E3 | Faults as parts with a timeline (GPS spell, base outage, muddy panel, slowly failing battery) | drills survive a worker restart (was F5); a slowly failing battery exists (was F6) | **done 2026-12-01**: `sim/opsim/faults.py`; drills, `--fault`, ranch files and outages on one timeline kept in `state.npz`; failing battery via a new `leak_ma` collar-sim input; tests/test_one_world.py |
 | E4 | Viewer shows collars: rings, cues, battery, radio links | tap a cow in the viewer, see her collar | **first half done 2026-12-01**: `Runner.collar_truth()`; the sandbox cow sheet shows "Inside the collar right now" (state, sound, battery, GPS, fence and metres to its line, faults, on/off the cow, distance to base). **Map half done 2026-12-01**: Herd movement card → "Show the simulator on the map": true collar positions (amber sounding, pink pulsing, brown dropped), a dashed line from the app's dot to her, radio lines from the base mast (red when unplugged) |
 | — | Guided move: the merged trend design ([guided-move.md](sim/docs/guided-move.md)): line follows predicted positions, warning zone widens for cows trending at it | 3-seed trial: no cow loose, pulses ≤ v4 | **v6 built 2026-12-01**: gate passed (none loose on 3 seeds, 34/33/30 pulses vs v4's 39/40/52 on today's code); the map draws trends and the back line. Collar half (warn on time to the line) not built |
 
-**Engine continuity repairs (2026-12-01, Codex; verified, ready to deploy):** guided moves retain connected ground,
+**Engine continuity repairs (built 2026-12-01, deployed 2026-12-02 as `6934f08`):** guided moves retain connected ground,
 check the encoded polygon against cows and predicted positions, and finish only when every participating collar runs
 the final fence. Physical batteries now checkpoint independently of firmware flash (including low charge and failing
 cells); the sandbox collar inspector shows used/solar mAh and fault drain in mA. Existing pre-battery saves remain readable; their missing energy history cannot be recovered. Regression
