@@ -1,6 +1,6 @@
 // Keeps the app itself opening with a poor connection. Ranch data is not cached here: the app keeps its own last
 // snapshot and always labels it with its age (A3), so an old map can't pass for a live one.
-const CACHE = "pasture-58";
+const CACHE = "pasture-59";
 const SHELL = ["./", "app.css", "app.js", "sandbox-settings.js", "ui.js", "map.js", "fence.js", "marks.js", "move.js", "playback.js", "views.js", "chart.js", "report.js", "paddock.js", "snap.js",
   "vendor/maplibre-gl.js", "vendor/maplibre-gl.css", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 const SHELL_URLS = new Set(SHELL.map((path) => new URL(path, self.registration.scope).href));

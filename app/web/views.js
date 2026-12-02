@@ -185,6 +185,9 @@ function offFenceCard(app, c) {
 
 // Sandbox only (E4): what this collar is really doing, straight from the simulator, next to what the app heard over
 // the radio. A real ranch can't see this; it shows what the app is working from.
+// The collar's own cue state, in collar words (STATES describes the animal).
+const CUE_NAMES = ["Quiet, inside its fence", "Sounding a warning", "Pulsing", "Escaped (stopped cueing)",
+  "Outside a new fence (not cued)", "Safe mode (no cues)"];
 const FAULT_NAMES = { gps_off: "GPS blocked", pulse_fault: "pulse board broken", muddy_panel: "muddy panel",
   failing_battery: "battery failing" };
 function collarTruth(truth, id) {
@@ -195,8 +198,8 @@ function collarTruth(truth, id) {
     h("b", {}, "Inside the collar right now"),
     h("div", { class: "muted" }, "Straight from the simulator. The app only knows what the collar last reported."),
     h("div", {}, [t.on_cow ? null : "Off her cow, lying in the grass",
-      `${STATES[t.state] ?? "–"}${t.sound ? ", sounding" : ""}`, `battery ${t.battery} %`,
-      t.gps ? "GPS on" : "GPS asleep", t.fence ? `fence ${t.fence}, ${line}` : "no fence yet",
+      `${CUE_NAMES[t.state] ?? "–"}${t.sound && t.state !== 1 ? ", sounding" : ""}`, `battery ${t.battery} %`,
+      t.gps ? "GPS on" : "GPS asleep", t.fence ? `fence ${t.fence}, ${line}` : "no fence",
       `${t.base_m} m from the base${truth.base_off ? " (base unplugged)" : ""}`,
       `${t.warnings} warnings, ${t.pulses} pulses since the collar started`,
       ...t.faults.map((f) => `fault: ${FAULT_NAMES[f] ?? f}`)].filter(Boolean).join(" · ")));

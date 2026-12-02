@@ -19,7 +19,7 @@ Written 2026-12-01, late. Only what's in progress and what a new session would t
   failing battery via new `leak_ma` collar-sim input), E4 first half (sandbox cow sheet "Inside the collar right
   now"). New drills and the card are tested, **not yet seen in a browser**.
 - **Next:** E4 second half (collar rings and radio links on the map/viewer), then lane D. Off fence / Back on (#106) built
-  2026-12-01: new firmware message `FENCE_OFF`; tested end to end in a sandbox, not yet seen in a browser.
+  2026-12-01: new firmware message `FENCE_OFF`; tested end to end and **seen working on the live site** (2026-12-01, headless browser: collar 1002 dropped to fence 0, safe, quiet). E4 map overlay seen too.
 
 ## Trip-wires
 - Guided-move v5 (`f0c7fbd`) was reverted on main (`bbaa824`, owner, 2026-12-01) so E1 could ship; lane D builds the
