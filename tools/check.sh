@@ -24,7 +24,7 @@ set -e
 import json, re, sys, time
 log, commit, dirty, code, fw, out = sys.argv[1:]
 text = open(log).read()
-summary = re.findall(r"=+ (.*?) in [\d.]+s", text)
+summary = re.findall(r"^=*\s*(\d+ (?:passed|failed).*?) in [\d.]+s", text, re.M)
 counts = {k: int(n) for n, k in re.findall(r"(\d+) (passed|failed|skipped|errors?)", summary[-1] if summary else "")}
 skips = re.findall(r"SKIPPED \[\d+\] (\S+): (.*)", text)
 required = [s for s in skips if re.search(r"firmware|libopsim|OP_TEST_DB|docker|database", s[1], re.I)]

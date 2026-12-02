@@ -21,6 +21,9 @@ NATIVE_FILES = {"test_demo_workload.py", "test_one_world.py", "test_collar_fence
                 "test_e2e.py", "test_sandbox_recovery.py", "test_sandbox_runner.py", "test_simulation_firmware.py"}
 
 
+BROWSER_FILES = {"test_pwa.py", "test_marks_phone.py", "test_herd_move_phone.py"}
+
+
 def pytest_collection_modifyitems(config, items):
     """Tag each test with the layers it needs, so a fast loop can leave them out and the release check can insist
     they ran (F26). A file that loads the firmware library is `native`; a test using the database fixture is `db`."""
@@ -29,7 +32,7 @@ def pytest_collection_modifyitems(config, items):
             item.add_marker(pytest.mark.db)
         if item.path.name in NATIVE_FILES:
             item.add_marker(pytest.mark.native)
-        if item.name.startswith("test_phone_"):  # the Playwright checks at phone width
+        if item.name.startswith("test_phone_") or item.path.name in BROWSER_FILES:  # Playwright + Chromium
             item.add_marker(pytest.mark.browser)
 
 
