@@ -160,7 +160,58 @@ do. #97 holds, because only the enclosure and the collar cues change.*
 | Always the nearest trough | the old-water rule stays. The line passes old water only when the cows have drunk recently: last near a trough, from positions, time-limited. Preflight requires water in the new paddock (F12) | F7: a trough she was warned on the way to costs more (her own memory), so she uses the new one | no stall at old water in a hot-afternoon seed (v3 seed 1's 482-pulse case) |
 | No real move timings | — | — | published studies first (owner): moving virtual-fence herding trials (e.g. Campbell et al., CSIRO/eShepherd, reported to herd cattle by moving the line: **to verify**) give the bands, fixed before tuning |
 
-*Order:* 1) studies and bands. 2) Press mode behind a setting, off by default; trial on the current cows without
+**F24a: the study search, scoped (PROPOSED, Claude, 2026-12-02; owner: scope it, don't run it yet)**
+
+What it is: one research pass. Claude searches the web inline: no code, no subagents, about 15-25 searches, then
+reads the 5-8 best papers. Output is one file, `sim/docs/move-evidence.md`, with every claim tagged DOCUMENTED (read
+in the paper), REPORTED (secondhand) or INFERRED. Then the bands go into cow-model §4 as "M" targets, **before** any
+tuning. The pass ends there: it changes no code.
+
+*Questions it must answer (each becomes a band or a "no data" line):*
+1. **Time to move.** After a virtual fence is moved or opened to new ground, how long until most of the herd is in
+   it, by paddock size and grass contrast?
+2. **What drives it.** Grass contrast, water, learned routine, leaders, or the cue itself? (This decides F24's cow
+   side: the owner left the mechanism open.)
+3. **Moving-line herding.** Trials that herd cattle by moving the virtual line: speed of the line, how many cues per
+   cow, pulses per cow, how many lagged or escaped.
+4. **Rear cows.** Do the last cows lag, double back or test the line, and how often?
+5. **Water.** Do cattle walk back across a line to a known trough, and how fast do they switch to a new one?
+6. **Lanes.** Walking speed and order (leaders, followers) along lanes and trails.
+7. **Learning over moves.** Do cues per cow fall from the first move to the fifth?
+
+*Where to look first (names to verify, not yet read):*
+- **Moving-fence herding:** Butler et al. (2006), directional virtual fencing; Anderson (2007); Campbell et al.
+  (CSIRO / eShepherd, 2017-2019), including the trial reported to herd cattle by moving the line.
+- **Strip and rotational moves under virtual fences:** Lomax et al. (2019); Langworthy et al. (2021); Verdon et al.;
+  Colusso et al. (2020).
+- **Nofence on rangeland and pasture:** Boyd et al. (2022); Aaser et al.; Hamidi et al.
+- **Ordinary rotational grazing and cattle movement:** Bailey and Provenza on grazing distribution and learning;
+  lane and trailing walking speeds.
+- **Vendor material:** eShepherd's moving fence, Nofence's moves, Halter's help pages. Tag it REPORTED, never
+  DOCUMENTED.
+
+*Search terms:* "virtual fence" moving boundary cattle herding; "virtual fencing" strip grazing time to move;
+eShepherd "moving fence"; Nofence rotational grazing cattle "time"; cattle "gate opened" new paddock behaviour;
+cattle trailing speed lane order leader.
+
+*Bands to fill (a placeholder until sourced, never invented):*
+
+| Band | Value |
+|---|---|
+| M1 | hours to 9 in 10 across |
+| M2 | audio cues per cow per move |
+| M3 | pulses per cow per move |
+| M4 | share of cows lagging more than 2 h |
+| M5 | first move against fifth (learning) |
+| M6 | crossings back to old water |
+
+Each band records its source, its herd (class, size, region) and how far that is from Texas/New Mexico cows.
+
+*Done when:* the file exists with M1-M6 filled or marked "no data", each with a source, and the owner has read it.
+Only then do steps 2-5 below start. Cost is roughly one cheap session; it can run any time, ahead of the build
+batches.
+
+*Order:* 1) studies and bands (F24a). 2) Press mode behind a setting, off by default; trial on the current cows without
 `--grazed`. 3) The water rule from positions, then the lane-following cut. 4) F7 cow water memory. 5) The F1 gate:
 v6-press against an open move on the same cows. Firmware is unchanged: the warning and pulse rules stay on the collar.
 
