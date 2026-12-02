@@ -2,7 +2,8 @@
 
 **Reading path (#102):** [ROADMAP.md](../ROADMAP.md) (the road) → [PLAN.md](../PLAN.md) (where we are, what's next,
 open items) → the **room** you're working in. [SPEC.md](../SPEC.md) is what the system is; [decisions.md](decisions.md)
-every decision and why; `HANDOFF.md` what is in progress right now.
+every decision and why (its "Live now" list first); `HANDOFF.md` what is in progress right now;
+[CONTRIBUTING.md](../CONTRIBUTING.md) how to set up, where things go and how outside audits are filed.
 
 ## Rooms
 The repo is built from rooms. Each room holds its code, its docs (in its own `docs/` folder) and a README in the same
@@ -37,6 +38,7 @@ Tests: `tests/` (Python, all rooms) and `firmware/common/tests/` (C++).
 | [prior-art-github.md](research/prior-art-github.md) | Open projects to reuse before building |
 | [market-and-funding.md](research/market-and-funding.md) | Market, pricing, funding |
 | [commercial-app-screens.md](research/commercial-app-screens.md) | Five vendors' app screens and flows against ours; how each moves a herd (2026-11-30) |
+| [sim-prior-art-2026-12-01.md](research/sim-prior-art-2026-12-01.md) | Other livestock, grazing, LoRa and device simulators: what to borrow (Renode, movement-model fitting, intake equations, radio checks); mostly unverified |
 | [competitor-openpasture-2026-12-01.md](research/competitor-openpasture-2026-12-01.md) | openpasture / OpenCollar: who, collar prototype, $249 target and reservations, their simulator read in source against ours |
 | [welfare-and-stimulus.md](../hardware/docs/welfare-and-stimulus.md) | Welfare and stimulus design evidence |
 | [regulations.md](research/regulations.md) | Regulatory scope (PARKED) |

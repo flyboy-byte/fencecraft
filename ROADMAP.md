@@ -23,7 +23,8 @@ built now is thrown away.
    so a real one can replace it.
 4. **The collar decides alone.** Fence logic on the collar, pulse never sent over the air, hard limits in firmware,
    cows choose their own way (#97). Unchanged at every phase.
-5. **openpasture is a peer** (#103). Check their code before building; borrow it if it's better; contribute back.
+5. **openpasture is a peer** (#103). Room for both of us; their code may be better in places, and later we may
+   contribute to theirs or use theirs.
 6. **Rooms, and docs stay linear.** The repo is in rooms (collar, base, engine, app, sim, pulse board, deploy), each
    with its code, its own `docs/` and a README in one shape; the sim room runs them all together. Read ROADMAP → PLAN →
    the room. A new doc goes in its room; a superseded one moves to docs/history/.

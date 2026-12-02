@@ -4,6 +4,24 @@
 text struck through or in Notes, and write **why** with a date. Owner direction (2026-11-26): keep nothing locked in,
 and make each decision say why.
 
+## Live now (2026-12-01): the decisions that steer work
+Read these; the numbered log below is the history and the why. A row not listed here is either built (its why is in
+the log), replaced, or a detail of one of these.
+| Area | Decision |
+|---|---|
+| End goal | Real collars to sell; the sim and demo are the proving ground (#70). Cattle only for now (#73). Texas panhandle / eastern NM (#16) |
+| Business | Hardware kits + optional hosted service (#8); no subscription; ~$100 a collar target (#47); open source, GPL-3.0-or-later (#1, #9); name Fencecraft (#10) |
+| The road | **One engine** that is a test harness, a business simulator and a demo; test the business without hardware money; cows only as good as the collar and business need (#102). Order: ROADMAP.md |
+| Collar rules | Fence logic on the collar (#4); audio then pulse, pulse never over the air, hard limits in firmware (#6, #14, #25); own firmware and protocol, not Meshtastic (#22) |
+| Cows | A fence move changes the enclosure, never where a cow wants to go (#97) |
+| Hardware | Paused until there's money (#58); board Seeed Wio Tracker L1 (#101); LoRa + Pi base (#2, #18); the pulse board is the go/no-go (#50); framework Zephyr vs Arduino still open (#51) |
+| App | Paddocks at the centre (#100); live ranch view-only, sandboxes per browser on their own clock (#76, #65, #91) |
+| Working | Full autonomy: build, commit to main, no PRs, deploy (#99); features test themselves, owner gives feedback (#98); repo in rooms, do don't just record (2026-12-01) |
+| Others | openpasture is a peer, room for both (#103) |
+Replaced on 2026-12-01 by #102 and the rooms: #79 (PLAN alone says what's next: now ROADMAP orders the phases, PLAN the
+steps), #80/#81 (docs not moved: they now live in their rooms), #49/#56/#93 (older orders of work), #57 (cows "to the
+extreme": now only as far as the collar and business need, owner's words in #102), #72/#78 (last month's goals).
+
 **Status values**
 | Status | Meaning |
 |---|---|
@@ -121,4 +139,4 @@ and make each decision say why.
 | 100 | **Paddocks at the centre of the app.** Paddocks on the map everywhere (named, tinted by rotation), a page per paddock (stays, rest, water, notes, actions), a rotation plan that moves the herd on by itself, better moving including a fence that shrinks step by step to guide the herd, and paddock UI much more prominent ("intrusive") | CHOSEN (owner, 2026-12-01) | *(owner)* "I want to nail down paddocks way more"; picked "Paddock page" and "Rotation plan" and added "And moving and etc, area shrinking to guide cows, and the ui around paddocks in general could be way more intrusive". Shrinking fits #97: it changes the enclosure, never the cows' goals; Claude's rule (PROPOSED): each step smaller than the warning zone, never leaving a cow outside |
 | 101 | **Collar board: Seeed Wio Tracker L1** (nRF52840, SX1262 915 MHz, L76K GNSS; Amazon kit listed at $50.99, seller YELUFT) settles the OPEN board in #19 | CHOSEN (owner, 2026-12-01) | not recorded. Owner said the board was already decided ("we decided on this") and showed the listing; the repo had it only as Claude's recommendation (firmware/docs/hardware-options.md) | Stock and shipping unchecked (Amazon blocked the read); Seeed sells the same board direct, price lower than the kit. Battery estimate already assumes this class: firmware/docs/battery-estimate.md |
 | 102 | **One engine that is a test harness, a demo and a portfolio at once, built to test the business without hardware money.** Merge the sims into one ranch engine with collars as parts; use it to test the collar and the business (battery, coverage, failures, support load, cost per head) before any hardware is bought. Cow realism serves that: no perfecting cows when it doesn't move the collar forward. Docs merged back into one linear flow (ROADMAP → PLAN) | CHOSEN (owner, 2026-12-01) | *(owner)* "I don't have money to test hardware, so if I can build the harness in such a way that I can almost test the whole business based on the simulator, then that's so cool"; "a demo and a test harness at the same time and be impressive"; "don't want you to get confused with making the cows so perfect that it doesn't move the collar forward"; "clean up docs and reestablish the roadmap" | Supersedes the order in PLAN §7 of 2026-12-01 (tracks A/F/R, sim queue Q1-Q10, older demo steps), kept in docs/history/. ROADMAP.md is the road; sim/docs/ranch-engine.md the engine |
-| 103 | **openpasture is a peer, not an enemy.** Check its code before building something it already has; borrow it if it's better (its firmware/protocol are Apache-2.0, usable here), and contribute upstream where it helps both | CHOSEN (owner, 2026-12-01) | *(owner)* "I'm not against my competition. What he's doing is really cool… there's room for both of us… I could merge stuff into his and even use his code if it's better… we need to be aware that his code could be better" | docs/research/competitor-openpasture-2026-12-01.md; prior-art check (#29) now includes open-pasture/openpasture and open-pasture/opencollar |
+| 103 | **openpasture is a peer, not an enemy.** Room for both (different part of the country, a different approach). Later we may contribute to their project or use their code where it's better; stay aware that theirs may be better | CHOSEN (owner, 2026-12-01) | *(owner)* "I'm not against my competition. What he's doing is really cool… there's room for both of us… I could merge stuff into his and even use his code if it's better… we need to be aware that his code could be better" | **Corrected 2026-12-01:** Claude first wrote this as "check their code before building"; the owner: "that is not what I said". It is not a gate on our work. docs/research/competitor-openpasture-2026-12-01.md |

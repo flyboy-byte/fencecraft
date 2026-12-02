@@ -1,23 +1,42 @@
-# AGENTS.md — context for coding agents
+# AGENTS.md — start here (any model, any session)
 
-Authoritative for all agents. `CLAUDE.md` imports this file; edit here, not there.
+Authoritative for all agents (Claude, Codex, others). `CLAUDE.md` imports this file; edit here, not there.
 
-Read this first. It is the handoff from the scoping sessions (2026-11-26) to build sessions.
+## In 60 seconds (current truths, 2026-12-01)
+- **What:** Fencecraft, an open-source virtual-fence GPS collar for **cattle** you buy once (no subscription), a LoRa
+  base on a Raspberry Pi, a self-hostable engine and a phone app. Owner: Logan (flyboy-byte). Public repo, GPL-3.0-or-later:
+  anything pushed is published. (Code paths still say open-pasture; the product is Fencecraft.)
+- **Built (software only):** collar firmware core (C++, 40 tests), base agent, engine, ranch app with paddocks,
+  rotations, moves, alerts and history, and a simulated ranch that runs all of it. Live: https://ranch.flyboybyte.com,
+  private sandboxes at `/mine`. Release `62d29df`.
+- **Not built:** any hardware. Board chosen (Seeed Wio Tracker L1, #101), none bought. Pulse board on paper only; it is
+  the project's go/no-go (#50). **0 rancher interviews.**
+- **Where we are:** [ROADMAP.md](ROADMAP.md) Phase 1, **one engine**: the two simulators become one world that is a test
+  harness, a business simulator and a demo at once (#102). Next step: E1 in [PLAN.md](PLAN.md) §3.
+- **Repo shape:** rooms (`firmware/` collar, `base/`, `server/` engine, `app/`, `sim/`, `hardware/` pulse board,
+  `deploy/`), each with its code, its own `docs/` and a README in one shape. Cross-room docs only in `docs/`.
+- **Decisions:** only the short "Live now" list at the top of [docs/decisions.md](docs/decisions.md) steers work. The
+  other ~90 rows are history: the why behind something built, or replaced. Don't act on an old row without checking.
+- **Ignore unless asked:** `docs/history/` (old plans, roadmaps, background), old audits in `docs/audits/` (dated
+  snapshots), the older cow plans in `sim/docs/` (on hold under #102).
 
-## What this repo is
-Open-source virtual fencing + herd management for **sheep and cattle**: GPS collars with on-collar fence logic, audio then pulse cues, our own LoRa firmware/protocol, a Raspberry Pi base station, and a self-hostable backend (also sold as a hosted service). End goal: real collars to sell (#70); cattle first, sheep later (#73). Owner: Logan (flyboy-byte). Product name **Fencecraft** (#10; code and paths still say open-pasture). Public repo (#83), licensed GPL-3.0-or-later (#9, 2026-11-30): anything pushed is published.
-
-**Status (2026-12-01):** Direction (owner, #102): **one ranch engine** that is a test harness, a business simulator and a demo at once, so the collar and the business can be tested without hardware money; then real parts plug in (board chosen: Seeed Wio Tracker L1, #101). The road is [ROADMAP.md](ROADMAP.md); we are on **Phase 1, one engine**. Built: firmware core (40 C++ tests), simulated ranch with cows fitted to real USDA steer collars, base agent, engine and ranch app with paddocks, rotations and moves. Public demo live at https://ranch.flyboybyte.com, sandboxes at `/mine`; live release `62d29df` (2026-12-01; deploy with `deploy/vps/ship.sh`); full autonomy incl. deploys (#99). No hardware, no rancher interviews yet. openpasture is a peer (#103). **Read `HANDOFF.md` first** when resuming.
+## How to work here
+- Build, commit straight to `main`, no PRs; deploy with `deploy/vps/ship.sh` after reading the pytest summary (#99).
+- **Do, don't just record.** New direction is one line in ROADMAP.md or a decisions row, never a new direction doc.
+  Sessions ship code.
+- **Outside audits (Codex, other models):** write one report file, `docs/audits/<model>-<topic>-<YYYY-MM-DD>.md`, with
+  findings as proposals (file:line, what's wrong, how to check). Don't rewrite decisions, ROADMAP or PLAN; the owner
+  picks what to act on. Contributing rules for anyone: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Where state lives (keep these current; a stale one is a bug)
 | When this happens | Update |
 |---|---|
-| Anything ships, breaks or is found | `PLAN.md` (status table, open items, track rows: strike through when done, with the date) |
+| Anything ships, breaks or is found | `PLAN.md` (status, §3 steps, §4 open items: strike through when done, with the date) |
 | A session pauses | `HANDOFF.md` (replace, don't append) and offer the paste-back |
-| A decision is made or changes | `docs/decisions.md` row with status and Why; then `SPEC.md` if it changes the system; a dated line in `IDEAS.md` |
-| A new doc | a row in `docs/README.md` in the same commit |
+| A decision is made or changes | `docs/decisions.md` row with status and Why, and the "Live now" list if it steers work; `SPEC.md` if it changes the system |
+| A new doc | in its room's `docs/`, with a row in that room's README (cross-room docs: `docs/README.md`) |
 | Live demo changes (deploy, restart, settings) | `PLAN.md` §2 and the VPS's `~/security/hardening-log.md` for box-level changes |
-| Owner feedback from ranchers | `docs/interviews/` (no names unless they agree); summary line in `PLAN.md` §8 |
+| Owner feedback from ranchers | `docs/interviews/` (no names unless they agree); summary line in `PLAN.md` §5 |
 Test counts, scores and dates quoted in these files must match the code; check before writing them.
 
 ## Read first (#80)
@@ -25,7 +44,7 @@ Test counts, scores and dates quoted in these files must match the code; check b
 2. `ROADMAP.md`: the road, phase by phase, and the rules of the road (#102)
 3. `PLAN.md`: where we are on it, the next steps of the current phase, every open item
 4. `SPEC.md`: one-page system spec (source of truth)
-5. `docs/decisions.md`: every decision with status (CHOSEN / LEANING / PROPOSED / OPEN / PARKED) and **why**. Nothing is locked
+5. `docs/decisions.md`: the "Live now" list first; the rest is the why behind past choices. Nothing is locked
 
 ## Then read only your room
 The repo is in rooms (#102): each room folder has its code, its `docs/` and a README in one shape (what it is · run it ·
@@ -39,7 +58,7 @@ pieces · talks to · state · docs). Index of rooms and cross-room docs: `docs/
 | Base agent | `base/` |
 | Pulse board (paused) | `hardware/` |
 | Deploy, live demo | `deploy/` (`deploy/vps/README.md`) |
-| Business, competitors, research | `docs/business/`, `docs/research/` (check open-pasture/openpasture before building, #103) |
+| Business, competitors, research | `docs/business/`, `docs/research/` (openpasture is a peer, #103) |
 
 Outdated, don't build from these: `docs/history/background/` (predates #22, Meshtastic content), `docs/research/original-scope.md`,
 `firmware/docs/phase1-bench-plan.md` (superseded in part; the Heltec kit there is a Claude option, not the owner's pick).

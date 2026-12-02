@@ -73,7 +73,7 @@ E1 is the cleanup that turns two sims into one. E5 is what moves the collar forw
 | Demo and portfolio | The public live ranch and the visitor sandboxes, plus the viewer | today's site, on the one world after E1 |
 
 ## 4c. With openpasture (#103)
-Before building a piece, check theirs ([comparison](../../docs/research/competitor-openpasture-2026-12-01.md)): their collar
+A peer, not a gate ([comparison](../../docs/research/competitor-openpasture-2026-12-01.md)): their collar
 protocol (`/collar/v1`, signed versioned boundaries, acks; Apache-2.0), their simulated-data hygiene and their reports
 are ahead of ours. A natural contribution the other way: an adapter that lets our world's cows wear *their* protocol, so
 their `collar-sim` gets a realistic herd. Proposal; their maintainer's call.

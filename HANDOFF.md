@@ -14,7 +14,8 @@ Phase 1 steps, open items). The old PLAN and ROADMAP are whole in `docs/history/
   with its code, `docs/` and a README in one shape (index: docs/README.md). Code folders kept their names (owner picked
   docs-only move, 2026-12-01). Python tests are still all in `tests/`.
 - **Do, don't just record:** no new direction docs; ship code.
-- **openpasture is a peer**: check their code before building, borrow if better, contribute back.
+- **openpasture is a peer** (#103): room for both (different region, different approach); later we may contribute to
+  theirs or use their code where it's better, and should stay aware theirs may be better.
 
 ## Next (PLAN §3, Phase 1)
 1. **E1**: `opsim.run.Runner` holds an `opsim.simulation.Simulation` instead of its own world (design:
