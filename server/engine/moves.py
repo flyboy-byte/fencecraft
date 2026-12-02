@@ -363,6 +363,7 @@ def advance(conn):
     else:
         t = tally(conn, plan, now)
         if plan.get("mode") == "guide":
+            plan["stage"] = "guiding"  # past the switch-on (was left at "opening": the app hid the progress, 2026-12-01)
             if _guide(conn, plan, now):
                 return
         elif plan["dest"] is None:

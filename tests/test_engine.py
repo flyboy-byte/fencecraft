@@ -590,7 +590,7 @@ def test_a_guided_move_closes_in_behind_the_herd_and_never_leaves_a_cow_outside(
     with app.app.state.db.connection() as conn:
         moves.advance(conn)
         plan = get_meta(conn, "herd_move")
-        assert plan["steps"] == 1 and plan["state"] == "running"
+        assert plan["steps"] == 1 and plan["state"] == "running" and plan["stage"] == "guiding"
         fence = conn.execute("SELECT rings FROM fence WHERE version=%s", (plan["open"],)).fetchone()["rings"]
     poly = Polygon(fence[0])
     assert all(poly.contains(Point(-106.8985 + 0.0002 * k, 34.0515)) for k in range(3))  # nobody left outside
