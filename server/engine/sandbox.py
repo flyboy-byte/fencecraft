@@ -261,12 +261,12 @@ def settings(db: Database, request: Request, presets) -> dict:
 
 
 
-DRILLS = ("base_off", "gps_off", "reset", "pulse_fault", "muddy_panel")
+DRILLS = ("base_off", "gps_off", "reset", "pulse_fault", "muddy_panel", "collar_off", "refit")
 
 
 class DrillIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    kind: str = Field(pattern="^(base_off|gps_off|reset|pulse_fault|muddy_panel)$")
+    kind: str = Field(pattern="^(base_off|gps_off|reset|pulse_fault|muddy_panel|collar_off|refit)$")
     collar_id: int | None = None  # for the collar drills; a random one if not given
 
 

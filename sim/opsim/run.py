@@ -198,6 +198,10 @@ class Runner:
                 self.sim.nv_import(i, self.resumed[f"nv{i}"].tobytes())
             self.sim.collar_init(i, cid, species, 6800 if species == 0 else 10000)
         self.panel = misc_rng.uniform(0.5, 1.2, n)  # mounting angle / dirt per collar (INF)
+        # Collars are parts fitted to cows (E2). One that falls off lies where it fell: its GPS stays there, it feels no
+        # movement, and its cues reach no one. Collar i belongs to cow i; `dropped[i]` is where it lies (NaN: on her).
+        self.dropped = np.full((n, 2), np.nan)
+        self.off_cow_cues = 0
 
         self.book = FenceBook()
         if backend_factory is not None:
@@ -271,6 +275,18 @@ class Runner:
 
     DRILL_S = {"base_off": 1800, "gps_off": 3600, "pulse_fault": 7200}
 
+    @property
+    def fitted(self) -> np.ndarray:
+        return np.isnan(self.dropped[:, 0])
+
+    def take_off(self, i: int):
+        """The collar comes off cow i (a broken strap, or taken off for the trailer) and lies where she was."""
+        self.dropped[i] = (self.herd.x[i], self.herd.y[i])
+
+    def fit(self, i: int):
+        """The collar goes back on cow i, wherever she is now."""
+        self.dropped[i] = np.nan
+
     def drill(self, kind: str, collar: int | None = None) -> str:
         """A fault on purpose, from now (F4, sandbox "Break something"). Collar drills hit `collar` (an index) or a
         random one. Returns what happened, for the app. Not saved in checkpoints: a restart ends a drill early."""
@@ -290,6 +306,18 @@ class Runner:
         if kind == "muddy_panel":  # caked or cracked: a tenth of the charge, until the run restarts
             self.panel[i] *= 0.1
             return f"#{1000 + i}: solar panel covered in mud"
+        if kind == "collar_off":  # E2: lies in the grass until refitted; the app should notice it stopped moving
+            if collar is None and self.fitted.any():
+                i = int(self.rng.choice(np.flatnonzero(self.fitted)))
+            self.take_off(i)
+            return f"#{1000 + i}: collar came off (strap broke); she walks on without it"
+        if kind == "refit":
+            if collar is None and not self.fitted.all():
+                i = int(np.flatnonzero(~self.fitted)[0])
+            if self.fitted[i]:
+                return f"#{1000 + i}: already on her cow"
+            self.fit(i)
+            return f"#{1000 + i}: collar back on"
         if kind == "pulse_fault":
             self.sim.inject(i, 1)
             self.drill_pulse_until[i] = k + int(self.DRILL_S[kind] / DT)
@@ -299,16 +327,21 @@ class Runner:
     def step(self, k: int):
         herd, inp = self.herd, self.sim.inp
         env = self.world.tick()  # grass, weather and cows: one second
-        mx, my, hdop, sats, speed, course, valid = self.gps.sample(herd.x, herd.y, herd.speed, herd.h, DT,
-                                                                    herd.head_jitter(), herd.gps_penalty())
+        on = self.fitted
+        if on.all():
+            cx, cy, cv, jitter = herd.x, herd.y, herd.speed, herd.head_jitter()
+        else:  # a dropped collar sees the sky from the grass, standing still
+            cx, cy = np.where(on, herd.x, self.dropped[:, 0]), np.where(on, herd.y, self.dropped[:, 1])
+            cv, jitter = np.where(on, herd.speed, 0.0), np.where(on, herd.head_jitter(), 0.0)
+        mx, my, hdop, sats, speed, course, valid = self.gps.sample(cx, cy, cv, herd.h, DT, jitter, herd.gps_penalty())
         inp["lat_e7"], inp["lon_e7"] = self.pasture.to_latlon_e7(mx, my)
         if (self.drill_gps_until > k).any():  # a drill: this collar's GPS finds nothing for a while
             valid = valid & ~(self.drill_gps_until > k)
         inp["hdop"], inp["sats"], inp["valid"] = hdop, sats, valid
-        inp["moving"] = herd.imu_moving()
+        inp["moving"] = herd.imu_moving() & on
         inp["speed_mps"], inp["course_deg"] = speed, course
-        inp["x_m"] = herd.x - self.pasture.base[0]
-        inp["y_m"] = herd.y - self.pasture.base[1]
+        inp["x_m"] = cx - self.pasture.base[0]
+        inp["y_m"] = cy - self.pasture.base[1]
         inp["solar_ma"] = PANEL_PEAK_MA * env.sun * (1.0 - 0.7 * env.cloud) * self.panel
         inp["temp_c"] = env.temp_c
 
@@ -341,14 +374,17 @@ class Runner:
         self.use_map_water()
         o = self.sim.out
         for p in self.sim.pulses():
-            self.metrics.on_pulse(p, p.t_ms / 1000.0, herd, o)
             i = p.collar
+            if not on[i]:  # into the grass: no cow felt it, and her truth says nothing about the collar
+                self.off_cow_cues += 1
+                continue
+            self.metrics.on_pulse(p, p.t_ms / 1000.0, herd, o)
             heading_in = (math.cos(herd.h[i]) * o["out_x"][i] + math.sin(herd.h[i]) * o["out_y"][i]) * herd.speed[i] < 0
             self.data.row("pulses", [f"{p.t_ms / 1000.0:.2f}", i, p.commanded, f"{p.energy_j:.4f}", p.audio_ms, p.state,
                                      p.zone, p.event_id, f"{herd.x[i]:.1f}", f"{herd.y[i]:.1f}", f"{herd.speed[i]:.2f}",
                                      int(herd.truly_standing()[i]), int(heading_in)])
             herd.feel_pulse(p.collar)
-        herd.hear_audio(o["buzzer_hz"] > 0, self.a.audio_scale)
+        herd.hear_audio((o["buzzer_hz"] > 0) & on, self.a.audio_scale)
         self.data.track(k, o, herd, mx, my, valid)
         if k % 60 == 0:
             self.data.flush()

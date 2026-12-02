@@ -58,3 +58,34 @@ def test_viewer_command_starts_from_a_ranch(runner, tmp_path):
     state.save(runner)
     cows.main(["--from-ranch", str(runner.out), "--out", str(tmp_path / "view"), "--seconds", "30", "--track-s", "0"])
     assert (tmp_path / "view" / "world.npz").exists()
+
+
+def test_a_collar_that_falls_off_lies_still_and_cues_no_one(runner):
+    for k in range(60):
+        runner.step(k)
+    msg = runner.drill("collar_off", 1)
+    assert "came off" in msg and not runner.fitted[1] and runner.fitted[0]
+    where = runner.dropped[1].copy()
+    for k in range(60, 1260):
+        runner.step(k)
+    # The collar stays where it fell (GPS error aside); the cow does not stay with it.
+    assert runner.sim.inp["moving"][1] == 0
+    assert abs(runner.sim.inp["x_m"][1] - (where[0] - runner.pasture.base[0])) < 0.01  # float32 in the collar
+    assert "back on" in runner.drill("refit")
+    assert runner.fitted.all()
+
+
+def test_a_dropped_collar_is_still_in_the_grass_after_a_restart(runner):
+    from opsim.run import Runner
+
+    runner.drill("collar_off", 2)
+    for k in range(120):
+        runner.step(k)
+    state.save(runner)
+    a = runner.a
+    a.resume = True
+    again = Runner(a)
+    try:
+        assert not again.fitted[2] and np.allclose(again.dropped[2], runner.dropped[2])
+    finally:
+        again.sim.close()

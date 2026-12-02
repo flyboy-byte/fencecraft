@@ -32,9 +32,12 @@ Advanced settings → **Faults: Off / Realistic / Harsh**.
 
 ## Break something now (F4, 2026-12-01)
 Sandbox More tab → **Break something**: unplug the base radio for 30 min, block one collar's GPS for 1 h, reset one
-collar, break one pulse board for 2 h (firmware `opsim_inject` kind 1), or cover one solar panel in mud (a tenth of the charge, INF). `POST /api/sandbox/drill {kind, collar_id?}`
+collar, break one pulse board for 2 h (firmware `opsim_inject` kind 1), or cover one solar panel in mud (a tenth of the charge, INF), or **break one collar strap** (E2: the collar lies where
+it fell, still, its cues reach no one; the engine's "Hasn't moved" alert fires after 8 ranch hours) and **put it back
+on**. `POST /api/sandbox/drill {kind, collar_id?}`
 queues it in the ranch's meta; the worker applies it at its next sync (`Runner.drill`) and lists what it did in meta
-`drills_done`. Drills aren't checkpointed: a worker restart ends one early.
+`drills_done`. Drills aren't checkpointed: a worker restart ends one early, except a dropped collar, which the checkpoint keeps
+(`collars_off` in `state.npz`).
 
 ## When real collars exist
 Replace each INF row with a measured rate (bench and field logs), keep the old value in this table struck through

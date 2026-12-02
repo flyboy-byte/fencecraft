@@ -425,7 +425,9 @@ export async function moreView(app) {
     + "after a couple of reports; she keeps her last fence."], ["reset", "Reset one collar", "It reboots, waits for "
     + "GPS, then carries on."], ["pulse_fault", "Break one pulse board (2 h)", "Pulse board fault alert; the collar "
     + "goes to safe mode."], ["muddy_panel", "Cover one solar panel in mud", "Her battery trend turns down in "
-    + "More → Collar health; at low battery she goes to safe mode."]];
+    + "More → Collar health; at low battery she goes to safe mode."], ["collar_off", "Break one collar strap",
+    "The collar drops in the grass and she walks on without it. Its dot stops moving; after about 8 ranch hours "
+    + "a 'Hasn't moved' alert."], ["refit", "Put the dropped collar back on", "She's on her fence again from her next report."]];
   const drills = sandboxPage && !viewOnly() && h("div", { class: "card" },
     h("b", {}, "Break something"), h("div", { class: "muted" }, "Real ranches have bad days. Try one and watch the "
       + "map, the top bar and Alerts."),
