@@ -160,6 +160,64 @@ do. #97 holds, because only the enclosure and the collar cues change.*
 | Always the nearest trough | the old-water rule stays. The line passes old water only when the cows have drunk recently: last near a trough, from positions, time-limited. Preflight requires water in the new paddock (F12) | F7: a trough she was warned on the way to costs more (her own memory), so she uses the new one | no stall at old water in a hot-afternoon seed (v3 seed 1's 482-pulse case) |
 | No real move timings | — | — | published studies first (owner): moving virtual-fence herding trials (e.g. Campbell et al., CSIRO/eShepherd, reported to herd cattle by moving the line: **to verify**) give the bands, fixed before tuning |
 
+**F24b: the move system v7, the owner's design (LEANING, owner, 2026-12-02; written up by Claude for the next model
+to build)**
+
+*In the owner's words, condensed:* "If you design the whole system so that a cow never gets left behind then we just
+run in circles." The closing fence is "literally a closing fence": not the paddock shrinking, but "a generated virtual
+shrinking fence algorithm to push the cows". The algorithm decides when to shrink "based on projected and cow behavior
+engine and their history". The second lever is a faster refresh during a move ("every couple minutes", even "one" for
+a cow that is out), because "it's not like you move fences all the time". The third: "if the cow goes out, which is
+inevitable", a strategy to get her back in, using "the same algorithm with a trend", decided by "the internal computer
+that the cow is wearing combined with the server".
+
+*Three parts and a collar half (PROPOSED shape, Claude; parts are owner's):*
+
+1. **The push fence (algorithm).** During a move, the engine runs its own generated fence: an enclosure around the
+   herd that starts as the old paddock and closes toward the new one. It is not a paddock and it is never saved as one.
+   - Each step is chosen from each cow's projected path: the trend from her history plus the cow-behaviour model's
+     forecast, i.e. where she is likely to head next, not only where she is.
+   - It steps when the projection says most cows will be ahead of the new line by the time it lands, and holds when
+     too many would hit it head-on.
+   - Unlike v6, **a cow left behind is not a deadlock**: the fence keeps closing for the herd, and she goes to part 3.
+   - Limits kept: v6's warning hold and pulse give-up, per-cow cue budgets, the old-water rule, and the lane-following
+     cut (F24 design).
+2. **Move mode (refresh).** At move start the engine sends a time-limited config: uplink every 2-5 min (owner: "every
+   couple minutes") for the herd, 1 min for a cow that is out. Each fence step is pushed as soon as it is made.
+   - The collar drops back to normal on its own when the move ends **or a deadline passes**, so a dead server can't
+     drain batteries.
+   - GPS is already 1 Hz near any line (firmware-spec §7). The extra cost is radio, not GPS.
+   - Still to be numbered (F24c): battery per move from `tools/battery_budget.py`, and airtime per base. For example,
+     100 collars every 2 min plus fence-step downlinks, against slot capacity (protocol-spec) and FCC dwell. The
+     report interval's OTA range (1-60 min) already allows it: no hard-limit change.
+3. **Recovery (a cow out).** "Inevitable", so it is designed for, not around.
+   - When a cow is out during a move, she gets **her own fence drawn around where she is now**, so she is inside it
+     and the collar's normal rules apply. That fence then closes toward the herd with the same algorithm (her trend,
+     her history), at 1-min reports.
+   - This uses the per-collar own-fence path that groups already have, so no new collar behaviour is needed to start.
+   - She rejoins the herd fence when she's back inside it.
+   - Today's ESCAPED state (all cues off) stays for a cow who runs: recovery starts a new fence. It doesn't cue an
+     escaped cow.
+4. **Collar half (merged design part 2, firmware later).** Warn on time to the line, not only distance, so the
+   collar's audio starts earlier for a cow walking fast at a moving line. Better audio is what makes the push work.
+
+*Conflicts with today's rules, for the owner (not decided):*
+- "You can shock him at any point during this." Today's core rule: a pulse only after the full audio escalation, only
+  while heading out across a line. Changing it needs the owner and a dated why in decisions.md. Claude's reading:
+  parts 1-3 need no change to that rule, because every cue in them is a normal cue at a real line.
+- Cueing a cow toward the herd with no line in front of her is #97's open question ("direction cues with no line").
+  Part 3 avoids it by always giving her a real line.
+
+*Gates (fixed before building):*
+- **Simulator first, behind a setting.**
+- **Compare against v6 and an open move, same cows and seeds, no `--grazed`:** time to 9 in 10 across (F24a bands),
+  cows needing recovery, recovery time, cues and pulses per cow, battery used per move, airtime per base.
+- **Ship rule:** ship only if no cow stays out longer than a fixed limit, and pulses per cow are within budget.
+
+*Order:* F24a (studies) → F24c (battery and airtime numbers for move mode) → part 1 in the simulator → part 3 →
+part 2 on the simulated radio → the gate → the owner decides → firmware part 4 later. This supersedes "press mode"
+above: press is part 1 with the projection.
+
 **F24a: the study search, scoped (PROPOSED, Claude, 2026-12-02; owner: scope it, don't run it yet)**
 
 What it is: one research pass. Claude searches the web inline: no code, no subagents, about 15-25 searches, then
