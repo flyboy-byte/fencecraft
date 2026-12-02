@@ -17,6 +17,20 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 IMAGE = "openpasture-db"
+NATIVE_FILES = {"test_demo_workload.py", "test_one_world.py", "test_collar_fences.py", "test_herd_move_sim.py",
+                "test_e2e.py", "test_sandbox_recovery.py", "test_sandbox_runner.py", "test_simulation_firmware.py"}
+
+
+def pytest_collection_modifyitems(config, items):
+    """Tag each test with the layers it needs, so a fast loop can leave them out and the release check can insist
+    they ran (F26). A file that loads the firmware library is `native`; a test using the database fixture is `db`."""
+    for item in items:
+        if {"fresh_db", "postgres"} & set(getattr(item, "fixturenames", ())):  # includes fixtures that use them
+            item.add_marker(pytest.mark.db)
+        if item.path.name in NATIVE_FILES:
+            item.add_marker(pytest.mark.native)
+        if item.name.startswith("test_phone_"):  # the Playwright checks at phone width
+            item.add_marker(pytest.mark.browser)
 
 
 def docker(*args, **kw):

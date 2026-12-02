@@ -23,7 +23,7 @@ Codex's reports hold runnable reproductions for most items: turn each one into t
 5. **Watch for Codex.** It may be working in this checkout: run `git status` first. Merge its reports; never
    overwrite its edits.
 
-## W1: today's gaps and honest checks
+## W1: today's gaps and honest checks: **built 2026-12-02**
 
 ### F21: a brand-new base gets a counter reservation (Codex #63 R1)
 - **Change**, in `base/agent/core.py` `radio_connected()`:

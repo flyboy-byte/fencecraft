@@ -19,8 +19,19 @@ from pathlib import Path
 import httpx
 import pytest
 
+from opsim.native import find_lib
+
 ROOT = Path(__file__).resolve().parents[1]
-LIB = ROOT / "firmware/build/sim/libopsim.so"
+
+
+def _lib() -> Path | None:  # the same discovery as every other native test, OPSIM_LIB included (Codex #65 C1)
+    try:
+        return Path(find_lib())
+    except FileNotFoundError:
+        return None
+
+
+LIB = _lib()
 COWS, SPEED, DAYS = 10, 120, 0.25  # 6 sim hours in 3 minutes
 
 
@@ -30,7 +41,7 @@ def free_port() -> int:
         return s.getsockname()[1]
 
 
-@pytest.mark.skipif(not LIB.exists(), reason="build the firmware first (sim/README.md)")
+@pytest.mark.skipif(LIB is None, reason="build the firmware simulator first (sim/README.md)")
 def test_sim_agent_engine(fresh_db, tmp_path):
     api, radio = free_port(), free_port()
     url = f"http://127.0.0.1:{api}"

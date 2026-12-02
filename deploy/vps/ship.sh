@@ -8,6 +8,12 @@ set -euo pipefail
 note=${1:?usage: ship.sh "what changed"}
 cd "$(dirname "$0")/../.."
 commit=$(git rev-parse --short HEAD)
+# F26: a passing tools/check.sh receipt for this exact commit. Warns for now (owner unsure, 2026-12-02); may refuse later.
+receipt="runs/receipts/$commit.json"
+if ! python3 -c "import json,sys; r=json.load(open(sys.argv[1])); sys.exit(0 if r['ok'] and not r['dirty_files'] else 1)" "$receipt" 2>/dev/null; then
+  echo "WARNING: no passing tools/check.sh receipt for $commit (or it was made with uncommitted changes). Deploying anyway." >&2
+  note="$note; NO TEST RECEIPT"
+fi
 deploy/vps/push.sh >/dev/null
 ssh flyboybyte "bash -s -- $(printf %q "$commit") $(printf %q "$note")" <<'REMOTE'
 set -euo pipefail

@@ -33,3 +33,7 @@ engine = ["schema.sql", "public.sql", "static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Layers (set in tests/conftest.py): the edit loop is `pytest -m "not db and not native and not browser"`;
+# tools/check.sh runs everything and fails if a db or native test was skipped (F26).
+markers = ["db: needs Postgres (OP_TEST_DB or Docker)", "native: needs the firmware simulator library",
+           "browser: needs Chromium (Playwright)"]

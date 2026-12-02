@@ -17,7 +17,7 @@ import shutil
 import signal
 import sys
 import time
-from collections import Counter
+from collections import Counter, deque
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -201,6 +201,7 @@ class Runner:
                 sys.exit(f"--fault/--outage: {e}")
         self._pulse_broken = np.zeros(n, dtype=bool)  # what the collars' pulse boards were last told
         self.drill_reset = np.zeros(a.cows, dtype=bool)
+        self.applied_drills = deque(maxlen=50)  # [sandbox drill id, what it did], kept in the checkpoint
         self.base_down = False
         # F3: a resumed run restarts the collars (their RAM isn't saved). Keep the base deaf until they have a GPS fix
         # (cold start ~32 s), so the app keeps their last real report instead of a burst of "no fix" boot reports.

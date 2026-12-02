@@ -270,7 +270,8 @@ class DrillIn(BaseModel):
     collar_id: int | None = None  # for the collar drills; a random one if not given
 
 
-DRILL_LOCK = 0x4F52  # the drill queue (meta 'drills'): API appends, sandbox worker empties
+PICK_NOW = {"gps_off", "reset", "pulse_fault", "muddy_panel", "failing_battery", "collar_off"}
+DRILL_LOCK = 0x4F53  # the drill queue (meta "drills"). Advisory keys in use: 0x4F51 fences and moves, 0x4F52 config, 0x4F53 drills
 
 
 def drill(db: Database, request: Request, body: DrillIn) -> dict:
@@ -282,7 +283,12 @@ def drill(db: Database, request: Request, body: DrillIn) -> dict:
         queue = get_meta(conn, "drills") or []
         if len(queue) >= 10:
             raise HTTPException(429, "Too many drills waiting; give the ranch a moment")
-        set_meta(conn, "drills", queue + [{"kind": body.kind, "collar_id": body.collar_id}])
+        target = body.collar_id
+        if target is None and body.kind in PICK_NOW:  # Codex #64 D1: pick the cow now, so a retry can't pick another
+            row = conn.execute("SELECT id FROM collar WHERE NOT retired ORDER BY random() LIMIT 1").fetchone()
+            target = row["id"] if row else None
+        # The id lets the worker apply it once, even if its database write rolls back after the checkpoint.
+        set_meta(conn, "drills", queue + [{"id": secrets.token_hex(8), "kind": body.kind, "collar_id": target}])
     return {"queued": body.kind}
 
 

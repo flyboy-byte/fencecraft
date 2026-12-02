@@ -396,3 +396,44 @@ def test_off_fence_reaches_the_real_firmware_and_back_on_restores_it(fresh_db, t
             step_until(lambda: out["fence_version"][1] == herd)
         finally:
             boss.close()
+
+
+def test_a_drill_retried_after_a_rollback_hits_one_collar_once(fresh_db, tmp_path, monkeypatch):
+    """Codex #64 D1: the checkpoint after a drill landed, then the database write rolled back; the retry picked
+    another random cow, so one request broke two collars. Now the target is picked when queued and the checkpoint
+    remembers the drill's id."""
+    try:
+        find_lib()
+    except FileNotFoundError:
+        pytest.skip("build the firmware simulator first")
+    import engine.sandbox_runner as sr
+    settings = Settings(db=fresh_db, password="ranch-password", agent_token="agent-token",
+                        sandbox=True, public=True, tick_s=3600)
+    app = create_app(settings)
+    with TestClient(app) as client:
+        assert client.post("/api/sandbox", json={"preset": "demo"}).status_code == 201
+        assert client.post("/api/sandbox/reset", json={"overrides": {"run": {"cows": 6}}}).status_code == 200
+        budget = ResourceBudget(tmp_path, probe=lambda _: Capacity(2048, 1024, None, None))
+        boss = Supervisor(app.state.db, settings, RANCHES, tmp_path, limit=1, budget=budget)
+        try:
+            boss.tick()
+            session = next(iter(boss.sessions.values()))
+            runner = session.runner
+            assert client.post("/api/sandbox/drill", json={"kind": "gps_off"}).status_code == 200
+            real, failed = sr.set_meta, []
+
+            def flaky(conn, key, value):
+                if key == "drills_done" and not failed:
+                    failed.append(1)
+                    raise RuntimeError("database went away")
+                return real(conn, key, value)
+
+            monkeypatch.setattr(sr, "set_meta", flaky)
+            with pytest.raises(RuntimeError):
+                session.sync(1, False)
+            session.sync(1, False)
+            hit = runner.faults.collars("gps_off", runner.now())
+            assert int(hit.sum()) == 1
+            assert len([d for d in _done(session) if "GPS" in d["what"]]) == 1  # reported once, applied once
+        finally:
+            boss.close()

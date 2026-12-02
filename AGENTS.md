@@ -23,7 +23,8 @@ Authoritative for all agents (Claude, Codex, others). `CLAUDE.md` imports this f
   snapshots), the older cow plans in `sim/docs/` (on hold under #102).
 
 ## How to work here
-- Build, commit straight to `main`, no PRs; deploy with `deploy/vps/ship.sh` after reading the pytest summary (#99).
+- Build, commit straight to `main`, no PRs; deploy with `deploy/vps/ship.sh` after `tools/check.sh` passes for that commit (it writes the receipt ship.sh
+  looks for; #99, F26). Edit loop: `.venv/bin/pytest -q -m "not db and not native and not browser"` plus the tests you touched.
 - **Do, don't just record.** New direction is one line in ROADMAP.md or a decisions row, never a new direction doc.
   Sessions ship code.
 - **Claude skills in this repo** (`.claude/skills/`): `where-are-we` (start of a session), `cold-read` (a fresh agent tests the docs), `docs-pass` (organise docs without breaking things).

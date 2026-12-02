@@ -113,3 +113,19 @@ def test_back_to_back_restarts_never_restore_the_same_counter(tmp_path):
     assert all(b - a >= FC_MARGIN for a, b in zip(starts, starts[1:]))
     agent.radio_bytes(usb_frame(struct.pack("<BIIIIIII", USB_BASE_STATUS, 1, 2, 0, 0, 3, 0, 256)))  # a late, lower one
     assert store.get("base_fc") == 768
+
+
+def test_a_brand_new_base_reserves_a_counter_range_too(tmp_path):
+    """Codex #63 R1: with no base counter and no collar counters yet, a stored downlink went out with no reservation,
+    so two fresh starts could both begin the radio's counter at the same place."""
+    store, agent, sent = make(tmp_path / "a.db")
+    store.put_downlink(42, 1, 3, [[0x12, "00"]])
+    starts = []
+    for _ in range(2):
+        agent.radio_connected()
+        restore = next(m for m in sent if m[0] == USB_RESTORE)
+        starts.append(struct.unpack("<I", restore[1:5])[0])
+        sent.clear()
+        store.close()
+        store, agent, sent = make(tmp_path / "a.db")
+    assert starts[1] - starts[0] >= FC_MARGIN
