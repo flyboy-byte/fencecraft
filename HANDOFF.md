@@ -2,7 +2,19 @@
 
 Written 2026-12-02. Direction: [ROADMAP.md](ROADMAP.md); current phase and next steps: [PLAN.md](PLAN.md).
 
-## Current work
+## Where the work stands (Claude, merged 2026-12-02)
+- **Owner's order (2026-12-01):** lane A (engine E1-E4), then lane D (guided move). Bar for the Monil demo: "impress
+  them, needs to be complete". **Both lanes done** and live: E1 one world (`Runner.world`), E2 collars as parts
+  (strap-break / refit drills), E3 fault timeline (`sim/opsim/faults.py`), E4 sandbox "Inside the collar" card and
+  "Show the simulator on the map", Off fence / Back on (#106, `FENCE_OFF` 0x16), guided move v6 (per-cow trends; the
+  map draws arrows and the back line), with Codex's containment and battery repairs below on top.
+- **Next: the owner's pick.** Candidates: the Monil-audit demo items (training card, "pulse paused" alert, rotation
+  checks when a plan is made), or the collar half of the merged design (warn on time to the line). Not built, owner's
+  call: direction cues with no line (#97).
+- A guided move needs water in the new paddock, or the old-water rule holds the back line (seen live 2026-12-01).
+- Claude's independent check of `6934f08`: full suite **225 passed, 8 skipped**, firmware 41 (2026-12-02).
+
+## Current work (Codex, 2026-12-02)
 Owner asked Codex to keep building toward the whole ranch engine that runs the collars, preserving the intent of
 features found faulty in the audit. This batch repairs guided moves and physical battery persistence, and adds the
 physical cell's totals to the sandbox collar inspector. Committed straight to `main`, no PRs. **Deployed 2026-12-02
