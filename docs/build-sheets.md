@@ -145,7 +145,7 @@ Codex's reports hold runnable reproductions for most items: turn each one into t
 - **Seeding** (`tools/seed_live_demo.py`, new, admin API, idempotent):
   - 4 named paddocks tiled over the demo pasture, plus lanes where needed.
   - A water mark in each paddock. The troughs come from `marks/seed`; add a mark if a paddock has none.
-  - A rotation of 2 days each, looping.
+  - A rotation of 2 days each, looping (4 paddocks × 2 days: owner, 2026-12-02).
 - **Run it** once after the deploy. It is safe to re-run: it finds paddocks by name.
 - **Trap:** the live ranch is view-only to the public. The rotation runs through the engine, so check the
   `VISITOR_FENCED` logic doesn't stop it (that flag is sandbox-only).
