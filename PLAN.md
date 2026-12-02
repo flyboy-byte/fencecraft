@@ -4,7 +4,7 @@ Status: **Phase 1 of [ROADMAP.md](ROADMAP.md): one engine** (#102, owner, 2026-1
 (2026-12-01) at https://ranch.flyboybyte.com with sandboxes at `/mine`; deploy with `deploy/vps/ship.sh`. Board chosen:
 Wio Tracker L1 (#101), none bought; hardware paused. Last updated 2026-12-01.
 
-Read [ROADMAP.md](ROADMAP.md) first: it says the order of the phases. This file says where we are, the next steps of
+Read [ROADMAP.md](ROADMAP.md) first: it says the order of the phases. The repo is in **rooms** (collar `firmware/`, base, engine `server/`, app, sim, pulse board `hardware/`, deploy), each with its code, its `docs/` and a README in one shape; index: [docs/README.md](docs/README.md). This file says where we are, the next steps of
 the current phase, and every open item. Everything this file said before 2026-12-01 (the dated "done" table, parity
 tables, tracks A/F/R/B-E, sim queue Q1-Q10, the older demo steps) is kept whole in
 [docs/history/plan-to-2026-12-01.md](docs/history/plan-to-2026-12-01.md). Decisions and their why: [docs/decisions.md](docs/decisions.md).
@@ -18,31 +18,31 @@ Business: [business plan](docs/business/business-plan.md). The open competitor: 
 
 ## 2. Status by layer
 ✅ built and tested · 🚧 partial, or built but unproven · ❌ not started · ⏸ paused or deferred by the owner
-Feature by feature: [features.md](docs/design/features.md).
+Feature by feature: [features.md](app/docs/features.md).
 
 | | Layer | State | Evidence |
 |---|---|---|---|
-| ✅ | Collar firmware core | Fence check, cue state machine (audio, pulse, escape), hard limits, crypto, protocol, fence download, event queue. Not built: activity, bulk log and time-beacon messages | 40 C++ tests; [firmware-spec](docs/design/firmware-spec.md) |
+| ✅ | Collar firmware core | Fence check, cue state machine (audio, pulse, escape), hard limits, crypto, protocol, fence download, event queue. Not built: activity, bulk log and time-beacon messages | 40 C++ tests; [firmware-spec](firmware/docs/firmware-spec.md) |
 | ✅ | Simulator | Firmware unchanged on simulated GPS, radio, battery, solar, pulse board; 30-100 cows; 151 settings in ranch files (margin added 2026-11-30) | [sim/README.md](sim/README.md), [sim/ranches/](sim/ranches/) |
-| 🚧 | Cow model | Fitted to CPER steers: E 6/9 held out; A 15/20 (20/20 before the fit); fence B+G 5/8; cow-calf and yearling classes never scored | [cow-fitting](docs/sim/cow-fitting.md), [cow-model §9](docs/sim/cow-model.md) |
-| ✅ | Base agent, engine, app | Ingest, Postgres+PostGIS, alerts, fence editor with keep-outs, delivery, history, heat map, exports | [engine.md](docs/design/engine.md); all 154 Python tests passed 2026-11-30, the phone-browser ones included |
+| 🚧 | Cow model | Fitted to CPER steers: E 6/9 held out; A 15/20 (20/20 before the fit); fence B+G 5/8; cow-calf and yearling classes never scored | [cow-fitting](sim/docs/cow-fitting.md), [cow-model §9](sim/docs/cow-model.md) |
+| ✅ | Base agent, engine, app | Ingest, Postgres+PostGIS, alerts, fence editor with keep-outs, delivery, history, heat map, exports | [engine.md](server/docs/engine.md); all 154 Python tests passed 2026-11-30, the phone-browser ones included |
 | ✅ | Public demo | Live: 30 cows, daily strip grazing, explainer, feedback form, IP log (30 days, placeholder). **View only since 2026-11-30** (#76); the admin can still edit. 2026-11-30 23:38 UTC: 30 collars, fence v4, no safety violations, 0 feedback | [deploy/vps/](deploy/vps/) |
 | ✅ | Live data pipeline | `tools/vps-pull.sh`: per-day and per-fence learning, fence targets on live data | [sim/README.md](sim/README.md) |
-| 🚧 | Sandbox | **Live 2026-11-30** at `/mine`: browser-owned ranch, presets, full app, fast-forward, all settings, move preview, **Move herd** (the fence opens to a new paddock and closes behind each cow). 2 ranches run at once, others queue. Checked live with 3 test visitors; **no long soak or crowd test**. Accounts not built | [sandbox-scope](docs/scope/sandbox-scope.md), [review](docs/audits/claude-pr-review-2026-11-30.md) |
+| 🚧 | Sandbox | **Live 2026-11-30** at `/mine`: browser-owned ranch, presets, full app, fast-forward, all settings, move preview, **Move herd** (the fence opens to a new paddock and closes behind each cow). 2 ranches run at once, others queue. Checked live with 3 test visitors; **no long soak or crowd test**. Accounts not built | [sandbox-scope](sim/docs/sandbox-scope.md), [review](docs/audits/claude-pr-review-2026-11-30.md) |
 | ✅ | Research on commercial app screens | Done 2026-11-30, Monil audit 2026-12-01 | [screens](docs/research/commercial-app-screens.md), [audit](docs/audits/monil-rancher-audit-2026-12-01.md) |
-| 🚧 | Demo capacity and security | Worker capped (75 % CPU, 320 MB); about 55 MB used with two ranches; live data reads 8 ms median during the 2-minute check. API rate and connection limits are on, shared by all visitors, not load tested | [demo operations](docs/scope/demo-operations.md) |
-| 🚧 | Longitudinal demo research | Built and deployed with collection **off** (opt-in; the flags are not set). Retention, coverage and export/restore never tried on the VPS | [demo operations](docs/scope/demo-operations.md#data-collection) |
-| 🚧 | PWA and Android app (TWA) | PWA live: installable, offline entry, one refresh at a time, says when its data is stale. Android package and signing not made; not tried on a range of real phones | [demo operations](docs/scope/demo-operations.md#pwa-and-android-wrapper) |
+| 🚧 | Demo capacity and security | Worker capped (75 % CPU, 320 MB); about 55 MB used with two ranches; live data reads 8 ms median during the 2-minute check. API rate and connection limits are on, shared by all visitors, not load tested | [demo operations](deploy/docs/demo-operations.md) |
+| 🚧 | Longitudinal demo research | Built and deployed with collection **off** (opt-in; the flags are not set). Retention, coverage and export/restore never tried on the VPS | [demo operations](deploy/docs/demo-operations.md#data-collection) |
+| 🚧 | PWA and Android app (TWA) | PWA live: installable, offline entry, one refresh at a time, says when its data is stale. Android package and signing not made; not tried on a range of real phones | [demo operations](deploy/docs/demo-operations.md#pwa-and-android-wrapper) |
 | ⏸ | Pulse board | Scaffolded, requirements drafted, unanswered; nothing ordered | [STATE.md](hardware/stimulus/STATE.md) |
 | ⏸ | Collar board, base hardware, mechanics, field tests | Board chosen: Wio Tracker L1 (#101), none bought; Pi 4 on hand; nothing run | [docs index "Paused hardware"](docs/README.md) |
-| ❌ | Customer validation | 0 interviews; target 5+ interviews, 2+ pilot sites | [validation.md](docs/design/validation.md) |
+| ❌ | Customer validation | 0 interviews; target 5+ interviews, 2+ pilot sites | [validation.md](docs/business/validation.md) |
 
 **2026-12-01 ~14:50 UTC `bea3e1c`** (A5-A8, move skips groups; deployed with `deploy/vps/ship.sh`, backups `pre-20261201T14*.dump` on the VPS). **2026-12-01 06:30 UTC feature release `81e3b27`** (#99, no owner wait): Q1/Q2/Q5/Q6/Q7. Backup `pre-fleet-20261201T0627Z` (VPS only); old code `~/open-pasture-1bce301-pre-fleet-20261201T0627Z`; box_check passed; four services active. `python tools/fleet.py` reads every ranch.
 
-**2026-11-30 land repair:** release `1bce301` installed 2026-12-01 03:42 UTC; all four services active, live herd 30/30 on fence v5. VPS-only database/state backup and retained old release; no PR. Boundary API verified with a disposable ranch, then deleted. No artificial destination steering (#97). See [land fix](docs/scope/sim-land-scope.md) for validation limits and rollback.
+**2026-11-30 land repair:** release `1bce301` installed 2026-12-01 03:42 UTC; all four services active, live herd 30/30 on fence v5. VPS-only database/state backup and retained old release; no PR. Boundary API verified with a disposable ranch, then deleted. No artificial destination steering (#97). See [land fix](sim/docs/sim-land-scope.md) for validation limits and rollback.
 
 ## 3. Now: Phase 1, one engine
-Design: [docs/sim/ranch-engine.md](docs/sim/ranch-engine.md). Rule (#102): the engine serves the collar and the
+Design: [sim/docs/ranch-engine.md](sim/docs/ranch-engine.md). Rule (#102): the engine serves the collar and the
 business; cows only change when a test needs it.
 | # | Step | Done when | State |
 |---|---|---|---|
@@ -50,7 +50,7 @@ business; cows only change when a test needs it.
 | E2 | Part registry: collars, bases, troughs, gates as things with ids, added and removed while running | a collar can be fitted or taken off a cow in a sandbox ("Off fence", Monil audit #4) | |
 | E3 | Faults as parts with a timeline (GPS spell, base outage, muddy panel, slowly failing battery) | drills survive a worker restart (was F5); a slowly failing battery exists (was F6) | |
 | E4 | Viewer shows collars: rings, cues, battery, radio links | tap a cow in the viewer, see her collar | |
-| — | Guided move: the merged trend design ([guided-move.md](docs/sim/guided-move.md)): line follows predicted positions, warning zone widens for cows trending at it | 3-seed trial: no cow loose, pulses ≤ v4 | ready to build; `f0c7fbd` (v5) on main, **not deployed**, didn't help |
+| — | Guided move: the merged trend design ([guided-move.md](sim/docs/guided-move.md)): line follows predicted positions, warning zone widens for cows trending at it | 3-seed trial: no cow loose, pulses ≤ v4 | ready to build; `f0c7fbd` (v5) on main, **not deployed**, didn't help |
 
 **Carried into later phases** (from the old tracks; history has the detail):
 | Phase | Items |
@@ -68,10 +68,10 @@ Product and demo (these affect current work):
 |---|---|---|
 | #30-#35 | "Those safety rules are dumb": which, and why, not said. They run in the sim (sound ≥ 5 s before a pulse; 3 warning rounds then give up; no pulse standing or not heading out; no cue when a fence moves onto a cow; daily cap) | unchanged, proposals |
 | #77 | What "believable cows" must cover (leaning: doubling warnings fixed, plus on-screen oddities) | that |
-| #87 | How a herd move works (Claude's proposal): open the fence, close behind each cow once 9 in 10 are across; alert after 24 h; replaces the sandbox's staged move ([choices](docs/scope/herd-move-scope.md) §7). With #89, the choices made while building | live as proposed (the owner asked for it to be built and deployed, 2026-11-30); change any choice on their word |
+| #87 | How a herd move works (Claude's proposal): open the fence, close behind each cow once 9 in 10 are across; alert after 24 h; replaces the sandbox's staged move ([choices](app/docs/herd-move-scope.md) §7). With #89, the choices made while building | live as proposed (the owner asked for it to be built and deployed, 2026-11-30); change any choice on their word |
 | #74 | Copy the best of each app (leaning). Research done 2026-11-30: [what to copy](docs/research/commercial-app-screens.md) §6 | Claude's order there is a proposal |
 | #69 | What "really autonomous" must cover for the live ranch | recover a bad fence, say when down, backups (A12) |
-| #66 | Sandbox details: one per browser? keep history on reset? lifetime? max speed? daily fence moves on? | [sandbox-scope](docs/scope/sandbox-scope.md) §11 |
+| #66 | Sandbox details: one per browser? keep history on reset? lifetime? max speed? daily fence moves on? | [sandbox-scope](sim/docs/sandbox-scope.md) §11 |
 | — | Visitor IP log retention | 30 days (placeholder) |
 | PR #14 | Merged without review; its cow plan order is a proposal | keep |
 | #75 | Walking the herd: built as **Move herd** (live 2026-11-30); schedules or chains of moves are not | one move with a start time |
@@ -96,12 +96,12 @@ Later (hardware is paused, or not needed yet):
 
 | Problem | Where found | Size |
 |---|---|---|
-| ~~Invisible physical field border blocks the owner’s `dif2` move~~ | [land fix](docs/scope/sim-land-scope.md), confirmed against running sandbox 2026-11-30 | fixed and deployed `1bce301`, 2026-12-01 03:42 UTC; land boundary drawn and enforced; saved move preserved. Cows retain natural movement (#97) |
+| ~~Invisible physical field border blocks the owner’s `dif2` move~~ | [land fix](sim/docs/sim-land-scope.md), confirmed against running sandbox 2026-11-30 | fixed and deployed `1bce301`, 2026-12-01 03:42 UTC; land boundary drawn and enforced; saved move preserved. Cows retain natural movement (#97) |
 | ~~A herd move can start closing within the first report interval after the opened fence switches on, going by the half of the herd heard since~~ | live check 2026-11-30 | fixed and deployed 2026-11-30 (#95) |
 | ~~During a herd move the app's "N fenced in the new paddock" counts cows given the new fence, whether or not their collar runs it yet~~ | read 2026-11-30 | fixed in code 2026-11-30: "N given the new paddock, M running it" |
 | ~~**The sim's fake owner forgets its fence on restart**:~~ fixed and deployed 2026-11-30 (the next live strip went forward); the next daily move pulls the fence back 40 m (live: 280 → 240 m, due about 2026-12-01 20:34 UTC); every deploy that restarts the sim repeats it (S1) | [sim audit](docs/audits/sim-and-moves-audit-2026-11-30.md), 2026-11-30 | small; **public-facing** |
 | ~~The fake owner's random edits run 60× less often than set~~ fixed and deployed 2026-11-30; (once-a-minute call, per-second chance), so soaks barely exercised keep-outs and fences moved onto cows (S2) | sim audit | small; turn edits off on the demo when fixed (owner's call) |
-| Step 7 can't use the strip plan (rescoped: [demo-rotation-scope](docs/scope/demo-rotation-scope.md)); ~~sandbox rotations replace a visitor's paddock~~ fixed in code 2026-11-30: each new strip contains the old, so a move finishes at once. Needs 2-3 paddocks and a lane, water in each (S3). Sandbox rotations can replace a visitor's paddock right after their move (S4) | sim audit | design, before step 7 |
+| Step 7 can't use the strip plan (rescoped: [demo-rotation-scope](sim/docs/demo-rotation-scope.md)); ~~sandbox rotations replace a visitor's paddock~~ fixed in code 2026-11-30: each new strip contains the old, so a move finishes at once. Needs 2-3 paddocks and a lane, water in each (S3). Sandbox rotations can replace a visitor's paddock right after their move (S4) | sim audit | design, before step 7 |
 | ~~A move waits forever, with no alert,~~ fixed in code 2026-11-30 (named in the alert): if a cow given the new fence goes silent before running it; another move is refused until cancelled (M2) | sim audit (read, not seen) | small |
 | ~~A cow can wander back out between the report that says "across" and the next report~~ fixed in code 2026-11-30 (two reports):, which delivers her fence: the trials' 4-minute miss, will recur (M3). Fix: two reports in a row, or a wider margin | sim audit | small |
 | Move trials never tried a lane, cows with calves, no water, a night start or a radio outage | sim audit §3 | trial before step 7 |
@@ -131,7 +131,7 @@ Later (hardware is paused, or not needed yet):
 |---|---|---|
 | Rotation plan, guided moves, strip grazing, split and drills never run in a live sandbox (the box's 5-a-day sandbox quota was used up); checked by tests, the local ranch and `tools/herd_move_trial.py` only | HANDOFF | check first thing |
 | Snapping: logic unit-tested (`tests/web/snap.test.mjs`), never seen snapping in a browser; lanes in Move herd don't snap | `app/web/snap.js` | small |
-| Guided move: 3 seeds of a cow model never fitted to moves; not tried with a lane, calves, night start, radio outage; trial pulses windows differ from older open runs | [guided-move.md](docs/sim/guided-move.md) | trial more before claiming |
+| Guided move: 3 seeds of a cow model never fitted to moves; not tried with a lane, calves, night start, radio outage; trial pulses windows differ from older open runs | [guided-move.md](sim/docs/guided-move.md) | trial more before claiming |
 | Rotation: a move that needs a lane waits unless one was drawn between those two paddocks before; no lane editor inside the plan; days count from the herd being in, so the calendar's later dates are optimistic | `rotation.py` | small-medium |
 | Rest target 30 d is a Claude guess (PROPOSED), now a ranch setting | `paddocks.py` | owner's call |
 | Paddock page "stays" count only fences sent from a saved paddock; history from before 2026-12-01 strips (no paddock id) is missing | `paddocks.stays` | expected |
@@ -170,7 +170,7 @@ in one process, so a native crash stops them all until it restarts.
 Hide and wool impedance (sets real pulse energy) · real collar loss rates and breakaway forces · TX/NM NRCS payment
 schedules and whether an open system qualifies · 2026 tariffs and FCC Covered List effect on the BOM · highway escape
 liability in Texas · neck sizes at the first ranch · real GPS time-to-first-fix under brush · whether a university would
-trial the board. Each has a "where to get it" in its scope doc ([docs/scope/](docs/scope/)).
+trial the board. Each has a "where to get it" in its scope doc (each room's `docs/` folder, e.g. [firmware/docs/](firmware/docs/), [base/docs/](base/docs/)).
 
 ---
 

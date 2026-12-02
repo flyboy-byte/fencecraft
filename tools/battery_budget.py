@@ -1,10 +1,10 @@
 """Paper battery budget for the cattle collar: mAh a day and days of runtime, from the stated specs (no hardware).
 
-The same arithmetic as docs/design/electrical-architecture.md §3, with the knobs exposed so a firmware power policy can
+The same arithmetic as firmware/docs/electrical-architecture.md §3, with the knobs exposed so a firmware power policy can
 be compared: how often the GPS wakes, how long it is on near a fence, how often the radio reports, how many cues.
 Every current is INFERRED (datasheet-class figures); T3 (INA219 on a real board) replaces them.
 
-    python tools/battery_budget.py                 # the tables in docs/hardware/battery-estimate.md
+    python tools/battery_budget.py                 # the tables in firmware/docs/battery-estimate.md
     python tools/battery_budget.py --sim           # the same with the firmware simulator's own currents
 """
 from __future__ import annotations

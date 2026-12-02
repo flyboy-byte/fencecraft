@@ -1,7 +1,7 @@
 # Requirements — Open Pasture pulse board
 
 Not answered by the owner yet. Cells marked **PROPOSED (Claude)** are defaults for the owner to accept or change.
-Scope and reasoning: `SCOPE.md`. Control/trigger rules: `../../docs/scope/stimulus-scope.md` §8.
+Scope and reasoning: `SCOPE.md`. Control/trigger rules: `../docs/stimulus-scope.md` §8.
 
 | Requirement | Answer | Notes |
 | --- | --- | --- |

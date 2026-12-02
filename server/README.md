@@ -1,5 +1,38 @@
-# Server (engine)
+# Engine room (server)
 
-`engine/`: one Python process (ingest, FastAPI, fence pipeline, alerts) on Postgres + PostGIS. **Built**, driven by the
-simulator; live on the public demo. How it works, API, alerts and measured speed: [../docs/engine.md](../docs/design/engine.md).
-Deploy: [../deploy/README.md](../deploy/README.md). Tests: `pytest tests/test_engine.py` (starts a throwaway database).
+One Python process on Postgres + PostGIS: ingest, the API the app uses, the fence pipeline, moves, rotations, strips, alerts, exports, and the sandboxes. Runs the live demo.
+
+## Run it
+```sh
+tools/local-ranch.sh up 10     # database, engine, agent and a simulated ranch on this computer
+pytest tests/test_engine.py     # starts a throwaway database
+```
+Deploy: [../deploy/README.md](../deploy/README.md) (`deploy/vps/ship.sh` for the live box).
+
+## Pieces
+| Piece | What |
+|---|---|
+| `engine/api.py` | every HTTP route |
+| `engine/ingest.py` | collar reports and events in |
+| `engine/fences.py`, `limits.py` | fence checks and delivery |
+| `engine/paddocks.py`, `moves.py`, `guide.py`, `rotation.py`, `strips.py`, `groups.py`, `marks.py` | paddocks and moving the herd |
+| `engine/alerts.py`, `learning.py` | alerts, "learned the fence" |
+| `engine/sandbox*.py`, `public.py` | visitor sandboxes, the public demo |
+| `engine/exports.py`, `research.py` | CSV/GeoJSON, opt-in research data |
+| `engine/schema.sql` | the database (re-applied on start) |
+
+## Talks to
+- **Base room:** reports in, fences out.
+- **App room:** serves it and answers its API.
+- **Sim room:** the sandbox worker runs a simulated ranch per visitor.
+
+## State (2026-12-01)
+Built, live, 204 Python tests (whole repo). Phase 1 changes how it drives the sim (one world).
+
+## Docs in this room
+| Doc | What |
+|---|---|
+| [engine.md](docs/engine.md) | how it works, API, alerts, measured speed (as built) |
+| [data-model.md](docs/data-model.md) | tables and fence validation |
+| [backend-engine.md](docs/backend-engine.md) | why one process, Pi targets |
+| [app-backend-scope.md](docs/app-backend-scope.md) | what is still unknown |

@@ -1,9 +1,29 @@
-# Ranch app
+# App room (ranch app)
 
-`web/`: a phone-first PWA in plain JavaScript (no build step), served by the engine. Tabs: map (herd, one animal's
-track, grazing heat map), fence (draw, edit, check, send, delivery), alerts, herd, more (history charts, collar
-settings, export). Map library: MapLibre GL JS 5.24.0, bundled in `web/vendor/` with its licence.
+The rancher's phone app: a PWA in plain JavaScript (no build step), served by the engine. Tabs: Map, Fence, Alerts, Herd, More (+ Ranch in a sandbox). MapLibre GL JS 5.24.0 in `web/vendor/`.
 
-Checked by screenshot against the simulator in desktop Chrome at phone and desktop sizes; not yet used on a real phone.
-Map background: USGS aerial photos (default), OpenStreetMap, or plain.
-Not built: the TWA wrapper, offline data. Features wanted: [../docs/features.md](../docs/design/features.md).
+## Run it
+Open the engine's address (local: `tools/local-ranch.sh up 10`, then http://127.0.0.1:8800). Live: https://ranch.flyboybyte.com and `/mine`. Tests: `pytest tests/test_pwa.py tests/test_web_js.py`, phone checks in `tests/test_*_phone.py`. Bump `CACHE` in `web/sw.js` when a file changes.
+
+## Pieces
+| Piece | What |
+|---|---|
+| `web/app.js` | the app shell, map top cards, refresh |
+| `web/map.js`, `snap.js` | the map, paddock chips, snapping while drawing |
+| `web/views.js`, `chart.js`, `report.js` | herd, alerts, more, cow page charts, weekly report |
+| `web/fence.js`, `paddock.js`, `move.js`, `marks.js` | paddocks, rotations, strips, moves, water and gates |
+| `web/ui.js`, `app.css`, `sw.js` | helpers, styles, offline cache |
+
+## Talks to
+- **Engine room:** everything through its API.
+
+## State (2026-12-01)
+Built and live; checked in Chromium at phone width, never on a range of real phones; no Android wrapper yet.
+
+## Docs in this room
+| Doc | What |
+|---|---|
+| [features.md](docs/features.md) | features wanted and built |
+| [herd-move-scope.md](docs/herd-move-scope.md) | how Move herd works and why |
+| [app-gaps-scope.md](docs/app-gaps-scope.md) | gaps against commercial apps |
+Audits of the app: [../docs/audits/monil-rancher-audit-2026-12-01.md](../docs/audits/monil-rancher-audit-2026-12-01.md).

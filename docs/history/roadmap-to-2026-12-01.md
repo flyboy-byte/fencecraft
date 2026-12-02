@@ -37,12 +37,12 @@ whether the whole project goes on. Real-hardware power and accuracy work comes a
 |---|---|---|
 | 1.1 | ~~**Firmware core** with host unit tests~~ DONE 2026-11-26/27 (37 tests) | Every safety rule holds in tests |
 | 1.2 | ~~**Sim HAL**~~ DONE (libopsim; whole herds, not one scripted cow) | The firmware runs unchanged against simulated GPS, buzzer and pulse board |
-| 1.3 | ~~**Cow model** + **GPS model**~~ DONE 2026-11-27: herd rhythm, leaders, trained responses, memory; checked vs studies (docs/sim/cow-model.md). Plus fence experiments and a web page | Learning shows up; invariants hold |
-| 1.4 | ~~Radio model + sim base radio; **base agent → engine → ranch app**~~ DONE in software 2026-11-27 (docs/design/engine.md). Not yet left running on the VPS | The backend runs on real frames from the firmware |
+| 1.3 | ~~**Cow model** + **GPS model**~~ DONE 2026-11-27: herd rhythm, leaders, trained responses, memory; checked vs studies (sim/docs/cow-model.md). Plus fence experiments and a web page | Learning shows up; invariants hold |
+| 1.4 | ~~Radio model + sim base radio; **base agent → engine → ranch app**~~ DONE in software 2026-11-27 (server/docs/engine.md). Not yet left running on the VPS | The backend runs on real frames from the firmware |
 | 1.5 | ~~Fake owner + 100 cows; fake owner through the real API~~ DONE 2026-11-27 (10-30 cows through the API; 100 only with the stand-in). Long VPS runs: started with the live demo | Fence delivery, acks and alerts under real airtime |
 | 1.6 | **Long run on the VPS**: days to a week, 100 cows | Containment, pulses per cow over time, 0 safety violations, engine load, early mAh/day. Started: 30-cow live demo since 2026-11-27 |
 | 1.7 | **Renode**: the real nRF52840 binary on an emulated collar, same scenarios | Chip-level bugs the host build can't show |
-Detail: `docs/sim/simulator.md`. Spend: $0 (the VPS is already running).
+Detail: `sim/docs/simulator.md`. Spend: $0 (the VPS is already running).
 
 ### Order 2: the shocker, full bore, then the go/no-go
 | Step | What | Shows when it works |
@@ -123,7 +123,7 @@ measurement, and the only one that touches the animal's welfare directly.
 | Measured output | Peak voltage, pulse width, delivered energy into 500 Ω | A scope + HV probe, or a lab: the one real gear commitment |
 | PCB v1 | The same circuit at collar size, JLC-assembled | One small board order, one audit round |
 | Collar transformer | Small, light, specced from the CDI-coil numbers | Sourcing or winding: the biggest unknown |
-| On animals | Audio-only sessions, then lowest pulse level, inside a physical fence, owner present, stop on distress | The welfare protocol in `docs/research/welfare-and-stimulus.md` |
+| On animals | Audio-only sessions, then lowest pulse level, inside a physical fence, owner present, stop on distress | The welfare protocol in `hardware/docs/welfare-and-stimulus.md` |
 | Merged board | Pulse stage folded into the one custom collar board | Scale 3 |
 
 ## Chunks to scope
@@ -150,13 +150,13 @@ is a gate or a deadline.
 |---|---|
 | System spec | `SPEC.md` |
 | Decisions and who made them | `docs/decisions.md` |
-| Electrical architecture, budgets, comms, cost rollup | `docs/design/electrical-architecture.md` |
-| Hardware layout, pin budget, test rig | `docs/design/hardware-architecture.md` |
-| How the pieces join, failure modes | `docs/design/system-integration.md` |
-| Backend engine on a Pi | `docs/design/backend-engine.md` |
-| Parts menu and per-collar cost | `docs/hardware/hardware-options.md` |
+| Electrical architecture, budgets, comms, cost rollup | `firmware/docs/electrical-architecture.md` |
+| Hardware layout, pin budget, test rig | `firmware/docs/hardware-architecture.md` |
+| How the pieces join, failure modes | `docs/system-integration.md` |
+| Backend engine on a Pi | `server/docs/backend-engine.md` |
+| Parts menu and per-collar cost | `firmware/docs/hardware-options.md` |
 | Pulse board | `hardware/stimulus/` (`docs/research/original-scope.md`, `DESIGN.md`, `STATE.md`) |
-| Firmware and protocol | `docs/design/firmware-spec.md`, `docs/design/protocol-spec.md` |
+| Firmware and protocol | `firmware/docs/firmware-spec.md`, `firmware/docs/protocol-spec.md` |
 
 ## Older outlines, kept for history
 Superseded by the owner's order (#49) and then by the demo-first direction (#58).
@@ -179,7 +179,7 @@ First build steps (was in AGENTS.md):
 4. Pi base: serial reader, local buffer, simple map.
 5. Bench stimulus stage in `hardware/stimulus` (measure before any animal use).
 
-Feature build order (was in docs/design/features.md):
+Feature build order (was in app/docs/features.md):
 
 1. Fencing + escape state + cue logging + battery logging (Phase 1)
 2. Live map, track history, distance, collar health (Phase 1-2)

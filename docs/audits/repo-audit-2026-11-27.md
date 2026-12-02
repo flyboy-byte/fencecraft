@@ -27,7 +27,7 @@ a suggestion for the owner to accept or not. The cow and simulator findings are 
 |---|---|---|
 | R4 | `api.py` 80, 156-163; `compose.yml` | The login failure table is per IP and never pruned. Compose sets `OP_PROXY_IPS="*"`, so any container on the compose network (e.g. the `sim` profile) could send a spoofed `X-Forwarded-For`; the port is bound to localhost, so this is low risk |
 | R5 | `api.py` 456-457 | The CSV formula guard prefixes `= + - @` but not tab or carriage return (the other characters the usual guidance lists) |
-| R6 | `api.py` 184 | The base id is hard-coded to `"base1"`: one base station per engine (matches "one herd only" in `docs/design/engine.md`, but not stated as a limit there) |
+| R6 | `api.py` 184 | The base id is hard-coded to `"base1"`: one base station per engine (matches "one herd only" in `server/docs/engine.md`, but not stated as a limit there) |
 | R7 | `AGENTS.md`, `SPEC.md` vs `limits.hpp` | Docs say targets ~0.34 J sheep / ~0.7 J cattle; the code ceilings are 340 mJ sheep / 450 mJ cattle, and level 3 is 300 mJ. So the sheep ceiling equals the Nofence figure rather than being "far below" it, and the cattle ceiling is lower than the doc's 0.7 J. The doc should say which numbers are the code's |
 | R8 | `collar.cpp` `save_events()` | The whole event queue struct is written to flash on every event and ACK. Size and write rate against the chosen flash's wear limit were not checked |
 | R9 | `stim.cpp` `PulseSequencer::init` | Dereferences `hal` without a null check (the other entry points check). Cosmetic: the firmware always passes a HAL |

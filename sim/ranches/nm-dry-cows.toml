@@ -1,4 +1,4 @@
-# The cow model's home case (docs/sim/cow-model.md §4A): dry cows, eastern New Mexico summer, 600 x 400 m, one trough.
+# The cow model's home case (sim/docs/cow-model.md §4A): dry cows, eastern New Mexico summer, 600 x 400 m, one trough.
 # The same as the built-in defaults, written out so it can be copied.
 [run]
 cows = 40

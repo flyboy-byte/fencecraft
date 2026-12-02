@@ -1,4 +1,4 @@
-# What the cows were fitted against (docs/sim/cow-fitting.md): yearling steers on a 135 ha Colorado shortgrass pasture.
+# What the cows were fitted against (sim/docs/cow-fitting.md): yearling steers on a 135 ha Colorado shortgrass pasture.
 [run]
 cows = 40
 start = "2026-07-15T06:00:00"

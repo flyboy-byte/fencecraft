@@ -1,6 +1,6 @@
 # Scope
 
-> **Note (2026-11-26):** Written before decision #22 (own firmware and protocol, not Meshtastic). Meshtastic content here is background only. Current specs: SPEC.md, docs/design/firmware-spec.md, docs/design/protocol-spec.md.
+> **Note (2026-11-26):** Written before decision #22 (own firmware and protocol, not Meshtastic). Meshtastic content here is background only. Current specs: SPEC.md, firmware/docs/firmware-spec.md, firmware/docs/protocol-spec.md.
 
 
 _Last updated: 2026-11-26. Status: draft for discussion._
@@ -23,7 +23,7 @@ An open, repairable, vendor-neutral virtual-fence system that small and mid-size
 - Audio cue (directional or rising-pitch tones)
 - Sensor package: IMU (activity, rumination and heat proxies), temperature, battery and solar telemetry
 - Stimulus module: capped, escalating pulse, with a hardware-level limit independent of firmware
-- Solar panel plus small cell (see docs/background/architecture.md)
+- Solar panel plus small cell (see docs/history/background/architecture.md)
 - Mechanical: top-mounted housing, separate sheep (light, wool) and cattle variants
 
 ### 4.2 Firmware

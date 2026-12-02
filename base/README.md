@@ -1,9 +1,28 @@
-# Base station (Raspberry Pi 4/5)
+# Base room (Pi base station)
 
-`agent/`: the base agent. Reads the base-radio board over USB (the radio itself decrypts and ACKs), stores every uplink
-on disk before confirming it, restores the radio's counters after a restart, and syncs to the engine over outbound
-HTTPS and a WebSocket only. **Built**, tried against the simulator and a pseudo-terminal, never a real radio.
+The ranch's base station: a Raspberry Pi with a base-radio board on USB. It keeps every collar report on disk before confirming it and syncs to the engine over outbound HTTPS and a WebSocket only, so it works behind Starlink, LTE or home internet.
 
-`op-base-agent --radio /dev/ttyACM0 --engine https://…` with `OP_AGENT_TOKEN` set. On a Pi:
-[../deploy/compose.pi.yml](../deploy/compose.pi.yml). How it behaves: [../docs/engine.md](../docs/design/engine.md).
-USB protocol: `firmware/common/include/op/base_radio.hpp`.
+## Run it
+`op-base-agent --radio /dev/ttyACM0 --engine https://…` with `OP_AGENT_TOKEN` set. On a Pi: [../deploy/compose.pi.yml](../deploy/compose.pi.yml). Tests: `pytest tests/test_agent.py`.
+
+## Pieces
+| Piece | What |
+|---|---|
+| `agent/radio.py` | the USB link to the base radio (COBS + CRC16; `firmware/common/include/op/base_radio.hpp`) |
+| `agent/store.py` | store-and-forward on disk |
+| `agent/core.py`, `main.py` | sync to the engine, restore radio counters after a restart |
+
+## Talks to
+- **Collar room:** the base radio runs the collar firmware in base-radio mode.
+- **Engine room:** uploads reports, downloads fences.
+- **Sim room:** the live ranch runs this agent for real against the simulated radio.
+
+## State (2026-12-01)
+Built; runs live on the demo against the simulated radio. Never run with a real radio or on a Pi (arm64 never built).
+
+## Docs in this room
+| Doc | What |
+|---|---|
+| [base-station-scope.md](docs/base-station-scope.md) | mast, antenna, power, what is unknown |
+| [repeater-scope.md](docs/repeater-scope.md) | repeaters for big or hilly ranches |
+How the agent behaves inside the system: [../server/docs/engine.md](../server/docs/engine.md).

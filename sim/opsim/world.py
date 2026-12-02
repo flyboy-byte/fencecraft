@@ -1,5 +1,5 @@
-"""The simulated world around the cows: pasture and grass, water, shade, the sun and GPS error (docs/sim/simulator.md
-§3-§4). The cows themselves are in the cattle package (docs/sim/cow-model.md).
+"""The simulated world around the cows: pasture and grass, water, shade, the sun and GPS error (sim/docs/simulator.md
+§3-§4). The cows themselves are in the cattle package (sim/docs/cow-model.md).
 
 Every number is a starting guess; tune with real data. All positions are local metres (x east, y north) from the
 pasture origin.

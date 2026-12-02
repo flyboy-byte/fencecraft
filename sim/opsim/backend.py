@@ -1,7 +1,7 @@
 """A small stand-in for the backend: talks the base radio's USB protocol like the real base agent will.
 
 It queues fences and config per collar, decodes uplinks and tracks fence acks. The real base agent + engine replace it
-(docs/sim/simulator.md §8 step 4); the runner only needs `poll()` and `submit()`.
+(sim/docs/simulator.md §8 step 4); the runner only needs `poll()` and `submit()`.
 """
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Settings, all from the environment so the same image runs anywhere (docs/design/backend-engine.md)."""
+"""Settings, all from the environment so the same image runs anywhere (server/docs/backend-engine.md)."""
 from __future__ import annotations
 
 import os

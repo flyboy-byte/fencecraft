@@ -3,7 +3,7 @@
 > **Status:** scoping. Nothing decided. The owner's current idea (2026-11-26, decision #43 LEANING) is an SCR
 > capacitor-discharge stage, fence-charger style, dialed back to collar energy. Everything else is PROPOSED (Claude).
 > Tags: **DOC** datasheet/vendor/standard, **REP** reported (another project, forum, press), **INF** Claude's
-> estimate. Background, references and the control/trigger design: [`../../docs/scope/stimulus-scope.md`](../../docs/scope/stimulus-scope.md).
+> estimate. Background, references and the control/trigger design: [`../docs/stimulus-scope.md`](../docs/stimulus-scope.md).
 
 ## 1. What this board is
 A small add-on board in the collar that turns two logic signals from the collar's main board (ARM, FIRE) into one
@@ -45,7 +45,7 @@ What applies here, and what doesn't.
 | Converts power (boost to a few hundred V) | input range 3.0-4.2 V, switch off for sleep, hot-loop layout | Charger enable driven only by the ARM charge pump; tight charger loop; ground plane |
 | High voltage on the board (~300 V on C, kV on the secondary) | spacing, moisture, handling | Creepage/clearance sized for the cap voltage; conformal coat or pot the board; secondary goes off-board on HV wire; bleed resistor so a dead collar holds no charge |
 | Switches a load (SCR into a transformer) | peak current, snubber, latch-up | Series R/L on the primary to set peak current; gate RC + standard-gate SCR; charger current limit below the SCR holding current |
-| Touches an animal | energy ceiling, rate limit, fail-safe | Hardware ceiling ≤ 0.45 J cattle / ≤ 0.34 J sheep into 500 Ω; recharge ≥ 1 s; the rules in `docs/scope/stimulus-scope.md` §8 |
+| Touches an animal | energy ceiling, rate limit, fail-safe | Hardware ceiling ≤ 0.45 J cattle / ≤ 0.34 J sheep into 500 Ω; recharge ≥ 1 s; the rules in `hardware/docs/stimulus-scope.md` §8 |
 | Outdoors on an animal | temperature, water, vibration | -40 °C to +85 °C parts; potted; no tall unsupported parts |
 
 ## 4. The two unknowns that decide the board

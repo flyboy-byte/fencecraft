@@ -18,7 +18,7 @@ The procedure lives in that skill; this file only says where the state lives.
 
 ## This board inside open-pasture
 - Parent repo rules apply (`../../AGENTS.md`), especially **provenance**: nothing is locked; owner choices CHOSEN, owner ideas LEANING, Claude's suggestions PROPOSED; every decision says why.
-- Read `SCOPE.md` and `DESIGN.md` after `STATE.md`. Control/trigger safety rules: `../../docs/scope/stimulus-scope.md` §8. Firmware hard limits: `../../docs/design/firmware-spec.md`.
+- Read `SCOPE.md` and `DESIGN.md` after `STATE.md`. Control/trigger safety rules: `../docs/stimulus-scope.md` §8. Firmware hard limits: `../../docs/design/firmware-spec.md`.
 - No MCU on this board: `firmware/` stays empty; ARM/FIRE/VCAP are driven by the collar firmware (`../../firmware/`), pins in `pinmap.csv`.
 - `checks/checks.json` is empty until KiCad files exist; add DRC/ERC entries then.
 

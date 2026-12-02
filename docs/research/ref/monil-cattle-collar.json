@@ -92,7 +92,7 @@
     "points": [
       "Closest commercial form factor to the plan here: solar, top-mounted, audio then pulse. A useful physical reference for collar size, mass (about 1 kg is a reasonable target to compare with) and mounting.",
       "Differs on radio: Monil uses cellular (LTE-M/NB-IoT), so it needs no base station; Open Pasture uses LoRa plus a Pi base.",
-      "For the simulator (docs/sim/cow-model.md section 3, what the collar feels): a top-mounted unit has a clearer sky view than one hanging under the neck, but a rotating band could still let it slip sideways or end up beneath a lying cow. This is not documented either way; check before modelling.",
+      "For the simulator (sim/docs/cow-model.md section 3, what the collar feels): a top-mounted unit has a clearer sky view than one hanging under the neck, but a rotating band could still let it slip sideways or end up beneath a lying cow. This is not documented either way; check before modelling.",
       "The adjustable band with a lock and a long free tail suggests collars are fitted per animal at the neck; relevant to the pen training step the owner described."
     ]
   },

@@ -33,10 +33,10 @@ No percentage or calendar completion estimate is defensible from the current evi
 
 Historical results (2026-11-27), NOT rerun as part of this assessment:
 
-- A: 15/20 behavioural targets, recorded in `runs/calibrate-fit/results.md` and `docs/sim/cow-fitting.md`.
+- A: 15/20 behavioural targets, recorded in `runs/calibrate-fit/results.md` and `sim/docs/cow-fitting.md`.
   Misses: too much inactivity, too few lying bouts, distance slightly high, too many drinking visits,
   and hot weather failing to shift grazing toward night.
-- E: 6/9 held-out checks against CPER steers, reported in `docs/sim/cow-fitting.md`.
+- E: 6/9 held-out checks against CPER steers, reported in `sim/docs/cow-fitting.md`.
   Long-distance days and hourly grazing pattern miss; the third miss is an observation/GPS measure.
   The held-out animals are within the same CPER study, not an independent region or cow-calf dataset.
 - C: seven collar-free class checks exist in `calibrate.classes`; no full recorded score found in the documented state.

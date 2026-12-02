@@ -27,20 +27,22 @@ Test counts, scores and dates quoted in these files must match the code; check b
 4. `SPEC.md`: one-page system spec (source of truth)
 5. `docs/decisions.md`: every decision with status (CHOSEN / LEANING / PROPOSED / OPEN / PARKED) and **why**. Nothing is locked
 
-## Then read only your area
-Every doc, by folder, with status: `docs/README.md` (also where a new doc goes).
-| Working on | Read |
+## Then read only your room
+The repo is in rooms (#102): each room folder has its code, its `docs/` and a README in one shape (what it is · run it ·
+pieces · talks to · state · docs). Index of rooms and cross-room docs: `docs/README.md`.
+| Working on | Room |
 |---|---|
-| Sandbox | `docs/scope/sandbox-scope.md` |
-| Engine, app, base agent | `docs/design/engine.md` (as built), `deploy/vps/README.md` (live demo), `docs/design/data-model.md`, `docs/design/features.md` |
-| Simulator and cows | `docs/sim/gap.md` (start here), `sim/README.md`, `docs/sim/cow-model.md`, `docs/sim/cow-fitting.md`, `docs/sim/cow-expansion-plan.md` |
-| Firmware and protocol | `docs/design/firmware-spec.md`, `docs/design/protocol-spec.md` |
-| Reusing existing projects | `docs/research/prior-art-github.md` (check BEFORE building anything) |
-| Competitors | `docs/research/ref/` (the Monil photo is the owner's) |
-| Hardware (paused) | the list in `docs/README.md` "Paused hardware" |
+| Simulator, cows, the one engine | `sim/` (start: `sim/docs/ranch-engine.md`) |
+| Collar firmware, protocol, power, board | `firmware/` |
+| Engine, API, sandboxes | `server/` |
+| Ranch app | `app/` |
+| Base agent | `base/` |
+| Pulse board (paused) | `hardware/` |
+| Deploy, live demo | `deploy/` (`deploy/vps/README.md`) |
+| Business, competitors, research | `docs/business/`, `docs/research/` (check open-pasture/openpasture before building, #103) |
 
-Outdated, don't build from these: `docs/background/` (predates #22, Meshtastic content), `docs/research/original-scope.md`,
-`docs/hardware/phase1-bench-plan.md` (superseded in part; the Heltec kit there is a Claude option, not the owner's pick).
+Outdated, don't build from these: `docs/history/background/` (predates #22, Meshtastic content), `docs/research/original-scope.md`,
+`firmware/docs/phase1-bench-plan.md` (superseded in part; the Heltec kit there is a Claude option, not the owner's pick).
 
 ## Core design rules (current; changing one needs the owner and a dated why in decisions.md)
 - **Fence logic runs on the collar.** The radio is never in the cue loop.
@@ -54,10 +56,10 @@ Outdated, don't build from these: `docs/background/` (predates #22, Meshtastic c
 - **Own firmware, not Meshtastic** (decision #22). Meshtastic docs in the repo are background only.
 
 ## Current tech baseline (status of each in decisions.md)
-- Firmware: C++17, no heap after boot, framework-agnostic core over a HAL; host build and tests with CMake (`cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests`). Board framework OPEN: Zephyr proposed (#51) vs the earlier PlatformIO + Arduino + RadioLib baseline. Board OPEN: candidates in docs/hardware/hardware-options.md (nRF52840 boards such as the Seeed Wio Tracker L1 / RAK4631; ESP32-S3 Heltec/LilyGO as cheap bench options).
+- Firmware: C++17, no heap after boot, framework-agnostic core over a HAL; host build and tests with CMake (`cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests`). Board framework OPEN: Zephyr proposed (#51) vs the earlier PlatformIO + Arduino + RadioLib baseline. Board OPEN: candidates in firmware/docs/hardware-options.md (nRF52840 boards such as the Seeed Wio Tracker L1 / RAK4631; ESP32-S3 Heltec/LilyGO as cheap bench options).
 - Radio: US 915 MHz SX1262, star + max 1-2 repeater hops, GPS-time-slotted uplinks, start SF8/BW250.
 - Base: Raspberry Pi 4/5, base-radio board on USB serial (COBS + CRC16), store-and-forward, home internet / Starlink / LTE.
-- Backend (PROPOSED by Claude): one Python engine (serial ingest + FastAPI + jobs), PostgreSQL + PostGIS (no TimescaleDB), PWA map app, Docker Compose; must run fast on a Pi 4 (docs/design/backend-engine.md).
+- Backend (PROPOSED by Claude): one Python engine (serial ingest + FastAPI + jobs), PostgreSQL + PostGIS (no TimescaleDB), PWA map app, Docker Compose; must run fast on a Pi 4 (server/docs/backend-engine.md).
 - Region: Texas and New Mexico, mainly the Texas panhandle south toward Midland (#16). Regulations PARKED while personal/friends only.
 
 ## Repo layout
@@ -74,7 +76,7 @@ app/              ranch PWA (built)
 deploy/           Docker Compose
 hardware/         collar, stimulus, base
 tools/            airtime calc, provisioning, log decoders
-docs/             design, sim, hardware, scope, research, background, audits (index: docs/README.md)
+docs/             cross-room only: decisions, business, research, audits, history (index: docs/README.md). Each room keeps its own docs/
 ```
 
 ## Working with the owner

@@ -1,4 +1,4 @@
-"""Run a herd: the real firmware core (libopsim) + cows + GPS + sun + a fake owner (docs/sim/simulator.md).
+"""Run a herd: the real firmware core (libopsim) + cows + GPS + sun + a fake owner (sim/docs/simulator.md).
 
     opsim --cows 10 --days 7 --out runs/week     # fast: as quick as the machine allows
     opsim --live --cows 20 --out runs/live       # live: real time, starting now, 2 days

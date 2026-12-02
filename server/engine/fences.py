@@ -1,5 +1,5 @@
 """The fence pipeline: check a drawn fence in the collar's own coordinates, encode it, and work out what each collar
-should be sent (docs/design/data-model.md "Fence validation"). A fence that fails here never reaches a collar."""
+should be sent (server/docs/data-model.md "Fence validation"). A fence that fails here never reaches a collar."""
 from __future__ import annotations
 
 import json

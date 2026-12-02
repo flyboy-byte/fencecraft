@@ -1,4 +1,4 @@
-// Radio frames and message codecs (docs/design/protocol-spec.md). All little-endian.
+// Radio frames and message codecs (firmware/docs/protocol-spec.md). All little-endian.
 #pragma once
 #include <cstddef>
 #include <cstdint>

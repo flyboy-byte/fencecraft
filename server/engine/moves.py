@@ -1,5 +1,5 @@
-"""Move herd: walk the herd to a new paddock (docs/design/engine.md "Move herd"; the design and why it is this way:
-docs/scope/herd-move-scope.md, decision #87, PROPOSED).
+"""Move herd: walk the herd to a new paddock (server/docs/engine.md "Move herd"; the design and why it is this way:
+app/docs/herd-move-scope.md, decision #87, PROPOSED).
 
 1. Open: the herd fence becomes the current paddock, the new one and any lane between them, as one shape.
 2. Wait: until 9 in 10 of the cows heard lately are across: their last two reports inside the new paddock by the

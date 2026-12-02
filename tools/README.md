@@ -9,7 +9,7 @@
 - `vps-pull.sh`: copies the live demo's data from the VPS and reports on it (sim/README.md).
 - `fleet.py`: one digest of every ranch on the server (live and each sandbox): fence, collars, move, alerts and the
   last 24 sim hours of what the herd did and why. Saves to `runs/fleet/`. Runs `engine.fleet` there over ssh (#99).
-- `research-export.py`: archive authorized demo observations and daily totals in SQLite ([runbook](../docs/scope/demo-operations.md#data-collection)).
+- `research-export.py`: archive authorized demo observations and daily totals in SQLite ([runbook](../deploy/docs/demo-operations.md#data-collection)).
 - `research-coverage.py`: check a private demo archive and summarize observed and missing ranch hours.
 - `herd_move_trial.py`: runs Move herd on simulated cows through the real engine and firmware, and says how long
   crossing took and whether anyone was left outside a fence.
@@ -24,6 +24,6 @@
   which made `rehearse_paddocks.py` take 40 minutes waiting for strip moves. A sped-up live sim that restarts moves its
   clock back to the real time, so check collars by their reports, not the engine's collar table (HANDOFF §4).
   `rehearse/box_check.py` is different: it runs on the server after a deploy.
-- `loadgen.py`: loads the engine with a synthetic herd and times the speed targets (docs/design/engine.md).
+- `loadgen.py`: loads the engine with a synthetic herd and times the speed targets (server/docs/engine.md).
 
 Not built yet: airtime calculator, provisioning, log decoders.

@@ -1,4 +1,4 @@
-"""Move herd (docs/design/engine.md "Move herd"): the opened fence, closing behind each cow, finishing, and the ways it
+"""Move herd (server/docs/engine.md "Move herd"): the opened fence, closing behind each cow, finishing, and the ways it
 can be ended. The collars here are played by hand; test_herd_move_sim.py runs the real firmware."""
 from __future__ import annotations
 

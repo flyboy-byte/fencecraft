@@ -1,3 +1,43 @@
+# Sim room (the ranch engine)
+
+The simulated ranch that runs every other room at once: cows in a physical world, the real collar firmware on each, a simulated radio and base, the real engine and app on top. One engine, three faces (#102): test harness, business simulator, demo. Today it is two simulators stitched together; Phase 1 makes it one ([ranch-engine.md](docs/ranch-engine.md)).
+
+## Run it
+Commands are below, unchanged.
+
+## Pieces
+| Piece | What |
+|---|---|
+| `opsim/simulation.py` | the independent world: clock, cows, fences, gates, checkpoints (viewer, scoreboard) |
+| `opsim/run.py` | the full ranch: firmware per cow, radio, base, fake owner, drills (live ranch, sandboxes, trials) |
+| `opsim/cattle/` | the cows: behaviour, herd, calves, classes, learning, fitting to real collars |
+| `opsim/world.py` | land, grass, water, shade, sun, GPS error |
+| `opsim/cows.py`, `ui.py` | the viewer and the old web page |
+| `opsim/score.py`, `cattle/calibrate.py` | the scoreboard (72/81) |
+| `ranches/` | ranch files: every setting |
+
+## Talks to
+- **Collar room:** loads `libopsim` (the firmware core on a simulated board).
+- **Base room:** feeds the real base agent over a simulated radio.
+- **Engine room:** sandboxes run this per visitor.
+
+## State (2026-12-01)
+Two sims (Runner, Simulation); Phase 1, step E1 joins them. Cows: good enough (#102).
+
+## Docs in this room
+| Doc | What |
+|---|---|
+| [ranch-engine.md](docs/ranch-engine.md) | **start here**: one engine, steps E1-E6 |
+| [simulator.md](docs/simulator.md), [standalone.md](docs/standalone.md) | how the two sims work |
+| [gap.md](docs/gap.md) | what the sim doesn't model yet |
+| [faults.md](docs/faults.md) | faults and drills |
+| [guided-move.md](docs/guided-move.md) | guided moves, trials, the merged trend idea |
+| [cow-model.md](docs/cow-model.md), [cow-fitting.md](docs/cow-fitting.md) | the cows and their scoreboard |
+| [sandbox-scope.md](docs/sandbox-scope.md), [sim-land-scope.md](docs/sim-land-scope.md), [demo-rotation-scope.md](docs/demo-rotation-scope.md) | sandboxes, land, demo rotation |
+| [realism-framework.md](docs/realism-framework.md), [cow-development.md](docs/cow-development.md), [cow-expansion-plan.md](docs/cow-expansion-plan.md), [movement-strategies.md](docs/movement-strategies.md) | older cow plans (Codex/Claude proposals), on hold under #102 |
+
+---
+
 # Cattle simulator and optional Fencecraft integration
 
 ## Standalone cows and world (#96)
@@ -40,14 +80,14 @@ scheduling and cached social geometry. Exact continuation requires the same cow/
 a mismatch is rejected explicitly. These checkpoints are separate from Fencecraft's `state.npz`.
 They do not make the entire legacy firmware/radio process exactly resumable.
 
-Library API, scenario format, evidence and adapter example: [standalone simulator](../docs/sim/standalone.md).
+Library API, scenario format, evidence and adapter example: [standalone simulator](docs/standalone.md).
 Cow-quality scores remain separate from software correctness; the full scoreboard reports misses unchanged.
 
 ## Fencecraft integration (tier A)
 
 The real firmware core (`firmware/common`) built for the host, with a simulated radio, GPS receiver, battery and pulse
 board (`firmware/sim`), driven by Python models of cows, GPS error, sun, pasture and a fake owner who moves fences
-(`sim/opsim`). Plan: [docs/sim/simulator.md](../docs/sim/simulator.md). Every model number is a guess until bench data replaces it.
+(`sim/opsim`). Plan: [sim/docs/simulator.md](docs/simulator.md). Every model number is a guess until bench data replaces it.
 
 ```sh
 cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests
@@ -99,7 +139,7 @@ agent, and `--engine URL` makes the fake owner mark the pasture's troughs on the
 through its API (password in `OP_PASSWORD`). It
 starts from the current time at speed 1, waits `--wait-base` seconds for the agent, and `--resume` carries on from
 `<out>/state.npz` after a restart. This page (`opsim.ui`) shows where the cows really are; the ranch app shows only what
-the radio told it. Full commands: [docs/design/engine.md](../docs/design/engine.md).
+the radio told it. Full commands: [server/docs/engine.md](../server/docs/engine.md).
 
 `--origin LAT,LON` puts the pasture's south-west corner somewhere else (default: empty rangeland in eastern New
 Mexico). A saved run can't be resumed somewhere else.
@@ -119,7 +159,7 @@ plus `metrics.jsonl` (hourly and daily lines), `status.json`, `summary.json`. A 
 stops the run (exit code 2; `--keep-going` to carry on). `--help` lists the options; `--set name=value` changes a model
 parameter (names in `firmware/sim/sim.cpp`, `opsim_set_param`).
 
-**The cows** ([docs/sim/cow-model.md](../docs/sim/cow-model.md)): each is an individual with a gut, thirst, heat, a need to lie,
+**The cows** ([sim/docs/cow-model.md](docs/cow-model.md)): each is an individual with a gut, thirst, heat, a need to lie,
 friends, rank, memory of where she was warned and her own habits. `--weather summer|hot|mild|wet|winter` sets the
 days, `--cow name=value` changes a model setting (`sim/opsim/cattle/params.py`), `summary.json` →
 `warnings_by_purpose` says what cows were doing when they met the fence, and

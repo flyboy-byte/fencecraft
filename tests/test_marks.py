@@ -1,5 +1,5 @@
 """Paddock facts (acres and fence length) and marks on the map: water, gates and the rest
-(docs/scope/app-gaps-scope.md §1-2)."""
+(app/docs/app-gaps-scope.md §1-2)."""
 import psycopg
 import pytest
 from fastapi.testclient import TestClient

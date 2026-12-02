@@ -1,3 +1,30 @@
+# Deploy room
+
+How the rooms get onto a machine: Compose for anywhere, a native setup for the live VPS.
+
+## Run it
+Live box: `deploy/vps/ship.sh "what changed"` (push, backup, install, live-commit check, log line). Read the pytest summary first. Elsewhere: Compose, below.
+
+## Pieces
+| Piece | What |
+|---|---|
+| `vps/` | the live demo: systemd units, install, ship.sh ([vps/README.md](vps/README.md)) |
+| `compose.yml`, `compose.pi.yml`, `Dockerfile`s | Compose for a server or a Pi |
+| `nginx-site.conf`, `backup.sh`, `make-env.sh` | proxy, backups, secrets |
+
+## Talks to
+Runs the engine, base agent, sim and sandbox worker.
+
+## State (2026-12-01)
+Live at ranch.flyboybyte.com (VPS, native). Compose tried on a laptop only; never a Pi.
+
+## Docs in this room
+| Doc | What |
+|---|---|
+| [demo-operations.md](docs/demo-operations.md) | running the public demo: capacity, security, data collection, PWA/TWA |
+
+---
+
 # Deploy
 
 One Compose file: database, engine, and optionally a TLS proxy, a push server and a simulated ranch.

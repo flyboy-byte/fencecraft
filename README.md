@@ -15,7 +15,7 @@ repairable, subscription-optional alternative to Nofence, Halter, Vence, eShephe
 ![radio](https://img.shields.io/badge/radio-LoRa%20915%20MHz-blue)
 ![region](https://img.shields.io/badge/region-TX%20%2F%20NM-orange)
 
-[Roadmap](ROADMAP.md) · [Plan](PLAN.md) · [Features](docs/design/features.md) · [Spec](SPEC.md) · [Decisions](docs/decisions.md) · [Status](#status) · [How it works](#how-it-works) ·
+[Roadmap](ROADMAP.md) · [Plan](PLAN.md) · [Features](app/docs/features.md) · [Spec](SPEC.md) · [Decisions](docs/decisions.md) · [Status](#status) · [How it works](#how-it-works) ·
 [Docs](#docs) · [For coding agents](AGENTS.md)
 
 ---
@@ -34,16 +34,16 @@ fire a pulse or raise a limit.
 
 ## Status
 
-What exists, versus what is only written down. Feature by feature: [docs/design/features.md](docs/design/features.md).
+What exists, versus what is only written down. Feature by feature: [app/docs/features.md](app/docs/features.md).
 
 | | Area | State |
 |---|---|---|
 | ✅ | **Public demo** | Live: 30 simulated cows running the real collar firmware, daily strip grazing, explainer, feedback form ([deploy/vps/](deploy/vps/README.md)) |
-| ✅ | **Ranch app and engine** | Map, fences with keep-outs and delivery, alerts, herd, history, grazing heat map, settings, export; tested against the simulator ([engine.md](docs/design/engine.md)) |
+| ✅ | **Ranch app and engine** | Map, fences with keep-outs and delivery, alerts, herd, history, grazing heat map, settings, export; tested against the simulator ([engine.md](server/docs/engine.md)) |
 | 🚧 | **Collar firmware core and base radio** | 40 host tests; runs unchanged in the simulator. Never run on a board |
-| 🚧 | **Herd simulator** | Cattle fitted to 17,553 days of real USDA steer collars: 6 of 9 checks pass on held-out steers; warnings still double over a week where studies show them flat ([cow-fitting](docs/sim/cow-fitting.md)) |
+| 🚧 | **Herd simulator** | Cattle fitted to 17,553 days of real USDA steer collars: 6 of 9 checks pass on held-out steers; warnings still double over a week where studies show them flat ([cow-fitting](sim/docs/cow-fitting.md)) |
 | 🚧 | **Base agent** | Tested against the simulator, including kills and restarts. Never met a real radio or a Pi |
-| 🚧 | **Sandbox** (your own ranch per browser) | Live at [ranch.flyboybyte.com/mine](https://ranch.flyboybyte.com/mine): all settings, fast-forward, fence moves; 2 ranches run at once; not load tested ([sandbox-scope](docs/scope/sandbox-scope.md)) |
+| 🚧 | **Sandbox** (your own ranch per browser) | Live at [ranch.flyboybyte.com/mine](https://ranch.flyboybyte.com/mine): all settings, fast-forward, fence moves; 2 ranches run at once; not load tested ([sandbox-scope](sim/docs/sandbox-scope.md)) |
 | ❌ | **Hardware** | Paused. No board chosen, no pulse board built |
 | ❌ | **Bench or animal tests** | None |
 
@@ -83,7 +83,7 @@ python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 .venv/bin/python -m opsim.ui        # http://127.0.0.1:8787 → New run
 ```
 Details, modes (fast / live real time) and experiments: [sim/README.md](sim/README.md). With the real app on top of it:
-`tools/local-ranch.sh up` ([docs/design/engine.md](docs/design/engine.md)), or all in containers: [deploy/README.md](deploy/README.md).
+`tools/local-ranch.sh up` ([server/docs/engine.md](server/docs/engine.md)), or all in containers: [deploy/README.md](deploy/README.md).
 
 ---
 
@@ -106,14 +106,14 @@ The road: **[ROADMAP.md](ROADMAP.md)**. Coding agents: **[AGENTS.md](AGENTS.md)*
 |---|---|
 | [ROADMAP.md](ROADMAP.md) | The road: one engine → the collar as it will ship → the business in the engine → show it → hardware |
 | [PLAN.md](PLAN.md) | Where we are on the road, next steps, open items |
-| [docs/design/features.md](docs/design/features.md) | Every feature and where it stands |
-| [docs/scope/sandbox-scope.md](docs/scope/sandbox-scope.md) | The sandbox |
-| [docs/design/firmware-spec.md](docs/design/firmware-spec.md) | Collar firmware: geofence, cue state machine, hard limits |
-| [docs/design/protocol-spec.md](docs/design/protocol-spec.md) | Radio protocol |
-| [docs/design/engine.md](docs/design/engine.md) | Base agent, engine and ranch app as built |
-| [docs/sim/cow-model.md](docs/sim/cow-model.md) | How the sim cows behave, and their targets |
-| [docs/sim/cow-fitting.md](docs/sim/cow-fitting.md) | Cows fitted to real collars: scores, how to redo |
-| [docs/hardware/hardware-options.md](docs/hardware/hardware-options.md) | Hardware menu (board not chosen) |
+| [app/docs/features.md](app/docs/features.md) | Every feature and where it stands |
+| [sim/docs/sandbox-scope.md](sim/docs/sandbox-scope.md) | The sandbox |
+| [firmware/docs/firmware-spec.md](firmware/docs/firmware-spec.md) | Collar firmware: geofence, cue state machine, hard limits |
+| [firmware/docs/protocol-spec.md](firmware/docs/protocol-spec.md) | Radio protocol |
+| [server/docs/engine.md](server/docs/engine.md) | Base agent, engine and ranch app as built |
+| [sim/docs/cow-model.md](sim/docs/cow-model.md) | How the sim cows behave, and their targets |
+| [sim/docs/cow-fitting.md](sim/docs/cow-fitting.md) | Cows fitted to real collars: scores, how to redo |
+| [firmware/docs/hardware-options.md](firmware/docs/hardware-options.md) | Hardware menu (board: Wio Tracker L1, #101) |
 
 ---
 

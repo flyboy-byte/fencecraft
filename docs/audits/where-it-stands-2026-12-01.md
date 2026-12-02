@@ -15,7 +15,7 @@ agent and collar firmware run end to end against a simulated ranch, live, for an
 | Ranch app (map, paddocks, rotations, moves, alerts, history, reports) | Built, live, phone-ready; Monil-user audit: present or better on most daily needs ([audit](monil-rancher-audit-2026-12-01.md)) | Showing a rancher; it would run real collars unchanged |
 | Engine + base agent | Built, live, 204 Python tests | Same |
 | Collar firmware core (fence, cues, caps, escape, protocol) | Built, 40 C++ tests, runs on every simulated cow | Porting to the Wio L1 (#101): the logic is done, the board layer isn't |
-| Simulator | Deep (fitted cows, radio, power, faults), public, but **two sims stitched together** ([ranch-engine](../sim/ranch-engine.md)) | Demo, testing moves and app features, and later the collar on the bench |
+| Simulator | Deep (fitted cows, radio, power, faults), public, but **two sims stitched together** ([ranch-engine](../../sim/docs/ranch-engine.md)) | Demo, testing moves and app features, and later the collar on the bench |
 | Collar hardware | **Board chosen today (#101); none bought** | — |
 | Pulse board | **Designed on paper only**; the project's go/no-go (#50) | — |
 | Base hardware | Pi 4 on hand; base radio board not built | — |

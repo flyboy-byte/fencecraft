@@ -1,5 +1,5 @@
 """Every tunable number of the cow model. All are Claude's starting values (INF) unless a comment says otherwise; the
-totals they add up to are checked against studies (docs/sim/cow-model.md §4). Change one with `opsim.run --cow name=value`.
+totals they add up to are checked against studies (sim/docs/cow-model.md §4). Change one with `opsim.run --cow name=value`.
 """
 from __future__ import annotations
 

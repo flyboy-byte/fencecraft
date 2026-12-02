@@ -67,7 +67,7 @@ ranchers. Cost to us is cents a ranch (ROADMAP Scale 3). Never required: self-ho
 |---|---|---|
 | G1 Someone wants it | 5+ interviews (validation.md), 2+ pilot ranches willing; the Monil family first; send the demo link | #78: after sandbox and cows (both live now) |
 | G2 Pulse board works and pays (#50) | perfboard, measured output, cost | #50 (owner) |
-| G3 One collar works end to end | Wio L1 boards, board HAL, bench T1-T7, hardware-in-the-loop in the sim ([ranch-engine](../sim/ranch-engine.md) E5) | buy boards (money) |
+| G3 One collar works end to end | Wio L1 boards, board HAL, bench T1-T7, hardware-in-the-loop in the sim ([ranch-engine](../../sim/docs/ranch-engine.md) E5) | buy boards (money) |
 | G4 A herd wears them | audio-only then lowest pulse, inside a physical fence, owner present (T8-T9) | welfare protocol |
 | G5 Sell to a stranger | batch build, setup guide, support, warranty | later (Scale 3) |
 
@@ -76,7 +76,7 @@ ranchers. Cost to us is cents a ranch (ROADMAP Scale 3). Never required: self-ho
    answers in `docs/interviews/`. Cheapest step with the most information.
 2. **Two or three Wio Tracker L1 boards** (~$60-150) and the board HAL; battery and GPS on the bench (T1, T3).
 3. **Pulse board perfboard** (G2), ~$20-40 of parts plus measurement.
-4. **One sim** ([ranch-engine](../sim/ranch-engine.md) E1), then a real board in the sim (E5).
+4. **One sim** ([ranch-engine](../../sim/docs/ranch-engine.md) E1), then a real board in the sim (E5).
 5. Decide reservations: openpasture takes $50 refundable deposits; a deposit page is the strongest demand signal, but it
    is a promise with money in it. Owner's call, after G1 answers.
 

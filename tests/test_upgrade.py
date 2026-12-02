@@ -1,4 +1,4 @@
-"""A new engine brings older sandboxes up to its schema (docs/scope/app-gaps-scope.md §0)."""
+"""A new engine brings older sandboxes up to its schema (app/docs/app-gaps-scope.md §0)."""
 import re
 import time
 from pathlib import Path

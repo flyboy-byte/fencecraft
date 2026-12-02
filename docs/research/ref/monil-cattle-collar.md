@@ -40,7 +40,7 @@ and panel size, housing dimensions, ingress rating and temperature range, band a
 - It is the closest commercial form factor to the plan: solar, top-mounted, audio then pulse. A useful reference for size,
   mass (about 1 kg) and mounting.
 - It differs on radio: cellular needs no base station; Open Pasture uses LoRa plus a Pi base.
-- For the simulator (`docs/sim/cow-model.md` section 3, what the collar feels): top mounting gives a clearer sky view than a
+- For the simulator (`sim/docs/cow-model.md` section 3, what the collar feels): top mounting gives a clearer sky view than a
   hanging unit, but whether the band slips sideways or ends up under a lying cow is not documented. Check before modelling.
 
 ## Sources (read 2026-11-27)

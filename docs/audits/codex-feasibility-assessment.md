@@ -2,7 +2,7 @@
 
 ## Does the theory hold up?
 
-Yes. Virtual fencing has commercial and research precedent, and a collar that makes fence decisions locally is a sound architecture for a cheaper, repairable system. A one-collar demo is very feasible. A pilot for internal paddock moves is plausible. A reliable collar for both sheep and cattle at the ~$100 target is still an open question. The biggest uncertainty is whether the collar can reliably distinguish an animal moving out from GPS drift near a boundary while staying within a practical power budget. [System spec](../../SPEC.md) · [Welfare research](../research/welfare-and-stimulus.md) · [Cost target](../decisions.md#L68-L71)
+Yes. Virtual fencing has commercial and research precedent, and a collar that makes fence decisions locally is a sound architecture for a cheaper, repairable system. A one-collar demo is very feasible. A pilot for internal paddock moves is plausible. A reliable collar for both sheep and cattle at the ~$100 target is still an open question. The biggest uncertainty is whether the collar can reliably distinguish an animal moving out from GPS drift near a boundary while staying within a practical power budget. [System spec](../../SPEC.md) · [Welfare research](../../hardware/docs/welfare-and-stimulus.md) · [Cost target](../decisions.md#L68-L71)
 
 ## Is the server simulator worth doing?
 
@@ -11,7 +11,7 @@ Yes. Running the same firmware core that will go on the collar is the strongest 
 - **Accelerated runs.** Replay recorded GPS traces and faults across reproducible seeds. Check the expected behavior on stale fixes, reboots, and ambiguous movement.
 - **Real-time soak.** Verify that the base and backend recover from disconnects, retain alerts, and show which collars actually activated a new fence.
 
-Start with one simulated collar and traces from a few walks along a real pasture boundary, then scale to 100 collars. A week-long run helps establish software reliability under modeled conditions. Actual containment depends on field measurements of GPS and animal behavior. [Simulator plan](../sim/simulator.md)
+Start with one simulated collar and traces from a few walks along a real pasture boundary, then scale to 100 collars. A week-long run helps establish software reliability under modeled conditions. Actual containment depends on field measurements of GPS and animal behavior. [Simulator plan](../../sim/docs/simulator.md)
 
 ## Is the proposed stimulus board a good choice?
 

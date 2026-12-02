@@ -1,4 +1,4 @@
-"""Marks on the map: water, gates and anything else worth knowing where it is (docs/scope/app-gaps-scope.md §2).
+"""Marks on the map: water, gates and anything else worth knowing where it is (app/docs/app-gaps-scope.md §2).
 They are notes for people and for fence warnings. Nothing here reaches a collar."""
 from __future__ import annotations
 

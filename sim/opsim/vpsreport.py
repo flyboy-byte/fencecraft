@@ -3,7 +3,7 @@
     python -m opsim.vpsreport runs/vps/20261128-0100
 
 Everything here comes from what the collars sent over the radio (the engine's tables), the same data a real ranch
-would have, so the numbers can be read next to the fence targets in docs/sim/cow-model.md (B1, B2, B5, B7). The sim's
+would have, so the numbers can be read next to the fence targets in sim/docs/cow-model.md (B1, B2, B5, B7). The sim's
 own files (sim-*.csv, sim-live.json) hold what the cows really did, for checks the radio can't see.
 Writes report.md next to the data and prints it.
 """

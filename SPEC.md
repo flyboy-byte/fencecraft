@@ -55,7 +55,7 @@ A fully open-source virtual fencing and herd management system for **cattle** fi
 | Stimulus | Real pulse planned from Phase 1. Purpose-built for large animals (not a dog collar, no 433 MHz remote triggering). Hard energy cap in hardware; per-event and per-day pulse caps |
 | Energy envelope | Far below IEC 60335-2-76 energizer limits (5 J, 1 Hz, 10 ms). Reference targets: ~0.34 J sheep, ~0.7 J cattle (Nofence). Must be measured. The IEC limit is for fence energizers and does not by itself show a wearable pulse is safe; the commercial figures' measurement basis (stored vs delivered) isn't recorded |
 | Radio | LoRa, US 915 MHz, **own firmware and protocol** (not Meshtastic): star + 1-2 repeater hops, time-slotted uplinks, AES-128-CCM authenticated |
-| Collar board | Small MCU + LoRa + GPS on one board, LilyGO style, FCC grant preferred (#19). Exact board OPEN: options in docs/hardware/hardware-options.md |
+| Collar board | Small MCU + LoRa + GPS on one board, LilyGO style, FCC grant preferred (#19). Board: Seeed Wio Tracker L1 (#101, owner, 2026-12-01); options were in firmware/docs/hardware-options.md |
 | Power | Solar panel + small cell, no routine battery swaps |
 | Base station | Raspberry Pi 4/5 + base-radio LoRa board over USB, internet via home, Starlink or LTE, store-and-forward when offline |
 | Backend | Self-hostable open-source stack; also offered as a paid hosted service |
@@ -64,7 +64,7 @@ A fully open-source virtual fencing and herd management system for **cattle** fi
 | Regulations | Minimal effort while personal/friends only. Basic safety and welfare limits stay in the design |
 | Phase 1 budget | Under $500; target kit ~$210 |
 
-## 4. Feature set (parity target; what is built: docs/design/features.md)
+## 4. Feature set (parity target; what is built: app/docs/features.md)
 1. **Fencing:** draw/move fences on a map, keep-out zones, scheduled fence moves to shift the herd, group separation, training mode.
 2. **Location history:** live map, tracks, distance per day, rest/graze/walk time.
 3. **Grazing:** heat maps of where and how intensely grazed, days since last grazed, rest periods, rotation planning, exportable grazing records.
@@ -72,7 +72,7 @@ A fully open-source virtual fencing and herd management system for **cattle** fi
 5. **Device health:** battery, solar charge, GPS quality, last seen, mesh status, firmware version.
 6. **Platform:** multi-species account, multi-user, data export, offline-capable phone app.
 
-## 5. System overview (as built: docs/design/engine.md; proposal: docs/design/system-integration.md)
+## 5. System overview (as built: server/docs/engine.md; proposal: docs/system-integration.md)
 ```
 Collar: GPS + IMU + audio + pulse stage + solar/cell + LoRa
    | fence decision local; logs kept on collar
@@ -89,7 +89,7 @@ Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, al
 - Own STATUS frame: 46 B (incl. fix timestamp). At SF8/BW250 about 82 ms on air.
 - 100 head every 10 min: ~1.4% channel use, ~2.8% with one repeater hop. Keep total under ~25%.
 - Raw IMU and full GPS logs stay on the collar; bulk pulls only when the link is strong.
-- (Earlier Meshtastic preset numbers kept in docs/background/system-architecture.md for comparison.)
+- (Earlier Meshtastic preset numbers kept in docs/history/background/system-architecture.md for comparison.)
 - Internet: 300 head is about 12 MB/day (under 0.5 GB/month). Bandwidth is a LoRa problem, not a backhaul problem.
 
 ## 7. Safety and welfare rules (always on)
@@ -109,9 +109,9 @@ Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, al
 What's next lives in [ROADMAP.md](ROADMAP.md) (then PLAN §3) (#79). The older hardware phase table is in [ROADMAP.md](ROADMAP.md).
 
 ## 8b. Base specs to build from
-- docs/design/firmware-spec.md — HAL, loop, geofence engine, cue state machine, hard limits, power policy, logging
-- docs/design/protocol-spec.md — frames, message types, security, time slots, fence download, base radio link
-- docs/design/data-model.md — tables, time series, derived jobs, retention
+- firmware/docs/firmware-spec.md — HAL, loop, geofence engine, cue state machine, hard limits, power policy, logging
+- firmware/docs/protocol-spec.md — frames, message types, security, time slots, fence download, base radio link
+- server/docs/data-model.md — tables, time series, derived jobs, retention
 - Repo layout: firmware/ (common, boards, collar), base/, server/, app/, hardware/ (collar, stimulus, base), tools/
 
 ## 9. Open items
@@ -129,5 +129,5 @@ What's next lives in [ROADMAP.md](ROADMAP.md) (then PLAN §3) (#79). The older h
 See docs/research/prior-art-github.md. Closest: AgOpenCollar (AGPL, same backend stack), OpenPasture (grazing recommendations that output fence geometry; integration partner), Traccar, farmOS, RadioLib, cattle IMU datasets. Public livestock stimulus prototypes (OpenFence) and patent disclosures exist; we have not verified a complete, openly licensed stimulus hardware package validated for our species and use.
 
 ## 11. Context
-- People in the owner's wider network (not immediate family) use commercial systems, including Monil; good for customer interviews (docs/design/validation.md).
-- Evidence and sources: docs/research/research.md, docs/research/welfare-and-stimulus.md, docs/background/mesh-limits.md, docs/research/market-and-funding.md, docs/research/regulations.md, docs/research/regulatory-and-ip.md.
+- People in the owner's wider network (not immediate family) use commercial systems, including Monil; good for customer interviews (docs/business/validation.md).
+- Evidence and sources: docs/research/research.md, hardware/docs/welfare-and-stimulus.md, docs/history/background/mesh-limits.md, docs/research/market-and-funding.md, docs/research/regulations.md, docs/research/regulatory-and-ip.md.
