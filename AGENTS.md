@@ -15,6 +15,7 @@ Authoritative for all agents (Claude, Codex, others). `CLAUDE.md` imports this f
   harness, a business simulator and a demo at once (#102). Current steps and remaining work: [PLAN.md](PLAN.md) §3.
 - **Repo shape:** rooms (`firmware/` collar, `base/`, `server/` engine, `app/`, `sim/`, `hardware/` pulse board,
   `deploy/`), each with its code, its own `docs/` and a README in one shape. Cross-room docs only in `docs/`.
+- **How it works, in tables:** [docs/manual.md](docs/manual.md) (collar states, pulse rules, fences, moves, alerts, drills).
 - **Decisions:** only the short "Live now" list at the top of [docs/decisions.md](docs/decisions.md) steers work. The
   other ~90 rows are history: the why behind something built, or replaced. Don't act on an old row without checking.
 - **Ignore unless asked:** `docs/history/` (old plans, roadmaps, background), old audits in `docs/audits/` (dated

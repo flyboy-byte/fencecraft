@@ -23,6 +23,7 @@ Tests: `tests/` (Python, all rooms) and `firmware/common/tests/` (C++).
 ## Across rooms (this folder)
 | Doc | What |
 |---|---|
+| [manual.md](manual.md) | how it all works, for the owner: truth tables for the collar, fences, moves, alerts, drills |
 | [decisions.md](decisions.md) | every decision, its status and why |
 | [system-integration.md](system-integration.md) | how the rooms fit: the chain from collar to app |
 | [business/business-plan.md](business/business-plan.md) | what we sell, price, gates, next 90 days, risks |

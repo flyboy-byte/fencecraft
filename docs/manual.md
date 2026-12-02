@@ -1,0 +1,162 @@
+# Fencecraft manual: how it all works, with truth tables
+
+This is for the owner: one place that says what each part does and what you should see. Written 2026-12-02, against
+live release `5b1b0fb`. The code is the truth: each table names the file it comes from, so a table that disagrees
+with its file is a bug in this manual. Detail lives in the room docs (firmware-spec, engine.md, guided-move.md).
+
+## 1. The pieces, in one line each
+| Piece | Where | Does | Never does |
+|---|---|---|---|
+| Collar | `firmware/common` | Holds its fence, checks every GPS fix, sounds and pulses by itself, reports every 10 min | Takes a pulse order over the air |
+| Base radio | `firmware/common/src/base_radio.cpp` | Passes reports up and fences down; handles collar timing | Decide anything about cows |
+| Base agent (Pi) | `base/agent` | Stores every report on disk before confirming it; restores the radio after a restart | Lose a report once it said "stored" |
+| Engine | `server/engine` | Database, alerts, fences, moves, rotations, the app's API | Steer a cow; send a pulse |
+| App | `app/web` | Map, cows, fences, moves, alerts, history (phone first) | Work without the engine |
+| Simulator | `sim/opsim` | Cows, land, weather, the real collar firmware on each cow, a simulated radio | Tell a cow where to go (#97) |
+
+**The one rule above all:** the fence decision is made on the collar. If the radio, base, engine or phone dies, every
+collar keeps its last fence and keeps working.
+
+## 2. The collar
+
+### 2a. What state is she in? (`firmware/common/include/op/cue.hpp`, firmware-spec §5)
+| State | Means | Sound | Pulse | App colour |
+|---|---|---|---|---|
+| IDLE | Inside, nothing happening | no | no | green "OK" |
+| WARN | In the boundary zone and heading out: rising sound (5-20 s) | yes | no | amber "Cued" |
+| PULSING | The sound ran its whole scale and she still headed out: one pulse | after it | **one** | amber "Cued" |
+| ESCAPED | More than 3 zones out, or the third zone's sound ran out: all cues stop | no | no | red "Outside" + alert |
+| OUTSIDE_ON_ACTIVATION | A new fence switched on while she was outside it: no cues until she is 5 m inside | no | no | red "Outside" + alert |
+| SAFE | Something is wrong (below): no cues at all | no | no | purple "Check collar" (or blue while waiting for GPS/fence) |
+
+### 2b. When does she get a pulse? All must be true (firmware-spec §6, `limits.hpp`)
+| Condition | Value |
+|---|---|
+| The sound has played its full scale this zone | 5-20 s, set over the air within limits |
+| She is still heading out | speed ≥ 0.3 m/s and ≥ half of it outward, on 2 fixes running |
+| She is moving | standing still 10 s ends the whole cycle: **a standing cow is never pulsed** |
+| The zone is 1 or 2 | zone 3 ends in ESCAPED, never a third pulse (max **2 per event**) |
+| Fewer than **20 pulses in the last 24 h** | rolling, kept in flash through reboots |
+| ≥ 5 s since the last pulse | |
+| Good GPS | HDOP < 2.0, ≥ 6 satellites, fix under 5 s old |
+| Not SAFE, not ESCAPED, not training mode | training mode = sound only |
+| Pulse board self-test OK | capacitor voltage checked before firing |
+These are compile-time constants. Nothing sent over the air can change them.
+
+### 2c. Why is she in SAFE? (`SafeReason`)
+| Reason | Cause | Ends when |
+|---|---|---|
+| No fence | none received, bad CRC, or taken **Off fence** (#106) | a valid fence arrives |
+| GPS bad | no usable fix | a good fix |
+| Low battery | below the cutoff | charged |
+| Pulse board fault | the board's checks failed (latched) | **the collar is reset** |
+| Too hot | over 60 °C | cools |
+| Watchdog | the collar restarted itself | good fix and fence confirmed |
+
+### 2d. Fences on the collar
+- She keeps the **current** fence and one **pending** fence; the pending one switches on by her own GPS clock at
+  `active_from`. Each switch sends FENCE_ACTIVE at once (the app doesn't wait for the next report).
+- Zone width: 15 m for cattle by default (5-50 m allowed).
+- **Off fence:** the collar drops both fences and goes to SAFE (no fence) until **Back on** sends one.
+
+## 3. Fences in the engine (`server/engine/fences.py`, `alerts.py`)
+
+### 3a. Which fence is a collar meant to hold?
+| Collar | Holds |
+|---|---|
+| Retired | nothing |
+| Off fence | nothing (sent "off") |
+| In a group with its own fence | the group's fence |
+| Otherwise | the newest **herd** fence |
+
+### 3b. Delivery: what the fence page says about each collar
+| Status | Means |
+|---|---|
+| running | her report says she is using it |
+| stored | she acknowledged it; it is waiting for its start time |
+| waiting | not yet acknowledged |
+A collar that **stored** a fence but still runs the old one after start + grace now counts as behind and raises
+"Fence not on every collar" (fixed 2026-12-02). Re-sending it is not built yet (PLAN F4).
+
+## 4. Moving the herd (`server/engine/moves.py`, `guide.py`)
+The herd walks itself. A move only changes the fence; cows go because of grass, water and each other.
+
+### 4a. Open move
+| Stage | What the engine does | Moves on when |
+|---|---|---|
+| Waiting to start | sends the **opened** fence (old paddock + lane + new) with a start time | the start time |
+| waiting | waits for every collar to report on it | 9 in 10 cows are across into the new paddock |
+| closing | sends the new paddock's fence; each cow gets it as she arrives | every cow is across and running it |
+| complete | the new paddock becomes the herd fence | — |
+After 24 h, "Not everyone has moved" names who isn't across. A cow given the new fence who goes quiet is named at once.
+
+### 4b. Guided move (v6): the back of the fence closes in behind the herd
+| Step | Rule |
+|---|---|
+| Each step | the back line stays behind each cow's **predicted** worst-case position when the fence lands (her trend, + 0.1 m/s for each second her fix is old), plus the warning zone + 15 m |
+| Waits | for a cow unheard 3 reports; at least two reports between steps; a step must gain 10 m |
+| Holds | while warnings run over 0.5 a cow a report, or >3 pulses in a report |
+| Never | closes past water that is only in the old ground until 9 in 10 are across |
+| Gives up | on any escape among the move's cows, or >8 pulses in a report: the opened fence goes back, the move carries on as an open move, an alert stays open |
+| Stalled | back line unmoved 6 h: an alert stays open until the next step |
+| Final | sends the new paddock; "closing" until every collar runs it |
+**It needs a water mark in the new paddock**, or the old-water rule holds the back line.
+
+### 4c. Stopping a move
+| Action | Result |
+|---|---|
+| Cancel before it starts | everyone gets the old fence again (as a new version) |
+| Cancel after | everyone keeps the fence they have (opened, or the guided move's latest) |
+| Close now | everyone gets the new paddock at once; anyone outside gets no cues until she walks in |
+| A different fence is sent | the move stops |
+
+## 5. Alerts (`server/engine/alerts.py`)
+| Alert | Raised when | Closes when |
+|---|---|---|
+| Escaped | ESCAPE from a collar | she's back inside |
+| Outside the new fence | a fence switched on with her outside | she's inside |
+| Pulse board fault / misfire / collar off | that event | you mark it seen |
+| Low battery | LOW_BATT | ≥ 20 % |
+| Too hot | event | under 55 °C |
+| No GPS | no position for 1.5 report intervals (not for off-fence cows) | a position |
+| Many pulses | 5 in a day | next day |
+| Not heard | 45 min / 4 intervals while others are heard (not for off-fence cows) | heard |
+| No collar heard | nothing from any collar that long | anything heard |
+| Base offline / radio unplugged | 3 min | back |
+| Fence not on every collar | around a fence's start, a collar isn't running it | all are |
+| Not everyone has moved | move late 24 h, a silent cow, guided stall or give-up | move ends (or the next guided step) |
+| Hasn't moved | still 8 h while 85 % of the herd moved 100 m+ | she moves |
+| Rotation needs you | a step can't start (no lane, move under way) | it starts |
+
+## 6. The map dot (`app/web/ui.js` `kind`, worst wins, in this order)
+Not heard (grey) → Off fence (light grey) → Outside (red) → Cued (amber) → Check collar (purple: pulse fault or low
+battery) → Waiting for GPS (blue) → Waiting for fence (blue) → Check collar (other SAFE) → OK (green).
+
+## 7. Sandbox drills: what you should see (`views.js` DRILLS, `sim/opsim/run.py`)
+| Drill | What it does | You should see |
+|---|---|---|
+| Unplug the base radio (30 min) | the base hears nothing | top bar red "Radio unplugged"; collars keep fencing; reports arrive after |
+| Block one collar's GPS (1 h) | no fixes | "No GPS" after a couple of reports; she keeps her fence |
+| Reset one collar | reboot | "boot", waits for GPS, carries on |
+| Break one pulse board (2 h) | stuck charger switch | "Pulse board fault" at once; her pulse stays off until reset |
+| Mud on one solar panel (3 days) | no charging | battery trend turns down; low battery → SAFE |
+| Start one battery failing | a leak that grows daily | battery trend sinks, then "Low battery" |
+| Break one collar strap | collar lies in the grass | dot stops; "Hasn't moved" after ~8 ranch h (needs the herd to be moving) |
+| Put the dropped collar back on | refit | back on her fence from the next report |
+
+## 8. The simulated cows: what is real and what is guessed (`sim/docs/cow-model.md`)
+- **Real firmware**, simulated body: the same C++ collar code runs on each simulated cow.
+- Cows choose for themselves (#97): grazing, resting, water, shade, following the herd, heat. Nothing in a move pulls
+  them toward the new paddock.
+- They hear the sound and learn it from pulses; the link fades over ~30 days.
+- **Guessed, not measured:** most numbers are fitted to one Colorado steer study or are Claude's estimates. Fence
+  behaviour scores are off target (PLAN F8). Water is always the nearest trough in a straight line (PLAN F7). So
+  compare runs with each other; don't read pulse counts as what real cattle would do.
+
+## 9. Things that are never true (if you see one, it's a bug)
+- A pulse sent from the app, engine or radio.
+- A third pulse in one event, or a 21st in 24 h.
+- A pulse on a cow standing still, or walking back in.
+- A collar with no fence that sounds or pulses.
+- A move that tells a cow where to go.
+- A report the base said "stored" that later disappears.
