@@ -50,6 +50,7 @@ Tests: `tests/` (Python, all rooms) and `firmware/common/tests/` (C++).
 ## audits/ — current reviews (older ones: [history/audits/](history/audits/))
 | Doc | By | What |
 |---|---|---|
+| [codex-sim-owner-scope-2026-12-02.md](audits/codex-sim-owner-scope-2026-12-02.md) | Codex | Scope a ranch-manager owner alongside scripted stress tests: bounded observations, existing engine workflows, field work, takeover, replay and evaluation gates |
 | [codex-state-weather-validation-2026-12-02.md](audits/codex-state-weather-validation-2026-12-02.md) | Codex | Full current-state reassessment; weather scope, measured validation costs, end-to-end skip gap and candidate additions for the owner |
 | [codex-radio-firmware-sim-2026-12-02.md](audits/codex-radio-firmware-sim-2026-12-02.md) | Codex | Radio topology and firmware-in-sim gaps; native medium/authentication/version probes, relay contracts and proposed acceptance gates |
 | [codex-observation-recovery-2026-12-02.md](audits/codex-observation-recovery-2026-12-02.md) | Codex | Reproduced escape-alert ordering, warning backfill inflation and false learning confidence with pending pulse history |
