@@ -32,12 +32,20 @@ Advanced settings → **Faults: Off / Realistic / Harsh**.
 
 ## Break something now (F4, 2026-12-01)
 Sandbox More tab → **Break something**: unplug the base radio for 30 min, block one collar's GPS for 1 h, reset one
-collar, break one pulse board for 2 h (firmware `opsim_inject` kind 1), or cover one solar panel in mud (a tenth of the charge, INF), or **break one collar strap** (E2: the collar lies where
+collar, break one pulse board for 2 h (firmware `opsim_inject` kind 1), cover one solar panel in mud for 3 days (a tenth of the charge, INF), **start one battery failing** (E3: a leak
+growing 1 mA a day to 30 mA, INF), or **break one collar strap** (E2: the collar lies where
 it fell, still, its cues reach no one; the engine's "Hasn't moved" alert fires after 8 ranch hours) and **put it back
 on**. `POST /api/sandbox/drill {kind, collar_id?}`
 queues it in the ranch's meta; the worker applies it at its next sync (`Runner.drill`) and lists what it did in meta
-`drills_done`. Drills aren't checkpointed: a worker restart ends one early, except a dropped collar, which the checkpoint keeps
-(`collars_off` in `state.npz`).
+`drills_done`.
+
+## The fault timeline (E3, 2026-12-01)
+Every timed fault is a part with a start and an end in ranch time (`sim/opsim/faults.py`): base off, GPS off, pulse
+board broken, muddy panel, failing battery. Drills put one on it from now; `--fault KIND:START_H[:HOURS[:COLLAR]]` or a
+ranch file's `[faults] fault = [...]` schedule them (a sandbox's settings validate the same strings); `--outage` becomes
+base-off faults. The runner reads the timeline each second; `state.npz` keeps it (`faults`), with dropped collars
+(`collars_off`), so **a restart no longer ends a drill** (was F5). A resumed run uses the saved timeline, not the
+command line's. Not on it yet: base reboots (`--base-reboot`, still by step) and random collar resets.
 
 ## When real collars exist
 Replace each INF row with a measured rate (bench and field logs), keep the old value in this table struck through

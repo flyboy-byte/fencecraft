@@ -31,7 +31,7 @@ def test_runner_delivers_ranch_fences_and_sleeps(fresh_db, tmp_path, monkeypatch
         created = client.post("/api/sandbox", json={"preset": "demo", "research_opt_in": True})
         assert created.status_code == 201
         editor = client.get("/api/sandbox/settings").json()
-        assert sum(map(len, editor["sections"].values())) == 153
+        assert sum(map(len, editor["sections"].values())) == 154  # + faults.fault (E3)
         assert editor["sections"]["run"]["species"]["fixed"]
         assert client.post("/api/sandbox/reset", json={"overrides": {"run": {"cows": 1000}}}).status_code == 422
         assert client.post("/api/sandbox/reset", json={
@@ -336,13 +336,16 @@ def test_fault_drills_break_things_on_purpose(fresh_db, tmp_path):
             assert client.post("/api/sandbox/drill", json={"kind": "reset", "collar_id": 99}).status_code == 200  # skipped
             session.sync(1, False)
             k = runner.k if hasattr(runner, "k") else 0
-            assert runner.drill_down_until > k and runner.drill_gps_until[1] > k and runner.drill_reset[2]
-            assert runner.drill_pulse_until[3] > k
+            now = runner.now()
+            f = runner.faults  # E3: drills are on the fault timeline
+            assert f.base_down(now) and f.collars("gps_off", now)[1] and runner.drill_reset[2]
+            assert f.collars("pulse_fault", now)[3] and f.panel_share(now)[0] == 0.1
             runner.step(k + 1)
-            assert not runner.drill_reset.any() and runner.sim.inp["valid"][1] == 0
+            assert not runner.drill_reset.any() and runner.sim.inp["valid"][1] == 0 and runner._pulse_broken[3]
             done = [d["what"] for d in _done(session)]
             assert len(done) == 5 and done[0].startswith("base radio") and done[1].startswith("#1001")
-            assert runner.panel[0] <= 0.12  # the muddy one charges at a tenth (panels start 0.5-1.2)
+            assert runner.sim.inp["solar_ma"][0] <= 0.1 * runner.sim.inp["solar_ma"].max() + 1e-6 or \
+                runner.sim.inp["solar_ma"].max() == 0  # the muddy one charges at a tenth
         finally:
             boss.close()
 

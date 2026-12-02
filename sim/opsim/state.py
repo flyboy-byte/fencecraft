@@ -21,6 +21,7 @@ def save(runner):
     meta = {"cows": herd.n, "seed": runner.a.seed, "origin": [runner.pasture.origin_lat, runner.pasture.origin_lon], "version": runner.backend.version,
             "fences": [[f.version, f.rings_local, f.active_from, f.created_at] for f in book.by_version.values()],
             "owner": runner.owner.save_state(),
+            "faults": runner.faults.save(),  # E3: the fault timeline, drills included
             "collars_off": {str(i): [float(x), float(y)] for i, (x, y) in enumerate(runner.dropped) if x == x},
             # The world's settings and clock (E1), so a viewer can open this same world: Simulation.from_ranch().
             "world": {"scenario": asdict(runner.world.scenario), "elapsed_s": runner.world.elapsed_s}}
@@ -58,5 +59,6 @@ def restore_world(runner, data: dict):
         runner.book.add(FenceRecord(version, rings, active_from, created))
         runner.backend.fences[version] = {"created": created, "active_from": active_from, "acks": {}}
     runner.backend.version = meta["version"]
+    runner.faults.load(meta.get("faults", []))
     for i, xy in meta.get("collars_off", {}).items():  # E2: a dropped collar is still in the grass after a restart
         runner.dropped[int(i)] = xy

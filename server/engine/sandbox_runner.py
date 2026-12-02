@@ -205,6 +205,7 @@ class Session:
                          for i in range(herd.n)},
                 "recent_minutes": len(self.recent_activity),
                 "recent_activity": dict(sum(self.recent_activity, Counter())),
+                "truth": runner.collar_truth(),  # E4: inside each collar, for the cow sheet
                 "collars_reporting": int(conn.execute("SELECT count(*) AS n FROM collar WHERE last_rx IS NOT NULL")
                                          .fetchone()["n"]),
             }

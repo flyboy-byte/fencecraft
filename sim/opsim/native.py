@@ -13,7 +13,7 @@ import numpy as np
 INPUT_DT = np.dtype([
     ("lat_e7", "<i4"), ("lon_e7", "<i4"), ("hdop", "<f4"), ("sats", "u1"), ("valid", "u1"), ("moving", "u1"),
     ("reboot", "u1"), ("speed_mps", "<f4"), ("course_deg", "<f4"), ("x_m", "<f4"), ("y_m", "<f4"),
-    ("solar_ma", "<f4"), ("temp_c", "<f4"),
+    ("solar_ma", "<f4"), ("temp_c", "<f4"), ("leak_ma", "<f4"),
 ], align=True)
 
 OUTPUT_DT = np.dtype([
@@ -52,7 +52,7 @@ class Stats(ctypes.Structure):
         return {name: getattr(self, name) for name, _ in self._fields_}
 
 
-assert INPUT_DT.itemsize == 40 and OUTPUT_DT.itemsize == 72, (INPUT_DT.itemsize, OUTPUT_DT.itemsize)
+assert INPUT_DT.itemsize == 44 and OUTPUT_DT.itemsize == 72, (INPUT_DT.itemsize, OUTPUT_DT.itemsize)
 assert ctypes.sizeof(Pulse) == 40 and ctypes.sizeof(Stats) == 72
 
 

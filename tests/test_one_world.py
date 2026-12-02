@@ -89,3 +89,77 @@ def test_a_dropped_collar_is_still_in_the_grass_after_a_restart(runner):
         assert not again.fitted[2] and np.allclose(again.dropped[2], runner.dropped[2])
     finally:
         again.sim.close()
+
+
+def test_a_drill_survives_a_restart(runner):
+    """E3 (was F5): drills are on the fault timeline the checkpoint keeps."""
+    from opsim.run import Runner
+
+    runner.drill("gps_off", 1)
+    runner.drill("pulse_fault", 2)
+    for k in range(120):
+        runner.step(k)
+    state.save(runner)
+    a = runner.a
+    a.resume = True
+    again = Runner(a)
+    try:
+        again.step(0)
+        now = again.now()
+        assert again.faults.collars("gps_off", now)[1] and again.sim.inp["valid"][1] == 0
+        assert again._pulse_broken[2]  # told its board is broken again after the restart
+    finally:
+        again.sim.close()
+
+
+def test_a_failing_battery_drains_faster(tmp_path):
+    from opsim.native import find_lib
+    from opsim.run import Runner, parse_args
+
+    try:
+        find_lib()
+    except FileNotFoundError:
+        pytest.skip("host-built firmware library is unavailable")
+    r = Runner(parse_args(["--cows", "2", "--plan", "static", "--track-s", "0", "--start", "2026-06-01T03:00:00",
+                           "--fault", "failing_battery:0:0:1", "--out", str(tmp_path / "b")]))
+    try:
+        r.faults.items[0].start -= 10 * 86400  # ten days into failing: a 10 mA leak
+        for k in range(3600):  # a night hour: no sun
+            r.step(k)
+        used = r.sim.out["mah_used"]
+        assert used[1] > used[0] + 8  # ~10 mAh more in the hour
+    finally:
+        r.sim.close()
+
+
+def test_a_scheduled_fault_starts_and_ends_on_time(tmp_path):
+    from opsim.native import find_lib
+    from opsim.run import Runner, parse_args
+
+    try:
+        find_lib()
+    except FileNotFoundError:
+        pytest.skip("host-built firmware library is unavailable")
+    r = Runner(parse_args(["--cows", "2", "--plan", "static", "--track-s", "0",
+                           "--fault", "gps_off:0.01:0.01:1", "--out", str(tmp_path / "s")]))
+    try:
+        seen = []
+        for k in range(120):
+            r.step(k)
+            seen.append(int(r.sim.inp["valid"][1] == 0 and r.sim.inp["valid"][0] != 0))
+        assert seen[30] == 0 and seen[40] == 1 and seen[60] == 1 and seen[80] == 0  # 36 s to 72 s
+    finally:
+        r.sim.close()
+
+
+def test_collar_truth_shows_what_each_collar_is_doing(runner):
+    """E4: the sandbox cow sheet's "Inside the collar" card."""
+    runner.drill("collar_off", 0)
+    runner.drill("gps_off", 1)
+    for k in range(200):
+        runner.step(k)
+    t = runner.collar_truth()
+    assert set(t["collars"]) == {"1000", "1001", "1002", "1003"} and t["base_off"] is False
+    assert t["collars"]["1000"]["on_cow"] is False and t["collars"]["1001"]["faults"] == ["gps_off"]
+    one = t["collars"]["1002"]
+    assert 0 <= one["battery"] <= 100 and one["base_m"] > 0 and one["state"] in range(6)

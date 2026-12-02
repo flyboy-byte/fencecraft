@@ -2,6 +2,7 @@
 from datetime import datetime
 from functools import lru_cache
 import math
+import re
 
 import numpy as np
 
@@ -61,6 +62,10 @@ def numeric(value, lo=-1e7, hi=1e7):
     return type(value) in (int, float) and lo <= value <= hi and math.isfinite(value)
 
 
+FAULT_RE = re.compile(r"^(base_off|gps_off|pulse_fault|muddy_panel|failing_battery):\d{1,4}(\.\d+)?"
+                      r"(:\d{1,4}(\.\d+)?(:\d{1,3})?)?$")
+
+
 def validate_array(section, name, value):
     if not isinstance(value, list):
         return False
@@ -70,6 +75,8 @@ def validate_array(section, name, value):
             isinstance(pair, list) and len(pair) == 2 and all(numeric(n, 0, 1440) for n in pair)
             and pair[1] > 0 for pair in value
         )
+    if key == ("faults", "fault"):  # E3: "KIND:START_H[:HOURS[:COLLAR]]" (sim/opsim/faults.py)
+        return len(value) <= 24 and all(isinstance(f, str) and FAULT_RE.match(f) for f in value)
     if key == ("faults", "base_reboot"):
         return len(value) <= 24 and all(numeric(n, 0, 1440) for n in value)
     if name in ("more_water", "shade"):

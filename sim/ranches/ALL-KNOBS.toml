@@ -173,4 +173,5 @@ edits_per_week = 3.0                     # fake owner's fence edits (plan strip)
 outage = []                              # base radio off for a while
 base_reboot = []                         # restart the base radio at this hour (its memory is lost; the Pi restores it)
 reboots_per_day = 0.0                    # random collar resets per collar per day
+fault = []                               # a fault on the timeline (sim/opsim/faults.py): base_off, gps_off, pulse_fault, muddy_panel, failing_battery; HOURS 0: until reset; COLLAR an index (default 0)
 

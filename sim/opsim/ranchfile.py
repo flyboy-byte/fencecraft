@@ -46,7 +46,7 @@ ARGS = {
                "motion": "motion"},
     "fence": {"plan": "plan", "size": "size", "zone_w": "zone_w", "shift_m": "shift_m", "move_days": "move_days",
               "edits_per_week": "edits_per_week"},
-    "faults": {"outage": "outage", "base_reboot": "base_reboot", "reboots_per_day": "reboots_per_day"},
+    "faults": {"outage": "outage", "base_reboot": "base_reboot", "reboots_per_day": "reboots_per_day", "fault": "fault"},
 }
 EXTRA = {  # keys handled here rather than by a flag
     "pasture": None, "gps": None, "cows": None, "firmware": None,

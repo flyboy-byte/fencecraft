@@ -96,7 +96,7 @@ struct SimHal : CollarHal, RadioHal, StimHal {
   uint16_t buzz = 0;
   uint64_t buzz_start = 0, last_fire = 0;
   bool moved = false;
-  float solar_ma = 0, temp = 20;
+  float solar_ma = 0, temp = 20, leak_ma = 0;
   double soc = 0.85, mah_used = 0, mah_solar = 0, stim_j = 0;
   Board board;
   std::map<uint8_t, std::vector<uint8_t>> nv;
@@ -444,6 +444,7 @@ void opsim_step(void* h, uint32_t dt_ms, const OpSimInput* in, OpSimOutput* out)
     if (s.moving) hp->moved = true;
     hp->solar_ma = s.solar_ma;
     hp->temp = s.temp_c;
+    hp->leak_ma = s.leak_ma;
     if (s.reboot) {
       hp->now = w.now;
       hp->board.advance(w.now, P, hp->mah_used, hp->stim_j);
@@ -496,7 +497,7 @@ void opsim_step(void* h, uint32_t dt_ms, const OpSimInput* in, OpSimOutput* out)
       hh.now = w.now;
       // Continuous loads.
       double ma = P.i_sleep + (hh.gnss_pwr ? P.i_gnss : 0) + (hh.buzz ? P.i_buzzer : 0) +
-                  ((w.now >= hh.rx_from && w.now < hh.rx_until) ? P.i_rx : 0);
+                  ((w.now >= hh.rx_from && w.now < hh.rx_until) ? P.i_rx : 0) + hh.leak_ma;
       hh.mah_used += ma * double(tick) / 3.6e6 * 1000.0 / 1000.0;
       if (hh.charging()) hh.mah_solar += double(hh.solar_ma) * hours;
       // Pulse board physics and fault injection.

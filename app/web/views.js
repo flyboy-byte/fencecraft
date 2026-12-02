@@ -165,6 +165,25 @@ export function herdView(app) {
   ];
 }
 
+// Sandbox only (E4): what this collar is really doing, straight from the simulator, next to what the app heard over
+// the radio. A real ranch can't see this; it shows what the app is working from.
+const FAULT_NAMES = { gps_off: "GPS blocked", pulse_fault: "pulse board broken", muddy_panel: "muddy panel",
+  failing_battery: "battery failing" };
+function collarTruth(truth, id) {
+  const t = truth?.collars?.[id];
+  if (!t) return null;
+  const line = t.margin_m >= 0 ? `${t.margin_m} m inside its line` : `${-t.margin_m} m past its line`;
+  return h("div", { class: "card" },
+    h("b", {}, "Inside the collar right now"),
+    h("div", { class: "muted" }, "Straight from the simulator. The app only knows what the collar last reported."),
+    h("div", {}, [t.on_cow ? null : "Off her cow, lying in the grass",
+      `${STATES[t.state] ?? "–"}${t.sound ? ", sounding" : ""}`, `battery ${t.battery} %`,
+      t.gps ? "GPS on" : "GPS asleep", t.fence ? `fence ${t.fence}, ${line}` : "no fence yet",
+      `${t.base_m} m from the base${truth.base_off ? " (base unplugged)" : ""}`,
+      `${t.warnings} warnings, ${t.pulses} pulses since the collar started`,
+      ...t.faults.map((f) => `fault: ${FAULT_NAMES[f] ?? f}`)].filter(Boolean).join(" · ")));
+}
+
 const TRACKS = [[6, "6 h"], [24, "1 day"], [72, "3 days"], [168, "1 week"], [744, "31 days"]];
 
 // The pulses of the animal on the sheet, as last loaded: the map's taps look them up here.
@@ -313,6 +332,7 @@ export async function animalSheet(app, id) {
     h("div", { class: "tiles", style: "margin:10px 0" }, tile(battery(c), "battery"),
       tile(c.last24h.warnings, "warnings, 24 h"), tile(c.last24h.pulses, "pulses, 24 h"),
       tile(c.fence_running || "none", "fence running")),
+    sandboxPage && collarTruth(app.movement?.truth, id),
     fromMe(app, c),
     recordCard(app, c),
     learnCard(app.state.collars.find((x) => x.id === id)?.learning, c.ranch_time),
@@ -424,8 +444,9 @@ export async function moreView(app) {
     + "and store reports, which arrive when it's back."], ["gps_off", "Block one collar's GPS (1 h)", "No GPS alert "
     + "after a couple of reports; she keeps her last fence."], ["reset", "Reset one collar", "It reboots, waits for "
     + "GPS, then carries on."], ["pulse_fault", "Break one pulse board (2 h)", "Pulse board fault alert; the collar "
-    + "goes to safe mode."], ["muddy_panel", "Cover one solar panel in mud", "Her battery trend turns down in "
-    + "More → Collar health; at low battery she goes to safe mode."], ["collar_off", "Break one collar strap",
+    + "goes to safe mode."], ["muddy_panel", "Cover one solar panel in mud (3 days)", "Her battery trend turns down "
+    + "in More → Collar health; at low battery she goes to safe mode."], ["failing_battery", "Start one battery failing",
+    "It leaks a little more each day. Over a few ranch days her battery trend sinks, then a low battery alert."], ["collar_off", "Break one collar strap",
     "The collar drops in the grass and she walks on without it. Its dot stops moving; after about 8 ranch hours "
     + "a 'Hasn't moved' alert."], ["refit", "Put the dropped collar back on", "She's on her fence again from her next report."]];
   const drills = sandboxPage && !viewOnly() && h("div", { class: "card" },

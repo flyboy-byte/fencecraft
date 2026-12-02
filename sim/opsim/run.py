@@ -31,6 +31,7 @@ from .bridge import BridgeBackend, EngineClient, RadioPort
 from .cattle import ACTIVITIES, CATTLE, PURPOSES, SEASONS, Params
 from .cattle.herd import WHY
 from .datalog import DataLog
+from .faults import FaultBook
 from .native import NativeSim, find_lib
 from .scenario import PLANS, FenceBook, Metrics, relearn
 from .simulation import Scenario, Simulation
@@ -71,6 +72,9 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--cow-response", choices=["normal", "poor"], default="normal",
                     help="poor: cows that respond to audio less and learn slower")
     ap.add_argument("--outage", action="append", default=[], metavar="START_H:HOURS", help="base radio off for a while")
+    ap.add_argument("--fault", action="append", default=[], metavar="KIND:START_H[:HOURS[:COLLAR]]",
+                    help="a fault on the timeline (sim/opsim/faults.py): base_off, gps_off, pulse_fault, muddy_panel, "
+                    "failing_battery; HOURS 0: until reset; COLLAR an index (default 0)")
     ap.add_argument("--base-reboot", action="append", default=[], type=float, metavar="HOUR",
                     help="restart the base radio at this hour (its memory is lost; the Pi restores it)")
     ap.add_argument("--reboots-per-day", type=float, default=0.0, help="random collar resets per collar per day")
@@ -183,10 +187,19 @@ class Runner:
                 self.sim.set_param(name, float(value))
             except (ValueError, KeyError) as e:
                 sys.exit(f"--set {s}: {e}")
-        self.outages = [tuple(float(v) for v in o.split(":")) for o in a.outage]
-        self.drill_down_until = 0  # drills (F4): base off until this step; per collar GPS off / pulse fault until
-        self.drill_gps_until = np.zeros(a.cows, dtype=np.int64)
-        self.drill_pulse_until = np.zeros(a.cows, dtype=np.int64)
+        # Faults on a timeline (E3): scheduled ones, outages and drills, kept in the checkpoint. A resumed run uses the
+        # saved list instead (restore_world), so a fault already past doesn't happen twice.
+        self.faults = FaultBook(n)
+        if not self.resumed:
+            try:
+                for o in a.outage:
+                    start_h, hours = (float(v) for v in o.split(":"))
+                    self.faults.add("base_off", None, self.t0 + int(start_h * 3600), self.t0 + int((start_h + hours) * 3600))
+                for f in a.fault:
+                    self.faults.parse(f, self.t0)
+            except (ValueError, IndexError) as e:
+                sys.exit(f"--fault/--outage: {e}")
+        self._pulse_broken = np.zeros(n, dtype=bool)  # what the collars' pulse boards were last told
         self.drill_reset = np.zeros(a.cows, dtype=bool)
         self.base_down = False
         # F3: a resumed run restarts the collars (their RAM isn't saved). Keep the base deaf until they have a GPS fix
@@ -273,7 +286,7 @@ class Runner:
                 troughs.append((x, y))
         p.more_water = tuple(troughs[1:])
 
-    DRILL_S = {"base_off": 1800, "gps_off": 3600, "pulse_fault": 7200}
+    DRILL_S = {"base_off": 1800, "gps_off": 3600, "pulse_fault": 7200, "muddy_panel": 3 * 86400, "failing_battery": None}
 
     @property
     def fitted(self) -> np.ndarray:
@@ -289,23 +302,22 @@ class Runner:
 
     def drill(self, kind: str, collar: int | None = None) -> str:
         """A fault on purpose, from now (F4, sandbox "Break something"). Collar drills hit `collar` (an index) or a
-        random one. Returns what happened, for the app. Not saved in checkpoints: a restart ends a drill early."""
-        k = getattr(self, "k", 0)
+        random one. Returns what happened, for the app. Timed ones go on the fault timeline (E3), which the checkpoint
+        keeps, so a restart doesn't end them."""
         i = int(self.rng.integers(self.a.cows)) if collar is None else collar
         if not 0 <= i < self.a.cows:
             raise IndexError(f"no collar {collar}")
-        if kind == "base_off":
-            self.drill_down_until = k + int(self.DRILL_S[kind] / DT)
-            return "base radio unplugged for 30 min"
-        if kind == "gps_off":
-            self.drill_gps_until[i] = k + int(self.DRILL_S[kind] / DT)
-            return f"#{1000 + i}: GPS blocked for 1 h"
+        now = self.now()
+        if kind in self.DRILL_S:
+            span = self.DRILL_S[kind]
+            self.faults.add(kind, None if kind == "base_off" else i, now, None if span is None else now + span)
+            return {"base_off": "base radio unplugged for 30 min", "gps_off": f"#{1000 + i}: GPS blocked for 1 h",
+                    "pulse_fault": f"#{1000 + i}: pulse board broken for 2 h",
+                    "muddy_panel": f"#{1000 + i}: solar panel covered in mud (3 days, till rain washes it)",
+                    "failing_battery": f"#{1000 + i}: battery starting to fail (it leaks a little more each day)"}[kind]
         if kind == "reset":
             self.drill_reset[i] = True
             return f"#{1000 + i}: collar reset"
-        if kind == "muddy_panel":  # caked or cracked: a tenth of the charge, until the run restarts
-            self.panel[i] *= 0.1
-            return f"#{1000 + i}: solar panel covered in mud"
         if kind == "collar_off":  # E2: lies in the grass until refitted; the app should notice it stopped moving
             if collar is None and self.fitted.any():
                 i = int(self.rng.choice(np.flatnonzero(self.fitted)))
@@ -318,11 +330,27 @@ class Runner:
                 return f"#{1000 + i}: already on her cow"
             self.fit(i)
             return f"#{1000 + i}: collar back on"
-        if kind == "pulse_fault":
-            self.sim.inject(i, 1)
-            self.drill_pulse_until[i] = k + int(self.DRILL_S[kind] / DT)
-            return f"#{1000 + i}: pulse board broken for 2 h"
         raise ValueError(kind)
+
+    def collar_truth(self) -> dict:
+        """E4: what each collar is really doing, by collar id: cue state, sounding, battery, GPS, safe mode, the fence it
+        runs, metres inside its line (- outside), faults on it, on the cow or in the grass, metres from the base. The
+        simulator's truth, which the app only learns from reports."""
+        o, now, on, herd = self.sim.out, self.now(), self.fitted, self.herd
+        broken: dict[int, list[str]] = {}
+        for kind in ("gps_off", "pulse_fault", "muddy_panel", "failing_battery"):
+            for f in self.faults.active(kind, now):
+                broken.setdefault(f.collar, []).append(kind)
+        bx, by = self.pasture.base
+        collars = {}
+        for i in range(self.a.cows):
+            x, y = (herd.x[i], herd.y[i]) if on[i] else self.dropped[i]
+            collars[str(1000 + i)] = {
+                "state": int(o["state"][i]), "sound": bool(o["buzzer_hz"][i] > 0), "battery": round(100 * float(o["soc"][i])),
+                "gps": bool(o["gnss_on"][i]), "safe": bool(o["safe"][i]), "fence": int(o["fence_version"][i]),
+                "margin_m": round(float(o["margin_m"][i])), "faults": broken.get(i, []), "on_cow": bool(on[i]),
+                "base_m": round(math.hypot(x - bx, y - by)), "warnings": int(o["audio_cues"][i]), "pulses": int(o["pulses"][i])}
+        return {"base_off": bool(self.faults.base_down(now)), "collars": collars}
 
     def step(self, k: int):
         herd, inp = self.herd, self.sim.inp
@@ -335,14 +363,17 @@ class Runner:
             cv, jitter = np.where(on, herd.speed, 0.0), np.where(on, herd.head_jitter(), 0.0)
         mx, my, hdop, sats, speed, course, valid = self.gps.sample(cx, cy, cv, herd.h, DT, jitter, herd.gps_penalty())
         inp["lat_e7"], inp["lon_e7"] = self.pasture.to_latlon_e7(mx, my)
-        if (self.drill_gps_until > k).any():  # a drill: this collar's GPS finds nothing for a while
-            valid = valid & ~(self.drill_gps_until > k)
+        now, faults = self.now(), self.faults.items
+        if faults:  # E3: what is broken this second
+            valid = valid & ~self.faults.collars("gps_off", now)
         inp["hdop"], inp["sats"], inp["valid"] = hdop, sats, valid
         inp["moving"] = herd.imu_moving() & on
         inp["speed_mps"], inp["course_deg"] = speed, course
         inp["x_m"] = cx - self.pasture.base[0]
         inp["y_m"] = cy - self.pasture.base[1]
-        inp["solar_ma"] = PANEL_PEAK_MA * env.sun * (1.0 - 0.7 * env.cloud) * self.panel
+        inp["solar_ma"] = PANEL_PEAK_MA * env.sun * (1.0 - 0.7 * env.cloud) * self.panel * (
+            self.faults.panel_share(now) if faults else 1.0)
+        inp["leak_ma"] = self.faults.leak_ma(now) if faults else 0.0
         inp["temp_c"] = env.temp_c
 
         if any(k == int(hh * 3600 / DT) for hh in self.a.base_reboot):
@@ -357,15 +388,16 @@ class Runner:
             self.sim.inp["reboot"] = self.sim.inp["reboot"] | self.drill_reset
             self.metrics.boots += self.drill_reset
             self.drill_reset[:] = False
-        fixed = (self.drill_pulse_until > 0) & (k >= self.drill_pulse_until)
-        for i in np.flatnonzero(fixed):
-            self.sim.inject(int(i), 0)
-            self.drill_pulse_until[i] = 0
+        broken = self.faults.collars("pulse_fault", now) if faults else np.zeros_like(self._pulse_broken)
+        for i in np.flatnonzero(broken != self._pulse_broken):  # tell a pulse board when it breaks or is mended
+            self.sim.inject(int(i), 1 if broken[i] else 0)
+        self._pulse_broken = broken
+        if faults and k % 3600 == 0:
+            self.faults.prune(now)
         if self.warmup_left > 0:  # done early once every collar is out of safe mode (has a fix and a fence)
             ready = WARMUP_S - self.warmup_left >= 30 and not (self.sim.out["safe"] != 0).any()
             self.warmup_left = 0 if ready else self.warmup_left - 1
-        down = (any(start <= k * DT / 3600 < start + hours for start, hours in self.outages) or self.warmup_left > 0
-                or k < self.drill_down_until)
+        down = (faults and self.faults.base_down(now)) or self.warmup_left > 0
         if down != self.base_down:
             self.base_down = down
             self.sim.set_param("base_down", down)

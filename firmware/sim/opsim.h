@@ -16,6 +16,7 @@ typedef struct {
   float x_m, y_m;                      /* true position, metres from the base, for the radio model */
   float solar_ma;                      /* charge current from the panel this step */
   float temp_c;
+  float leak_ma;                       /* extra drain of a failing cell (E3 fault), mA */
 } OpSimInput;
 
 typedef struct {
