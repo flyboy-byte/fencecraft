@@ -19,9 +19,13 @@ Written 2026-12-02. Direction: [ROADMAP.md](ROADMAP.md); current phase and next 
   deployed by `.github/workflows/pages.yml`.
 - **Cow re-score, seed 1 after the fixes:** 23 of 28 pass; B2 1.82, B4 1.43, G1 0.153, A2 and A4 still miss.
   Recorded in cow-model §9.
-- **Codex kept auditing:** PRs #60-#64 are open (alert recovery, record attribution, fence version reuse, nonce
-  recovery, drill rollback). Some of them check today's fixes. They are not merged or scoped yet: ask the owner.
-- **Not cleaned up:** about 70 old branches. Codex has several checked out in worktrees, so ask before deleting any.
+- **Codex #60-#64:** merged and scoped as F15-F23. Two of them find gaps in today's own fixes, so do those first:
+  - F21: a brand-new base has no counter reservation.
+  - F23: a drill retried after a rollback can hit a second collar.
+- **Repo cleaned 2026-12-02 (owner OK'd):** only `main` remains locally and on GitHub.
+  - Removed Codex's 9 temporary worktrees.
+  - Deleted the merged branches, plus 32 branches from closed PRs (their commits stay on the PRs).
+  - Removed 44 stale local `pr/*` refs.
 
 ## Where the work stands (Claude, merged 2026-12-02)
 - **Owner's order (2026-12-01):** lane A (engine E1-E4), then lane D (guided move). Bar for the Monil demo: "impress
