@@ -14,7 +14,7 @@ Two simulators share the cow code but not the world:
 | Clock | its own loop with speed, pause and fast-forward | `step(seconds)` |
 
 So a fix to the world (gates, shade, editing) lands in one and not the other; the sandbox checkpoint and the database
-clock can drift (PLAN §6b); faults are bolted onto the runner; and the viewer can't show collars.
+clock can drift (PLAN §4b); faults are bolted onto the runner; and the viewer can't show collars.
 
 ## 2. The target: one world, many parts, one clock
 A game-engine shape: **one world object** holding every thing on the ranch, **systems** that update them in a fixed
@@ -64,6 +64,19 @@ E1 is the cleanup that turns two sims into one. E5 is what moves the collar forw
    the guesses in `tools/battery_budget.py` and `firmware/sim/sim.cpp`.
 4. **Range (T5)** with two boards and the Pi base.
 5. **Pulse board** stays the project's go/no-go (#50) and is unchanged by any of this.
+
+## 4b. Three faces of the same engine (#102)
+| Face | What it is | Built from |
+|---|---|---|
+| Test harness | Scenarios with pass/fail: a collar firmware change, a move rule, a radio profile, a fault, each run on fixed seeds and scored (containment, cues, battery, delivery) | `score.py`, `herd_move_trial.py`, the C++ and Python tests |
+| Business simulator | A ranch-year: one scenario (land, herd, season, faults) → a report: containment and pulses a head, battery margin by month, bases needed for the land, collar faults and alerts a week, cost a head a year | Phase 3: a `ranch-year` command over the same world; `tools/battery_budget.py` checks it |
+| Demo and portfolio | The public live ranch and the visitor sandboxes, plus the viewer | today's site, on the one world after E1 |
+
+## 4c. With openpasture (#103)
+Before building a piece, check theirs ([comparison](../research/competitor-openpasture-2026-12-01.md)): their collar
+protocol (`/collar/v1`, signed versioned boundaries, acks; Apache-2.0), their simulated-data hygiene and their reports
+are ahead of ours. A natural contribution the other way: an adapter that lets our world's cows wear *their* protocol, so
+their `collar-sim` gets a realistic herd. Proposal; their maintainer's call.
 
 ## 5. Not doing
 No game engine framework (Godot, Unity, Bevy): the world is small, the sim is Python + C++ and runs on a VPS without a

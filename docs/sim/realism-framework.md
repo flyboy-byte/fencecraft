@@ -5,7 +5,7 @@ Requested by the owner after discussing the kind of realism this simulator needs
 Owner decisions #96 (independent simulator) and #97 (natural cow movement) remain the governing requirements.
 
 This answers **what credible means and how to demonstrate it**. [cow-development.md](cow-development.md), PR #47,
-contains the individual implementation experiments. PLAN.md §7 remains the only execution order.
+contains the individual implementation experiments. ROADMAP.md (then PLAN.md §3) holds the order (#102).
 
 ## The standard
 

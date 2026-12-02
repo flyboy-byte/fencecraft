@@ -3,7 +3,7 @@
 Status: **built and live (2026-11-30); the way of doing it is PROPOSED (Claude, #87, #89)**. Building this feature is
 the owner's choice (#75). They asked for it to be scoped and planned, then built and deployed as proposed (2026-11-30);
 the choices have not been agreed one by one. Background:
-[commercial-app-screens](../research/commercial-app-screens.md) §5. Order lives in [PLAN.md](../../PLAN.md) §7.
+[commercial-app-screens](../research/commercial-app-screens.md) §5. Order lives in [ROADMAP.md](../../ROADMAP.md) (then PLAN §3).
 Checked against the code at `33fd433`.
 
 ## 1. In short

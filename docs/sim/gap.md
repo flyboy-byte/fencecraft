@@ -63,7 +63,7 @@ PR; T1 is partial until that evaluation is recorded.
 ### The collar's senses and the radio
 | # | Gap | Why it matters | How to close | Size |
 |---|---|---|---|---|
-| S1 | GPS: a still cow's fixes wander ~4 m (CPER collars ~2 m: E5) | False "outside" alerts near the line (PLAN §6b) depend on GPS error | Owner's call: move the E5 band or fit `sigma_m`/`tau_s` to CPER resting fixes | S |
+| S1 | GPS: a still cow's fixes wander ~4 m (CPER collars ~2 m: E5) | False "outside" alerts near the line (PLAN §4b) depend on GPS error | Owner's call: move the E5 band or fit `sigma_m`/`tau_s` to CPER resting fixes | S |
 | S2 | GPS knows lying and trees, not terrain or canopy density | Matters once terrain (W1) exists | With W1 | S |
 | S3 | Radio: loss from collisions and distance; no terrain shadow; repeater not simulated (C6 in PLAN Track C) | Range and repeater choices for real ranches | Terrain shadow with W1; repeater hop | M |
 | S4 | Power figures are guesses (*INF*) | Battery life claims | Bench numbers: needs hardware (paused, #58) | blocked |
@@ -96,12 +96,12 @@ PR; T1 is partial until that evaluation is recorded.
 ## Cow-development work packet (PROPOSED, Codex, 2026-11-30)
 
 [cow-development.md](cow-development.md) turns the animal gaps into baseline/measurement gates and independent
-behaviour experiments. It preserves the existing bands and separates cow truth from observation errors. PLAN.md §7
+behaviour experiments. It preserves the existing bands and separates cow truth from observation errors. ROADMAP.md (#102)
 holds the recommended order; the earlier ordering below is historical.
 
 ## 4. Earlier order (PROPOSED, Claude; superseded by #96 where it conflicts)
 
-**2026-11-30:** the owner chose an independent cattle simulator (#96). Current delivery order is PLAN.md §7;
+**2026-11-30:** the owner chose an independent cattle simulator (#96). Current order: ROADMAP.md (#102);
 the [standalone assessment](../audits/standalone-cattle-sim-assessment-2026-11-30.md) separates core gaps from
 Fencecraft integration gaps. The earlier order below is retained as history.
 1. **T1 scoreboard**, then run it once on today's code: every later step is judged by it.

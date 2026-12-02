@@ -126,7 +126,7 @@ width), `tools/herd_move_trial.py` (whether simulated cows walk it; results in [
 
 Limits: one move at a time and one whole herd; no schedule or chain of moves; a paddock saved with a lane can't be
 picked as lane; the preview's "already there" counts anyone inside the new paddock, edge included; nothing checks that
-calves (no collar) are across; the live demo's own daily fence would end a move there (PLAN §7 step 7,
+calves (no collar) are across; the live demo's own daily fence would end a move there ([old PLAN](../history/plan-to-2026-12-01.md) §7 step 7,
 [demo-rotation-scope](../scope/demo-rotation-scope.md)).
 
 ## Saved paddocks (2026-11-30, #90)

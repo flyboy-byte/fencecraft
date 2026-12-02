@@ -1,7 +1,7 @@
 # Developing the cows themselves (proposal, 2026-11-30)
 
 **PROPOSED (Codex)** at the owner's request, after PR #46. Decisions #96 and #97 are chosen; the experiments and
-priorities here are proposals. This is the detailed work packet for PLAN.md §7, which alone orders the work.
+priorities here are proposals. This is the detailed work packet for ROADMAP.md, which orders the work (#102); cow work only when a collar or business test needs it.
 No model parameter, target band, firmware rule or deployed ranch changes in this PR.
 
 The companion [realism framework](realism-framework.md) defines the fidelity and evidence needed for each use;

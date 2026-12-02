@@ -1,6 +1,6 @@
 # Step 7: the demo ranch walks its own herd (scope, 2026-11-30)
 
-PLAN §7 step 7, herd-move H4. Written by Claude after the [sim audit](../audits/sim-and-moves-audit-2026-11-30.md)
+[old PLAN](../history/plan-to-2026-12-01.md) §7 step 7, herd-move H4. Written by Claude after the [sim audit](../audits/sim-and-moves-audit-2026-11-30.md)
 found that step 7 as first written could not work. Everything here is PROPOSED (Claude) unless marked otherwise.
 
 ## 1. Why the first version couldn't work
@@ -70,7 +70,7 @@ trial (§6) has passed.
 
 ## 8. Done when
 A week on the live ranch, checked with `tools/vps-pull.sh`: at least two moves finished, no safety violations,
-nobody loose from a close, and any 24 h alert explained (PLAN §7).
+nobody loose from a close, and any 24 h alert explained ([old PLAN](../history/plan-to-2026-12-01.md) §7).
 
 ## 9. Owner's choices (defaults until said otherwise)
 | Choice | Default |

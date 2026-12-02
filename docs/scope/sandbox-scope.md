@@ -117,21 +117,21 @@ The table below records the original operator priorities. Owner, 2026-11-27: "al
 match commerical geofencing apps and their ui's". So there is no expert panel and no list of all 150 knobs. The
 tab shows only the settings that make the system behave like a commercial one, so a visitor can compare. Proposed
 set (Claude), each mapped to what the competitor sheet publishes (`docs/research/ref/virtual-fence-collars.md`,
-PLAN.md §4):
+old PLAN §4):
 | Setting | Knob(s) | Why it matters for matching |
 |---|---|---|
 | Report interval | `collar.report_min` | cellular collars report on their own schedule; the map's freshness is the first thing a rancher sees |
 | Fence delivery speed | `collar.report_min` plus `firmware.sf`/`bw_hz` as "link: fast / normal / long range" | how fast a moved fence reaches the herd (ours "within about 10 minutes") |
 | Warning sound length | `collar.audio_scale` | vendors differ in how long the sound runs before a pulse |
 | Pulse level | `collar.level` (inside the compile-time caps) | published caps differ by vendor; ours never exceed the hard limits |
-| Training mode | `collar.training` | Halter and Monil train over 7-10 days (PLAN.md §5) |
+| Training mode | `collar.training` | Halter and Monil train over 7-10 days (old PLAN §5) |
 | Warning zone width | `fence.zone_w` | how far before the line the sound starts |
 | Herd training level | `herd.response` | a fresh herd against a trained one: shows the learning curve |
 | GPS quality | `gps.*` preset good / average / poor | false escapes near the line (an open finding of ours) |
 | Herd size | `run.cows` (≤ 50) | the map and lists at scale |
 | Speed | `run.speed` (≤ 60x) | see a week of learning in an evening |
 Plus pause, skip a day and reset. Everything else stays at the preset's value. "Match their UI" is mostly app
-work, not knobs: views like groups, schedules and days-since-grazed (PLAN.md §4 gaps) are Track rows, and the
+work, not knobs: views like groups, schedules and days-since-grazed (old PLAN §4 gaps) are Track rows, and the
 sandbox is where they get tried first. No vendor names or branding in the public page: settings are worded plainly
 ("reports every 15 min"), so nothing reads as another company's product.
 

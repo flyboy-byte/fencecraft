@@ -2,7 +2,7 @@
 
 The owner wants the full feature set commercial vendors offer, not just fencing (2026-11-26). Cattle first, sheep later
 (#73). Vendor names show where a feature is seen. This page says what exists; **what's next is only in
-[PLAN.md](../../PLAN.md) §7** (#79).
+[ROADMAP.md](../../ROADMAP.md) (then PLAN §3)** (#79).
 
 ✅ built, tested in software (sim and demo only, never on hardware) · 🚧 partial · ❌ not built
 **[collar]** runs on the collar, **[server]** in the app and engine.

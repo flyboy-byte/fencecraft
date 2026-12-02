@@ -7,7 +7,7 @@ Read this first. It is the handoff from the scoping sessions (2026-11-26) to bui
 ## What this repo is
 Open-source virtual fencing + herd management for **sheep and cattle**: GPS collars with on-collar fence logic, audio then pulse cues, our own LoRa firmware/protocol, a Raspberry Pi base station, and a self-hostable backend (also sold as a hosted service). End goal: real collars to sell (#70); cattle first, sheep later (#73). Owner: Logan (flyboy-byte). Product name **Fencecraft** (#10; code and paths still say open-pasture). Public repo (#83), licensed GPL-3.0-or-later (#9, 2026-11-30): anything pushed is published.
 
-**Status (2026-11-30):** Direction (owner, #58): a full ranch sim with geofencing as a public demo on the VPS (PWA + TWA); the demo and sim are the proving ground (#70); hardware paused, not cancelled; effort now goes into the simulator (#93, [docs/sim/gap.md](docs/sim/gap.md)). Built: firmware core (40 C++ tests), herd simulator with cow model 2 fitted to real USDA steer collars, base agent, engine and ranch app. Public demo live at https://ranch.flyboybyte.com, sandbox ranches at `/mine` on their own clock (#91), saved paddocks and Move herd (#90); live release `62d29df` (2026-12-01; deploy with `deploy/vps/ship.sh`); full autonomy incl. deploys (#99). **Read `HANDOFF.md` first** when resuming; `PLAN.md` is the whole picture.
+**Status (2026-12-01):** Direction (owner, #102): **one ranch engine** that is a test harness, a business simulator and a demo at once, so the collar and the business can be tested without hardware money; then real parts plug in (board chosen: Seeed Wio Tracker L1, #101). The road is [ROADMAP.md](ROADMAP.md); we are on **Phase 1, one engine**. Built: firmware core (40 C++ tests), simulated ranch with cows fitted to real USDA steer collars, base agent, engine and ranch app with paddocks, rotations and moves. Public demo live at https://ranch.flyboybyte.com, sandboxes at `/mine`; live release `62d29df` (2026-12-01; deploy with `deploy/vps/ship.sh`); full autonomy incl. deploys (#99). No hardware, no rancher interviews yet. openpasture is a peer (#103). **Read `HANDOFF.md` first** when resuming.
 
 ## Where state lives (keep these current; a stale one is a bug)
 | When this happens | Update |
@@ -22,9 +22,10 @@ Test counts, scores and dates quoted in these files must match the code; check b
 
 ## Read first (#80)
 1. `HANDOFF.md`: where the last session stopped
-2. `PLAN.md`: status, open items and **what's next** (the only doc that says so, #79)
-3. `SPEC.md`: one-page system spec (source of truth)
-4. `docs/decisions.md`: every decision with status (CHOSEN / LEANING / PROPOSED / OPEN / PARKED) and **why**. Nothing is locked
+2. `ROADMAP.md`: the road, phase by phase, and the rules of the road (#102)
+3. `PLAN.md`: where we are on it, the next steps of the current phase, every open item
+4. `SPEC.md`: one-page system spec (source of truth)
+5. `docs/decisions.md`: every decision with status (CHOSEN / LEANING / PROPOSED / OPEN / PARKED) and **why**. Nothing is locked
 
 ## Then read only your area
 Every doc, by folder, with status: `docs/README.md` (also where a new doc goes).
@@ -92,4 +93,4 @@ docs/             design, sim, hardware, scope, research, background, audits (in
 - Commit style: short imperative subject.
 
 ## Open items
-`PLAN.md` §6 holds them all.
+`PLAN.md` §4 holds them all. Older plans and roadmaps: `docs/history/`.

@@ -2,11 +2,11 @@
 
 Status: **scope; PROPOSED (Claude)**. The owner asked to scope "what we do to get there" and make a plan (2026-11-30),
 after [commercial-app-screens](../research/commercial-app-screens.md) §6. Order and "next" live only in
-[PLAN.md](../../PLAN.md) §7. Walking the herd has its own scope: [herd-move-scope](herd-move-scope.md). Sizes are
+[ROADMAP.md](../../ROADMAP.md) (then PLAN §3). Walking the herd has its own scope: [herd-move-scope](herd-move-scope.md). Sizes are
 relative (S, M, L), not measured. Checked against the code at `33fd433`.
 
 ## 0. Groundwork before any of it
-Built, tested and deployed 2026-11-30 ([PLAN.md](../../PLAN.md) §7 step 3).
+Built, tested and deployed 2026-11-30 ([the old PLAN](../history/plan-to-2026-12-01.md) §7 step 3).
 
 | Item | Why | Work | Done when |
 |---|---|---|---|

@@ -15,7 +15,7 @@ repairable, subscription-optional alternative to Nofence, Halter, Vence, eShephe
 ![radio](https://img.shields.io/badge/radio-LoRa%20915%20MHz-blue)
 ![region](https://img.shields.io/badge/region-TX%20%2F%20NM-orange)
 
-[Plan](PLAN.md) · [Features](docs/design/features.md) · [Spec](SPEC.md) · [Roadmap](ROADMAP.md) · [Decisions](docs/decisions.md) · [Status](#status) · [How it works](#how-it-works) ·
+[Roadmap](ROADMAP.md) · [Plan](PLAN.md) · [Features](docs/design/features.md) · [Spec](SPEC.md) · [Decisions](docs/decisions.md) · [Status](#status) · [How it works](#how-it-works) ·
 [Docs](#docs) · [For coding agents](AGENTS.md)
 
 ---
@@ -92,19 +92,20 @@ Details, modes (fast / live real time) and experiments: [sim/README.md](sim/READ
 The goal is real collars to sell, with the demo and sim as the proving ground. The **sandbox**, where anyone gets a
 ranch of their own, is live. Next: improving it and cows that behave believably; after that, ranchers' feedback.
 Hardware is paused, not cancelled.
-Next steps and open items: [PLAN.md](PLAN.md). The hardware picture for later: [ROADMAP.md](ROADMAP.md).
+The road, phase by phase: [ROADMAP.md](ROADMAP.md). Where we are on it and open items: [PLAN.md](PLAN.md).
 
 ---
 
 ## Docs
 
 Start with **[SPEC.md](SPEC.md)**, then **[docs/decisions.md](docs/decisions.md)** (every decision, who made it, why).
-Big picture at each scale: **[ROADMAP.md](ROADMAP.md)**. Coding agents: **[AGENTS.md](AGENTS.md)**.
+The road: **[ROADMAP.md](ROADMAP.md)**. Coding agents: **[AGENTS.md](AGENTS.md)**.
 **Every doc, sorted by folder with its status: [docs/README.md](docs/README.md).**
 
 | Most used | |
 |---|---|
-| [PLAN.md](PLAN.md) | Direction, status, parity, open items, what's next |
+| [ROADMAP.md](ROADMAP.md) | The road: one engine → the collar as it will ship → the business in the engine → show it → hardware |
+| [PLAN.md](PLAN.md) | Where we are on the road, next steps, open items |
 | [docs/design/features.md](docs/design/features.md) | Every feature and where it stands |
 | [docs/scope/sandbox-scope.md](docs/scope/sandbox-scope.md) | The sandbox |
 | [docs/design/firmware-spec.md](docs/design/firmware-spec.md) | Collar firmware: geofence, cue state machine, hard limits |

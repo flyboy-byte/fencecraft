@@ -1,187 +1,55 @@
-# Roadmap: hardware, later
+# ROADMAP: the road, in order
 
-> **Not what's next:** that is only in [PLAN.md](PLAN.md) §7 (#79). This pictures the hardware path at each scale.
->
-> **Direction, 2026-11-27 (owner, #58, #66):** current work is the public demo and its sandbox
-> ([PLAN.md](PLAN.md)). The scales below picture the hardware path, which is paused, not cancelled. It is still where
-> this is headed: real collars to sell, cattle first (owner, 2026-11-28, #70, #73).
->
-> Scales 0-3 only (owner: thinking past that is too big). Scale 0 carries the most steps.
-> A picture, not a plan. It doesn't set gates, deadlines or dates. It shows what the whole thing looks like at each
-> size, what stays the same, what changes, and roughly what it costs, so every design choice can be checked against
-> where it's going. Written by Claude (2026-11-26) from the repo's docs. Owner's framing: build it as cheaply as possible;
-> the idea is solid enough to work; the shocker is the hardest part and the biggest commitment.
-> Numbers are estimates (INF) unless the linked doc says otherwise. Decisions and their status live in `docs/decisions.md`.
+Last updated 2026-12-01 (#102). **Read this first, then [PLAN.md](PLAN.md)** (where we are on the road, the next steps
+of the current phase, open items). This file says *the order of the phases*; PLAN says *what's next inside the current
+one*. Everything older is in [docs/history/](docs/history/).
 
-## What stays the same at every size
-- **The collar fences on its own.** GPS, fence check, audio, then a capped pulse only if the animal keeps going.
-  No network in the loop, ever.
-- **Safety lives in hardware and compile-time limits.** The energy ceiling is set by parts; nothing over the air can
-  fire a pulse or raise a limit.
-- **One codebase per layer**: one collar firmware (collar / repeater / base-radio modes), one backend engine that runs
-  on a Pi 4 or a server, one app.
-- **Outbound-only ranch links**, so it works on Starlink, LTE or home internet without port forwarding.
-- **Buy what exists, build only what doesn't.** Off-the-shelf brain board and repeater; the pulse stage is the one
-  custom piece until volume justifies more.
+## The idea (owner, 2026-12-01, #102)
+Fencecraft is a virtual-fence collar for cattle you buy once (#70, #73, #8). There is no money for hardware yet, so the
+work goes into **one ranch engine** that is three things at once:
+- a **test harness**: the real collar firmware, the base, the engine and the app run in it, with pass/fail scenarios;
+- a **business simulator**: a ranch-year in the engine answers what hardware money would otherwise buy: battery life,
+  radio coverage, collar failures, support load, welfare numbers, cost per head;
+- a **demo and portfolio**: the same engine is the public ranch and the visitor sandboxes, impressive enough to show.
 
----
+When the money comes, real parts plug into the same engine one at a time (a Wio Tracker L1 first, #101), so nothing
+built now is thrown away.
 
-## Scale 0: the bench, done in two orders. Most of the work is here
-**The owner's plan (decision #49):** code first, because code is cheap and easy. Then the shocker, which decides
-whether the whole project goes on. Real-hardware power and accuracy work comes after both.
+## Rules of the road
+1. **The engine serves the collar and the business.** Cows are good enough when collar and business numbers can be
+   trusted (scoreboard 72/81 today). Cow work happens only when a collar or business test needs it (#102).
+2. **One engine, three faces.** Harness, business sim and demo share the same code and world; no separate demo build.
+3. **Hardware-shaped.** Every simulated part has the real part's interface (the Wio L1's GPS, radio, buzzer, battery),
+   so a real one can replace it.
+4. **The collar decides alone.** Fence logic on the collar, pulse never sent over the air, hard limits in firmware,
+   cows choose their own way (#97). Unchanged at every phase.
+5. **openpasture is a peer** (#103). Check their code before building; borrow it if it's better; contribute back.
+6. **Docs stay linear.** ROADMAP → PLAN → the area doc. A new doc gets a row in [docs/README.md](docs/README.md); a
+   superseded one moves to docs/history/.
 
-### Order 1: firmware, simulator harness, GPS and cow testing (no hardware at all)
-| Step | What | Shows when it works |
+## The phases
+| # | Phase | What it delivers | Done when | State |
+|---|---|---|---|---|
+| 0 | **Software half** | Collar firmware core (40 C++ tests), engine, base agent, ranch app with paddocks, rotations, moves, alerts and history; simulated ranch live at ranch.flyboybyte.com with sandboxes; cows fitted to USDA steer collars (72/81) | done | ✅ 2026-11-26 → 12-01 ([what shipped](docs/history/plan-to-2026-12-01.md)) |
+| 1 | **One engine** | The two simulators become one world with collars, radio, bases and faults as parts; the viewer, sandboxes, live ranch and trials all run it ([ranch-engine.md](docs/sim/ranch-engine.md) E1-E4) | one checkpoint, one clock; a viewer shows collars; drills survive restarts | **now** |
+| 2 | **The collar as it will ship** | Firmware split into core + board layer for the Wio L1 (#101) with a simulated board under it; the firmware's own GPS/sleep power policy instead of the sim's; Renode running the real nRF52840 binary (E6) | the same firmware, board layer and all, runs in the engine; power comes from the firmware's policy | next |
+| 3 | **The business in the engine** | Ranch-year runs: a scenario (ranch, herd, season, faults) gives a report: containment and pulses per head, battery margin by season, bases needed for the land, collar faults and alerts per week (support load), cost per head per year against the market | the numbers in the [business plan](docs/business/business-plan.md) come from engine runs, not guesses | after 2 |
+| 4 | **Show it** | Demo and portfolio polish; the link to ranchers (the Monil family first) with four questions (G1); a write-up; something useful offered to openpasture (e.g. our herd driving their collar protocol) | 5+ interviews, 2+ pilot ranches willing | any time; best after 3 |
+| 5 | **Hardware, when there's money** | Wio L1 boards in the engine over USB (E5), bench T1-T7, the pulse board on perfboard and measured (#50, the go/no-go), then a herd (T8-T9) | one collar works end to end; pulse board passes #50 | paused (#58) |
+| 6 | **Scales 1-3** | Own herd → friends' ranches (~$74 a collar at 50) → a small business with a hosted service | see below | later |
+
+## What each phase keeps from today
+- **Phase 1** reuses `opsim.simulation` (world, cows, fences, gates, checkpoints) and `opsim.run` (firmware, radio,
+  base, faults): the work is joining them, not rewriting either.
+- **Phase 2** reuses the firmware core as is; `firmware/sim` becomes the simulated board.
+- **Phase 3** reuses the fleet tools (`tools/fleet.py`, hourly logs), the scoreboard and `tools/battery_budget.py`.
+- **Phase 4** reuses the live ranch, sandboxes and the audits.
+
+## Scales, once hardware exists (from the [older roadmap](docs/history/roadmap-to-2026-12-01.md))
+| Scale | What it is | Collar cost |
 |---|---|---|
-| 1.1 | ~~**Firmware core** with host unit tests~~ DONE 2026-11-26/27 (37 tests) | Every safety rule holds in tests |
-| 1.2 | ~~**Sim HAL**~~ DONE (libopsim; whole herds, not one scripted cow) | The firmware runs unchanged against simulated GPS, buzzer and pulse board |
-| 1.3 | ~~**Cow model** + **GPS model**~~ DONE 2026-11-27: herd rhythm, leaders, trained responses, memory; checked vs studies (docs/sim/cow-model.md). Plus fence experiments and a web page | Learning shows up; invariants hold |
-| 1.4 | ~~Radio model + sim base radio; **base agent → engine → ranch app**~~ DONE in software 2026-11-27 (docs/design/engine.md). Not yet left running on the VPS | The backend runs on real frames from the firmware |
-| 1.5 | ~~Fake owner + 100 cows; fake owner through the real API~~ DONE 2026-11-27 (10-30 cows through the API; 100 only with the stand-in). Long VPS runs: started with the live demo | Fence delivery, acks and alerts under real airtime |
-| 1.6 | **Long run on the VPS**: days to a week, 100 cows | Containment, pulses per cow over time, 0 safety violations, engine load, early mAh/day. Started: 30-cow live demo since 2026-11-27 |
-| 1.7 | **Renode**: the real nRF52840 binary on an emulated collar, same scenarios | Chip-level bugs the host build can't show |
-Detail: `docs/sim/simulator.md`. Spend: $0 (the VPS is already running).
-
-### Order 2: the shocker, full bore, then the go/no-go
-| Step | What | Shows when it works |
-|---|---|---|
-| 2.1 | **Pulse board design** through the pcb-design flow: requirements, parts, generated schematic, ngspice sim of charge/discharge/turn-off/interlock | A design that passes its own checks before any money |
-| 2.2 | **Bench parts in hand**: CDI coil as the transformer, 500 Ω load, meter (scope question open) | Ready to test the day boards land |
-| 2.3 | **One audit round, then order**: JLC makes 5 PCBs minimum and can assemble just 1-2 of them | 1-2 assembled boards for ~$50-90 (INF) |
-| 2.4 | **Bench test**: every abuse test (stuck pins, held FIRE, reset mid-charge, brown-out, ESD, OV) into 500 Ω, driven by the sim harness or a dev board | The trigger is as close to perfect as the bench can show |
-| 2.5 | **Measure the output**: peak voltage, width, energy | Real numbers for the collar transformer and the ceiling |
-| 2.6 | **Go / no-go for the whole project**: does the shocker work, and is it profitable? | The owner decides. Proposed criteria below |
-Detail: `hardware/stimulus/` (SCOPE, DESIGN, STATE). A perfboard version (#48) becomes optional: the owner's plan goes
-straight to an ordered board.
-
-**Proposed go/no-go criteria (PROPOSED, Claude; owner to set before the boards arrive, so results can't be argued after):**
-- *Works:* all abuse tests pass; measured stored energy ≤ the ceiling at every level and variant; output into 500 Ω
-  within the target band; 0 uncommanded discharges in a long unattended run.
-- *Profitable:* the pulse stage at a batch of ~50 fits a full collar at or under the ~$100 target (#47); the current
-  estimate gives it ~$15-20 of that.
-
-### After both orders: real hardware for power and accuracy
-Buy the brain boards, map the pins, then GPS accuracy (T1/T2), power draw (T3), solar and heat (T4) and range (T5).
-Each one replaces a simulator model with measured numbers, so the sim gets better too.
-
-**What Scale 0 looks like done:** a simulator that has run 100 cows for a week with zero safety violations, a backend
-that kept up, an ordered pulse board that passed every bench test with measured output, a go/no-go answer, and then
-real power, GPS and range numbers. That makes Scale 1 a build, not a design.
-
-## Scale 1: personal (the owner's own herd, ~10-50 head)
-**What it is:** real collars on real animals inside a physical perimeter fence, one base on a mast, the app on the
-owner's phone.
-
-| Piece | Looks like |
-|---|---|
-| Collar | Brain board + pulse board v1 (JLC-assembled, 2 layers, ~25-30 parts) in a first enclosure; species variant by storage cap (cattle 10 µF, sheep 6.8 µF) |
-| Shocker | PCB v1 with the LT3750 charger; collar transformer specced from the CDI-coil bench data; output measured before any animal; audio-only sessions first, then the lowest pulse level |
-| Base | Pi 4 + base radio in a box at the mast, PoE or Wi-Fi + power; outbound link to the engine |
-| Backend | The engine on an existing VPS (or the Pi behind a tunnel) |
-| Radio | Star from one mast, 2-5 km planning range; a solar repeater only if a dead spot shows up |
-| Cost | ~$102/collar at batches of 5; base ~$165 with the Pi on hand; 25 head ≈ $2,700 all-in |
-| Feels like | The owner moves fences from a phone, gets an ntfy buzz on an escape, sees where the herd grazed |
-
-## Scale 2: family and friends (a handful of ranches, 50-300 head each)
-**What it is:** the same collars, built in batches of ~50; one engine serving several ranches.
-
-| Piece | Looks like |
-|---|---|
-| Collar | Same design; batch economics bring it to ~$74; provisioning by USB at a bench, a few minutes each |
-| Shocker | Unchanged board; per-board output check on the bench before shipping a collar |
-| Base | One kit per ranch (~$165-220), set up in person |
-| Backend | One multi-ranch engine on a small VPS. Even 10 ranches × 300 head is ~5 messages/s: tiny |
-| Ops | Spare collars, a simple repair swap, battery checks; knowing who to call |
-| Cost | 50 head ≈ $79/head all-in, running cost near zero |
-| Changes from Scale 1 | Batch builds, a provisioning tool, multi-ranch accounts in the engine, a short setup guide |
-
-## Scale 3: a small business (tens of ranches, hosted service)
-**What it is:** kits sold beyond friends, the hosted service as the default, self-hosting still possible (FOSS).
-
-| Piece | Looks like |
-|---|---|
-| Collar | One merged custom board (MCU + LoRa module + GPS + pulse stage) replaces brain board + pulse board. A pre-certified LoRa module keeps radio certification simpler. Cost per collar drops to roughly $45-60 at a few hundred (INF) |
-| Shocker | Same topology on the merged board, collar transformer from a winding house; a published stimulus spec (a trust point: most vendors don't publish one) |
-| Enclosure | Moulded instead of printed once volume pays for tooling (INF: thousands of dollars one-off) |
-| Base | A packaged kit: box, antenna, PoE, base board, pre-imaged SD/SSD |
-| Backend | Hosted multi-tenant engine on a modest server (INF: tens of dollars a month for hundreds of ranches); backups, monitoring |
-| What turns on here | The parked items: licences chosen, the product renamed, regulations revisited (radio certification, stimulus standard, battery shipping), welfare guidance for customers |
-| People | More than one person: someone on support and builds |
-
----
-
-## The shocker track (the hardest part, and the biggest commitment)
-It runs alongside everything else. It's the only piece with no open design to copy, the only one that needs special
-measurement, and the only one that touches the animal's welfare directly.
-
-| Step | Looks like | What it takes |
-|---|---|---|
-| Perfboard | SCR + cap + CDI coil + our trigger rules, firing into 500 Ω | Iron, multimeter, ~$20-40 of parts |
-| Proven trigger | Every abuse test passes: stuck pins, held FIRE, reset mid-charge, brown-out, ESD | Bench time |
-| Measured output | Peak voltage, pulse width, delivered energy into 500 Ω | A scope + HV probe, or a lab: the one real gear commitment |
-| PCB v1 | The same circuit at collar size, JLC-assembled | One small board order, one audit round |
-| Collar transformer | Small, light, specced from the CDI-coil numbers | Sourcing or winding: the biggest unknown |
-| On animals | Audio-only sessions, then lowest pulse level, inside a physical fence, owner present, stop on distress | The welfare protocol in `docs/research/welfare-and-stimulus.md` |
-| Merged board | Pulse stage folded into the one custom collar board | Scale 3 |
-
-## Chunks to scope
-Most chunks are Scale 0 work (steps 0.1-0.14 above draw on them). The work, split into pieces that can each be scoped into bigger detail on their own, in any order unless "Needs"
-says otherwise. Each chunk gets its own scope doc when it's picked up (like `hardware/stimulus/SCOPE.md`). Nothing here
-is a gate or a deadline.
-
-| # | Chunk | What it covers | Needs | Scoped so far | Biggest open question |
-|---|---|---|---|---|---|
-| C1 | **Firmware core + simulator** (Order 1) | Fence engine, cue state machine, limits, codecs; sim HAL, cow/GPS/radio models, fake owner, VPS runs, Renode | none | firmware-spec, simulator.md, gap audit | Zephyr vs Arduino (simulator.md §1) |
-| C2 | **Pulse stage** (Order 2) | PCB design → order 1-2 → bench → measure → go/no-go | none | `hardware/stimulus/` (SCOPE, DESIGN) | Collar transformer; measurement gear |
-| C3 | **Brain board** | Pick the board, map its 8 pins, bring-up (GPS, radio, buzzer, sleep current) | one board in hand | hardware-options, hardware-architecture §4 | Does the Wio Lite expose the pins? |
-| C4 | **Radio and protocol** | Frames, crypto, slots, fence download, base-radio mode; range test | C3 | protocol-spec, electrical-architecture §6 | Radio profile (SF8/BW250 vs SF9/BW500) after T5 |
-| C5 | **Power and solar** | Energy budget, panel size, cell, charging limits, pod heat | C3 | electrical-architecture §2-3 | Real GPS current and solar in (T3/T4) |
-| C6 | **Base station** | Pi base agent, base radio link, mast box, PoE, antenna, surge | C4 | system-integration, hardware-architecture §7 | Antenna-site power |
-| C7 | **Backend engine** | Ingest, database, API, jobs, alerts; Pi performance targets | none (fake data) | backend-engine, data-model | None blocking |
-| C8 | **App** | Map, fence editor, alerts, history, grazing views | C7 | features.md | Scope of v0 screens |
-| C9 | **Tools** | Provisioning, airtime calc, log decoder, replay tool, HIL rig | C1, C3 | hardware-architecture §9 | |
-| C10 | **Collar mechanics** | Pod, strap, electrodes, breakaway | later ("a long ways from now") | hardware-architecture §1 (options only) | Deferred by the owner |
-| C11 | **Field and animal tests** | T1-T9, welfare protocol, audio-only then pulse sessions | C1-C5 | phase1-bench-plan, welfare-and-stimulus | Measurement gear before any pulse on an animal |
-
-## Where to read the detail
-| Topic | Doc |
-|---|---|
-| System spec | `SPEC.md` |
-| Decisions and who made them | `docs/decisions.md` |
-| Electrical architecture, budgets, comms, cost rollup | `docs/design/electrical-architecture.md` |
-| Hardware layout, pin budget, test rig | `docs/design/hardware-architecture.md` |
-| How the pieces join, failure modes | `docs/design/system-integration.md` |
-| Backend engine on a Pi | `docs/design/backend-engine.md` |
-| Parts menu and per-collar cost | `docs/hardware/hardware-options.md` |
-| Pulse board | `hardware/stimulus/` (`docs/research/original-scope.md`, `DESIGN.md`, `STATE.md`) |
-| Firmware and protocol | `docs/design/firmware-spec.md`, `docs/design/protocol-spec.md` |
-
-## Older outlines, kept for history
-Superseded by the owner's order (#49) and then by the demo-first direction (#58).
-
-Hardware phases (was SPEC.md §8):
-
-| Phase | Goal |
-|---|---|
-| 0 | Scoping and spec (this repo) — in progress |
-| 1 | Bench + field prototype on cheap boards: GPS, power, mesh, on-collar fence, pulse stage on the bench |
-| 2 | Animal sessions inside a physical fence: audio first, then capped pulse; Pi base station and backend v0 |
-| 3 | Real collar on nRF52840 board, purpose-built pulse stage, custom PCB, sheep and cattle variants |
-| 4 | Small run for family and friends; hosted service |
-| 5 | Wider sales; revisit regulations, licensing, certification |
-
-First build steps (was in AGENTS.md):
-1. `firmware/common`: geofence engine, cue state machine, STATUS/EVENT codecs, native tests.
-2. Board bring-up on the chosen dev board: GPS fix, SX1262 with RadioLib, buzzer.
-3. Collar to base-radio link with the frame format and AES-CCM.
-4. Pi base: serial reader, local buffer, simple map.
-5. Bench stimulus stage in `hardware/stimulus` (measure before any animal use).
-
-Feature build order (was in docs/design/features.md):
-
-1. Fencing + escape state + cue logging + battery logging (Phase 1)
-2. Live map, track history, distance, collar health (Phase 1-2)
-3. Grazing heat maps, days-since-grazed, rest tracking (Phase 2)
-4. Activity/rumination, welfare alerts, separation alerts (Phase 2-3)
-5. Rotation planning, remote shifting, heat detection (Phase 3+)
-6. Pasture biomass, water monitoring (later)
+| 0 Bench | Boards on the desk, pulse perfboard, bench tests | ~$102 each at 5 (INF) |
+| 1 Own herd | 10-50 head, one base | same |
+| 2 Friends | a handful of ranches, batches of ~50, one engine for all | ~$74 (INF) |
+| 3 Small business | tens of ranches, merged custom board, hosted service, support | ~$45-60 at a few hundred (INF) |
+The pulse board is the hardest part and the gate for all of it (#50).

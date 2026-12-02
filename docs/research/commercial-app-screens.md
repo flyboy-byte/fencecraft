@@ -1,6 +1,6 @@
 # Commercial app screens and flows, against ours
 
-Status: **PROPOSED** (Claude, 2026-11-30). Step 1 of [PLAN.md](../../PLAN.md) §7, for the owner's leaning to take the
+Status: **PROPOSED** (Claude, 2026-11-30). Step 1 of the old [PLAN](../history/plan-to-2026-12-01.md) §7, for the owner's leaning to take the
 best of each app (#74). Public pages only; **no vendor app was installed or tried.** Screens are described in our own
 words; no vendor images, names for our features or layouts are to be copied.
 

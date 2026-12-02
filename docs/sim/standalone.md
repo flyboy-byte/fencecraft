@@ -1,7 +1,7 @@
 # Independent cattle simulator (as built, 2026-11-30)
 
 Decisions: #96 defines the independent simulator; #97 requires natural cow movement. Commands and installation:
-[sim/README.md](../../sim/README.md). PLAN.md §7 remains the only execution order.
+[sim/README.md](../../sim/README.md). ROADMAP.md (then PLAN.md §3) holds the order (#102).
 
 ## Boundary
 

@@ -30,7 +30,7 @@ _Decision history: docs/decisions.md. Ideas: IDEAS.md. Evidence: docs/._
 **Implementation status (PR #46, 2026-11-30; not deployed):** the NumPy-only world, independent runner/viewer,
 world checkpoints, scoreboard and optional native-collar example are built. Full behavioural baseline and realism
 validation remain open. The legacy engine/firmware runner remains a separate integration. The [assessment](docs/audits/standalone-cattle-sim-assessment-2026-11-30.md)
-records the evidence; PLAN.md §7 holds the delivery plan.
+records the evidence; ROADMAP.md holds the order of phases (#102).
 
 The browser-owned cattle sandbox (live since 2026-11-30) uses the ranch app for fence moves, herd and collar status, and alerts.
 It supports pause and fast-forward, with the full simulation settings catalog in the Ranch tab (decision #82).
@@ -106,7 +106,7 @@ Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, al
 - Measure pulse output before animal use; daily skin and fit checks early on (wool on sheep).
 
 ## 8. Phases
-What's next lives in [PLAN.md](PLAN.md) §7 (#79). The older hardware phase table is in [ROADMAP.md](ROADMAP.md).
+What's next lives in [ROADMAP.md](ROADMAP.md) (then PLAN §3) (#79). The older hardware phase table is in [ROADMAP.md](ROADMAP.md).
 
 ## 8b. Base specs to build from
 - docs/design/firmware-spec.md — HAL, loop, geofence engine, cue state machine, hard limits, power policy, logging

@@ -71,8 +71,8 @@ ranchers. Cost to us is cents a ranch (ROADMAP Scale 3). Never required: self-ho
 | G4 A herd wears them | audio-only then lowest pulse, inside a physical fence, owner present (T8-T9) | welfare protocol |
 | G5 Sell to a stranger | batch build, setup guide, support, warranty | later (Scale 3) |
 
-## 6. Next 90 days (proposed; PLAN.md §7 decides)
-1. **Validation (G1):** send the demo to the Monil family and two other ranchers with the four questions in PLAN §8; log
+## 6. Next 90 days (proposed; ROADMAP.md decides)
+1. **Validation (G1):** send the demo to the Monil family and two other ranchers with the four questions in PLAN §5; log
    answers in `docs/interviews/`. Cheapest step with the most information.
 2. **Two or three Wio Tracker L1 boards** (~$60-150) and the board HAL; battery and GPS on the bench (T1, T3).
 3. **Pulse board perfboard** (G2), ~$20-40 of parts plus measurement.

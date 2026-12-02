@@ -1,8 +1,17 @@
 # Docs index
 
-Every doc in the repo, by what it is for. Start at the top-level `SPEC.md` (what the system is) and
-[decisions.md](decisions.md) (every decision, its status and why). `AGENTS.md` gives the reading order for a new
-session; `HANDOFF.md` says what is in progress right now.
+**Reading path (#102):** [ROADMAP.md](../ROADMAP.md) (the road) → [PLAN.md](../PLAN.md) (where we are, what's next,
+open items) → the doc for your area below. [SPEC.md](../SPEC.md) is what the system is; [decisions.md](decisions.md)
+every decision and why; `HANDOFF.md` what is in progress right now. Superseded plans live in [history/](history/).
+
+By phase of the road:
+| Phase | Start with |
+|---|---|
+| 1 One engine | [sim/ranch-engine.md](sim/ranch-engine.md), then [sim/standalone.md](sim/standalone.md) and [sim/gap.md](sim/gap.md) |
+| 2 The collar as it will ship | [design/firmware-spec.md](design/firmware-spec.md), [design/protocol-spec.md](design/protocol-spec.md), [hardware/hardware-options.md](hardware/hardware-options.md) (Wio L1, #101) |
+| 3 The business in the engine | [business/business-plan.md](business/business-plan.md), [hardware/battery-estimate.md](hardware/battery-estimate.md) |
+| 4 Show it | [audits/where-it-stands-2026-12-01.md](audits/where-it-stands-2026-12-01.md), [audits/monil-rancher-audit-2026-12-01.md](audits/monil-rancher-audit-2026-12-01.md), [research/competitor-openpasture-2026-12-01.md](research/competitor-openpasture-2026-12-01.md) |
+| 5 Hardware | the "Paused hardware" list at the end |
 
 Status words used in titles and rows: **as built** (describes code that exists), **spec** (what code must do),
 **proposal** (Claude's, not decided), **scope** (lists what is unknown, decides nothing), **research digest**
@@ -13,9 +22,9 @@ Status words used in titles and rows: **as built** (describes code that exists),
 |---|---|
 | `README.md` | Landing page |
 | `SPEC.md` | One-page system spec, the source of truth |
-| `ROADMAP.md` | Hardware, later: the picture at each scale; not what's next |
+| `ROADMAP.md` | The road: phases 0-6 in order and the rules of the road (#102). Read first |
 | `AGENTS.md` | Rules and reading order for any coding agent (`CLAUDE.md` imports it) |
-| `PLAN.md` | **Where we are and what's next** (the only doc that says next, #79): status, parity, open items, tracks |
+| `PLAN.md` | Where we are on the road, the next steps of the current phase, every open item (#102) |
 | `HANDOFF.md` | What is in progress; replaced at each pause |
 | `IDEAS.md` | Running idea log, dated, appended |
 
@@ -99,6 +108,12 @@ Ranch files (every sim knob, presets): `sim/ranches/README.md`.
 | Doc | What | Status |
 |---|---|---|
 | [business-plan.md](business/business-plan.md) | What we sell, first buyers, price and unit economics against the market, gates G1-G5, next 90 days, risks | proposal (2026-12-01) |
+
+## history/ — superseded plans, kept whole
+| Doc | What |
+|---|---|
+| [plan-to-2026-12-01.md](history/plan-to-2026-12-01.md) | PLAN.md before the 2026-12-01 merge: dated done table, parity tables, tracks A/F/R/B-E, sim queue, older demo steps |
+| [roadmap-to-2026-12-01.md](history/roadmap-to-2026-12-01.md) | ROADMAP.md before the rewrite: Scale 0-3 pictures, Order 1/2, the shocker track, chunks C1-C… |
 
 ## background/ — superseded (predate decision #22, own firmware)
 [architecture.md](background/architecture.md), [system-architecture.md](background/system-architecture.md),
