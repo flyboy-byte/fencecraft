@@ -185,7 +185,7 @@ across a line); move-mode rate **picked by the numbers** (F24c works out 1, 2, 3
 
 *Gates (fixed before building):*
 - **Simulator first, behind a setting.**
-- **Compare against v6 and an open move, same cows and seeds, no `--grazed`:** time to 9 in 10 across (F24a bands),
+- **Compare against v6 and an open move, same cows and seeds, `--grazed 1` only (multiplier 1 = no thinning; leaving the flag out also runs 0.25, Codex #65 C2):** time to 9 in 10 across (F24a bands),
   cows needing recovery, recovery time, cues and pulses per cow, battery used per move, airtime per base.
 - **Ship rule:** ship only if no cow stays out longer than a fixed limit, and pulses per cow are within budget.
 
@@ -270,9 +270,12 @@ numbers pick").
   - **What to count:** STATUS at SF8/BW250 (the protocol-spec default) for 30, 100 and 300 collars per base; uplink
     slots per interval against `N_SLOTS`; fence-step downlinks (chunks × collars, using the shared herd-fence copy);
     the FCC 400 ms dwell and channel use.
-  - **Tools:** there is no airtime calculator yet (`tools/README.md`: "not built"; `loadgen.py` measures engine
-    load, not radio). Write a small `tools/airtime.py` from the standard LoRa time-on-air formula (Semtech's), with
-    frame sizes from `opcodec`. That one script is F24c's only code; it also fills the old "airtime calculator" gap.
+  - **Tools:** no airtime command yet (`tools/README.md`), but the formula exists and is tested:
+    `lora_airtime_ms()` in `firmware/common/src/proto.cpp:140`, used by the simulated radio, with a test in
+    `test_core.cpp`. `tools/airtime.py` wraps or mirrors it, tested against it over a parameter grid (Codex #65 C3).
+    It adds the workload: fence chunks, acks and retries, per-cow recovery fences, report schedules.
+  - **Name outputs right:** `run.py`'s `channel_busy_fraction` is offered load (summed airtime). Measured loss and
+    occupied time are different numbers.
   - **Baseline:** SPEC.md estimates about 2.8 % channel use with one hop (lora-network-scope §5).
   - **Watch for:** BW250 is already outside the FCC 500 kHz digital-modulation case (§4b). State the case each number
     assumes.
@@ -287,7 +290,7 @@ numbers pick").
 
 *The loop that stalls today.* v6 closes the back line only after the rearmost cow walks on: it stays behind her
 predicted position plus the zone plus 15 m, so no cow ever hears it. A cow walks on only for grass within 90 m, the
-herd, or a nearer trough. In a sandbox, with no `--grazed` thinning, nobody has a reason to go, so nothing moves.
+herd, or a nearer trough. In a sandbox, with `--grazed 1` only (multiplier 1 = no thinning; leaving the flag out also runs 0.25, Codex #65 C2), nobody has a reason to go, so nothing moves.
 Trials hid this by thinning the old paddock's grass.
 
 *The fix lives on both sides. Fence: the enclosure may press, within limits. Cow: she responds the way real cattle
