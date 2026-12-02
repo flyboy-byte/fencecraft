@@ -18,7 +18,11 @@ Written 2026-12-01, late. Only what's in progress and what a new session would t
   "Break one collar strap" / "Put it back on"), E3 fault timeline (`sim/opsim/faults.py`; drills survive restarts;
   failing battery via new `leak_ma` collar-sim input), E4 first half (sandbox cow sheet "Inside the collar right
   now"). New drills and the card are tested, **not yet seen in a browser**.
-- **Next:** E4 second half (collar rings and radio links on the map/viewer), then lane D. Off fence / Back on (#106) built
+- **Lane D done (2026-12-01):** guided move v6 (trends), gate passed, the map draws it; watched end to end on the live
+  sandbox (5 steps, nobody left outside; a guided move needs water in the new paddock or the old-water rule holds it).
+  Not built: the collar half (warn on time to the line), direction cues with no line (#97, owner's call).
+- **Next:** owner's pick. Candidates: the Monil-audit demo items (training card, pulse-paused alert, rotation checks),
+  or the collar half of the merged design. Off fence / Back on (#106) built
   2026-12-01: new firmware message `FENCE_OFF`; tested end to end and **seen working on the live site** (2026-12-01, headless browser: collar 1002 dropped to fence 0, safe, quiet). E4 map overlay seen too.
 
 ## Trip-wires

@@ -55,6 +55,7 @@ TREND_MAX_MPS = 0.5      # a trend faster than a brisk walk is GPS error
 BACK_TREND_MPS = 0.03    # walking back toward the line faster than this (grazing drifts slower)
 ZONE_EXTRA_M = 15.0      # wider warning zone on the closing fence while cows trend back at it
 WARN_HOLD_PER_COW = 0.5  # warnings in the last report, per cow in the move: hold
+ARROW_MAX_M = 150.0     # longest trend arrow the map draws
 
 
 def _frame(lon0: float, lat0: float):
@@ -186,7 +187,11 @@ def _view(plan: dict, cows: list[dict], trend: dict, now: int, interval: int, ba
         _, _, vx, vy = trend[c["id"]]
         x, y = to((c["lon"], c["lat"]))
         ahead = (now - c["last_fix"]) + interval
-        arrows.append([c["id"], back((x, y)), back((x + vx * ahead, y + vy * ahead)), c["id"] in back_ids])
+        dx, dy = vx * ahead, vy * ahead
+        reach = math.hypot(dx, dy)
+        if reach > ARROW_MAX_M:  # drawn shorter so the map stays readable; the line's room uses the full reach
+            dx, dy = dx * ARROW_MAX_M / reach, dy * ARROW_MAX_M / reach
+        arrows.append([c["id"], back((x, y)), back((x + dx, y + dy)), c["id"] in back_ids])
     return {"t": now, "arrows": arrows, "line_now": _across(plan, plan["back_m"]), "line_next": None}
 
 
