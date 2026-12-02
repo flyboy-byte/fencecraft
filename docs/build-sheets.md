@@ -188,3 +188,133 @@ Every row above passes its test, and the full suite (or `tools/check.sh`) is gre
 - The public ranch with paddocks, its rotation running, and a move within 2 ranch days.
 
 After that, one deploy and the manual updated.
+
+### W1 extra: the drill lock shares a key with the config lock
+`server/engine/sandbox.py` `DRILL_LOCK = 0x4F52` (added 2026-12-02) is the same advisory-lock key as `fences.set_config`.
+It's harmless (they only wait on each other) but wrong. Change it to `0x4F53`, and keep a comment listing the keys in
+use: `0x4F51` fences and moves, `0x4F52` config, `0x4F53` drills.
+
+## W4: move numbers (one small tool, no product code)
+
+### F28 R2 first: downlinks go through interference
+- **Where:** the simulated medium in `firmware/sim/sim.cpp`. Uplinks are checked for collisions; downlinks are
+  delivered without that check (Codex #66 R2 has the lines and a native probe).
+- **Change:** run the downlink through the same overlap/collision test as uplinks, including base TX against collar
+  TX at the same time.
+- **Test:** a firmware-sim test where two collars' windows overlap a base downlink. The collision is counted, and the
+  fence still arrives on a retry.
+- **Trap:** sandbox runs get slightly lossier. Re-run `tests/test_sandbox_runner.py` and the guided delivery test, and
+  expect only timing changes.
+
+### F24c: the move-mode table
+1. **`tools/airtime.py`:**
+   - A Python mirror of `lora_airtime_ms(pl, sf, bw_hz, cr_denom, preamble)` (`firmware/common/src/proto.cpp`). The
+     whole function is 8 lines.
+   - **Test:** `tests/test_airtime.py` compares it with the C function over SF7-10 × BW125/250/500 × payloads
+     10-64 B. It loads `libopsim` if it exports the function; if not, it checks against the values in
+     `firmware/common/tests/test_core.cpp`.
+   - Frame sizes come from `opcodec`: STATUS is 46 B, and fence chunks are `4 + kChunkData`.
+2. **Workload per move** (`tools/airtime.py --move`):
+   - Inputs: collars N ∈ {30, 100, 300}; report interval r ∈ {1, 2, 3, 5, 10} min; move length 12 h; fence steps
+     every 2 reports; per-cow recovery fences for k laggers ∈ {0, 3, 10}.
+   - Each step is one herd-fence download. Count chunks × collars, because each collar downloads it in its own
+     window, plus acks.
+   - Output: airtime per hour; the offered-load share of the channel; uplink slots used against `N_SLOTS`.
+   - Check the 400 ms FCC dwell per frame.
+   - **State the band case:** BW250 is outside the 500 kHz digital-modulation case (PLAN §4b), so give the
+     SF9/BW500 numbers beside it.
+3. **Battery** (`tools/battery_budget.py`, which has `per_day(p, fix_min, near_h, cues, pulses, report_min)`): a
+   move day at each r, with `near_h` ≈ move hours, since the collar runs 1 Hz GPS near a moving line. Report:
+   - extra mAh per move;
+   - battery days at one move a week and one a day;
+   - both with `Parts()` and `--sim` currents, all marked INF until T3/T4.
+4. **Measured loss:** `opsim` short runs at `--report-min` 2 and 5 with 100 cows. Report measured delivery and loss,
+   not just offered load (`channel_busy_fraction` is offered load).
+5. **Output:** one table in `sim/docs/guided-move.md`, "Move mode numbers", and a recommended r with the reason.
+   **Done when:** the owner picks r.
+- **Trap:** today the engine has **one** ranch-wide config (`fences.set_config`, `config` table) sent to every collar.
+  A herd-wide move-mode rate is just a config change. A **per-cow** 1-min rate for a lagging cow needs per-collar
+  config, which is new: a W5 item.
+
+## W5: move system v7 in the simulator (design: guided-move.md "Move system v7: the plan")
+Bands M1-M6 come from W3 (`sim/docs/move-evidence.md`). Until then, the gate uses the comparison only (v7 against v6
+against open).
+
+### F27 first: weather you can replay
+- **`sim/opsim/scenario.py`/`simulation.py` weather:** add an optional `weather_trace` (a CSV or npz with source,
+  place, UTC, units and hash) that the world samples by its own clock. The generator stays the default.
+- **Scenes** in `sim/weather/`: `hot-clear`, `overcast-3d`, `cold-no-charge`, `wet-windy`, each a few days, plus a
+  restart test.
+- **Test:** the same trace and seed give the same samples and herd positions after save/restore; pause doesn't
+  advance the weather.
+
+### v7 part 1: the push fence (`server/engine/guide.py`)
+- **A setting,** `GUIDE_VERSION = 6 | 7`. Default 6 until the gate passes. The trial passes it per run, and a ranch
+  setting can switch it later. It is not a new mode (owner).
+- **Projection:** `trends()` already gives each cow `(position along the axis, speed along it, vx, vy)` from
+  `TREND_REPORTS`. Add:
+  - **the behaviour forecast:** what the world model says she'll do next. It is read in the simulator only (sandbox
+    or trial), through `Runner.collar_truth()`'s activity, and **never** used on a real ranch, so v7 must work
+    without it. Keep it behind a flag and compare with and without;
+  - **her history:** her share of past steps where she lagged (meta `guide_history`).
+- **Step rule** (replaces "behind the rearmost cow's worst case"): choose the line `L` where the **projected** share
+  of cows ahead of `L` when the fence lands is at least `STEP_SHARE` (start 0.9). Cows behind it are expected to hear
+  it, and are counted.
+  - **Hold** if that number is over `PRESS_MAX_PER_STEP` (start 2), or if warnings or pulses hit v6's existing
+    `WARN_HOLD_PER_COW` / `PULSE_HOLD`.
+  - **Give up** stays at v6's `PULSE_GIVE_UP` or any escape past the old paddock's edge.
+- **Never** cut so a cow ends up outside **both** the new line and the old paddock: she must stay inside her own
+  fence (part 3). `_contains()` stays as the encoded-polygon guard.
+- **Lane-following cut:** `_cut(plan, line_m)` cuts straight across the axis today. For an L-shaped lane, cut along
+  the lane's centreline. Measure `line_m` as distance along the path, not along the axis (shapely
+  `LineString.project` / `interpolate`).
+- **Old water:** today the line won't pass water only in the old ground until 9 in 10 are across. v7 relaxes this
+  for the herd when its median "minutes since last near a trough" (from positions) is under `DRANK_RECENT_MIN` (start
+  90).
+- **Test** (`tests/test_guide_geometry.py` style, no DB):
+  - a synthetic herd walking forward: the line advances every 2 reports;
+  - a herd standing still: the line advances until ≤ 2 cows are pressed, then holds;
+  - an L-lane: the cut follows the lane;
+  - recent drinking passes old water, while thirsty cows hold.
+
+### v7 part 2: move-mode reporting
+- **Herd-wide:** at move start, `moves.start` saves the current config, then calls `fences.set_config` with
+  `report_min = r` (W4's pick). `_end()` restores the saved config.
+- **Per-cow (new):** `collar_config` (collar_id → config version), like `collar_fence`. `desired_downlinks` sends a
+  collar its own config when it has one, using the same `DG_CONFIG` group, so the firmware needs nothing new.
+- **Safety:**
+  - In the engine now: restore on cancel, close or give-up.
+  - On the collar later (W6): a deadline, so a dead server can't leave collars at 1-min reports.
+- **Test:** `tests/test_engine.py`:
+  - a config with `report_min = r` goes out at start and is restored at the end and on cancel;
+  - a per-collar config goes to that collar only.
+
+### v7 part 3: recovery (a), a lagging cow's own closing fence
+- **Trigger:** at a step, any cow projected to be left behind the new line gets an **own fence = the old paddock
+  minus nothing**, via `fences.assign(conn, version, [cid])`. It is contained inside the old paddock edge. She also
+  gets a per-cow 1-min config.
+- **Each report:** close her own fence toward the herd's line with the same projection (hers alone). When she's
+  inside the herd's current fence, drop her own (`collar_fence` row removed), so she rejoins the herd fence.
+- **Escape:** a cow past the old paddock's edge is a real ESCAPE. Today's alert stays; no recovery cueing.
+- **(b), a guiding algorithm on its own,** is **not** built: it waits for the owner (#97).
+- **Test:**
+  - one cow held still in the old paddock while the herd moves: she gets an own fence, it closes, and she rejoins;
+  - no cow is ever outside all her fences.
+
+### The gate (fixed before running)
+- **Command:**
+  ```
+  tools/herd_move_trial.py --modes open guide --guide-version 6 7 --grazed 1 --seeds 1 2 3 --weather <scene>
+  ```
+  Add `--guide-version` and `--weather` to the trial. Run hot-clear and overcast-3d. Record the code commit and the
+  trace hash in the results.
+- **Measures:**
+  - time to 9 in 10 across;
+  - cows needing recovery, and recovery time;
+  - warnings and pulses per cow;
+  - no cow outside all her fences for more than `OUT_MAX_MIN` (start 10);
+  - battery used per move, and airtime offered.
+- **Ship rule:** v7 finishes sooner than v6 on every seed, with pulses per cow ≤ the open move's and no cow out past
+  `OUT_MAX_MIN`. With W3's bands, also inside M1-M3.
+- **Then:** a map video (the scratchpad `guided.py` pattern, at 240x) for the owner, who decides. Until then v7 stays
+  behind the setting.
