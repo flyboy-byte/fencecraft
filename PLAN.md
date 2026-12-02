@@ -58,6 +58,7 @@ business; cows only change when a test needs it.
 ### Work queue (2026-12-02): start here
 Each batch is **one** commit series, **one** full test run, **one** deploy (the owner is credit-limited: no subagents).
 Every batch updates `docs/manual.md` in the same commit (F25). The detail for each F-item is in §4b.
+Order confirmed by the owner 2026-12-02.
 | Batch | Items | Needs first | Done when | Size |
 |---|---|---|---|---|
 | W1 fix today's gaps | F21 (base with no counters gets a reservation), F23 (drill ids, no double hit) | — | Codex's #63 R1 and #64 D1 cases pass as tests | S |
@@ -234,6 +235,10 @@ across a line); move-mode rate **picked by the numbers** (F24c works out 1, 2, 3
 - **Compare against v6 and an open move, same cows and seeds, no `--grazed`:** time to 9 in 10 across (F24a bands),
   cows needing recovery, recovery time, cues and pulses per cow, battery used per move, airtime per base.
 - **Ship rule:** ship only if no cow stays out longer than a fixed limit, and pulses per cow are within budget.
+
+*Not a new mode* (owner, 2026-12-02: "What we're doing is improving. It's definitely not a new mode"): v7 is the next
+version of the guided move, built in place in `guide.py` behind a setting until its gate passes, then the default.
+v6 stays only as the trial baseline.
 
 *Order:* F24a (studies) → F24c (battery and airtime numbers for move mode) → part 1 in the simulator → part 3 →
 part 2 on the simulated radio → the gate → the owner decides → firmware part 4 later. This supersedes "press mode"
