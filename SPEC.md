@@ -1,7 +1,7 @@
 # Open Pasture: system specification v0.1
 
 _Status: scoping. Spec v0.1 reflects current choices as of 2026-11-26; nothing is locked (see decisions.md for status and why). The software parts (firmware core, simulator, base agent, engine, app) are built and run as a public demo; no hardware exists. Where things stand: PLAN.md._
-_Decision history: docs/decisions.md. Ideas: IDEAS.md. Evidence: docs/._
+_Decision history: docs/decisions.md. Old idea log: docs/history/ideas-to-2026-12-01.md. Evidence: docs/research/._
 
 > **Direction, 2026-11-27 (owner, #58):** build this out as a full ranch sim with geofencing, run as a public demo on the
 > VPS (PWA + TWA). No commitment to hardware: the hardware parts below describe the design if it is ever built.
@@ -29,7 +29,7 @@ _Decision history: docs/decisions.md. Ideas: IDEAS.md. Evidence: docs/._
 
 **Implementation status (PR #46, 2026-11-30; not deployed):** the NumPy-only world, independent runner/viewer,
 world checkpoints, scoreboard and optional native-collar example are built. Full behavioural baseline and realism
-validation remain open. The legacy engine/firmware runner remains a separate integration. The [assessment](docs/audits/standalone-cattle-sim-assessment-2026-11-30.md)
+validation remain open. The legacy engine/firmware runner remains a separate integration. The [assessment](docs/history/audits/standalone-cattle-sim-assessment-2026-11-30.md)
 records the evidence; ROADMAP.md holds the order of phases (#102).
 
 The browser-owned cattle sandbox (live since 2026-11-30) uses the ranch app for fence moves, herd and collar status, and alerts.
@@ -100,7 +100,7 @@ Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, al
 - Never pulse a standing animal. Max 2 pulses per event (zone 3 ends in escape). Hard limits are never OTA-settable.
 - Moving a fence onto an animal never cues it; it re-arms once the animal is back inside.
 - Stim hardware can't fire from a stuck pin or faster than its hardware rate limit (decision #36).
-- Gap audit and the defaults behind these: docs/audits/gap-audit-2026-11-26.md (decisions #30-#42, all Claude proposals, not owner decisions).
+- Gap audit and the defaults behind these: docs/history/audits/gap-audit-2026-11-26.md (decisions #30-#42, all Claude proposals, not owner decisions).
 - Train inside a physical fence; audio-only sessions before any pulse.
 - Keep a physical perimeter, especially along roads; virtual fence for interior and rotation.
 - Measure pulse output before animal use; daily skin and fit checks early on (wool on sheep).
@@ -130,4 +130,4 @@ See docs/research/prior-art-github.md. Closest: AgOpenCollar (AGPL, same backend
 
 ## 11. Context
 - People in the owner's wider network (not immediate family) use commercial systems, including Monil; good for customer interviews (docs/business/validation.md).
-- Evidence and sources: docs/research/research.md, hardware/docs/welfare-and-stimulus.md, docs/history/background/mesh-limits.md, docs/research/market-and-funding.md, docs/research/regulations.md, docs/research/regulatory-and-ip.md.
+- Evidence and sources: docs/history/research.md, hardware/docs/welfare-and-stimulus.md, docs/history/background/mesh-limits.md, docs/research/market-and-funding.md, docs/research/regulations.md, docs/research/regulatory-and-ip.md.

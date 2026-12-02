@@ -155,7 +155,7 @@ is a gate or a deadline.
 | How the pieces join, failure modes | `docs/system-integration.md` |
 | Backend engine on a Pi | `server/docs/backend-engine.md` |
 | Parts menu and per-collar cost | `firmware/docs/hardware-options.md` |
-| Pulse board | `hardware/stimulus/` (`docs/research/original-scope.md`, `DESIGN.md`, `STATE.md`) |
+| Pulse board | `hardware/stimulus/` (`docs/history/original-scope.md`, `DESIGN.md`, `STATE.md`) |
 | Firmware and protocol | `firmware/docs/firmware-spec.md`, `firmware/docs/protocol-spec.md` |
 
 ## Older outlines, kept for history

@@ -7,9 +7,9 @@ is retained as history and a list of dataset/feature leads; its firmware-first o
 Status: **PROPOSED** (Claude), written at the owner's request: "a cow behavior expansion plan. And how to get there."
 Plan only. Nothing here is coded, no target is changed, and no rule is touched. The owner can come back to it later.
 Builds on #57 (take cow behaviour to an over-engineered level), #58 (full ranch sim, public demo), #60 (all cattle
-classes) and #62 (breeding states, PROPOSED). Design and targets so far: [cow-model.md](cow-model.md); how the fit was done:
-[cow-fitting.md](cow-fitting.md). No new web research was done for this plan; every number comes from those docs and
-`docs/audits/cow-audit-2026-11-27.md`.
+classes) and #62 (breeding states, PROPOSED). Design and targets so far: [cow-model.md](../../../sim/docs/cow-model.md); how the fit was done:
+[cow-fitting.md](../../../sim/docs/cow-fitting.md). No new web research was done for this plan; every number comes from those docs and
+`docs/history/audits/cow-audit-2026-11-27.md`.
 
 ## 1. Where the cows are now (checked in the repo, 2026-11-27)
 | Area | State | Evidence |
@@ -131,6 +131,6 @@ ranch look different from a flat toy. Phase 3 and 4 wait for the owner's pick or
 Any coding, any change to targets, collar firmware, pulse limits, and the fence rules themselves.
 
 ## In the repo
-`sim/docs/cow-model.md`, `sim/docs/cow-fitting.md`, `docs/audits/cow-audit-2026-11-27.md`, `sim/opsim/cattle/`
+`sim/docs/cow-model.md`, `sim/docs/cow-fitting.md`, `docs/history/audits/cow-audit-2026-11-27.md`, `sim/opsim/cattle/`
 (`behaviour.py`, `movement.py`, `herd.py`, `classes.py`, `calves.py`, `params.py`, `realdata.py`, `fit.py`, `calibrate.py`),
 `HANDOFF.md` (next steps), `docs/decisions.md` (#54, #57, #58, #60, #62).

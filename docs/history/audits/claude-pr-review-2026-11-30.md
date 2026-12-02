@@ -50,7 +50,7 @@ that mostly follows the plan; fix five things before it goes live.**
 - #15 is a hardware note: fine to keep. #16 is a separate local simulator page that the hosted sandbox replaces: close.
 - #21 replaces `HANDOFF.md` and drops open items, verify steps and the do-not-re-raise list: don't take that file. Its
   audit docs can be copied over.
-- Expect small doc conflicts with `main` (`PLAN.md`, `decisions.md`, `IDEAS.md`, `docs/README.md`).
+- Expect small doc conflicts with `main` (`PLAN.md`, `decisions.md`, `docs/history/ideas-to-2026-12-01.md`, `docs/README.md`).
 - Set commit authors to the GitHub noreply identity on the combined branch.
 
 ## Closed 2026-11-30

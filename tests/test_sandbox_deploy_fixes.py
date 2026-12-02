@@ -1,4 +1,4 @@
-"""The five problems found before the sandbox's first deploy (docs/audits/claude-pr-review-2026-11-30.md)."""
+"""The five problems found before the sandbox's first deploy (docs/history/audits/claude-pr-review-2026-11-30.md)."""
 from pathlib import Path
 
 import psycopg

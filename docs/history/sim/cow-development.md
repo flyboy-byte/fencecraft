@@ -20,8 +20,8 @@ when they explain a measured shortfall. A more elaborate model with the same une
 
 | Evidence | Finding | Limit |
 |---|---|---|
-| RECORDED, 2026-11-27: [A](cow-fitting.md#side-effects) | 15/20; inactivity, lying bouts, distance, drinking visits and hot-night grazing miss | Historical dry-cow result, not a score of PR #46 |
-| RECORDED, 2026-11-27: [E](cow-fitting.md#how-good-the-cows-are-now) | 6/9 against CPER steers; long-distance days, hourly pattern and observation/GPS row miss | One site/study; CARM has already been inspected |
+| RECORDED, 2026-11-27: [A](../../../sim/docs/cow-fitting.md#side-effects) | 15/20; inactivity, lying bouts, distance, drinking visits and hot-night grazing miss | Historical dry-cow result, not a score of PR #46 |
+| RECORDED, 2026-11-27: [E](../../../sim/docs/cow-fitting.md#how-good-the-cows-are-now) | 6/9 against CPER steers; long-distance days, hourly pattern and observation/GPS row miss | One site/study; CARM has already been inspected |
 | READ: `behaviour.py`, `herd.py` | Hunger, gut fill, chewing, thirst, heat and lying need influence choices | Mechanisms are largely heuristic; totals cannot validate every mechanism |
 | READ: `behaviour.py` | Neighbour copying, rank/friendship-weighted following and trough access already exist | Adding a named leader is not automatically a realism improvement |
 | READ: `classes.py`, `calves.py` | Dry cows, pairs, yearlings and uncollared calves are implemented | Full class target set C is still unscored |

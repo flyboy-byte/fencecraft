@@ -95,14 +95,14 @@ PR; T1 is partial until that evaluation is recorded.
 
 ## Cow-development work packet (PROPOSED, Codex, 2026-11-30)
 
-[cow-development.md](cow-development.md) turns the animal gaps into baseline/measurement gates and independent
+[cow-development.md](../../docs/history/sim/cow-development.md) turns the animal gaps into baseline/measurement gates and independent
 behaviour experiments. It preserves the existing bands and separates cow truth from observation errors. ROADMAP.md (#102)
 holds the recommended order; the earlier ordering below is historical.
 
 ## 4. Earlier order (PROPOSED, Claude; superseded by #96 where it conflicts)
 
 **2026-11-30:** the owner chose an independent cattle simulator (#96). Current order: ROADMAP.md (#102);
-the [standalone assessment](../../docs/audits/standalone-cattle-sim-assessment-2026-11-30.md) separates core gaps from
+the [standalone assessment](../../docs/history/audits/standalone-cattle-sim-assessment-2026-11-30.md) separates core gaps from
 Fencecraft integration gaps. The earlier order below is retained as history.
 1. **T1 scoreboard**, then run it once on today's code: every later step is judged by it.
 2. **C1 and C2** (the fence learning gaps), with **C4** scored alongside: these decide whether the sim can tune the

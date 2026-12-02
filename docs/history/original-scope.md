@@ -61,7 +61,7 @@ An open, repairable, vendor-neutral virtual-fence system that small and mid-size
 - Keep software under a permissive or copyleft license that allows commercial use
 
 ## 8. Key risks
-1. **FCC/regulatory:** Part 15 certification needed to sell. Meshtastic default configs may not comply. See docs/research/research.md.
+1. **FCC/regulatory:** Part 15 certification needed to sell. Meshtastic default configs may not comply. See docs/history/research.md.
 2. **Patents:** geofenced collars are litigated in the pet space. A freedom-to-operate review is required before selling.
 3. **Animal welfare and rules:** sheep data is weaker than cattle data. Needs a welfare protocol and likely ethics oversight for trials.
 4. **Mesh limits:** LoRa mesh is low bandwidth. Do not use it for real-time command loops.

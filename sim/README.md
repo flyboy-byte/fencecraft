@@ -34,7 +34,7 @@ Two sims (Runner, Simulation); Phase 1, step E1 joins them. Cows: good enough (#
 | [guided-move.md](docs/guided-move.md) | guided moves, trials, the merged trend idea |
 | [cow-model.md](docs/cow-model.md), [cow-fitting.md](docs/cow-fitting.md) | the cows and their scoreboard |
 | [sandbox-scope.md](docs/sandbox-scope.md), [sim-land-scope.md](docs/sim-land-scope.md), [demo-rotation-scope.md](docs/demo-rotation-scope.md) | sandboxes, land, demo rotation |
-| [realism-framework.md](docs/realism-framework.md), [cow-development.md](docs/cow-development.md), [cow-expansion-plan.md](docs/cow-expansion-plan.md), [movement-strategies.md](docs/movement-strategies.md) | older cow plans (Codex/Claude proposals), on hold under #102 |
+| [realism-framework.md](../docs/history/sim/realism-framework.md), [cow-development.md](../docs/history/sim/cow-development.md), [cow-expansion-plan.md](../docs/history/sim/cow-expansion-plan.md), [movement-strategies.md](../docs/history/sim/movement-strategies.md) | older cow plans (Codex/Claude proposals), on hold under #102 |
 
 ---
 

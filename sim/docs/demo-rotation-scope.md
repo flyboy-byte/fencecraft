@@ -1,6 +1,6 @@
 # Step 7: the demo ranch walks its own herd (scope, 2026-11-30)
 
-[old PLAN](../../docs/history/plan-to-2026-12-01.md) §7 step 7, herd-move H4. Written by Claude after the [sim audit](../../docs/audits/sim-and-moves-audit-2026-11-30.md)
+[old PLAN](../../docs/history/plan-to-2026-12-01.md) §7 step 7, herd-move H4. Written by Claude after the [sim audit](../../docs/history/audits/sim-and-moves-audit-2026-11-30.md)
 found that step 7 as first written could not work. Everything here is PROPOSED (Claude) unless marked otherwise.
 
 ## 1. Why the first version couldn't work

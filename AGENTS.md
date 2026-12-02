@@ -60,7 +60,7 @@ pieces · talks to · state · docs). Index of rooms and cross-room docs: `docs/
 | Deploy, live demo | `deploy/` (`deploy/vps/README.md`) |
 | Business, competitors, research | `docs/business/`, `docs/research/` (openpasture is a peer, #103) |
 
-Outdated, don't build from these: `docs/history/background/` (predates #22, Meshtastic content), `docs/research/original-scope.md`,
+Outdated, don't build from these: `docs/history/background/` (predates #22, Meshtastic content), `docs/history/original-scope.md`,
 `firmware/docs/phase1-bench-plan.md` (superseded in part; the Heltec kit there is a Claude option, not the owner's pick).
 
 ## Core design rules (current; changing one needs the owner and a dated why in decisions.md)
@@ -110,7 +110,7 @@ docs/             cross-room only: decisions, business, research, audits, histor
 - **Provenance:** nothing is locked. Owner choices are CHOSEN (owner), his ideas LEANING (owner), Claude's suggestions PROPOSED (Claude). Never cite a proposal or a leaning as the owner's choice; if the owner says otherwise now, he wins and the row changes.
 - **Every decision says why.** New or changed rows in `docs/decisions.md` carry a Why: the owner's words, or *(inferred)* / *not recorded*. Never invent the owner's reason.
 - Don't ask questions with obvious answers (e.g. collars on lambs). Ask only when the answer changes what gets built.
-- When a decision changes: update `docs/decisions.md`, `SPEC.md`, and append to `IDEAS.md` with a date.
+- When a decision changes: update its `docs/decisions.md` row (and "Live now"), and `SPEC.md` if the system changes. IDEAS.md was retired 2026-12-01 (archived in `docs/history/`).
 - Commit style: short imperative subject.
 
 ## Open items

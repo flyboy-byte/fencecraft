@@ -45,6 +45,10 @@ That last column is the point: **the same scenario runs with one simulated colla
 collar is tested against cows, fences and moves long before it goes near a cow, and the battery numbers come from the
 board's own current meter while the sim drives it through a busy day.
 
+**Prior art (2026-12-01):** [engines that run real software in a simulated world](../../docs/research/engine-prior-art-2026-12-01.md):
+the radio as its own medium that owns time (BabbleSim), one bridge message set for simulated and real boards (PX4
+HITL), ordered systems over components (Gazebo Sim), seed + input log for replay and what-ifs (Factorio).
+
 ## 3. Steps (each ends with something to watch, #98)
 | # | Step | Done when | Size |
 |---|---|---|---|

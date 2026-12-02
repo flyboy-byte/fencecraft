@@ -1,5 +1,5 @@
 """The simulator's fake owner: it carries on after a restart, and its random edits come as often as set
-(docs/audits/sim-and-moves-audit-2026-11-30.md S1, S2)."""
+(docs/history/audits/sim-and-moves-audit-2026-11-30.md S1, S2)."""
 import numpy as np
 
 from opsim.scenario import FakeOwner

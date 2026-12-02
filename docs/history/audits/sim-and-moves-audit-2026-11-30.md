@@ -11,8 +11,8 @@ or sim files, read-only), *ran* (a test or command). *Inferred* means reasoned f
 ## What became of it (same day)
 The owner: "Fix all that". Fixed in code 2026-11-30 with tests: S1 (`tests/test_fake_owner.py`), S2 (and the demo's
 random edits off, #94), S3's shrink (the strip holds at the end of the field; step 7 itself rescoped in
-[demo-rotation-scope](../../sim/docs/demo-rotation-scope.md)), S4, M1-M5 (`tests/test_herd_move.py`, #95), and both UI bugs
-in §4. The trial gaps (§3) are in [sim/docs/gap.md](../../sim/docs/gap.md) T4. Deployment is recorded in PLAN §3.
+[demo-rotation-scope](../../../sim/docs/demo-rotation-scope.md)), S4, M1-M5 (`tests/test_herd_move.py`, #95), and both UI bugs
+in §4. The trial gaps (§3) are in [sim/docs/gap.md](../../../sim/docs/gap.md) T4. Deployment is recorded in PLAN §3.
 
 ## In short
 - **One bug will show on the public demo tomorrow.** The simulated owner forgets where its fence is whenever the sim
@@ -44,7 +44,7 @@ So after the fence opens, the old line itself holds her back for days, unless th
 That explains the trials: with the old paddock grazed down most herds crossed within an hour or two, and with it not
 grazed they took about a day. Cattle used to rotational moves often walk to fresh feed quickly (*inferred*, general
 grazing practice, nothing measured here). The 24 h alert default and every timing in
-[herd-move-scope](../../app/docs/herd-move-scope.md) §5-5a rest on this unfitted part of the model.
+[herd-move-scope](../../../app/docs/herd-move-scope.md) §5-5a rest on this unfitted part of the model.
 
 Water: a cow heads for the nearest trough on the ground, whichever fence she is under. A cow closed into a paddock
 without water keeps walking to the old trough and is warned. That is realistic, and it is why the trials put a trough

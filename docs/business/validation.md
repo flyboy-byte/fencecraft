@@ -22,4 +22,4 @@ These contacts are the fastest route to customer discovery.
 5+ interviews, 2+ willing pilot sites, and a documented list of top pain points.
 
 ## Notes
-Log interview notes in IDEAS.md or a new file per interview in docs/interviews/.
+Log interview notes in docs/history/ideas-to-2026-12-01.md or a new file per interview in docs/interviews/.
