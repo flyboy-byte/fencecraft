@@ -8,7 +8,7 @@ Written 2026-12-01, late. Only what's in progress and what a new session would t
   and ~75 older decision rows archived whole in `docs/history/` (decisions keeps "Live now" + the 30 rows it cites; the
   rest is `docs/history/decisions-log.md`, same numbers). Cow docs kept (cow-model holds the scoreboard's bands).
   Live docs ~91k words (from ~150k). Links checked (0 broken); full suite 205 passed after the moves.
-- **Skills** in `.claude/skills/`: `/resume`, `/cold-read`, `/docs-pass`. Use `/resume` to start.
+- **Skills** in `.claude/skills/`: `/where-are-we`, `/cold-read`, `/docs-pass`. Use `/where-are-we` to start (renamed from `/resume`, which Claude Code's built-in command shadows).
 - **Research saved:** engines with real software in the loop (docs/research/engine-prior-art-2026-12-01.md), how they
   organise development (engine-process-2026-12-01.md, parked as #105), livestock sim prior art.
 - **Decided:** software only until the demo is spectacular, then it goes to the family who use Monil (#104).

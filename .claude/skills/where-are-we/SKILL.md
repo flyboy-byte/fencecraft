@@ -1,5 +1,5 @@
 ---
-name: resume
+name: where-are-we
 description: Start or resume a Fencecraft (open-pasture) session - read the 60-second picture, check git, open pull requests, the live commit and the server's services, and say where things stand in five lines. Use at the start of a session, after a compaction, or when the owner says "resume", "where are we" or "wyd" with no task in hand.
 ---
 

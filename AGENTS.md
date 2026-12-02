@@ -24,7 +24,7 @@ Authoritative for all agents (Claude, Codex, others). `CLAUDE.md` imports this f
 - Build, commit straight to `main`, no PRs; deploy with `deploy/vps/ship.sh` after reading the pytest summary (#99).
 - **Do, don't just record.** New direction is one line in ROADMAP.md or a decisions row, never a new direction doc.
   Sessions ship code.
-- **Claude skills in this repo** (`.claude/skills/`): `resume` (start of a session), `cold-read` (a fresh agent tests the docs), `docs-pass` (organise docs without breaking things).
+- **Claude skills in this repo** (`.claude/skills/`): `where-are-we` (start of a session), `cold-read` (a fresh agent tests the docs), `docs-pass` (organise docs without breaking things).
 - **Outside audits (Codex, other models):** write one report file, `docs/audits/<model>-<topic>-<YYYY-MM-DD>.md`, with
   findings as proposals (file:line, what's wrong, how to check). Don't rewrite decisions, ROADMAP or PLAN; the owner
   picks what to act on. Contributing rules for anyone: [CONTRIBUTING.md](CONTRIBUTING.md).
