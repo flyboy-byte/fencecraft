@@ -170,6 +170,35 @@ battery) → Waiting for GPS (blue) → Waiting for fence (blue) → Check colla
   behaviour scores are off target (PLAN F8). Water is always the nearest trough in a straight line (PLAN F7). So
   compare runs with each other; don't read pulse counts as what real cattle would do.
 
+## 8b. How a simulated cow moves (as built, 2026-12-02)
+
+*Source: `sim/opsim/cattle/behaviour.py`, `movement.py`, `learning.py`, `params.py`*
+
+| She wants | What she does | What she knows |
+|---|---|---|
+| Grass | grazes step by step, looking 6 m and 25 m around; on poor grass, sometimes picks the best of ~10 random spots **25-90 m** away (grass, distance, near the herd, not where she was warned, not across real wire) | only what is within 90 m |
+| Water | when thirsty, walks to the **nearest trough in a straight line**; a warning makes her bear off, not change trough | every trough on the land |
+| Shade | when hot, the trees nearest the herd, skipping trees she was warned on the way to | every tree clump |
+| The herd | cut off: walks back to the herd's middle; each step is pulled a little toward the others | where the herd is, within 250 m |
+| Her calf | walks to it if it is far off | where it is |
+| Not the line | the virtual fence reaches her only through the collar: sound, pulse, and a fading memory of where she was warned | nothing else |
+
+**During a move** the engine changes only the fence (#97). She crosses into the new paddock only if:
+
+1. her own grass search, within 90 m, picks a spot there;
+2. or she follows the cows who did;
+3. or that paddock's trough is the nearest.
+
+**Known gaps** (PLAN F7, F24):
+
+- She can't see the new paddock beyond 90 m.
+- She doesn't learn that an opened fence means fresh grass.
+- She doesn't use lanes on purpose.
+- She always aims at the nearest trough.
+- No real move timings check any of it.
+
+The move trials thin the old paddock's grass (`--grazed`) to give her a reason to go; a sandbox doesn't.
+
 ## 9. Things that are never true (if you see one, it's a bug)
 - A pulse sent from the app, engine or radio.
 - A third pulse in one event, or a 21st in 24 h.
