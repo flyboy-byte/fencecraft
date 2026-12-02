@@ -48,6 +48,7 @@ Tests: `tests/` (Python, all rooms) and `firmware/common/tests/` (C++).
 ## audits/ — current reviews (older ones: [history/audits/](history/audits/))
 | Doc | By | What |
 |---|---|---|
+| [codex-fence-version-lifetime-2026-12-02.md](audits/codex-fence-version-lifetime-2026-12-02.md) | Codex | Synthetic wrap-boundary reproduction: reused version deletes a live group fence and misreads an old report as confirmation |
 | [codex-engine-completeness-opencollar-2026-12-02.md](audits/codex-engine-completeness-opencollar-2026-12-02.md) | Codex | Engine completion gaps and actual OpenCollar C firmware integration; pinned host proof, no Rust or board execution |
 | [codex-adapter-scope-rancher-readiness-2026-12-02.md](audits/codex-adapter-scope-rancher-readiness-2026-12-02.md) | Codex | Actual OpenCollar adapter slices/contracts/gates; rancher workflows, state-trust gaps and live demo evidence |
 | [where-it-stands-2026-12-01.md](audits/where-it-stands-2026-12-01.md) | Claude | Is it useful yet: software half live, no collar, pulse board unbuilt, 0 interviews |
