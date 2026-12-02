@@ -4,16 +4,15 @@ Written 2026-12-01, late. Only what's in progress and what a new session would t
 [ROADMAP.md](ROADMAP.md), next steps in [PLAN.md](PLAN.md) §3, the 60-second picture at the top of [AGENTS.md](AGENTS.md).
 
 ## In progress
-- **Docs cleanup** (owner: "keep going with cleanup"): rooms done; old audits, IDEAS.md, on-hold cow plans and outdated
-  research moved to `docs/history/`; PLAN trimmed to live items. Possible next cuts: decisions.md log into history
-  (keep only "Live now" + the rows it cites), sim/docs consolidation (cow-model + cow-fitting into one).
-- **Engine research done:** docs/research/engine-prior-art-2026-12-01.md (BabbleSim's radio medium, PX4's HITL bridge,
-  Gazebo's ordered systems, Factorio's determinism), linked from sim/docs/ranch-engine.md. Folding the 8 patterns into
-  the E1-E6 steps is not done yet.
-- **Order decided (#104):** software only for now; build until the demo is spectacular, then send it to the Monil family.
-  Cleanup stopped on the owner's word. A research agent is reading how PX4, ArduPilot, Gazebo, Zephyr/BabbleSim, CARLA
-  and Renode organise development (order they grew in, how features are added, CI, getting started, deploys, docs),
-  to set our process before any big sim move.
+- **Docs cleanup: done for now** (2026-12-01). Rooms; old audits, the idea log, on-hold cow plans, scopes of built things
+  and ~75 older decision rows archived whole in `docs/history/` (decisions keeps "Live now" + the 30 rows it cites; the
+  rest is `docs/history/decisions-log.md`, same numbers). Cow docs kept (cow-model holds the scoreboard's bands).
+  Live docs ~91k words (from ~150k). Links checked (0 broken); full suite 205 passed after the moves.
+- **Skills** in `.claude/skills/`: `/resume`, `/cold-read`, `/docs-pass`. Use `/resume` to start.
+- **Research saved:** engines with real software in the loop (docs/research/engine-prior-art-2026-12-01.md), how they
+  organise development (engine-process-2026-12-01.md, parked as #105), livestock sim prior art.
+- **Decided:** software only until the demo is spectacular, then it goes to the family who use Monil (#104).
+- **Next code step:** Phase 1 E1 (PLAN §3), unless the owner picks otherwise.
 
 ## Trip-wires
 - Live is `62d29df`. `main` also has `f0c7fbd` (guided-move v5), **not to be deployed as is**: no faster in trials, 3
