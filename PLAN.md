@@ -118,17 +118,60 @@ Scoped 2026-12-02 (PROPOSED, Claude; owner: "just wait, come back to this", so n
 | F1 | Guided-move gate not re-run on the changed cows (walls C2, learning C3) | `tools/herd_move_trial.py --modes guide --grazed 1 --seeds 1 2 3 --jobs 3`; compare to 34/31/30 pulses, none loose | no cow loose, pulses no higher than v4 (39/40/52); numbers in guided-move.md | S (runs ~1 h) |
 | F2 | Cow scores after C3 (missed beep no longer teaches) | `calibrate --fence` seeds 1-3 (seed 1 running in `runs/rescore-2026-12-02/`); update cow-model §9, drop its "20/20" lead, fix cow-fitting's settings list (`thirst_trip_l` 19, `night_makeup` 0.3) | §9 shows today's A/C, B, G per seed | S |
 | F3 | Battery shows 85 % after a wake (audit #8) | wake a sandbox made after `6934f08` twice; read `collar_truth` battery and mAh | battery carries over; if not, fix `state.py` battery restore | S (check) |
-| F4 | Stored fence never switched to: alerts now, nothing re-sends it | engine: after `active_from` + grace, drop that collar's stored delivery row so `desired_downlinks` offers it again; test with the R3/#6 setup | the collar runs it a report later, alert clears | S-M |
+| F4 | Stored fence never switched to: alerts now, nothing re-sends it (see scope audit: M) | engine: after `active_from` + grace, drop that collar's stored delivery row so `desired_downlinks` offers it again; test with the R3/#6 setup | the collar runs it a report later, alert clears | S-M |
 | F5 | App polish: one time format; legend for the simulator overlay; sandbox wakes shown as "boot" | `ui.js` one formatter: **"Day N, 7:33 AM" in the sandbox, real dates on the live ranch** (CHOSEN, owner, 2026-12-02); legend entries when the overlay is on; mark boots in a sandbox wake as "simulator restarted" (or hide) | phone check at 412 px | S |
 | F6 | Cow model depends on step size (latent; production steps 1 s) | scale the per-step draws (heading noise, pause, far step, `look_around`) by dt, or fix dt=1 in `opsim.cattle.fit`; test: dt 1 vs 5 within bands | dt 1 and 5 give the same daily totals within 5 % | S |
 | F7 | Water choice: always the straight-line nearest trough, even across a virtual line; never another (audit #11) | pre-register bands first (cow-model §4: a cow told off a trough's side uses another within N h). Then: **she learns to avoid** (CHOSEN, owner, 2026-12-02): water by distance plus a learned cost for crossing a line she's been warned at (her own memory, no map knowledge, #97); re-fit B; rerun F1 | bands met; F1 gate passes | M-L |
 | F8 | Fence behaviour off-band: B2 2.29, B4 1.46, G1 0.11 (audit #12) | after F7, fit B/G on held-out runs (E gate re-run) | B and G inside bands, E ≥ 6/9 | M |
 | F9 | Off fence shows as done before the collar confirms (Codex #59 R1); the map hides a cow still being cued | card says "Taking off fence: waiting for her collar" until a fresh report shows no fence; same for Back on; `ui.kind` shows cue state before the request | request with the base down: stays pending, then confirmed | S |
 | F10 | "Learned the fence" text still says the old rule; verdict has no evidence age (Codex #59 R2) | one shared explanation (app + weekly report) with counts, window and last warning; "met before" separate from this week | the two Codex cases read truthfully | S |
-| F11 | No pulse-availability state (Codex #59 R3) | available / limited / paused / unknown with reason and age, from firmware telemetry only (GPS, daily cap, stim fault, off fence) | each cause shows its own state and action | M |
+| F11 | No pulse-availability state (Codex #59 R3; needs a STATUS flag, see scope audit) | available / limited / paused / unknown with reason and age, from firmware telemetry only (GPS, daily cap, stim fault, off fence) | each cause shows its own state and action | M |
 | F12 | Rotation problems (no lane, no water) found only when the step starts (Codex #59 R4; was §4b) | preflight every transition, loop included, when the plan is saved; keep the runtime checks | a 3-step plan missing a lane is flagged before it starts | S |
 | F13 | Public ranch shows no paddocks, rotation or move (Codex #59 R5, Monil audit) | seed named paddocks, water and a rotation on the live sim (owner OK'd, 2026-12-02); a clear "try your own" link | a visitor can say where the herd is and what's next | S |
 | F14 | Collar firmware isn't interchangeable; OpenCollar's C core can run in our world (Codex #58, #59 part A) | **after F1-F13** (owner, 2026-12-02). Codex's order: device boundary keeping our firmware; host the pinned OpenCollar core, one store per collar; its acceptance gates before any comparison; timed sounds; board image later | Codex's gates in [#58](docs/audits/codex-engine-completeness-opencollar-2026-12-02.md) pass | L |
+
+**Scope audit (Claude, 2026-12-02, checked against the code; INFERRED where marked).** Changes to the table above:
+- **Order.** Batch 1 = F1-F5, F9, F10, F12, F13, with one test run and one deploy. Batch 2 = F11 (needs firmware).
+  Batch 3 = F6, F7, F8 together: all three change the fitted cows, so F2 and F1 run again after them. Then F14.
+- **F1 baseline.** v4's 39/40/52 pulses were measured on the old cows. C2 and C3 changed the cows, so the old numbers
+  no longer bound anything. Gate proposal: run v6 *and* an open move on the same new cows and seeds; ship if no cow is
+  loose and v6 pulses ≤ open-move pulses. That is a gate change, so it needs the owner and a dated why (question asked).
+- **F2.** Seed 1 is running (`runs/rescore-2026-12-02/`). Seeds 2-3 come after it. Batch 3 makes these numbers
+  provisional.
+- **F3.** Reuse the existing audit sandbox (its checkpoint now holds batteries since `5b1b0fb`), so no new sandbox
+  is used. Wake it twice and compare `collar_truth` mAh.
+- **F4 is bigger than written.**
+  - The agent skips a downlink whose tag and frames haven't changed (`base/agent/core.py:94`).
+  - A collar answers "already have it" to a fence it still stores.
+  - So a re-send only helps a collar that lost its stored copy, e.g. after a reboot.
+  - Plan: the engine adds an attempt number to the item, and the agent treats a new attempt as new. If the collar
+    still says "stored", the alert changes to "holds it but hasn't switched: check her clock/GPS".
+  - Size: M (agent + engine + test).
+- **F5 "boot" events.**
+  - In a sandbox, a simulator wake reboots every collar within seconds.
+  - Rule (INFERRED): boots on ≥90 % of collars within 60 s show once, as "simulator restarted", not per cow.
+  - Sandbox only; a real ranch shows every boot.
+- **F9.** Confirmed off = a report newer than `fence_off_at` with `fence_running = 0`. R3 now records the 0 from the
+  collar's FENCE_ACTIVE. Back on is confirmed by a report running the fence it was sent. No new data is needed.
+- **F10.** The old-rule wording is at `views.js:68,256` and `report.js:49`. Size S.
+- **F11 needs a protocol change.**
+  - The cap is a rolling 24 h inside the firmware (`limits.hpp:9-10`, `PULSE_MAX_PER_DAY` 20). The app only has
+    calendar-day counts, so it can't tell when the cap is reached.
+  - Plan: a new STATUS flag bit 128 "pulse budget spent" (bits 1-64 are used, flags are u16), plus firmware test,
+    protocol-spec row and app state.
+  - The hard limits stay compile-time; this only reports, never sets.
+  - Size M.
+- **F12.** Lanes are remembered per paddock pair only after a move uses one (`moves.LANES_KEY`). Touching paddocks need
+  none. So the preflight can say "needs a lane" but can't draw one. Water checks use marks. Size S.
+- **F13 conflicts with the live sim.**
+  - The live ranch's fake owner runs strip grazing through the engine (`run.py --plan strip`, fence "sim owner").
+  - An engine rotation on top would fight it.
+  - The choice: switch the live sim to `--plan static` and let an engine rotation run it, or only name paddocks that
+    match its strips (question asked).
+- **F14.**
+  - Check OpenCollar's licence against #29 (reuse rule) before any code is vendored. Their core is pinned, not
+    pasted.
+  - Codex's gates come first; the comparison comes after.
 
 | Problem | Where found | Size |
 |---|---|---|
