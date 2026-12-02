@@ -9,6 +9,9 @@ against the code before they went in this report.
 - **Status:** all findings and fixes are **PROPOSED (Claude)**. Nothing has been fixed; the owner picks.
 - **Codex:** a brief to run the same audit independently is in `codex-brief-full-audit-2026-12-02.md`.
 
+**Outcome (2026-12-02, same day):** the owner picked all fixes. Fixed: #1-#7, #9, #10, #13-#15 and most of #16.
+Still open, with a plan: #8, #11 and #12, plus the smaller items listed in PLAN.md §4b.
+
 **Tags:**
 - **REPRODUCED:** an agent ran it and saw it.
 - **DOCUMENTED:** the docs say so.

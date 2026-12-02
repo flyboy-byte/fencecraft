@@ -146,6 +146,11 @@ def validate_run(data):
         raise ValueError("Herd starting area must be inside the pasture and at least 20 m per side")
     classes.parse(data.get("herd", {}).get("cattle", "dry"), data.get("run", {}).get("cows", 10),
                   np.random.default_rng(0))
+    cows = data.get("run", {}).get("cows", 10)
+    for f in data.get("faults", {}).get("fault", []) or []:  # a fault for a collar the ranch hasn't got stops it starting
+        parts = str(f).split(":")
+        if len(parts) == 4 and int(parts[3]) >= cows:
+            raise ValueError(f"Fault {f}: there is no collar {parts[3]} in a herd of {cows} (collars count from 0)")
     collar = data.get("collar", {})
     if errs := Config(1, collar.get("audio_scale", 10), collar.get("level", 1),
                       int(collar.get("training", False)), collar.get("report_min", 10), 5).validate():

@@ -305,6 +305,8 @@ class Herd:
                 self.k = int(value)
             elif getattr(self, key, None) is not None and getattr(self, key).shape == value.shape:
                 setattr(self, key, value.copy())
+            elif getattr(self, key, None) is not None:  # say so rather than drop it quietly (audit 2026-12-02)
+                print(f"restore: {key} saved as {value.shape}, the world now has {getattr(self, key).shape}: starts fresh")
         if same:
             self.calves.load({k[5:]: v for k, v in data.items() if k.startswith("calf.")})
         if same and "continuation" in data:

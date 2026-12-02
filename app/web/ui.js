@@ -158,7 +158,7 @@ export function ago(t, now) {
   return `${Math.round(s / 86400)} d ago`;
 }
 
-export const STATES = ["Grazing inside", "Hearing a warning", "Pulse", "Escaped", "Outside new fence", "Safe mode"];
+export const STATES = ["Inside, quiet", "Hearing a warning", "Pulse", "Escaped", "Outside new fence", "Safe mode"];
 export const FLAG = { gps: 1, inside: 2, training: 4, stimFault: 8, pending: 16, charging: 32, lowBatt: 64 };
 
 // How an animal should stand out. Order matters: the worst thing wins.

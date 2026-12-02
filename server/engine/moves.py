@@ -305,7 +305,8 @@ def cancel(conn) -> dict:
     fences.create(conn, keep["rings"][0], keep["rings"][1:], keep["zone_width_m"], None, 0, keep["name"], True,
                   paddock_id=keep.get("paddock_id"))  # still the same paddock
     _end(conn, plan, "cancelled", "Cancelled before it started. The old fence stays." if early else
-         "Cancelled. Everyone keeps the opened fence; send a fence to close it.")
+         "Cancelled. Everyone keeps the opened fence; send a fence to close it." if plan.get("mode") != "guide" else
+         "Cancelled. Everyone keeps the fence the guided move had reached; send a fence to change it.")
     return status(conn)
 
 
@@ -330,7 +331,9 @@ def _guide(conn, plan: dict, now: int) -> bool:
                              f"Opened for {plan['name']}", True)
         plan.update(mode="open", open=sent["version"], reason=f"Guiding stopped ({out['give_up']}): the way is open "
                     "again and the move carries on as an ordinary one.")
+        alerts.clear(conn, "move_waiting")  # this news replaces any older wait
         alerts.raise_alert(conn, "move_waiting", f"Move to {plan['name']}: {plan['reason']}", t=now)
+        plan["guide_alert"] = True  # stays open until the move ends; the late/silent check below must not clear it
         return False
     if out.get("final"):
         plan["dest"] = fences.create(conn, plan["destination"][0], plan["destination"][1:], plan["zone_width_m"],
@@ -346,6 +349,8 @@ def _guide(conn, plan: dict, now: int) -> bool:
         return False
     plan.update(open=sent["version"], back_m=out["back_m"], steps=plan["steps"] + 1, last_step=now, moved_at=now,
                 reason=f"Closing in behind the herd: step {plan['steps'] + 1}.")
+    if plan.pop("guide_alert", False):  # walking on again: the stall is over
+        alerts.clear(conn, "move_waiting")
     return False
 
 
@@ -406,6 +411,8 @@ def advance(conn):
         late = [c["name"] for c in t["cows"] if c["where"] not in ("closed", "across")] if (
             now - plan["begin"] >= LATE_S) else []
         silent = [c["name"] for c in t["cows"] if c["silent"]]
+        if plan.get("guide_alert"):  # the guided move's own alert (stalled, or gave up) is open: leave it be
+            late = silent = None
         parts = [late and f"{len(late)} not across after {LATE_S // 3600} h ({_names(late)})",
                  silent and f"{len(silent)} given the new paddock but not heard lately ({_names(silent)})"]
         if late or silent:
@@ -413,7 +420,7 @@ def advance(conn):
             if not alerts.raise_alert(conn, "move_waiting", message, t=now):  # already open: keep it current
                 conn.execute("UPDATE alert SET message=%s WHERE type='move_waiting' AND cleared_at IS NULL "
                              "AND message<>%s", (message, message))
-        else:
+        elif not plan.get("guide_alert"):
             alerts.clear(conn, "move_waiting")
     if plan != before:
         set_meta(conn, KEY, plan)

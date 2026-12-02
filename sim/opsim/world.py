@@ -102,7 +102,10 @@ class Pasture:
             return (qx - px) * (ry - py) - (qy - py) * (rx - px)
         d1, d2 = side(cx, cy, dx, dy, ax, ay), side(cx, cy, dx, dy, bx, by)
         d3, d4 = side(ax, ay, bx, by, cx, cy), side(ax, ay, bx, by, dx, dy)
-        hit = (d1 * d2 < 0) & (d3 * d4 < 0)
+        # Codex audit C2 (2026-12-02): a wall's own end counts (so splitting a wire into touching pieces leaves no gap)
+        # and stepping onto the wire counts as hitting it; leaving it, or walking along it, does not (no sticking).
+        on_b = (np.abs(d2) < 1e-9) & (np.abs(d1) >= 1e-9)
+        hit = ((d1 * d2 < 0) | on_b) & (d3 * d4 <= 0)
         return np.where(hit.any(axis=-1), hit.argmax(axis=-1), -1)
 
     def route(self, ax: float, ay: float, bx: float, by: float) -> tuple[float, float]:

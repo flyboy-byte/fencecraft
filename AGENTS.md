@@ -6,7 +6,7 @@ Authoritative for all agents (Claude, Codex, others). `CLAUDE.md` imports this f
 - **What:** Fencecraft, an open-source virtual-fence GPS collar for **cattle** you buy once (no subscription), a LoRa
   base on a Raspberry Pi, a self-hostable engine and a phone app. Owner: Logan (flyboy-byte). Public repo, GPL-3.0-or-later:
   anything pushed is published. (Code paths still say open-pasture; the product is Fencecraft.)
-- **Built (software only):** collar firmware core (C++, 41 tests), base agent, engine, ranch app with paddocks,
+- **Built (software only):** collar firmware core (C++, 42 tests), base agent, engine, ranch app with paddocks,
   rotations, moves, alerts and history, and a simulated ranch that runs all of it. Live: https://ranch.flyboybyte.com,
   private sandboxes at `/mine`. Live release: [PLAN.md](PLAN.md) §2.
 - **Not built:** any hardware. Board chosen (Seeed Wio Tracker L1, #101), none bought. Pulse board on paper only; it is

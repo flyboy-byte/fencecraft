@@ -148,6 +148,7 @@ def start(conn, body: StripIn) -> dict:
 
 
 def stop(conn, reason: str = "Stopped by hand.") -> dict | None:
+    moves.lock(conn)  # the job's step holds the same lock, so a stop can't be written over (audit 2026-12-02 #5)
     plan = running(conn)
     if plan:
         plan.update(state="stopped", reason=reason, next_at=None)
@@ -168,6 +169,9 @@ def advance(conn):
     if now < plan["next_at"]:
         return
     moves.lock(conn)
+    plan = running(conn)  # read again under the lock: a stop may have just landed
+    if not plan:
+        return
     plan["depth_m"] = min(plan["depth_m"] + plan["step_m"], plan["length_m"])
     plan["n"] += 1
     try:

@@ -28,7 +28,7 @@ from .config import Settings
 from .db import VISITOR_FENCED, Database, RanchMissing, SandboxDatabase, get_meta, set_meta, set_ranch_clock
 from .ingest import ingest
 from .resources import ResourceBudget
-from .sandbox import MAX_SPEED
+from .sandbox import DRILL_LOCK, MAX_SPEED
 from .sandbox_settings import scenario_data, validate_run
 from opsim.cattle.herd import ACTIVITIES, WHY
 
@@ -170,10 +170,13 @@ class Session:
             state.save(runner)
             self.saved_at = runner.now()
         items = [{"seq": seq, "msg": msg} for seq, msg in self.store.peek()]
-        acked = ingest(self.db, "base1", self.store.get("store_id"), {**agent.stats(), "radio_connected": True},
+        # The "Unplug the base radio" drill: the Pi still reports, its radio is gone (the top bar says so).
+        unplugged = bool(runner.faults and runner.faults.base_down(runner.now()))
+        acked = ingest(self.db, "base1", self.store.get("store_id"), {**agent.stats(), "radio_connected": not unplugged},
                        items, sim_clock=(runner.now(), speed, paused))
         self.store.delete_through(acked)
         with self.db.connection() as conn:
+            conn.execute("SELECT pg_advisory_xact_lock(%s)", (DRILL_LOCK,))  # a drill posted now isn't lost
             queue = get_meta(conn, "drills")
             if queue:  # F4: faults the visitor asked for, applied now
                 set_meta(conn, "drills", [])
@@ -186,6 +189,9 @@ class Session:
                         continue
                 set_meta(conn, "drills_done", (get_meta(conn, "drills_done") or [])[-9:] +
                          [{"t": runner.now(), "what": w} for w in done])
+                if done:  # checkpoint now: a crash before the next 60 s save must not undo a drill marked done
+                    state.save(runner)
+                    self.saved_at = runner.now()
             if not paused:
                 moves.advance(conn)
                 strips.advance(conn)

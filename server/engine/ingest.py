@@ -85,8 +85,14 @@ def apply_event(conn, m: dict, e: Event):
         (when(t), when(rx), e.time_s, cid, e.code, e.name, e.value, e.seq, has_pos, e.lon_e7 / 1e7, e.lat_e7 / 1e7))
     if e.name == "FENCE_ACTIVE":
         # Sent the moment a collar switches: don't wait for its next report. The event carries the version's low byte.
-        conn.execute("UPDATE collar SET fence_running = f.version FROM (SELECT version FROM fence WHERE version %% 256 = %s "
-                     "ORDER BY seq DESC LIMIT 1) f WHERE id=%s AND coalesce(last_status, 0) <= %s", (e.value, cid, t))
+        # Codex audit R3 (2026-12-02): only a fence sent to *this* collar counts, and only when the low byte names
+        # one of them; 0 from a collar taken off fencing (#106) means no fence. Otherwise wait for the full STATUS.
+        conn.execute(
+            "UPDATE collar c SET fence_running = CASE WHEN %(v)s = 0 AND c.fence_off_at IS NOT NULL THEN 0 ELSE "
+            " (SELECT min(d.version) FROM delivery d WHERE d.collar_id=c.id AND d.grp=0 AND d.version %% 256 = %(v)s) END "
+            "WHERE c.id=%(c)s AND coalesce(c.last_status, 0) <= %(t)s AND ((%(v)s = 0 AND c.fence_off_at IS NOT NULL) OR "
+            " (SELECT count(DISTINCT d.version) FROM delivery d WHERE d.collar_id=c.id AND d.grp=0 "
+            "  AND d.version %% 256 = %(v)s) = 1)", {"v": e.value, "c": cid, "t": t})
     alerts.on_event(conn, cid, t, e)
 
 

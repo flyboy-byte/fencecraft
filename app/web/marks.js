@@ -132,6 +132,6 @@ export class Marks {
         : h("div", { class: "row" }, Object.entries(MARK_KINDS).map(([kind, k]) =>
           h("button", { onclick: () => this.start(kind) }, `+ ${k.label}`)))),
       sandboxPage && h("p", { class: "muted" },
-        "The simulated cows drink at the ranch's own troughs. Adding or deleting a mark doesn't change that."));
+        "Water you draw is a real trough for the simulated cows: they drink there within a few seconds."));
   }
 }

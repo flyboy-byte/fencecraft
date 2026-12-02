@@ -4,7 +4,7 @@ Status: **PROPOSED** (Claude) for the review and gaps; the sensor idea in sectio
 Nothing here changes a design rule. Sources at the end are claims from vendors, standards bodies and community write-ups.
 
 ## 1. What is built vs what is designed (checked in the repo)
-- **Built, tested in simulation:** star link: slotted uplinks, acks, burst fence download, base radio over USB. 39 firmware tests pass.
+- **Built, tested in simulation:** star link: slotted uplinks, acks, burst fence download, base radio over USB. 42 firmware tests pass (2026-12-02).
 - **Not built:** repeater mode. `F_REPEATED` exists in `proto.hpp` but nothing sets or reads it; `base_radio.cpp` writes a "via repeater"
   byte as 0. The simulator has no repeater hop, though `sim/docs/simulator.md` plans one.
 - **Not specified:** `protocol-spec.md` has three lines on repeaters (section 1) and nothing on forwarding.

@@ -231,3 +231,38 @@ def test_battery_physics_survives_cpu_reset_and_rejects_invalid_state(runner):
         runner.sim.battery_import(0, [float("nan"), 0, 0, 0, 0.85])
     with pytest.raises(ValueError, match="five values"):
         runner.sim.battery_import(0, [0.5])
+
+
+def test_world_edits_survive_a_checkpoint_for_viewer_and_worker(runner):
+    """Codex audit E1 (2026-12-02): a checkpoint kept the starting settings, so water, wire and shade added while
+    running were gone in the viewer and after a resume."""
+    from opsim.run import Runner
+
+    w, p = runner.world, runner.pasture
+    x0, y0 = p.water
+    w.add_place("water", x0 + 50, y0 + 20)
+    w.add_place("shade", x0 + 60, y0 + 30)
+    w.add_fence(x0 + 100, y0 - 50, x0 + 100, y0 + 50, 0)
+    want = (len(p.waters), len(p.fences), len(p.shade))
+    for k in range(30):
+        runner.step(k)
+    state.save(runner)
+    seen = Simulation.from_ranch(runner.out / "state.npz")
+    assert (len(seen.pasture.waters), len(seen.pasture.fences), len(seen.pasture.shade)) == want
+    a = runner.a
+    a.resume = True
+    again = Runner(a)
+    try:
+        q = again.pasture
+        assert (len(q.waters), len(q.fences), len(q.shade)) == want
+        assert again.herd.shade_fear.shape == runner.herd.shade_fear.shape
+    finally:
+        again.sim.close()
+
+
+def test_collar_off_twice_leaves_the_collar_where_it_fell(runner):
+    runner.drill("collar_off", 1)
+    lay = runner.dropped[1].copy()
+    runner.herd.x[1] += 200
+    assert "already off" in runner.drill("collar_off", 1)
+    assert np.allclose(runner.dropped[1], lay)

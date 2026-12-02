@@ -54,7 +54,7 @@ Phone alerts: set `OP_NTFY_URL` in `.env` to an ntfy topic (add `--profile ntfy`
 
 ## On a server with Docker (not the flyboybyte VPS, which uses [vps/](vps/README.md))
 1. Check Docker, memory and disk on the box, and that ports 8790/8791 are free.
-2. Clone the repo (it is private), `./make-env.sh`, `docker compose --profile sim up -d --build`.
+2. Clone the repo (it is public), `./make-env.sh`, `docker compose --profile sim up -d --build`.
 3. DNS name, nginx site, certificate.
 4. Nightly `./backup.sh /some/folder` from a timer; copy the dumps off the box.
 

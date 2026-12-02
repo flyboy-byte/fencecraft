@@ -254,10 +254,11 @@ def step(conn, plan: dict, now: int, cows: list[dict], interval: int, most_acros
         plan["reason"] = f"Waiting to hear where {len(lost)} cow{'s are' if len(lost) > 1 else ' is'} before " \
                          "closing in."
         return None
-    pulses = conn.execute("SELECT count(*) AS n FROM event WHERE name='PULSE' AND time>%s",
-                          (when(now - interval),)).fetchone()["n"]
-    escapes = conn.execute("SELECT count(*) AS n FROM event WHERE name='ESCAPE' AND time>%s",
-                           (when(plan["begin"]),)).fetchone()["n"]
+    ids = [c["id"] for c in cows]  # only the move's own cows: a grouped cow's escape is her own fence's news
+    pulses = conn.execute("SELECT count(*) AS n FROM event WHERE name='PULSE' AND time>%s AND collar_id = ANY(%s)",
+                          (when(now - interval), ids)).fetchone()["n"]
+    escapes = conn.execute("SELECT count(*) AS n FROM event WHERE name='ESCAPE' AND time>%s AND collar_id = ANY(%s)",
+                           (when(plan["begin"]), ids)).fetchone()["n"]
     if escapes or pulses > PULSE_GIVE_UP:
         return {"give_up": f"{escapes} escape{'s' if escapes != 1 else ''}" if escapes else f"{pulses} pulses in one report"}
     if pulses > PULSE_HOLD:
@@ -297,6 +298,7 @@ def step(conn, plan: dict, now: int, cows: list[dict], interval: int, most_acros
         if now - since > STALL_S:
             alerts.raise_alert(conn, "move_waiting", f"Move to {plan['name']}: the back of the herd hasn't moved on "
                                f"for {STALL_S // 3600} h. Have a look, or finish the move by hand.", t=now)
+            plan["guide_alert"] = True  # moves.advance leaves it open until the next step
         return None
     rings = _cut(plan, target)
     if rings is None:

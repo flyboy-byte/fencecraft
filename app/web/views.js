@@ -111,6 +111,13 @@ function groupsCard(app) {
     groups.length > 0 && h("div", { class: "muted" }, "Put a group in a paddock from the Fence tab. Move herd moves the cows not in a group; groups stay on their own fence."));
 }
 
+// A fence by its name, as the rancher made it (audit 2026-12-02: the cow sheet showed a bare version number).
+function fenceLabel(f, v) {
+  if (!v) return "none";
+  const named = [f?.current, f?.next, ...(f?.own ?? [])].find((x) => x?.version === v);
+  return named ? named.name || "herd fence" : `fence ${v}`;
+}
+
 export function herdView(app) {
   const { collars, ranch_time: now, report_interval_min: interval, fence } = app.state;
   const order = { out: 0, attention: 1, quiet: 2, gps: 3, nofence: 3, cued: 4, ok: 5 };
@@ -351,11 +358,11 @@ export async function animalSheet(app, id) {
         if (name?.trim()) { await api(`collars/${id}`, { name: name.trim().slice(0, 40) }); app.refresh(true); }
       } }, "Rename"),
       h("button", { "aria-label": "Close", onclick: () => app.select(null) }, "✕")),
-    h("div", { class: "muted" }, `${k === "quiet" ? "Last known: " : ""}${STATES[c.state] ?? "–"} · heard ${
+    h("div", { class: "muted" }, `${k === "quiet" ? "Last known: " : ""}${c.fence_off_at != null ? "Off fence" : STATES[c.state] ?? "–"} · heard ${
       ago(c.last_rx, c.ranch_time)} · position ${ago(c.last_fix, c.ranch_time)}`),
     h("div", { class: "tiles", style: "margin:10px 0" }, tile(battery(c), "battery"),
       tile(c.last24h.warnings, "warnings, 24 h"), tile(c.last24h.pulses, "pulses, 24 h"),
-      tile(c.fence_running || "none", "fence running")),
+      tile(fenceLabel(app.state.fence, c.fence_running), "fence running")),
     offFenceCard(app, c),
     sandboxPage && collarTruth(app.movement?.truth, id),
     fromMe(app, c),
@@ -468,8 +475,8 @@ export async function moreView(app) {
   const DRILLS = [["base_off", "Unplug the base radio (30 min)", "The top bar turns red; collars keep their fence "
     + "and store reports, which arrive when it's back."], ["gps_off", "Block one collar's GPS (1 h)", "No GPS alert "
     + "after a couple of reports; she keeps her last fence."], ["reset", "Reset one collar", "It reboots, waits for "
-    + "GPS, then carries on."], ["pulse_fault", "Break one pulse board (2 h)", "Pulse board fault alert; the collar "
-    + "goes to safe mode."], ["muddy_panel", "Cover one solar panel in mud (3 days)", "Her battery trend turns down "
+    + "GPS, then carries on."], ["pulse_fault", "Break one pulse board (2 h)", "Pulse board fault alert; her pulse "
+    + "stays off (safe mode) until the collar is reset."], ["muddy_panel", "Cover one solar panel in mud (3 days)", "Her battery trend turns down "
     + "in More → Collar health; at low battery she goes to safe mode."], ["failing_battery", "Start one battery failing",
     "It leaks a little more each day. Over a few ranch days her battery trend sinks, then a low battery alert."], ["collar_off", "Break one collar strap",
     "The collar drops in the grass and she walks on without it. Its dot stops moving; after about 8 ranch hours "

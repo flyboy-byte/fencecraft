@@ -75,6 +75,7 @@ def start(conn, body: RotationIn) -> dict:
 
 
 def stop(conn) -> dict | None:
+    moves.lock(conn)  # advance() holds the same lock, so a stop can't be written over (audit 2026-12-02 #5)
     plan = current(conn)
     if plan and plan["state"] != "stopped":
         plan.update(state="stopped", reason="Stopped by hand.")
@@ -99,6 +100,10 @@ def _wait(conn, plan: dict, reason: str):
 def advance(conn):
     """Called with the ranch's other jobs, after moves.advance."""
     plan = current(conn)
+    if not plan or plan["state"] != "running":
+        return
+    moves.lock(conn)
+    plan = current(conn)  # read again under the lock: a stop may have just landed
     if not plan or plan["state"] != "running":
         return
     before = dict(plan)

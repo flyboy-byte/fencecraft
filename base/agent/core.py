@@ -34,7 +34,13 @@ class Agent:
         self._send(usb_set_time(int(self.clock())))
         base_fc, collars = self.store.get("base_fc", 0), self.store.collar_counters()
         if base_fc or collars:
-            for msg in usb_restore(base_fc + FC_MARGIN, collars):
+            # Codex audit R1 (2026-12-02): restarting twice before the radio reported a newer counter gave the same
+            # restore value twice, so two downlinks could share a nonce. Reserve a fresh range on disk first: each
+            # restore starts past the last one, whatever the radio managed to report.
+            start = max(base_fc + FC_MARGIN, self.store.get("base_fc_reserved", 0))
+            with self.store:
+                self.store.set("base_fc_reserved", start + FC_MARGIN)
+            for msg in usb_restore(start, collars):
                 self._send(msg)
         for (collar, grp), d in self.store.downlinks().items():
             if not d["acked"]:
@@ -60,7 +66,7 @@ class Agent:
                         confirm.append((m["collar"], seq))
                 elif m["kind"] == "base_status":
                     self.base_status = m
-                    self.store.set("base_fc", m["fc"])
+                    self.store.set("base_fc", max(m["fc"], self.store.get("base_fc", 0)))  # a late one never lowers it
                 elif m["kind"] == "downlink_acked":
                     self.store.mark_downlink(m["collar"], m["group"], m["tag"],
                                              acked=m["status"] == ACK_OK, full=m["status"] == DL_STATUS_FULL)

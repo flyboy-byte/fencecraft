@@ -205,3 +205,22 @@ TEST(base_shares_one_copy_of_a_herd_fence_and_fits_an_nrf52840) {
   }
   CHECK_EQ(full, 2);
 }
+
+TEST(base_frames_that_fail_authentication_take_no_collar_slot) {
+  // Codex audit R2 (2026-12-02): bad tags from many source ids used to fill the table, locking real collars out.
+  static BaseRadio b;
+  b.init(5, 1, kRanch);
+  const uint8_t other[16] = {1, 1, 1};
+  uint8_t fr[kMaxFrame];
+  for (uint32_t id = 100; id < 100 + uint32_t(BaseRadio::kMaxCollars); ++id) {
+    uint8_t k[16];
+    derive_collar_key(other, id, k);  // the wrong ranch: never authenticates here
+    Sender s(id);
+    s.key.set_key(k);
+    b.on_rx(fr, s.frame(MT_STATUS, 0, 16, 1, fr), RxMeta(), 1000);
+  }
+  CHECK_EQ(int(b.rx_ok()), 0);
+  Sender real(42);
+  b.on_rx(fr, real.frame(MT_STATUS, 0, 16, 1, fr), RxMeta(), 2000);
+  CHECK_EQ(int(b.rx_ok()), 1);
+}

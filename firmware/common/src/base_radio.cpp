@@ -98,14 +98,17 @@ void BaseRadio::on_rx(const uint8_t* frame, size_t len, const RxMeta& meta, uint
   now_ = now;
   FrameHeader h;
   if (!header_read(frame, len, h) || h.net != net_ || h.dst != id_) return;
-  Collar* c = find(h.src, true);
-  if (!c) return;
+  // A slot only for a frame that authenticates: unknown sources with bad tags must not fill the table (Codex audit
+  // R2, 2026-12-02). An unknown source is tried with its derived key first, then given a slot.
+  Collar* c = find(h.src, false);
+  uint8_t fresh_key[16];
+  if (!c) derive_collar_key(ranch_, h.src, fresh_key);
   Aes128 key;
-  key.set_key(c->key);
+  key.set_key(c ? c->key : fresh_key);
   uint8_t pl[kMaxPayload];
   uint32_t fc = 0;
   int n = -1;
-  if (c->guard.seen) {
+  if (c && c->guard.seen) {
     fc = c->guard.candidate(h.fc_lo);
     if (!c->guard.fresh(fc)) {
       ++rx_replay_;
@@ -124,6 +127,7 @@ void BaseRadio::on_rx(const uint8_t* frame, size_t len, const RxMeta& meta, uint
     ++rx_bad_;
     return;
   }
+  if (!c && !(c = find(h.src, true))) return;  // authenticated: now it may have a slot (none left: dropped)
   c->guard.accept(fc);
   ++rx_ok_;
   // Forward to the Pi.

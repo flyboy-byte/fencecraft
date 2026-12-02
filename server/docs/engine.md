@@ -23,8 +23,8 @@ base radio (or opsim --base-port)  --USB / TCP-->  base agent  --HTTPS + one Web
 | Storage | One schema per ranch (`sbx_…`); the live ranch is in `ranch_live`; visitor, feedback and sandbox registry tables in `public` |
 | Which ranch | `X-Ranch: mine` plus the browser's `op_sandbox` cookie (only its hash is stored). The live ranch is view only for visitors |
 | Worker | `python -m engine.sandbox_runner`: runs the simulator, the real firmware and a base agent in one process for every ranch |
-| Slots | 2 at once. A watched ranch keeps its slot at least 5 minutes when others wait; one nobody watches gives it up at once; waiting ranches show "Waiting for a free simulator" |
-| Sleep, expiry | Sleeps after 5 minutes unvisited; deleted 14 days after the last visit |
+| Slots | 4 at once on the live unit (`--max-awake 4`; code default 2). A watched ranch keeps its slot at least 5 minutes when others wait; one nobody watches gives it up at once; waiting ranches show "Waiting for a free simulator" |
+| Sleep, expiry | Unwatched ranches keep running, capped at 60x; beyond the slots they queue; deleted 14 days after the last visit |
 | Failures | Retried after 5 s, 30 s and 2 min, then stopped until reset; a safety violation stops at once |
 | Database changes | Applied to every unexpired sandbox at engine and worker start, one transaction each, waiting at most 1 s for a lock. One that is busy is left alone (its app gets "being updated") and retried by the engine's jobs and the worker; one that can't take the change is stopped and offers a reset |
 | Upgrade, rollback | The first start moves the old live tables to `ranch_live`; back with [`rollback-live.sql`](../../deploy/vps/rollback-live.sql) ([steps](../../deploy/vps/README.md)) |
@@ -64,7 +64,7 @@ The app is meant for real time. The simulator can run faster (`--speed 60`); the
 - Delivery per collar: **running** (it says so), **stored** (it ACKed), **waiting**. A collar with neither the running
   fence nor a scheduled next one is sent the running one first.
 - **Herd fence and own fences** (2026-11-30): a collar holds the newest herd fence unless it has one of its own. See
-  below. Settings still go to every collar. Groups are not built.
+  below. Settings still go to every collar. Groups (`groups.py`, `/api/groups`) give a set of collars their own fence.
 
 ## Different cows on different fences (2026-11-30, engine only)
 Step H1 of [herd-move-scope](../../docs/history/scopes/herd-move-scope.md). Only **Move herd** (below) makes such a fence, with
@@ -159,7 +159,7 @@ miles above, and updates while a corner is dragged (a few `validate` calls a sec
 
 **Marks** (`server/engine/marks.py`, table `mark`): water, gate or other, with a name; at most 200 a ranch. Added and
 deleted on the Fence tab; drawn on the map; sent with `state`. They are notes: no collar sees them and the simulator's
-cows ignore them. On the live ranch only the owner changes them; a sandbox's belong to its browser. The simulator marks
+cows drink at drawn water (a real trough since `727991d`; `opsim/bridge.py`, `run.py use_map_water`). On the live ranch only the owner changes them; a sandbox's belong to its browser. The simulator marks
 its own troughs once per ranch (`POST marks/seed`, flag `marks_seeded` in `meta`), so a deleted trough stays deleted
 until a sandbox reset.
 
@@ -179,7 +179,10 @@ Limits: a mark can't be moved or renamed (delete and add); marks are not in the 
 | Not heard | 45 min or 4 intervals (`OP_SILENT_MIN`), counted only while the base has been hearing others (not across a gap in listening) | heard again |
 | No collar heard | the same time with nothing at all from any collar: one alert, not one per animal | anything heard |
 | Base offline / radio unplugged | 3 min | back |
-| Fence not on every collar | around its start time | all have it |
+| Fence not on every collar | around its start time; a collar that stored it but still runs the old one after its start + grace counts (2026-12-02) | all have it |
+| Not everyone has moved | 24 h into a move (names those not across), a silent cow given the new paddock, a guided move stalled 6 h or giving up | the move ends, or (guided) the next step |
+| Hasn't moved | a collar still for 8 h while 85 % of the herd moved 100 m+ | it moves |
+| Rotation needs you | a rotation step can't start (no lane, a move under way) | the step starts |
 
 `OP_NTFY_URL` turns on pushes. Messages hold animal names and numbers, never positions. More than five at once become
 one message.
@@ -242,7 +245,9 @@ Findings still open:
 - ACTIVITY, LOG_REQUEST, LOG_CHUNK and TIME_BEACON messages are in the protocol but not built (checked 2026-11-28).
 - Never run on a Pi; arm64 images never built.
 - The agent has only met the simulator and a pseudo-terminal, never a real radio board.
-- No data retention job, no daily grazing jobs, no days-since-grazed, no paddocks or groups.
+- No data retention job. Paddocks with rest days (`paddocks.py`), rotations (`rotation.py`), strips (`strips.py`), groups
+  (`groups.py`), guided moves (`guide.py`, [guided-move.md](../../sim/docs/guided-move.md)) and Off fence (#106,
+  `fences.set_off_fence`) are built (2026-11-30 → 12-02); this doc covers them only in passing.
 - The map background is aerial imagery from the USGS National Map (public domain, USA only) or openstreetmap.org
   (light personal use only), or plain. Whichever is on sees which area is viewed.
 - One animal per collar; the name lives on the collar (no animal records).

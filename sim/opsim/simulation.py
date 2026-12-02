@@ -353,9 +353,9 @@ class Simulation:
             ],
         }
 
-    def save(self, path: str | Path):
-        path = Path(path)
-        path.parent.mkdir(parents=True, exist_ok=True)
+    def resolved_scenario(self) -> dict:
+        """The world as it is now (troughs, shade, wire and gates added or removed while running), as a Scenario's
+        fields: what any checkpoint must keep, not the settings it started from (Codex audit E1, 2026-12-02)."""
         config = asdict(self.scenario)
         config["pasture"] = {
             name: getattr(self.pasture, name)
@@ -364,6 +364,23 @@ class Simulation:
         }
         config["cow_params"] = asdict(self.herd.par)
         config["weather"] = list(self.weather.values)
+        return config
+
+    def use_parts(self, pasture: dict):
+        """Put back the troughs, shade and wire a checkpoint's `resolved_scenario()` holds, before `restore()`."""
+        p, h = self.pasture, self.herd
+        p.more_water = tuple(tuple(map(float, w)) for w in pasture.get("more_water", p.more_water))
+        p.fences = tuple((*map(float, f[:4]), int(f[4])) for f in pasture.get("fences", p.fences))
+        shade = tuple(tuple(map(float, s)) for s in pasture.get("shade", p.shade))
+        if len(shade) != len(p.shade):
+            h.shade_fear = np.zeros((h.n, len(shade)))  # restore() fills it when the saved one matches
+        p.shade = shade
+        h.way_for[:] = np.inf
+
+    def save(self, path: str | Path):
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        config = self.resolved_scenario()
         meta = {
             "format": FORMAT,
             "model": MODEL,

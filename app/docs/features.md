@@ -1,4 +1,4 @@
-# Features: target and where each stands (status checked 2026-11-28; sandbox, history, paddock and mark rows 2026-11-30)
+# Features: target and where each stands (status checked 2026-11-28; sandbox, history, paddock and mark rows 2026-11-30; built rows 2026-12-02)
 
 The owner wants the full feature set commercial vendors offer, not just fencing (2026-11-26). Cattle first, sheep later
 (#73). Vendor names show where a feature is seen. This page says what exists; **what's next is only in
@@ -21,7 +21,7 @@ The owner wants the full feature set commercial vendors offer, not just fencing 
 | ✅ | Training mode, sound only | A setting from the app | |
 | ✅ | Warning sound length, pulse level, report and GPS intervals from the app | Admin login on the demo | |
 | 🚧 | **Walk the herd** to a new paddock on a schedule (Halter) | **Move herd** (#87, #89): draw the new paddock, the fence opens, then closes behind each cow. A start time, no chain of moves. Nobody is cued along. Tried only on simulated cows | A6 |
-| ❌ | Groups: sick, weaning, breeding (Halter) | One herd: every collar gets every fence | A7 |
+| ✅ | Groups: sick, weaning, breeding (Halter) | A group gets its own fence (`groups.py`, `/api/groups`); moves leave grouped cows out | A7 |
 
 ## 2. Location and movement history
 | | Feature | Where it stands | Plan |
@@ -32,15 +32,18 @@ The owner wants the full feature set commercial vendors offer, not just fencing 
 | ✅ | History playback (#86) | The herd over the last 6 h to 31 days with pulses and fence changes; dots glide between reports | |
 | 🚧 | Distance per day | Point to point between reports, so it reads low | |
 | ❌ | Time resting, grazing, walking **[collar IMU + GPS]** | The protocol has an ACTIVITY message; nothing sends it | A4 (from positions), #54 |
-| 🚧 | Lost or stationary too long | "Not heard" alerts only | |
+| ✅ | Lost or stationary too long | "Not heard", and "Hasn't moved" (still 8 h while the herd moved) | |
 | ❌ | Collar off or strap broken | The app has the alert; the firmware never raises it | C5 |
 
 ## 3. Grazing management
 | | Feature | Where it stands | Plan |
 |---|---|---|---|
 | ✅ | Heat map of where the herd has grazed | Last 24 h | |
-| ❌ | Time per paddock, days since grazed, rest tracking | No paddocks | |
-| ❌ | Rotation planning and schedules | | with A6 |
+| ✅ | Time per paddock, days since grazed, rest tracking | Paddocks with rest days, ready/resting (`paddocks.py`) | |
+| ✅ | Rotation planning and schedules | A chain of paddocks and days (`rotation.py`); strips within a paddock (`strips.py`) | with A6 |
+| ✅ | Guided move: the fence closes in behind the herd (#100) | v6, trend-based; map draws cow trends and the back line ([guided-move](../../sim/docs/guided-move.md)) | |
+| ✅ | Off fence / Back on per cow (#106) | Firmware FENCE_OFF message; she gets no cues and no move alerts | |
+| ✅ | Has she learned the fence? | Per cow, from warnings and pulses (`learning.py`) | |
 | ❌ | Pasture and biomass estimates (Halter, Vence) | Later; may need satellite or drone imagery | |
 | 🚧 | Grazing records for NRCS / EQIP plans | CSV and GeoJSON export; no report format | E3 |
 
@@ -70,7 +73,7 @@ The owner wants the full feature set commercial vendors offer, not just fencing 
 | ✅ | Self-hostable server | Docker Compose (laptop) and native VPS install (live) | |
 | ✅ | Open API and export (CSV, GeoJSON) | | |
 | ✅ | Public demo with explainer and feedback form | ranch.flyboybyte.com; view only since 2026-11-30 | |
-| ✅ | **Sandbox: your own ranch per browser** (#64-#67, #82) | Live at `/mine`: presets, full app, speed, fast-forward, all settings; 2 run at once, others queue; not load tested | A10 |
+| ✅ | **Sandbox: your own ranch per browser** (#64-#67, #82) | Live at `/mine`: presets, full app, speed, fast-forward, all settings; 4 run at once, others queue; fault drills ("Break something"), the collar inspector and the simulator on the map; not load tested | A10 |
 | 🚧 | Herd movement view (what the modelled cows are doing) | Sandbox only; the map still shows collar reports | |
 | ❌ | Multiple users and roles; accounts and several real ranches | One admin password | after the sandbox |
 | 🚧 | Works with poor signal | The app opens offline; herd data is not cached | |

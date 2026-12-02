@@ -190,14 +190,15 @@ def tick(conn, settings, wall_now: float):
             raise_alert(conn, "herd_silent", f"No collar heard for {quiet // 60} min: check the radio and antenna")
         else:
             clear(conn, "herd_silent")
-            for c in conn.execute("SELECT id, name, last_rx FROM collar WHERE NOT retired AND last_rx < %s AND %s < %s",
+            for c in conn.execute("SELECT id, name, last_rx FROM collar WHERE NOT retired AND fence_off_at IS NULL "
+                                  "AND last_rx < %s AND %s < %s",  # off fence (#106): in the barn or a trailer
                                   (now - silent_s, hearing["since"], now - silent_s)).fetchall():
                 raise_alert(conn, "collar_silent",
                             f"{c['name']} not heard for {(now - c['last_rx']) // 60} min", c["id"])
     # Reports without a position over more than one report interval (a collar reports at once after a restart,
     # before its receiver has a fix, so counting reports alone would cry wolf).
     for c in conn.execute("SELECT id, name, last_status - no_fix_since AS s FROM collar WHERE NOT retired "
-                          "AND last_status - no_fix_since >= %s", (interval * 90,)).fetchall():
+                          "AND fence_off_at IS NULL AND last_status - no_fix_since >= %s", (interval * 90,)).fetchall():
         raise_alert(conn, "gps_lost", f"{c['name']}: no GPS position for {c['s'] // 60} min", c["id"])
     for c in conn.execute("SELECT id, name, pulse_today, last_status FROM collar WHERE NOT retired").fetchall():
         if c["last_status"] is None:
@@ -219,8 +220,10 @@ def fence_behind(conn, now: int, grace: int, base_ok: bool):
         "FROM collar c LEFT JOIN collar_fence a ON a.collar_id=c.id JOIN fence f ON f.version=coalesce(a.version, "
         " (SELECT version FROM fence WHERE herd ORDER BY seq DESC LIMIT 1)) "
         "WHERE NOT c.retired AND c.fence_off_at IS NULL AND c.fence_running<>f.version AND NOT EXISTS (SELECT 1 FROM delivery d WHERE "
-        " d.collar_id=c.id AND d.grp=0 AND d.version=f.version AND d.status=0) "
-        "GROUP BY 1,2,3").fetchall()
+        " d.collar_id=c.id AND d.grp=0 AND d.version=f.version AND d.status=0 AND %s < f.active_from + %s) "
+        "GROUP BY 1,2,3", (now, grace)).fetchall()
+    # Stored (acked) counts as on its way only until the fence is due plus the grace: a collar that stored it and
+    # still runs the old one after that is behind (audit 2026-12-02 #6).
     if not rows:
         clear(conn, "fence_behind")
         return

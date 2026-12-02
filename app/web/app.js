@@ -165,6 +165,8 @@ const app = {
       (id) => this.openPaddock(id), !this.fence.draft && !this.fence.herdMove.draft);
     this.drawMarks();
     this.map.animals(animals, this.selected);
+    // While drawing a paddock the map buttons go: at phone width a corner tap landed on them (audit 2026-12-02).
+    $("mapbar").hidden = Boolean(this.fence.draft);
   },
 
   drawMarks() {

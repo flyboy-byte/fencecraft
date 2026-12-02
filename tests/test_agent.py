@@ -95,3 +95,21 @@ def test_serial_port(tmp_path):
         os.close(secondary)
 
     asyncio.run(go())
+
+
+def test_back_to_back_restarts_never_restore_the_same_counter(tmp_path):
+    """Codex audit R1 (2026-12-02): two restarts with no newer BASE_STATUS between them gave the radio the same
+    starting counter, so two downlinks could share a nonce."""
+    store, agent, sent = make(tmp_path / "a.db")
+    agent.radio_bytes(usb_frame(struct.pack("<BIIIIIII", USB_BASE_STATUS, 1, 2, 0, 0, 3, 0, 768)))
+    starts = []
+    for _ in range(3):
+        store.close()
+        store, agent, sent = make(tmp_path / "a.db")
+        agent.radio_connected()
+        restore = next(m for m in sent if m[0] == USB_RESTORE)
+        starts.append(struct.unpack("<I", restore[1:5])[0])
+    assert starts[0] == 768 + FC_MARGIN and starts == sorted(set(starts))
+    assert all(b - a >= FC_MARGIN for a, b in zip(starts, starts[1:]))
+    agent.radio_bytes(usb_frame(struct.pack("<BIIIIIII", USB_BASE_STATUS, 1, 2, 0, 0, 3, 0, 256)))  # a late, lower one
+    assert store.get("base_fc") == 768

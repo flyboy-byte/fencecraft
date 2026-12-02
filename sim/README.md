@@ -1,6 +1,6 @@
 # Sim room (the ranch engine)
 
-The simulated ranch that runs every other room at once: cows in a physical world, the real collar firmware on each, a simulated radio and base, the real engine and app on top. One engine, three faces (#102): test harness, business simulator, demo. Since E1 (2026-12-01) the collar runner holds the one world rather than its own; E2-E4 follow ([ranch-engine.md](docs/ranch-engine.md)).
+The simulated ranch that runs every other room at once: cows in a physical world, the real collar firmware on each, a simulated radio and base, the real engine and app on top. One engine, three faces (#102): test harness, business simulator, demo. Since E1 (2026-12-01) the collar runner holds the one world rather than its own; E2-E4 built 2026-12-02, scoped down ([ranch-engine.md](docs/ranch-engine.md)).
 
 ## Run it
 Commands are below, unchanged.
@@ -22,7 +22,7 @@ Commands are below, unchanged.
 - **Engine room:** sandboxes run this per visitor.
 
 ## State (2026-12-01)
-E1 done (2026-12-01): `Runner` holds a `Simulation`; one clock; the runner's `state.npz` carries the world's settings, so `opsim-cows --view --from-ranch <run dir>` opens the same world without collars. Next E2-E4. Cows: good enough (#102).
+E1 done (2026-12-01): `Runner` holds a `Simulation`; one clock; the runner's `state.npz` carries the world's settings, so `opsim-cows --view --from-ranch <run dir>` opens the same world without collars. E2-E4 built (2026-12-02). Cows: good enough for relative comparisons (#102); fence-behaviour scores B2/B4/G1 are off-band, see [cow-model §9](docs/cow-model.md).
 
 ## Docs in this room
 | Doc | What |
@@ -98,7 +98,7 @@ python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'      # once
 .venv/bin/python -m opsim.run --cows 10 --days 7 --out runs/week
 ```
 
-**Knobs: describe any ranch in a file.** 150 settings (pasture, troughs, trees, grass, herd and cattle kinds,
+**Knobs: describe any ranch in a file.** 154 settings (pasture, troughs, trees, grass, herd and cattle kinds,
 the cow model, weather, GPS quality, radio, power, battery, solar, pulse board, collar settings, fence plan, faults)
 live in one TOML ranch file. Stack files to combine a ranch with a hardware option; flags on the command line win.
 
@@ -170,7 +170,7 @@ days, `--cow name=value` changes a model setting (`sim/opsim/cattle/params.py`),
 
 Without `--base-port` a small stand-in (`sim/opsim/backend.py`) plays the Pi, so runs need no database.
 
-Not built yet: sim speed control per collar, pulse-board fault injection from the command line, and the Renode tier.
+Not built yet: sim speed control per collar and the Renode tier. Pulse-board faults: `--fault pulse_fault:START_H[:HOURS[:COLLAR]]`.
 
 ## Data from the live demo (VPS)
 `tools/vps-pull.sh` copies the demo ranch's data from the VPS into `runs/vps/<UTC stamp>/` and prints a report

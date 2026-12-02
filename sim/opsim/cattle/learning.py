@@ -95,11 +95,12 @@ def hear(h, mask: np.ndarray, scale_s: float, dt: float = 1.0):
         _answer(h, new[ok])
         h.cue_open[new] = ~ok
     # The rising sound gets a second try with a cow that carried on.
-    late = np.flatnonzero(mask & h.cue_open & (h.cue_age >= 0.55 * scale_s) & ~h.cue_pulsed)
+    late = np.flatnonzero(mask & h.cue_open & (h.cue_age >= 0.55 * scale_s) & ~h.cue_pulsed & (h.cue_chance > 0))
     if len(late):
         ok = rng.random(len(late)) < par.second_chance * h.cue_chance[late]
         _answer(h, late[ok])
-        h.cue_open[late] = False
+        h.cue_open[late[ok]] = False
+        h.cue_chance[late[~ok]] = 0.0  # both tries missed: still open (no credit when the sound ends), no third try
     # Sound over without a pulse after she answered it: stopping works, and she knows it a little better.
     over = ~mask & h.heard
     worked = over & ~h.cue_pulsed & ~h.cue_open

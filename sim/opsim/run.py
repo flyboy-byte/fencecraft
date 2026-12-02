@@ -325,6 +325,8 @@ class Runner:
         if kind == "collar_off":  # E2: lies in the grass until refitted; the app should notice it stopped moving
             if collar is None and self.fitted.any():
                 i = int(self.rng.choice(np.flatnonzero(self.fitted)))
+            if not self.fitted[i]:  # already in the grass: it stays where it fell
+                return f"#{1000 + i}: that collar is already off"
             self.take_off(i)
             return f"#{1000 + i}: collar came off (strap broke); she walks on without it"
         if kind == "refit":
@@ -401,7 +403,9 @@ class Runner:
             self.drill_reset[:] = False
         broken = self.faults.collars("pulse_fault", now) if faults else np.zeros_like(self._pulse_broken)
         for i in np.flatnonzero(broken != self._pulse_broken):  # tell a pulse board when it breaks or is mended
-            self.sim.inject(int(i), 1 if broken[i] else 0)
+            # 3: a stuck charger switch, which the collar's idle checks catch at once (fault, pulse off). A dead SCR
+            # (1) is only found on the next pulse, so a drill on a calm cow showed nothing (audit 2026-12-02 #3).
+            self.sim.inject(int(i), 3 if broken[i] else 0)
         self._pulse_broken = broken
         if faults and k % 3600 == 0:
             self.faults.prune(now)

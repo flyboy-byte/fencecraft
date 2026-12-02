@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import asdict
 from pathlib import Path
 
 import numpy as np
@@ -25,7 +24,9 @@ def save(runner):
             "faults": runner.faults.save(),  # E3: the fault timeline, drills included
             "collars_off": {str(i): [float(x), float(y)] for i, (x, y) in enumerate(runner.dropped) if x == x},
             # The world's settings and clock (E1), so a viewer can open this same world: Simulation.from_ranch().
-            "world": {"scenario": asdict(runner.world.scenario), "elapsed_s": runner.world.elapsed_s}}
+            # Resolved: troughs drawn on the map and other edits made while running come back too (Codex audit E1).
+            "world": {"scenario": runner.world.resolved_scenario(), "elapsed_s": runner.world.elapsed_s,
+                      "own_water": [list(w) for w in getattr(runner, "_own_water", runner.pasture.more_water)]}}
     data["meta"] = np.frombuffer(json.dumps(meta, default=float).encode(), dtype=np.uint8)
     tmp = runner.out / (FILE + ".tmp")
     with open(tmp, "wb") as f:
@@ -53,6 +54,11 @@ def load(out: Path, cows: int, seed: int, pasture) -> dict | None:
 
 def restore_world(runner, data: dict):
     meta = data["meta"]
+    world = meta.get("world") or {}
+    if "own_water" in world:  # the scenario's own troughs, so a mark deleted later still takes its trough away
+        runner._own_water = tuple(tuple(w) for w in world["own_water"])
+    if "pasture" in world.get("scenario", {}):
+        runner.world.use_parts(world["scenario"]["pasture"])
     if not runner.world.restore(data):
         print("saved by an older cow model: the cows stay where they were, everything else about them starts fresh")
     for version, rings, active_from, created in meta["fences"]:

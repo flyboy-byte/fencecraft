@@ -134,6 +134,9 @@ CREATE TABLE IF NOT EXISTS paddock (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE fence ADD COLUMN IF NOT EXISTS paddock_id bigint;
+-- When a move's fence became the herd fence (it switched on earlier for the cows already across): history draws
+-- it as the herd's from here (audit 2026-12-02 #16).
+ALTER TABLE fence ADD COLUMN IF NOT EXISTS herd_from bigint;
 
 -- Groups with their own fence (server/engine/groups.py, app-gaps §6, A4). A collar is in at most one group. A group's
 -- fence is a per-collar fence (collar_fence) for each member; a new herd fence leaves grouped collars on theirs.

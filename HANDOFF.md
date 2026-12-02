@@ -2,6 +2,18 @@
 
 Written 2026-12-02. Direction: [ROADMAP.md](ROADMAP.md); current phase and next steps: [PLAN.md](PLAN.md).
 
+## Full audit and fixes (Claude, 2026-12-02, latest)
+- The owner asked for a full audit (built vs promised, does it work, cows, engine), then "fix all". Report:
+  `docs/audits/claude-full-audit-2026-12-02.md`. Codex audited in parallel: PR #56 (collar/base) and PR #57
+  (cows/world engine). Both PRs only add reports, and both are still open: ask the owner before merging them.
+- **Fixed, one commit and one deploy.** Every Claude P1/P2 except the cow-model ones, plus all of Codex's R1-R3,
+  C1-C3 and E1. Done and still open: PLAN §4b "Full audit 2026-12-02".
+- **Tests:** 240 passed, 8 skipped; firmware 42.
+- **C2 and C3 change cow behaviour:** a wall's end now blocks a cow, and a missed beep earns no learning credit. The cow
+  re-score is in `runs/rescore-2026-12-02/` (gitignored). The guided-move 3-seed gate has not been re-run on the new
+  cows yet.
+- **Codex brief:** `docs/audits/codex-brief-full-audit-2026-12-02.md`.
+
 ## Where the work stands (Claude, merged 2026-12-02)
 - **Owner's order (2026-12-01):** lane A (engine E1-E4), then lane D (guided move). Bar for the Monil demo: "impress
   them, needs to be complete". **Both lanes done** and live: E1 one world (`Runner.world`), E2 collars as parts

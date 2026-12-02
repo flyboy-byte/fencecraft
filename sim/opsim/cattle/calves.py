@@ -88,8 +88,13 @@ class Calves:
         sp[settling] = 0.5
         self.speed = sp
         p = herd.p
+        x0, y0 = self.x.copy(), self.y.copy()
         self.x = np.clip(self.x + sp * np.cos(self.h) * dt, p.x_min + 2.0, p.x_max - 2.0)
         self.y = np.clip(self.y + sp * np.sin(self.h) * dt, p.y_min + 2.0, p.y_max - 2.0)
+        if p.fences:  # real wire stops a calf as it stops her mother (Codex audit C1, 2026-12-02); no virtual fence
+            hit = p.crossing(x0, y0, self.x, self.y, p.walls())
+            stopped = hit >= 0
+            self.x[stopped], self.y[stopped] = x0[stopped], y0[stopped]
 
     def _choose(self, idx, herd, env):
         rng, k = self.rng, len(idx)

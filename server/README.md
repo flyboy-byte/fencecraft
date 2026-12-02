@@ -27,7 +27,7 @@ Deploy: [../deploy/README.md](../deploy/README.md) (`deploy/vps/ship.sh` for the
 - **Sim room:** the sandbox worker runs a simulated ranch per visitor.
 
 ## State (2026-12-01)
-Built, live, 204 Python tests (whole repo). Phase 1 changes how it drives the sim (one world).
+Built, live, 248 Python tests (whole repo, 2026-12-02). Phase 1 changes how it drives the sim (one world).
 
 ## Docs in this room
 | Doc | What |

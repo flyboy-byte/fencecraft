@@ -20,7 +20,7 @@ informed guess), **PHYSICS** (a standard model with guessed constants).
 | Base radio outage | none | `faults.outage` [[start h, hours]] | scenario | "Base radio unplugged" / "No collar heard" |
 | Base radio reboot (loses its memory) | none | `faults.base_reboot` [hour] | scenario | delivery catches up |
 | Battery and solar | 3000 mAh, starts 85 %, solar by sun angle and cloud, no charge below 0 / above 45 C | `firmware.batt_mah`, `soc0` | INF (power numbers "replace with T3/T4 measurements") | battery %, "Low battery" |
-| Pulse board misfire / fault | only if injected (`opsim_inject`) | test API | INF | "Pulse misfire", "Pulse board fault" |
+| Pulse board misfire / fault | only if injected (`opsim_inject`); the sandbox drill and `--fault pulse_fault` inject a stuck charger switch, which latches a fault at once (pulse off until reset) | test API, drill, `--fault` | INF | "Pulse misfire", "Pulse board fault" |
 | Sim restart | collars reboot; base held deaf until they have a fix (F3) | — | sim artefact, not a real fault | nothing (by design) |
 
 ## Fault levels in a sandbox (F1)

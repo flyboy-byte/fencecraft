@@ -602,8 +602,8 @@ def create_app(settings: Settings) -> FastAPI:
     @app.post("/api/paddocks/{paddock_id}/send", dependencies=edit_api)
     def send_paddock(paddock_id: int, body: paddocks.SendIn, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
+            moves.lock(conn)  # every move, strip and rotation change waits for the job's step (audit 2026-12-02 #5)
             if isinstance(d, SandboxDatabase):
-                moves.lock(conn)
                 sandbox.require_clock(conn, allow_empty=True)
             out = (groups.send_paddock(conn, body.group_id, paddock_id, body) if body.group_id is not None
                    else paddocks.send(conn, paddock_id, body))
@@ -635,8 +635,8 @@ def create_app(settings: Settings) -> FastAPI:
 
     def change_move(d: Database | SandboxDatabase, change, used: str | None = None):
         with d.connection() as conn:
+            moves.lock(conn)  # every move, strip and rotation change waits for the job's step (audit 2026-12-02 #5)
             if isinstance(d, SandboxDatabase):
-                moves.lock(conn)
                 sandbox.require_clock(conn, allow_empty=True)
                 set_meta(conn, VISITOR_FENCED, True)  # the simulated rotation stops: it would undo the visitor's move
             out = change(conn)
@@ -711,7 +711,7 @@ def create_app(settings: Settings) -> FastAPI:
         "     AND f.created_ranch<=extract(epoch FROM a.time) ORDER BY f.seq DESC LIMIT 1) "
         "   FROM event a WHERE a.collar_id=e.collar_id AND a.name='FENCE_ACTIVE' AND a.time<=e.time "
         "   ORDER BY a.time DESC LIMIT 1)) s WHERE s.v IS NOT NULL ORDER BY s.at DESC LIMIT 1), "
-        " (SELECT f.version FROM fence f WHERE f.herd AND f.active_from<=extract(epoch FROM e.time) "
+        " (SELECT f.version FROM fence f WHERE f.herd AND greatest(f.active_from, coalesce(f.herd_from, 0))<=extract(epoch FROM e.time) "
         "  AND f.created_ranch<=extract(epoch FROM e.time) ORDER BY f.seq DESC LIMIT 1)) AS fence "
         "FROM event e WHERE e.name='PULSE' AND e.time>%s AND (%s::bigint IS NULL OR e.collar_id=%s::bigint) "
         "ORDER BY e.time DESC LIMIT %s")
@@ -831,9 +831,10 @@ def create_app(settings: Settings) -> FastAPI:
             names = {c["id"]: c["name"] for c in conn.execute("SELECT id, name FROM collar").fetchall()}
             shocks = pulses(conn, since)
             # The fence in force when the stretch starts, and every one sent since.
-            before = conn.execute("SELECT * FROM fence WHERE herd AND active_from<=%s AND created_ranch<=%s "
+            before = conn.execute("SELECT *, greatest(active_from, coalesce(herd_from, 0)) AS active_from FROM fence WHERE herd AND greatest(active_from, coalesce(herd_from, 0))<=%s AND created_ranch<=%s "
                                   "ORDER BY seq DESC LIMIT 1", (start, start)).fetchone()
-            after = conn.execute("SELECT * FROM fence WHERE herd AND active_from<=%s AND (active_from>%s OR created_ranch>%s) "
+            after = conn.execute("SELECT *, greatest(active_from, coalesce(herd_from, 0)) AS active_from FROM fence WHERE herd AND greatest(active_from, coalesce(herd_from, 0))<=%s "
+                                 "AND (greatest(active_from, coalesce(herd_from, 0))>%s OR created_ranch>%s) "
                                  "ORDER BY seq DESC LIMIT %s", (now, start, start, HISTORY_FENCES + 1)).fetchall()[::-1]
             fences_from = None  # set when changes were left out: the fences are known only from this time on
             if len(after) > HISTORY_FENCES:
@@ -929,8 +930,8 @@ def create_app(settings: Settings) -> FastAPI:
     @app.post("/api/fences", dependencies=edit_api)
     def new_fence(body: FenceIn, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
+            moves.lock(conn)  # every move, strip and rotation change waits for the job's step (audit 2026-12-02 #5)
             if isinstance(d, SandboxDatabase):
-                moves.lock(conn)
                 sandbox.require_clock(conn, allow_empty=True)
             out = fences.create(conn, body.inclusion, body.exclusions, body.zone_width_m, body.active_from,
                                 body.delay_s, body.name, body.accept_warnings)

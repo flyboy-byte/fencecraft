@@ -270,11 +270,15 @@ class DrillIn(BaseModel):
     collar_id: int | None = None  # for the collar drills; a random one if not given
 
 
+DRILL_LOCK = 0x4F52  # the drill queue (meta 'drills'): API appends, sandbox worker empties
+
+
 def drill(db: Database, request: Request, body: DrillIn) -> dict:
     """Queue a fault drill (F4) for the sandbox worker to apply on its next sync: the visitor breaks something on
     purpose and watches the app cope. Kept in the ranch's meta; the worker empties the queue."""
     with resolve(db, request).connection() as conn:
         require_clock(conn)
+        conn.execute("SELECT pg_advisory_xact_lock(%s)", (DRILL_LOCK,))  # the worker empties it under the same lock
         queue = get_meta(conn, "drills") or []
         if len(queue) >= 10:
             raise HTTPException(429, "Too many drills waiting; give the ranch a moment")
