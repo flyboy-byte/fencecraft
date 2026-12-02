@@ -190,18 +190,25 @@ that the cow is wearing combined with the server".
    - Still to be numbered (F24c): battery per move from `tools/battery_budget.py`, and airtime per base. For example,
      100 collars every 2 min plus fence-step downlinks, against slot capacity (protocol-spec) and FCC dwell. The
      report interval's OTA range (1-60 min) already allows it: no hard-limit change.
-3. **Recovery (a cow out).** "Inevitable", so it is designed for, not around.
-   - When a cow is out during a move, she gets **her own fence drawn around where she is now**, so she is inside it
-     and the collar's normal rules apply. That fence then closes toward the herd with the same algorithm (her trend,
-     her history), at 1-min reports.
-   - This uses the per-collar own-fence path that groups already have, so no new collar behaviour is needed to start.
-   - She rejoins the herd fence when she's back inside it.
-   - Today's ESCAPED state (all cues off) stays for a cow who runs: recovery starts a new fence. It doesn't cue an
-     escaped cow.
+3. **Recovery (a cow left behind the push fence).** "Inevitable", so it is designed for, not around.
+   - **Owner, 2026-12-02:** "If she was out in a move she is still in the old paddock." So she isn't loose. She's on
+     the old ground behind the closing line, and the old paddock's edge still holds her.
+   - The engine gives her an **own fence = the old paddock** (minus nothing). She is contained, the collar's normal
+     rules apply, and she never sits in OUTSIDE_ON_ACTIVATION. She is reported every minute.
+   - Then one of the owner's two strategies (open; the simulator trial picks):
+     - **(a) a second shrinking fence:** her own fence closes toward the herd with the same algorithm (her trend,
+       her history), until it joins the herd's push fence.
+     - **(b) a guiding algorithm on its own:** steer her with cues and no closing enclosure. This touches #97's
+       "direction cues with no line", so it is the owner's call before building. Every pulse keeps today's rule.
+   - Built on the per-collar own-fence path that groups use, so (a) needs no new collar behaviour.
+   - A cow who runs past the old paddock's own edge is a real escape: today's ESCAPED and alert, unchanged.
 4. **Collar half (merged design part 2, firmware later).** Warn on time to the line, not only distance, so the
    collar's audio starts earlier for a cow walking fast at a moving line. Better audio is what makes the push work.
 
-*Conflicts with today's rules, for the owner (not decided):*
+*Owner's answers 2026-12-02:* pulse rule **kept** (a pulse only after the full sound escalation, only while heading out
+across a line); move-mode rate **picked by the numbers** (F24c works out 1, 2, 3 and 5 min); recovery as in part 3.
+
+*Conflicts with today's rules, as asked:*
 - "You can shock him at any point during this." Today's core rule: a pulse only after the full audio escalation, only
   while heading out across a line. Changing it needs the owner and a dated why in decisions.md. Claude's reading:
   parts 1-3 need no change to that rule, because every cue in them is a normal cue at a real line.
