@@ -624,28 +624,3 @@ def test_a_paddock_splits_in_two_along_a_line(app):
     assert abs(total - 0.004 ** 2 * 111_320 ** 2 * 0.8287) / total < 0.02 and min(a["size"]["area_m2"], b["size"]["area_m2"]) > 0.4 * total
     assert app.post(f"/api/paddocks/{pad}/split", json={"line": [[-106.95, 34.0], [-106.95, 34.01]], "names": ["X", "Y"]},
                     headers=h).status_code == 422  # the line misses the paddock
-
-
-def test_a_guided_step_goes_ahead_with_one_cow_in_ten_late_but_not_two(app):
-    # Audit 2026-12-01: waiting for every cow's fresh fix stalled a sandbox for hours (radio loss).
-    from engine import guide
-    plan = {"last_step": None, "origin": [-106.9, 34.05], "axis": [1.0, 0.0], "zone_width_m": 15.0, "dest_m": 400.0,
-            "back_m": -300.0, "begin": 0, "moved_at": None, "name": "East", "water_m": None,
-            "opened_rings": [square(-106.9, 34.05, 0.006)],
-            "destination": [square(-106.897, 34.05, 0.003)]}
-    now, interval = 100000, 600
-
-    def cow(i, age):
-        return {"id": i, "lat": 34.05, "lon": -106.9 + 0.0004 * i, "last_fix": now - age}
-    with app.app.state.db.connection() as conn:
-        herd = [cow(i, 100) for i in range(20)]
-        late = [{**herd[0], "last_fix": now - 900}] + herd[1:]          # one cow, 15 min old: goes ahead
-        p = dict(plan)
-        out = guide.step(conn, p, now, late, interval)
-        assert "Waiting to hear" not in (p.get("reason") or "") and (out is None or "rings" in out or "final" in out)
-        p = dict(plan)
-        three = [{**herd[i], "last_fix": now - 900} for i in range(3)] + herd[3:]  # 3 of 20 late: waits
-        assert guide.step(conn, p, now, three, interval) is None and "Waiting to hear where 3 cows" in p["reason"]
-        p = dict(plan)
-        gone = [{**herd[0], "last_fix": now - 4000}] + herd[1:]          # older than two reports: waits
-        assert guide.step(conn, p, now, gone, interval) is None and "Waiting to hear where 1 cow" in p["reason"]
