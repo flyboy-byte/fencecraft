@@ -2,7 +2,22 @@
 
 Written 2026-12-02. Direction: [ROADMAP.md](ROADMAP.md); current phase and next steps: [PLAN.md](PLAN.md).
 
-## Latest (Claude, 2026-12-02 afternoon)
+## Latest (Claude, 2026-12-02 evening): W1 done and live; next is W2
+- **W1 is live as `5b83434`:**
+  - F21: a fresh base reserves its counters.
+  - F23: each drill has an id and a target picked when queued, so it applies once.
+  - F26: `tools/check.sh` writes `runs/receipts/<commit>.json`, `ship.sh` warns without one, and tests are marked
+    db/native/browser.
+  - The drill lock key is now `0x4F53`.
+- **Check:** 242 passed, 8 skipped (all 8 need Chromium, which isn't installed), firmware 42.
+- **Next is W2,** built from `docs/build-sheets.md`: F3, F4, F5, F9, F10, F12, F15-F19, then F13 (the live ranch:
+  `demo.toml` plan "static", plus `tools/seed_live_demo.py` with 4 paddocks × 2 days).
+- **How to build a batch:**
+  - Edit loop: `pytest -m "not db and not native and not browser"` plus the tests you touched.
+  - Commit, then `tools/check.sh` (~9 min), then `ship.sh`.
+  - Any commit after the check needs a fresh check.
+
+## Earlier (Claude, 2026-12-02 afternoon)
 - **Full audit, then "fix all":** one commit and one deploy, live `5b1b0fb`; 240 passed / 8 skipped, firmware 42.
   - Report: `docs/audits/claude-full-audit-2026-12-02.md`.
   - Codex PRs #56-#59 merged.
