@@ -58,7 +58,8 @@ business; cows only change when a test needs it.
 ### Work queue (2026-12-02): start here
 Each batch is **one** commit series, **one** full test run, **one** deploy (the owner is credit-limited: no subagents).
 Every batch updates `docs/manual.md` in the same commit (F25). The detail for each F-item is in §4b.
-Order confirmed by the owner 2026-12-02.
+Order confirmed by the owner 2026-12-02. **Build sheets for W1 and W2** (files, change, test first, traps):
+[docs/build-sheets.md](docs/build-sheets.md).
 | Batch | Items | Needs first | Done when | Size |
 |---|---|---|---|---|
 | W1 fix today's gaps + honest checks | F21 (base with no counters gets a reservation), F23 (drill ids, no double hit), F26 (release check, fast test set, receipt for `ship.sh`; owner put it here 2026-12-02) | — | Codex's #63 R1 and #64 D1 cases pass as tests; F26's done-when | S-M |

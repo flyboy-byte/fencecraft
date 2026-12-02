@@ -23,6 +23,7 @@ Tests: `tests/` (Python, all rooms) and `firmware/common/tests/` (C++).
 ## Across rooms (this folder)
 | Doc | What |
 |---|---|
+| [build-sheets.md](build-sheets.md) | ready-to-build sheets for the next work batches (PLAN §3 work queue): files, change, test first, traps |
 | [manual.md](manual.md) | how it all works, for the owner: truth tables for the collar, fences, moves, alerts, drills. Published as the [website](https://flyboy-byte.github.io/fencecraft/manual.html) from `site/` |
 | [decisions.md](decisions.md) | every decision, its status and why |
 | [system-integration.md](system-integration.md) | how the rooms fit: the chain from collar to app |
