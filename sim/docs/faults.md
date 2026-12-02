@@ -47,6 +47,21 @@ base-off faults. The runner reads the timeline each second; `state.npz` keeps it
 (`collars_off`), so **a restart no longer ends a drill** (was F5). A resumed run uses the saved timeline, not the
 command line's. Not on it yet: base reboots (`--base-reboot`, still by step) and random collar resets.
 
+## Physical batteries across restarts (2026-12-01)
+`state.npz` now keeps a float64 `batteries` row per collar: state of charge, consumed mAh, credited solar mAh and
+stimulus-board energy use, and the charge reference used by the energy balance (including at empty/full limits).
+This is simulated physical state, separate from firmware nonvolatile memory. A worker
+resume restores it as well as the fault timeline; a CPU reset still reboots the firmware, without replacing its cell.
+The native ABI exposes this separately (`OpSimBattery`), so physical persistence need not depend on a firmware flash
+layout. Firmware pulse limits and the radio protocol are unchanged.
+
+Checkpoints made before this addition still load, but their missing battery history cannot be reconstructed: cells
+start at configured `soc0` on that first upgrade, with a console message. Later saves preserve the physical state.
+This is battery continuity, not exact native replay: radio/firmware RAM and pulse-capacitor charge still restart.
+The sandbox's "Inside the collar right now" card shows cell totals (used/solar mAh) and the current fault leak in mA;
+these come from the physical battery part, alongside what the radio last reported. Tests include a leaking cell,
+an almost empty cell retaining the firmware low-battery safe reason, and an old checkpoint.
+
 ## When real collars exist
 Replace each INF row with a measured rate (bench and field logs), keep the old value in this table struck through
 with the date, and re-run the scoreboard and a sandbox week. Until then, nothing here is a claim about real hardware.

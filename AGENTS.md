@@ -8,11 +8,11 @@ Authoritative for all agents (Claude, Codex, others). `CLAUDE.md` imports this f
   anything pushed is published. (Code paths still say open-pasture; the product is Fencecraft.)
 - **Built (software only):** collar firmware core (C++, 41 tests), base agent, engine, ranch app with paddocks,
   rotations, moves, alerts and history, and a simulated ranch that runs all of it. Live: https://ranch.flyboybyte.com,
-  private sandboxes at `/mine`. Release `62d29df`.
+  private sandboxes at `/mine`. Live release: [PLAN.md](PLAN.md) §2.
 - **Not built:** any hardware. Board chosen (Seeed Wio Tracker L1, #101), none bought. Pulse board on paper only; it is
   the project's go/no-go (#50). **0 rancher interviews.**
 - **Where we are:** [ROADMAP.md](ROADMAP.md) Phase 1, **one engine**: the two simulators become one world that is a test
-  harness, a business simulator and a demo at once (#102). Next step: E1 in [PLAN.md](PLAN.md) §3.
+  harness, a business simulator and a demo at once (#102). Current steps and remaining work: [PLAN.md](PLAN.md) §3.
 - **Repo shape:** rooms (`firmware/` collar, `base/`, `server/` engine, `app/`, `sim/`, `hardware/` pulse board,
   `deploy/`), each with its code, its own `docs/` and a README in one shape. Cross-room docs only in `docs/`.
 - **Decisions:** only the short "Live now" list at the top of [docs/decisions.md](docs/decisions.md) steers work. The

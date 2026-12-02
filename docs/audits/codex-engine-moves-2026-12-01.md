@@ -3,6 +3,13 @@
 Reviewed **2026-12-01**, Codex, against `main` at `b1dde70` (also the live release at the check).
 All findings and remedies below are **PROPOSED (Codex)**. No runtime changes, ranch edits, deployment or direction changes were made.
 
+## Follow-up (2026-12-01)
+The owner asked to keep building toward the ranch engine. The three findings now have implementation and regression
+checks: guided moves preserve connected geometry and polygon membership, wait for final fence delivery, and worker
+checkpoints retain native physical battery state independently of firmware flash. The original findings and baseline
+reproduction blocks below are retained as history; use the new tests on the repaired build. Validation/deployment
+status lives in PLAN.md and HANDOFF.md.
+
 ## Findings
 
 ### 1. [P1] Guided completion does not establish that cows are in the destination

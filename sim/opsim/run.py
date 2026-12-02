@@ -210,6 +210,10 @@ class Runner:
             if self.resumed:
                 self.sim.nv_import(i, self.resumed[f"nv{i}"].tobytes())
             self.sim.collar_init(i, cid, species, 6800 if species == 0 else 10000)
+            if self.resumed and "batteries" in self.resumed:
+                self.sim.battery_import(i, self.resumed["batteries"][i])
+        if self.resumed and "batteries" not in self.resumed:
+            print("checkpoint predates physical battery state: batteries start at configured soc0 this once", flush=True)
         self.panel = misc_rng.uniform(0.5, 1.2, n)  # mounting angle / dirt per collar (INF)
         # Collars are parts fitted to cows (E2). One that falls off lies where it fell: its GPS stays there, it feels no
         # movement, and its cues reach no one. Collar i belongs to cow i; `dropped[i]` is where it lies (NaN: on her).
@@ -344,10 +348,14 @@ class Runner:
         bx, by = self.pasture.base
         to = self.pasture.to_lonlat
         collars = {}
+        leak = self.faults.leak_ma(now)
         for i in range(self.a.cows):
             x, y = (herd.x[i], herd.y[i]) if on[i] else self.dropped[i]
+            cell = self.sim.battery_export(i)
             collars[str(1000 + i)] = {
-                "state": int(o["state"][i]), "sound": bool(o["buzzer_hz"][i] > 0), "battery": round(100 * float(o["soc"][i])),
+                "state": int(o["state"][i]), "sound": bool(o["buzzer_hz"][i] > 0), "battery": round(100 * cell[0]),
+                "power": {"used_mah": round(cell[1], 2), "solar_mah": round(cell[2], 2),
+                          "leak_ma": round(float(leak[i]), 2)},
                 "gps": bool(o["gnss_on"][i]), "safe": bool(o["safe"][i]), "fence": int(o["fence_version"][i]),
                 "margin_m": round(float(o["margin_m"][i])), "faults": broken.get(i, []), "on_cow": bool(on[i]),
                 "base_m": round(math.hypot(x - bx, y - by)), "warnings": int(o["audio_cues"][i]), "pulses": int(o["pulses"][i]),

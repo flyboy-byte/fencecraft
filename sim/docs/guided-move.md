@@ -9,6 +9,39 @@ passes water that is only in the old ground until the move's share of the herd (
 report holds; >8 pulses in a report or any escape gives up (the opened fence goes back, the move finishes as an
 ordinary one, an alert says so).
 
+## Geometry and delivery guards (2026-12-01, Codex)
+The [engine audit](../../docs/audits/codex-engine-moves-2026-12-01.md) reproduced two cases that the rectangular trials
+missed. The implementation now holds a step if cutting would disconnect the enclosure; it never discards the smaller
+piece. After cutting and simplifying, it checks the collar's encoded, decimetre polygon against each last fix and
+predicted delivery-time path toward ground removed by the move, including extra room for late fixes. A final fence
+requires everyone inside the actual destination and protects their predicted path against newly removed ground.
+The original trend calculation still reserves the zone plus 15 m along the moving line; polygon validation does not
+apply that clearance a second time in a different direction. Unchanged outer edges remain the existing collar's
+responsibility; predicting a cow beyond one must not stall a step elsewhere. Being past a plane alone is insufficient. These guards use observations/predictions, not perfect knowledge of unobserved movement.
+
+Sending that final fence enters **closing**. The move remains running until every participating collar reports the
+new fence; it no longer says "finished" while a collar is still waiting. No movement target is sent to cows.
+Regression checks: `tests/test_guide_geometry.py`; delivery flow: `tests/test_engine.py`'s guided-move test.
+
+Attempt log (same three seeds, 30 cows, grass multiplier 1, two days before and two days after; no thresholds retuned):
+- First repair applied the margin/prediction guard to every boundary, including unchanged ones: pulses 32/24/37,
+  moves completed, but seed 3 had one cow in OUTSIDE_ON_ACTIVATION for 2.2 minutes at hour 24.23 (after final delivery).
+  **Gate failed; not deployed.** It also held final closure until 14.17 h in seed 3 versus v6's 6 h. Results kept in
+  `runs/engine-continuity-2026-12-01/guided-initial.json`.
+- Refined repair protects current polygon membership exactly, and prediction/margins against ground actually being
+  removed. A dedicated test covers an unchanged edge versus a moving one. Re-encoding slivers below 0.2 m are ignored
+  only in the prediction mask, never in current membership. Pulses 34/32/30; seed 2 briefly outside at hour 22.24
+  (3.9 minutes, after final delivery). **Gate failed; not deployed.** Results: `guided-scoped.json` in the same run folder.
+- Third repair (pre-run rationale, 2026-12-01): final closure had duplicated the original trend's zone + 15 m
+  clearance with a second polygon-buffer margin measured in a different direction. Keep the original clearance;
+  use polygon checks to prevent actual/predicted exclusion rather than impose another margin. All four geometry
+  regressions and the same original containment/pulse gate still apply; no model/cue parameters or bands changed.
+  **Gate passed:** no loose cows, no escapes, no invariant violations on all three seeds. Pulses **34/31/30**
+  (v4 ceiling 39/40/52); warnings 727/538/706. Final fences sent at 13.0/13.17/6.0 h; all collars confirmed at
+  **13.33/13.67/6.33 h**. Results: `guided-final.json` in the same run folder. Synthetic cows, same limited
+  scenario as the original gate; this does not establish real-cattle performance.
+
+
 ## Trials (`tools/herd_move_trial.py --modes open guide`, 30 simulated cows, two 7.8 ha paddocks, a trough in each, move asked at 7 am)
 | Version | Seeds | Result |
 |---|---|---|

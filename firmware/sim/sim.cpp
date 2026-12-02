@@ -97,7 +97,7 @@ struct SimHal : CollarHal, RadioHal, StimHal {
   uint64_t buzz_start = 0, last_fire = 0;
   bool moved = false;
   float solar_ma = 0, temp = 20, leak_ma = 0;
-  double soc = 0.85, mah_used = 0, mah_solar = 0, stim_j = 0;
+  double soc = 0.85, soc_origin = 0.85, mah_used = 0, mah_solar = 0, stim_j = 0;
   Board board;
   std::map<uint8_t, std::vector<uint8_t>> nv;
   std::mt19937_64 rng;
@@ -375,6 +375,30 @@ void opsim_nv_import(void* h, uint32_t idx, const uint8_t* buf, uint32_t n) {
   }
 }
 
+int opsim_battery_export(void* h, uint32_t idx, OpSimBattery* out) {
+  World& w = *static_cast<World*>(h);
+  if (idx >= w.n || !w.hal[idx] || !out) return 0;
+  const auto& b = *w.hal[idx];
+  *out = {b.soc, b.mah_used, b.mah_solar, b.stim_j, b.soc_origin};
+  return 1;
+}
+
+int opsim_battery_import(void* h, uint32_t idx, const OpSimBattery* saved) {
+  World& w = *static_cast<World*>(h);
+  if (idx >= w.n || !w.hal[idx] || !saved) return 0;
+  const auto& s = *saved;
+  if (!std::isfinite(s.soc) || s.soc < 0 || s.soc > 1 || !std::isfinite(s.mah_used) ||
+      !std::isfinite(s.mah_solar) || !std::isfinite(s.stim_j) || !std::isfinite(s.soc_origin) ||
+      s.mah_used < 0 || s.stim_j < 0) return 0;
+  auto& b = *w.hal[idx];
+  b.soc = s.soc;
+  b.mah_used = s.mah_used;
+  b.mah_solar = s.mah_solar;
+  b.stim_j = s.stim_j;
+  b.soc_origin = s.soc_origin;
+  return 1;
+}
+
 void opsim_collar_init(void* h, uint32_t idx, uint32_t collar_id, uint8_t species, uint32_t cap_nf) {
   World& w = *static_cast<World*>(h);
   if (idx >= w.n) return;
@@ -383,7 +407,7 @@ void opsim_collar_init(void* h, uint32_t idx, uint32_t collar_id, uint8_t specie
   hal->idx = int(idx);
   hal->now = w.now;
   hal->rng.seed(w.rng());
-  hal->soc = w.P.soc0;
+  hal->soc = hal->soc_origin = w.P.soc0;
   std::normal_distribution<double> err(0.0, w.P.cap_meas_sigma);
   hal->board.c = double(cap_nf) * 1e-9 * (1.0 + err(w.rng));  // true C vs the value measured at provisioning
   hal->board.t = w.now;
@@ -520,7 +544,7 @@ void opsim_step(void* h, uint32_t dt_ms, const OpSimInput* in, OpSimOutput* out)
     if (!hp) continue;
     SimHal& hh = *hp;
     double net_mah = hh.mah_used - hh.mah_solar;
-    hh.soc = P.soc0 - net_mah / P.batt_mah;
+    hh.soc = hh.soc_origin - net_mah / P.batt_mah;
     if (hh.soc > 1.0) {  // full: extra solar is wasted
       hh.mah_solar -= (hh.soc - 1.0) * P.batt_mah;
       hh.soc = 1.0;

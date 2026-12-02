@@ -19,9 +19,11 @@ decisions and why: [docs/decisions.md](docs/decisions.md). Evidence: docs/resear
 - Fencecraft connects through an explicit observation/cue interface and uses the same cow/world core. Collar
   firmware, sensor/radio emulation and fencing-specific metrics belong to the optional integration.
 
-**As built (2026-12-01):** two simulators share the cow code: `opsim.run` drives the live chain (firmware per cow, radio,
-base, engine) and `opsim.simulation` is the standalone world (viewer, scoreboard). They are becoming one engine that is
-a test harness, a business simulator and a demo (#102, [sim/docs/ranch-engine.md](sim/docs/ranch-engine.md)).
+**As built (2026-12-01):** `opsim.run.Runner` holds the same `opsim.simulation.Simulation` world used by the standalone
+viewer and scoreboard, with real collar firmware, simulated radio and the base/engine around it. Worker checkpoints
+keep animal/world state, collar flash, fault timelines and physical batteries; firmware/radio RAM and pulse-capacitor
+charge still restart (not exact native replay). This is the foundation of one engine serving the harness, business
+simulator and demo (#102, [sim/docs/ranch-engine.md](sim/docs/ranch-engine.md)).
 
 The browser-owned cattle sandbox (live since 2026-11-30) uses the ranch app for fence moves, herd and collar status, and alerts.
 It supports pause and fast-forward, with the full simulation settings catalog in the Ranch tab (decision #82).

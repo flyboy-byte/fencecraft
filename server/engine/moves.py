@@ -192,9 +192,10 @@ def tally(conn, plan: dict, now: int) -> dict:
                           "WHERE NOT c.retired AND c.group_id IS NULL AND c.fence_off_at IS NULL ORDER BY c.id").fetchall():  # groups, off fence: stay put
         known = c["last_fix"] is not None and c["lat"] is not None and now - c["last_fix"] <= fresh
         silent = False
-        if plan["dest"] is not None and c["own"] == plan["dest"]:
+        if plan["dest"] is not None and (c["own"] == plan["dest"] or plan.get("mode") == "guide"):
             where = "closed"
-            silent = (c["fence_running"] != plan["dest"] and now - c["since"] > fresh
+            since = c["since"] if c["own"] == plan["dest"] else plan["final_sent_at"]
+            silent = (c["fence_running"] != plan["dest"] and now - since > fresh
                       and (c["last_rx"] is None or now - c["last_rx"] > fresh))
         elif not known or c["last_fix"] < plan["begin"]:
             where = "unknown"
@@ -313,6 +314,14 @@ def _guide(conn, plan: dict, now: int) -> bool:
     cows = conn.execute("SELECT id, lat, lon, last_fix FROM collar WHERE NOT retired AND group_id IS NULL "
                         "AND fence_off_at IS NULL").fetchall()
     t = tally(conn, plan, now)
+    if plan.get("dest") is not None:
+        # Sending a fence isn't delivery: wait for the collars, as an ordinary move does.
+        if t["cows"] and all(c["running"] == plan["dest"] for c in t["cows"]):
+            _end(conn, plan, "complete", f"Guided in: every collar is running the new paddock after {plan['steps'] + 1} steps.")
+            return True
+        left = t["total"] - t["running_new"]
+        plan["reason"] = f"Final fence sent: waiting for {left} collar{'s' if left != 1 else ''} to run it."
+        return False
     out = guide.step(conn, plan, now, cows, _interval(conn), most_across=t["across"] >= t["needed"])
     if out is None:
         return False
@@ -326,8 +335,9 @@ def _guide(conn, plan: dict, now: int) -> bool:
     if out.get("final"):
         plan["dest"] = fences.create(conn, plan["destination"][0], plan["destination"][1:], plan["zone_width_m"],
                                      None, 0, plan["name"], True, paddock_id=plan.get("paddock_id"))["version"]
-        _end(conn, plan, "complete", f"Guided in: the fence closed in behind the herd in {plan['steps'] + 1} steps.")
-        return True
+        plan.update(open=plan["dest"], stage="closing", final_sent_at=now,
+                    reason="Final fence sent: waiting for every collar to run it.")
+        return False
     try:
         sent = fences.create(conn, out["rings"][0], out["rings"][1:], out.get("zone_width_m", plan["zone_width_m"]),
                              None, 0, guide.fence_name(plan), True)
@@ -363,7 +373,7 @@ def advance(conn):
     else:
         t = tally(conn, plan, now)
         if plan.get("mode") == "guide":
-            plan["stage"] = "guiding"  # past the switch-on (was left at "opening": the app hid the progress, 2026-12-01)
+            plan["stage"] = "closing" if plan["dest"] is not None else "guiding"
             if _guide(conn, plan, now):
                 return
         elif plan["dest"] is None:

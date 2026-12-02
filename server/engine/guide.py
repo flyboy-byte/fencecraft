@@ -34,12 +34,12 @@ from __future__ import annotations
 
 import math
 
-from shapely.geometry import LineString, MultiPolygon, Point, Polygon
+from shapely.geometry import LineString, Point, Polygon
 from shapely.geometry.polygon import orient
 
-from opcodec import MAX_VERTS
+from opcodec import MAX_VERTS, FenceSpec
 
-from . import alerts, fences
+from . import alerts
 from .ingest import when
 
 BACK_MARGIN_M = 15.0  # plus the warning zone: a report is up to an interval old and the fence lands a report later
@@ -103,7 +103,7 @@ def setup(opened: list, destination: list, herd: list[dict], waters: list[dict] 
             "last_step": None, "steps": 0, "moved_at": None}
 
 
-def _cut(plan: dict, line_m: float) -> list:
+def _cut(plan: dict, line_m: float) -> list | None:
     """The opened fence with everything behind `line_m` cut away, the new paddock always whole. Fence rings."""
     to, back = _frame(*plan["origin"])
     ux, uy = plan["axis"]
@@ -114,8 +114,8 @@ def _cut(plan: dict, line_m: float) -> list:
                     ((line_m + big) * ux + big * uy, (line_m + big) * uy - big * ux),
                     ((line_m + big) * ux - big * uy, (line_m + big) * uy + big * ux)])
     part = area.intersection(keep).union(dest)
-    if isinstance(part, MultiPolygon):
-        part = max(part.geoms, key=lambda g: g.area)
+    if not isinstance(part, Polygon) or not part.is_valid:
+        return None  # never throw away occupied ground or the route to the destination
     tol = 0.5
     while len(part.exterior.coords) - 1 > MAX_VERTS and tol < 50:
         part = part.simplify(tol)
@@ -130,6 +130,45 @@ def _cut(plan: dict, line_m: float) -> list:
         return out[:-1] if len(out) > 1 and out[0] == out[-1] else out
     rings = [ring(part.exterior)] + [ring(i) for i in part.interiors]
     return [r for r in rings if len(r) >= 3]
+
+
+def _contains(rings: list, cows: list[dict], trend: dict, now: int, interval: int,
+              to, back, margin: float = 0, previous: list | None = None) -> bool:
+    """Check the actual decimetre fence, after cutting/simplifying, not just its progress along the axis.
+    Protect both the last fix and the predicted position when the fence lands, with extra room for late fixes.
+    This is an observation-based guard, not a guarantee about unobserved animal movement."""
+    spec = FenceSpec(1, rings[0], rings[1:])
+    outer, *holes = [[(x / 10, y / 10) for x, y in r] for r in spec.rings_dm()]
+    area = Polygon(outer, holes)
+    if not area.is_valid:
+        return False
+    frame = spec.frame()
+    removed = None
+    if previous is not None:
+        old = [list(frame.to_local(lat * 1e7, lon * 1e7) for lon, lat in r) for r in previous]
+        # Common edges can differ by a decimetre after re-encoding in a new collar frame. Always check current
+        # membership exactly; ignore only those encoding slivers when predicting which ground the move removes.
+        removed = Polygon(old[0], old[1:]).difference(area.buffer(0.2))
+    for c in cows:
+        x, y = to((c["lon"], c["lat"]))
+        _, _, vx, vy = trend[c["id"]]
+        age = max(0, now - c["last_fix"])
+        room = margin + SPREAD_MPS * max(0, age - interval - 60)
+        current = frame.to_local(c["lat"] * 1e7, c["lon"] * 1e7)
+        lon, lat = back((x + vx * (age + interval), y + vy * (age + interval)))
+        predicted = frame.to_local(lat * 1e7, lon * 1e7)
+        if not area.covers(Point(current)):
+            return False
+        if removed is not None:
+            # A trend past an unchanged outer edge is the existing collar's job, not a reason to stall this move.
+            path = LineString([current, predicted]) if current != predicted else Point(current)
+            if not removed.is_empty and removed.buffer(room).intersects(path):
+                return False
+        else:
+            safe = area.buffer(-room) if room else area
+            if not all(safe.covers(Point(p)) for p in (current, predicted)):
+                return False
+    return bool(cows)
 
 
 def trends(conn, cows: list[dict], now: int, interval: int, to, axis) -> dict[int, tuple]:
@@ -243,7 +282,14 @@ def step(conn, plan: dict, now: int, cows: list[dict], interval: int, most_acros
     if plan.get("water_m") is not None and not most_across:  # keep the old water in reach, with room around it
         target = min(target, plan["water_m"] - zone - BACK_MARGIN_M)
     if target >= plan["dest_m"] - 1:
-        return {"final": True}
+        _, back = _frame(*plan["origin"])
+        # The target/rear calculation already reserves zone + BACK_MARGIN_M along the moving line. This guard
+        # adds polygon membership/path safety, not a second clearance requirement in a different direction.
+        if _contains(plan["destination"], cows, trend, now, interval, to, back,
+                     previous=plan["opened_rings"]):
+            return {"final": True}
+        plan["reason"] = "Waiting for every cow to be safely inside the new paddock before the final fence."
+        return None
     plan["view"]["line_next"] = _across(plan, target) if target > plan["back_m"] else None
     if target - plan["back_m"] < MIN_STEP_M:
         since = plan["moved_at"] or plan["begin"]
@@ -252,7 +298,15 @@ def step(conn, plan: dict, now: int, cows: list[dict], interval: int, most_acros
             alerts.raise_alert(conn, "move_waiting", f"Move to {plan['name']}: the back of the herd hasn't moved on "
                                f"for {STALL_S // 3600} h. Have a look, or finish the move by hand.", t=now)
         return None
-    return {"rings": _cut(plan, target), "back_m": target, "zone_width_m": zone}  # moves._guide records them once sent
+    rings = _cut(plan, target)
+    if rings is None:
+        plan["reason"] = "Waiting: this step would disconnect the ground or the route to the new paddock."
+        return None
+    _, back = _frame(*plan["origin"])
+    if not _contains(rings, cows, trend, now, interval, to, back, previous=plan["opened_rings"]):
+        plan["reason"] = "Waiting: the next fence would leave a cow or her predicted position outside."
+        return None
+    return {"rings": rings, "back_m": target, "zone_width_m": zone}  # moves._guide records them once sent
 
 
 def fence_name(plan: dict) -> str:

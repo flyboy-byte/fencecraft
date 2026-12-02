@@ -17,6 +17,7 @@ FILE = "state.npz"
 def save(runner):
     sim, herd, book = runner.sim, runner.herd, runner.book
     data = {f"nv{i}": np.frombuffer(sim.nv_export(i), dtype=np.uint8) for i in range(herd.n)}
+    data["batteries"] = np.array([sim.battery_export(i) for i in range(herd.n)], dtype=np.float64)
     data |= runner.world.arrays()  # the same grass and cow keys a Simulation checkpoint holds
     meta = {"cows": herd.n, "seed": runner.a.seed, "origin": [runner.pasture.origin_lat, runner.pasture.origin_lon], "version": runner.backend.version,
             "fences": [[f.version, f.rings_local, f.active_from, f.created_at] for f in book.by_version.values()],

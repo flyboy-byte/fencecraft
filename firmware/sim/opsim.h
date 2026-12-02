@@ -49,6 +49,11 @@ typedef struct {
   double airtime_ms_up, airtime_ms_down;
 } OpSimStats;
 
+/* Physical battery state is separate from firmware flash and survives a worker/CPU restart. */
+typedef struct { double soc, mah_used, mah_solar, stim_j, soc_origin; } OpSimBattery;
+int opsim_battery_export(void* h, uint32_t idx, OpSimBattery* out);
+int opsim_battery_import(void* h, uint32_t idx, const OpSimBattery* saved);
+
 void* opsim_create(uint32_t n_collars, uint64_t seed, uint32_t t0_unix, uint16_t net, const uint8_t ranch_key[16]);
 void opsim_destroy(void* h);
 /* Restart the base radio: all its RAM state is lost. */

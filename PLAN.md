@@ -1,6 +1,6 @@
 # PLAN — where Fencecraft is on the road, and what's next
 
-Status: **Phase 1 of [ROADMAP.md](ROADMAP.md): one engine** (#102, owner, 2026-12-01). Live release `62d29df`
+Status: **Phase 1 of [ROADMAP.md](ROADMAP.md): one engine** (#102, owner, 2026-12-01). Live release `b1dde70`
 (2026-12-01) at https://ranch.flyboybyte.com with sandboxes at `/mine`; deploy with `deploy/vps/ship.sh`. Board chosen:
 Wio Tracker L1 (#101), none bought; hardware paused. Last updated 2026-12-01.
 
@@ -47,6 +47,16 @@ business; cows only change when a test needs it.
 | E3 | Faults as parts with a timeline (GPS spell, base outage, muddy panel, slowly failing battery) | drills survive a worker restart (was F5); a slowly failing battery exists (was F6) | **done 2026-12-01**: `sim/opsim/faults.py`; drills, `--fault`, ranch files and outages on one timeline kept in `state.npz`; failing battery via a new `leak_ma` collar-sim input; tests/test_one_world.py |
 | E4 | Viewer shows collars: rings, cues, battery, radio links | tap a cow in the viewer, see her collar | **first half done 2026-12-01**: `Runner.collar_truth()`; the sandbox cow sheet shows "Inside the collar right now" (state, sound, battery, GPS, fence and metres to its line, faults, on/off the cow, distance to base). **Map half done 2026-12-01**: Herd movement card → "Show the simulator on the map": true collar positions (amber sounding, pink pulsing, brown dropped), a dashed line from the app's dot to her, radio lines from the base mast (red when unplugged) |
 | — | Guided move: the merged trend design ([guided-move.md](sim/docs/guided-move.md)): line follows predicted positions, warning zone widens for cows trending at it | 3-seed trial: no cow loose, pulses ≤ v4 | **v6 built 2026-12-01**: gate passed (none loose on 3 seeds, 34/33/30 pulses vs v4's 39/40/52 on today's code); the map draws trends and the back line. Collar half (warn on time to the line) not built |
+
+**Engine continuity repairs (2026-12-01, Codex; verified, ready to deploy):** guided moves retain connected ground,
+check the encoded polygon against cows and predicted positions, and finish only when every participating collar runs
+the final fence. Physical batteries now checkpoint independently of firmware flash (including low charge and failing
+cells); the sandbox collar inspector shows used/solar mAh and fault drain in mA. Existing pre-battery saves remain readable; their missing energy history cannot be recovered. Regression
+checks: `tests/test_guide_geometry.py`, `tests/test_one_world.py`, and the guided delivery test in `tests/test_engine.py`.
+The original [audit](docs/audits/codex-engine-moves-2026-12-01.md) remains as the record of what failed and why.
+Verification: full candidate suite 223 passed / 8 skipped; final scoped checks 31 engine/geometry and 26 native/sandbox;
+41 firmware tests; phone UI inspected. Final unchanged 3-seed move gate passed: no loose cows or escapes, pulses
+34/31/30 (v4 ceilings 39/40/52). Failed attempts are preserved in the guided-move doc. No Docker or live DB used in tests.
 
 **Carried into later phases** (from the old tracks; history has the detail):
 | Phase | Items |

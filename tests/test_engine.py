@@ -573,7 +573,7 @@ def test_rotation_plan_moves_the_herd_on_when_its_days_are_up(app):
 
 
 def test_a_guided_move_closes_in_behind_the_herd_and_never_leaves_a_cow_outside(app):
-    # #100: "area shrinking to guide cows". The back line stops 5 m behind the rearmost cow.
+    # #100: area shrinking to guide cows; final completion requires delivery, not just sending.
     from engine import moves
     from engine.db import get_meta
     from shapely.geometry import Point, Polygon
@@ -598,6 +598,17 @@ def test_a_guided_move_closes_in_behind_the_herd_and_never_leaves_a_cow_outside(
     # They walk into East: the last step is East itself, as the herd's paddock.
     t2 = t + 3 * 3600
     feed.send(*[feed.status(cid, t2, lat=34.0515, lon=-106.8955 + 0.0002 * (cid - 1000)) for cid in cows])
+    with app.app.state.db.connection() as conn:
+        moves.advance(conn)
+        plan = get_meta(conn, "herd_move")
+    assert plan["state"] == "running" and plan["stage"] == "closing" and plan["dest"]
+    dest = plan["dest"]
+    feed.send(*[feed.status(cid, t2 + 600, lat=34.0515, lon=-106.8955 + 0.0002 * (cid - 1000), fence=dest)
+                for cid in cows[:2]])
+    with app.app.state.db.connection() as conn:
+        moves.advance(conn)
+        assert get_meta(conn, "herd_move")["state"] == "running"  # last collar hasn't received it
+    feed.send(feed.status(cows[2], t2 + 610, lat=34.0515, lon=-106.8951, fence=dest))
     with app.app.state.db.connection() as conn:
         moves.advance(conn)
         plan = get_meta(conn, "herd_move")
@@ -684,3 +695,44 @@ def test_a_paddock_splits_in_two_along_a_line(app):
     assert abs(total - 0.004 ** 2 * 111_320 ** 2 * 0.8287) / total < 0.02 and min(a["size"]["area_m2"], b["size"]["area_m2"]) > 0.4 * total
     assert app.post(f"/api/paddocks/{pad}/split", json={"line": [[-106.95, 34.0], [-106.95, 34.01]], "names": ["X", "Y"]},
                     headers=h).status_code == 422  # the line misses the paddock
+
+
+def test_guided_concave_ground_preserves_the_cow_in_the_other_arm(app):
+    """Audit regression through the real API/DB: drawing accepted doesn't imply every shrinking cut is safe."""
+    from engine import moves
+    from engine.db import get_meta
+    from test_guide_geometry import scene
+
+    _, back, _, shapes, cows = scene()
+    h, feed = login(app), Feed(app)
+
+    def reports(t, x, lower=True, fence=0):
+        msgs = []
+        for i, c in enumerate(cows):
+            lon, lat = back((x, 50 if lower and i == 0 else 450))
+            msgs.append(feed.status(c["id"], t, lat=lat, lon=lon, fence=fence))
+        feed.send(*msgs)
+
+    reports(T0, 150)
+    assert app.post("/api/fences", json={"inclusion": shapes["opened_rings"][0], "accept_warnings": True},
+                    headers=h).status_code == 200
+    opened = app.post("/api/move", json={"inclusion": shapes["destination"][0], "mode": "guide", "name": "East",
+                                        "accept_warnings": True}, headers=h).json()["open"]
+
+    def advance():
+        with app.app.state.db.connection() as conn:
+            moves.advance(conn)
+            return get_meta(conn, "herd_move")
+
+    reports(T0 + 3600, 250, fence=opened)
+    p = advance()
+    assert p["steps"] == 0 and "disconnect" in p["reason"]
+    assert p["open"] == opened
+    reports(T0 + 7200, 600, fence=opened)
+    p = advance()
+    assert p["dest"] is None and "every cow" in p["reason"]  # alongside East is not inside East
+    reports(T0 + 10800, 600, lower=False, fence=opened)
+    p = advance()
+    assert p["dest"] and p["state"] == "running" and p["stage"] == "closing"
+    reports(T0 + 11400, 600, lower=False, fence=p["dest"])
+    assert advance()["state"] == "complete"

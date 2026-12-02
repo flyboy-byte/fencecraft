@@ -52,6 +52,10 @@ class Stats(ctypes.Structure):
         return {name: getattr(self, name) for name, _ in self._fields_}
 
 
+class Battery(ctypes.Structure):
+    _fields_ = [(name, ctypes.c_double) for name in ("soc", "mah_used", "mah_solar", "stim_j", "soc_origin")]
+
+
 assert INPUT_DT.itemsize == 44 and OUTPUT_DT.itemsize == 72, (INPUT_DT.itemsize, OUTPUT_DT.itemsize)
 assert ctypes.sizeof(Pulse) == 40 and ctypes.sizeof(Stats) == 72
 
@@ -85,6 +89,10 @@ def lib():
         L.opsim_nv_export.restype = ctypes.c_uint32
         L.opsim_nv_export.argtypes = [vp, ctypes.c_uint32, u8p, ctypes.c_uint32]
         L.opsim_nv_import.argtypes = [vp, ctypes.c_uint32, u8p, ctypes.c_uint32]
+        for name in ("opsim_battery_export", "opsim_battery_import"):
+            fn = getattr(L, name)
+            fn.restype = ctypes.c_int
+            fn.argtypes = [vp, ctypes.c_uint32, ctypes.POINTER(Battery)]
         L.opsim_inject.argtypes = [vp, ctypes.c_uint32, ctypes.c_int]
         L.opsim_step.argtypes = [vp, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_void_p]
         L.opsim_pop_pulse.restype = ctypes.c_int
@@ -135,6 +143,19 @@ class NativeSim:
 
     def inject(self, idx: int, kind: int):
         self.L.opsim_inject(self.h, idx, kind)
+
+    def battery_export(self, idx: int) -> list[float]:
+        b = Battery()
+        if not self.L.opsim_battery_export(self.h, idx, ctypes.byref(b)):
+            raise ValueError(f"no battery for collar {idx}")
+        return [getattr(b, name) for name, _ in b._fields_]
+
+    def battery_import(self, idx: int, values):
+        if len(values) != 5:
+            raise ValueError("battery checkpoint needs five values")
+        b = Battery(*values)
+        if not self.L.opsim_battery_import(self.h, idx, ctypes.byref(b)):
+            raise ValueError(f"invalid battery checkpoint for collar {idx}")
 
     def step(self, dt_ms: int):
         self.L.opsim_step(self.h, dt_ms, self.inp.ctypes.data, self.out.ctypes.data)

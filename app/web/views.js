@@ -190,7 +190,7 @@ const CUE_NAMES = ["Quiet, inside its fence", "Sounding a warning", "Pulsing", "
   "Outside a new fence (not cued)", "Safe mode (no cues)"];
 const FAULT_NAMES = { gps_off: "GPS blocked", pulse_fault: "pulse board broken", muddy_panel: "muddy panel",
   failing_battery: "battery failing" };
-function collarTruth(truth, id) {
+export function collarTruth(truth, id) {
   const t = truth?.collars?.[id];
   if (!t) return null;
   const line = t.margin_m >= 0 ? `${t.margin_m} m inside its line` : `${-t.margin_m} m past its line`;
@@ -202,7 +202,10 @@ function collarTruth(truth, id) {
       t.gps ? "GPS on" : "GPS asleep", t.fence ? `fence ${t.fence}, ${line}` : "no fence",
       `${t.base_m} m from the base${truth.base_off ? " (base unplugged)" : ""}`,
       `${t.warnings} warnings, ${t.pulses} pulses since the collar started`,
-      ...t.faults.map((f) => `fault: ${FAULT_NAMES[f] ?? f}`)].filter(Boolean).join(" · ")));
+      ...t.faults.map((f) => `fault: ${FAULT_NAMES[f] ?? f}`)].filter(Boolean).join(" · ")),
+    t.power && h("div", {}, `Cell totals: ${t.power.used_mah} mAh used · ${t.power.solar_mah} mAh solar`
+      + (t.power.leak_ma > 0 ? ` · ${t.power.leak_ma} mA extra drain` : "")),
+    t.power && h("div", { class: "muted" }, "Cell totals survive simulator restarts."));
 }
 
 const TRACKS = [[6, "6 h"], [24, "1 day"], [72, "3 days"], [168, "1 week"], [744, "31 days"]];

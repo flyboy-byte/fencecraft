@@ -167,3 +167,67 @@ def test_collar_truth_shows_what_each_collar_is_doing(runner):
     assert one["at"] == pytest.approx([lon, lat], abs=1e-5) and len(t["base"]) == 2
     x, y = runner.dropped[0]
     assert t["collars"]["1000"]["at"] == pytest.approx(list(runner.pasture.to_lonlat(x, y)), abs=1e-5)
+
+
+def test_worker_resume_keeps_physical_batteries_and_leak_not_just_flash(runner):
+    from opsim.run import Runner
+
+    runner.drill("failing_battery", 1)
+    runner.faults.items[0].start -= 30 * 86400
+    for k in range(120):
+        runner.step(k)
+    # Include a nearly empty battery: reboot must not postpone its low-battery state.
+    b = runner.sim.battery_export(0)
+    b[4] += 0.02 - b[0]
+    b[0] = 0.02
+    runner.sim.battery_import(0, b)
+    runner.step(120)
+    before = np.array([runner.sim.battery_export(i) for i in range(runner.herd.n)])
+    state.save(runner)
+    runner.a.resume = True
+    again = Runner(runner.a)
+    try:
+        after = np.array([again.sim.battery_export(i) for i in range(again.herd.n)])
+        np.testing.assert_array_equal(before, after)  # full precision, including energy counters
+        truth = again.collar_truth()["collars"]["1001"]
+        assert truth["power"]["used_mah"] == round(before[1, 1], 2)
+        assert truth["power"]["leak_ma"] == 30
+        assert again.collar_truth()["collars"]["1000"]["battery"] == 2
+        again.step(0)
+        assert again.sim.inp["leak_ma"][1] == 30
+        assert again.sim.out["soc"][0] < 0.021
+        assert again.sim.out["safe"][0] & 4  # firmware SAFE_LOW_BATT, not merely its boot/GPS safe state
+        assert again.sim.battery_export(0)[1] >= before[0, 1]
+    finally:
+        again.sim.close()
+
+
+def test_old_checkpoint_without_batteries_still_resumes(runner):
+    from opsim.run import Runner
+
+    state.save(runner)
+    path = runner.out / state.FILE
+    with np.load(path) as saved:
+        old = {k: saved[k] for k in saved.files if k != "batteries"}
+    np.savez(path, **old)
+    runner.a.resume = True
+    again = Runner(runner.a)
+    try:
+        again.step(0)
+        assert 0.84 < again.sim.out["soc"][0] < 0.86
+    finally:
+        again.sim.close()
+
+
+def test_battery_physics_survives_cpu_reset_and_rejects_invalid_state(runner):
+    b = runner.sim.battery_export(0)
+    b[4] += 0.03 - b[0]
+    b[0] = 0.03
+    runner.sim.battery_import(0, b)
+    runner.sim.inp["reboot"][0] = 1
+    runner.step(0)
+    assert runner.sim.out["soc"][0] < 0.031
+    with pytest.raises(ValueError, match="invalid battery"):
+        runner.sim.battery_import(0, [float("nan"), 0, 0, 0, 0.85])
+    with pytest.raises(ValueError, match="five values"):
+        runner.sim.battery_import(0, [0.5])
