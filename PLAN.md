@@ -53,7 +53,21 @@ business; cows only change when a test needs it.
 | E2 | Part registry: collars, bases, troughs, gates as things with ids, added and removed while running | a collar can be fitted or taken off a cow in a sandbox ("Off fence", Monil audit #4) | **sim half done 2026-12-01**: collars are fitted parts; drills "Break one collar strap" / "Put it back on", kept across restarts (troughs and gates were already world parts). Per-cow **Off fence / Back on** built 2026-12-01 (#106): new `FENCE_OFF` message end to end, cow sheet buttons, tested through the real firmware in a sandbox |
 | E3 | Faults as parts with a timeline (GPS spell, base outage, muddy panel, slowly failing battery) | drills survive a worker restart (was F5); a slowly failing battery exists (was F6) | **done 2026-12-01**: `sim/opsim/faults.py`; drills, `--fault`, ranch files and outages on one timeline kept in `state.npz`; failing battery via a new `leak_ma` collar-sim input; tests/test_one_world.py |
 | E4 | Viewer shows collars: rings, cues, battery, radio links | tap a cow in the viewer, see her collar | **first half done 2026-12-01**: `Runner.collar_truth()`; the sandbox cow sheet shows "Inside the collar right now" (state, sound, battery, GPS, fence and metres to its line, faults, on/off the cow, distance to base). **Map half done 2026-12-01**: Herd movement card → "Show the simulator on the map": true collar positions (amber sounding, pink pulsing, brown dropped), a dashed line from the app's dot to her, radio lines from the base mast (red when unplugged) |
-| — | Guided move: the merged trend design ([guided-move.md](sim/docs/guided-move.md)): line follows predicted positions, warning zone widens for cows trending at it | 3-seed trial: no cow loose, pulses ≤ v4 | **v6 built 2026-12-01**: gate passed (none loose on 3 seeds, 34/33/30 pulses vs v4's 39/40/52 on today's code); the map draws trends and the back line. Collar half (warn on time to the line) not built |
+| — | Guided move: the merged trend design ([guided-move.md](sim/docs/guided-move.md)): line follows predicted positions, warning zone widens for cows trending at it | 3-seed trial: no cow loose, pulses ≤ v4 (gate changed 2026-12-02: v6 against an open move on the same cows; v7 is F24b) | **v6 built 2026-12-01**: gate passed (none loose on 3 seeds, 34/33/30 pulses vs v4's 39/40/52 on today's code); the map draws trends and the back line. Collar half (warn on time to the line) not built |
+
+### Work queue (2026-12-02): start here
+Each batch is **one** commit series, **one** full test run, **one** deploy (the owner is credit-limited: no subagents).
+Every batch updates `docs/manual.md` in the same commit (F25). The detail for each F-item is in §4b.
+| Batch | Items | Needs first | Done when | Size |
+|---|---|---|---|---|
+| W1 fix today's gaps | F21 (base with no counters gets a reservation), F23 (drill ids, no double hit) | — | Codex's #63 R1 and #64 D1 cases pass as tests | S |
+| W2 trust and demo | F3, F4, F5, F9, F10, F12, F15-F19, then F13 (live rotation, sim owner static) | W1 | each row's "done when"; phone walk at 412 px; F13 visible on the public ranch | M |
+| W3 move evidence (research, no code) | F24a: studies → `sim/docs/move-evidence.md`, bands M1-M6 | — (any time; cheap) | the file exists, every band sourced or "no data"; owner read it | S |
+| W4 move numbers (no code change) | F24c: battery and airtime for move mode at 1, 2, 3 and 5 min; F1 and F2 re-runs on today's cows | — | a table in guided-move.md; the owner picks the rate | S |
+| W5 move system v7 in the simulator | F24b parts 1-3 behind a setting (push fence, move-mode config, recovery (a)); lane-following cut; old-water rule from positions | W3, W4 | F24b gate: against v6 and an open move, same cows, no `--grazed`; owner watches the map video and decides | L |
+| W6 protocol and firmware | F11 (pulse-budget flag), F20 (safe version reuse), F22 (radio ceiling and renewal), move-mode deadline in firmware, collar part 4 (warn on time to the line) | W5 decision for part 4 | firmware tests and protocol-spec rows; sandbox shows each | M-L |
+| W7 cows | F6 step size, F7 water memory, F8 refit, F24 cow side (mechanism from W3) | W3, W5 | cow-model bands incl. M1-M6; F1 gate re-run | L |
+| W8 OpenCollar | F14 (licence check first, then Codex's gates) | W1-W7 | Codex #58 gates | L |
 
 **Engine continuity repairs (built 2026-12-01, deployed 2026-12-02 as `6934f08`):** guided moves retain connected ground,
 check the encoded polygon against cows and predicted positions, and finish only when every participating collar runs
@@ -79,7 +93,7 @@ Verification: full candidate suite 223 passed / 8 skipped; final scoped checks 3
 Product and demo (these affect current work):
 | # | Item | Default until answered |
 |---|---|---|
-| #30-#35 | "Those safety rules are dumb": which, and why, not said. They run in the sim (sound ≥ 5 s before a pulse; 3 warning rounds then give up; no pulse standing or not heading out; no cue when a fence moves onto a cow; daily cap) | unchanged, proposals |
+| #30-#35 | "Those safety rules are dumb": which, and why, not said. **2026-12-02: the owner kept the pulse rule (after full sound, only heading out) for move system v7.** They run in the sim (sound ≥ 5 s before a pulse; 3 warning rounds then give up; no pulse standing or not heading out; no cue when a fence moves onto a cow; daily cap) | unchanged, proposals |
 | #77 | What "believable cows" must cover (leaning: doubling warnings fixed, plus on-screen oddities) | that |
 | #87 | How a herd move works (Claude's proposal): open the fence, close behind each cow once 9 in 10 are across; alert after 24 h; replaces the sandbox's staged move ([choices](docs/history/scopes/herd-move-scope.md) §7). With #89, the choices made while building | live as proposed (the owner asked for it to be built and deployed, 2026-11-30); change any choice on their word |
 | #74 | Copy the best of each app (leaning). Research done 2026-11-30: [what to copy](docs/research/commercial-app-screens.md) §6 | Claude's order there is a proposal |
@@ -96,7 +110,7 @@ Later (hardware is paused, or not needed yet):
 | # | Item | Default |
 |---|---|---|
 | R7 | Pulse ceiling: docs ~0.7 J cattle / 0.34 J sheep; code 450 / 340 mJ | code values |
-| #54 | How the collar judges movement (GPS cadence near the fence) | current firmware rules |
+| #54 | How the collar judges movement (GPS cadence near the fence) | current firmware rules; move-mode reporting rate is F24c (W4) |
 | #51 / #23 | Firmware framework: Zephyr vs Arduino | undecided |
 | #13, #19 | Collar board | undecided |
 | #43 | Pulse topology: SCR + cap (leaning) | Claude's design stays a proposal |
@@ -224,6 +238,28 @@ across a line); move-mode rate **picked by the numbers** (F24c works out 1, 2, 3
 *Order:* F24a (studies) → F24c (battery and airtime numbers for move mode) → part 1 in the simulator → part 3 →
 part 2 on the simulated radio → the gate → the owner decides → firmware part 4 later. This supersedes "press mode"
 above: press is part 1 with the projection.
+
+**F24c: move-mode numbers, scoped (PROPOSED, Claude, 2026-12-02; no code change)**
+
+What it answers: what a move costs in battery and airtime if collars report every 1, 2, 3 or 5 minutes for the
+length of a move, plus one fence step pushed every report. The owner picks the rate from this table (owner: "let
+numbers pick").
+- **Battery:** `tools/battery_budget.py` (read it first, including where its TX current and airtime come from) for a
+  12 h move at each rate. Report extra mAh per move and days of battery per year at 1 move a week and at 1 a day.
+  Sources: the firmware power policy and the simulator's `firmware.batt_mah` 3000 mAh. Tag the TX current INF until
+  T3/T4 bench measurements.
+- **Airtime:**
+  - **What to count:** STATUS at SF8/BW250 (the protocol-spec default) for 30, 100 and 300 collars per base; uplink
+    slots per interval against `N_SLOTS`; fence-step downlinks (chunks × collars, using the shared herd-fence copy);
+    the FCC 400 ms dwell and channel use.
+  - **Tools:** the airtime calculator in `tools/` (`loadgen.py`, `opcodec`).
+  - **Watch for:** BW250 is already outside the FCC 500 kHz digital-modulation case (§4b). State the case each number
+    assumes.
+- **Collision check:** the simulated radio's measured loss at those rates, from a short `opsim.run` trial with
+  `--report-min`. Prefer the measurement to the formula when they disagree.
+- **Output:** a table in `sim/docs/guided-move.md` (rate × herd size → mAh per move, airtime share, expected loss),
+  with a recommended rate and why.
+- **Done when:** the owner picks a rate.
 
 **F24a: the study search, scoped (PROPOSED, Claude, 2026-12-02; owner: scope it, don't run it yet)**
 
