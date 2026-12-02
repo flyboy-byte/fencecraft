@@ -63,7 +63,7 @@ Every batch updates `docs/manual.md` in the same commit (F25). The detail for ea
 | W1 fix today's gaps | F21 (base with no counters gets a reservation), F23 (drill ids, no double hit) | — | Codex's #63 R1 and #64 D1 cases pass as tests | S |
 | W2 trust and demo | F3, F4, F5, F9, F10, F12, F15-F19, then F13 (live rotation, sim owner static) | W1 | each row's "done when"; phone walk at 412 px; F13 visible on the public ranch | M |
 | W3 move evidence (research, no code) | F24a: studies → `sim/docs/move-evidence.md`, bands M1-M6 | — (any time; cheap) | the file exists, every band sourced or "no data"; owner read it | S |
-| W4 move numbers (no code change) | F24c: battery and airtime for move mode at 1, 2, 3 and 5 min; F1 and F2 re-runs on today's cows | — | a table in guided-move.md; the owner picks the rate | S |
+| W4 move numbers (no code change) | F24c: battery and airtime for move mode at 1, 2, 3 and 5 min (one small script, `tools/airtime.py`); F1 and F2 re-runs on today's cows | — | a table in guided-move.md; the owner picks the rate | S |
 | W5 move system v7 in the simulator | F24b parts 1-3 behind a setting (push fence, move-mode config, recovery (a)); lane-following cut; old-water rule from positions | W3, W4 | F24b gate: against v6 and an open move, same cows, no `--grazed`; owner watches the map video and decides | L |
 | W6 protocol and firmware | F11 (pulse-budget flag), F20 (safe version reuse), F22 (radio ceiling and renewal), move-mode deadline in firmware, collar part 4 (warn on time to the line) | W5 decision for part 4 | firmware tests and protocol-spec rows; sandbox shows each | M-L |
 | W7 cows | F6 step size, F7 water memory, F8 refit, F24 cow side (mechanism from W3) | W3, W5 | cow-model bands incl. M1-M6; F1 gate re-run | L |
@@ -239,7 +239,7 @@ across a line); move-mode rate **picked by the numbers** (F24c works out 1, 2, 3
 part 2 on the simulated radio → the gate → the owner decides → firmware part 4 later. This supersedes "press mode"
 above: press is part 1 with the projection.
 
-**F24c: move-mode numbers, scoped (PROPOSED, Claude, 2026-12-02; no code change)**
+**F24c: move-mode numbers, scoped (PROPOSED, Claude, 2026-12-02; one small tool, no product code)**
 
 What it answers: what a move costs in battery and airtime if collars report every 1, 2, 3 or 5 minutes for the
 length of a move, plus one fence step pushed every report. The owner picks the rate from this table (owner: "let
@@ -252,7 +252,10 @@ numbers pick").
   - **What to count:** STATUS at SF8/BW250 (the protocol-spec default) for 30, 100 and 300 collars per base; uplink
     slots per interval against `N_SLOTS`; fence-step downlinks (chunks × collars, using the shared herd-fence copy);
     the FCC 400 ms dwell and channel use.
-  - **Tools:** the airtime calculator in `tools/` (`loadgen.py`, `opcodec`).
+  - **Tools:** there is no airtime calculator yet (`tools/README.md`: "not built"; `loadgen.py` measures engine
+    load, not radio). Write a small `tools/airtime.py` from the standard LoRa time-on-air formula (Semtech's), with
+    frame sizes from `opcodec`. That one script is F24c's only code; it also fills the old "airtime calculator" gap.
+  - **Baseline:** SPEC.md estimates about 2.8 % channel use with one hop (lora-network-scope §5).
   - **Watch for:** BW250 is already outside the FCC 500 kHz digital-modulation case (§4b). State the case each number
     assumes.
 - **Collision check:** the simulated radio's measured loss at those rates, from a short `opsim.run` trial with
