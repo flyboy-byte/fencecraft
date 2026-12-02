@@ -19,7 +19,9 @@ collar keeps its last fence and keeps working.
 
 ## 2. The collar
 
-### 2a. What state is she in? (`firmware/common/include/op/cue.hpp`, firmware-spec §5)
+### 2a. What state is she in?
+*Source: `firmware/common/include/op/cue.hpp`, firmware-spec §5*
+
 | State | Means | Sound | Pulse | App colour |
 |---|---|---|---|---|
 | IDLE | Inside, nothing happening | no | no | green "OK" |
@@ -29,7 +31,9 @@ collar keeps its last fence and keeps working.
 | OUTSIDE_ON_ACTIVATION | A new fence switched on while she was outside it: no cues until she is 5 m inside | no | no | red "Outside" + alert |
 | SAFE | Something is wrong (below): no cues at all | no | no | purple "Check collar" (or blue while waiting for GPS/fence) |
 
-### 2b. When does she get a pulse? All must be true (firmware-spec §6, `limits.hpp`)
+### 2b. When does she get a pulse? All must be true
+*Source: firmware-spec §6, `limits.hpp`*
+
 | Condition | Value |
 |---|---|
 | The sound has played its full scale this zone | 5-20 s, set over the air within limits |
@@ -43,7 +47,9 @@ collar keeps its last fence and keeps working.
 | Pulse board self-test OK | capacitor voltage checked before firing |
 These are compile-time constants. Nothing sent over the air can change them.
 
-### 2c. Why is she in SAFE? (`SafeReason`)
+### 2c. Why is she in SAFE?
+*Source: `SafeReason`*
+
 | Reason | Cause | Ends when |
 |---|---|---|
 | No fence | none received, bad CRC, or taken **Off fence** (#106) | a valid fence arrives |
@@ -59,7 +65,8 @@ These are compile-time constants. Nothing sent over the air can change them.
 - Zone width: 15 m for cattle by default (5-50 m allowed).
 - **Off fence:** the collar drops both fences and goes to SAFE (no fence) until **Back on** sends one.
 
-## 3. Fences in the engine (`server/engine/fences.py`, `alerts.py`)
+## 3. Fences in the engine
+*Source: `server/engine/fences.py`, `alerts.py`*
 
 ### 3a. Which fence is a collar meant to hold?
 | Collar | Holds |
@@ -78,7 +85,9 @@ These are compile-time constants. Nothing sent over the air can change them.
 A collar that **stored** a fence but still runs the old one after start + grace now counts as behind and raises
 "Fence not on every collar" (fixed 2026-12-02). Re-sending it is not built yet (PLAN F4).
 
-## 4. Moving the herd (`server/engine/moves.py`, `guide.py`)
+## 4. Moving the herd
+*Source: `server/engine/moves.py`, `guide.py`*
+
 The herd walks itself. A move only changes the fence; cows go because of grass, water and each other.
 
 ### 4a. Open move
@@ -110,7 +119,9 @@ After 24 h, "Not everyone has moved" names who isn't across. A cow given the new
 | Close now | everyone gets the new paddock at once; anyone outside gets no cues until she walks in |
 | A different fence is sent | the move stops |
 
-## 5. Alerts (`server/engine/alerts.py`)
+## 5. Alerts
+*Source: `server/engine/alerts.py`*
+
 | Alert | Raised when | Closes when |
 |---|---|---|
 | Escaped | ESCAPE from a collar | she's back inside |
@@ -128,11 +139,15 @@ After 24 h, "Not everyone has moved" names who isn't across. A cow given the new
 | Hasn't moved | still 8 h while 85 % of the herd moved 100 m+ | she moves |
 | Rotation needs you | a step can't start (no lane, move under way) | it starts |
 
-## 6. The map dot (`app/web/ui.js` `kind`, worst wins, in this order)
+## 6. The map dot
+*Source: `app/web/ui.js` `kind`, worst wins, in this order*
+
 Not heard (grey) → Off fence (light grey) → Outside (red) → Cued (amber) → Check collar (purple: pulse fault or low
 battery) → Waiting for GPS (blue) → Waiting for fence (blue) → Check collar (other SAFE) → OK (green).
 
-## 7. Sandbox drills: what you should see (`views.js` DRILLS, `sim/opsim/run.py`)
+## 7. Sandbox drills: what you should see
+*Source: `views.js` DRILLS, `sim/opsim/run.py`*
+
 | Drill | What it does | You should see |
 |---|---|---|
 | Unplug the base radio (30 min) | the base hears nothing | top bar red "Radio unplugged"; collars keep fencing; reports arrive after |
@@ -144,7 +159,9 @@ battery) → Waiting for GPS (blue) → Waiting for fence (blue) → Check colla
 | Break one collar strap | collar lies in the grass | dot stops; "Hasn't moved" after ~8 ranch h (needs the herd to be moving) |
 | Put the dropped collar back on | refit | back on her fence from the next report |
 
-## 8. The simulated cows: what is real and what is guessed (`sim/docs/cow-model.md`)
+## 8. The simulated cows: what is real and what is guessed
+*Source: `sim/docs/cow-model.md`*
+
 - **Real firmware**, simulated body: the same C++ collar code runs on each simulated cow.
 - Cows choose for themselves (#97): grazing, resting, water, shade, following the herd, heat. Nothing in a move pulls
   them toward the new paddock.

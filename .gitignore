@@ -29,3 +29,4 @@ runs/
 *.db-wal
 *.db-shm
 backups/
+_site/
