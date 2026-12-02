@@ -257,6 +257,13 @@ call, overlaps step 7) · 2 "learned" = turns back on sound ≥ 90 % · 3 traini
 4 Off fence / Back on per animal · 5 "Pulse paused" alert at the firmware cap · 6 quieter map (legend folded, chips
 tappable) · 7 rotation checks lanes/water when made · 8 guided move doesn't stall on one silent cow · 9-11 small UI.
 
+**Business and direction docs (2026-12-01, owner: "move forwards on planning and documenting the actual business").**
+[Business plan](docs/business/business-plan.md) (gates G1-G5, price proposal $179-229 a collar, next 90 days) ·
+[where it stands](docs/audits/where-it-stands-2026-12-01.md) (software half live; no collar, no pulse board, 0 interviews) ·
+[openpasture compared](docs/research/competitor-openpasture-2026-12-01.md) (prototype collar, $50 reservations, a test-harness sim) ·
+[one ranch engine](docs/sim/ranch-engine.md) (merge the two sims, E1; a real Wio L1 in the loop, E5). Board: Wio Tracker L1 (#101).
+Proposed order: G1 ask ranchers → boards + HAL → pulse perfboard → E1 → E5. Owner picks.
+
 **Direction (owner, 2026-12-01; #98/#99).** Fencecraft is a **commercial-style virtual-fence collar app running on a
 realistic simulated ranch**. The app is the product; the sim is what makes it real without hardware, and later the test
 bed for real collars and firmware. Build, commit to `main`, deploy without waiting; each feature ships with something to

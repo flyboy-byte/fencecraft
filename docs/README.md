@@ -40,6 +40,7 @@ Numbered log. CHOSEN / LEANING are the owner's; PROPOSED is Claude's; OPEN; PARK
 | Doc | What | Status |
 |---|---|---|
 | [standalone.md](sim/standalone.md) | Independent NumPy-only world, runner/viewer, reproducible checkpoints, scoreboard and optional native-collar example (#96, #97) | as built on PR #46 |
+| [ranch-engine.md](sim/ranch-engine.md) | One ranch engine: merge the two sims into one world with collars as parts, then plug a real Wio L1 in (hardware in the loop); steps E1-E6 | proposal (2026-12-01) |
 | [gap.md](sim/gap.md) | **Start here for sim work.** Every known simulator gap: cows, world, sensors, fake owner, tooling, reuse; with an order (2026-11-30, #93) | gap list + proposal |
 | [simulator.md](sim/simulator.md) | Plan: firmware, herd, GPS, radio and backend with no hardware | plan; how to run is `sim/README.md` |
 | [faults.md](sim/faults.md) | Every simulated fault, its default rate, its knob and how much to trust it (mostly INF); sandbox fault levels | as built 2026-12-01 |
@@ -88,10 +89,16 @@ Ranch files (every sim knob, presets): `sim/ranches/README.md`.
 | [prior-art-github.md](research/prior-art-github.md) | Open projects to reuse before building |
 | [market-and-funding.md](research/market-and-funding.md) | Market, pricing, funding |
 | [commercial-app-screens.md](research/commercial-app-screens.md) | Five vendors' app screens and flows against ours; how each moves a herd (2026-11-30) |
+| [competitor-openpasture-2026-12-01.md](research/competitor-openpasture-2026-12-01.md) | openpasture / OpenCollar: who, collar prototype, $249 target and reservations, their simulator read in source against ours |
 | [welfare-and-stimulus.md](research/welfare-and-stimulus.md) | Welfare and stimulus design evidence |
 | [regulations.md](research/regulations.md) | Regulatory scope (PARKED) |
 | [regulatory-and-ip.md](research/regulatory-and-ip.md) | Regulatory and IP digest |
 | [ref/](research/ref/) | Competitor collar data and the owner's Monil photo |
+
+## business/ — the business itself
+| Doc | What | Status |
+|---|---|---|
+| [business-plan.md](business/business-plan.md) | What we sell, first buyers, price and unit economics against the market, gates G1-G5, next 90 days, risks | proposal (2026-12-01) |
 
 ## background/ — superseded (predate decision #22, own firmware)
 [architecture.md](background/architecture.md), [system-architecture.md](background/system-architecture.md),
@@ -103,6 +110,7 @@ Ranch files (every sim knob, presets): `sim/ranches/README.md`.
 | [standalone-cattle-sim-assessment-2026-11-30.md](audits/standalone-cattle-sim-assessment-2026-11-30.md) | Codex | Distance to an independent cattle simulator: existing core, coupling, behavioural evidence, checkpoint experiment and acceptance gates (#96) |
 | [audits/standalone-sim-pr46-audit-2026-11-30.md](audits/standalone-sim-pr46-audit-2026-11-30.md) | Claude's audit of PR #46/#47: two viewer fixes, merge | current |
 | [monil-rancher-audit-2026-12-01.md](audits/monil-rancher-audit-2026-12-01.md) | Claude | What a Monil user expects against our app (present / under / missing / over), the 2026-12-01 paddock build tried in a real sandbox, ordered proposals |
+| [where-it-stands-2026-12-01.md](audits/where-it-stands-2026-12-01.md) | Claude | Is it useful yet: software half live, no collar, pulse board unbuilt, 0 interviews; what would make it useful fastest |
 | [sim-and-moves-audit-2026-11-30.md](audits/sim-and-moves-audit-2026-11-30.md) | Claude | The simulator, Move herd and the day's work: fake-owner restart and edit-rate bugs, move edge cases, what the trials never tried |
 | [work-log-2026-11-30.md](audits/work-log-2026-11-30.md) | Claude | Its own building work that day: approvals, commits, deploys, checks, weak spots. For audit |
 | [claude-pr-review-2026-11-30.md](audits/claude-pr-review-2026-11-30.md) | Claude | Review of Codex's PRs #15-#44: bugs, drift from plan, merge advice; how they were closed |
