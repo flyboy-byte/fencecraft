@@ -69,7 +69,7 @@ Order confirmed by the owner 2026-12-02. **Build sheets for W1 and W2** (files, 
 | W5 move system v7 in the simulator | F27 weather scenes, then F24b parts 1-3 behind a setting (push fence, move-mode config, recovery (a)); lane-following cut; old-water rule from positions | W3, W4 | F24b gate: against v6 and an open move, same cows, `--grazed 1` only (multiplier 1 = no thinning; leaving the flag out also runs 0.25, Codex #65 C2); owner watches the map video and decides | L |
 | W6 protocol and firmware | F11 (pulse-budget flag), F20 (safe version reuse), F22 (radio ceiling and renewal), move-mode deadline in firmware, collar part 4 (warn on time to the line) | W5 decision for part 4 | firmware tests and protocol-spec rows; sandbox shows each | M-L |
 | W7 cows | F6 step size, F7 water memory, F8 refit, F24 cow side (mechanism from W3) | W3, W5 | cow-model bands incl. M1-M6; F1 gate re-run | L |
-| W7b ranch manager | F29 slices A-C (D after F27, E is Phase 3). F13's seeding script is the stand-in until B replaces it on the live ranch | W2 (F13), W5 | F29's gates; the live ranch is run by the manager | M |
+| W7b ranch manager (placed by the owner 2026-12-02) | F29 slices A-C (D after F27, E is Phase 3). F13's seeding script is the stand-in until B replaces it on the live ranch | W2 (F13), W5 | F29's gates; the live ranch is run by the manager | M |
 | W8 OpenCollar | F14 (licence check first, then Codex's gates) | W1-W7 | Codex #58 gates | L |
 
 **Engine continuity repairs** (Codex, deployed 2026-12-02 as `6934f08`): guided moves keep connected ground and
