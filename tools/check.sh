@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 commit=$(git rev-parse --short HEAD)
-dirty=$(git status --porcelain | grep -v '^??' | wc -l)
+dirty=$( (git status --porcelain | grep -v '^??' || true) | wc -l)
 out=runs/receipts; mkdir -p "$out"
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
