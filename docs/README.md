@@ -53,6 +53,8 @@ Tests: `tests/` (Python, all rooms) and `firmware/common/tests/` (C++).
 | [current-state-audit-2026-11-30.md](audits/current-state-audit-2026-11-30.md) | Codex | Code-level audit of the state on 2026-11-30 (its three findings fixed with step 6) |
 | [codex-engine-moves-2026-12-01.md](audits/codex-engine-moves-2026-12-01.md) | Codex | Reproduced guided-move geometry losses and battery charge reset across worker resume; proposals only |
 | [codex-collar-base-recovery-2026-12-02.md](audits/codex-collar-base-recovery-2026-12-02.md) | Codex | Reproduced counter reuse across base restarts, unauthenticated collar-slot exhaustion and ambiguous fence-active observations |
+| [codex-cows-world-engine-2026-12-02.md](audits/codex-cows-world-engine-2026-12-02.md) | Codex | Reproduced calf/wall containment failures, false cue-learning credit and loss of edited world parts in engine checkpoints |
+| [claude-full-audit-2026-12-02.md](audits/claude-full-audit-2026-12-02.md) | Claude | Full audit: built vs promised, phone walkthrough, cows, engine; fixed same day (PLAN §4b) |
 New audits: `audits/<model>-<topic>-<YYYY-MM-DD>.md` and a row here ([CONTRIBUTING.md](../CONTRIBUTING.md)).
 ## Paused hardware (#81)
 Hardware work is paused, not cancelled (#58, #70). These may be stale; check [decisions.md](decisions.md) and
