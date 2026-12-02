@@ -165,6 +165,24 @@ export function herdView(app) {
   ];
 }
 
+// Off fence / Back on (#106): before the trailer, the barn or the vet. Her collar drops its fence at her next report
+// and goes quiet (no sound, no pulse) but keeps reporting where she is. Back on gives her the fence she'd have had.
+function offFenceCard(app, c) {
+  const off = c.fence_off_at != null;
+  const set = (v) => async () => {
+    try { await api(`collars/${c.id}`, { off_fence: v }); toast(v ? "Off fence: her collar goes quiet at its next "
+      + "report" : "Back on: her fence goes out at her next report"); app.refresh(true); animalSheet(app, c.id); }
+    catch (e) { toast(e.message); }
+  };
+  return h("div", { class: "card" },
+    h("div", { class: "row", style: "margin:0" },
+      h("div", { class: "grow" }, h("b", {}, off ? "Off fence" : "On the fence"),
+        h("div", { class: "muted" }, off
+          ? `Since ${whenExact(c.fence_off_at)}. No sound, no pulse; still reporting where she is.${c.fence_running ? " Telling her collar…" : ""}`
+          : "Trailer, barn or vet? Take her off first so her collar stays quiet.")),
+      !viewOnly() && h("button", { onclick: set(!off) }, off ? "Back on" : "Off fence")));
+}
+
 // Sandbox only (E4): what this collar is really doing, straight from the simulator, next to what the app heard over
 // the radio. A real ranch can't see this; it shows what the app is working from.
 const FAULT_NAMES = { gps_off: "GPS blocked", pulse_fault: "pulse board broken", muddy_panel: "muddy panel",
@@ -332,6 +350,7 @@ export async function animalSheet(app, id) {
     h("div", { class: "tiles", style: "margin:10px 0" }, tile(battery(c), "battery"),
       tile(c.last24h.warnings, "warnings, 24 h"), tile(c.last24h.pulses, "pulses, 24 h"),
       tile(c.fence_running || "none", "fence running")),
+    offFenceCard(app, c),
     sandboxPage && collarTruth(app.movement?.truth, id),
     fromMe(app, c),
     recordCard(app, c),

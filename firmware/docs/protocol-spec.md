@@ -54,6 +54,7 @@ Header is 14 bytes + 4-byte tag = 18 bytes overhead.
 | 0x13 | TIME_BEACON | down | 8 B | network time, base status (also used when GPS is weak) |
 | 0x14 | LOG_REQUEST | down | 8 B | ask collar to send a log range (only when link is strong) |
 | 0x15 | LOG_CHUNK | up | up to 44 B | bulk log records |
+| 0x16 | FENCE_OFF | down | 2 B | tag (0). Off fence (#106): drop the active and pending fence (flash too), go to the no-fence safe state (no cues, keeps reporting), queue FENCE_ACTIVE 0, ack with type 0x16. Sent in the fence downlink group with tag 0; the next fence puts it back on |
 
 STATUS frame = 18 + 28 = 46 bytes.
 

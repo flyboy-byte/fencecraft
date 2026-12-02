@@ -18,6 +18,9 @@ enum MsgType : uint8_t {
   MT_STATUS = 0x01, MT_ACTIVITY = 0x02, MT_EVENT = 0x03, MT_ACK = 0x04,
   MT_FENCE_CHUNK = 0x10, MT_FENCE_COMMIT = 0x11, MT_CONFIG = 0x12, MT_TIME_BEACON = 0x13,
   MT_LOG_REQUEST = 0x14, MT_LOG_CHUNK = 0x15,
+  // Off fence (#106): drop the active and pending fence. Payload: u16 tag (0). The collar goes to its no-fence safe
+  // state (no sound, no pulse, keeps reporting) until it is sent a fence again. Can only make a collar quieter.
+  MT_FENCE_OFF = 0x16,
 };
 
 struct FrameHeader {

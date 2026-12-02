@@ -18,14 +18,14 @@ Written 2026-12-01, late. Only what's in progress and what a new session would t
   "Break one collar strap" / "Put it back on"), E3 fault timeline (`sim/opsim/faults.py`; drills survive restarts;
   failing battery via new `leak_ma` collar-sim input), E4 first half (sandbox cow sheet "Inside the collar right
   now"). New drills and the card are tested, **not yet seen in a browser**.
-- **Next:** E4 second half (collar rings and radio links on the map/viewer), then lane D. Waiting on the owner: per-cow
-  Off fence / Back on needs a firmware "drop your fence" message (none in proto.hpp).
+- **Next:** E4 second half (collar rings and radio links on the map/viewer), then lane D. Off fence / Back on (#106) built
+  2026-12-01: new firmware message `FENCE_OFF`; tested end to end in a sandbox, not yet seen in a browser.
 
 ## Trip-wires
 - Guided-move v5 (`f0c7fbd`) was reverted on main (`bbaa824`, owner, 2026-12-01) so E1 could ship; lane D builds the
   merged trend design fresh (sim/docs/guided-move.md).
 - Read the pytest summary before `deploy/vps/ship.sh`; each deploy restarts sandbox collars. `test_fence_delivery_pipeline`
-  flakes under heavy CPU. Full suite last: 212 passed, 8 skipped (2026-12-01, E3).
+  flakes under heavy CPU. Full suite last: 215 passed, 8 skipped; firmware 41 (2026-12-01, Off fence).
 - #103 is "openpasture is a peer, room for both": not a rule to check their code before building (owner corrected this).
 - Sandbox creation from the laptop works (5 a day per address).
 

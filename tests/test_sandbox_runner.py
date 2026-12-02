@@ -354,3 +354,45 @@ def _done(session):
     from engine.db import get_meta
     with session.db.connection() as conn:
         return get_meta(conn, "drills_done") or []
+
+
+def test_off_fence_reaches_the_real_firmware_and_back_on_restores_it(fresh_db, tmp_path):
+    """#106 end to end: the app's Off fence goes engine -> base agent -> base radio -> collar firmware, which drops its
+    fence (fence 0, no-fence safe state); Back on brings the herd fence back."""
+    try:
+        find_lib()
+    except FileNotFoundError:
+        pytest.skip("build the firmware simulator first")
+    settings = Settings(db=fresh_db, password="ranch-password", agent_token="agent-token",
+                        sandbox=True, public=True, tick_s=3600)
+    app = create_app(settings)
+    with TestClient(app) as client:
+        assert client.post("/api/sandbox", json={"preset": "demo"}).status_code == 201
+        assert client.post("/api/sandbox/reset", json={"overrides": {"run": {"cows": 4}}}).status_code == 200
+        budget = ResourceBudget(tmp_path, probe=lambda _: Capacity(2048, 1024, None, None))
+        boss = Supervisor(app.state.db, settings, RANCHES, tmp_path, limit=1, budget=budget)
+        try:
+            boss.tick()
+            session = next(iter(boss.sessions.values()))
+            out = session.runner.sim.out
+
+            def step_until(check, limit=3600):
+                for _ in range(limit // 10):
+                    for _ in range(10):
+                        session.runner.step(session.steps)
+                        session.steps += 1
+                    session.sync(60, False)
+                    if check():
+                        return
+                pytest.fail("the collar did not get there")
+
+            step_until(lambda: (out["fence_version"] > 0).all())
+            herd = int(out["fence_version"][1])
+            assert client.post("/api/collars/1001", json={"off_fence": True}, headers=MINE).status_code == 200
+            step_until(lambda: out["fence_version"][1] == 0)
+            assert out["safe"][1] != 0 and out["buzzer_hz"][1] == 0  # quiet, in the no-fence safe state
+            assert (out["fence_version"][[0, 2, 3]] > 0).all()  # the others keep theirs
+            assert client.post("/api/collars/1001", json={"off_fence": False}, headers=MINE).status_code == 200
+            step_until(lambda: out["fence_version"][1] == herd)
+        finally:
+            boss.close()

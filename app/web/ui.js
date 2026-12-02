@@ -165,6 +165,7 @@ export const FLAG = { gps: 1, inside: 2, training: 4, stimFault: 8, pending: 16,
 export function kind(c, now, interval) {
   if (c.retired) return "quiet";
   if (!c.last_rx || now - c.last_rx > Math.max(35, 3 * interval + 5) * 60) return "quiet";
+  if (c.fence_off_at != null) return "off";  // #106: taken off fencing on purpose (trailer, barn, vet)
   if (c.state === 3 || c.state === 4) return "out";
   if (c.state === 1 || c.state === 2) return "cued";
   if (c.flags & (FLAG.stimFault | FLAG.lowBatt)) return "attention";
@@ -180,6 +181,7 @@ export const KINDS = {
   out: { label: "Outside", color: "#d63b2f" }, attention: { label: "Check collar", color: "#8a4fd3" },
   quiet: { label: "Not heard", color: "#7d847f" }, gps: { label: "Waiting for GPS", color: "#6b8fb3" },
   nofence: { label: "Waiting for fence", color: "#6b8fb3" },
+  off: { label: "Off fence", color: "#a8a29a" },
 };
 export const ALERT_TITLES = {
   escape: "Escaped", outside_fence: "Outside the new fence", stim_fault: "Pulse board fault", misfire: "Misfire",

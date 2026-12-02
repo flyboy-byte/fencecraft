@@ -4,7 +4,7 @@ The collar's own firmware: it decides alone when to warn and when to pulse (fenc
 
 ## Run it
 ```sh
-cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests   # 40 C++ tests
+cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests   # 41 C++ tests
 ```
 The simulator loads `firmware/build/sim/libopsim.so` (built by the same command).
 

@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 # ---- message types (protocol-spec §6) ----
 MT_STATUS, MT_ACTIVITY, MT_EVENT, MT_ACK = 0x01, 0x02, 0x03, 0x04
 MT_FENCE_CHUNK, MT_FENCE_COMMIT, MT_CONFIG, MT_TIME_BEACON = 0x10, 0x11, 0x12, 0x13
+MT_FENCE_OFF = 0x16  # #106: drop the fence (payload u16 tag 0); the collar goes quiet
 
 F_ACK_REQ, F_IS_ACK, F_REPEATED, F_MORE = 1, 2, 4, 8
 

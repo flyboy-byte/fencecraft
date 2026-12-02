@@ -149,4 +149,7 @@ ALTER TABLE collar ADD COLUMN IF NOT EXISTS tag text;          -- ear tag
 ALTER TABLE collar ADD COLUMN IF NOT EXISTS class text;        -- cow, heifer, steer, bull, calf, ...
 ALTER TABLE collar ADD COLUMN IF NOT EXISTS born date;
 ALTER TABLE collar ADD COLUMN IF NOT EXISTS notes text;
+-- Off fence (#106): trailer, barn, vet. Her collar is sent FENCE_OFF and goes quiet; fence_on_at: when she was put back.
+ALTER TABLE collar ADD COLUMN IF NOT EXISTS fence_off_at bigint;
+ALTER TABLE collar ADD COLUMN IF NOT EXISTS fence_on_at bigint;
 ALTER TABLE paddock ADD COLUMN IF NOT EXISTS notes text;  -- the paddock page (2026-12-01)

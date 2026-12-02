@@ -161,7 +161,7 @@ def prepare(conn, body: MoveIn) -> dict:
                         "behind a cow she is cut off from the old water")
     fresh = FRESH_INTERVALS * _interval(conn)
     seen = {"inside": 0, "elsewhere": 0, "unknown": 0}
-    for c in conn.execute("SELECT lat, lon, last_fix FROM collar WHERE NOT retired"):
+    for c in conn.execute("SELECT lat, lon, last_fix FROM collar WHERE NOT retired AND fence_off_at IS NULL"):
         if c["last_fix"] is None or c["lat"] is None or now - c["last_fix"] > fresh:
             seen["unknown"] += 1
         else:
@@ -189,7 +189,7 @@ def tally(conn, plan: dict, now: int) -> dict:
     cows, loose = [], 0
     for c in conn.execute("SELECT c.id, c.name, c.lat, c.lon, c.last_fix, c.last_rx, c.fence_running, "
                           "a.version AS own, a.since FROM collar c LEFT JOIN collar_fence a ON a.collar_id=c.id "
-                          "WHERE NOT c.retired AND c.group_id IS NULL ORDER BY c.id").fetchall():  # groups stay put
+                          "WHERE NOT c.retired AND c.group_id IS NULL AND c.fence_off_at IS NULL ORDER BY c.id").fetchall():  # groups, off fence: stay put
         known = c["last_fix"] is not None and c["lat"] is not None and now - c["last_fix"] <= fresh
         silent = False
         if plan["dest"] is not None and c["own"] == plan["dest"]:
@@ -310,7 +310,8 @@ def cancel(conn) -> dict:
 
 def _guide(conn, plan: dict, now: int) -> bool:
     """One look at a guided move (guide.py). True when it finished."""
-    cows = conn.execute("SELECT id, lat, lon, last_fix FROM collar WHERE NOT retired AND group_id IS NULL").fetchall()
+    cows = conn.execute("SELECT id, lat, lon, last_fix FROM collar WHERE NOT retired AND group_id IS NULL "
+                        "AND fence_off_at IS NULL").fetchall()
     t = tally(conn, plan, now)
     out = guide.step(conn, plan, now, cows, _interval(conn), most_across=t["across"] >= t["needed"])
     if out is None:

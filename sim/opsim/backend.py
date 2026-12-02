@@ -105,7 +105,9 @@ class SimBackend:
                     self.latency.setdefault(body.name, []).append(m["rx_time"] - body.time_s)
                 else:
                     self.untimed += 1
-                if body.name == "FENCE_ACTIVE":
+                if body.name == "FENCE_ACTIVE" and body.value == 0:  # off fence (#106): none
+                    self.reported[i] = 0
+                elif body.name == "FENCE_ACTIVE":
                     newer = [v for v in self.fences if v & 0xFF == body.value]
                     if newer:
                         self.reported[i] = max(newer)

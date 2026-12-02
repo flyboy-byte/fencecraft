@@ -10,7 +10,7 @@ tables, tracks A/F/R/B-E, sim queue Q1-Q10, the older demo steps) is kept whole 
 [docs/history/plan-to-2026-12-01.md](docs/history/plan-to-2026-12-01.md). Decisions and their why: [docs/decisions.md](docs/decisions.md).
 
 ## 1. Where we are
-The whole system exists **in software**: real collar firmware (C++, 40 tests) runs on simulated cows in a simulated
+The whole system exists **in software**: real collar firmware (C++, 41 tests) runs on simulated cows in a simulated
 pasture, talks over a simulated radio to a real base agent, engine, database and phone app, live on the VPS as a public
 demo with a private sandbox per browser. Cows are fitted to real USDA steer collars (scoreboard 72/81). **No hardware
 exists** and **no rancher has seen it** (0 interviews). Honest assessment: [where it stands](docs/audits/where-it-stands-2026-12-01.md).
@@ -22,7 +22,7 @@ Feature by feature: [features.md](app/docs/features.md).
 
 | | Layer | State | Evidence |
 |---|---|---|---|
-| ✅ | Collar firmware core | Fence check, cue state machine (audio, pulse, escape), hard limits, crypto, protocol, fence download, event queue. Not built: activity, bulk log and time-beacon messages | 40 C++ tests; [firmware-spec](firmware/docs/firmware-spec.md) |
+| ✅ | Collar firmware core | Fence check, cue state machine (audio, pulse, escape), hard limits, crypto, protocol, fence download, event queue. Not built: activity, bulk log and time-beacon messages | 41 C++ tests; [firmware-spec](firmware/docs/firmware-spec.md) |
 | ✅ | Simulator | Firmware unchanged on simulated GPS, radio, battery, solar, pulse board; 30-100 cows; 151 settings in ranch files (margin added 2026-11-30) | [sim/README.md](sim/README.md), [sim/ranches/](sim/ranches/) |
 | 🚧 | Cow model | Fitted to CPER steers. A/C scoreboard **72/81** over 3 seeds (2026-12-01, after water trips 12 → 19 L); E 6/9 on held-out steers (not re-run since); fence B+G 5/8; good enough under #102 | [cow-fitting](sim/docs/cow-fitting.md), [cow-model §9](sim/docs/cow-model.md) |
 | ✅ | Base agent, engine, app | Ingest, Postgres+PostGIS, alerts, fence editor with keep-outs, delivery, history, heat map, exports | [engine.md](server/docs/engine.md); 204 Python tests passed 2026-12-01 (8 skipped) |
@@ -43,7 +43,7 @@ business; cows only change when a test needs it.
 | # | Step | Done when | State |
 |---|---|---|---|
 | E1 | `Runner` holds a `Simulation` instead of its own world; collars, radio and base become parts of it | live ranch, sandboxes, trials and viewer run one world; one checkpoint and clock | ~~next~~ **done 2026-12-01**: `Runner.world` is a `Simulation` (land, grass, weather, cows, clock); collars' clock checked equal; `state.npz` keeps the world's settings and `opsim-cows --from-ranch` opens it (tests/test_one_world.py). Not yet deployed |
-| E2 | Part registry: collars, bases, troughs, gates as things with ids, added and removed while running | a collar can be fitted or taken off a cow in a sandbox ("Off fence", Monil audit #4) | **sim half done 2026-12-01**: collars are fitted parts; drills "Break one collar strap" / "Put it back on", kept across restarts (troughs and gates were already world parts). Per-cow **Off fence / Back on** in the app needs a firmware "drop your fence" message: none exists (proto.hpp), owner's call |
+| E2 | Part registry: collars, bases, troughs, gates as things with ids, added and removed while running | a collar can be fitted or taken off a cow in a sandbox ("Off fence", Monil audit #4) | **sim half done 2026-12-01**: collars are fitted parts; drills "Break one collar strap" / "Put it back on", kept across restarts (troughs and gates were already world parts). Per-cow **Off fence / Back on** built 2026-12-01 (#106): new `FENCE_OFF` message end to end, cow sheet buttons, tested through the real firmware in a sandbox |
 | E3 | Faults as parts with a timeline (GPS spell, base outage, muddy panel, slowly failing battery) | drills survive a worker restart (was F5); a slowly failing battery exists (was F6) | **done 2026-12-01**: `sim/opsim/faults.py`; drills, `--fault`, ranch files and outages on one timeline kept in `state.npz`; failing battery via a new `leak_ma` collar-sim input; tests/test_one_world.py |
 | E4 | Viewer shows collars: rings, cues, battery, radio links | tap a cow in the viewer, see her collar | **first half done 2026-12-01**: `Runner.collar_truth()`; the sandbox cow sheet shows "Inside the collar right now" (state, sound, battery, GPS, fence and metres to its line, faults, on/off the cow, distance to base). Not yet: rings and radio links drawn on the map |
 | — | Guided move: the merged trend design ([guided-move.md](sim/docs/guided-move.md)): line follows predicted positions, warning zone widens for cows trending at it | 3-seed trial: no cow loose, pulses ≤ v4 | ready to build (lane D, after E1-E4; owner 2026-12-01); v5 (`f0c7fbd`) didn't help and was reverted (`bbaa824`) |
@@ -53,7 +53,7 @@ business; cows only change when a test needs it.
 |---|---|
 | 2 collar | board layer for the Wio L1 (needs #51 Zephyr vs Arduino); firmware GPS/sleep power policy; firmware version in STATUS; event times before the first fix; collision loss at 100 collars; collar-off detection; Renode |
 | 3 business | ranch-year report; bases needed per ranch; support load from alerts; battery by season (`tools/battery_budget.py` vs engine) |
-| 4 show | Monil-audit proposals still open: training card, "Pulse paused" alert, quieter map and tappable chips, rotation checks lanes/water when made, paddock "resting" timing, escape check-list, phone trims ([audit §4](docs/audits/monil-rancher-audit-2026-12-01.md)); paddocks and a rotation on the live ranch (owner's call); simulated-data hygiene and NRCS 528 / lease reports (from openpasture) |
+| 4 show | Monil-audit proposals still open (Off fence/Back on done 2026-12-01, #106): training card, "Pulse paused" alert, quieter map and tappable chips, rotation checks lanes/water when made, paddock "resting" timing, escape check-list, phone trims ([audit §4](docs/audits/monil-rancher-audit-2026-12-01.md)); paddocks and a rotation on the live ranch (owner's call); simulated-data hygiene and NRCS 528 / lease reports (from openpasture) |
 | cows, only if a test needs it | rest bouts (A2/A4), calves slowing mothers (C3), warnings rising over a week (B2), classes (C/D) |
 
 ## 4. Open items, all in one place

@@ -9,7 +9,7 @@ from shapely.geometry import Point, Polygon
 from shapely.ops import unary_union
 from shapely.validation import explain_validity
 
-from opcodec import (DG_CONFIG, DG_FENCE, MAX_EXCL, MAX_VERTS, MT_CONFIG, ZONE_MAX_DM, ZONE_MIN_DM, Config,
+from opcodec import (DG_CONFIG, DG_FENCE, MAX_EXCL, MAX_VERTS, MT_CONFIG, MT_FENCE_OFF, ZONE_MAX_DM, ZONE_MIN_DM, Config,
                      FenceSpec)
 
 from . import marks
@@ -156,7 +156,8 @@ def audio_scale(conn) -> int:
 
 
 def positions(conn) -> list[dict]:
-    return conn.execute("SELECT id, name, lat, lon FROM collar WHERE NOT retired AND lat IS NOT NULL").fetchall()
+    return conn.execute("SELECT id, name, lat, lon FROM collar WHERE NOT retired AND fence_off_at IS NULL "
+                        "AND lat IS NOT NULL").fetchall()
 
 
 def move_preview(conn, spec: FenceSpec, now: int, activate: int) -> dict:
@@ -167,7 +168,7 @@ def move_preview(conn, spec: FenceSpec, now: int, activate: int) -> dict:
     target = Polygon(rings[0], rings[1:])
     frame = spec.frame()
     inside = outside = uncertain = 0
-    for row in conn.execute("SELECT lat, lon, last_fix FROM collar WHERE NOT retired"):
+    for row in conn.execute("SELECT lat, lon, last_fix FROM collar WHERE NOT retired AND fence_off_at IS NULL"):
         if row["last_fix"] is None or row["lat"] is None or now - row["last_fix"] > interval * 120:
             uncertain += 1
         elif target.covers(Point(frame.to_local(row["lat"] * 1e7, row["lon"] * 1e7))):
@@ -254,6 +255,21 @@ def create(conn, inclusion, exclusions, zone_w: float, active_from: int | None, 
     return {"version": version, "warnings": warnings, "active_from": active_from}
 
 
+def set_off_fence(conn, collar: int, off: bool, now: int | None = None):
+    """Off fence (#106): her collar drops its fence and goes quiet (trailer, barn, vet) until she is put back on, when
+    she gets the fence she would have had: her group's, her own or the herd's."""
+    now = ranch_now(conn) if now is None else now
+    if off:
+        conn.execute("UPDATE collar SET fence_off_at=coalesce(fence_off_at, %s) WHERE id=%s", (now, collar))
+        conn.execute("UPDATE alert SET cleared_at=now() WHERE collar_id=%s AND cleared_at IS NULL AND type IN "
+                     "('escape','outside_fence','not_moving')", (collar,))
+    else:
+        was = conn.execute("UPDATE collar SET fence_off_at=NULL, fence_on_at=%s WHERE id=%s AND fence_off_at IS NOT NULL "
+                           "RETURNING 1", (now, collar)).fetchone()
+        if was:  # old "stored" answers predate the drop: she needs the fence again
+            conn.execute("DELETE FROM delivery WHERE collar_id=%s AND grp=%s", (collar, DG_FENCE))
+
+
 # ---- configuration (cue settings within the collar's hard limits) ----
 def current_config(conn) -> dict | None:
     return conn.execute("SELECT * FROM config ORDER BY seq DESC LIMIT 1").fetchone()
@@ -287,7 +303,7 @@ def desired_downlinks(conn) -> dict:
     newest = herd_fence(conn)
     active = herd_fence(conn, now)
     cfg = current_config(conn)
-    collars = conn.execute("SELECT id, fence_running FROM collar WHERE NOT retired ORDER BY id").fetchall()
+    collars = conn.execute("SELECT id, fence_running, fence_off_at FROM collar WHERE NOT retired ORDER BY id").fetchall()
     own = {r["collar_id"]: r for r in conn.execute(
         "SELECT a.collar_id, f.version, f.active_from, f.frames FROM collar_fence a JOIN fence f USING (version)")}
     private = {r["version"] for r in conn.execute("SELECT version FROM fence WHERE NOT herd")}
@@ -298,6 +314,12 @@ def desired_downlinks(conn) -> dict:
         c = Config(cfg["version"], **{**cfg["settings"], "training": int(cfg["settings"]["training"])})
         blobs[f"c{cfg['version']}"] = [[MT_CONFIG, c.encode().hex()]]
     for col in collars:
+        if col["fence_off_at"] is not None:  # off fence (#106): the one thing she is sent is "drop your fence"
+            blobs.setdefault("off", [[MT_FENCE_OFF, "0000"]])
+            items.append({"collar": col["id"], "group": DG_FENCE, "tag": 0, "blob": "off"})
+            if cfg:
+                items.append({"collar": col["id"], "group": DG_CONFIG, "tag": cfg["version"], "blob": f"c{cfg['version']}"})
+            continue
         mine = own.get(col["id"])
         target = mine or newest
         if target:
@@ -316,7 +338,7 @@ def desired_downlinks(conn) -> dict:
 
 
 # The collars a fence is meant for: a herd fence, those without one of their own; any other, those given it.
-FOR_FENCE = ("collar c LEFT JOIN collar_fence a ON a.collar_id=c.id WHERE NOT c.retired AND "
+FOR_FENCE = ("collar c LEFT JOIN collar_fence a ON a.collar_id=c.id WHERE NOT c.retired AND c.fence_off_at IS NULL AND "
              "CASE WHEN (SELECT herd FROM fence WHERE version=%(v)s) THEN a.version IS NULL ELSE a.version=%(v)s END")
 
 

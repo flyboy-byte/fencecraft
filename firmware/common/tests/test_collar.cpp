@@ -204,6 +204,39 @@ TEST(collar_reboot_after_activation_time_switches_fence) {
   CHECK(!r.c.fence_pending());
 }
 
+// #106 Off fence: the owner drops her fence (trailer, barn, vet). She goes quiet in the no-fence safe state, it stays
+// dropped through a reboot, and a new fence puts her back on.
+TEST(collar_fence_off_drops_the_fence_and_survives_a_reboot) {
+  static Run r;
+  r.h.store_fence(NV_FENCE, 100, 4, 0);
+  r.h.store_fence(NV_FENCE_PENDING, 80, 5, 1000000 + 100000);
+  r.boot();
+  r.go(10);
+  CHECK_EQ(r.c.fence_version(), 4);
+  CHECK(r.c.fence_pending());
+  Aes128 key;
+  const uint8_t zero[16] = {0};
+  key.set_key(zero);
+  uint8_t pl[2], fr[kMaxFrame];
+  put_u16(pl, 0);
+  FrameHeader h;
+  h.type = MT_FENCE_OFF;
+  h.net = 0;
+  h.src = 1;
+  h.dst = 7;
+  size_t n = frame_seal(key, h, 200, DIR_DOWN, pl, sizeof pl, fr);
+  r.h.rxq.push_back(std::vector<uint8_t>(fr, fr + n));
+  r.go(5);
+  CHECK_EQ(r.c.fence_version(), 0);
+  CHECK(!r.c.fence_pending());
+  CHECK(r.c.safe_reason() & SAFE_NO_FENCE);
+  r.c = Collar();
+  r.boot();
+  r.go(10);
+  CHECK_EQ(r.c.fence_version(), 0);  // still off after a reset
+  CHECK(r.c.safe_reason() & SAFE_NO_FENCE);
+}
+
 // Codex audit finding 5: a rebooted collar must not accept a replayed old downlink.
 TEST(collar_reboot_rejects_replayed_downlink) {
   static Run r;

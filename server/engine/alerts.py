@@ -56,7 +56,9 @@ def not_moving(conn, now: int):
     set_meta(conn, "still_checked", now)
     rows = conn.execute(
         "SELECT collar_id, ST_Y(geom) AS lat, ST_X(geom) AS lon, extract(epoch FROM time)::bigint AS t FROM report "
-        "WHERE geom IS NOT NULL AND time > to_timestamp(%s) ORDER BY collar_id, time", (now - STILL_S,)).fetchall()
+        "WHERE geom IS NOT NULL AND time > to_timestamp(%s) AND collar_id NOT IN "
+        "(SELECT id FROM collar WHERE fence_off_at IS NOT NULL) ORDER BY collar_id, time",  # off fence: barn, trailer
+        (now - STILL_S,)).fetchall()
     by = {}
     for r in rows:
         by.setdefault(r["collar_id"], []).append(r)
@@ -212,10 +214,11 @@ def fence_behind(conn, now: int, grace: int, base_ok: bool):
     """A fence that should be running, or is about to, but isn't on every collar meant to hold it (their own fence, or
     the newest herd fence)."""
     rows = conn.execute(
-        "SELECT f.version, f.active_from, coalesce(a.since, f.created_ranch) AS since, count(*) AS n "
+        "SELECT f.version, f.active_from, greatest(coalesce(a.since, f.created_ranch), coalesce(c.fence_on_at, 0)) AS since, "
+        "count(*) AS n "
         "FROM collar c LEFT JOIN collar_fence a ON a.collar_id=c.id JOIN fence f ON f.version=coalesce(a.version, "
         " (SELECT version FROM fence WHERE herd ORDER BY seq DESC LIMIT 1)) "
-        "WHERE NOT c.retired AND c.fence_running<>f.version AND NOT EXISTS (SELECT 1 FROM delivery d WHERE "
+        "WHERE NOT c.retired AND c.fence_off_at IS NULL AND c.fence_running<>f.version AND NOT EXISTS (SELECT 1 FROM delivery d WHERE "
         " d.collar_id=c.id AND d.grp=0 AND d.version=f.version AND d.status=0) "
         "GROUP BY 1,2,3").fetchall()
     if not rows:

@@ -239,3 +239,24 @@ def test_two_collars_hold_two_fences_through_the_simulated_radio(fresh_db, tmp_p
             assert not session.runner.metrics.violations
         finally:
             boss.close()
+
+
+def test_off_fence_sends_drop_your_fence_and_back_on_gives_the_herd_fence_again(client):
+    """#106: before the trailer, barn or vet. Her collar is sent FENCE_OFF (tag 0); she leaves the herd fence's count
+    and its late-fence alert; back on, she is sent the herd fence again and its old "stored" answer no longer counts."""
+    h, feed = two_cows(client, running=0)
+    make(client)
+    feed.send(feed.status(1000, T0 + 600, fence=1), feed.status(1001, T0 + 600, fence=1))
+    acked(client, feed, 1001, 1)
+    assert client.post("/api/collars/1001", json={"off_fence": True}, headers=h).status_code == 200
+    with client.app.state.db.connection() as conn:
+        d = fences.desired_downlinks(conn)
+        assert fences.delivery_counts(conn, 1)["target"] == 1  # only 1000 is meant to hold it now
+    assert sent(client) == {1000: 1, 1001: 0} and d["blobs"]["off"] == [[0x16, "0000"]]
+    assert client.get("/api/collars/1001", headers=h).json()["fence_off_at"] is not None
+    feed.send(feed.status(1001, T0 + 1200, fence=0, state=5))
+    acked(client, feed, 1001, 0)
+    assert client.post("/api/collars/1001", json={"off_fence": False}, headers=h).status_code == 200
+    assert sent(client) == {1000: 1, 1001: 1}
+    with client.app.state.db.connection() as conn:
+        assert fences.delivery_counts(conn, 1) == {"target": 2, "running": 1, "stored": 0, "waiting": 1}

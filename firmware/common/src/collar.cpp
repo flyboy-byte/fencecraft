@@ -486,6 +486,25 @@ void Collar::on_downlink(const FrameHeader& h, const uint8_t* p, size_t n, uint6
       pending_ack_ = true;
       break;
     }
+    case MT_FENCE_OFF: {  // #106: the owner took her off fencing (trailer, barn, vet)
+      if (n < 2) break;
+      const uint16_t tag = get_u16(p);
+      if (fence_.valid || pending_.valid) {
+        fence_.valid = false;
+        pending_.valid = false;
+        save_fence(NV_FENCE, fence_);  // a reboot must not bring the fence back
+        save_fence(NV_FENCE_PENDING, pending_);
+        asm_.reset();
+        hd_.reset();
+        trk_.reset();
+        fe_ = FenceEval();
+        if (seq_.busy()) seq_.abort(now);
+        queue_event(EV_FENCE_ACTIVE, 0, now);  // fence 0: none
+      }
+      ack_out_ = Ack{MT_FENCE_OFF, ACK_OK, tag};
+      pending_ack_ = true;
+      break;
+    }
     case MT_CONFIG: {
       Config c;
       uint8_t st = ACK_REJECTED;

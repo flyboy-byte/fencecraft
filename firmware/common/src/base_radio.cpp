@@ -151,7 +151,7 @@ void BaseRadio::on_rx(const uint8_t* frame, size_t len, const RxMeta& meta, uint
   if (h.type == MT_ACK) {
     Ack a;
     if (a.decode(pl, size_t(n))) {
-      int g = a.type == MT_FENCE_COMMIT ? DG_FENCE : (a.type == MT_CONFIG ? DG_CONFIG : -1);
+      int g = (a.type == MT_FENCE_COMMIT || a.type == MT_FENCE_OFF) ? DG_FENCE : (a.type == MT_CONFIG ? DG_CONFIG : -1);
       if (g >= 0 && c->g[g].active && c->g[g].tag == a.id && (a.status == ACK_OK || g == DG_CONFIG)) {
         drop_group(c->g[g]);
         uint8_t r[9];
