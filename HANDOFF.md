@@ -10,8 +10,10 @@ Written 2026-12-01, late. Only what's in progress and what a new session would t
 - **Engine research done:** docs/research/engine-prior-art-2026-12-01.md (BabbleSim's radio medium, PX4's HITL bridge,
   Gazebo's ordered systems, Factorio's determinism), linked from sim/docs/ranch-engine.md. Folding the 8 patterns into
   the E1-E6 steps is not done yet.
-- **Order question for the owner:** an outside cold read argued the sim can't prove the pulse board, cow response or
-  demand, and that one Wio L1 (~$50) plus sending the demo to the Monil family beat the sim merge. Not decided.
+- **Order decided (#104):** software only for now; build until the demo is spectacular, then send it to the Monil family.
+  Cleanup stopped on the owner's word. A research agent is reading how PX4, ArduPilot, Gazebo, Zephyr/BabbleSim, CARLA
+  and Renode organise development (order they grew in, how features are added, CI, getting started, deploys, docs),
+  to set our process before any big sim move.
 
 ## Trip-wires
 - Live is `62d29df`. `main` also has `f0c7fbd` (guided-move v5), **not to be deployed as is**: no faster in trials, 3

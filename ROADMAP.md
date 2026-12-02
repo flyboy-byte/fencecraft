@@ -42,6 +42,9 @@ built now is thrown away.
 | 5 | **Hardware, when there's money** | Wio L1 boards in the engine over USB (E5), bench T1-T7, the pulse board on perfboard and measured (#50, the go/no-go), then a herd (T8-T9) | one collar works end to end; pulse board passes #50 | paused (#58) |
 | 6 | **Scales 1-3** | Own herd → friends' ranches (~$74 a collar at 50) → a small business with a hosted service | see below | later |
 
+**Parked for later (#105):** a growth order and practices copied from PX4, ArduPilot and Zephyr (one command, scenario
+tests, tests on every push, real board last): [engine-process research](docs/research/engine-process-2026-12-01.md).
+
 ## What each phase keeps from today
 - **Phase 1** reuses `opsim.simulation` (world, cows, fences, gates, checkpoints) and `opsim.run` (firmware, radio,
   base, faults): the work is joining them, not rewriting either.

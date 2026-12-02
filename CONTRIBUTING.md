@@ -28,6 +28,10 @@ tools/local-ranch.sh up 10                                      # a whole simula
    Never write a proposal as the owner's decision, and never put words in the owner's mouth.
 6. No secrets in the repo; no visitor data off the server.
 
+## Later, not yet (#105)
+When the engine is one world: one command to run it, scenario tests per part, tests on every push, a failing test
+before each fix, design notes only for interface changes. Details and sources: `docs/research/engine-process-2026-12-01.md`.
+
 ## Commits
 Short imperative subject; commit to `main` (no PR ceremony for the owner's agents, #99). Numbers quoted in docs (test
 counts, scores, dates) must match the code. Strike through finished items with the date instead of deleting them.
