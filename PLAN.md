@@ -112,7 +112,7 @@ C2 touching wall pieces, C3 no credit for a missed beep, E1 checkpoints keep wor
 `tests/test_audit_2026_12_02.py`, `test_cow_world_audit.py`, `test_history_promote.py`, two in `test_one_world.py`,
 one in `test_agent.py`, firmware `base_frames_that_fail_authentication_take_no_collar_slot`. C3 changes learning, so
 cow scores were re-run (cow-model §9). **Still open, scoped:**
-Scoped 2026-12-02 (PROPOSED, Claude; owner: "just wait, come back to this", so none started). Codex PRs #56/#57 merged 2026-12-02; their findings are fixed above. Each item: steps, done when, size; suggested order.
+Scoped 2026-12-02 (PROPOSED, Claude; owner: "just wait, come back to this", so none started). Codex PRs #56/#57 merged 2026-12-02, findings fixed above; #58/#59 merged and scoped as F9-F14. Each item: steps, done when, size; suggested order.
 | # | Problem | Steps | Done when | Size |
 |---|---|---|---|---|
 | F1 | Guided-move gate not re-run on the changed cows (walls C2, learning C3) | `tools/herd_move_trial.py --modes guide --grazed 1 --seeds 1 2 3 --jobs 3`; compare to 34/31/30 pulses, none loose | no cow loose, pulses no higher than v4 (39/40/52); numbers in guided-move.md | S (runs ~1 h) |
@@ -123,6 +123,12 @@ Scoped 2026-12-02 (PROPOSED, Claude; owner: "just wait, come back to this", so n
 | F6 | Cow model depends on step size (latent; production steps 1 s) | scale the per-step draws (heading noise, pause, far step, `look_around`) by dt, or fix dt=1 in `opsim.cattle.fit`; test: dt 1 vs 5 within bands | dt 1 and 5 give the same daily totals within 5 % | S |
 | F7 | Water choice: always the straight-line nearest trough, even across a virtual line; never another (audit #11) | pre-register bands first (cow-model §4: a cow told off a trough's side uses another within N h). Then: **she learns to avoid** (CHOSEN, owner, 2026-12-02): water by distance plus a learned cost for crossing a line she's been warned at (her own memory, no map knowledge, #97); re-fit B; rerun F1 | bands met; F1 gate passes | M-L |
 | F8 | Fence behaviour off-band: B2 2.29, B4 1.46, G1 0.11 (audit #12) | after F7, fit B/G on held-out runs (E gate re-run) | B and G inside bands, E ≥ 6/9 | M |
+| F9 | Off fence shows as done before the collar confirms (Codex #59 R1); the map hides a cow still being cued | card says "Taking off fence: waiting for her collar" until a fresh report shows no fence; same for Back on; `ui.kind` shows cue state before the request | request with the base down: stays pending, then confirmed | S |
+| F10 | "Learned the fence" text still says the old rule; verdict has no evidence age (Codex #59 R2) | one shared explanation (app + weekly report) with counts, window and last warning; "met before" separate from this week | the two Codex cases read truthfully | S |
+| F11 | No pulse-availability state (Codex #59 R3) | available / limited / paused / unknown with reason and age, from firmware telemetry only (GPS, daily cap, stim fault, off fence) | each cause shows its own state and action | M |
+| F12 | Rotation problems (no lane, no water) found only when the step starts (Codex #59 R4; was §4b) | preflight every transition, loop included, when the plan is saved; keep the runtime checks | a 3-step plan missing a lane is flagged before it starts | S |
+| F13 | Public ranch shows no paddocks, rotation or move (Codex #59 R5, Monil audit) | seed named paddocks, water and a rotation on the live sim; a clear "try your own" link | a visitor can say where the herd is and what's next | S |
+| F14 | Collar firmware isn't interchangeable; OpenCollar's C core can run in our world (Codex #58, #59 part A) | Codex's order: device boundary keeping our firmware; host the pinned OpenCollar core, one store per collar; its acceptance gates before any comparison; timed sounds; board image later | Codex's gates in [#58](docs/audits/codex-engine-completeness-opencollar-2026-12-02.md) pass | L |
 
 | Problem | Where found | Size |
 |---|---|---|
