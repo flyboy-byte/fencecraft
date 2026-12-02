@@ -253,9 +253,15 @@ against open).
   setting can switch it later. It is not a new mode (owner).
 - **Projection:** `trends()` already gives each cow `(position along the axis, speed along it, vx, vy)` from
   `TREND_REPORTS`. Add:
-  - **the behaviour forecast:** what the world model says she'll do next. It is read in the simulator only (sandbox
-    or trial), through `Runner.collar_truth()`'s activity, and **never** used on a real ranch, so v7 must work
-    without it. Keep it behind a flag and compare with and without;
+  - **the behaviour forecast** (owner, 2026-12-02: "run it on what collars report"): the engine runs the cow model
+    forward from **observed** positions and history, never from the simulator's truth, so it behaves the same on a
+    real ranch.
+    - Use `sim/opsim/cattle` as a predictor: seed a small `Herd` with each cow's last fixes, the land and the water,
+      and step it for one report interval with several random seeds. Each cow's spread of end positions is her
+      forecast.
+    - Keep it cheap: only the cows near the line, a few seeds, and the result cached per report.
+    - Trap: the engine then imports the sim's cattle package. Keep that import inside `guide.py`'s v7 path, so the
+      engine still runs without the sim's data files.
   - **her history:** her share of past steps where she lagged (meta `guide_history`).
 - **Step rule** (replaces "behind the rearmost cow's worst case"): choose the line `L` where the **projected** share
   of cows ahead of `L` when the fence lands is at least `STEP_SHARE` (start 0.9). Cows behind it are expected to hear
