@@ -1,12 +1,12 @@
 # Closing the app gaps (scope, 2026-11-30)
 
 Status: **scope; PROPOSED (Claude)**. The owner asked to scope "what we do to get there" and make a plan (2026-11-30),
-after [commercial-app-screens](../../docs/research/commercial-app-screens.md) §6. Order and "next" live only in
-[ROADMAP.md](../../ROADMAP.md) (then PLAN §3). Walking the herd has its own scope: [herd-move-scope](herd-move-scope.md). Sizes are
+after [commercial-app-screens](../../research/commercial-app-screens.md) §6. Order and "next" live only in
+[ROADMAP.md](../../../ROADMAP.md) (then PLAN §3). Walking the herd has its own scope: [herd-move-scope](herd-move-scope.md). Sizes are
 relative (S, M, L), not measured. Checked against the code at `33fd433`.
 
 ## 0. Groundwork before any of it
-Built, tested and deployed 2026-11-30 ([the old PLAN](../../docs/history/plan-to-2026-12-01.md) §7 step 3).
+Built, tested and deployed 2026-11-30 ([the old PLAN](../plan-to-2026-12-01.md) §7 step 3).
 
 | Item | Why | Work | Done when |
 |---|---|---|---|
@@ -14,7 +14,7 @@ Built, tested and deployed 2026-11-30 ([the old PLAN](../../docs/history/plan-to
 | Engine restart leaves the sim running (S) | `Requires=` in `open-pasture-sim.service`: every deploy reboots the demo's collars for 1-3 min. This plan has many deploys | `Wants=`/`After=`, check the agent buffers while the engine is down | a deploy leaves the sim's uptime unchanged |
 
 ## 1. Paddock facts: area and fence length (S)
-Built and deployed 2026-11-30; as built in [engine.md](../../server/docs/engine.md). Choices made while building (decision #88):
+Built and deployed 2026-11-30; as built in [engine.md](../../../server/docs/engine.md). Choices made while building (decision #88):
 length is the outer line only; feet under half a mile, miles above.
 
 - Editor and fence card show **acres** and fence length, live while corners move; the move preview shows both paddocks.

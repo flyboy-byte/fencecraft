@@ -24,6 +24,6 @@ Built and live; checked in Chromium at phone width, never on a range of real pho
 | Doc | What |
 |---|---|
 | [features.md](docs/features.md) | features wanted and built |
-| [herd-move-scope.md](docs/herd-move-scope.md) | how Move herd works and why |
-| [app-gaps-scope.md](docs/app-gaps-scope.md) | gaps against commercial apps |
 Audits of the app: [../docs/audits/monil-rancher-audit-2026-12-01.md](../docs/audits/monil-rancher-audit-2026-12-01.md).
+
+Scopes written before the build (app): [docs/history/scopes/](../docs/history/scopes/).

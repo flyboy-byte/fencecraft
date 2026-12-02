@@ -10,7 +10,7 @@ everything, and sandbox is where we scope and add the whole element of accounts 
 
 ## Implementation status
 
-**Live since 2026-11-30** (owner's go, #84). As built: [engine.md](../../server/docs/engine.md#sandbox-ranches-op_sandbox1).
+**Live since 2026-11-30** (owner's go, #84). As built: [engine.md](../../../server/docs/engine.md#sandbox-ranches-op_sandbox1).
 Changed before the deploy: a watched ranch keeps its simulator slot at least 5 minutes and others queue; failures retry
 three times; each visit extends the 14 days; four settings refuse zero. Checked on the VPS with three test visitors
 (about 55 MB for two ranches, live data reads 8 ms median); no long soak or crowd test.
@@ -47,7 +47,7 @@ reference is the distinction between assigning a destination fence and the anima
 The map overview links animal exceptions to a filtered herd list and fence readiness to individual collar statuses.
 The staged move between saved fences described here until 2026-11-30 was replaced by **Move herd**: draw or pick the
 new paddock; the fence opens to take it in and closes behind each cow as she arrives
-([engine.md](../../server/docs/engine.md), "Move herd"). The sandbox's own fence rotation waits while one runs.
+([engine.md](../../../server/docs/engine.md), "Move herd"). The sandbox's own fence rotation waits while one runs.
 
 The hosted clock advances with completed simulator steps. With the last heartbeat more than five seconds old,
 the app labels the last known state, preserves fence drafts, and waits for a fresh report before enabling timed
@@ -137,7 +137,7 @@ sandbox is where they get tried first. No vendor names or branding in the public
 
 ## 3b. What the sandbox app takes from commercial apps (owner, #74 LEANING, #75)
 - Best of each, from public pages. **Researched 2026-11-30:**
-  [commercial-app-screens](../../docs/research/commercial-app-screens.md) lists the five vendors' screens and flows, what our
+  [commercial-app-screens](../../research/commercial-app-screens.md) lists the five vendors' screens and flows, what our
   app lacks and what to copy (PROPOSED). Copy ideas; no artwork, names or layouts pixel for pixel.
 - First new feature: **walking the herd** (#75): draw a destination paddock, pick a time span, and the fence steps there
   on a schedule. Design not written. The collar already holds a current and a scheduled next fence (firmware-spec §4).

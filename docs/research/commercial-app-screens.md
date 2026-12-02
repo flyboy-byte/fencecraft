@@ -136,7 +136,7 @@ N Nofence, H Halter, E eShepherd, V Vence, M Monil. ✓ found, – not found.
 is what Halter describes for beef, and the staged move we have is half of it. What is missing: waiting on **positions**
 instead of collar confirmations, a stated rule for stragglers, and an overlap check between steps (eShepherd requires
 it; our staged move does not check; Move herd, built 2026-11-30, does). The demo's daily forward move of the front fence is already the "open" step.
-Scoped and tried in the simulator: [herd-move-scope](../../app/docs/herd-move-scope.md).
+Scoped and tried in the simulator: [herd-move-scope](../history/scopes/herd-move-scope.md).
 
 ## 6. What to copy, in order (PROPOSED, Claude; PLAN.md decides what's next)
 | # | Idea | From | Why | Size |

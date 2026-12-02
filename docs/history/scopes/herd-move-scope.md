@@ -3,7 +3,7 @@
 Status: **built and live (2026-11-30); the way of doing it is PROPOSED (Claude, #87, #89)**. Building this feature is
 the owner's choice (#75). They asked for it to be scoped and planned, then built and deployed as proposed (2026-11-30);
 the choices have not been agreed one by one. Background:
-[commercial-app-screens](../../docs/research/commercial-app-screens.md) §5. Order lives in [ROADMAP.md](../../ROADMAP.md) (then PLAN §3).
+[commercial-app-screens](../../research/commercial-app-screens.md) §5. Order lives in [ROADMAP.md](../../../ROADMAP.md) (then PLAN §3).
 Checked against the code at `33fd433`.
 
 ## 1. In short
@@ -112,7 +112,7 @@ the opened fence switching on. "Warnings, pulses" are the herd's per day: the da
 - Little to trust for timing, as above: the cows were never fitted to paddock moves.
 
 ## 6. Build
-H1 built and deployed 2026-11-30; H2-H3 built and deployed 2026-11-30 (as built: [engine.md](../../server/docs/engine.md)). Added to the plan while building:
+H1 built and deployed 2026-11-30; H2-H3 built and deployed 2026-11-30 (as built: [engine.md](../../../server/docs/engine.md)). Added to the plan while building:
 `fence.herd`, so a fence for some cows never counts as the herd's. The "done when" is met by
 `tests/test_collar_fences.py`, one test of it through the real firmware and simulated radio.
 

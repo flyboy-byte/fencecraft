@@ -35,4 +35,5 @@ Built, live, 204 Python tests (whole repo). Phase 1 changes how it drives the si
 | [engine.md](docs/engine.md) | how it works, API, alerts, measured speed (as built) |
 | [data-model.md](docs/data-model.md) | tables and fence validation |
 | [backend-engine.md](docs/backend-engine.md) | why one process, Pi targets |
-| [app-backend-scope.md](docs/app-backend-scope.md) | what is still unknown |
+
+Scopes written before the build (app-backend): [docs/history/scopes/](../docs/history/scopes/).

@@ -38,13 +38,13 @@ What exists, versus what is only written down. Feature by feature: [app/docs/fea
 
 | | Area | State |
 |---|---|---|
-| ✅ | **Public demo** | Live: 30 simulated cows running the real collar firmware, daily strip grazing, explainer, feedback form ([deploy/vps/](deploy/vps/README.md)) |
-| ✅ | **Ranch app and engine** | Map, fences with keep-outs and delivery, alerts, herd, history, grazing heat map, settings, export; tested against the simulator ([engine.md](server/docs/engine.md)) |
+| ✅ | **Public demo** | Live: 30 simulated cows running the real collar firmware, explainer, feedback form, history playback ([deploy/vps/](deploy/vps/README.md)) |
+| ✅ | **Ranch app and engine** | Map, saved paddocks, rotation plans, herd moves (open or guided), strip grazing, groups, alerts, history, grazing heat map, export; tested against the simulator ([engine.md](server/docs/engine.md)) |
 | 🚧 | **Collar firmware core and base radio** | 40 host tests; runs unchanged in the simulator. Never run on a board |
-| 🚧 | **Herd simulator** | Cattle fitted to 17,553 days of real USDA steer collars: 6 of 9 checks pass on held-out steers; warnings still double over a week where studies show them flat ([cow-fitting](sim/docs/cow-fitting.md)) |
+| 🚧 | **Herd simulator** | Cattle fitted to 17,553 days of real USDA steer collars: scoreboard 72/81 (2026-12-01), 6 of 9 checks on held-out steers; warnings still rise over a week where studies show them flat ([cow-fitting](sim/docs/cow-fitting.md)). Two simulators today; becoming one engine ([ROADMAP](ROADMAP.md)) |
 | 🚧 | **Base agent** | Tested against the simulator, including kills and restarts. Never met a real radio or a Pi |
-| 🚧 | **Sandbox** (your own ranch per browser) | Live at [ranch.flyboybyte.com/mine](https://ranch.flyboybyte.com/mine): all settings, fast-forward, fence moves; 2 ranches run at once; not load tested ([sandbox-scope](sim/docs/sandbox-scope.md)) |
-| ❌ | **Hardware** | Paused. No board chosen, no pulse board built |
+| 🚧 | **Sandbox** (your own ranch per browser) | Live at [ranch.flyboybyte.com/mine](https://ranch.flyboybyte.com/mine): all settings, fast-forward, fence moves; 2 ranches run at once; not load tested ([sandbox-scope](docs/history/scopes/sandbox-scope.md)) |
+| ❌ | **Hardware** | Paused. Board chosen (Seeed Wio Tracker L1), none bought; no pulse board built |
 | ❌ | **Bench or animal tests** | None |
 
 ---
@@ -89,9 +89,9 @@ Details, modes (fast / live real time) and experiments: [sim/README.md](sim/READ
 
 ## Where it's going
 
-The goal is real collars to sell, with the demo and sim as the proving ground. The **sandbox**, where anyone gets a
-ranch of their own, is live. Next: improving it and cows that behave believably; after that, ranchers' feedback.
-Hardware is paused, not cancelled.
+The goal is real collars to sell, with the demo and sim as the proving ground. Next: one ranch engine that runs the
+real collar firmware, the radio, the base, the engine and the app together, as a test harness, a what-if business
+simulator and a demo at once; then the collar as it will ship (Seeed Wio Tracker L1). Hardware is paused, not cancelled.
 The road, phase by phase: [ROADMAP.md](ROADMAP.md). Where we are on it and open items: [PLAN.md](PLAN.md).
 
 ---
@@ -107,7 +107,7 @@ The road: **[ROADMAP.md](ROADMAP.md)**. Coding agents: **[AGENTS.md](AGENTS.md)*
 | [ROADMAP.md](ROADMAP.md) | The road: one engine → the collar as it will ship → the business in the engine → show it → hardware |
 | [PLAN.md](PLAN.md) | Where we are on the road, next steps, open items |
 | [app/docs/features.md](app/docs/features.md) | Every feature and where it stands |
-| [sim/docs/sandbox-scope.md](sim/docs/sandbox-scope.md) | The sandbox |
+| [docs/history/scopes/sandbox-scope.md](docs/history/scopes/sandbox-scope.md) | The sandbox |
 | [firmware/docs/firmware-spec.md](firmware/docs/firmware-spec.md) | Collar firmware: geofence, cue state machine, hard limits |
 | [firmware/docs/protocol-spec.md](firmware/docs/protocol-spec.md) | Radio protocol |
 | [server/docs/engine.md](server/docs/engine.md) | Base agent, engine and ranch app as built |

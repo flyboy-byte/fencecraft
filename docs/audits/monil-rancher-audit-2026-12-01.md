@@ -118,7 +118,7 @@ Present = there and works · Under = there but weaker or confusing · Missing ·
 **Proposed, in order (owner picks):**
 | # | What | Why (from §2-3) | Size |
 |---|---|---|---|
-| 1 | **Paddocks on the live demo**: 3-4 saved paddocks (water in each) and the daily move run as a rotation instead of "sim owner" strips | §1.1: the public never sees #100. Overlaps PLAN step 7 ([demo-rotation-scope](../../sim/docs/demo-rotation-scope.md)); owner said "idk" 2026-11-30, so **owner's call** | M |
+| 1 | **Paddocks on the live demo**: 3-4 saved paddocks (water in each) and the daily move run as a rotation instead of "sim owner" strips | §1.1: the public never sees #100. Overlaps PLAN step 7 ([demo-rotation-scope](../history/scopes/demo-rotation-scope.md)); owner said "idk" 2026-11-30, so **owner's call** | M |
 | 2 | **Learned = turns back on sound**: share of warnings with no pulse over 7 days, learned at ≥ 90 % (live herd today: 369 warnings, 32 pulses = 91 %), and the per-cow line "heard ✓ felt ✓ · turns back on sound 91 %" | §1.2, W5. Today's rule shows 25 of 30 "still learning" on a settled herd | S |
 | 3 | **Training card**: "Training day N of 7", phases as Monil's, per cow heard/felt, a "Draw a training pen" helper (~50 × 50 m per 10 head, line 2-5 m inside a real fence) | W5; the Monil user's first week | M |
 | 4 | **Off fence / Back on per animal** (cow sheet): trailering, barn, vet. Engine: that collar gets no fence (collar safe state: no cues); "Back on" gives her the herd's | W4, DOCUMENTED Monil flow; we can't today | M |

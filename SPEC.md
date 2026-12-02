@@ -1,17 +1,9 @@
-# Open Pasture: system specification v0.1
+# Fencecraft: system specification
 
-_Status: scoping. Spec v0.1 reflects current choices as of 2026-11-26; nothing is locked (see decisions.md for status and why). The software parts (firmware core, simulator, base agent, engine, app) are built and run as a public demo; no hardware exists. Where things stand: PLAN.md._
-_Decision history: docs/decisions.md. Old idea log: docs/history/ideas-to-2026-12-01.md. Evidence: docs/research/._
-
-> **Direction, 2026-11-27 (owner, #58):** build this out as a full ranch sim with geofencing, run as a public demo on the
-> VPS (PWA + TWA). No commitment to hardware: the hardware parts below describe the design if it is ever built.
->
-> **2026-11-28 (owner):** the end goal is real collars to sell, with the demo and sim as the proving ground (#70).
-> Cattle first, sheep later (#73). Hardware work stays paused for now.
-
-> **2026-11-30 — chosen architecture (owner, #96):** build an independent open cattle simulator. It owns the
-> animals, physical enclosure, pasture resources, weather, simulation clock, viewer, saved state and behavioural
-> validation. Fencecraft uses this simulator through an optional collar integration.
+_Status (2026-12-01): the software half (collar firmware core, simulated ranch, base agent, engine, app) is built and
+live as a public demo; no hardware exists (board chosen: Seeed Wio Tracker L1, #101; hardware paused, #58). This page
+says what the system is. The order of work: [ROADMAP.md](ROADMAP.md); where things stand: [PLAN.md](PLAN.md);
+decisions and why: [docs/decisions.md](docs/decisions.md). Evidence: docs/research/._
 
 ### Independent simulator requirements (#96)
 
@@ -27,10 +19,9 @@ _Decision history: docs/decisions.md. Old idea log: docs/history/ideas-to-2026-1
 - Fencecraft connects through an explicit observation/cue interface and uses the same cow/world core. Collar
   firmware, sensor/radio emulation and fencing-specific metrics belong to the optional integration.
 
-**Implementation status (PR #46, 2026-11-30; not deployed):** the NumPy-only world, independent runner/viewer,
-world checkpoints, scoreboard and optional native-collar example are built. Full behavioural baseline and realism
-validation remain open. The legacy engine/firmware runner remains a separate integration. The [assessment](docs/history/audits/standalone-cattle-sim-assessment-2026-11-30.md)
-records the evidence; ROADMAP.md holds the order of phases (#102).
+**As built (2026-12-01):** two simulators share the cow code: `opsim.run` drives the live chain (firmware per cow, radio,
+base, engine) and `opsim.simulation` is the standalone world (viewer, scoreboard). They are becoming one engine that is
+a test harness, a business simulator and a demo (#102, [sim/docs/ranch-engine.md](sim/docs/ranch-engine.md)).
 
 The browser-owned cattle sandbox (live since 2026-11-30) uses the ranch app for fence moves, herd and collar status, and alerts.
 It supports pause and fast-forward, with the full simulation settings catalog in the Ranch tab (decision #82).
@@ -106,7 +97,7 @@ Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, al
 - Measure pulse output before animal use; daily skin and fit checks early on (wool on sheep).
 
 ## 8. Phases
-What's next lives in [ROADMAP.md](ROADMAP.md) (then PLAN §3) (#79). The older hardware phase table is in [ROADMAP.md](ROADMAP.md).
+What's next: [ROADMAP.md](ROADMAP.md), then [PLAN.md](PLAN.md) §3 (#102).
 
 ## 8b. Base specs to build from
 - firmware/docs/firmware-spec.md — HAL, loop, geofence engine, cue state machine, hard limits, power policy, logging

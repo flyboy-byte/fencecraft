@@ -1,6 +1,6 @@
 # Base agent, engine and ranch app: as built (2026-11-27, sandbox 2026-11-30)
 
-The scope ([app-backend-scope.md](app-backend-scope.md)) pieces 1-7 are built and run against the simulator; piece 8
+The scope ([app-backend-scope.md](../../docs/history/scopes/app-backend-scope.md)) pieces 1-7 are built and run against the simulator; piece 8
 (deploy) runs on the VPS as the public demo since 2026-11-27 ([deploy/vps](../../deploy/vps/README.md)); piece 9 (TWA) is not started. The owner asked for the build
 (decision #55); the technical choices inside it are still **PROPOSED (Claude)** and can change.
 
@@ -67,7 +67,7 @@ The app is meant for real time. The simulator can run faster (`--speed 60`); the
   below. Settings still go to every collar. Groups are not built.
 
 ## Different cows on different fences (2026-11-30, engine only)
-Step H1 of [herd-move-scope](../../app/docs/herd-move-scope.md). Only **Move herd** (below) makes such a fence, with
+Step H1 of [herd-move-scope](../../docs/history/scopes/herd-move-scope.md). Only **Move herd** (below) makes such a fence, with
 `fences.create(..., collars=[ids])` and `fences.assign(conn, version, ids)`; the app and API offer no other way.
 
 | Rule | Where |
@@ -90,7 +90,7 @@ release from before this one, send a herd fence**: an older engine takes the new
 everyone's.
 
 ## Move herd (2026-11-30)
-Steps H2-H3 of [herd-move-scope](../../app/docs/herd-move-scope.md) (#87, #89, both Claude's proposals). It replaces the
+Steps H2-H3 of [herd-move-scope](../../docs/history/scopes/herd-move-scope.md) (#87, #89, both Claude's proposals). It replaces the
 sandbox's staged move between saved fences. Code: `server/engine/moves.py`, `app/web/move.js`.
 
 | Stage | What the engine does | Ends when |
@@ -122,12 +122,12 @@ playback draws no fence before that.
 
 Tested: `tests/test_herd_move.py` (collars played by hand: stages, silence, cancel, close, alerts, access),
 `tests/test_herd_move_sim.py` (real firmware and radio; cows placed by hand), `tests/test_herd_move_phone.py` (phone
-width), `tools/herd_move_trial.py` (whether simulated cows walk it; results in [herd-move-scope](../../app/docs/herd-move-scope.md) §5a).
+width), `tools/herd_move_trial.py` (whether simulated cows walk it; results in [herd-move-scope](../../docs/history/scopes/herd-move-scope.md) §5a).
 
 Limits: one move at a time and one whole herd; no schedule or chain of moves; a paddock saved with a lane can't be
 picked as lane; the preview's "already there" counts anyone inside the new paddock, edge included; nothing checks that
 calves (no collar) are across; the live demo's own daily fence would end a move there ([old PLAN](../../docs/history/plan-to-2026-12-01.md) §7 step 7,
-[demo-rotation-scope](../../sim/docs/demo-rotation-scope.md)).
+[demo-rotation-scope](../../docs/history/scopes/demo-rotation-scope.md)).
 
 ## Saved paddocks (2026-11-30, #90)
 The owner's choice after finding Move herd confusing on a phone. `server/engine/paddocks.py`, table `paddock`, column
@@ -260,4 +260,4 @@ The simulator refreshes `sim_land` in the ranch meta table through `/api/marks/s
 `/api/state.land` returns that polygon (or null without a simulator). The app draws a brown dashed perimeter and a
 Land boundary control. Saving/sending paddocks and preparing moves rejects shapes outside known simulated land,
 including the opened lane. The simulator expands grass and movement bounds with `Pasture.margin` and aligns saved
-pasture grass when the margin changes. Details and verification: [land fix](../../sim/docs/sim-land-scope.md).
+pasture grass when the margin changes. Details and verification: [land fix](../../docs/history/scopes/sim-land-scope.md).

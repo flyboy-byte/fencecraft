@@ -2,11 +2,11 @@
 
 > **Update 2026-11-27:** the owner said to build it ("Sure let's keep building this all out fully", #55). Pieces 1-7
 > are built, 8 is live on the VPS (2026-11-27), 9 is not started. What was actually built, and where it differs:
-> [engine.md](engine.md). The text below is the scope as written before building.
+> [engine.md](../../../server/docs/engine.md). The text below is the scope as written before building.
 
 > **Status: PROPOSED (Claude, 2026-11-27). Scope only.** Owner: "Scope it sure. But don't build." Nothing here is
-> decided. It builds on the earlier proposals in [backend-engine.md](backend-engine.md),
-> [data-model.md](data-model.md), [system-integration.md](../../docs/system-integration.md) and [features.md](../../app/docs/features.md), and
+> decided. It builds on the earlier proposals in [backend-engine.md](../../../server/docs/backend-engine.md),
+> [data-model.md](../../../server/docs/data-model.md), [system-integration.md](../../system-integration.md) and [features.md](../../../app/docs/features.md), and
 > doesn't repeat them.
 
 ## Why now, and the end goal (owner, 2026-11-27)

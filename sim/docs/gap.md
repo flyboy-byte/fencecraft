@@ -71,7 +71,7 @@ PR; T1 is partial until that evaluation is recorded.
 ### The simulated owner
 | # | Gap | Why it matters | How to close | Size |
 |---|---|---|---|---|
-| O1 | Plans are strip, shift, shapes and static; no rotation between paddocks | Step 7; and the most common real grazing pattern | [demo-rotation-scope](demo-rotation-scope.md) 7a-7c | S-M |
+| O1 | Plans are strip, shift, shapes and static; no rotation between paddocks | Step 7; and the most common real grazing pattern | [demo-rotation-scope](../../docs/history/scopes/demo-rotation-scope.md) 7a-7c | S-M |
 | O2 | ~~Owner forgot its fence on restart; random edits 60x too rare~~ | | Fixed 2026-11-30 (audit S1, S2) | done |
 | O3 | No rancher activity: feeding hay, checking cows, moving them on a horse or ATV | Each changes where cows go; feeding is a strong daily pull in winter | One owner action at a time, after C7 | M |
 

@@ -1,4 +1,4 @@
-"""Different cows on different fences (app/docs/herd-move-scope.md, step H1): who is sent what, who counts toward
+"""Different cows on different fences (docs/history/scopes/herd-move-scope.md, step H1): who is sent what, who counts toward
 which fence, and which fence a cow was on when she was pulsed."""
 from __future__ import annotations
 
