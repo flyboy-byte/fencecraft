@@ -1,0 +1,20 @@
+# The live public ranch (deploy/vps, SIM_RANCH since 2026-12-02, F13): the demo ranch with the simulated owner holding
+# still, because the engine's rotation moves the herd (4 paddocks x 2 days, set up by tools/seed_live_demo.py). Keep
+# the rest the same as demo.toml, which sandboxes still use with strip grazing.
+[run]
+cows = 30
+
+[pasture]
+margin = 2000.0                # open land 2 km past the field on every side: draw paddocks there too
+origin = [34.30, -104.95]      # eastern New Mexico rangeland (checked on aerial imagery)
+
+[herd]
+cattle = "dry=12,pairs=10,yearlings=8"   # pairs have uncollared calves at foot (#60, #61)
+
+[weather]
+season = "summer"
+
+[fence]
+plan = "static"
+move_days = 1.0
+edits_per_week = 0.0          # no random edits on the public demo: one leaves cows outside (#94)

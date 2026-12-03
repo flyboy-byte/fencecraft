@@ -105,8 +105,10 @@ function ranchClock(t, options) {
   return `Day ${ranchDay(t)}, ${new Date(t * 1000).toLocaleTimeString([], { timeZone: RANCH_ZONE, ...options })}`;
 }
 
+// The one time format (F5): "Day 3, 7:33 AM" in a sandbox, "Wed, Dec 3, 7:33 AM" on the live ranch. No seconds.
 export const when = (t) => dayOne !== null ? ranchClock(t, { hour: "numeric", minute: "2-digit" })
-  : new Date(t * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  : new Date(t * 1000).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric",
+    minute: "2-digit" });
 
 // A date with no time: "Jun 29", or "Day 12" on a sandbox's own clock.
 export const whenDate = (t) => dayOne !== null ? `Day ${ranchDay(t)}`
@@ -165,9 +167,10 @@ export const FLAG = { gps: 1, inside: 2, training: 4, stimFault: 8, pending: 16,
 export function kind(c, now, interval) {
   if (c.retired) return "quiet";
   if (!c.last_rx || now - c.last_rx > Math.max(35, 3 * interval + 5) * 60) return "quiet";
-  if (c.fence_off_at != null) return "off";  // #106: taken off fencing on purpose (trailer, barn, vet)
+  // Cue states first (F9, Codex #59 R1): a cow sent "off fence" whose collar hasn't heard yet can still be sounding.
   if (c.state === 3 || c.state === 4) return "out";
   if (c.state === 1 || c.state === 2) return "cued";
+  if (c.fence_off_at != null) return "off";  // #106: taken off fencing on purpose (trailer, barn, vet)
   if (c.flags & (FLAG.stimFault | FLAG.lowBatt)) return "attention";
   // Safe mode with no fix is usually a collar that just started (a restart or a sandbox waking) and is finding
   // satellites. Not a fault: the "No GPS" alert fires if it lasts.
@@ -176,6 +179,20 @@ export function kind(c, now, interval) {
   if (c.state === 5) return "attention";
   return "ok";
 }
+// Off fence / Back on as her collar has it (F9): the app's button only asks; her next report confirms.
+// off: a report after the request shows no fence. on: a report after Back on shows a fence running.
+export function offFenceStatus(c) {
+  if (c.fence_off_at != null) {
+    return c.last_status != null && c.last_status >= c.fence_off_at && !c.fence_running ? "off" : "going_off";
+  }
+  if (c.fence_on_at != null && (c.last_status == null || c.last_status < c.fence_on_at || !c.fence_running)) return "going_on";
+  return "on";
+}
+
+// The learning rule in one place (F10; engine/learning.py), for the cow card and the weekly report.
+export const LEARNED_HELP = "Learned: at least 20 warnings in 30 days, and this week pulses on no more than 1 in 10 of "
+  + "her warnings. Counted from reports.";
+
 export const KINDS = {
   ok: { label: "OK", color: "#1e8f4e" }, cued: { label: "Cued", color: "#e0a100" },
   out: { label: "Outside", color: "#d63b2f" }, attention: { label: "Check collar", color: "#8a4fd3" },

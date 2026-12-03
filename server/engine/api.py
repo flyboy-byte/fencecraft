@@ -429,7 +429,7 @@ def create_app(settings: Settings) -> FastAPI:
 
     COLLAR = ("id, name, retired, lat, lon, state, zone, batt, temp, solar_mv, speed, flags, last_rx, last_fix, "
               "last_status, fence_running, audio_today, pulse_today, rssi, snr, "
-              "(SELECT a.version FROM collar_fence a WHERE a.collar_id=collar.id) AS own_fence, group_id, tag, fence_off_at")
+              "(SELECT a.version FROM collar_fence a WHERE a.collar_id=collar.id) AS own_fence, group_id, tag, fence_off_at, fence_on_at")
 
     @app.get("/api/state", dependencies=app_api)
     def get_state(d: Database | SandboxDatabase = Depends(ranch_db)):
@@ -445,8 +445,9 @@ def create_app(settings: Settings) -> FastAPI:
             learned = learning.per_collar(conn, now, when)
             for c in collars:
                 c["warnings_24h"], c["pulses_24h"] = warned.get(c["id"], 0), pulsed.get(c["id"], 0)
-                c["learning"] = learned.get(c["id"], {"status": "too_few", "warnings_7d": 0, "pulses_7d": 0,
-                                                      "answered_7d": 0, "last_pulse": None})
+                c["learning"] = learned.get(c["id"], {"status": "too_few", "warnings_30d": 0, "warnings_7d": 0,
+                                                      "pulses_7d": 0, "answered_7d": 0, "last_pulse": None,
+                                                      "last_warning_at": None})
             base = conn.execute("SELECT extract(epoch FROM now() - last_seen)::int AS ago, stats FROM base_station "
                                 "ORDER BY last_seen DESC NULLS LAST LIMIT 1").fetchone()
             running = fences.herd_fence(conn, now)
@@ -660,7 +661,10 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.post("/api/rotation", status_code=201, dependencies=edit_api)
     def new_rotation(body: rotation.RotationIn, d: Database | SandboxDatabase = Depends(ranch_db)):
-        return change_move(d, lambda conn: rotation.start(conn, body), "rotation_started")
+        out = change_move(d, lambda conn: rotation.start(conn, body), "rotation_started")
+        if "needs_confirmation" in out:  # F12: said at save time; resend with accept_warnings
+            return JSONResponse({"warnings": out["needs_confirmation"]}, status_code=409)
+        return out
 
     @app.post("/api/rotation/stop", dependencies=edit_api)
     def stop_rotation(d: Database | SandboxDatabase = Depends(ranch_db)):
@@ -1017,20 +1021,25 @@ def create_app(settings: Settings) -> FastAPI:
         with d.connection() as conn:
             now = ranch_now(conn)
             rows = conn.execute(
-                "SELECT c.id, c.name, c.batt, c.rssi, c.snr, c.last_rx, c.flags, "
+                "SELECT c.id, c.name, c.batt, c.rssi, c.snr, c.last_rx, c.flags, c.last_status, "
                 " (SELECT extract(epoch FROM r.time)::bigint FROM report r WHERE r.collar_id=c.id AND r.time>%(s)s "
                 "  AND r.batt IS NOT NULL ORDER BY r.time LIMIT 1) AS t0, "
                 " (SELECT r.batt FROM report r WHERE r.collar_id=c.id AND r.time>%(s)s AND r.batt IS NOT NULL "
                 "  ORDER BY r.time LIMIT 1) AS b0 "
                 "FROM collar c WHERE NOT c.retired ORDER BY c.id", {"s": when(now - 3 * 86400)}).fetchall()
+            stale_after = 2 * alerts.report_interval_min(conn) * 60
         out = []
         for r in rows:
-            days = (now - r["t0"]) / 86400 if r["t0"] else 0
+            # F18 (Codex #61 G2): the trend runs from her first to her last report, by her own report times; the
+            # ranch clock running on while she is quiet would flatten it. Quiet 2+ intervals: stale_since says so.
+            last = r["last_status"]
+            stale = last is None or now - last > stale_after
+            days = (last - r["t0"]) / 86400 if r["t0"] and last else 0
             rate = (r["batt"] - r["b0"]) / days if days >= 1 and r["batt"] is not None else None
             left = r["batt"] / -rate if rate is not None and rate < -0.05 else None
             out.append({"id": r["id"], "name": r["name"], "batt": r["batt"], "per_day": rate,
                         "days_left": left, "rssi": r["rssi"], "snr": r["snr"], "last_rx": r["last_rx"],
-                        "flags": r["flags"]})
+                        "flags": r["flags"], "stale_since": last if stale else None})
         return {"ranch_time": now, "collars": out}
 
     @app.get("/api/heatmap", dependencies=app_api)

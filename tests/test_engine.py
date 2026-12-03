@@ -531,6 +531,9 @@ def test_rotation_plan_moves_the_herd_on_when_its_days_are_up(app):
     assert app.post(f"/api/paddocks/{a}/send", json={"accept_warnings": True}, headers=h).status_code == 200
     r = app.post("/api/rotation", json={"steps": [{"paddock_id": a, "days": 3}, {"paddock_id": b, "days": 2}]},
                  headers=h)
+    assert r.status_code == 409 and any("no water marked in B" in w for w in r.json()["warnings"])  # F12: said now
+    r = app.post("/api/rotation", json={"steps": [{"paddock_id": a, "days": 3}, {"paddock_id": b, "days": 2}],
+                                        "accept_warnings": True}, headers=h)
     assert r.status_code == 201, r.text
     plan = r.json()
     assert plan["state"] == "running" and plan["steps"][0]["now"] and plan["steps"][1]["in"] == plan["steps"][0]["out"]

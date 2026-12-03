@@ -273,6 +273,9 @@ const app = {
         onclick: () => this.map.fit(this.state.land) }, "Land boundary"),
       h("div", { class: "legend" }, Object.values(KINDS).map((k) =>
         h("span", {}, h("span", { class: "dot", style: `background:${k.color}` }), k.label))),
+      // F5: what the simulator overlay's marks mean, on the map while it's on (sandbox only).
+      sandboxPage && this.showTruth ? h("span", { class: "muted", style: "font-size:12px;align-self:center" },
+        "◯ simulator's true position · ┄ app dot → true position · red line: radio unplugged") : "",
     );
   },
 
@@ -414,7 +417,7 @@ function movementCard(data) {
     data.why && Object.keys(data.why).length > 0 && h("p", {}, `Why: ${Object.entries(data.why)
       .map(([key, n]) => `${key} ${n}`).join(" · ")}`),
     h("p", {class: "muted"}, `Simulator view at ${when(data.ranch_time)}. The map uses collar reports.`),
-    data.truth && h("button", {onclick: () => { app.showTruth = !app.showTruth; app.refresh(true); }},
+    data.truth && h("button", {onclick: () => { app.showTruth = !app.showTruth; app.mapbar(); app.refresh(true); }},
       app.showTruth ? "Hide the simulator on the map" : "Show the simulator on the map"),
     app.showTruth && h("p", {class: "muted"}, "Rings: where each collar really is (amber sounding, pink pulsing, "
       + "brown dropped). Dashed: from the app's dot to her, and radio lines from the base mast (red: unplugged)."));

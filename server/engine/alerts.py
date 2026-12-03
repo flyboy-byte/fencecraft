@@ -113,9 +113,15 @@ def on_event(conn, collar: int, t: int, e):
               "OVERTEMP": ("overtemp", f"{n}: collar at {e.value} C"),
               "LOW_BATT": ("low_battery", f"{n}: battery {e.value} %")}
     if e.name == "RETURN":
-        clear(conn, "escape", collar)
+        clear(conn, "escape", collar, before=t + 1)  # an old RETURN arriving late can't close a newer escape
     elif e.name in simple:
         kind, msg = simple[e.name]
+        # F15 (Codex #60 O1): by collar time, not arrival order. An old ESCAPE that arrives after a newer report
+        # showing her inside is history, not news.
+        if kind in ("escape", "outside_fence") and conn.execute(
+                "SELECT 1 FROM report WHERE collar_id=%s AND time > to_timestamp(%s) AND state NOT IN (%s, %s) LIMIT 1",
+                (collar, t, ESCAPED, OUTSIDE_ON_ACTIVATION)).fetchone():
+            return
         raise_alert(conn, kind, msg, collar, t)
 
 
@@ -207,13 +213,46 @@ def tick(conn, settings, wall_now: float):
             raise_alert(conn, "many_pulses", f"{c['name']}: {c['pulse_today']} pulses today. Check on it", c["id"])
         else:
             clear(conn, "many_pulses", c["id"], before=now // 86400 * 86400)
-    fence_behind(conn, now, 2 * interval * 60, base_ok)
+    fence_behind(conn, now, 2 * interval * 60, base_ok, interval * 60)
     not_moving(conn, now)
 
 
-def fence_behind(conn, now: int, grace: int, base_ok: bool):
+RETRY_KEY, MAX_RETRIES = "fence_retry", 3
+
+
+def retry_stored(conn, now: int, grace: int, interval_s: int) -> list[str]:
+    """F4: a collar that stored a fence but still runs the old one past its start + grace is sent it again (a new
+    `attempt` in fences.desired_downlinks, which makes the agent re-send), at most once a report interval and
+    MAX_RETRIES times. If she acks a re-send as "already have" and still hasn't switched, re-sending won't help:
+    returns those, named, for the alert. Kept in meta fence_retry: {collar: [version, attempt, ranch_at, db_wall_at]}."""
+    rows = conn.execute(
+        "SELECT c.id, c.name, f.version, extract(epoch FROM d.at) AS acked, extract(epoch FROM now()) AS wall "
+        "FROM collar c LEFT JOIN collar_fence a ON a.collar_id=c.id JOIN fence f ON f.version=coalesce(a.version, "
+        " (SELECT version FROM fence WHERE herd ORDER BY seq DESC LIMIT 1)) "
+        "JOIN delivery d ON d.collar_id=c.id AND d.grp=0 AND d.version=f.version AND d.status=0 "
+        "WHERE NOT c.retired AND c.fence_off_at IS NULL AND c.fence_running<>f.version AND %s >= f.active_from + %s",
+        (now, grace)).fetchall()
+    old, new, stuck = get_meta(conn, RETRY_KEY) or {}, {}, []
+    for r in rows:
+        k, was = str(r["id"]), old.get(str(r["id"]))
+        if not was or was[0] != r["version"]:
+            new[k] = [r["version"], 1, now, float(r["wall"])]
+        elif was[1] >= 1 and float(r["acked"]) > was[3]:  # acked again after the re-send, still not running it
+            new[k] = was
+            stuck.append(f"{r['name']} holds fence {r['version']} but hasn't switched: check her GPS/clock")
+        elif now - was[2] >= interval_s and was[1] < MAX_RETRIES:
+            new[k] = [r["version"], was[1] + 1, now, float(r["wall"])]
+        else:
+            new[k] = was
+    if new != old:
+        set_meta(conn, RETRY_KEY, new)
+    return stuck
+
+
+def fence_behind(conn, now: int, grace: int, base_ok: bool, interval_s: int = 600):
     """A fence that should be running, or is about to, but isn't on every collar meant to hold it (their own fence, or
     the newest herd fence)."""
+    stuck = retry_stored(conn, now, grace, interval_s) if base_ok else []
     rows = conn.execute(
         "SELECT f.version, f.active_from, greatest(coalesce(a.since, f.created_ranch), coalesce(c.fence_on_at, 0)) AS since, "
         "count(*) AS n "
@@ -231,7 +270,9 @@ def fence_behind(conn, now: int, grace: int, base_ok: bool):
     if due and base_ok:
         n, versions = sum(r["n"] for r in due), {r["version"] for r in due}
         where = f"fence {versions.pop()}" if len(versions) == 1 else "their fences"
-        raise_alert(conn, "fence_behind", f"{n} collar{'s' if n != 1 else ''} not yet on {where}")
+        text = f"{n} collar{'s' if n != 1 else ''} not yet on {where}" + (f". {'; '.join(stuck)}" if stuck else "")
+        if not raise_alert(conn, "fence_behind", text):  # already open: keep its words current
+            conn.execute("UPDATE alert SET message=%s WHERE type='fence_behind' AND cleared_at IS NULL", (text,))
 
 
 def send_pending(db, settings, client: httpx.Client | None = None):

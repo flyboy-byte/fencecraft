@@ -57,6 +57,15 @@ def apply_status(conn, m: dict, s: Status):
         (when(t), cid, when(rx), bool(valid), lon, lat, s.hdop_x10 / 10, s.sats, s.speed_dms / 10, s.batt_pct,
          s.solar_mv, s.temp_c, s.state, s.zone, s.fence_version, s.flags, s.audio_today, s.pulse_today, warnings,
          s.evq_depth, m["rssi"], m["snr"], m["fc"])).fetchone()
+    if added:
+        # F16 (Codex #60 O2): a report that lands between two stored ones takes its warnings from the one before, so
+        # the one after must now count from it, or the same warnings are counted twice.
+        conn.execute(
+            "UPDATE report n SET warnings = CASE WHEN extract(epoch FROM n.time)::bigint / 86400 = %(t)s / 86400 "
+            " THEN greatest(0, n.audio_today - %(a)s) ELSE n.audio_today END "
+            "WHERE n.collar_id=%(c)s AND n.time = (SELECT min(time) FROM report WHERE collar_id=%(c)s AND time > %(w)s) "
+            "AND n.audio_today IS NOT NULL",
+            {"t": t, "a": s.audio_today, "c": cid, "w": when(t)})
     if not added or (c["last_status"] and t < c["last_status"]):
         return
     conn.execute(

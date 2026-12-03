@@ -1,5 +1,5 @@
 // The alerts, herd and "more" tabs, and the animal sheet over the map.
-import { ALERT_TITLES, FLAG, KINDS, STATES, ago, api, downloadRanchFile, h, kind, sandboxPage, toast, viewOnly, when, whenExact } from "./ui.js";
+import { ALERT_TITLES, FLAG, KINDS, LEARNED_HELP, STATES, ago, api, downloadRanchFile, h, kind, offFenceStatus, sandboxPage, toast, viewOnly, when, whenExact } from "./ui.js";
 import { bars } from "./chart.js";
 import { weeklyReport } from "./report.js";
 
@@ -65,9 +65,9 @@ export async function alertsView(app) {
   ];
 }
 
-// Has she learned the fence? (engine/learning.py: 20 warnings, none of the last 20 ending in a pulse; approximate.)
-const LEARN = { learned: ["Learned the fence", "#3c8a3c"], learning: ["Still learning", "#d08a1e"],
-  too_few: ["Too few warnings to tell", "#8a8a8a"] };
+// Has she learned the fence? (engine/learning.py; the rule's words are LEARNED_HELP in ui.js.)
+const LEARN = { learned: ["Learned the fence", "#3c8a3c"], learned_before: ["Learned (no warnings this week)", "#6f9f6f"],
+  learning: ["Still learning", "#d08a1e"], too_few: ["Too few warnings to tell", "#8a8a8a"] };
 
 // Groups with their own fence (A4). Choosing members: tap animals in the list, then Save.
 function groupsCard(app) {
@@ -161,7 +161,7 @@ export function herdView(app) {
           style: `background:${(app.state.groups ?? []).find((g) => g.id === c.group_id)?.color ?? "#999"}` }),
         h("span", {}, KINDS[c.k].label)),
       h("div", { class: "muted" }, [`battery ${battery(c)}`, `heard ${ago(c.last_rx, now)}`,
-        `24 h: ${c.warnings_24h} warning${c.warnings_24h === 1 ? "" : "s"}, ${c.pulses_24h} pulse${c.pulses_24h === 1 ? "" : "s"}`, c.learning && LEARN[c.learning.status][0] + (c.learning.turns_back != null && c.learning.status !== "too_few" ? ` (turns back on sound ${c.learning.turns_back} %)` : ""),
+        `24 h: ${c.warnings_24h} warning${c.warnings_24h === 1 ? "" : "s"}, ${c.pulses_24h} pulse${c.pulses_24h === 1 ? "" : "s"}`, c.learning && LEARN[c.learning.status][0] + (c.learning.turns_back != null && !["too_few", "learned_before"].includes(c.learning.status) ? ` (turns back on sound ${c.learning.turns_back} %)` : ""),
         behind(c) && "old fence"]
         .filter(Boolean).join(" · ")),
       // Sandbox only: what the simulated cow is really doing, and why (#99). Not something a collar can know.
@@ -175,7 +175,7 @@ export function herdView(app) {
 // Off fence / Back on (#106): before the trailer, the barn or the vet. Her collar drops its fence at her next report
 // and goes quiet (no sound, no pulse) but keeps reporting where she is. Back on gives her the fence she'd have had.
 function offFenceCard(app, c) {
-  const off = c.fence_off_at != null;
+  const off = c.fence_off_at != null, st = offFenceStatus(c);
   const set = (v) => async () => {
     try { await api(`collars/${c.id}`, { off_fence: v }); toast(v ? "Off fence: her collar goes quiet at its next "
       + "report" : "Back on: her fence goes out at her next report"); app.refresh(true); animalSheet(app, c.id); }
@@ -183,10 +183,14 @@ function offFenceCard(app, c) {
   };
   return h("div", { class: "card" },
     h("div", { class: "row", style: "margin:0" },
-      h("div", { class: "grow" }, h("b", {}, off ? "Off fence" : "On the fence"),
-        h("div", { class: "muted" }, off
-          ? `Since ${whenExact(c.fence_off_at)}. No sound, no pulse; still reporting where she is.${c.fence_running ? " Telling her collar…" : ""}`
-          : "Trailer, barn or vet? Take her off first so her collar stays quiet.")),
+      h("div", { class: "grow" }, h("b", {}, { off: "Off fence", going_off: "Taking her off fence",
+        going_on: "Putting her back on", on: "On the fence" }[st]),
+        h("div", { class: "muted" }, {
+          off: `Off fence since ${when(c.fence_off_at)}. No sound, no pulse; still reporting where she is.`,
+          going_off: `Waiting for her collar (sent ${when(c.fence_off_at)}). Until it hears, her old fence still cues her.`,
+          going_on: `Waiting for her collar to run her fence (sent ${when(c.fence_on_at)}).`,
+          on: "Trailer, barn or vet? Take her off first so her collar stays quiet.",
+        }[st])),
       !viewOnly() && h("button", { onclick: set(!off) }, off ? "Back on" : "Off fence")));
 }
 
@@ -252,8 +256,9 @@ function learnCard(l, now) {
   return h("div", { class: "card" },
     h("div", { class: "row", style: "margin:0" }, h("span", { class: "dot", style: `background:${color}` }), h("b", {}, label)),
     h("div", { class: "muted" }, `7 days: ${l.warnings_7d} warnings, ${l.pulses_7d} pulses, ${l.answered_7d} turned back on ` +
-      `the sound alone · last pulse ${l.last_pulse ? ago(l.last_pulse, now) : "none in 30 days"}`),
-    h("div", { class: "muted" }, "Learned = 20 warnings and none of the last 20 ended in a pulse (counted from reports, so approximate)."));
+      `the sound alone · 30 days: ${l.warnings_30d ?? 0} warnings · last warning ${l.last_warning_at ? ago(l.last_warning_at, now) : "none"} · ` +
+      `last pulse ${l.last_pulse ? ago(l.last_pulse, now) : "none in 30 days"}`),
+    h("div", { class: "muted" }, LEARNED_HELP));
 }
 
 const dayName = (t) => { const d = new Date(t * 1000);
@@ -407,7 +412,8 @@ function healthTable(app, hl) {
     + (c.batt !== null ? 100 - c.batt : 50) + (c.snr !== null && c.snr < -5 ? 30 : 0);
   const rows = [...hl.collars].sort((a, b) => score(b) - score(a));
   const trend = (c) => c.per_day === null ? "–" : `${c.per_day > 0 ? "+" : ""}${c.per_day.toFixed(1)} %/d`;
-  const left = (c) => c.days_left === null ? (c.per_day === null ? "–" : "holding") : `${Math.round(c.days_left)} d`;
+  const left = (c) => (c.days_left === null ? (c.per_day === null ? "–" : "holding") : `${Math.round(c.days_left)} d`)
+    + (c.stale_since != null ? ` (as of ${ago(c.stale_since, now)})` : "");
   const signal = (c) => c.rssi === null ? "–" : `${c.rssi} dBm${c.snr !== null && c.snr < -5 ? " weak" : ""}`;
   return h("div", {},
     h("table", {}, h("thead", {}, h("tr", {}, ["Animal", "Batt", "Trend", "Lasts", "Signal", "Heard"]
@@ -423,7 +429,7 @@ export async function moreView(app) {
   const hours = app.historyHours;
   const [hourly, animals, cfg, pushes, health] = await Promise.all([
     api(`stats/hourly?hours=${hours}`), api(`stats/animals?hours=${hours}`), api("config"), api("alerts/settings"),
-    api("fleet/health").catch(() => null)]);
+    api("fleet/health").catch((e) => ({ error: e.message || "error" }))]);
   // Which alerts reach the phone. Every alert is still listed in the app; welfare ones can't be switched off.
   const alertForm = h("div", { class: "card" },
     ...pushes.map((p) => h("label", { class: "field" }, p.locked ? `${p.title} (always)` : p.title,
@@ -505,7 +511,8 @@ export async function moreView(app) {
       h("td", {}, `${(a.distance_m / 1000).toFixed(1)} km`),
       h("td", {}, a.batt_min === null ? "–" : `${a.batt_min} %`))))),
     h("div", { class: "muted" }, "Distance is point to point between reports, so it reads low."),
-    health && h("h2", {}, "Collar health"), health && healthTable(app, health),
+    h("h2", {}, "Collar health"), health.error  // F19: a failed read is never an empty, healthy-looking list
+      ? h("div", { class: "card muted" }, `Couldn't check collar health (${health.error}).`) : healthTable(app, health),
     !viewOnly() && h("h2", {}, "Collar settings"), !viewOnly() && form,
     h("h2", {}, "Phone alerts"), alertForm,
     h("h2", {}, "Take your data"),

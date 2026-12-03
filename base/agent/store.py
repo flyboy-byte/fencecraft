@@ -21,6 +21,8 @@ class Store:
                 frames TEXT NOT NULL, acked INTEGER NOT NULL DEFAULT 0, full INTEGER NOT NULL DEFAULT 0,
                 PRIMARY KEY (collar, grp));
         """)
+        if "attempt" not in [r[1] for r in self.db.execute("PRAGMA table_info(downlink)")]:  # F4, 2026-12-02
+            self.db.execute("ALTER TABLE downlink ADD COLUMN attempt INTEGER NOT NULL DEFAULT 0")
         if self.get("store_id") is None:
             self.set("store_id", uuid.uuid4().hex)
 
@@ -67,11 +69,13 @@ class Store:
 
     # ---- downlinks the engine wants delivered ----
     def downlinks(self) -> dict[tuple[int, int], dict]:
-        return {(c, g): {"tag": t, "frames": json.loads(f), "acked": bool(a), "full": bool(u)}
-                for c, g, t, f, a, u in self.db.execute("SELECT * FROM downlink")}
+        return {(c, g): {"tag": t, "frames": json.loads(f), "acked": bool(a), "full": bool(u), "attempt": n}
+                for c, g, t, f, a, u, n in self.db.execute(
+                    "SELECT collar, grp, tag, frames, acked, full, attempt FROM downlink")}
 
-    def put_downlink(self, collar: int, grp: int, tag: int, frames: list):
-        self.db.execute("INSERT OR REPLACE INTO downlink VALUES(?,?,?,?,0,0)", (collar, grp, tag, json.dumps(frames)))
+    def put_downlink(self, collar: int, grp: int, tag: int, frames: list, attempt: int = 0):
+        self.db.execute("INSERT OR REPLACE INTO downlink (collar, grp, tag, frames, acked, full, attempt) "
+                        "VALUES(?,?,?,?,0,0,?)", (collar, grp, tag, json.dumps(frames), attempt))
 
     def mark_downlink(self, collar: int, grp: int, tag: int, acked: bool = False, full: bool = False):
         self.db.execute("UPDATE downlink SET acked=?, full=? WHERE collar=? AND grp=? AND tag=?",

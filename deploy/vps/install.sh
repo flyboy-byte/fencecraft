@@ -54,7 +54,7 @@ if ! sudo test -f $ETC/env; then
       echo "OP_PUBLIC=1"
       echo "OP_PUBLIC_EDITS=20"
       echo "OP_VISITOR_DAYS=30"
-      echo "SIM_RANCH=$OPT/sim/ranches/demo.toml"; } | sudo tee $ETC/env >/dev/null
+      echo "SIM_RANCH=$OPT/sim/ranches/live.toml"; } | sudo tee $ETC/env >/dev/null
     sudo chown root:$U $ETC/env && sudo chmod 640 $ETC/env
 fi
 pg -tAc "SELECT 1 FROM pg_database WHERE datname='openpasture'" | grep -q 1 \

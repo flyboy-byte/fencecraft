@@ -13,7 +13,7 @@ from __future__ import annotations
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import alerts, fences, moves, paddocks
+from . import alerts, fences, marks, moves, paddocks
 from .db import get_meta, ranch_now, set_meta
 
 KEY = "rotation"
@@ -30,6 +30,32 @@ class RotationIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     steps: list[StepIn] = Field(min_length=1, max_length=50)
     loop: bool = False
+    accept_warnings: bool = False
+
+
+def preflight(conn, body: RotationIn) -> list[str]:
+    """F12: what would stop a step later, said when the plan is saved. Each change of paddock (and last -> first when
+    it loops) needs the two to touch or a saved lane, and water inside the new one. The same checks still run at
+    each step; this only says it up front."""
+    from shapely.geometry import Point  # noqa: PLC0415 (only the preflight needs shapes here)
+    rows = {r["id"]: r for r in conn.execute("SELECT id, name, rings FROM paddock").fetchall()}
+    lanes, water = get_meta(conn, moves.LANES_KEY) or {}, marks.waters(conn)
+    ids = [s.paddock_id for s in body.steps]
+    pairs = list(zip(ids, ids[1:])) + ([(ids[-1], ids[0])] if body.loop and len(ids) > 1 and ids[-1] != ids[0] else [])
+    out, dry = [], set()
+    for k, (a, b) in enumerate(pairs):
+        step = f"step {k + 2 if k + 1 < len(ids) else 1}"
+        try:
+            moves.join(rows[a]["rings"], rows[b]["rings"], lanes.get(f"{a}>{b}"))
+        except fences.Invalid:
+            out.append(f"{step}: {rows[a]['name']} and {rows[b]['name']} don't touch and no lane is saved between them, "
+                       "so the plan will stop there until you move the herd by hand (or move them once with a lane)")
+        if b not in dry:
+            local, area = moves._shape(rows[b]["rings"])
+            if not any(area.covers(Point(local.frame().to_local(w["lat"] * 1e7, w["lon"] * 1e7))) for w in water):
+                dry.add(b)
+                out.append(f"{step}: no water marked in {rows[b]['name']}, so the plan won't move the herd there on its own")
+    return out
 
 
 def current(conn) -> dict | None:
@@ -67,6 +93,9 @@ def start(conn, body: RotationIn) -> dict:
         raise HTTPException(404, "a paddock in the plan doesn't exist")
     if any(a.paddock_id == b.paddock_id for a, b in zip(body.steps, body.steps[1:])):
         raise fences.Invalid(["the same paddock twice in a row: join them into one step"])
+    warnings = preflight(conn, body)
+    if warnings and not body.accept_warnings:
+        return {"needs_confirmation": warnings}
     plan = {"steps": [s.model_dump() for s in body.steps], "loop": body.loop, "i": 0, "arrived_at": None,
             "state": "running", "reason": None, "started": ranch_now(conn)}
     set_meta(conn, KEY, plan)

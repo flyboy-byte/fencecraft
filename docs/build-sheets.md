@@ -77,7 +77,11 @@ Codex's reports hold runnable reproductions for most items: turn each one into t
 - **Docs:** the AGENTS "How to work here" line changes from "after reading the pytest summary" to "after
   `tools/check.sh`".
 
-## W2: trust and demo (one batch)
+## W2: trust and demo (one batch): **built 2026-12-02**
+Tests: `tests/test_w2.py`, `tests/web/ui.test.mjs`. Changes from the sheet: F18 keeps the projection and adds
+`stale_since` (PLAN's row wanted Codex's "3 days left" kept); F5's boot collapsing dropped (no herd-wide event list);
+F12 warnings show in a confirm dialog, step by step, not beside each row; F13 marks a trough in each paddock (a
+water mark becomes a simulator trough). F3 and the F13 seeding are run on the box after the deploy.
 
 ### F3: battery carries over (a check, not a build)
 - Reuse the audit sandbox: its cookie is in a session scratchpad, so if that's gone, log in at `/mine` from the

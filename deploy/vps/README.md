@@ -104,7 +104,8 @@ naming the tables. Nothing is lost: decide which copy to keep, then remove the o
 | Owner password | `ssh flyboybyte 'sudo grep OP_PASSWORD /etc/open-pasture/env'` |
 | Who visited | log in as owner, then `/api/visitors` (kept 30 days: Claude's proposal, the owner decides) |
 | Stop the demo | `sudo systemctl disable --now open-pasture-sim open-pasture-agent open-pasture-engine`; remove the nginx site |
-| Change the live ranch file | set `SIM_RANCH` in the env file, then run `install.sh` with `FORCE_SIM=1` |
+| Change the live ranch file | set `SIM_RANCH` (live: `sim/ranches/live.toml` since 2026-12-02) in the env file, then run `install.sh` with `FORCE_SIM=1` |
+| Paddocks and rotation on the live ranch | `tools/seed_live_demo.py` (F13): run line in its header; safe to re-run |
 | Start the herd over | stop the sim, delete `/var/lib/open-pasture/sim/run`, start it |
 
 ## Not done yet

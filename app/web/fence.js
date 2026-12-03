@@ -244,7 +244,7 @@ export class FenceTab {
 
   // Rotation plan (#100, engine/rotation.py): paddocks with days in each; the herd is moved on by itself.
   rotationCard() {
-    const st = this.app.state.rotation, d = this.rotationDraft, saved = this.app.state.paddocks ?? [];
+    const st = this.app.state.rotation, d = this.rotationDraft, saved = this.app.state.paddocks ?? [], self = this;
     const day = (t) => t ? when(t).replace(/,? \d+:\d+.*$/, "") : "–";
     if (d) {
       const rows = d.steps.map((step, i) => h("div", { class: "row" },
@@ -264,13 +264,19 @@ export class FenceTab {
           h("label", { class: "row grow", style: "margin:0" }, h("input", { type: "checkbox", checked: d.loop,
             onchange: (e) => { d.loop = e.target.checked; } }), "Start again at the top")),
         h("div", { class: "row" },
-          h("button", { class: "primary", disabled: !d.steps.length, onclick: async () => {
+          h("button", { class: "primary", disabled: !d.steps.length, onclick: async function go(accept = false) {
             try {
-              await api("rotation", { steps: d.steps.map((x) => ({ paddock_id: x.paddock_id, days: x.days })), loop: d.loop });
-              this.rotationDraft = null;
+              await api("rotation", { steps: d.steps.map((x) => ({ paddock_id: x.paddock_id, days: x.days })), loop: d.loop,
+                accept_warnings: accept === true });
+              self.rotationDraft = null;
               toast("Rotation started");
-              this.app.refresh(true);
-            } catch (e) { toast(e.message); }
+              self.app.refresh(true);
+            } catch (e) {
+              // F12: what would stop a step later is said now, step by step; the plan can still start.
+              if (e.status === 409 && Array.isArray(e.body?.warnings)) {
+                if (confirm(`${e.body.warnings.join("\n")}\n\nStart anyway?`)) return go(true);
+              } else toast(e.message);
+            }
           } }, "Start rotation"),
           h("button", { onclick: () => { this.rotationDraft = null; this.render(); } }, "Cancel")));
     }

@@ -1,7 +1,7 @@
 # Fencecraft manual: how it all works, with truth tables
 
-This is for the owner: one place that says what each part does and what you should see. Written 2026-12-02, against
-live release `5b1b0fb`. The code is the truth: each table names the file it comes from, so a table that disagrees
+This is for the owner: one place that says what each part does and what you should see. Written 2026-12-02, updated
+for W2 the same day. The code is the truth: each table names the file it comes from, so a table that disagrees
 with its file is a bug in this manual. Detail lives in the room docs (firmware-spec, engine.md, guided-move.md).
 
 ## 1. The pieces, in one line each
@@ -82,8 +82,10 @@ These are compile-time constants. Nothing sent over the air can change them.
 | running | her report says she is using it |
 | stored | she acknowledged it; it is waiting for its start time |
 | waiting | not yet acknowledged |
-A collar that **stored** a fence but still runs the old one after start + grace now counts as behind and raises
-"Fence not on every collar" (fixed 2026-12-02). Re-sending it is not built yet (PLAN F4).
+A collar that **stored** a fence but still runs the old one after start + grace counts as behind and raises
+"Fence not on every collar". The engine then **re-sends** it to her, at most once a report interval and 3 times
+(F4). If she answers "already have it" and still doesn't switch, the alert names her: "#N holds fence V but hasn't
+switched: check her GPS/clock" (her clock decides when a fence starts).
 
 ## 4. Moving the herd
 *Source: `server/engine/moves.py`, `guide.py`*
@@ -119,8 +121,21 @@ After 24 h, "Not everyone has moved" names who isn't across. A cow given the new
 | Close now | everyone gets the new paddock at once; anyone outside gets no cues until she walks in |
 | A different fence is sent | the move stops |
 
+### 4d. Rotation plan
+*Source: `server/engine/rotation.py`*
+
+| When | What happens |
+|---|---|
+| You save the plan | each change of paddock (and last → first if it loops) is checked: do they touch or is a lane saved, is water marked in the new one. Anything missing is listed by step; **Start anyway** starts it |
+| A paddock's days are up | a Move herd (open move) to the next starts on its own |
+| The next one has no water marked | the plan waits and raises "Rotation needs you"; it never shuts the herd away from water |
+| They don't touch, no lane | the plan waits; move them by hand once (with a lane) and it carries on |
+
 ## 5. Alerts
 *Source: `server/engine/alerts.py`*
+
+Every alert follows the **collar's own clock**, not the order reports arrive in: an old escape that turns up after a
+newer report showing her inside opens nothing.
 
 | Alert | Raised when | Closes when |
 |---|---|---|
@@ -134,7 +149,7 @@ After 24 h, "Not everyone has moved" names who isn't across. A cow given the new
 | Not heard | 45 min / 4 intervals while others are heard (not for off-fence cows) | heard |
 | No collar heard | nothing from any collar that long | anything heard |
 | Base offline / radio unplugged | 3 min | back |
-| Fence not on every collar | around a fence's start, a collar isn't running it | all are |
+| Fence not on every collar | around a fence's start, a collar isn't running it (re-sent to her, see 3b) | all are |
 | Not everyone has moved | move late 24 h, a silent cow, guided stall or give-up | move ends (or the next guided step) |
 | Hasn't moved | still 8 h while 85 % of the herd moved 100 m+ | she moves |
 | Rotation needs you | a step can't start (no lane, move under way) | it starts |
@@ -142,8 +157,18 @@ After 24 h, "Not everyone has moved" names who isn't across. A cow given the new
 ## 6. The map dot
 *Source: `app/web/ui.js` `kind`, worst wins, in this order*
 
-Not heard (grey) → Off fence (light grey) → Outside (red) → Cued (amber) → Check collar (purple: pulse fault or low
+Not heard (grey) → Outside (red) → Cued (amber) → Off fence (light grey) → Check collar (purple: pulse fault or low
 battery) → Waiting for GPS (blue) → Waiting for fence (blue) → Check collar (other SAFE) → OK (green).
+
+### 6b. The cow card
+| Card | Says |
+|---|---|
+| Off fence | "Taking her off fence: waiting for her collar" until a report after the tap shows no fence, then "Off fence since …". **Back on** works the same way. Until her collar hears, her old fence still cues her (so the dot can be amber) |
+| Learned the fence | **Learned**: at least 20 warnings in 30 days, and this week pulses on no more than 1 in 10 of her warnings. **Learned (no warnings this week)**: she met it earlier; nothing to judge this week. **Still learning**, **Too few warnings to tell**. The card shows the 30-day count and when her last warning was |
+| Collar health | battery trend per day from her own first and last report in 3 days; if she's gone quiet it says how old that is. A failed read says "Couldn't check collar health", never an empty, healthy-looking list |
+| Times | a sandbox says "Day 3, 7:33 AM"; the live ranch says "Wed, Dec 3, 7:33 AM" |
+
+A paddock's history counts only the cows that were running its fence (a group elsewhere doesn't count).
 
 ## 7. Sandbox drills: what you should see
 *Source: `views.js` DRILLS, `sim/opsim/run.py`*
@@ -158,6 +183,11 @@ battery) → Waiting for GPS (blue) → Waiting for fence (blue) → Check colla
 | Start one battery failing | a leak that grows daily | battery trend sinks, then "Low battery" |
 | Break one collar strap | collar lies in the grass | dot stops; "Hasn't moved" after ~8 ranch h (needs the herd to be moving) |
 | Put the dropped collar back on | refit | back on her fence from the next report |
+
+### 7b. The public ranch
+Since 2026-12-02 (F13) the simulated owner holds still and the engine's **rotation** moves the herd: 4 paddocks
+(South-west, North-west, North-east, South-east), 2 days each, looping, with a trough in each. A visitor sees the
+paddocks, where the herd is, and a Move herd every 2 ranch days.
 
 ## 8. The simulated cows: what is real and what is guessed
 *Source: `sim/docs/cow-model.md`*

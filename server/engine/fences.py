@@ -13,7 +13,7 @@ from opcodec import (DG_CONFIG, DG_FENCE, MAX_EXCL, MAX_VERTS, MT_CONFIG, MT_FEN
                      FenceSpec)
 
 from . import marks
-from .db import ranch_now
+from .db import get_meta, ranch_now
 
 MAX_FRAMES = 64       # what the base radio holds for one download (BaseRadio::kMaxGroupFrames)
 WALK_MPS = 1.0        # audio_scale_s x this must fit inside the warning zone
@@ -307,6 +307,7 @@ def desired_downlinks(conn) -> dict:
     own = {r["collar_id"]: r for r in conn.execute(
         "SELECT a.collar_id, f.version, f.active_from, f.frames FROM collar_fence a JOIN fence f USING (version)")}
     private = {r["version"] for r in conn.execute("SELECT version FROM fence WHERE NOT herd")}
+    retry = get_meta(conn, "fence_retry") or {}  # F4: alerts.retry_stored bumps an attempt to make the agent re-send
     stored: set[tuple[int, int]] = {
         (r["collar_id"], r["version"]) for r in
         conn.execute("SELECT collar_id, version FROM delivery WHERE grp=%s AND status=0", (DG_FENCE,)).fetchall()}
@@ -331,7 +332,9 @@ def desired_downlinks(conn) -> dict:
                     f = active
             key = f"f{f['version']}"
             blobs.setdefault(key, f["frames"])
-            items.append({"collar": col["id"], "group": DG_FENCE, "tag": f["version"], "blob": key})
+            again = retry.get(str(col["id"]))
+            items.append({"collar": col["id"], "group": DG_FENCE, "tag": f["version"], "blob": key,
+                          "attempt": again[1] if again and again[0] == f["version"] else 0})
         if cfg:
             items.append({"collar": col["id"], "group": DG_CONFIG, "tag": cfg["version"], "blob": f"c{cfg['version']}"})
     return {"blobs": blobs, "items": items}

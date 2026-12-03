@@ -45,7 +45,8 @@ def test_stop_rotation_holds_when_the_job_would_start_the_next_move(app, monkeyp
     a = app.post("/api/paddocks", json={"name": "A", "inclusion": square(-106.9, 34.05, 0.003)}, headers=h).json()["id"]
     b = app.post("/api/paddocks", json={"name": "B", "inclusion": square(-106.897, 34.05, 0.003)}, headers=h).json()["id"]
     app.post(f"/api/paddocks/{a}/send", json={"accept_warnings": True}, headers=h)
-    app.post("/api/rotation", json={"steps": [{"paddock_id": a, "days": 1}, {"paddock_id": b, "days": 1}]}, headers=h)
+    app.post("/api/rotation", json={"steps": [{"paddock_id": a, "days": 1}, {"paddock_id": b, "days": 1}],
+                                    "accept_warnings": True}, headers=h)
     db = app.app.state.db
     with db.connection() as conn:
         p = get_meta(conn, "rotation")

@@ -133,12 +133,18 @@ def detail(conn, paddock_id: int) -> dict:
     row = get(conn, paddock_id)
     use = grazing(conn, now).get(paddock_id)
     history = []
+    # F17 (Codex #61 G1): only the cows running this paddock's fence count, by the fence their own reports name. A
+    # group on its own fence elsewhere, or an off-fence cow, isn't this paddock's. A pulse counts for the fence her
+    # report just before it named.
+    mine = "SELECT version FROM fence WHERE paddock_id=%(p)s"
     for st in reversed(stays(conn, now).get(paddock_id, [])):
-        span = (when(st["start"]), when(st["end"] if st["end"] is not None else now))
-        pulses = conn.execute("SELECT count(*) AS n FROM event WHERE name='PULSE' AND time>=%s AND time<%s",
-                              span).fetchone()["n"]
-        warn = conn.execute("SELECT coalesce(sum(warnings),0)::int AS n FROM report WHERE time>=%s AND time<%s",
-                            span).fetchone()["n"]
+        span = {"a": when(st["start"]), "b": when(st["end"] if st["end"] is not None else now), "p": paddock_id}
+        pulses = conn.execute(
+            "SELECT count(*) AS n FROM event e WHERE e.name='PULSE' AND e.time>=%(a)s AND e.time<%(b)s AND "
+            f"(SELECT r.fence_version FROM report r WHERE r.collar_id=e.collar_id AND r.time<=e.time "
+            f" ORDER BY r.time DESC LIMIT 1) IN ({mine})", span).fetchone()["n"]
+        warn = conn.execute("SELECT coalesce(sum(warnings),0)::int AS n FROM report WHERE time>=%(a)s AND time<%(b)s "
+                            f"AND fence_version IN ({mine})", span).fetchone()["n"]
         history.append({**st, "pulses": pulses, "warnings": warn})
     return {**_json(row, herd_in(conn, now), use, now, rest_days(conn)), "history": history, "ranch_time": now}
 

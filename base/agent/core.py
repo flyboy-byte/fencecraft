@@ -92,9 +92,10 @@ class Agent:
                 frames = [[int(t), str(p)] for t, p in state["blobs"][it["blob"]]]
                 wanted.add(key)
                 old = have.get(key)
-                if old and old["tag"] == it["tag"] and old["frames"] == frames:
+                attempt = int(it.get("attempt", 0))  # F4: the engine asks for a re-send of the same fence
+                if old and old["tag"] == it["tag"] and old["frames"] == frames and old["attempt"] == attempt:
                     continue
-                self.store.put_downlink(*key, int(it["tag"]), frames)
+                self.store.put_downlink(*key, int(it["tag"]), frames, attempt)
                 send.append((key, {"tag": int(it["tag"]), "frames": frames}))
             for key in set(have) - wanted:
                 self.store.drop_downlink(*key)

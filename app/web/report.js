@@ -1,6 +1,6 @@
 // The weekly ranch report (A12): one printable page for the owner, a partner or the vet. Built from the same
 // numbers the app shows; opens in a new tab and offers to print (or save as PDF from the print dialog).
-import { ALERT_TITLES, api, when } from "./ui.js";
+import { ALERT_TITLES, LEARNED_HELP, api, when } from "./ui.js";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -9,7 +9,7 @@ export async function weeklyReport(app) {
   if (!tab) throw new Error("Allow pop-ups to open the report");
   tab.document.write("<p style='font-family:sans-serif'>Making the report…</p>");
   const [hourly, animals, alerts, health] = await Promise.all([
-    api("stats/hourly?hours=168"), api("stats/animals?hours=168"), api("alerts"), api("fleet/health").catch(() => null)]);
+    api("stats/hourly?hours=168"), api("stats/animals?hours=168"), api("alerts"), api("fleet/health").catch((e) => ({ error: e.message || "error" }))]);
   const st = app.state, now = st.ranch_time, from = now - 7 * 86400;
   const days = [];
   for (let i = 0; i < 7; i++) {
@@ -20,7 +20,7 @@ export async function weeklyReport(app) {
   }
   const sum = (k) => animals.reduce((s, x) => s + x[k], 0);
   const collars = st.collars.filter((c) => !c.retired);
-  const learned = { learned: 0, learning: 0, too_few: 0 };
+  const learned = { learned: 0, learned_before: 0, learning: 0, too_few: 0 };
   for (const c of collars) learned[c.learning?.status ?? "too_few"] += 1;
   const raised = alerts.filter((a) => a.t >= from);
   const byType = {};
@@ -45,12 +45,12 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:4px 6px;t
 <div><b>${raised.length}</b>alerts</div></div>
 <h2>Day by day</h2><table>${row(["Day", "Warnings", "Pulses", "Escapes"], "th")}${days.map((d) =>
     row([esc(when(d.t).replace(/,? \d+:\d+.*$/, "")), d.warnings, d.pulses, d.escapes])).join("")}</table>
-<h2>Has the herd learned the fence?</h2><p>${learned.learned} learned · ${learned.learning} still learning ·
-${learned.too_few} too few warnings to tell. <span class="muted">Learned: 20 warnings and none of the last 20 ended in a pulse.</span></p>
+<h2>Has the herd learned the fence?</h2><p>${learned.learned} learned · ${learned.learned_before} learned before (no warnings this week) ·
+${learned.learning} still learning · ${learned.too_few} too few warnings to tell. <span class="muted">${esc(LEARNED_HELP)}</span></p>
 ${pulsed.length ? `<h2>Pulsed most</h2><table>${row(["Animal", "Warnings", "Pulses"], "th")}${pulsed.map((a) =>
     row([esc(a.name), a.warnings, a.pulses])).join("")}</table>` : ""}
 <h2>Alerts</h2><p>${Object.entries(byType).map(([k, n]) => `${esc(ALERT_TITLES[k] ?? k)} ×${n}`).join(" · ") || "None."}</p>
-<h2>Collars to look at</h2><p>${low.map((c) => `${esc(c.name)} (${c.batt ?? "?"} %${c.days_left ? `, ~${Math.round(c.days_left)} d left` : ""})`).join(", ") || "None: every battery is holding."}</p>
+<h2>Collars to look at</h2><p>${health.error ? `Couldn't check collar health (${esc(health.error)}).` : low.map((c) => `${esc(c.name)} (${c.batt ?? "?"} %${c.days_left ? `, ~${Math.round(c.days_left)} d left` : ""})`).join(", ") || "None: every battery is holding."}</p>
 ${paddocks.length ? `<h2>Paddocks</h2><p>${paddocks.join(" · ")}</p>` : ""}
 <p class="muted">Counts come from collar reports; distance is point to point between reports, so it reads low.</p>`;
   tab.document.open();
