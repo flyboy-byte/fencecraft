@@ -1,7 +1,7 @@
 # PLAN — where Fencecraft is on the road, and what's next
 
 Status: **Phase 1 of [ROADMAP.md](ROADMAP.md): one engine** (#102, owner, 2026-12-01). Live release `bec504f` (W2, 2026-12-02)
-(2026-12-02, W1) at https://ranch.flyboybyte.com with sandboxes at `/mine`; deploy with `deploy/vps/ship.sh`. Board chosen:
+at https://ranch.flyboybyte.com with sandboxes at `/mine`; deploy with `deploy/vps/ship.sh`. Board chosen:
 Wio Tracker L1 (#101), none bought; hardware paused. Last updated 2026-12-02.
 
 Read [ROADMAP.md](ROADMAP.md) first: it says the order of the phases. The repo is in **rooms** (collar `firmware/`, base, engine `server/`, app, sim, pulse board `hardware/`, deploy), each with its code, its `docs/` and a README in one shape; index: [docs/README.md](docs/README.md). This file says where we are, the next steps of
