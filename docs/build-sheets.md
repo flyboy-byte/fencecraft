@@ -251,6 +251,8 @@ Results: guided-move.md "Move mode numbers". The F28 R2 test is `firmware/common
   config, which is new: a W5 item.
 
 ## W5: move system v7 in the simulator (design: guided-move.md "Move system v7: the plan")
+**Built 2026-12-02** except the lane-following cut and F27. Results and what changed: guided-move.md "v7 built in the
+simulator".
 Bands M1-M6 come from W3 (`sim/docs/move-evidence.md`). Until then, the gate uses the comparison only (v7 against v6
 against open).
 

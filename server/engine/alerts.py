@@ -144,7 +144,7 @@ def heard(conn, collar: int):
 
 
 def report_interval_min(conn) -> int:
-    cfg = conn.execute("SELECT settings FROM config ORDER BY seq DESC LIMIT 1").fetchone()
+    cfg = conn.execute("SELECT settings FROM config WHERE NOT private ORDER BY seq DESC LIMIT 1").fetchone()
     return cfg["settings"]["report_interval_min"] if cfg else 10
 
 

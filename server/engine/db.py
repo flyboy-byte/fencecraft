@@ -21,7 +21,7 @@ PUBLIC_SCHEMA = Path(__file__).with_name("public.sql")
 LIVE_SCHEMA = "ranch_live"
 VISITOR_FENCED = "visitor_fenced"  # a sandbox visitor has fenced the herd: the simulated rotation stops
 RANCH_TABLES = ("meta", "base_station", "collar", "report", "event", "fence", "config", "delivery", "alert", "mark",
-                "collar_fence", "paddock", "herd_group")
+                "collar_fence", "paddock", "herd_group", "collar_config")
 SANDBOX_HEARTBEAT_S = 5
 PARTITION_CACHE_LIMIT = 256
 UPGRADE_WAIT = "1s"  # how long a sandbox upgrade waits for a lock before it is left for the next try

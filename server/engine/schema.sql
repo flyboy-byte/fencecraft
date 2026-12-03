@@ -81,6 +81,9 @@ CREATE TABLE IF NOT EXISTS config (
 -- Different cows on different fences. A fence with herd false was made for some collars only; the herd fence is the
 -- newest herd one. A collar with a row here holds that fence instead, until the next herd fence clears the table.
 ALTER TABLE fence ADD COLUMN IF NOT EXISTS herd boolean NOT NULL DEFAULT true;
+ALTER TABLE config ADD COLUMN IF NOT EXISTS private boolean NOT NULL DEFAULT false;  -- one collar's own (v7 laggers)
+CREATE TABLE IF NOT EXISTS collar_config (collar_id bigint PRIMARY KEY, version int NOT NULL);
+
 CREATE TABLE IF NOT EXISTS collar_fence (
   collar_id bigint PRIMARY KEY,
   version int NOT NULL,

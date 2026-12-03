@@ -216,6 +216,32 @@ v6 stays only as the trial baseline.
 part 2 on the simulated radio → the gate → the owner decides → firmware part 4 later. This supersedes "press mode"
 (background section below): press is part 1 with the projection.
 
+### v7 built in the simulator (2026-12-02): behind `guide_version: 7`, default stays v6
+Built: `server/engine/push.py` (line rule, a lagging cow's own closing fence, rejoin, lag history),
+`forecast.py` (the cow model run forward on collar reports only), move-mode `report_min` and per-cow
+`lag_report_min` (`collar_config`), trial flags `--guide-version`, `--report-min`, `--lag-report-min`.
+
+**Trial** (`--modes guide open --guide-version 6 7 --report-min 2 --lag-report-min 1 --grazed 1 --seeds 1 2 3`,
+`runs/v7-gate/`; both guided versions ran at 2-min reports, the open move at 10):
+
+| Seed | v6 done, pulses, loose | v7 done, pulses, loose | Open done, pulses, loose |
+|---|---|---|---|
+| 1 | 12.2 h, 35, 1 (2 min) | 12.7 h, 41, 0 | 19.0 h, 46, 1 (2 min) |
+| 2 | 6.3 h, 24, 0 | 6.2 h, 26, 1 (1.5 min) | 6.5 h, 30, 0 |
+| 3 | 23.8 h, 40, 0 | 22.7 h, 23, 0 | 20.3 h, 25, 1 (2 min) |
+
+**Gate: not passed, by one line.** Pulses at or under the open move on every seed, and no cow out past 10 minutes.
+But it was not sooner than v6 on seed 1 (12.7 against 12.2 h).
+
+**Read with care:** v7 barely pushed (1, 0 and 2 steps; hardly any cow left behind at the end). The old-water rule
+holds the line until 9 in 10 are across, so in this two-paddock layout most of the move is the cows walking on their
+own, in v6 and v7 alike. The sheet's relaxation ("most drank lately") was tried and removed: the line passed the
+trough and cows came back thirsty and ended up outside. **To test the push itself, the next trial needs water that
+isn't at the far back of the old paddock.**
+
+Not built: the lane-following cut, weather scenes (F27; today's generator was used), the collar's own deadline for the
+fast report rate (a dead server would leave it on), any app control (API only).
+
 **F24a: the study search, scoped (PROPOSED, Claude, 2026-12-02; owner: scope it, don't run it yet)**
 
 What it is: one research pass. Claude searches the web inline: no code, no subagents, about 15-25 searches, then

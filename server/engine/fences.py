@@ -272,19 +272,38 @@ def set_off_fence(conn, collar: int, off: bool, now: int | None = None):
 
 # ---- configuration (cue settings within the collar's hard limits) ----
 def current_config(conn) -> dict | None:
-    return conn.execute("SELECT * FROM config ORDER BY seq DESC LIMIT 1").fetchone()
+    return conn.execute("SELECT * FROM config WHERE NOT private ORDER BY seq DESC LIMIT 1").fetchone()
 
 
-def set_config(conn, settings: dict) -> int:
+def set_collar_config(conn, collar: int, report_min: int):
+    """One collar reports at its own interval (a cow behind the push fence) until its collar_config row is removed.
+    The rest of the settings follow the ranch's. Stored as a private config version, which collars accept like any."""
+    have = conn.execute("SELECT c.settings FROM collar_config a JOIN config c USING (version) WHERE a.collar_id=%s",
+                        (collar,)).fetchone()
+    if have and have["settings"]["report_interval_min"] == report_min:
+        return
+    cfg = current_config(conn)
+    c = Config(1)
+    base = cfg["settings"] if cfg else {k: getattr(c, k) for k in
+                                        ("audio_scale_s", "level", "training", "report_interval_min", "fix_interval_min")}
+    settings = {**base, "report_interval_min": report_min}
+    same = conn.execute("SELECT version FROM config WHERE private AND settings=%s::jsonb", (json.dumps(settings),)).fetchone()
+    version = same["version"] if same else set_config(conn, settings, private=True)
+    conn.execute("INSERT INTO collar_config (collar_id, version) VALUES (%s,%s) ON CONFLICT (collar_id) "
+                 "DO UPDATE SET version=EXCLUDED.version", (collar, version))
+
+
+def set_config(conn, settings: dict, private: bool = False) -> int:
     conn.execute("SELECT pg_advisory_xact_lock(%s)", (0x4F52,))
-    last = current_config(conn)
+    last = conn.execute("SELECT version FROM config ORDER BY seq DESC LIMIT 1").fetchone()
     version = last["version"] % 65535 + 1 if last else 2  # collars start on 1, the built-in defaults
     cfg = Config(version, **{**settings, "training": int(settings["training"])})
     if errors := cfg.validate():
         raise Invalid(errors)
     conn.execute("DELETE FROM delivery WHERE grp=%s AND version=%s", (DG_CONFIG, version))
     conn.execute("DELETE FROM config WHERE version=%s", (version,))
-    conn.execute("INSERT INTO config (version, settings) VALUES (%s,%s)", (version, json.dumps(settings)))
+    conn.execute("INSERT INTO config (version, settings, private) VALUES (%s,%s,%s)",
+                 (version, json.dumps(settings), private))
     return version
 
 
@@ -314,7 +333,14 @@ def desired_downlinks(conn) -> dict:
     if cfg:
         c = Config(cfg["version"], **{**cfg["settings"], "training": int(cfg["settings"]["training"])})
         blobs[f"c{cfg['version']}"] = [[MT_CONFIG, c.encode().hex()]]
+    mine_cfg = {r["collar_id"]: r for r in conn.execute(
+        "SELECT a.collar_id, c.version, c.settings FROM collar_config a JOIN config c USING (version)")}
+    for r in mine_cfg.values():
+        c = Config(r["version"], **{**r["settings"], "training": int(r["settings"]["training"])})
+        blobs[f"c{r['version']}"] = [[MT_CONFIG, c.encode().hex()]]
+    herd_cfg = cfg
     for col in collars:
+        cfg = mine_cfg.get(col["id"]) or herd_cfg
         if col["fence_off_at"] is not None:  # off fence (#106): the one thing she is sent is "drop your fence"
             blobs.setdefault("off", [[MT_FENCE_OFF, "0000"]])
             items.append({"collar": col["id"], "group": DG_FENCE, "tag": 0, "blob": "off"})

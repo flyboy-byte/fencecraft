@@ -2,7 +2,13 @@
 
 Written 2026-12-02. Direction: [ROADMAP.md](ROADMAP.md); current phase and next steps: [PLAN.md](PLAN.md).
 
-## Latest (Claude, 2026-12-02 late): W1-W4 done; next is W5 (the push fence), waiting for the owner's go
+## Latest (Claude, 2026-12-03): W5 push fence built, off by default, not deployed
+- `server/engine/push.py` + `forecast.py`; `guide_version: 7` on a move; results table in guided-move.md "v7 built
+  in the simulator". Gate missed by one line (seed 1: 12.7 h vs v6 12.2 h). v7 barely pushed: the old-water rule
+  holds the line in the trial layout. Next: a layout with water not at the back, then retune.
+- Owner (2026-12-03): "U don't need to deploy anything, or run tests per w* just build test final".
+
+## Earlier (Claude, 2026-12-02 late): W1-W4 done
 - **Live `7801f72`** (check: 255 passed, 8 Chromium skips, firmware 45; receipt OK; 4 services active). `main` is ahead
   by the simulator speed-up (`sim/opsim/fast.py`, byte-identical output) and docs: deploy with the next batch after a
   fresh `tools/check.sh`.

@@ -48,6 +48,9 @@ class MoveIn(BaseModel):
     close_at: float = Field(default=CLOSE_AT, ge=0.5, le=1)
     accept_warnings: bool = False
     mode: str = Field(default="open", pattern="^(open|guide)$")  # guide: close in behind the herd (guide.py, #100)
+    guide_version: int = Field(default=6, ge=6, le=7)            # 7: the push fence (push.py), until its gate passes
+    report_min: int | None = Field(default=None, ge=1, le=60)    # report interval during the move (#108: a setting)
+    lag_report_min: int | None = Field(default=None, ge=1, le=60)  # v7: and for a cow behind the push fence
 
 
 LANES_KEY = "lanes"  # {"from>to": lane ring}: the lane last used between two paddocks
@@ -252,7 +255,13 @@ def start(conn, body: MoveIn) -> dict:
     if body.mode == "guide":
         grouped = {r["id"] for r in conn.execute("SELECT id FROM collar WHERE group_id IS NOT NULL")}
         herd = [c for c in fences.positions(conn) if c["id"] not in grouped]
-        plan.update(guide.setup(p["open"], p["destination"], herd, marks.waters(conn)), opened_rings=p["open"])
+        plan.update(guide.setup(p["open"], p["destination"], herd, marks.waters(conn)), opened_rings=p["open"],
+                    v=body.guide_version, lag_report_min=body.lag_report_min)
+    cfg = fences.current_config(conn)
+    if body.report_min:  # move mode: faster reports for this move only, restored by _end
+        usual = dict(cfg["settings"]) if cfg else _default_settings()
+        plan["usual_settings"] = usual
+        fences.set_config(conn, {**usual, "report_interval_min": body.report_min})
     set_meta(conn, KEY, plan)
     if body.lane and body.paddock_id is not None:  # remembered for the rotation plan (rotation.py)
         frm = paddocks.herd_in(conn, now)
@@ -262,7 +271,15 @@ def start(conn, body: MoveIn) -> dict:
     return status(conn)
 
 
+def _default_settings() -> dict:
+    c = Config(1)
+    return {k: getattr(c, k) for k in ("audio_scale_s", "level", "training", "report_interval_min", "fix_interval_min")}
+
+
 def _end(conn, plan: dict, state: str, reason: str | None):
+    if plan.get("usual_settings"):
+        fences.set_config(conn, plan.pop("usual_settings"))
+    conn.execute("DELETE FROM collar_config")
     plan.update(state=state, reason=reason, ended=ranch_now(conn))
     set_meta(conn, KEY, plan)
     set_meta(conn, LOG_KEY, (get_meta(conn, LOG_KEY, []) + [plan])[-LOG_KEPT:])
@@ -317,18 +334,26 @@ def _guide(conn, plan: dict, now: int) -> bool:
     t = tally(conn, plan, now)
     if plan.get("dest") is not None:
         # Sending a fence isn't delivery: wait for the collars, as an ordinary move does.
-        if t["cows"] and all(c["running"] == plan["dest"] for c in t["cows"]):
+        if t["cows"] and not plan.get("lagging") and all(c["running"] == plan["dest"] for c in t["cows"]):
             _end(conn, plan, "complete", f"Guided in: every collar is running the new paddock after {plan['steps'] + 1} steps.")
             return True
         left = t["total"] - t["running_new"]
         plan["reason"] = f"Final fence sent: waiting for {left} collar{'s' if left != 1 else ''} to run it."
+        if plan.get("lagging"):  # v7: those still behind keep closing in on their own
+            out = guide.step(conn, plan, now, cows, _interval(conn), most_across=True)
+            if out and out.get("v7"):
+                _push(conn, plan, now, out)
         return False
     out = guide.step(conn, plan, now, cows, _interval(conn), most_across=t["across"] >= t["needed"])
     if out is None:
         return False
+    if out.get("v7"):
+        return _push(conn, plan, now, out)
     if out.get("give_up"):  # back to the whole opened fence; the ordinary move takes it from here
         sent = fences.create(conn, plan["opened_rings"][0], plan["opened_rings"][1:], plan["zone_width_m"], None, 0,
                              f"Opened for {plan['name']}", True)
+        plan.pop("lagging", None)
+        conn.execute("DELETE FROM collar_config")
         plan.update(mode="open", open=sent["version"], reason=f"Guiding stopped ({out['give_up']}): the way is open "
                     "again and the move carries on as an ordinary one.")
         alerts.clear(conn, "move_waiting")  # this news replaces any older wait
@@ -351,6 +376,46 @@ def _guide(conn, plan: dict, now: int) -> bool:
                 reason=f"Closing in behind the herd: step {plan['steps'] + 1}.")
     if plan.pop("guide_alert", False):  # walking on again: the stall is over
         alerts.clear(conn, "move_waiting")
+    return False
+
+
+def _push(conn, plan: dict, now: int, out: dict) -> bool:
+    """Send what the push fence (push.py) chose: the herd's next fence, then each lagging cow her own (a new herd fence
+    ends own fences, so they go after it, in the same transaction: she is never sent the herd's)."""
+    v, zone = out["v7"], out["zone_width_m"]
+    if v["herd"] and plan.get("dest") is None:
+        if v["final"]:
+            plan["dest"] = fences.create(conn, plan["destination"][0], plan["destination"][1:], plan["zone_width_m"],
+                                         None, 0, plan["name"], True, paddock_id=plan.get("paddock_id"))["version"]
+            plan.update(open=plan["dest"], stage="closing", final_sent_at=now, herd_rings=plan["destination"],
+                        back_m=v["back_m"])
+        else:
+            sent = fences.create(conn, v["herd"][0], v["herd"][1:], zone, None, 0, guide.fence_name(plan), True)
+            plan.update(open=sent["version"], back_m=v["back_m"], steps=plan["steps"] + 1, last_step=now, moved_at=now,
+                        herd_rings=v["herd"])
+    sent_versions = plan.setdefault("own_versions", {})
+    for cid, rings in v["own"].items():
+        have = conn.execute("SELECT f.rings FROM collar_fence a JOIN fence f USING (version) WHERE a.collar_id=%s",
+                            (cid,)).fetchone()
+        if not have or have["rings"] != rings:
+            for shape in (rings, plan["opened_rings"]):  # a shape a collar refuses: she gets the whole opened ground
+                try:
+                    sent_versions[str(cid)] = fences.create(conn, shape[0], shape[1:], zone, None, 0,
+                                                            f"Catching up ({cid})", True, [cid])["version"]
+                    break
+                except fences.Invalid:
+                    continue
+        if plan.get("lag_report_min"):
+            fences.set_collar_config(conn, cid, plan["lag_report_min"])
+    for cid in v["rejoin"]:
+        conn.execute("DELETE FROM collar_fence WHERE collar_id=%s", (cid,))
+        conn.execute("DELETE FROM collar_config WHERE collar_id=%s", (cid,))
+        sent_versions.pop(str(cid), None)
+    behind = len(plan.get("lagging") or {})
+    plan["reason"] = v["reason"] or (f"Pushing: step {plan['steps']}." if plan.get("dest") is None else
+                                     "Final fence sent: waiting for the collars.")
+    if behind:
+        plan["reason"] += f" {behind} behind, closing in on {'their' if behind > 1 else 'her'} own."
     return False
 
 

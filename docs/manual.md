@@ -125,6 +125,9 @@ guided-move.md.
 Published trials give no real move times to check the simulator against:
 `sim/docs/move-evidence.md`.
 
+**The push fence (v7)** is built but off: the app can't turn it on and v6 is still what runs. It steps for the herd
+and gives a cow left behind her own closing fence instead of waiting for her. Not passed its test yet.
+
 ### 4c. Stopping a move
 | Action | Result |
 |---|---|

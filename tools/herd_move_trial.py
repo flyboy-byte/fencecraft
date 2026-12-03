@@ -42,7 +42,8 @@ MOVE_AT = datetime(2026, 6, 10, 7, tzinfo=timezone(timedelta(hours=-7)))
 
 
 def trial(db_url: str, work: Path, seed: int = 1, cows: int = 30, before_s: int = 2 * 86400, after_s: int = 2 * 86400,
-          grazed: float = 1.0, close_at: float = 0.9, mode: str = "open") -> dict:
+          grazed: float = 1.0, close_at: float = 0.9, mode: str = "open", guide_version: int = 6,
+          report_min: int | None = None, lag_report_min: int | None = None) -> dict:
     """One run on an empty database. Returns what happened from the move's start for `after_s` seconds. The move is
     asked for at 7 in the morning, ranch time (cows lie down at night)."""
     first = datetime.fromtimestamp(MOVE_AT.timestamp() - before_s, MOVE_AT.tzinfo)
@@ -60,13 +61,15 @@ def trial(db_url: str, work: Path, seed: int = 1, cows: int = 30, before_s: int 
         try:
             boss.tick()
             session = next(iter(boss.sessions.values()))
-            return _run(client, session, before_s, after_s, grazed, close_at, {"seed": seed, "cows": cows,
-                                                                               "grazed": grazed, "mode": mode}, mode)
+            extra = {"guide_version": guide_version, "report_min": report_min, "lag_report_min": lag_report_min}
+            return _run(client, session, before_s, after_s, grazed, close_at,
+                        {"seed": seed, "cows": cows, "grazed": grazed, "mode": mode, **(extra if mode == "guide" else {})},
+                        mode, extra if mode == "guide" else {})
         finally:
             boss.close()
 
 
-def _run(client, session, before_s, after_s, grazed, close_at, result, mode="open") -> dict:
+def _run(client, session, before_s, after_s, grazed, close_at, result, mode="open", extra=None) -> dict:
     runner, sim = session.runner, session.runner.sim
     tally = {"warnings": 0}
     sounding = np.zeros(result["cows"], dtype=bool)
@@ -107,13 +110,14 @@ def _run(client, session, before_s, after_s, grazed, close_at, result, mode="ope
         runner.pasture.grass[:int(EDGE / runner.pasture.cell), :] *= grazed
 
     move = ask("POST", "move", json={"inclusion": paddock(EDGE, WIDTH - 5), "name": "East", "close_at": close_at,
-                                     "accept_warnings": True, "mode": mode})
+                                     "accept_warnings": True, "mode": mode,
+                                      **{k: v for k, v in (extra or {}).items() if v is not None}})
     start, begin = runner.now(), move["begin"]
     mark = tally["warnings"], runner.metrics.pulses, runner.metrics.escapes
     outside_s = np.zeros(result["cows"])
     escaped_s = np.zeros(result["cows"])
     times = {"closing_h": None, "all_closed_h": None, "done_h": None}
-    series, seen, incidents, reasons = [], {}, [], []
+    series, seen, incidents, reasons, pushes = [], {}, [], [], []
     was = sim.out["state"].copy()
 
     def watch():
@@ -136,6 +140,9 @@ def _run(client, session, before_s, after_s, grazed, close_at, result, mode="ope
         got = ask("GET", "move")
         hours = round((now - begin) / 3600, 2)
         seen.update(got)
+        mark_now = [got.get("steps"), len(got.get("lagging") or {}), round(got.get("back_m") or 0), got.get("mode")]
+        if not pushes or pushes[-1][1:] != mark_now:
+            pushes.append([hours, *mark_now])  # guided: steps, cows behind, the back line, guide or open
         if got.get("reason") and (not reasons or reasons[-1][1] != got["reason"]):
             reasons.append([hours, got["reason"]])  # what the move said it was waiting for, as it changed
         if got.get("dest") and times["closing_h"] is None:
@@ -153,7 +160,7 @@ def _run(client, session, before_s, after_s, grazed, close_at, result, mode="ope
     step(after_s - (runner.now() - start), watch)
     final = ask("GET", "move")
     result.update(
-        move_state=final["state"], reason=final["reason"], reasons=reasons[:60], **times,
+        move_state=final["state"], reason=final["reason"], reasons=reasons[:60], pushes=pushes[:80], **times,
         loose_cows=int((outside_s > 0).sum()), loose_cow_h=round(float(outside_s.sum()) / 3600, 3),
         loose_longest_min=round(float(outside_s.max()) / 60, 1),
         escaped_cow_h=round(float(escaped_s.sum()) / 3600, 3), escapes=runner.metrics.escapes - mark[2],
@@ -212,14 +219,19 @@ def main(argv=None):
     ap.add_argument("--close-at", type=float, default=0.9)
     ap.add_argument("--modes", nargs="+", default=["open"], choices=["open", "guide"])  # guide: #100
     ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--guide-version", type=int, nargs="+", default=[6], choices=[6, 7])  # 7: the push fence
+    ap.add_argument("--report-min", type=int, help="report interval during a guided move")
+    ap.add_argument("--lag-report-min", type=int, help="v7: for a cow behind the push fence")
     ap.add_argument("--out", type=Path, default=Path("runs/herd-move"))
     a = ap.parse_args(argv)
     a.out.mkdir(parents=True, exist_ok=True)
     admin, container = _database()
     try:
         jobs = [(admin, dict(work=str(a.out), seed=seed, cows=a.cows, grazed=grazed, close_at=a.close_at, mode=mode,
-                             before_s=int(a.before_days * 86400), after_s=int(a.after_days * 86400)))
-                for mode in a.modes for grazed in a.grazed for seed in a.seeds]
+                             before_s=int(a.before_days * 86400), after_s=int(a.after_days * 86400), guide_version=v,
+                             report_min=a.report_min, lag_report_min=a.lag_report_min))
+                for mode in a.modes for v in (a.guide_version if mode == "guide" else [6])
+                for grazed in a.grazed for seed in a.seeds]
         with ProcessPoolExecutor(a.jobs) as pool:
             results = list(pool.map(_one, jobs))
     finally:

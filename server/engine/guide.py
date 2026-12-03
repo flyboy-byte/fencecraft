@@ -99,6 +99,7 @@ def setup(opened: list, destination: list, herd: list[dict], waters: list[dict] 
             old_water.append(x * ux + y * uy)
     return {"mode": "guide", "origin": [lon0, lat0], "axis": [ux, uy], "start_m": back,
             "water_m": max(old_water) if old_water else None,
+            "waters_xy": [list(to((w["lon"], w["lat"]))) for w in waters or []],  # v7 (push.py): the forecast, thirst
             "back_m": back, "dest_m": min(proj(dest.exterior.coords)),
             "last_step": None, "steps": 0, "moved_at": None}
 
@@ -248,8 +249,15 @@ def step(conn, plan: dict, now: int, cows: list[dict], interval: int, most_acros
         last = min((t[0] for t in trend.values()), default=math.inf)  # the rearmost last-heard position
         back_ids = {i for i, t in trend.items() if t[1] < -BACK_TREND_MPS and t[0] - last < 3 * zone + BACK_MARGIN_M}
         plan["view"] = _view(plan, heard, trend, now, interval, back_ids)
-    if plan["last_step"] is not None and now - plan["last_step"] < 2 * interval:
+    if plan.get("v") != 7 and plan["last_step"] is not None and now - plan["last_step"] < 2 * interval:
         return None
+    if plan.get("v") == 7:  # laggers' fences move between herd steps too: look once a report interval
+        if now - plan.get("looked", -10**9) < interval:
+            return None
+        plan["looked"] = now
+        trend = trends(conn, heard, now, interval, to, plan["axis"])
+        last = min((t[0] for t in trend.values()), default=math.inf)
+        back_ids = {i for i, t in trend.items() if t[1] < -BACK_TREND_MPS and t[0] - last < 3 * zone + BACK_MARGIN_M}
     if lost:
         plan["reason"] = f"Waiting to hear where {len(lost)} cow{'s are' if len(lost) > 1 else ' is'} before " \
                          "closing in."
@@ -269,6 +277,14 @@ def step(conn, plan: dict, now: int, cows: list[dict], interval: int, most_acros
     if cows and warnings > WARN_HOLD_PER_COW * len(cows):
         plan["reason"] = f"{warnings} warnings in the last report: letting the herd settle before closing in."
         return None
+    if plan.get("v") == 7:  # the push fence (push.py): its own step rule; the holds and give-up above still apply
+        from . import push  # noqa: PLC0415 (push imports this module)
+        if back_ids:
+            zone = min(zone + ZONE_EXTRA_M, 50.0)
+        plan["view"]["zone_m"] = zone
+        out = push.step(conn, plan, now, cows, trend, interval, zone, most_across)
+        plan["view"]["line_next"] = _across(plan, out["back_m"]) if out["herd"] and not out["final"] else None
+        return {"v7": out, "zone_width_m": zone}
     # Where each cow could be, at worst, by the time this fence reaches her (a report from now): back along her trend,
     # and back by SPREAD_MPS for every second her fix is older than the latest report.
     def worst(c):
