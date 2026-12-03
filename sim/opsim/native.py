@@ -46,6 +46,7 @@ class Stats(ctypes.Structure):
         ("down_tx", ctypes.c_uint32), ("down_rx_ok", ctypes.c_uint32), ("down_lost_range", ctypes.c_uint32),
         ("down_lost_closed", ctypes.c_uint32), ("base_rx_bad_auth", ctypes.c_uint32),
         ("base_rx_replay", ctypes.c_uint32), ("airtime_ms_up", ctypes.c_double), ("airtime_ms_down", ctypes.c_double),
+        ("down_lost_collision", ctypes.c_uint32), ("down_lost_busy", ctypes.c_uint32),
     ]
 
     def as_dict(self) -> dict:
@@ -57,7 +58,7 @@ class Battery(ctypes.Structure):
 
 
 assert INPUT_DT.itemsize == 44 and OUTPUT_DT.itemsize == 72, (INPUT_DT.itemsize, OUTPUT_DT.itemsize)
-assert ctypes.sizeof(Pulse) == 40 and ctypes.sizeof(Stats) == 72
+assert ctypes.sizeof(Pulse) == 40 and ctypes.sizeof(Stats) == 80
 
 
 def find_lib() -> str:
@@ -83,6 +84,8 @@ def lib():
         L.opsim_create.argtypes = [ctypes.c_uint32, ctypes.c_uint64, ctypes.c_uint32, ctypes.c_uint16, u8p]
         L.opsim_destroy.argtypes = [vp]
         L.opsim_base_reboot.argtypes = [vp]
+        L.opsim_airtime_ms.restype = ctypes.c_uint32
+        L.opsim_airtime_ms.argtypes = [ctypes.c_uint32] * 3
         L.opsim_set_param.restype = ctypes.c_int
         L.opsim_set_param.argtypes = [vp, ctypes.c_char_p, ctypes.c_double]
         L.opsim_collar_init.argtypes = [vp, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint8, ctypes.c_uint32]

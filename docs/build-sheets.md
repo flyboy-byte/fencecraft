@@ -198,7 +198,8 @@ After that, one deploy and the manual updated.
 It's harmless (they only wait on each other) but wrong. Change it to `0x4F53`, and keep a comment listing the keys in
 use: `0x4F51` fences and moves, `0x4F52` config, `0x4F53` drills.
 
-## W4: move numbers (one small tool, no product code)
+## W4: move numbers (one small tool, no product code): **built 2026-12-02**
+Results: guided-move.md "Move mode numbers". The F28 R2 test is `firmware/common/tests/test_medium.cpp`.
 
 ### F28 R2 first: downlinks go through interference
 - **Where:** the simulated medium in `firmware/sim/sim.cpp`. Uplinks are checked for collisions; downlinks are

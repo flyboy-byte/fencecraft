@@ -47,7 +47,19 @@ Attempt log (same three seeds, 30 cows, grass multiplier 1, two days before and 
 
 **Gate changed 2026-12-02 (owner):** the walls (C2) and learning (C3) fixes changed the cows, so v4's pulse counts no
 longer apply. New gate: v6 and an open move on the same cows and seeds; ship if no cow is loose and v6 pulses ≤ the
-open move's. Not yet run (PLAN §4b F1).
+open move's.
+
+**Run 2026-12-02 (F1): not passed** (`--modes guide open --grazed 1 --seeds 1 2 3`, `runs/f1-2026-12-02/`, with the
+downlink interference of F28 R2 in). Pulses and warnings are over the 2 days from the move being asked.
+
+| Seed | v6 done | v6 pulses | v6 loose | Open done | Open pulses | Open loose |
+|---|---|---|---|---|---|---|
+| 1 | 23.7 h | 34 | 0 (1 escape) | 19.0 h | 46 | 1 (2 min; 1 escape) |
+| 2 | 7.0 h | 27 | 0 | 6.5 h | 30 | 0 |
+| 3 | 24.2 h | 33 | **1 (4 min)** | 20.3 h | 25 | 1 (2 min) |
+
+v6 passes seeds 1 and 2 and fails seed 3 on both counts (a cow outside at a switch 11 h after the move finished;
+33 pulses against 25). It is slower than the open move on all three. Three seeds of a cow model not fitted to moves.
 
 ## Trials (`tools/herd_move_trial.py --modes open guide`, 30 simulated cows, two 7.8 ha paddocks, a trough in each, move asked at 7 am)
 | Version | Seeds | Result |
@@ -284,6 +296,43 @@ numbers pick").
 - **Output:** a table in `sim/docs/guided-move.md` (rate × herd size → mAh per move, airtime share, expected loss),
   with a recommended rate and why.
 - **Done when:** the owner picks a rate.
+
+## Move mode numbers (F24c, 2026-12-02, Claude)
+
+From `python tools/airtime.py` (paper arithmetic on real frame sizes; the airtime formula is checked against the
+firmware in `tests/test_airtime.py`). "Load" is **offered** airtime, not delivery. A 20-corner fence, a back-line step
+every 2 reports, no laggers. SF9/BW500 (the FCC 500 kHz case) is within 3 points of SF8/BW250 everywhere.
+
+| Collars | Report 1 min | 2 min | 3 min | 5 min | 10 min |
+|---|---|---|---|---|---|
+| 30 | 14 % | 7 % | 5 % | 3 % | 1 % |
+| 100 | 47 % | 23 % | 16 % | 9 % | 5 % |
+| 300 | 140 % | 70 % | 47 % | 28 % | 14 % |
+
+Ten laggers on their own fences add 2-4 points at 100 collars. The longest frame is 103 ms (FCC dwell limit 400 ms).
+
+**Measured in the simulator** (100 cows, 6 ranch hours, seed 1, static fence, with downlinks now meeting
+interference, F28 R2):
+
+| Report | Uplinks lost | Downlinks delivered |
+|---|---|---|
+| 2 min | 13 % | 72 % |
+| 3 min | 11 % | 72 % |
+| 5 min | 11 % | 74 % |
+| 10 min | 16 % | 70 % |
+
+Read with care: a static fence, so no stepping downloads were on the air; and the downlink figure is a **pessimistic**
+bound, because a neighbour's signal at a collar is worked out with the collar-to-mast path model (two collars at
+head height will really hear each other less). Fences are re-offered at the next window, so a lost frame costs time,
+not the fence.
+
+**Battery** (currents INFERRED until T3): a 12 h move costs about **322 mAh** more than a normal day (11 % of the
+cell), nearly all of it 1 Hz GPS near the moving line. The report rate adds only 0.3-3 mAh of it. With no sun at all:
+about 26 days at a move a week, 7 days at a move a day.
+
+**So battery doesn't pick the rate; airtime does. Recommendation (PROPOSED, Claude): 2 min up to about 30 collars,
+3 min up to about 100.** 1 min gains little on a back line that waits two reports to step, and at 100 collars offers
+47 % of the channel. 300 collars on one base doesn't fit move mode below 5 min. **The owner picks.**
 
 ### Background: the first combined design (superseded by F24b above, kept for its gap table)
 **F24 design: shrinking fence + moving cow (PROPOSED, Claude, 2026-12-02; manual §8b)**

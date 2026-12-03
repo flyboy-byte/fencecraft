@@ -47,6 +47,7 @@ typedef struct {
   uint32_t down_tx, down_rx_ok, down_lost_range, down_lost_closed;
   uint32_t base_rx_bad_auth, base_rx_replay;
   double airtime_ms_up, airtime_ms_down;
+  uint32_t down_lost_collision, down_lost_busy;
 } OpSimStats;
 
 /* Physical battery state is separate from firmware flash and survives a worker/CPU restart. */
@@ -73,6 +74,8 @@ int opsim_pop_pulse(void* h, OpSimPulse* p);
 uint32_t opsim_usb_read(void* h, uint8_t* buf, uint32_t max);
 void opsim_usb_write(void* h, const uint8_t* buf, uint32_t n);
 void opsim_stats(void* h, OpSimStats* s);
+/* lora_airtime_ms with the firmware's defaults (coding rate 4/5, preamble 8), for tools/airtime.py's check. */
+uint32_t opsim_airtime_ms(uint32_t len, uint32_t sf, uint32_t bw_hz);
 uint64_t opsim_now_ms(void* h);
 
 #ifdef __cplusplus

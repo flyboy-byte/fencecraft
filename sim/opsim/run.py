@@ -621,7 +621,8 @@ class Runner:
             "silence_s": self.backend.reporting()["longest_silence_s"]["worst_collar"], "stats": self.snapshot(sim_s, wall_s),
             "lost_pct": round(100 * (1 - st["up_rx_ok"] / st["up_tx"]), 1) if st["up_tx"] else 0.0,
             "radio": {k: st[k] for k in ("up_tx", "up_rx_ok", "up_lost_collision", "up_lost_base_busy", "up_lost_range",
-                                         "down_rx_ok", "down_lost_closed", "down_lost_range")}})
+                                         "down_rx_ok", "down_lost_closed", "down_lost_range",
+                                         "down_lost_collision", "down_lost_busy")}})
 
     def run(self) -> int:
         a, m = self.a, self.metrics

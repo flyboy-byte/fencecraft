@@ -284,6 +284,19 @@ void World::resolve(uint64_t t) {
       SimHal& h = *hal[size_t(a.to)];
       if (a.rssi < P.sens_dbm) { st.down_lost_range++; continue; }
       if (!(a.start >= h.rx_from && a.start < h.rx_until)) { st.down_lost_closed++; continue; }
+      // Codex #66 R2 (2026-12-02): downlinks meet the same air as uplinks. Half duplex: a collar sending while the
+      // frame is on the air misses it. Another collar's uplink overlapping it is lost-on-capture at this collar.
+      bool busy = false, hit = false;
+      for (auto& b : air) {
+        if (&b == &a || b.from < 0 || !(b.start < a.end && a.start < b.end)) continue;
+        if (b.from == a.to) { busy = true; break; }
+        const double dx = x[size_t(b.from)] - x[size_t(a.to)], dy = y[size_t(b.from)] - y[size_t(a.to)];
+        // link_rssi counts one collar and the base antenna; here both ends are collars.
+        const double at_h = link_rssi(P.tx_dbm_collar, std::sqrt(dx * dx + dy * dy)) - P.gain_base_dbi + P.gain_collar_dbi;
+        if (at_h + P.capture_db > a.rssi) hit = true;
+      }
+      if (busy) { st.down_lost_busy++; continue; }
+      if (hit) { st.down_lost_collision++; continue; }
       st.down_rx_ok++;
       h.rxq.emplace_back(a.buf, a.buf + a.len);
     }
@@ -594,6 +607,8 @@ uint32_t opsim_usb_read(void* h, uint8_t* buf, uint32_t max) {
 }
 
 void opsim_usb_write(void* h, const uint8_t* buf, uint32_t n) { static_cast<World*>(h)->base->usb_feed(buf, n); }
+
+uint32_t opsim_airtime_ms(uint32_t len, uint32_t sf, uint32_t bw_hz) { return lora_airtime_ms(len, uint8_t(sf), bw_hz); }
 
 void opsim_stats(void* h, OpSimStats* s) {
   World& w = *static_cast<World*>(h);
