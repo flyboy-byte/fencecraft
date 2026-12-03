@@ -123,7 +123,10 @@ def _run(client, session, before_s, after_s, grazed, close_at, result, mode="ope
             incidents.append({"h": round((runner.now() - begin) / 3600, 2), "cow": int(i),
                               "what": "escaped" if state[i] == ESCAPED else "outside at switch",
                               "had_new_fence": version == seen.get("dest"), "metres_east_of_old_line":
-                              round(float(runner.herd.x[i]) - EDGE, 1)})
+                              round(float(runner.herd.x[i]) - EDGE, 1),
+                              # to tell why (F1 seed 3): where she is, her collar's own distance to its line, what it was doing
+                              "y_m": round(float(runner.herd.y[i]), 1), "margin_m": round(float(sim.out["margin_m"][i]), 1),
+                              "state_before": int(was[i]), "version": version})
         was[:] = state
         outside_s[:] += sim.out["state"] == OUTSIDE_NEW
         escaped_s[:] += sim.out["state"] == ESCAPED

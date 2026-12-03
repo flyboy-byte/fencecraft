@@ -6,6 +6,7 @@ from __future__ import annotations
 import numpy as np
 
 from . import herd as H
+from ..fast import clip
 
 CHECK_EVERY_S = 10
 CLASS = np.array([0, 0, 1, 1, 2, 3, 3])  # lie, stand, graze, on the move: what a neighbour can see and copy
@@ -31,18 +32,18 @@ def utilities(h, idx, env):
     heat = h.heat[idx]
     wet = 1.0 if env.raining else 0.0
     cold_wind = max(0.0, env.wind_mps - 4) / 6 * (1.0 if env.temp_c < 15 else 0.3)
-    hunger = np.clip(h.owed[idx] / 2.5 + 0.35, 0.0, 2.0) * np.clip((h.fill_max[idx] - h.fill[idx]) / 2.0, 0.0, 1.0)
+    hunger = clip(h.owed[idx] / 2.5 + 0.35, 0.0, 2.0) * clip((h.fill_max[idx] - h.fill[idx]) / 2.0, 0.0, 1.0)
     clock = graze_clock(env, h.clock[idx], par)
     if env.night:  # cattle graze mostly by day; a shortfall is made up in the cool
         # After a hot day: the feeding put off in the heat is made up in the cool of the night (R, cow-fitting A14).
-        after_heat = np.clip(h.heat_load[idx] / par.makeup_heat_load, 0, 1)
-        clock = par.night_graze * clock + par.night_makeup * after_heat * np.clip((h.owed[idx] - 1.0) / 3.0, 0, 1)
+        after_heat = clip(h.heat_load[idx] / par.makeup_heat_load, 0, 1)
+        clock = par.night_graze * clock + par.night_makeup * after_heat * clip((h.owed[idx] - 1.0) / 3.0, 0, 1)
     else:
         clock = clock * (1.0 / (1.0 + 0.6 * heat * np.where(h.shaded()[idx], 1.5, 1.0)))
     graze = par.graze_drive * hunger * clock * (1 - 0.25 * wet)
-    chew = np.clip(h.unchewed[idx] / 2.5, 0.0, 1.4)
+    chew = clip(h.unchewed[idx] / 2.5, 0.0, 1.4)
     night = 1.0 if env.night else 0.0
-    lie = np.clip(h.lie_need[idx] / 2.0, -1.0, 2.0) + 0.25 * night - 1.2 * wet - 0.5 * cold_wind - 0.15 * heat
+    lie = clip(h.lie_need[idx] / 2.0, -1.0, 2.0) + 0.25 * night - 1.2 * wet - 0.5 * cold_wind - 0.15 * heat
     u = np.zeros((len(idx), 5))
     u[:, H.LIE] = par.lie_drive * lie + 0.5 * night - 0.45
     u[:, H.LIE_CHEW] = par.chew_drive * chew + par.lie_drive * lie - 0.05

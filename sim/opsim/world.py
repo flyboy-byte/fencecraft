@@ -10,6 +10,7 @@ import math
 from dataclasses import dataclass, field
 
 import numpy as np
+from .fast import clip
 
 
 @dataclass
@@ -68,7 +69,7 @@ class Pasture:
         for _ in range(6):
             a, k = rng.uniform(0, 2 * math.pi), 2 * math.pi / rng.uniform(5, 15)
             q += np.sin(k * (gx * math.cos(a) + gy * math.sin(a)) + rng.uniform(0, 2 * math.pi))
-        self.quality = np.clip(1.0 + self.quality_spread * q / math.sqrt(3), 0.5, 1.5)
+        self.quality = clip(1.0 + self.quality_spread * q / math.sqrt(3), 0.5, 1.5)
 
     @property
     def waters(self) -> np.ndarray:
@@ -83,8 +84,8 @@ class Pasture:
         return w[j, 0], w[j, 1]
 
     def _cells(self, x, y):
-        ix = np.clip(np.floor((np.asarray(x) - self.x_min) / self.cell).astype(int), 0, self.grass.shape[0] - 1)
-        iy = np.clip(np.floor((np.asarray(y) - self.y_min) / self.cell).astype(int), 0, self.grass.shape[1] - 1)
+        ix = clip(np.floor((np.asarray(x) - self.x_min) / self.cell).astype(int), 0, self.grass.shape[0] - 1)
+        iy = clip(np.floor((np.asarray(y) - self.y_min) / self.cell).astype(int), 0, self.grass.shape[1] - 1)
         return ix, iy
 
     def walls(self) -> np.ndarray:
@@ -216,7 +217,7 @@ class GpsModel:
         k = np.where(bad, self.bad_factor, 1.0) * penalty
         mx = x + self.ex * k + rng.normal(0, self.white, n) * k
         my = y + self.ey * k + rng.normal(0, self.white, n) * k
-        hdop = np.where(bad, rng.uniform(2.2, 5.0, n), np.clip(rng.normal(0.9, 0.15, n) * np.sqrt(penalty), 0.6, 1.9))
+        hdop = np.where(bad, rng.uniform(2.2, 5.0, n), clip(rng.normal(0.9, 0.15, n) * np.sqrt(penalty), 0.6, 1.9))
         sats = np.where(bad, rng.integers(4, 7, n), rng.integers(8, 14, n))
         vx = speed * np.cos(heading) + rng.normal(0, self.dop, n) * k + rng.normal(0, 1, n) * jitter
         vy = speed * np.sin(heading) + rng.normal(0, self.dop, n) * k + rng.normal(0, 1, n) * jitter

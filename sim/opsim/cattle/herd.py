@@ -14,6 +14,7 @@ from . import behaviour, classes, learning, movement
 from .calves import Calves
 from .params import Params
 from .weather import Env
+from ..fast import clip
 
 # What a cow is doing.
 LIE, LIE_CHEW, STAND, STAND_CHEW, GRAZE, WALK, DRINK = range(7)
@@ -51,7 +52,7 @@ class Herd:
         # ---- who she is ----
         self.kind = kind = classes.parse(cattle, n, rng)
         of = lambda field: classes.table(kind, field)  # noqa: E731
-        self.mass = of("mass") + np.clip(rng.normal(0, 1, n), -2.4, 2.6) * of("mass_sd")
+        self.mass = of("mass") + clip(rng.normal(0, 1, n), -2.4, 2.6) * of("mass_sd")
         lo = np.array([k.ages[0] for k in classes.KINDS])[kind]
         hi = np.array([k.ages[1] for k in classes.KINDS])[kind]
         self.age = rng.integers(lo, hi + 1).astype(float)
@@ -64,7 +65,7 @@ class Herd:
         self.bold = rng.normal(0, 1, n) + of("bold")
         self.sociable = rng.lognormal(0, 0.25, n) * of("spacing")  # low = stays close
         self.ranging = rng.normal(0, 1, n)           # how far from water and herd she likes to graze
-        self.pace = np.clip(rng.normal(1.0, par.pace_sd, n), 0.6, 1.5) * of("pace")
+        self.pace = clip(rng.normal(1.0, par.pace_sd, n), 0.6, 1.5) * of("pace")
         self.heat_tol = rng.normal(0, 1.5, n)
         self.thirsty_kind = rng.lognormal(0, 0.12, n)
         self.appetite = rng.lognormal(0, 0.07, n)
@@ -110,7 +111,7 @@ class Herd:
         self.departed = np.zeros(n, dtype=int)       # what she set off for
 
         # ---- virtual fence ----
-        self.assoc = np.clip(rng.normal(par.assoc_mean, par.assoc_sd, n) + of("assoc"), 0.4, 0.99)
+        self.assoc = clip(rng.normal(par.assoc_mean, par.assoc_sd, n) + of("assoc"), 0.4, 0.99)
         weak = rng.random(n) < par.weak_share
         self.assoc[weak] = rng.uniform(0.4, 0.7, int(weak.sum()))
         if response == "poor":                       # pessimistic herd for sensitivity runs
@@ -212,9 +213,9 @@ class Herd:
         eaten = np.where(grazing, rate * dt, 0.0)
         self.p.graze(self.x, self.y, eaten / self.p.cell_kg)
         need = self.need_frac * self.mass * self.appetite / 86400.0
-        self.owed = np.clip(self.owed + need * dt - eaten, -1.5, 6.0)
+        self.owed = clip(self.owed + need * dt - eaten, -1.5, 6.0)
         self.fill = np.maximum(self.fill + eaten - self.fill * par.passage_per_h * dt / 3600.0, 0.0)
-        self.unchewed = np.clip(self.unchewed + par.chew_share * eaten, 0.0, 8.0)
+        self.unchewed = clip(self.unchewed + par.chew_share * eaten, 0.0, 8.0)
         chewing = (a == LIE_CHEW) | (a == STAND_CHEW)
         self.unchewed = np.maximum(self.unchewed - np.where(chewing, par.chew_kg_h * dt / 3600.0, 0.0), 0.0)
         # Water.
@@ -224,14 +225,14 @@ class Herd:
         self.water_owed = np.minimum(self.water_owed + per_day * walking * dt / 86400.0, 80.0)
         # Heat: humidity and sun add, wind and shade take away.
         felt = env.thi + 7.0 * env.sun * (1 - 0.7 * env.cloud) * ~self.shaded() - 0.6 * env.wind_mps - self.heat_tol
-        target = np.clip((felt - par.heat_thi) / 7.0, 0.0, 3.0)
+        target = clip((felt - par.heat_thi) / 7.0, 0.0, 3.0)
         self.heat += (target - self.heat) * min(1.0, dt / 2400.0)
         self.heat_load += (self.heat - self.heat_load) * min(1.0, dt / 28800.0)
         # The need to lie builds while she is up.
         up = par.lie_h_day / (24.0 - par.lie_h_day) * np.where(self.lame, 1.35, 1.0)
         if env.raining:
             up = up * par.wet_lie_need
-        self.lie_need = np.clip(self.lie_need + np.where(self.lying(), -1.0, up) * dt / 3600.0, -1.5, 8.0)
+        self.lie_need = clip(self.lie_need + np.where(self.lying(), -1.0, up) * dt / 3600.0, -1.5, 8.0)
         # Heat (oestrus): about 18 hours every 21 days.
         self.cycle_h = (self.cycle_h + dt / 3600.0) % (21 * 24)
         self.in_heat = self.cycling & (self.cycle_h < 18)

@@ -9,6 +9,7 @@ import json
 import numpy as np
 
 from . import herd as H
+from ..fast import clip
 
 C_LIE, C_STAND, C_FOLLOW, C_NURSE, C_ROAM, C_SEEK = range(6)
 CALF_ACTIVITIES = ["lying", "standing", "following", "nursing", "wandering", "looking for her mother"]
@@ -32,7 +33,7 @@ class Calves:
 
     def per_day(self) -> np.ndarray:
         """Suckling bouts a day: fewer as she grows (REP-s)."""
-        return np.clip(9.0 - self.age_d / 35.0, 4.0, 8.5)
+        return clip(9.0 - self.age_d / 35.0, 4.0, 8.5)
 
     def leash(self) -> np.ndarray:
         """How far from her mother she is happy, metres."""
@@ -89,8 +90,8 @@ class Calves:
         self.speed = sp
         p = herd.p
         x0, y0 = self.x.copy(), self.y.copy()
-        self.x = np.clip(self.x + sp * np.cos(self.h) * dt, p.x_min + 2.0, p.x_max - 2.0)
-        self.y = np.clip(self.y + sp * np.sin(self.h) * dt, p.y_min + 2.0, p.y_max - 2.0)
+        self.x = clip(self.x + sp * np.cos(self.h) * dt, p.x_min + 2.0, p.x_max - 2.0)
+        self.y = clip(self.y + sp * np.sin(self.h) * dt, p.y_min + 2.0, p.y_max - 2.0)
         if p.fences:  # real wire stops a calf as it stops her mother (Codex audit C1, 2026-12-02); no virtual fence
             hit = p.crossing(x0, y0, self.x, self.y, p.walls())
             stopped = hit >= 0

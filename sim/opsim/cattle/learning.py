@@ -7,6 +7,7 @@ import math
 import numpy as np
 
 from . import herd as H
+from ..fast import clip
 
 
 def dread(h, idx, px, py):
@@ -15,7 +16,7 @@ def dread(h, idx, px, py):
     if not (w > 0.02).any():
         return np.zeros(px.shape)
     d = np.hypot(px[:, :, None] - h.mem_x[idx][:, None, :], py[:, :, None] - h.mem_y[idx][:, None, :])
-    return (w[:, None, :] * np.clip(1 - d / h.par.memory_radius_m, 0, 1)).max(axis=2)
+    return (w[:, None, :] * clip(1 - d / h.par.memory_radius_m, 0, 1)).max(axis=2)
 
 
 def remember(h, idx, weight, x=None, y=None):
@@ -46,18 +47,18 @@ def fade(h, dt: float):
 def motive(h, idx):
     """0-1: how much she wants to keep going the way she is going."""
     cos, sin = np.cos(h.h[idx]), np.sin(h.h[idx])
-    hungry = np.clip(h.owed[idx] / 3.0, 0, 1)
+    hungry = clip(h.owed[idx] / 3.0, 0, 1)
     ax, ay = h.x[idx] + 20 * cos, h.y[idx] + 20 * sin
-    better = np.clip(h.p.grass_at(ax, ay) - h.p.grass_at(h.x[idx], h.y[idx]), 0, 1)
+    better = clip(h.p.grass_at(ax, ay) - h.p.grass_at(h.x[idx], h.y[idx]), 0, 1)
     dx = h.x[None, :] - h.x[idx][:, None]
     dy = h.y[None, :] - h.y[idx][:, None]
     along = dx * cos[:, None] + dy * sin[:, None]
     company = ((along > 5) & (np.hypot(dx, dy) < 60)).sum(axis=1) / max(h.n - 1, 1)
-    to_water = (h.goal[idx] == H.TO_WATER) * np.clip(h.water_owed[idx] / (2 * h.par.thirst_trip_l), 0, 1)
+    to_water = (h.goal[idx] == H.TO_WATER) * clip(h.water_owed[idx] / (2 * h.par.thirst_trip_l), 0, 1)
     apart, kx, ky = h.calf_apart()
     ahead = (kx[idx] * cos + ky[idx] * sin) / (apart[idx] + 1e-9)  # 1: her calf lies straight ahead
-    calf = np.clip((apart[idx] - 10.0) / 30.0, 0, 1) * np.clip(ahead, 0, 1)
-    return np.clip(0.4 * hungry + 1.5 * better + 1.0 * company + 0.8 * to_water + 1.5 * calf
+    calf = clip((apart[idx] - 10.0) / 30.0, 0, 1) * clip(ahead, 0, 1)
+    return clip(0.4 * hungry + 1.5 * better + 1.0 * company + 0.8 * to_water + 1.5 * calf
                    + 0.3 * h.in_heat[idx], 0, 1)
 
 
@@ -88,7 +89,7 @@ def hear(h, mask: np.ndarray, scale_s: float, dt: float = 1.0):
             helped = (h.dist[new][:, reacting] < par.social_m).any(axis=1)
             chance = np.where(helped, 1 - (1 - chance) * (1 - par.social_save), chance)
         chance = np.where(h.wary_left[new] > 0, 1 - (1 - chance) * 0.5, chance)
-        chance = np.clip(chance, 0.0, 0.995)
+        chance = clip(chance, 0.0, 0.995)
         h.cue_chance[new] = chance
         h.cue_pulsed[new] = False
         ok = rng.random(len(new)) < chance
@@ -115,7 +116,7 @@ def _answer(h, idx):
         return
     # Head down in the grass she takes longer to notice.
     median = np.where(h.activity[idx] == H.GRAZE, 1.6, 0.9)
-    h.react_in[idx] = np.clip(median * h.rng.lognormal(0, 0.45, len(idx)), 0.4, 6.0)
+    h.react_in[idx] = clip(median * h.rng.lognormal(0, 0.45, len(idx)), 0.4, 6.0)
 
 
 def react(h, dt: float):

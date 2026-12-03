@@ -198,6 +198,13 @@ After that, one deploy and the manual updated.
 It's harmless (they only wait on each other) but wrong. Change it to `0x4F53`, and keep a comment listing the keys in
 use: `0x4F51` fences and moves, `0x4F52` config, `0x4F53` drills.
 
+## Testing a guided-move change without waiting hours (2026-12-02)
+- Everyday: one seed, a short warm-up: `tools/herd_move_trial.py --modes guide --seeds 3 --grazed 1 --before-days 0.5`.
+  A short warm-up changes the cows' learning, so its numbers don't compare with the gate's.
+- Final gate only: all seeds and both modes at once, `--jobs 6`.
+- Not built: replay from just before a failure. A restored checkpoint reboots the collars, so it may not reproduce it.
+- The simulator got ~23 % faster (`sim/opsim/fast.py`), byte-identical output over 40 cows x 12 h.
+
 ## W4: move numbers (one small tool, no product code): **built 2026-12-02**
 Results: guided-move.md "Move mode numbers". The F28 R2 test is `firmware/common/tests/test_medium.cpp`.
 

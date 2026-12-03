@@ -61,6 +61,13 @@ downlink interference of F28 R2 in). Pulses and warnings are over the 2 days fro
 v6 passes seeds 1 and 2 and fails seed 3 on both counts (a cow outside at a switch 11 h after the move finished;
 33 pulses against 25). It is slower than the open move on all three. Three seeds of a cow model not fitted to moves.
 
+**Why seed 3's cow was loose** (replay with more detail, `runs/f1-seed3-why/`): not the move itself. 11 h after the
+move finished, cow 22's collar was in SAFE (no cues; the replay doesn't record why), she was 7 m past the **far** side
+of the new paddock (collar margin -8.6 m), and was flagged "outside" when the collar came back. So the gate's counts
+over 2 days mix the move with ordinary time on the new fence. PROPOSED (Claude), not applied: judge loose cows and
+pulses from the move being asked until it is complete, and report the rest beside it. The gate stands as written until
+the owner changes it.
+
 ## Trials (`tools/herd_move_trial.py --modes open guide`, 30 simulated cows, two 7.8 ha paddocks, a trough in each, move asked at 7 am)
 | Version | Seeds | Result |
 |---|---|---|
@@ -332,7 +339,9 @@ about 26 days at a move a week, 7 days at a move a day.
 
 **So battery doesn't pick the rate; airtime does. Recommendation (PROPOSED, Claude): 2 min up to about 30 collars,
 3 min up to about 100.** 1 min gains little on a back line that waits two reports to step, and at 100 collars offers
-47 % of the channel. 300 collars on one base doesn't fit move mode below 5 min. **The owner picks.**
+47 % of the channel. 300 collars on one base doesn't fit move mode below 5 min. **Not picked yet (owner, 2026-12-02):** "We shouldn't fully pick permanently until we do more testing on mesh and
+battery etc". Until then 2 / 3 min are working values only: keep the rate a setting, never a constant. Still to test:
+repeaters / more than one hop (F28 R1, R3), and measured battery current on a real board (T3).
 
 ### Background: the first combined design (superseded by F24b above, kept for its gap table)
 **F24 design: shrinking fence + moving cow (PROPOSED, Claude, 2026-12-02; manual §8b)**

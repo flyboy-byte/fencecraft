@@ -9,6 +9,7 @@ import numpy as np
 
 from . import herd as H
 from . import learning
+from ..fast import clip
 
 ANGLES = np.linspace(-math.pi, math.pi, 12, endpoint=False)
 NEAR_M, FAR_M = 6.0, 25.0
@@ -26,7 +27,7 @@ def look_around(h, idx, env):
         g = (h.p.grass_at(gx.ravel(), gy.ravel()) * h.p.quality_at(gx.ravel(), gy.ravel())).reshape(m, -1)
         score += weight * (g - here[:, None])
         score -= weight * par.memory_avoid / par.forage_pull * learning.dread(h, idx, gx, gy)
-    score = par.forage_pull * score * (1.0 + 0.25 * np.clip(h.bold[idx], -1.5, 1.5))[:, None]
+    score = par.forage_pull * score * (1.0 + 0.25 * clip(h.bold[idx], -1.5, 1.5))[:, None]
     if h.p.fences:  # a fence ahead: grass on the far side is out of reach
         bx = h.x[idx][:, None] + NEAR_M * cos[None, :]
         by = h.y[idx][:, None] + NEAR_M * sin[None, :]
@@ -38,29 +39,29 @@ def look_around(h, idx, env):
     if h.near.shape[1]:
         nx, ny = h.x[h.near[idx]].mean(axis=1) - h.x[idx], h.y[h.near[idx]].mean(axis=1) - h.y[idx]
         d = np.hypot(nx, ny) + 1e-9
-        w = np.clip((d - 1.5 * par.spacing_graze_m * h.sociable[idx]) / 15.0, 0, 2.5)
+        w = clip((d - 1.5 * par.spacing_graze_m * h.sociable[idx]) / 15.0, 0, 2.5)
         pull_x, pull_y = w * nx / d, w * ny / d
         first = h.near[idx, 0]
         fx, fy = h.x[idx] - h.x[first], h.y[idx] - h.y[first]
         fd = np.hypot(fx, fy) + 1e-9
-        close = np.clip(1 - h.nn[idx] / (0.6 * par.spacing_graze_m * h.sociable[idx]), 0, 1)
+        close = clip(1 - h.nn[idx] / (0.6 * par.spacing_graze_m * h.sociable[idx]), 0, 1)
         pull_x += 1.5 * close * fx / fd
         pull_y += 1.5 * close * fy / fd
     cx, cy = h.cx - h.x[idx], h.cy - h.y[idx]
     dc = np.hypot(cx, cy) + 1e-9
-    free_range = np.clip(35.0 * h.sociable[idx] + 15.0 * h.ranging[idx], 15, 90) + 2.0 * math.sqrt(h.n)
-    w = np.clip((dc - free_range) / 50.0, 0, 2.0) * (dc < par.far_from_herd_m)  # past this she can't tell where they are
+    free_range = clip(35.0 * h.sociable[idx] + 15.0 * h.ranging[idx], 15, 90) + 2.0 * math.sqrt(h.n)
+    w = clip((dc - free_range) / 50.0, 0, 2.0) * (dc < par.far_from_herd_m)  # past this she can't tell where they are
     # Far from water, thirsty-ish cows drift back that way.
     nwx, nwy = h.p.nearest_water(h.x[idx], h.y[idx])
     wx, wy = nwx - h.x[idx], nwy - h.y[idx]
     dw = np.hypot(wx, wy) + 1e-9
-    ww = np.clip((dw - par.water_range_m - 90.0 * h.ranging[idx]) / 150.0, 0, 1.0) * np.clip(
+    ww = clip((dw - par.water_range_m - 90.0 * h.ranging[idx]) / 150.0, 0, 1.0) * clip(
         h.water_owed[idx] / par.thirst_trip_l, 0.2, 1.0)
     pull_x += w * cx / dc + ww * wx / dw
     pull_y += w * cy / dc + ww * wy / dw
     if h.calves.m:  # keeping an eye on her calf
         apart, kx, ky = h.calf_apart()
-        cw = np.clip((apart[idx] - 40.0) / 40.0, 0, 1.0) / (apart[idx] + 1e-9)
+        cw = clip((apart[idx] - 40.0) / 40.0, 0, 1.0) / (apart[idx] + 1e-9)
         pull_x += cw * kx[idx]
         pull_y += cw * ky[idx]
     if h.p.shade:  # a hot cow doesn't stray far from the trees
@@ -69,8 +70,8 @@ def look_around(h, idx, env):
         sdy = spots[None, :, 1] - h.y[idx][:, None]
         sd = np.hypot(sdx, sdy) + 1e-9
         j, rows = np.argmin(sd + 500.0 * h.shade_fear[idx], axis=1), np.arange(m)
-        sw = np.clip(h.heat[idx] - 0.6, 0, 1) * np.clip((sd[rows, j] - 20) / 30, 0, 1.5) * (sd[rows, j] < 150)
-        sw *= np.clip(1 - 2 * h.shade_fear[idx, j], 0, 1)
+        sw = clip(h.heat[idx] - 0.6, 0, 1) * clip((sd[rows, j] - 20) / 30, 0, 1.5) * (sd[rows, j] < 150)
+        sw *= clip(1 - 2 * h.shade_fear[idx, j], 0, 1)
         pull_x += sw * sdx[rows, j] / sd[rows, j]
         pull_y += sw * sdy[rows, j] / sd[rows, j]
     score += par.cohesion * (pull_x[:, None] * cos[None, :] + pull_y[:, None] * sin[None, :])
@@ -83,8 +84,8 @@ def find_patch(h, idx):
     par, rng, m, k = h.par, h.rng, len(idx), 10
     ang = rng.uniform(-math.pi, math.pi, (m, k))
     r = rng.uniform(25, 90, (m, k))
-    gx = np.clip(h.x[idx][:, None] + r * np.cos(ang), h.p.x_min + 3, h.p.x_max - 3)
-    gy = np.clip(h.y[idx][:, None] + r * np.sin(ang), h.p.y_min + 3, h.p.y_max - 3)
+    gx = clip(h.x[idx][:, None] + r * np.cos(ang), h.p.x_min + 3, h.p.x_max - 3)
+    gy = clip(h.y[idx][:, None] + r * np.sin(ang), h.p.y_min + 3, h.p.y_max - 3)
     grass = (h.p.grass_at(gx.ravel(), gy.ravel()) * h.p.quality_at(gx.ravel(), gy.ravel())).reshape(m, k)
     from_herd = np.hypot(gx - h.cx, gy - h.cy)
     # Anywhere along the way that she remembers being warned counts against the place.
@@ -145,7 +146,7 @@ def update(h, dt: float, env):
     graze = (h.activity == H.GRAZE) & ~cued
     stepping = graze & (h.step_left > 0)
     # A step shorter than the sim step only moves for its share of it.
-    sp[stepping] = (np.clip(rng.normal(par.step_mps, 0.08, int(stepping.sum())), 0.1, 0.7) * h.pace[stepping]
+    sp[stepping] = (clip(rng.normal(par.step_mps, 0.08, int(stepping.sum())), 0.1, 0.7) * h.pace[stepping]
                     * np.minimum(1.0, h.step_left[stepping] / dt))
     h.step_left[stepping] -= dt
 
@@ -169,7 +170,7 @@ def update(h, dt: float, env):
             aim = np.arctan2(way_y - h.y, way_x - h.x)
         else:
             aim = np.arctan2(dy, dx)
-        turn = np.clip(H.wrap(aim - h.h), -0.5 * dt, 0.5 * dt)
+        turn = clip(H.wrap(aim - h.h), -0.5 * dt, 0.5 * dt)
         h.h[walk] = H.wrap(h.h + turn + rng.normal(0, 0.12, n))[walk]
         # A spot she was warned at lies ahead: she bears away from it unless she badly wants to get there.
         idx = np.flatnonzero(walk)
@@ -177,11 +178,11 @@ def update(h, dt: float, env):
         ahead_y = (h.y[idx] + 12 * np.sin(h.h[idx]))[:, None]
         scared = idx[learning.dread(h, idx, ahead_x, ahead_y)[:, 0] > 0.35]
         if len(scared):
-            urge = np.clip(h.water_owed[scared] / (3 * par.thirst_trip_l), 0, 0.6)
+            urge = clip(h.water_owed[scared] / (3 * par.thirst_trip_l), 0, 0.6)
             veer = scared[rng.random(len(scared)) > urge]
             h.h[veer] = H.wrap(h.h[veer] + rng.choice([-1.0, 1.0], len(veer)) * 0.35 * dt)
         pause = rng.random(n) < 0.06  # cows stop and look about on the way
-        sp[walk] = np.where(pause, 0.0, np.clip(rng.normal(par.walk_mps, 0.12, n), 0.25, 1.1) * h.pace)[walk]
+        sp[walk] = np.where(pause, 0.0, clip(rng.normal(par.walk_mps, 0.12, n), 0.25, 1.1) * h.pace)[walk]
         h.walk_left[walk] -= dt
         h.bout_left[walk] = np.maximum(h.bout_left[walk], 1.0)
         arrive_at = np.where(h.goal == H.TO_SHADE, 10.0, np.where(h.goal == H.TO_HERD, 14.0, 6.0))
@@ -213,7 +214,7 @@ def update(h, dt: float, env):
     off = (h.away_left > 0) & (h.stop_left <= 0)
     if off.any():
         h.h[off] = H.wrap(h.h + rng.normal(0, 0.1, n))[off]
-        sp[off] = np.clip(rng.normal(0.4, 0.08, n), 0.15, 0.8)[off] * h.pace[off]
+        sp[off] = clip(rng.normal(0.4, 0.08, n), 0.15, 0.8)[off] * h.pace[off]
 
     h.speed = sp
     x0, y0 = h.x.copy(), h.y.copy()
@@ -232,7 +233,7 @@ def update(h, dt: float, env):
     wall, p = 2.0, h.p
     bx = (h.x < p.x_min + wall) | (h.x > p.x_max - wall)
     by = (h.y < p.y_min + wall) | (h.y > p.y_max - wall)
-    h.x = np.clip(h.x, p.x_min + wall, p.x_max - wall)
-    h.y = np.clip(h.y, p.y_min + wall, p.y_max - wall)
+    h.x = clip(h.x, p.x_min + wall, p.x_max - wall)
+    h.y = clip(h.y, p.y_min + wall, p.y_max - wall)
     h.h[bx] = H.wrap(math.pi - h.h[bx])
     h.h[by] = H.wrap(-h.h[by])
