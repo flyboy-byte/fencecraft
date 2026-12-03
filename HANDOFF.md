@@ -2,16 +2,24 @@
 
 Written 2026-12-02. Direction: [ROADMAP.md](ROADMAP.md); current phase and next steps: [PLAN.md](PLAN.md).
 
-## Latest (Claude, 2026-12-02 night): W2 done and live; next is W3/W4
-- **W2 is live as `bec504f`** (check: 251 passed, 8 Chromium skips, firmware 42; receipt OK). Detail and the four
-  changes from the sheet: `docs/build-sheets.md` W2 header; PLAN §4b rows struck.
-- **Live ranch (F13):** `SIM_RANCH` now `sim/ranches/live.toml` (demo with a static owner; `demo.toml` stays strip
-  for sandboxes). `tools/seed_live_demo.py` ran: 4 paddocks, troughs marked in NW/NE/SE (marks become sim troughs),
-  rotation 2 days each, looping; its first Move herd (to South-west) was running at deploy. Logged in hardening-log.
-- **Not done:** F3 (battery carries over a sandbox wake) needs a sandbox cookie: check on the next phone walk. The
-  W2 phone walk at 412 px (Off fence pending → confirmed, learned card, rotation warning, Day-N times, public ranch).
-- **Next:** W3 (studies → `sim/docs/move-evidence.md`) and W4 (F28 R2, then `tools/airtime.py`), from
-  `docs/build-sheets.md`.
+## Latest (Claude, 2026-12-02 late): W1-W4 done; next is W5 (the push fence), waiting for the owner's go
+- **Live `7801f72`** (check: 255 passed, 8 Chromium skips, firmware 45; receipt OK; 4 services active). `main` is ahead
+  by the simulator speed-up (`sim/opsim/fast.py`, byte-identical output) and docs: deploy with the next batch after a
+  fresh `tools/check.sh`.
+- **W2** (`bec504f`): F4 F5 F9 F10 F12 F15-F19, and F13: live ranch runs `sim/ranches/live.toml` + engine rotation
+  (4 paddocks x 2 days). Its first move was still "waiting for 27 to be across" at this handoff: look at it first
+  (after 24 h it alerts "Not everyone has moved").
+- **W3:** `sim/docs/move-evidence.md`. No published move times or cues per move; the owner has not read it yet.
+- **W4:** downlink interference (F28 R2); `tools/airtime.py` and the table in guided-move.md "Move mode numbers".
+- **F1 gate: not passed** (seed 3). Cause: not the move, a collar in SAFE 11 h after it finished. PROPOSED, not
+  applied: judge only ask-to-complete. The owner was unsure what that meant ("leave it for now"): don't push it.
+- **F2:** cow scores 23/28 on seeds 1-3 (cow-model §9). `--seed` changes only the A runs.
+- **Owner calls:** keep the guided move and perfect it (#107); report rate stays open until mesh and battery tests
+  (#108).
+- **Not done:** F3 (battery over a sandbox wake) and the W2 phone walk at 412 px.
+- **Testing without waiting hours:** build-sheets "Testing a guided-move change". Long runs are not hung just because
+  the parent processes show no CPU: check the `opsim.run` grandchildren and `status.json`.
+- **Owner wants:** plain words, short answers; they said they were lost in the test-gate detail.
 
 ## Earlier (Claude, 2026-12-02 evening): W1 live as `5b83434`
 - F21 fresh base reserves counters; F23 drills apply once; F26 `tools/check.sh` + receipts; drill lock `0x4F53`.

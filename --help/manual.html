@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fencecraft manual: how it all works</title>
+<meta name="description" content="Open-source GPS virtual-fence collars for cattle. The fence lives on the collar; no subscription. Live software demo, simulated herd, owner's manual.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 18 L8 6 L13 15 L17 9 L21 18 Z' fill='%232f6b3f'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="./"><svg viewBox="0 0 24 24"><path d="M3 18 L8 6 L13 15 L17 9 L21 18 Z" fill="currentColor" opacity=".85"/></svg>Fencecraft</a>
+  <nav><a href="manual.html">Manual</a><a class="hide-sm" href="#how">How it works</a><a href="https://ranch.flyboybyte.com/mine">Try it</a><a href="https://github.com/flyboy-byte/fencecraft">GitHub</a></nav>
+</div></header>
+
+<main class="wrap doc"><aside class="toc"><details open><summary><b>On this page</b></summary><div class="toc">
+<ul>
+<li><a href="#1-the-pieces-in-one-line-each">1. The pieces, in one line each</a></li>
+<li><a href="#2-the-collar">2. The collar</a><ul>
+<li><a href="#2a-what-state-is-she-in">2a. What state is she in?</a></li>
+<li><a href="#2b-when-does-she-get-a-pulse-all-must-be-true">2b. When does she get a pulse? All must be true</a></li>
+<li><a href="#2c-why-is-she-in-safe">2c. Why is she in SAFE?</a></li>
+<li><a href="#2d-fences-on-the-collar">2d. Fences on the collar</a></li>
+</ul>
+</li>
+<li><a href="#3-fences-in-the-engine">3. Fences in the engine</a><ul>
+<li><a href="#3a-which-fence-is-a-collar-meant-to-hold">3a. Which fence is a collar meant to hold?</a></li>
+<li><a href="#3b-delivery-what-the-fence-page-says-about-each-collar">3b. Delivery: what the fence page says about each collar</a></li>
+</ul>
+</li>
+<li><a href="#4-moving-the-herd">4. Moving the herd</a><ul>
+<li><a href="#4a-open-move">4a. Open move</a></li>
+<li><a href="#4b-guided-move-v6-the-back-of-the-fence-closes-in-behind-the-herd">4b. Guided move (v6): the back of the fence closes in behind the herd</a></li>
+<li><a href="#4c-stopping-a-move">4c. Stopping a move</a></li>
+<li><a href="#4d-rotation-plan">4d. Rotation plan</a></li>
+</ul>
+</li>
+<li><a href="#5-alerts">5. Alerts</a></li>
+<li><a href="#6-the-map-dot">6. The map dot</a><ul>
+<li><a href="#6b-the-cow-card">6b. The cow card</a></li>
+</ul>
+</li>
+<li><a href="#7-sandbox-drills-what-you-should-see">7. Sandbox drills: what you should see</a><ul>
+<li><a href="#7b-the-public-ranch">7b. The public ranch</a></li>
+</ul>
+</li>
+<li><a href="#8-the-simulated-cows-what-is-real-and-what-is-guessed">8. The simulated cows: what is real and what is guessed</a></li>
+<li><a href="#8b-how-a-simulated-cow-moves-as-built-2026-12-02">8b. How a simulated cow moves (as built, 2026-12-02)</a></li>
+<li><a href="#9-things-that-are-never-true-if-you-see-one-its-a-bug">9. Things that are never true (if you see one, it's a bug)</a></li>
+</ul>
+</div>
+</details></aside><article class="content"><h1 id="fencecraft-manual-how-it-all-works-with-truth-tables">Fencecraft manual: how it all works, with truth tables</h1>
+<p>This is for the owner: one place that says what each part does and what you should see. Written 2026-12-02, updated
+for W2-W4 the same day (live release <code>7801f72</code>). The code is the truth: each table names the file it comes from, so a table that disagrees
+with its file is a bug in this manual. Detail lives in the room docs (firmware-spec, engine.md, guided-move.md).</p>
+<h2 id="1-the-pieces-in-one-line-each">1. The pieces, in one line each</h2>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Where</th>
+<th>Does</th>
+<th>Never does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Collar</td>
+<td><code>firmware/common</code></td>
+<td>Holds its fence, checks every GPS fix, sounds and pulses by itself, reports every 10 min</td>
+<td>Takes a pulse order over the air</td>
+</tr>
+<tr>
+<td>Base radio</td>
+<td><code>firmware/common/src/base_radio.cpp</code></td>
+<td>Passes reports up and fences down; handles collar timing</td>
+<td>Decide anything about cows</td>
+</tr>
+<tr>
+<td>Base agent (Pi)</td>
+<td><code>base/agent</code></td>
+<td>Stores every report on disk before confirming it; restores the radio after a restart</td>
+<td>Lose a report once it said "stored"</td>
+</tr>
+<tr>
+<td>Engine</td>
+<td><code>server/engine</code></td>
+<td>Database, alerts, fences, moves, rotations, the app's API</td>
+<td>Steer a cow; send a pulse</td>
+</tr>
+<tr>
+<td>App</td>
+<td><code>app/web</code></td>
+<td>Map, cows, fences, moves, alerts, history (phone first)</td>
+<td>Work without the engine</td>
+</tr>
+<tr>
+<td>Simulator</td>
+<td><code>sim/opsim</code></td>
+<td>Cows, land, weather, the real collar firmware on each cow, a simulated radio</td>
+<td>Tell a cow where to go (#97)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The one rule above all:</strong> the fence decision is made on the collar. If the radio, base, engine or phone dies, every
+collar keeps its last fence and keeps working.</p>
+<h2 id="2-the-collar">2. The collar</h2>
+<h3 id="2a-what-state-is-she-in">2a. What state is she in?</h3>
+<p><em>Source: <code>firmware/common/include/op/cue.hpp</code>, firmware-spec §5</em></p>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Means</th>
+<th>Sound</th>
+<th>Pulse</th>
+<th>App colour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IDLE</td>
+<td>Inside, nothing happening</td>
+<td>no</td>
+<td>no</td>
+<td>green "OK"</td>
+</tr>
+<tr>
+<td>WARN</td>
+<td>In the boundary zone and heading out: rising sound (5-20 s)</td>
+<td>yes</td>
+<td>no</td>
+<td>amber "Cued"</td>
+</tr>
+<tr>
+<td>PULSING</td>
+<td>The sound ran its whole scale and she still headed out: one pulse</td>
+<td>after it</td>
+<td><strong>one</strong></td>
+<td>amber "Cued"</td>
+</tr>
+<tr>
+<td>ESCAPED</td>
+<td>More than 3 zones out, or the third zone's sound ran out: all cues stop</td>
+<td>no</td>
+<td>no</td>
+<td>red "Outside" + alert</td>
+</tr>
+<tr>
+<td>OUTSIDE_ON_ACTIVATION</td>
+<td>A new fence switched on while she was outside it: no cues until she is 5 m inside</td>
+<td>no</td>
+<td>no</td>
+<td>red "Outside" + alert</td>
+</tr>
+<tr>
+<td>SAFE</td>
+<td>Something is wrong (below): no cues at all</td>
+<td>no</td>
+<td>no</td>
+<td>purple "Check collar" (or blue while waiting for GPS/fence)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="2b-when-does-she-get-a-pulse-all-must-be-true">2b. When does she get a pulse? All must be true</h3>
+<p><em>Source: firmware-spec §6, <code>limits.hpp</code></em></p>
+<table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The sound has played its full scale this zone</td>
+<td>5-20 s, set over the air within limits</td>
+</tr>
+<tr>
+<td>She is still heading out</td>
+<td>speed ≥ 0.3 m/s and ≥ half of it outward, on 2 fixes running</td>
+</tr>
+<tr>
+<td>She is moving</td>
+<td>standing still 10 s ends the whole cycle: <strong>a standing cow is never pulsed</strong></td>
+</tr>
+<tr>
+<td>The zone is 1 or 2</td>
+<td>zone 3 ends in ESCAPED, never a third pulse (max <strong>2 per event</strong>)</td>
+</tr>
+<tr>
+<td>Fewer than <strong>20 pulses in the last 24 h</strong></td>
+<td>rolling, kept in flash through reboots</td>
+</tr>
+<tr>
+<td>≥ 5 s since the last pulse</td>
+<td></td>
+</tr>
+<tr>
+<td>Good GPS</td>
+<td>HDOP &lt; 2.0, ≥ 6 satellites, fix under 5 s old</td>
+</tr>
+<tr>
+<td>Not SAFE, not ESCAPED, not training mode</td>
+<td>training mode = sound only</td>
+</tr>
+<tr>
+<td>Pulse board self-test OK</td>
+<td>capacitor voltage checked before firing</td>
+</tr>
+<tr>
+<td>These are compile-time constants. Nothing sent over the air can change them.</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="2c-why-is-she-in-safe">2c. Why is she in SAFE?</h3>
+<p><em>Source: <code>SafeReason</code></em></p>
+<table>
+<thead>
+<tr>
+<th>Reason</th>
+<th>Cause</th>
+<th>Ends when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No fence</td>
+<td>none received, bad CRC, or taken <strong>Off fence</strong> (#106)</td>
+<td>a valid fence arrives</td>
+</tr>
+<tr>
+<td>GPS bad</td>
+<td>no usable fix</td>
+<td>a good fix</td>
+</tr>
+<tr>
+<td>Low battery</td>
+<td>below the cutoff</td>
+<td>charged</td>
+</tr>
+<tr>
+<td>Pulse board fault</td>
+<td>the board's checks failed (latched)</td>
+<td><strong>the collar is reset</strong></td>
+</tr>
+<tr>
+<td>Too hot</td>
+<td>over 60 °C</td>
+<td>cools</td>
+</tr>
+<tr>
+<td>Watchdog</td>
+<td>the collar restarted itself</td>
+<td>good fix and fence confirmed</td>
+</tr>
+</tbody>
+</table>
+<h3 id="2d-fences-on-the-collar">2d. Fences on the collar</h3>
+<ul>
+<li>She keeps the <strong>current</strong> fence and one <strong>pending</strong> fence; the pending one switches on by her own GPS clock at
+  <code>active_from</code>. Each switch sends FENCE_ACTIVE at once (the app doesn't wait for the next report).</li>
+<li>Zone width: 15 m for cattle by default (5-50 m allowed).</li>
+<li><strong>Off fence:</strong> the collar drops both fences and goes to SAFE (no fence) until <strong>Back on</strong> sends one.</li>
+</ul>
+<h2 id="3-fences-in-the-engine">3. Fences in the engine</h2>
+<p><em>Source: <code>server/engine/fences.py</code>, <code>alerts.py</code></em></p>
+<h3 id="3a-which-fence-is-a-collar-meant-to-hold">3a. Which fence is a collar meant to hold?</h3>
+<table>
+<thead>
+<tr>
+<th>Collar</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Retired</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>Off fence</td>
+<td>nothing (sent "off")</td>
+</tr>
+<tr>
+<td>In a group with its own fence</td>
+<td>the group's fence</td>
+</tr>
+<tr>
+<td>Otherwise</td>
+<td>the newest <strong>herd</strong> fence</td>
+</tr>
+</tbody>
+</table>
+<h3 id="3b-delivery-what-the-fence-page-says-about-each-collar">3b. Delivery: what the fence page says about each collar</h3>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>running</td>
+<td>her report says she is using it</td>
+</tr>
+<tr>
+<td>stored</td>
+<td>she acknowledged it; it is waiting for its start time</td>
+</tr>
+<tr>
+<td>waiting</td>
+<td>not yet acknowledged</td>
+</tr>
+<tr>
+<td>A collar that <strong>stored</strong> a fence but still runs the old one after start + grace counts as behind and raises</td>
+<td></td>
+</tr>
+<tr>
+<td>"Fence not on every collar". The engine then <strong>re-sends</strong> it to her, at most once a report interval and 3 times</td>
+<td></td>
+</tr>
+<tr>
+<td>(F4). If she answers "already have it" and still doesn't switch, the alert names her: "#N holds fence V but hasn't</td>
+<td></td>
+</tr>
+<tr>
+<td>switched: check her GPS/clock" (her clock decides when a fence starts).</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-moving-the-herd">4. Moving the herd</h2>
+<p><em>Source: <code>server/engine/moves.py</code>, <code>guide.py</code></em></p>
+<p>The herd walks itself. A move only changes the fence; cows go because of grass, water and each other.</p>
+<h3 id="4a-open-move">4a. Open move</h3>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>What the engine does</th>
+<th>Moves on when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Waiting to start</td>
+<td>sends the <strong>opened</strong> fence (old paddock + lane + new) with a start time</td>
+<td>the start time</td>
+</tr>
+<tr>
+<td>waiting</td>
+<td>waits for every collar to report on it</td>
+<td>9 in 10 cows are across into the new paddock</td>
+</tr>
+<tr>
+<td>closing</td>
+<td>sends the new paddock's fence; each cow gets it as she arrives</td>
+<td>every cow is across and running it</td>
+</tr>
+<tr>
+<td>complete</td>
+<td>the new paddock becomes the herd fence</td>
+<td>—</td>
+</tr>
+<tr>
+<td>After 24 h, "Not everyone has moved" names who isn't across. A cow given the new fence who goes quiet is named at once.</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="4b-guided-move-v6-the-back-of-the-fence-closes-in-behind-the-herd">4b. Guided move (v6): the back of the fence closes in behind the herd</h3>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Each step</td>
+<td>the back line stays behind each cow's <strong>predicted</strong> worst-case position when the fence lands (her trend, + 0.1 m/s for each second her fix is old), plus the warning zone + 15 m</td>
+</tr>
+<tr>
+<td>Waits</td>
+<td>for a cow unheard 3 reports; at least two reports between steps; a step must gain 10 m</td>
+</tr>
+<tr>
+<td>Holds</td>
+<td>while warnings run over 0.5 a cow a report, or &gt;3 pulses in a report</td>
+</tr>
+<tr>
+<td>Never</td>
+<td>closes past water that is only in the old ground until 9 in 10 are across</td>
+</tr>
+<tr>
+<td>Gives up</td>
+<td>on any escape among the move's cows, or &gt;8 pulses in a report: the opened fence goes back, the move carries on as an open move, an alert stays open</td>
+</tr>
+<tr>
+<td>Stalled</td>
+<td>back line unmoved 6 h: an alert stays open until the next step</td>
+</tr>
+<tr>
+<td>Final</td>
+<td>sends the new paddock; "closing" until every collar runs it</td>
+</tr>
+<tr>
+<td><strong>It needs a water mark in the new paddock</strong>, or the old-water rule holds the back line.</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p><strong>How good is it?</strong> In the 2026-12-02 trial (3 simulated runs, against an open move on the same cows) it did as well or
+better on two and failed one: a cow got out 11 h after the move had finished, with her collar in safe mode. It was
+slower than the open move on all three. You chose to keep it and keep improving it (decision #107). Numbers:
+guided-move.md.</p>
+<p><strong>How often collars report during a move</strong> is not built or decided. Working values: every 2 min for about 30 collars,
+3 min for about 100, to be settled after repeater and battery testing (decision #108). Battery hardly depends on it; a
+12 h move costs about 11 % of the cell, nearly all of it GPS (estimated, not measured).</p>
+<p>Published trials give no real move times to check the simulator against:
+<code>sim/docs/move-evidence.md</code>.</p>
+<h3 id="4c-stopping-a-move">4c. Stopping a move</h3>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cancel before it starts</td>
+<td>everyone gets the old fence again (as a new version)</td>
+</tr>
+<tr>
+<td>Cancel after</td>
+<td>everyone keeps the fence they have (opened, or the guided move's latest)</td>
+</tr>
+<tr>
+<td>Close now</td>
+<td>everyone gets the new paddock at once; anyone outside gets no cues until she walks in</td>
+</tr>
+<tr>
+<td>A different fence is sent</td>
+<td>the move stops</td>
+</tr>
+</tbody>
+</table>
+<h3 id="4d-rotation-plan">4d. Rotation plan</h3>
+<p><em>Source: <code>server/engine/rotation.py</code></em></p>
+<table>
+<thead>
+<tr>
+<th>When</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>You save the plan</td>
+<td>each change of paddock (and last → first if it loops) is checked: do they touch or is a lane saved, is water marked in the new one. Anything missing is listed by step; <strong>Start anyway</strong> starts it</td>
+</tr>
+<tr>
+<td>A paddock's days are up</td>
+<td>a Move herd (open move) to the next starts on its own</td>
+</tr>
+<tr>
+<td>The next one has no water marked</td>
+<td>the plan waits and raises "Rotation needs you"; it never shuts the herd away from water</td>
+</tr>
+<tr>
+<td>They don't touch, no lane</td>
+<td>the plan waits; move them by hand once (with a lane) and it carries on</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-alerts">5. Alerts</h2>
+<p><em>Source: <code>server/engine/alerts.py</code></em></p>
+<p>Every alert follows the <strong>collar's own clock</strong>, not the order reports arrive in: an old escape that turns up after a
+newer report showing her inside opens nothing.</p>
+<table>
+<thead>
+<tr>
+<th>Alert</th>
+<th>Raised when</th>
+<th>Closes when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Escaped</td>
+<td>ESCAPE from a collar</td>
+<td>she's back inside</td>
+</tr>
+<tr>
+<td>Outside the new fence</td>
+<td>a fence switched on with her outside</td>
+<td>she's inside</td>
+</tr>
+<tr>
+<td>Pulse board fault / misfire / collar off</td>
+<td>that event</td>
+<td>you mark it seen</td>
+</tr>
+<tr>
+<td>Low battery</td>
+<td>LOW_BATT</td>
+<td>≥ 20 %</td>
+</tr>
+<tr>
+<td>Too hot</td>
+<td>event</td>
+<td>under 55 °C</td>
+</tr>
+<tr>
+<td>No GPS</td>
+<td>no position for 1.5 report intervals (not for off-fence cows)</td>
+<td>a position</td>
+</tr>
+<tr>
+<td>Many pulses</td>
+<td>5 in a day</td>
+<td>next day</td>
+</tr>
+<tr>
+<td>Not heard</td>
+<td>45 min / 4 intervals while others are heard (not for off-fence cows)</td>
+<td>heard</td>
+</tr>
+<tr>
+<td>No collar heard</td>
+<td>nothing from any collar that long</td>
+<td>anything heard</td>
+</tr>
+<tr>
+<td>Base offline / radio unplugged</td>
+<td>3 min</td>
+<td>back</td>
+</tr>
+<tr>
+<td>Fence not on every collar</td>
+<td>around a fence's start, a collar isn't running it (re-sent to her, see 3b)</td>
+<td>all are</td>
+</tr>
+<tr>
+<td>Not everyone has moved</td>
+<td>move late 24 h, a silent cow, guided stall or give-up</td>
+<td>move ends (or the next guided step)</td>
+</tr>
+<tr>
+<td>Hasn't moved</td>
+<td>still 8 h while 85 % of the herd moved 100 m+</td>
+<td>she moves</td>
+</tr>
+<tr>
+<td>Rotation needs you</td>
+<td>a step can't start (no lane, move under way)</td>
+<td>it starts</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-the-map-dot">6. The map dot</h2>
+<p><em>Source: <code>app/web/ui.js</code> <code>kind</code>, worst wins, in this order</em></p>
+<p>Not heard (grey) → Outside (red) → Cued (amber) → Off fence (light grey) → Check collar (purple: pulse fault or low
+battery) → Waiting for GPS (blue) → Waiting for fence (blue) → Check collar (other SAFE) → OK (green).</p>
+<h3 id="6b-the-cow-card">6b. The cow card</h3>
+<table>
+<thead>
+<tr>
+<th>Card</th>
+<th>Says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Off fence</td>
+<td>"Taking her off fence: waiting for her collar" until a report after the tap shows no fence, then "Off fence since …". <strong>Back on</strong> works the same way. Until her collar hears, her old fence still cues her (so the dot can be amber)</td>
+</tr>
+<tr>
+<td>Learned the fence</td>
+<td><strong>Learned</strong>: at least 20 warnings in 30 days, and this week pulses on no more than 1 in 10 of her warnings. <strong>Learned (no warnings this week)</strong>: she met it earlier; nothing to judge this week. <strong>Still learning</strong>, <strong>Too few warnings to tell</strong>. The card shows the 30-day count and when her last warning was</td>
+</tr>
+<tr>
+<td>Collar health</td>
+<td>battery trend per day from her own first and last report in 3 days; if she's gone quiet it says how old that is. A failed read says "Couldn't check collar health", never an empty, healthy-looking list</td>
+</tr>
+<tr>
+<td>Times</td>
+<td>a sandbox says "Day 3, 7:33 AM"; the live ranch says "Wed, Dec 3, 7:33 AM"</td>
+</tr>
+</tbody>
+</table>
+<p>A paddock's history counts only the cows that were running its fence (a group elsewhere doesn't count).</p>
+<h2 id="7-sandbox-drills-what-you-should-see">7. Sandbox drills: what you should see</h2>
+<p><em>Source: <code>views.js</code> DRILLS, <code>sim/opsim/run.py</code></em></p>
+<table>
+<thead>
+<tr>
+<th>Drill</th>
+<th>What it does</th>
+<th>You should see</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unplug the base radio (30 min)</td>
+<td>the base hears nothing</td>
+<td>top bar red "Radio unplugged"; collars keep fencing; reports arrive after</td>
+</tr>
+<tr>
+<td>Block one collar's GPS (1 h)</td>
+<td>no fixes</td>
+<td>"No GPS" after a couple of reports; she keeps her fence</td>
+</tr>
+<tr>
+<td>Reset one collar</td>
+<td>reboot</td>
+<td>"boot", waits for GPS, carries on</td>
+</tr>
+<tr>
+<td>Break one pulse board (2 h)</td>
+<td>stuck charger switch</td>
+<td>"Pulse board fault" at once; her pulse stays off until reset</td>
+</tr>
+<tr>
+<td>Mud on one solar panel (3 days)</td>
+<td>no charging</td>
+<td>battery trend turns down; low battery → SAFE</td>
+</tr>
+<tr>
+<td>Start one battery failing</td>
+<td>a leak that grows daily</td>
+<td>battery trend sinks, then "Low battery"</td>
+</tr>
+<tr>
+<td>Break one collar strap</td>
+<td>collar lies in the grass</td>
+<td>dot stops; "Hasn't moved" after ~8 ranch h (needs the herd to be moving)</td>
+</tr>
+<tr>
+<td>Put the dropped collar back on</td>
+<td>refit</td>
+<td>back on her fence from the next report</td>
+</tr>
+</tbody>
+</table>
+<h3 id="7b-the-public-ranch">7b. The public ranch</h3>
+<p>Since 2026-12-02 (F13) the simulated owner holds still and the engine's <strong>rotation</strong> moves the herd: 4 paddocks
+(South-west, North-west, North-east, South-east), 2 days each, looping, with a trough in each. A visitor sees the
+paddocks, where the herd is, and a Move herd every 2 ranch days.</p>
+<h2 id="8-the-simulated-cows-what-is-real-and-what-is-guessed">8. The simulated cows: what is real and what is guessed</h2>
+<p><em>Source: <code>sim/docs/cow-model.md</code></em></p>
+<ul>
+<li><strong>Real firmware</strong>, simulated body: the same C++ collar code runs on each simulated cow.</li>
+<li>Cows choose for themselves (#97): grazing, resting, water, shade, following the herd, heat. Nothing in a move pulls
+  them toward the new paddock.</li>
+<li>They hear the sound and learn it from pulses; the link fades over ~30 days.</li>
+<li><strong>Guessed, not measured:</strong> most numbers are fitted to one Colorado steer study or are Claude's estimates. Fence
+  behaviour scores are off target (PLAN F8). Water is always the nearest trough in a straight line (PLAN F7). So
+  compare runs with each other; don't read pulse counts as what real cattle would do.</li>
+</ul>
+<h2 id="8b-how-a-simulated-cow-moves-as-built-2026-12-02">8b. How a simulated cow moves (as built, 2026-12-02)</h2>
+<p><em>Source: <code>sim/opsim/cattle/behaviour.py</code>, <code>movement.py</code>, <code>learning.py</code>, <code>params.py</code></em></p>
+<table>
+<thead>
+<tr>
+<th>She wants</th>
+<th>What she does</th>
+<th>What she knows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Grass</td>
+<td>grazes step by step, looking 6 m and 25 m around; on poor grass, sometimes picks the best of ~10 random spots <strong>25-90 m</strong> away (grass, distance, near the herd, not where she was warned, not across real wire)</td>
+<td>only what is within 90 m</td>
+</tr>
+<tr>
+<td>Water</td>
+<td>when thirsty, walks to the <strong>nearest trough in a straight line</strong>; a warning makes her bear off, not change trough</td>
+<td>every trough on the land</td>
+</tr>
+<tr>
+<td>Shade</td>
+<td>when hot, the trees nearest the herd, skipping trees she was warned on the way to</td>
+<td>every tree clump</td>
+</tr>
+<tr>
+<td>The herd</td>
+<td>cut off: walks back to the herd's middle; each step is pulled a little toward the others</td>
+<td>where the herd is, within 250 m</td>
+</tr>
+<tr>
+<td>Her calf</td>
+<td>walks to it if it is far off</td>
+<td>where it is</td>
+</tr>
+<tr>
+<td>Not the line</td>
+<td>the virtual fence reaches her only through the collar: sound, pulse, and a fading memory of where she was warned</td>
+<td>nothing else</td>
+</tr>
+</tbody>
+</table>
+<p><strong>During a move</strong> the engine changes only the fence (#97). She crosses into the new paddock only if:</p>
+<ol>
+<li>her own grass search, within 90 m, picks a spot there;</li>
+<li>or she follows the cows who did;</li>
+<li>or that paddock's trough is the nearest.</li>
+</ol>
+<p><strong>Known gaps</strong> (PLAN F7, F24):</p>
+<ul>
+<li>She can't see the new paddock beyond 90 m.</li>
+<li>She doesn't learn that an opened fence means fresh grass.</li>
+<li>She doesn't use lanes on purpose.</li>
+<li>She always aims at the nearest trough.</li>
+<li>No real move timings check any of it.</li>
+</ul>
+<p>The move trials thin the old paddock's grass (<code>--grazed</code>) to give her a reason to go; a sandbox doesn't.</p>
+<h2 id="9-things-that-are-never-true-if-you-see-one-its-a-bug">9. Things that are never true (if you see one, it's a bug)</h2>
+<ul>
+<li>A pulse sent from the app, engine or radio.</li>
+<li>A third pulse in one event, or a 21st in 24 h.</li>
+<li>A pulse on a cow standing still, or walking back in.</li>
+<li>A collar with no fence that sounds or pulses.</li>
+<li>A move that tells a cow where to go.</li>
+<li>A report the base said "stored" that later disappears.</li>
+</ul><p><a href="https://github.com/flyboy-byte/fencecraft/blob/main/docs/manual.md">Source: docs/manual.md</a></p></article></main></body></html>

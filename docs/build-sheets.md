@@ -205,6 +205,8 @@ use: `0x4F51` fences and moves, `0x4F52` config, `0x4F53` drills.
 - Not built: replay from just before a failure. A restored checkpoint reboots the collars, so it may not reproduce it.
 - The simulator got ~23 % faster (`sim/opsim/fast.py`), byte-identical output over 40 cows x 12 h.
 
+## W3: move evidence: **done 2026-12-02** (`sim/docs/move-evidence.md`)
+
 ## W4: move numbers (one small tool, no product code): **built 2026-12-02**
 Results: guided-move.md "Move mode numbers". The F28 R2 test is `firmware/common/tests/test_medium.cpp`.
 

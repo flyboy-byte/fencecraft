@@ -1,7 +1,7 @@
 # Fencecraft manual: how it all works, with truth tables
 
 This is for the owner: one place that says what each part does and what you should see. Written 2026-12-02, updated
-for W2 the same day. The code is the truth: each table names the file it comes from, so a table that disagrees
+for W2-W4 the same day (live release `7801f72`). The code is the truth: each table names the file it comes from, so a table that disagrees
 with its file is a bug in this manual. Detail lives in the room docs (firmware-spec, engine.md, guided-move.md).
 
 ## 1. The pieces, in one line each
@@ -112,6 +112,18 @@ After 24 h, "Not everyone has moved" names who isn't across. A cow given the new
 | Stalled | back line unmoved 6 h: an alert stays open until the next step |
 | Final | sends the new paddock; "closing" until every collar runs it |
 **It needs a water mark in the new paddock**, or the old-water rule holds the back line.
+
+**How good is it?** In the 2026-12-02 trial (3 simulated runs, against an open move on the same cows) it did as well or
+better on two and failed one: a cow got out 11 h after the move had finished, with her collar in safe mode. It was
+slower than the open move on all three. You chose to keep it and keep improving it (decision #107). Numbers:
+guided-move.md.
+
+**How often collars report during a move** is not built or decided. Working values: every 2 min for about 30 collars,
+3 min for about 100, to be settled after repeater and battery testing (decision #108). Battery hardly depends on it; a
+12 h move costs about 11 % of the cell, nearly all of it GPS (estimated, not measured).
+
+Published trials give no real move times to check the simulator against:
+`sim/docs/move-evidence.md`.
 
 ### 4c. Stopping a move
 | Action | Result |
