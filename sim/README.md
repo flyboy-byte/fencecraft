@@ -32,6 +32,7 @@ E1 done (2026-12-01): `Runner` holds a `Simulation`; one clock; the runner's `st
 | [gap.md](docs/gap.md) | what the sim doesn't model yet |
 | [faults.md](docs/faults.md) | faults and drills |
 | [guided-move.md](docs/guided-move.md) | guided moves, trials, the merged trend idea |
+| [docs/move-evidence.md](docs/move-evidence.md) | What published trials say about moving cattle with a virtual fence (F24a) |
 | [cow-model.md](docs/cow-model.md), [cow-fitting.md](docs/cow-fitting.md) | the cows and their scoreboard |
 | [realism-framework.md](../docs/history/sim/realism-framework.md), [cow-development.md](../docs/history/sim/cow-development.md), [cow-expansion-plan.md](../docs/history/sim/cow-expansion-plan.md), [movement-strategies.md](../docs/history/sim/movement-strategies.md) | older cow plans (Codex/Claude proposals), on hold under #102 |
 Scopes written before the build (sandbox, land, demo rotation): [docs/history/scopes/](../docs/history/scopes/).
