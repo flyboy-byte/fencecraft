@@ -211,7 +211,21 @@ firmware.
 23 of 28 pass. Misses: A2 lying + standing 13.8 h (9-13), A4 lying bouts 6.44 (7-15), B2 warnings late/early 1.82
 (0.5-1.3; was 2.29), B4 top tenth over median 1.43 (≥ 1.8), G1 use of the 25 m strip 0.153 (0.3-1.5). Passes include
 B1 pulses per warning 0.0465, B3 time inside 1.0, B6 no safety violations. Output: `runs/rescore-2026-12-02/` (not in
-git). Seeds 2-3 not run yet (PLAN §4b F2). The older tables below are history, kept for comparison.
+git). The older tables below are history, kept for comparison.
+
+**Seeds 2 and 3 (2026-12-02, after the radio sim's downlink interference, F28 R2):** 23 of 28 pass on each, the same
+five misses.
+
+| Measure | Band | Seed 2 | Seed 3 |
+|---|---|---|---|
+| A2 lying + standing h/day | 9-13 | 13.5 | 13.8 |
+| A4 lying bouts/day | 7-15 | 6.01 | 6.61 |
+| B2 warnings, days 5-7 over days 1-2 | 0.5-1.3 | 2.08 | 2.08 |
+| B4 top tenth of cows over the median | ≥ 1.8 | 1.38 | 1.38 |
+| G1 use of the 25 m strip | 0.3-1.5 | 0.151 | 0.151 |
+
+`--seed` changes only the behaviour runs (A). The fence runs (B, G) always use their own seeds 1-3, so they read the
+same under seeds 2 and 3; seed 1's older B2 of 1.82 was on code before F28 R2.
 
 ### A. Behaviour, 2026-11-27, commit 50c87e8 (before the cattle classes), 60 cows, seed 1: 20 of 20 pass
 | # | Measure | Result | Pass if | |
