@@ -20,7 +20,7 @@ The owner wants the full feature set commercial vendors offer, not just fencing 
 | ✅ | Escape state, re-enables when back inside **[collar]** | | |
 | ✅ | Training mode, sound only | A setting from the app | |
 | ✅ | Warning sound length, pulse level, report and GPS intervals from the app | Admin login on the demo | |
-| 🚧 | **Walk the herd** to a new paddock on a schedule (Halter) | **Move herd** (#87, #89): draw the new paddock, the fence opens, then closes behind each cow. A start time, no chain of moves. Nobody is cued along. Tried only on simulated cows | A6 |
+| 🚧 | **Walk the herd** to a new paddock on a schedule (Halter) | **Move herd** (#87, #89): draw the new paddock, the fence opens, then closes behind each cow (or a guided move closes in behind the herd). A start time; chains of moves come from a rotation plan (row below). Nobody is cued along. Tried only on simulated cows | A6 |
 | ✅ | Groups: sick, weaning, breeding (Halter) | A group gets its own fence (`groups.py`, `/api/groups`); moves leave grouped cows out | A7 |
 
 ## 2. Location and movement history

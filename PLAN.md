@@ -65,7 +65,7 @@ candidate before a deploy; no deploy unless the owner asks. Commit to `main`.
 | A3 | Experiments only in the sandbox, enforced (owner 2026-12-04) | the API refuses guided-move v7 and move-time report rates outside `/mine`; the normal ranch's guided move is v6 | **done 2026-12-04**: `POST /api/move` on the live ranch answers 403 for `guide_version` 7, `report_min` or `lag_report_min`; the engine still runs them for a sandbox (tests/test_push_fence.py) |
 | A4 | One roster for preview and progress (#68 P1) | preview, progress and close-now count the same eligible collars (no groups, no off-fence) | **mostly done** in #69 (preview skips groups); check close-now and v7 lagging cows |
 | A5 | Phone walk W2 on a full stack (390 and 412 px, PostGIS) | one scripted scenario: scheduled move, one silent collar, one late acknowledgement, a cancel and a close-now, a rotation leg; screenshots in the PR/commit | not started. Also fix the two phone tests that fail here with Chrome stable on `main` as well (`test_phone_saves_paddocks_and_moves_the_herd_between_them`, `test_timed_out_snapshot_frees_the_next_read`) |
-| A6 | Doc truth for the move | manual, features.md (one row says "no chain of moves", another lists rotations) and SPEC's stale licence sentence agree with the code | not started |
+| A6 | Doc truth for the move | manual, features.md (one row says "no chain of moves", another lists rotations) and SPEC's stale licence sentence agree with the code | **done 2026-12-04**: features.md move row; SPEC openness and licence rows match LICENSE; manual's move section was updated with #69 |
 
 ### B. UI from the Monil audit ([audit](docs/audits/monil-rancher-audit-2026-12-01.md) §4, PROPOSED)
 | # | Item | Done when | State |

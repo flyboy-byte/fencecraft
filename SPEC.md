@@ -42,7 +42,7 @@ A fully open-source virtual fencing and herd management system for **cattle** fi
 | Area | Requirement |
 |---|---|
 | Species | Cattle first, sheep later (#73; was both from the start). Two collar variants, shared electronics and firmware |
-| Openness | FOSS end goal; commercial use allowed. License chosen later; the repo is public with none (#83) |
+| Openness | FOSS; commercial use allowed. The public repo is GPL-3.0-or-later (LICENSE, README) |
 | Fence logic | Runs on the collar. The network is never in the cue loop |
 | Cues | Rising audio warning, then pulse only if the animal keeps heading out. Escape state after 3 zones, re-enabled when back inside |
 | Stimulus | Real pulse planned with the hardware (ROADMAP Phase 5). Purpose-built for large animals (not a dog collar, no 433 MHz remote triggering). Hard energy cap in hardware; per-event and per-day pulse caps |
@@ -116,7 +116,7 @@ What's next: [ROADMAP.md](ROADMAP.md), then [PLAN.md](PLAN.md) §3 (#102).
 | Pulse stage design | Topology OPEN; owner's proposal is an SCR capacitor-discharge fence charger, dialed back (#43, owner leaning). Also open: energy target per species, electrode design (chains for cattle, through-wool for sheep), measurement method |
 | Time commitment | Owner unsure |
 | Name | **Fencecraft** (#10). Code, paths, the demo and most docs still say Open Pasture, which is another project's name |
-| Licenses | Parked |
+| Licenses | Repo GPL-3.0-or-later; third-party code checked per decision #29 |
 
 ## 10. Prior art
 See docs/research/prior-art-github.md. Closest: AgOpenCollar (AGPL, same backend stack), OpenPasture (grazing recommendations that output fence geometry; integration partner), Traccar, farmOS, RadioLib, cattle IMU datasets. Public livestock stimulus prototypes (OpenFence) and patent disclosures exist; we have not verified a complete, openly licensed stimulus hardware package validated for our species and use.
