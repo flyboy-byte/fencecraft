@@ -8,6 +8,8 @@
 
 namespace op {
 
+constexpr float kGnssTtlS = 60.0f;  // gnss_mode 1: 1 Hz when she would reach the warning zone within this
+
 void EventQueue::push(const Event& ev) {
   if (n == kCap) {  // full: drop the oldest (logged), keep the newest
     pop();
@@ -156,7 +158,13 @@ bool Collar::need_continuous_gnss() const {
   if (s == CueState::WARN || s == CueState::PULSING || seq_.busy()) return true;
   if (s == CueState::ESCAPED || s == CueState::OUTSIDE_ON_ACTIVATION || s == CueState::SAFE) return false;
   if (!fe_.ok) return true;
-  return fe_.margin_m < 3.0f * fence_.zone_width_m();  // near a boundary: 1 Hz (#33)
+  const float zone = fence_.zone_width_m();
+  if (id_.gnss_mode == 1) {  // by time to the line (CollarIdentity::gnss_mode)
+    if (fe_.margin_m < 2.0f * zone) return true;
+    const float toward = heading().out_component;  // m/s toward the nearest edge
+    return toward > 0.05f && (fe_.margin_m - zone) / toward < kGnssTtlS;
+  }
+  return fe_.margin_m < 3.0f * zone;  // near a boundary: 1 Hz (#33)
 }
 
 uint32_t Collar::fix_interval_ms() const {
@@ -168,7 +176,7 @@ uint32_t Collar::fix_interval_ms() const {
   if (now - last_motion_ms_ > 30u * 60000u || hal_->battery_pct() < limits::BATT_LOW_PCT) base = limits::GPS_IDLE_INTERVAL_MS;
   if (fence_.valid && fe_.ok) {
     // Never let a walking animal (1.5 m/s) cross into the near zone between fixes (PROPOSED).
-    float room = fe_.margin_m - 3.0f * fence_.zone_width_m();
+    float room = fe_.margin_m - (id_.gnss_mode == 1 ? 2.0f : 3.0f) * fence_.zone_width_m();
     uint32_t t = room > 0 ? uint32_t(room / 1.5f * 1000.0f) : 0;
     if (t < 10000) t = 10000;
     if (t < base) base = t;

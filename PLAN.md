@@ -136,6 +136,10 @@ the GPS on about 8 h a day (25 mA x 8 h ~ 200 mAh). The paper assumed 3 h near a
 Options (PROPOSED, Claude; owner's call, firmware rule #33): judge "near" by time to the line at her speed instead of a
 fixed distance (the same idea as item 13, warn on time to the line), or a duty-cycled fix (every 5-10 s) in the band
 when she is grazing slowly. The report's currents are datasheet-class until a board is measured.
+**Built 2026-12-04, off by default:** `CollarIdentity::gnss_mode` 1 = 1 Hz within 2 zones or when she would reach the
+warning zone within 60 s at her speed; elsewhere in the band a fix every 10 s or more (about a quarter of the time on).
+Firmware test `collar_gnss_by_time_to_the_line`; in the simulator `--set gnss_mode=1`. Turning it on is the owner's call
+(#33); a ranch-year run with it gives the battery number to decide on.
 
 **Full audit 2026-12-02** ([Claude](docs/audits/claude-full-audit-2026-12-02.md); Codex
 [#56](docs/audits/codex-collar-base-recovery-2026-12-02.md) and [#57](docs/audits/codex-cows-world-engine-2026-12-02.md),

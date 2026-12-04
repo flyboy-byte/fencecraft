@@ -25,6 +25,11 @@ struct CollarIdentity {
   uint8_t motion_mode = 0;
   uint32_t track_window_ms = limits::TRACK_WINDOW_MS;
   float track_dist_m = limits::TRACK_DIST_M;
+  // When the GPS stays on (#33). 0: within 3 warning zones of a line (today). 1 (PROPOSED 2026-12-04, off by default,
+  // the owner's call): within 2 zones, or when she is heading into the warning zone within GNSS_TTL_S at her speed;
+  // elsewhere in the band a fix every 10 s or more. The ranch-year report found the 3-zone band keeps the GPS on about
+  // a third of the day in a 600 x 400 m paddock (PLAN §4b).
+  uint8_t gnss_mode = 0;
 };
 
 enum NvKey : uint8_t { NV_FC = 1, NV_PULSES = 2, NV_FENCE = 3, NV_FENCE_PENDING = 4, NV_CONFIG = 5, NV_BASE_FC = 6, NV_EVENTS = 7 };

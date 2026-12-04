@@ -18,6 +18,7 @@ struct FakeCollarHal : CollarHal, RadioHal, StimHal {
   bool gnss = false, dropout = false, moving = true;
   uint64_t on_at = 0, last_fix = 0;
   float x_m = 0, y_m = 0;
+  float speed = 0, course = 0;  // what the fix says she is doing (Doppler)
   std::map<uint8_t, std::vector<uint8_t>> nv;
 
   uint64_t now_ms() override { return now; }
@@ -35,6 +36,8 @@ struct FakeCollarHal : CollarHal, RadioHal, StimHal {
     f.lon_e7 = LON0 + int32_t(x_m / (0.0111195f * 0.8290f));
     f.hdop = 0.9f;
     f.sats = 10;
+    f.speed_mps = speed;
+    f.course_deg = course;
     f.at_ms = now;
     return true;
   }
@@ -109,14 +112,18 @@ struct Run {
   uint64_t next = 0;
   int gps_safe_entries = 0;
   bool was_bad = false;
+  uint8_t gnss_mode = 0;
+  uint64_t gnss_on_ms = 0;  // how long the receiver was powered during go()
   void boot() {
     CollarIdentity id;
     id.id = 7;
+    id.gnss_mode = gnss_mode;
     c.boot(&h, id);
     next = h.now;
   }
   void go(uint32_t seconds) {
     for (uint64_t end = h.now + uint64_t(seconds) * 1000; h.now < end; h.now += 10) {
+      if (h.gnss) gnss_on_ms += 10;
       if (h.now < next) continue;
       next = c.wake();
       const bool bad = c.safe_reason() & SAFE_GPS_BAD;
@@ -127,6 +134,31 @@ struct Run {
 };
 
 }  // namespace
+
+// gnss_mode 1 (2026-12-04): a cow grazing 35 m inside a line (in today's 3-zone band, not within 2) keeps the GPS off
+// most of the time; one walking at the line at 1 m/s (20 s from the warning zone) gets 1 Hz.
+TEST(collar_gnss_by_time_to_the_line) {
+  static Run today, standing, walking;
+  for (Run* r : {&today, &standing, &walking}) {
+    r->h.store_fence(NV_FENCE, 100, 1, 0);
+    r->h.x_m = 65;  // 35 m from the east edge; zone 15 m
+  }
+  standing.gnss_mode = walking.gnss_mode = 1;
+  walking.h.speed = 1.0f;
+  walking.h.course = 90.0f;  // east, at the edge
+  for (Run* r : {&today, &standing, &walking}) {
+    r->boot();
+    r->go(60);  // first fix, fence and heading settle
+    r->gnss_on_ms = 0;
+  }
+  today.go(300);
+  standing.go(300);
+  walking.go(300);
+  CHECK(today.gnss_on_ms > 290000);     // today's rule: on the whole time
+  CHECK(standing.gnss_on_ms < 120000);  // by time to the line: a fix every 10 s or so
+  CHECK(walking.gnss_on_ms > 290000);   // heading for the line: 1 Hz
+  CHECK_EQ(standing.c.safe_reason(), SAFE_NONE);  // fixes often enough that the GPS isn't "lost"
+}
 
 // Found by reading the sim's GPS_LOST count: SAFE changed which staleness limit applied, so it flapped.
 TEST(collar_gps_dropout_near_fence_is_one_safe_period) {
