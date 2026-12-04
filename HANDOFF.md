@@ -27,6 +27,9 @@ Previous handoff with the engine timeline: [at `2afe9e2`](https://github.com/fly
   Per the F8 fit rule: pick on seeds 4-6, score once on 1-3.
 
 ## Open (PLAN §3)
+- **Not deployed (2026-12-04, owner hit it on a phone):** a private ranch ended after 60 days and the app only said
+  "wait for fresh data". Cap now 365 days (`RUN_DAYS`); an ended run says so, with Start over in the top bar. Ranches
+  already ended stay ended until Start over.
 - A5 full-stack phone walk (W2), including the two phone tests that fail on this laptop (A4 and A6 are done).
 - UI not yet hand-tuned: settings dialog rows, Herd groups card, desktop layout (app/docs/design.md).
 - Not deployed since `4eef5f9`: A6 doc rows, `forage_by_intake` (off by default) and the on/off ranch setting fix.

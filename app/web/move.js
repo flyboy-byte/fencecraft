@@ -308,7 +308,7 @@ export class MoveHerd {
         !d.confirm && (check?.warnings ?? []).map((t) => h("li", { class: "warn" }, `! ${t}`))),
       d.confirm && h("div", { class: "card" }, h("b", {}, "Start it anyway?"),
         h("ul", { class: "plain" }, d.confirm.map((t) => h("li", { class: "warn" }, `! ${t}`)))),
-      offline && h("p", { class: "warn" }, "Waiting for fresh ranch data."),
+      offline && h("p", { class: "warn" }, this.app.sandboxEnded() ? "This run has ended. Tap Start over at the top." : "Waiting for fresh ranch data."),
       h("div", { class: "row sticky-actions" },
         h("button", { class: "primary grow", disabled: !this.ready() || !check?.ok || offline,
           onclick: () => this.send(Boolean(d.confirm)) }, d.confirm ? "Start anyway" : "Start move"),

@@ -17,7 +17,7 @@ const PRESETS = {
 const SANDBOX_STATUS = {
   awaiting_runner: "Waiting for the simulator", running: "Running", paused: "Paused",
   sleeping: "Waking ranch", empty: "No cattle", fast_forwarding: "Fast-forwarding",
-  finished: "Scenario complete", resource_limited: "Waiting for server capacity", error: "Simulation stopped. Reset to try again.",
+  finished: "This run has ended", resource_limited: "Waiting for server capacity", error: "Simulation stopped. Reset to try again.",
   queued: "Waiting for a free simulator. Other ranches are using them", retrying: "Simulation hit a problem. Retrying",
 };
 const presetOptions = (selected) => Object.entries(PRESETS).map(([id, label]) =>
@@ -178,10 +178,14 @@ const app = {
     return sandboxPage && this.sandbox?.preset !== "empty" && this.sandbox?.clock?.status !== "ready";
   },
 
+  sandboxEnded() {
+    return sandboxPage && this.sandbox?.state === "finished";
+  },
+
   header() {
     const s = this.state, b = s.base;
     const [text, cls] = this.sandbox?.clock?.status === "stale" ? ["Simulator disconnected", "bad"] :
-      this.sandboxWaiting() ? ["Simulator idle", "muted"] : !b.online ? ["Base offline", "bad"] : !b.radio_connected ? ["Radio unplugged", "bad"]
+      this.sandboxEnded() ? ["Run ended", "muted"] : this.sandboxWaiting() ? ["Simulator idle", "muted"] : !b.online ? ["Base offline", "bad"] : !b.radio_connected ? ["Radio unplugged", "bad"]
       : b.backlog > 200 ? ["Catching up", "warn"] : ["Base online", "ok"];
     $("base").textContent = text;
     $("base").className = `pill ${cls}`;
@@ -225,7 +229,7 @@ const app = {
       const done = walking.stage === "opening" ? 0 : walking.dest != null
         ? walking.cows.filter((c) => c.running === walking.dest && c.status_fresh).length
         : walking.cows.filter((c) => c.position === "across").length;
-      head = main(`Moving to ${walking.name}`, this.sandboxWaiting() ? "Waiting for the simulator" : moveSummary(walking),
+      head = main(`Moving to ${walking.name}`, this.sandboxEnded() ? "Run ended" : this.sandboxWaiting() ? "Waiting for the simulator" : moveSummary(walking),
         walking.stage === "opening" ? null : walking.reason, () => this.setTab("fence"),
         walking.total ? h("div", {class: "bar"}, h("i", {style: `flex:${done};background:var(--accent)`}),
           h("i", {style: `flex:${walking.total - done}`})) : null);
@@ -340,7 +344,9 @@ const app = {
         const clock = this.sandbox.clock;
         $("sandbox-status").textContent = clock?.status === "stale" ?
           `Simulator disconnected · last update ${when(clock.last_ranch_time)} (ranch time)` :
-          `Your simulated ranch · ${SANDBOX_STATUS[this.sandbox.state] ?? this.sandbox.state}`;
+          this.sandbox.state === "finished" ? SANDBOX_STATUS.finished
+            : `Your simulated ranch · ${SANDBOX_STATUS[this.sandbox.state] ?? this.sandbox.state}`;
+        $("sandbox-restart").hidden = this.sandbox.state !== "finished";
       }
       this.state = await api("state");
       this.snapshotAt = Date.now();
@@ -522,6 +528,13 @@ function showSandboxStart() {
   $("login").hidden = true;
   $("sandbox-start").hidden = false;
 }
+$("sandbox-restart").addEventListener("click", async () => {
+  if (!confirm("Start a fresh run? This ranch's herd, fences and history are cleared.")) return;
+  try {
+    await api("sandbox/reset", {preset: app.sandbox.preset});
+    location.reload();
+  } catch (e) { toast(e.message); }
+});
 $("sandbox-preset").replaceChildren(...presetOptions("demo"));
 $("sandbox-start").addEventListener("submit", async (event) => {
   event.preventDefault();

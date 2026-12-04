@@ -626,7 +626,8 @@ export class FenceTab {
           paddock ? "✓ A collar can hold this paddock" : "✓ This fence can be sent")),
       this.confirm && h("div", { class: "card" }, h("b", {}, "Send it anyway?"),
         h("ul", { class: "plain" }, this.confirm.map((t) => h("li", { class: "warn" }, `! ${t}`)))),
-      this.app.sandboxWaiting() && h("p", {class: "warn"}, "Waiting for a fresh simulator report. You can still edit this draft."),
+      this.app.sandboxWaiting() && h("p", {class: "warn"}, this.app.sandboxEnded() ? "This run has ended. Tap Start over at the top."
+        : "Waiting for a fresh simulator report. You can still edit this draft."),
       paddock ? h("div", { class: "row sticky-actions" },
         h("button", { class: "primary grow", disabled: !ready || (this.check && !this.check.ok),
           onclick: () => this.save() }, "Save paddock"),

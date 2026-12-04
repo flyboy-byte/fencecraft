@@ -109,6 +109,8 @@ def require_clock(conn, *, allow_empty: bool = False, row: dict | None = None) -
     if row is None:
         row = conn.execute("SELECT preset, runner_state FROM public.sandbox "
                            "WHERE schema_name=current_schema()").fetchone()
+    if row["runner_state"] == "finished":
+        raise HTTPException(409, "This run has ended. Start over to keep going")
     clock = clock_status(conn, row["runner_state"])
     if clock["status"] != "ready" and not (allow_empty and row["preset"] == "empty"):
         raise HTTPException(409, "Wait for a fresh simulator report before sending this command")

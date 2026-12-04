@@ -87,6 +87,7 @@ header #clock { color: var(--muted); white-space: nowrap; font-variant-numeric: 
 #demo-help { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-soft); color: var(--accent);
   border: 0; font-weight: 650; }
 #sandbox-banner a { font-size: 13px; }
+#sandbox-banner button { min-height: 32px; padding: 4px 12px; font-size: 13px; white-space: nowrap; border-radius: 99px; }
 @media (max-width: 480px) { #demo span { visibility: hidden; } }
 
 /* ---- dialogs ---- */

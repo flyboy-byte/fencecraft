@@ -29,7 +29,7 @@ from .db import VISITOR_FENCED, Database, RanchMissing, SandboxDatabase, get_met
 from .ingest import ingest
 from .resources import ResourceBudget
 from .sandbox import DRILL_LOCK, MAX_SPEED
-from .sandbox_settings import scenario_data, validate_run
+from .sandbox_settings import RUN_DAYS, scenario_data, validate_run
 from opsim.cattle.herd import ACTIVITIES, WHY
 
 LOG = logging.getLogger(__name__)
@@ -130,7 +130,7 @@ class Session:
             start = clock["ranch"] if clock else first
             origin = get_meta(conn, "sandbox_start", start)
             set_meta(conn, "sandbox_start", origin)
-            self.end_at = get_meta(conn, "sandbox_end", origin + int(run.get("days", 60) * 86400))
+            self.end_at = get_meta(conn, "sandbox_end", origin + int(run.get("days", RUN_DAYS) * 86400))
             set_meta(conn, "sandbox_end", self.end_at)
             set_ranch_clock(conn, start, speed=row["speed"], paused=True, sandbox=True)
         args = parse_args(["--out", str(out), "--track-s", "0",

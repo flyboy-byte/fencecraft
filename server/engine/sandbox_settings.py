@@ -16,8 +16,11 @@ FIXED = {
     ("run", "species"): "Hosted scenarios use the cattle model.",
     ("run", "track_s"): "The hosted app keeps collar report history; raw truth tracks are available with the local runner.",
 }
+# A visitor shouldn't reach the end of their ranch (owner, 2026-12-04; it was 60 days). A year still bounds the
+# history one ranch can pile up.
+RUN_DAYS = 365
 RANGES = {
-    ("run", "cows"): (1, 50), ("run", "days"): (1 / 24, 60), ("run", "speed"): (1, 240),
+    ("run", "cows"): (1, 50), ("run", "days"): (1 / 24, 365), ("run", "speed"): (1, 240),
     ("run", "seed"): (0, 2**32 - 1), ("pasture", "grass_seed"): (0, 2**32 - 1),
     ("pasture", "width"): (100, 10000), ("pasture", "height"): (100, 10000),
     ("pasture", "margin"): (0, 10000), ("pasture", "cell"): (1, 500), ("pasture", "cell_kg"): (0.01, 1000),
@@ -162,7 +165,7 @@ def hosted_preset(presets, name):
         return {}
     data = ranchfile.load(presets / f"{name}.toml")
     run = data.setdefault("run", {})
-    run.setdefault("days", 60)
+    run.setdefault("days", RUN_DAYS)
     run["track_s"] = 0
     run["cows"] = min(run.get("cows", 10), 50)
     data.setdefault("fence", {})["plan"] = "static"
