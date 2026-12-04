@@ -2,7 +2,22 @@
 
 Written 2026-12-02. Direction: [ROADMAP.md](ROADMAP.md); current phase and next steps: [PLAN.md](PLAN.md).
 
-## Latest (Claude, 2026-12-04, afternoon): building again; nothing deployed
+## Latest (Claude, 2026-12-04, evening): engine work stopped here; next is audits and UI (owner)
+- **Owner, 2026-12-04 evening:** stop the engine/test push; find a stopping point; next sessions are audits and UI.
+- `main` pushed with this; **live still `7801f72`, nothing deployed.** No full `tools/check.sh` on these commits (the
+  run was stopped): run it before any deploy. Focused tests passed: test_bases_needed (7), test_ranch_year (7),
+  test_one_world stuck-charger test (fails on the old sim library, passes on the new).
+- **Built this evening:** `tools/bases_needed.py` (bases per ranch from the sim's radio model: 600x400 m/40 collars 1;
+  8x5 km/300 collars 6; one base ~2.2 km, ~96 collars in a whole-herd move at 3-min reports); `ranch_year --faults`
+  (a bad week per season, own table, out of the battery figure) and a bases line in the report.
+- **Sim bug fixed (firmware/sim/sim.cpp Board::advance):** a stuck charger switch (pulse_fault) billed 1 W nonstop
+  (~360 mA, flat collar in 7 h); now only the energy stored. Sandbox "pulse board broken" drills show a fake battery
+  drop until deploy. Real-board note: a stuck switch keeps the cap at 250 V (hardware paused; open item).
+- **Stopped, not finished (resume with the same `--out`, kept results are reused):** the v7 margin gate
+  (`runs/v7-margin-2026-12-04`) and `ranch_year --set gnss_mode=1` (`runs/ranch-year-gnss1-2026-12-04`). Both ran on
+  the old sim library; the stuck-charger fix doesn't touch them (no pulse faults in either).
+
+## Earlier (Claude, 2026-12-04, afternoon): building again; nothing deployed
 - `main` pushed (`da8ee69` + this HANDOFF); live still `7801f72`. Full check passed on `4686e0d` (293 passed, 8
   skipped); the commits after it had focused tests and the board build only: run `tools/check.sh` before any deploy.
 - **Owner, 2026-12-04:** reason first, short checks, no long runs in place of thinking (memory note). Keep moving.

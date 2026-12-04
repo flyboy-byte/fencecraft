@@ -13,7 +13,12 @@
 - `research-coverage.py`: check a private demo archive and summarize observed and missing ranch hours.
 - `ranch_year.py`: a ranch-year report (Phase 3, first cut): four season samples with the real firmware (own date,
   own weather; first day not counted), weighted into a year: cues and pulses per head, containment, battery by season
-  (days on battery for the worst collar), uplink loss split into range and collisions. Resumable.
+  (days on battery for the worst collar), uplink loss split into range and collisions, the bases the land needs.
+  `--faults` also runs each season with a bad week (`FAULT_PLAN`: GPS spell, muddy panel, failing cell, broken pulse
+  board, a night's base outage, a base restart, random collar resets) in its own table. Resumable.
+- `bases_needed.py`: bases a ranch needs, from the simulator's radio model (path loss, shadowing, sensitivity read
+  from `firmware/sim/sim.cpp`): enough reach for every point of the land (layout searched: greedy, square and hex)
+  and enough slots and move airtime for every collar. Flat-land floor: terrain needs a site walk.
 - `trial_jobs.py`: how both trials run their jobs: each run saved to `<out>/done/` as it finishes, failures to
   `<out>/failed/` with the error; run again with the same `--out` to carry on (`--fresh` starts over).
   `opsim.cattle.calibrate` keeps its finished runs the same way.

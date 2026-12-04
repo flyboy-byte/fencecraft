@@ -9,6 +9,8 @@ a calving or a heat wave it didn't sample isn't in it.
     python tools/ranch_year.py --ranch sim/ranches/nm-dry-cows.toml --days 3 --out runs/ranch-year
     python tools/ranch_year.py ... --seasons winter summer        # some seasons only
     python tools/ranch_year.py ... --set gnss_mode=1 --out runs/ranch-year-gnss1   # the GPS by time to the line
+    python tools/ranch_year.py ... --faults            # each season also run with FAULT_PLAN: what a bad week does
+    python tools/bases_needed.py --ranch ...           # bases the land needs (printed in the report too)
 
 Each season is saved as it finishes (tools/trial_jobs.py): run it again with the same --out to carry on.
 """
@@ -35,11 +37,23 @@ SEASONS = {
 BATT_MAH = 3000.0   # the simulator's cell (sim.cpp batt_mah) unless the run sets batt_mah
 SOC0 = 0.85         # charge at the start of each sample (sim.cpp soc0) unless the run sets soc0
 SAFE_SOC = 0.20     # the collar goes into safe mode around here: 80 % of the cell is usable (battery_budget.py)
+# A bad week (`--faults`, INF: rates not from any ranch): what each season's faulted run carries, hours from the end of
+# the warm-up. (kind, start h, hours (0: to the end), collar index). Collars 0-3 take the collar faults, so the
+# battery figure comes from the clean runs only.
+FAULT_PLAN = (
+    ("gps_off", 2, 4, 0),          # a GPS spell under a cut bank or a bad antenna
+    ("muddy_panel", 0, 0, 1),      # a panel caked for the whole sample
+    ("failing_battery", 0, 0, 2),  # a cell that leaks a little more each day
+    ("pulse_fault", 6, 0, 3),      # the pulse stage fails: the collar goes audio-only
+    ("base_off", 12, 6, None),     # power or internet out at the base for a night
+)
+FAULT_BASE_REBOOT_H = 30           # the base radio restarts (its memory is lost; the Pi restores it)
+FAULT_REBOOTS_PER_DAY = 0.05       # random collar resets per collar per day
 
 
 def season_job(settings: dict) -> dict:
     """One season with the real firmware: opsim.run into its own folder, then the numbers the report needs."""
-    out = Path(settings["work"]) / settings["season"]
+    out = Path(settings["work"]) / (settings["season"] + ("-faults" if settings.get("faults") else ""))
     start, weather, _ = SEASONS[settings["season"]]
     run_days = settings["days"] + settings.get("warmup_days", 0)
     cmd = [sys.executable, "-m", "opsim.run", "--days", str(run_days), "--seed", str(settings["seed"]),
@@ -51,11 +65,23 @@ def season_job(settings: dict) -> dict:
         cmd += ["--cows", str(settings["cows"])]
     for kv in settings.get("set") or []:  # firmware simulator settings, e.g. gnss_mode=1
         cmd += ["--set", kv]
+    if settings.get("faults"):
+        cmd += fault_args(settings.get("warmup_days", 0))
     r = subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT)
     if r.returncode not in (0, 2):
         raise RuntimeError(f"{settings['season']}: opsim.run failed: {r.stderr[-1500:]}")
     return season_numbers(settings["season"], json.loads((out / "summary.json").read_text()),
-                          settings.get("warmup_days", 0))
+                          settings.get("warmup_days", 0)) | {"faults": bool(settings.get("faults"))}
+
+
+def fault_args(warmup_days: float) -> list[str]:
+    """FAULT_PLAN as opsim.run arguments, timed from the end of the warm-up."""
+    w = warmup_days * 24
+    args = []
+    for kind, start, hours, collar in FAULT_PLAN:
+        spec = f"{kind}:{w + start:g}:{hours:g}" + ("" if collar is None else f":{collar}")
+        args += ["--fault", spec]
+    return args + ["--base-reboot", f"{w + FAULT_BASE_REBOOT_H:g}", "--reboots-per-day", f"{FAULT_REBOOTS_PER_DAY:g}"]
 
 
 def season_numbers(season: str, s: dict, warmup_days: float = 0) -> dict:
@@ -90,12 +116,16 @@ def season_numbers(season: str, s: dict, warmup_days: float = 0) -> dict:
         "uplink_lost_collision_pct": round(100 * radio.get("up_lost_collision", 0) / sent, 2),
         "channel_busy": s.get("channel_busy_fraction"),
         "collars_in_safe_mode_at_end": s["result"]["safe"],
+        "collars_on_latest_fence": s["result"].get("on_latest"),
+        "events_dropped": s["result"].get("events_dropped", 0),
+        "stim_faults": s["result"].get("stim_faults", 0),
+        "silent_out_min_per_cow_day": s["decision"].get("silent_out_min_per_cow_day"),
     }
 
 
 def year(seasons: list[dict]) -> dict:
     """The year from the season samples, each weighted by the days it stands for. Pure arithmetic."""
-    have = [s for s in seasons if s["season"] in SEASONS]
+    have = [s for s in seasons if s["season"] in SEASONS and not s.get("faults")]
     if not have:
         return {}
     weight = {s["season"]: SEASONS[s["season"]][2] for s in have}
@@ -122,22 +152,52 @@ def year(seasons: list[dict]) -> dict:
     }
 
 
-def report(seasons: list[dict], y: dict, ranch: list[str], sets: list[str] | None = None) -> str:
+def fault_rows(seasons: list[dict]) -> list[str]:
+    """The faulted runs beside their clean ones: what a bad week costs."""
+    clean = {s["season"]: s for s in seasons if not s.get("faults")}
+    bad = [s for s in seasons if s.get("faults")]
+    if not bad:
+        return []
+    order = {k: i for i, k in enumerate(SEASONS)}
+    plan = "; ".join(f"{k} {'base' if c is None else f'collar {c}'} from +{st} h" + (f" for {h} h" if h else "")
+                     for k, st, h, c in FAULT_PLAN)
+    rows = ["", f"## With faults ({plan}; base restart at +{FAULT_BASE_REBOOT_H} h; {FAULT_REBOOTS_PER_DAY} random "
+            "collar resets a collar a day)", "",
+            "| Season | Inside (clean) | Escapes (clean) | Safety violations | Silent outside min/cow/day | "
+            "In safe mode at end | On the latest fence | Events dropped | Uplinks lost |",
+            "|---|---|---|---|---|---|---|---|---|"]
+    for s in sorted(bad, key=lambda s: order.get(s["season"], 99)):
+        c = clean.get(s["season"], {})
+        rows.append(f"| {s['season']} | {s['containment']:.4f} ({c.get('containment', '-')}) | {s['escapes']} "
+                    f"({c.get('escapes', '-')}) | {s['safety_violations']} | {s.get('silent_out_min_per_cow_day')} | "
+                    f"{s['collars_in_safe_mode_at_end']} | {s.get('collars_on_latest_fence')}/{s['cows']} | "
+                    f"{s.get('events_dropped', 0)} | {s['uplink_loss_pct']} % |")
+    rows.append("")
+    rows.append("Safety violations must stay 0 under faults. A collar in safe mode at the end is expected (the failing "
+                "battery); one that reached it any other way is a finding.")
+    return rows
+
+
+def report(seasons: list[dict], y: dict, ranch: list[str], sets: list[str] | None = None,
+           bases: str | None = None) -> str:
     rows = ["| Season | Days | Inside | Cues/cow/day | Pulses/cow/day | Escapes | Net mAh/cow/day (worst collar) | "
             "Uplinks lost (range / collisions) |", "|---|---|---|---|---|---|---|---|"]
     order = {k: i for i, k in enumerate(SEASONS)}
-    for s in sorted(seasons, key=lambda s: order.get(s["season"], 99)):
+    for s in sorted((s for s in seasons if not s.get("faults")), key=lambda s: order.get(s["season"], 99)):
         net = (s["mah_used_per_cow_day"] or 0) - (s["mah_solar_per_cow_day"] or 0)
         rows.append(f"| {s['season']} | {s['days']} | {s['containment']:.4f} | {s['audio_per_cow_day']} | "
                     f"{s['pulses_per_cow_day']} | {s['escapes']} | {net:.1f} ({s['worst_net_mah_day']}) | "
                     f"{s['uplink_loss_pct']} % ({s['uplink_lost_range_pct']} / {s['uplink_lost_collision_pct']}) |")
+    skipped = round(max((s["days"] - s.get("days_counted", s["days"]) for s in seasons), default=0), 2)
+    warm = (f"each season's first {skipped:g} day(s) are start-up and not counted" if skipped
+            else "no start-up days left out")
     life = ("solar keeps up in every sampled season" if y.get("solar_keeps_up_all_year") else
             f"worst collar lasts about {y.get('worst_days_on_battery')} days from full in {y.get('worst_battery_season')}")
     return "\n".join([
         f"# Ranch year ({date.today():%Y-%m-%d}): {', '.join(ranch) or 'default ranch'}"
         + (f" with {', '.join(sets)}" if sets else ""), "",
-        f"An estimate from {y.get('days_counted')} counted simulated days ({', '.join(y.get('seasons', []))}; each "
-        "season's first day is start-up and not counted), weighted by the days each season stands for. Currents are "
+        f"An estimate from {y.get('days_counted')} counted simulated days ({', '.join(y.get('seasons', []))}; "
+        f"{warm}), weighted by the days each season stands for. Currents are "
         "datasheet-class (INF) until a board is measured (bench T3). The worst-collar battery includes start-up, so "
         "it errs high.", "",
         *rows, "",
@@ -149,7 +209,27 @@ def report(seasons: list[dict], y: dict, ranch: list[str], sets: list[str] | Non
         f"- **Radio, one base:** worst uplink loss {y.get('worst_uplink_loss_pct')} %, of it range "
         f"{y.get('worst_range_loss_pct')} %: range loss above a few percent means the land needs another base.",
         "" if y.get("covers_whole_year") else "- **Not the whole year:** some seasons weren't run.",
+        *([f"- **Bases** (tools/bases_needed.py, flat land): {bases}"] if bases else []),
+        *fault_rows(seasons),
     ]).rstrip() + "\n"
+
+
+def bases_line(ranch: list[str], cows: int | None) -> str | None:
+    """One line from tools/bases_needed.py for the ranch file's field (the last file that sets one)."""
+    import tomllib
+
+    from bases_needed import bases_needed
+    from shapely.geometry import box
+    width = height = None
+    n = cows
+    for f in ranch:
+        d = tomllib.loads(Path(f).read_text())
+        p = d.get("pasture", {})
+        width, height = p.get("width", width), p.get("height", height)
+        n = n or d.get("run", {}).get("cows")
+    r = bases_needed(box(0, 0, float(width or 600), float(height or 400)), int(n or 10))
+    return (f"{r['bases']} for {r['land_ha']} ha and {r['cows']} collars (one reaches {r['reach_m']} m at 5 % loss, "
+            f"serves {r['collars_per_base']}); the simulator runs one.")
 
 
 def main(argv=None):
@@ -166,14 +246,17 @@ def main(argv=None):
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--out", type=Path, default=Path("runs/ranch-year"))
     ap.add_argument("--fresh", action="store_true")
+    ap.add_argument("--faults", action="store_true", help="also run each season with FAULT_PLAN")
     a = ap.parse_args(argv)
     a.out.mkdir(parents=True, exist_ok=True)
     jobs = [{"work": str(a.out), "season": s, "days": a.days, "warmup_days": a.warmup_days, "seed": a.seed,
              "year": a.year,
              "ranch": [str(Path(f).resolve()) for f in a.ranch], "cows": a.cows, "set": a.set} for s in a.seasons]
+    if a.faults:
+        jobs += [j | {"faults": True} for j in jobs]
     seasons = run_jobs(a.out, jobs, season_job, a.jobs, fresh=a.fresh)
     y = year(seasons)
-    text = report(seasons, y, a.ranch, a.set)
+    text = report(seasons, y, a.ranch, a.set, bases_line(a.ranch, a.cows))
     (a.out / "year.json").write_text(json.dumps({"seasons": seasons, "year": y}, indent=1))
     (a.out / "report.md").write_text(text)
     print(text)

@@ -45,3 +45,27 @@ def test_the_year_weights_seasons_by_their_days():
 def test_solar_that_keeps_up_has_no_days_on_battery():
     y = ry.year([ry.season_numbers("summer", summary(soc_min=0.85))])
     assert y["worst_days_on_battery"] is None and y["solar_keeps_up_all_year"] and not y["covers_whole_year"]
+
+
+def test_faulted_runs_stay_out_of_the_year_and_get_their_own_table():
+    clean = ry.season_numbers("winter", summary(soc_min=0.80), warmup_days=1) | {"faults": False}
+    bad = ry.season_numbers("winter", summary(soc_min=0.30), warmup_days=1) | {"faults": True}
+    y = ry.year([clean, bad])
+    assert y["worst_days_on_battery"] == round(3000 * 0.8 / 75.0)  # the clean run's battery, not the leaking cell's
+    text = ry.report([clean, bad], y, ["x.toml"], bases="1 for 24 ha")
+    assert "## With faults" in text and "**Bases**" in text
+    assert text.count("| winter |") == 2  # once in each table
+
+
+def test_fault_plan_becomes_run_arguments_after_the_warm_up():
+    args = ry.fault_args(1)
+    assert "base_off:36:6" in args and "failing_battery:24:0:2" in args
+    assert args[args.index("--base-reboot") + 1] == "54"
+    kinds = {k for k, *_ in ry.FAULT_PLAN}
+    import opsim.faults
+    assert kinds <= set(opsim.faults.KINDS)
+
+
+def test_the_report_names_the_bases_the_land_needs():
+    line = ry.bases_line(["sim/ranches/nm-dry-cows.toml"], None)
+    assert line.startswith("1 for 24.0 ha and 40 collars")

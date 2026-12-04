@@ -1,5 +1,6 @@
 // Simulated HAL, pulse board, power and radio medium around the unchanged firmware core (sim/docs/simulator.md §2, §4).
 // Model numbers are INF (Claude's estimates) until bench data replaces them; every one is a named parameter.
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <deque>
@@ -54,11 +55,15 @@ struct Board {
       else chg *= std::exp(-dt / P.tau_chg_off);
       bool charger_runs = chg > P.interlock_below && v < P.v_max && v < P.v_ov;
       if (charger_runs) {
-        double e = 0.5 * c * v * v + P.chg_w * dt;
+        // The charger regulates at v_max: it draws for the energy it stores, not a full 1 W while the cap sits at
+        // v_max. Billing the full chg_w there made a stuck charger switch (fault 3) drain ~360 mA, a flat collar in
+        // 7 h (found 2026-12-04, ranch_year --faults); really it only replaces the bleed (a few mA).
+        double e0 = 0.5 * c * v * v;
+        double e = std::min(e0 + P.chg_w * dt, 0.5 * c * P.v_max * P.v_max);
         v = std::sqrt(2 * e / c);
-        if (v > P.v_max) v = P.v_max;
-        mah += P.chg_w * dt / (P.vbat * P.charger_eff) / 3.6;  // W*s -> mAh at vbat
-        stim_j += P.chg_w * dt;
+        double added = e - e0;
+        mah += added / (P.vbat * P.charger_eff) / 3.6;  // J -> mAh at vbat
+        stim_j += added;
       }
       double tau = (chg < P.dump_below) ? (P.tau_dump * P.tau_bleed / (P.tau_dump + P.tau_bleed)) : P.tau_bleed;
       v *= std::exp(-dt / tau);

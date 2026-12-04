@@ -141,6 +141,11 @@ warning zone within 60 s at her speed; elsewhere in the band a fix every 10 s or
 Firmware test `collar_gnss_by_time_to_the_line`; in the simulator `--set gnss_mode=1`. Turning it on is the owner's call
 (#33); a ranch-year run with it gives the battery number to decide on.
 
+**A stuck charger switch keeps the cap at 250 V (found 2026-12-04, `ranch_year --faults`).** The simulator billed it
+as 1 W nonstop (fixed in `firmware/sim/sim.cpp`); on a real board the firmware latches the fault but can't turn a
+stuck switch off, so the cap stays charged until the switch frees. Hardware is paused: for the pulse board, a supply
+cut the firmware controls (or the dump held on by the fault latch). Not designed.
+
 **Full audit 2026-12-02** ([Claude](docs/audits/claude-full-audit-2026-12-02.md); Codex
 [#56](docs/audits/codex-collar-base-recovery-2026-12-02.md) and [#57](docs/audits/codex-cows-world-engine-2026-12-02.md),
 merged). **Fixed 2026-12-02 (owner: "fix all"):** Claude #1-#7, #9, #10, #13-#16 (except below);

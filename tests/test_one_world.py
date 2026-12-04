@@ -132,6 +132,29 @@ def test_a_failing_battery_drains_faster(tmp_path):
         r.sim.close()
 
 
+def test_a_stuck_charger_switch_costs_milliamps_not_the_battery(tmp_path):
+    """A pulse fault is a stuck charger switch (inject 3): the cap sits at its regulated voltage and the charger only
+    replaces the bleed. Before 2026-12-04 the sim billed the full 1 W every millisecond at v_max: ~360 mA, a flat
+    collar 7 h after the fault (ranch_year --faults)."""
+    from opsim.native import find_lib
+    from opsim.run import Runner, parse_args
+
+    try:
+        find_lib()
+    except FileNotFoundError:
+        pytest.skip("host-built firmware library is unavailable")
+    r = Runner(parse_args(["--cows", "2", "--plan", "static", "--track-s", "0", "--start", "2026-06-01T03:00:00",
+                           "--fault", "pulse_fault:0:0:1", "--out", str(tmp_path / "p")]))
+    try:
+        for k in range(600):  # ten night minutes: no sun
+            r.step(k)
+        used = r.sim.out["mah_used"]
+        assert r.sim.out["stim_fault"][1]
+        assert used[1] - used[0] < 1.5  # bleed 0.5 C V^2 / tau ~ 8 mW: ~3 mA, 0.5 mAh in 10 min (was ~60 mAh)
+    finally:
+        r.sim.close()
+
+
 def test_a_scheduled_fault_starts_and_ends_on_time(tmp_path):
     from opsim.native import find_lib
     from opsim.run import Runner, parse_args
