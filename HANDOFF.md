@@ -2,23 +2,20 @@
 
 Written 2026-12-02. Direction: [ROADMAP.md](ROADMAP.md); current phase and next steps: [PLAN.md](PLAN.md).
 
-## Latest (Claude, 2026-12-04): stall cause found, F7 fixed, F14 gates 1-3 built
-- `main` = `110e175` + docs (local commits; pushed only after the full check). Live still `7801f72`. Nothing deployed.
-- **Fixed:** the one failing test (`test_a_guided_move_warns_earlier...`): `guide._across` dropped the back line when
-  it lay on the fence's own edge (start of a move). Now intersects with the ground itself.
-- **Second-move stall (PLAN §3 item 1):** rotation moves are open moves. (a) F7 regression: fear of the new trough,
-  learned behind a fence, sent a crossed herd back (seed 1 h58: 30 across, h59 back). Fixed: fear holds only while
-  the warning place is on her way (`Herd.water_fear_of`, `water_fear_x/y`). Seed 1's second move now finishes in
-  8.2 h. (b) Seed 2: the herd never goes over; an open move only waits. Likely the live box's cause (INFERRED, box not
-  looked at). Owner question in PLAN §4a; nothing changed.
-- **F14 gates 1-3:** `sim/opsim/devices.py` (boundary, `drive()`), `sim/opsim/opencollar.py` + `sim/opencollar/oc_bank.c`
-  (their core unchanged, pin checked; one core + flash image per collar), `tests/test_opencollar.py` (15). Observed: a
-  reboot clears their auto shut-off.
-- **Running when written:** v7 gate trial `--water front` (`runs/v7-front-2026-12-04.txt`, results in that folder) and
-  the F2 rescore (`runs/rescore-2026-12-04/seed{1,2,3}.txt`). Next: read them, tune `server/engine/push.py`
-  (`STEP_SHARE`, `PRESS_MAX_PER_STEP`, `LAG_HISTORY_M`) if v7 misses its gate, F8 refit, full `tools/check.sh`, push.
-- Trip-wires: zsh doesn't split `$VAR`; `pkill -f` can match its own shell; detached runs (`( ... &)`) don't notify:
-  check with `pgrep -f`.
+## Latest (Claude, 2026-12-04, afternoon): building again; nothing deployed
+- `main` pushed; live still `7801f72`. Full check passed on `4686e0d` (293 passed); later commits not full-checked yet.
+- **Owner, 2026-12-04:** reason first, short checks, no long runs in place of thinking (memory note). Keep moving.
+- **Done today:** guided-move back line at the fence edge; F7 trough fear only "on her way"; rotation moves guided
+  (#109, every move finished in the live-layout trial); F14 gates 1-3 (OpenCollar core behind `opsim.devices`);
+  trials and calibrate resume after a crash; Zephyr chosen (#51) and the collar builds for the Wio L1
+  (`tools/build_collar.sh`, watchdog); Phase 3 first cut `tools/ranch_year.py` (+ `--set`); v7's missing 15 m back
+  margin restored (cause of the 148-min loose cow); `gnss_mode` 1 (GPS by time to the line) built, off.
+- **Waiting on the owner:** deploy (rotation fix goes live); turn on `gnss_mode` 1 (battery: 8 days in winter now,
+  PLAN §4b) after a ranch-year run with `--set gnss_mode=1`; a v7 gate run with the margin; Renode download (blocked
+  by the permission check).
+- **Parked:** F8 grid (fit rule written, cow-model §10).
+- Trip-wires: zsh doesn't split `$VAR`; `pkill -f`/`pgrep -f` patterns match their own shell (use `[x]yz`);
+  detached runs don't notify; Zephyr v4.5.0 lacks the L1's GPS-enable and charger pins (our overlay).
 
 ## Earlier (Claude, 2026-12-02 late): W1-W4 done
 - **Live `7801f72`** (check: 255 passed, 8 Chromium skips, firmware 45; receipt OK; 4 services active). `main` is ahead

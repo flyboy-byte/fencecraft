@@ -8,6 +8,7 @@ a calving or a heat wave it didn't sample isn't in it.
 
     python tools/ranch_year.py --ranch sim/ranches/nm-dry-cows.toml --days 3 --out runs/ranch-year
     python tools/ranch_year.py ... --seasons winter summer        # some seasons only
+    python tools/ranch_year.py ... --set gnss_mode=1 --out runs/ranch-year-gnss1   # the GPS by time to the line
 
 Each season is saved as it finishes (tools/trial_jobs.py): run it again with the same --out to carry on.
 """
@@ -48,6 +49,8 @@ def season_job(settings: dict) -> dict:
         cmd += ["--ranch", f]
     if settings.get("cows"):
         cmd += ["--cows", str(settings["cows"])]
+    for kv in settings.get("set") or []:  # firmware simulator settings, e.g. gnss_mode=1
+        cmd += ["--set", kv]
     r = subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT)
     if r.returncode not in (0, 2):
         raise RuntimeError(f"{settings['season']}: opsim.run failed: {r.stderr[-1500:]}")
@@ -119,7 +122,7 @@ def year(seasons: list[dict]) -> dict:
     }
 
 
-def report(seasons: list[dict], y: dict, ranch: list[str]) -> str:
+def report(seasons: list[dict], y: dict, ranch: list[str], sets: list[str] | None = None) -> str:
     rows = ["| Season | Days | Inside | Cues/cow/day | Pulses/cow/day | Escapes | Net mAh/cow/day (worst collar) | "
             "Uplinks lost (range / collisions) |", "|---|---|---|---|---|---|---|---|"]
     order = {k: i for i, k in enumerate(SEASONS)}
@@ -131,7 +134,8 @@ def report(seasons: list[dict], y: dict, ranch: list[str]) -> str:
     life = ("solar keeps up in every sampled season" if y.get("solar_keeps_up_all_year") else
             f"worst collar lasts about {y.get('worst_days_on_battery')} days from full in {y.get('worst_battery_season')}")
     return "\n".join([
-        f"# Ranch year ({date.today():%Y-%m-%d}): {', '.join(ranch) or 'default ranch'}", "",
+        f"# Ranch year ({date.today():%Y-%m-%d}): {', '.join(ranch) or 'default ranch'}"
+        + (f" with {', '.join(sets)}" if sets else ""), "",
         f"An estimate from {y.get('days_counted')} counted simulated days ({', '.join(y.get('seasons', []))}; each "
         "season's first day is start-up and not counted), weighted by the days each season stands for. Currents are "
         "datasheet-class (INF) until a board is measured (bench T3). The worst-collar battery includes start-up, so "
@@ -154,6 +158,8 @@ def main(argv=None):
     ap.add_argument("--days", type=float, default=3.0, help="simulated days per season that count")
     ap.add_argument("--warmup-days", type=float, default=1.0, help="run first and not counted (start-up)")
     ap.add_argument("--cows", type=int)
+    ap.add_argument("--set", action="append", default=[], metavar="NAME=VALUE",
+                    help="firmware simulator setting for every season, e.g. gnss_mode=1 (GPS by time to the line)")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--year", type=int, default=2027)
     ap.add_argument("--seasons", nargs="+", choices=list(SEASONS), default=list(SEASONS))
@@ -164,10 +170,10 @@ def main(argv=None):
     a.out.mkdir(parents=True, exist_ok=True)
     jobs = [{"work": str(a.out), "season": s, "days": a.days, "warmup_days": a.warmup_days, "seed": a.seed,
              "year": a.year,
-             "ranch": [str(Path(f).resolve()) for f in a.ranch], "cows": a.cows} for s in a.seasons]
+             "ranch": [str(Path(f).resolve()) for f in a.ranch], "cows": a.cows, "set": a.set} for s in a.seasons]
     seasons = run_jobs(a.out, jobs, season_job, a.jobs, fresh=a.fresh)
     y = year(seasons)
-    text = report(seasons, y, a.ranch)
+    text = report(seasons, y, a.ranch, a.set)
     (a.out / "year.json").write_text(json.dumps({"seasons": seasons, "year": y}, indent=1))
     (a.out / "report.md").write_text(text)
     print(text)
