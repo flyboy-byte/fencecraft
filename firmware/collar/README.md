@@ -24,7 +24,7 @@ Until it is provisioned it stays off the air.
 | File | What |
 |---|---|
 | `src/board_hal.cpp` | the core's HAL on this board: SX1262 radio (receive windows after each send), NMEA GPS with its power switch, PWM buzzer, battery divider, charger pin, die temperature, flash (NVS) |
-| `src/main.cpp` | identity from flash, provisioning and status on the USB console, the wake loop |
+| `src/main.cpp` | identity from flash, provisioning and status on the USB console, the wake loop, a 60 s watchdog (fed at least every 15 s, counts in sleep) |
 | `boards/wio_tracker_l1.overlay` | pins v4.5.0's drivers don't cover (GPS supply, charger status), from Zephyr's newer board file |
 | `prj.conf`, `Kconfig` | drivers on; radio frequency (bench default 915.0 MHz) and power |
 
@@ -37,5 +37,5 @@ Until it is provisioned it stays off the air.
 - Battery percent is linear 3.30-4.15 V until the cell is measured (bench T3).
 
 ## Not done yet
-Renode (the real binary on a simulated nRF52840, E6), a watchdog, the radio channel plan and hopping, power
+Renode (the real binary on a simulated nRF52840, E6), the radio channel plan and hopping, power
 measurements, and anything on real hardware.

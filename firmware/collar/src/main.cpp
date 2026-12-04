@@ -10,6 +10,7 @@
 #include <cstring>
 
 #include <zephyr/console/console.h>
+#include <zephyr/drivers/watchdog.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/sys/reboot.h>
@@ -20,6 +21,32 @@
 LOG_MODULE_REGISTER(collar, LOG_LEVEL_INF);
 
 namespace {
+
+// Watchdog: the collar restarts if the loop stops for this long (it boots into what flash holds: fence, counters).
+// The nRF watchdog keeps counting in sleep, so the loop never sleeps longer than kFeedMs.
+constexpr uint32_t kWatchdogMs = 60000, kFeedMs = 15000;
+const struct device* const kWdt = DEVICE_DT_GET(DT_ALIAS(watchdog0));
+int g_wdt_channel = -1;
+
+void watchdog_start() {
+  if (!device_is_ready(kWdt)) {
+    LOG_ERR("watchdog not ready: running without one");
+    return;
+  }
+  struct wdt_timeout_cfg cfg {};
+  cfg.window.min = 0;
+  cfg.window.max = kWatchdogMs;
+  cfg.flags = WDT_FLAG_RESET_SOC;
+  g_wdt_channel = wdt_install_timeout(kWdt, &cfg);
+  if (g_wdt_channel < 0 || wdt_setup(kWdt, WDT_OPT_PAUSE_HALTED_BY_DBG)) {
+    LOG_ERR("watchdog setup failed: running without one");
+    g_wdt_channel = -1;
+  }
+}
+
+void watchdog_feed() {
+  if (g_wdt_channel >= 0) wdt_feed(kWdt, g_wdt_channel);
+}
 
 constexpr uint8_t kNvIdentity = 0x20;  // above the core's own NvKey values
 constexpr uint32_t kIdentityMagic = 0x46434944;  // "FCID"
@@ -109,14 +136,18 @@ int main() {
   std::memcpy(id.key, s.key, sizeof(id.key));
   id.species = op::SPECIES_CATTLE;
   id.motion_mode = 1;  // no IMU on this board: movement from the GPS track (#54)
+  watchdog_start();  // only once provisioned: an unprovisioned collar waits on the console indefinitely
   g_collar.boot(&g_hal, id);
   g_running = true;
   LOG_INF("collar %u up, net 0x%04x", unsigned(id.id), id.net);
   for (;;) {
+    watchdog_feed();
     uint64_t next = g_collar.wake();
     g_hal.service();
     uint64_t edge = g_hal.next_edge();
-    g_hal.sleep_until(edge < next ? edge : next);
+    uint64_t until = edge < next ? edge : next;
+    uint64_t feed_by = g_hal.now_ms() + kFeedMs;
+    g_hal.sleep_until(until < feed_by ? until : feed_by);
     g_hal.service();
   }
   return 0;
