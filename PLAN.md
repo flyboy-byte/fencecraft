@@ -82,7 +82,7 @@ candidate before a deploy; no deploy unless the owner asks. Commit to `main`.
 |---|---|---|---|
 | C1 | Ranch manager points at the wrong ranch (P1) | every read and write in one run goes to one named ranch; mismatched or missing target fails closed; shared-ranch acting needs an explicit target; checked through the real HTTP client on a disposable app | not started |
 | C2 | Ranch manager log (P2) | logs the observation and request (or a replayable digest); unknown write results reconciled by action id; a cut last line doesn't stop a restart; a failed read is "unavailable", not "no rotation" | not started |
-| C3 | Short fast-forward from pause skips jobs (P2) | a skip that lands in one tick runs move, strip, rotation and alert jobs at the target; checked after a restart | not started |
+| C3 | Short fast-forward from pause skips jobs (P2) | a skip that lands in one tick runs move, strip, rotation and alert jobs at the target; checked after a restart | **done 2026-12-04**: `Session.sync(jobs=True)` at the skip's target (`sandbox_runner.py`); tests/test_sandbox_runner.py asserts the jobs ran at the target time |
 | C4 | OpenCollar: a second bank wipes the first (P1) | one live bank per process enforced, or separate state per bank; two-bank test | not started |
 | C5 | Live-layout trial misses samples (P2) | samples scheduled from the observation start; move outcomes from move history; expected vs actual sample counts recorded; fractional warm-up test | not started |
 

@@ -163,7 +163,10 @@ class Session:
         self.credit = 0.0
         self.recent_activity = deque(maxlen=60)
 
-    def sync(self, speed: int, paused: bool, *, checkpoint: bool = False):
+    def sync(self, speed: int, paused: bool, *, checkpoint: bool = False, jobs: bool | None = None):
+        """`jobs`: run the ranch's moves, strips, rotation and alerts this time; by default only while running. A
+        fast-forward that ends in pause runs them once at its target, as if the ranch had run there and paused
+        (Codex audit #68 P2)."""
         runner, agent = self.runner, self.radio.agent
         # Save the collar and herd state before exposing a newer clock to the app.
         if checkpoint or runner.now() - self.saved_at >= 60:
@@ -198,7 +201,7 @@ class Session:
                 if done:  # checkpoint now: a crash before the next 60 s save must not undo a drill marked done
                     state.save(runner)
                     self.saved_at = runner.now()
-            if not paused:
+            if (not paused) if jobs is None else jobs:
                 moves.advance(conn)
                 strips.advance(conn)
                 rotation.advance(conn)
@@ -257,7 +260,7 @@ class Session:
             speed, paused = saved_speed, saved_pause
             self.credit = 0.0
         if reached or finished or now - self.last_sync >= 1:
-            self.sync(speed, paused or finished, checkpoint=reached or finished)
+            self.sync(speed, paused or finished, checkpoint=reached or finished, jobs=True if reached else None)
             self.last_sync = now
         if reached:
             # Clear the request only after the checkpoint and published ranch time succeed.

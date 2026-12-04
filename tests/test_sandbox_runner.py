@@ -119,7 +119,13 @@ def test_runner_delivers_ranch_fences_and_sleeps(fresh_db, tmp_path, monkeypatch
             assert pending["skip_to"] == scheduled.json()["skip_to"]
             assert pending["clock"]["last_ranch_time"] == start
 
-            boss.tick()
+            from engine import sandbox_runner
+            ran = []
+            with monkeypatch.context() as jobs:  # Codex #68 P2: a skip that lands in pause still runs the ranch jobs
+                real = sandbox_runner.moves.advance
+                jobs.setattr(sandbox_runner.moves, "advance", lambda conn: (ran.append(session.runner.now()), real(conn)))
+                boss.tick()
+            assert ran and ran[-1] == start + 15
             now = client.get("/api/sandbox").json()
             assert now["state"] == "paused" and now["speed"] == 15 and now["skip_to"] is None
             assert session.runner.now() == start + 15
