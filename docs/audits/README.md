@@ -20,31 +20,15 @@ cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmw
 tools/check.sh                                                   # everything, about 10 min, needs Docker or OP_TEST_DB
 ```
 
-## The 2026-12-03 batch: what is and isn't proven
-**Test record:** firmware 47, 0 failed. One full Python run: 260 passed, 2 failed, 8 skipped (Chromium). Both failures
-were stale expectations (a restore-message test, a generated file); fixed, and only those two files were rerun.
-There is **no release receipt** for this commit, so run `tools/check.sh` before any deploy. Nothing deployed.
+## State of the work queue (2026-12-03 evening)
+PLAN §3 has one row per item with what is built, how it is checked and what is missing. Rows marked "built and
+tested" have focused tests named there; the full-suite result for the final commit is its receipt in
+`runs/receipts/` (local only) or HANDOFF. Things nobody has checked yet: the app cards in a browser, a trial with a
+real lane, the ranch manager on the live ranch, whether F7 unsticks the live move (a local reproduction is running).
 
-| Change | Where | Evidence | Not checked |
-|---|---|---|---|
-| F7 water memory | `sim/opsim/cattle/` (`water_for`, `learning.hear`) | unit test of the choice only | learning from a real warning; that it unsticks the live move; cow scores, F1, F2 not rerun |
-| Live move stuck: cause | live DB and sim status read 2026-12-03 | **inferred** from cow positions, trough places and the nearest-water code | not reproduced in a local run |
-| F11 pulse state | `collar.cpp` (flag 128), `ui.js` `pulseAvailability`, `views.js` | builds; existing tests | no test of the flag or the card; not seen in a browser |
-| F20 fence numbers | `fences.py` `_free_version` | existing tests | no wrap-around test |
-| F22 counter ceiling | `base_radio.cpp`, `base/agent/core.py` | firmware test of the stop | the Pi topping up the range |
-| Temporary report rate | `Config.ttl_q`, `collar.cpp`, `moves.py` | firmware test of expiry | reboot mid-move; the engine does not resend after a collar drops it |
-| F27 weather traces | `weather.py`, `sim/weather/*.csv` (synthetic) | same trace gives same samples | restart/restore; whether "cold-no-charge" really stops charging |
-| F6 | `fit.py` default step 1 s | none | dt 1 against 5 never compared |
-| Move screen: v6/v7, report rate | `app/web/move.js` | none | not opened in a browser |
-| Trial `--water front` | `tools/herd_move_trial.py` | none | never run; v7 not tuned |
-| F29 ranch manager A-B | `tools/ranch_manager.py` | test of `decide()` only | never run against an engine; no field tasks (slice C) |
-
-**Not built:** lane-following cut, collar warn-on-time-to-line, F8 refit, F24 cow side, F14 OpenCollar, F3 check,
-W2 phone walk.
-
-**Worth a hard look (suspicions, unverified):** water memory is kept by trough order, so removing a trough mark could
-move it to the wrong trough; after `ttl_q` expires the engine may expect faster reports than the collar sends; fence
-numbers held only by an offline collar's stored-but-not-running fence are not in `_free_version`'s held set.
+**Worth a hard look (suspicions, unverified):** progress along a bent way jumps a few metres on the inside of a
+corner (`guide.Way`); trough memory slots are matched within 8 m, so two troughs closer than that share one; the
+ranch manager trusts `started` from the rotation API to tell its rotation from a person's.
 
 ## Filing findings
 `docs/audits/<model>-<topic>-<YYYY-MM-DD>.md` plus a row in the docs index. Include file and line, what is wrong, and

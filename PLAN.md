@@ -63,21 +63,21 @@ build sheets: [docs/build-sheets.md](docs/build-sheets.md).
 
 | # | Item | State (2026-12-03) | Missing for done |
 |---|---|---|---|
-| 1 | Live ranch first move stuck ("waiting for 27") | cause **inferred**, not reproduced; F7 is the proposed fix | reproduce the live layout locally; show the move finishes (or find the real cause) |
-| 2 | F7 water memory | built (cow memory per trough, 2026-12-03) | memory keyed by trough position, not list order; learning from a real warning tested; F2 and F1 rerun |
-| 3 | Move-mode report rate expires on the collar | firmware + engine built, firmware test | engine must expect the usual rate once it lapses (guided "lost" check); reboot case |
-| 4 | F11 pulse availability | flag 128 + app card built | tests: flag set at the cap; card states |
-| 5 | F20 safe fence-number reuse | `_free_version` built | include fences stored but not running; wrap test (Codex #62 case) |
-| 6 | F22 radio counter ceiling | firmware stop + Pi top-up built, firmware test | agent test of the top-up |
-| 7 | F6 step size | **not done** (only the fit default changed) | scale per-step draws by dt; dt 1 vs 5 daily totals within 5 % |
-| 8 | F27 replayable weather | **partial**: 4 synthetic scenes, no metadata | header with source, place, UTC, units, hash; ranch-file option; restart replays the same |
+| 1 | Live ranch first move stuck ("waiting for 27") | **reproduced locally** (`tools/live_ranch_trial.py`: waiting for 27 after 2 sim h). Full runs, live code vs this code: `runs/live-trial-2026-12-03/` | read the runs: does the move finish with F7? |
+| 2 | F7 water memory | **built and tested 2026-12-03**: memory kept per trough place; learning from a real warning tested | F2 and F1 rerun |
+| 3 | Move-mode report rate expires on the collar | **built and tested 2026-12-03**: collar expiry (firmware test); engine expects the usual rate at the same time; a reboot gets the fast setting resent (engine test) | — |
+| 4 | F11 pulse availability | **built and tested 2026-12-03**: firmware flag test, app card test | seen in a browser |
+| 5 | F20 safe fence-number reuse | **built and tested 2026-12-03**: skips group, stored-not-running and offline-running numbers at the wrap (Codex #62 case) | — |
+| 6 | F22 radio counter ceiling | **built and tested 2026-12-03**: firmware stop and Pi top-up | — |
+| 7 | F6 step size | **built, check running**: heading wobble scales with the step; `python -m opsim.cattle.stepcheck` (pooled over seeds). Results: `runs/f6-2026-12-03/new.txt` (this code) and `old.txt` (before) | the pooled check within 5 % |
+| 8 | F27 replayable weather | **built and tested 2026-12-03**: header (source, place, start, units), hash kept in checkpoints, ranch-file option, UTC traces supported, restart replays. Scenes are synthetic | a real recorded trace |
 | 9 | App: v6/v7 and report rate on the move screen | built | check at 412 px |
 | 10 | Trial `--water front` and v7 tuning | option built, never run | run it; tune `push.py`; gate as in guided-move.md |
-| 11 | Lane-following cut (`guide._cut`) | not started | cut along the lane centreline; L-lane test |
-| 12 | F29 ranch manager | **sketch**: slices A-B logic, never run | run against an engine; stale collars, refused requests, takeover; slice C field tasks |
+| 11 | Lane-following cut (`guide._cut`) | **built and tested 2026-12-03**: the way is the shortest walk through the opened fence; U-lane test; straight moves unchanged | a trial with a real lane |
+| 12 | F29 ranch manager | **built and tested 2026-12-03**: `sim/opsim/manager.py`, slices A-C against a real engine (tests/test_manager.py) | run it on the live ranch (needs a deploy) |
 | 13 | Collar warn on time to the line | not started; waits on the v7 decision | firmware + test |
 | 14 | F8 refit, F24 cow side | not started | calibration runs after F7 |
-| 15 | F14 OpenCollar | not started | licence check first, then Codex #58 gates |
+| 15 | F14 OpenCollar | licence checked 2026-12-03: firmware Apache-2.0 (Monocypher CC0/BSD), usable from GPL-3.0; no use of their name or logo. Pinned checkout cloning to `runs/opencollar-de11033` (not vendored) | Codex #58 gates 1-3 (L) |
 | 16 | F3 battery over a sandbox wake; W2 phone walk | not started | the checks themselves |
 
 **History:** W1-W5 were built 2026-12-02 (detail in §4b and HANDOFF); the 2026-12-03 batch is items 2-9, 12 above.

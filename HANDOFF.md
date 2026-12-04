@@ -2,16 +2,21 @@
 
 Written 2026-12-02. Direction: [ROADMAP.md](ROADMAP.md); current phase and next steps: [PLAN.md](PLAN.md).
 
-## Latest (Claude, 2026-12-03): batch built, not deployed
-- Live is still `7801f72`. What was built, how well each piece is checked, and what is left:
-  [docs/audits/README.md](docs/audits/README.md).
-- No release receipt for this commit: run `tools/check.sh` before `ship.sh`.
-- Next: deploy when the owner asks, then see whether the public ranch's stuck move finishes (unproven). After F7, rerun
-  F2 and F1. Then v7 tuning (`--water front`), F8, F14.
-- Owner: build, one test pass, no deploy unless asked, plain short replies, no subagents.
-- Docs for auditors: easy to follow, not restrictive, and nothing claimed that wasn't checked.
-- Trip-wires: zsh doesn't split `$VAR`; `tools/build_site.py` takes an output dir; a new ranch table goes in `db.py`
-  RANCH_TABLES and `deploy/vps/rollback-live.sql`; F1 gate rule unchanged; #107, #108.
+## Latest (Claude, 2026-12-03 evening): work queue items rebuilt solid; runs left going
+- **Owner, 2026-12-03:** every list item built to full scope and solid; "fast" means less testing, never thinner code.
+  The work queue (PLAN §3) was rewritten with an honest state per item.
+- `main` = the commit after `6d1ae51` (pushed); live still `7801f72`. Nothing deployed.
+- **Left running when the session closed (local CPU; read the files, don't rerun):**
+  - `runs/f6-2026-12-03/new.txt` and `old.txt`: F6 step check, this code against the code before (pooled, 6 seeds).
+  - `runs/live-trial-2026-12-03/new.txt` and `live7801.txt` (+ `results.json` in the folders): the live ranch's
+    layout on this code and on the live code `7801f72`. Does the first move finish with F7?
+  - `runs/check-final.log` and `runs/receipts/<commit>.json`: the one full test pass (`tools/check.sh`).
+- **Next:** read those; fix anything the check finds; then v7 tuning (`herd_move_trial.py --water front`), F2 rerun
+  after F7, F8, F14 (Codex #58 gates). Collar warn-on-time-to-line waits on the owner's v7 decision.
+- Scratch worktrees in the session scratchpad (`base` at `01effeb`, `live` at `7801f72`) can be removed with
+  `git worktree prune` once the runs are read.
+- Trip-wires: zsh doesn't split `$VAR`; `pkill -f` with a pattern can match its own shell; `tools/build_site.py`
+  takes an output dir; a new ranch table goes in `db.py` RANCH_TABLES and `deploy/vps/rollback-live.sql`.
 
 ## Earlier (Claude, 2026-12-02 late): W1-W4 done
 - **Live `7801f72`** (check: 255 passed, 8 Chromium skips, firmware 45; receipt OK; 4 services active). `main` is ahead
