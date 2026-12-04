@@ -21,7 +21,7 @@ def test_a_failure_keeps_the_others_and_a_rerun_carries_on(tmp_path):
     jobs = [{"seed": s, "calls": str(calls), "flaky": str(flaky)} for s in (1, 2, 3)]
     out = tmp_path / "out"
     got = run_jobs(out, jobs, worker, workers=2)
-    assert sorted(r["seed"] for r in got) == [1, 3]
+    assert sorted(r["seed"] for r in got) == [1, 3] and all(r["code"] for r in got)
     saved = json.loads((out / "results.json").read_text())
     assert any("error" in r and "seed 2 broke" in r["error"] for r in saved)
     assert (out / "failed" / f"{job_name(jobs[1])}.json").exists()

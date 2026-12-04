@@ -13,6 +13,13 @@ def test_the_line_goes_where_only_a_couple_are_left_behind():
     assert push.herd_line([300.0] * 30, 15.0, 100.0) == 100.0  # never past the new paddock
 
 
+def test_cows_left_behind_are_capped_in_all_not_only_per_step():
+    assert push.room_behind(30, 0) == 2      # two at a step
+    assert push.room_behind(30, 2) == 1      # 3 of 30 behind in all
+    assert push.room_behind(30, 3) == 0 and push.room_behind(30, 8) == 0
+    assert push.room_behind(5, 0) == 1 and push.room_behind(5, 1) == 0  # a small herd: one at most
+
+
 def test_the_forecast_runs_the_cow_model_on_reports_and_repeats():
     cows = [{"id": i, "x": 50.0 + i, "y": 50.0, "vx": 0.2, "vy": 0.0, "dry_min": 60} for i in range(4)]
     area, water = [(0, 0), (300, 0), (300, 100), (0, 100)], [(280.0, 50.0)]
@@ -60,6 +67,35 @@ def test_one_cow_staying_put_does_not_stop_the_move(app):
     with db.connection() as conn:
         assert not conn.execute("SELECT 1 FROM collar_config").fetchall()
         assert fences.current_config(conn)["settings"]["report_interval_min"] == 10
+
+
+def test_the_herd_line_waits_while_its_share_is_already_behind(app):
+    """Three cows of 20 stay put: never more than two (a tenth) are left behind in all; once one is, the other two would
+    make three, so the herd's line waits rather than leave them."""
+    h, feed = login(app), Feed(app)
+    ids = list(range(1000, 1020))
+    still = ids[:3]
+    lat = lambda i: 34.0505 + 0.00008 * (i % 20)  # noqa: E731
+    feed.send(*[feed.status(c, T0, lat=lat(c), lon=-106.8990) for c in ids])
+    assert app.post("/api/fences", json={"inclusion": square(-106.9, 34.05, 0.003), "name": "West",
+                                         "accept_warnings": True}, headers=h).status_code in (200, 201)
+    r = app.post("/api/move", json={"inclusion": square(-106.897, 34.05, 0.003), "name": "East", "mode": "guide",
+                                    "guide_version": 7, "report_min": 2, "lag_report_min": 1,
+                                    "accept_warnings": True}, headers=h)
+    assert r.status_code < 300, r.text
+    begin, most, capped = r.json()["begin"], 0, False
+    db = app.app.state.db
+    for k in range(40):
+        t = begin + 120 * k
+        lon = min(-106.8955, -106.8990 + 0.00025 * k)
+        feed.send(*[feed.status(c, t, lat=lat(c), lon=-106.8993 if c in still else lon) for c in ids])
+        with db.connection() as conn:
+            moves.advance(conn)
+            plan = get_meta(conn, "herd_move")
+        most = max(most, len(plan.get("lagging", {})))
+        capped = capped or "already are" in (plan.get("reason") or "")
+    assert 1 <= most <= 2 and capped and plan["dest"] is None
+    app.post("/api/move/cancel", headers=h)
 
 
 def test_move_mode_reports_lapse_on_the_collar_and_in_the_engine_and_a_reboot_gets_them_again(app):

@@ -26,6 +26,15 @@ NEAR_WATER_M = 30.0
 HISTORY_KEY = "guide_history"  # {collar: [steps she was left behind, steps]}
 
 
+def room_behind(herd: int, behind: int) -> int:
+    """How many more cows the next step may leave behind: at most PRESS_MAX_PER_STEP at once, and never more than the
+    STEP_SHARE rule's share of the herd behind in all. The v7 trial with the trough at the front (2026-12-04) had no
+    total cap: cows behind piled up to 8 of 30, and they drew the extra cues and pulses, and the 17-minute loose cow,
+    that failed the gate."""
+    share = max(1, int((1 - STEP_SHARE) * herd + 1e-9))  # (1 - 0.9) * 30 is 2.9999...: without this, 2
+    return max(0, min(share, PRESS_MAX_PER_STEP, share - behind))
+
+
 def dry_minutes(conn, cows: list[dict], now: int, water_xy: list[tuple], to) -> dict:
     """Minutes since each cow was last seen near water, from her own fixes (a day back; a day if never)."""
     out = {c["id"]: 24 * 60 for c in cows}
@@ -101,9 +110,10 @@ def step(conn, plan: dict, now: int, cows: list[dict], trend: dict, interval: in
             # Whoever the new fence wouldn't safely hold is left behind it, with a fence of her own.
             left = [c for c in with_herd
                     if not guide._contains(rings, [c], trend, now, interval, to, back, previous=plan["opened_rings"])]
-            allowed = max(1, min(int((1 - STEP_SHARE) * len(cows)), PRESS_MAX_PER_STEP))
+            allowed = room_behind(len(cows), len(lagging))
             if len(left) > allowed:
-                out["reason"] = f"Waiting: {len(left)} cows would be left behind the next fence."
+                out["reason"] = (f"Waiting: {len(left)} cows would be left behind the next fence"
+                                 + (f" ({len(lagging)} already are)." if lagging else "."))
                 left = []
             else:
                 out.update(herd=rings, back_m=target, final=final)
