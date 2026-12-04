@@ -58,9 +58,7 @@ void Collar::boot(CollarHal* hal, const CollarIdentity& id) {
   if (hal_->nv_load(NV_BASE_FC, b, 4)) base_guard_.accept(get_u32(b));
   // Pulse history survives resets (#35).
   if (!hal_->nv_load(NV_PULSES, reinterpret_cast<uint8_t*>(&hist_), sizeof hist_)) hist_ = PulseHistory();
-  uint8_t cb[Config::kLen];
-  Config c;
-  if (hal_->nv_load(NV_CONFIG, cb, Config::kLen) && c.decode(cb, Config::kLen) && config_valid(c)) cfg_ = c;
+  load_config();
   if (!load_fence(NV_FENCE, fence_)) fence_.valid = false;
   if (!load_fence(NV_FENCE_PENDING, pending_)) pending_.valid = false;
   seq_.init(&hal_->stim(), species_ceiling_mv(id_.species, id_.cap_nf, id_.vmax_mv));
@@ -88,6 +86,13 @@ void Collar::boot(CollarHal* hal, const CollarIdentity& id) {
   }
   evq_.next_seq = uint16_t(fc_) ? uint16_t(fc_) : 1;
   queue_event(EV_BOOT, 0, now);
+}
+
+void Collar::load_config() {
+  uint8_t cb[Config::kLen];
+  Config c;
+  cfg_ = (hal_->nv_load(NV_CONFIG, cb, Config::kLen) && c.decode(cb, Config::kLen) && config_valid(c)) ? c : Config();
+  cfg_until_ = 0;
 }
 
 uint32_t Collar::now_time_s(uint64_t now) const {
@@ -432,6 +437,7 @@ void Collar::handle_tx(uint64_t now) {
     if (pending_.valid) fl |= SF_FENCE_PENDING;
     if (hal_->charging()) fl |= SF_CHARGING;
     if (s.batt_pct < limits::BATT_LOW_PCT) fl |= SF_LOW_BATT;
+    if (have_time_ && hist_.count_24h(s.time_s) >= limits::PULSE_MAX_PER_DAY) fl |= SF_PULSE_SPENT;
     s.flags = fl;
     size_t n = s.encode(p);
     if (send(MT_STATUS, 0, p, n)) {
@@ -510,9 +516,12 @@ void Collar::on_downlink(const FrameHeader& h, const uint8_t* p, size_t n, uint6
       uint8_t st = ACK_REJECTED;
       if (c.decode(p, n) && config_valid(c)) {  // rejected whole, never clamped
         cfg_ = c;
-        uint8_t b[Config::kLen];
-        cfg_.encode(b);
-        hal_->nv_save(NV_CONFIG, b, Config::kLen);
+        cfg_until_ = c.ttl_q ? now + uint64_t(c.ttl_q) * 900000u : 0;
+        if (!c.ttl_q) {
+          uint8_t b[Config::kLen];
+          cfg_.encode(b);
+          hal_->nv_save(NV_CONFIG, b, Config::kLen);
+        }
         st = ACK_OK;
         schedule_status(now);
       }
@@ -552,6 +561,10 @@ uint64_t Collar::wake() {
   if (hal_->imu_moved()) last_motion_ms_ = now;
   handle_gnss(now);
   maybe_switch_fence(now);
+  if (cfg_until_ && now >= cfg_until_) {
+    load_config();
+    schedule_status(now);
+  }
   uint32_t day = now_time_s(now) / 86400u;
   if (have_time_ && day != day_) {
     day_ = day;

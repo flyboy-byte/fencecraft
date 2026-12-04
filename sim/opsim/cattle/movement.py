@@ -52,7 +52,7 @@ def look_around(h, idx, env):
     free_range = clip(35.0 * h.sociable[idx] + 15.0 * h.ranging[idx], 15, 90) + 2.0 * math.sqrt(h.n)
     w = clip((dc - free_range) / 50.0, 0, 2.0) * (dc < par.far_from_herd_m)  # past this she can't tell where they are
     # Far from water, thirsty-ish cows drift back that way.
-    nwx, nwy = h.p.nearest_water(h.x[idx], h.y[idx])
+    nwx, nwy, _ = h.water_for(idx)
     wx, wy = nwx - h.x[idx], nwy - h.y[idx]
     dw = np.hypot(wx, wy) + 1e-9
     ww = clip((dw - par.water_range_m - 90.0 * h.ranging[idx]) / 150.0, 0, 1.0) * clip(

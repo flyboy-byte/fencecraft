@@ -11,6 +11,9 @@ log = logging.getLogger("base_agent")
 
 # The radio reports its downlink counter every 256 frames, so the newest one we hold can be that far behind.
 FC_MARGIN = 512
+# Counters reserved at a time. The radio stops sending at the end of its range (F22); more is given well before.
+FC_RANGE = 4096
+FC_LOW = 1024
 
 
 class Agent:
@@ -39,8 +42,8 @@ class Agent:
         # R1): a stored downlink can go out before any counter was ever seen.
         start = max(base_fc + FC_MARGIN, self.store.get("base_fc_reserved", 0))
         with self.store:
-            self.store.set("base_fc_reserved", start + FC_MARGIN)
-        for msg in usb_restore(start, collars):
+            self.store.set("base_fc_reserved", start + FC_RANGE)
+        for msg in usb_restore(start, collars, start + FC_RANGE):
             self._send(msg)
         for (collar, grp), d in self.store.downlinks().items():
             if not d["acked"]:
@@ -52,6 +55,7 @@ class Agent:
             return
         confirm = []
         stored = False
+        more = 0  # a new counter ceiling to give the radio
         with self.store:  # one commit (one disk sync) per read
             for raw in msgs:
                 try:
@@ -67,6 +71,10 @@ class Agent:
                 elif m["kind"] == "base_status":
                     self.base_status = m
                     self.store.set("base_fc", max(m["fc"], self.store.get("base_fc", 0)))  # a late one never lowers it
+                    reserved = self.store.get("base_fc_reserved", 0)
+                    if reserved and m["fc"] + FC_LOW >= reserved:
+                        more = max(reserved, m["fc"]) + FC_RANGE
+                        self.store.set("base_fc_reserved", more)
                 elif m["kind"] == "downlink_acked":
                     self.store.mark_downlink(m["collar"], m["group"], m["tag"],
                                              acked=m["status"] == ACK_OK, full=m["status"] == DL_STATUS_FULL)
@@ -74,6 +82,9 @@ class Agent:
                     continue
                 self.store.push(m)
                 stored = True
+        if more:  # on disk first, as at a restart
+            for msg in usb_restore(0, [], more):
+                self._send(msg)
         # Only now is it safe to let the radio ACK the collar.
         for collar, seq in confirm:
             self._send(usb_event_stored(collar, seq))

@@ -27,3 +27,5 @@
 - `loadgen.py`: loads the engine with a synthetic herd and times the speed targets (server/docs/engine.md).
 
 Not built yet: airtime calculator, provisioning, log decoders.
+
+- `ranch_manager.py`: a simulated ranch manager (F29 A-B). Shadow by default; `--act` starts the saved rotation.

@@ -56,6 +56,9 @@ class MoveIn(BaseModel):
 LANES_KEY = "lanes"  # {"from>to": lane ring}: the lane last used between two paddocks
 
 
+MOVE_MODE_TTL_Q = 120  # a move's faster reports end on the collar after 30 h whatever the radio does
+
+
 def lock(conn):
     # Serialize with fence creation so an operator edit never races a move.
     conn.execute("SELECT pg_advisory_xact_lock(%s)", (0x4F51,))
@@ -261,7 +264,7 @@ def start(conn, body: MoveIn) -> dict:
     if body.report_min:  # move mode: faster reports for this move only, restored by _end
         usual = dict(cfg["settings"]) if cfg else _default_settings()
         plan["usual_settings"] = usual
-        fences.set_config(conn, {**usual, "report_interval_min": body.report_min})
+        fences.set_config(conn, {**usual, "report_interval_min": body.report_min, "ttl_q": MOVE_MODE_TTL_Q})
     set_meta(conn, KEY, plan)
     if body.lane and body.paddock_id is not None:  # remembered for the rotation plan (rotation.py)
         frm = paddocks.herd_in(conn, now)

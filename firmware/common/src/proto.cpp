@@ -120,13 +120,13 @@ bool FenceCommit::decode(const uint8_t* i, size_t len) {
 
 size_t Config::encode(uint8_t* o) const {
   put_u16(o, version); o[2] = audio_scale_s; o[3] = level; o[4] = training; o[5] = report_interval_min;
-  o[6] = fix_interval_min; o[7] = reserved;
+  o[6] = fix_interval_min; o[7] = ttl_q;
   return kLen;
 }
 bool Config::decode(const uint8_t* i, size_t len) {
   if (len != kLen) return false;
   version = get_u16(i); audio_scale_s = i[2]; level = i[3]; training = i[4]; report_interval_min = i[5];
-  fix_interval_min = i[6]; reserved = i[7];
+  fix_interval_min = i[6]; ttl_q = i[7];
   return true;
 }
 

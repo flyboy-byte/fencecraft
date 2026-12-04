@@ -97,7 +97,7 @@ export class MoveHerd {
   start(paddock) {
     this.tab.marks.cancel();
     this.draft = { paddock, lane: [], selected: null, history: [], delay: 0, share: 0.9, check: null, confirm: null,
-      mode: "open" };
+      mode: "open", version: 6, report: 0 };
     this.app.map.fit(paddock.rings[0].concat(this.app.state?.fence?.current?.rings[0] ?? []));
     this.changed();
     this.app.panel.scrollTop = 0;
@@ -163,7 +163,8 @@ export class MoveHerd {
   body() {
     const d = this.draft;
     return { paddock_id: d.paddock.id, lane: d.lane.length ? d.lane : null, delay_s: d.delay < 0 ? untilHour(this.app.state.ranch_time, -d.delay) : d.delay,
-      close_at: d.share, mode: d.mode };
+      close_at: d.share, mode: d.mode,
+      ...(d.mode === "guide" ? { guide_version: d.version, report_min: d.report || null, lag_report_min: d.version === 7 && d.report ? d.report : null } : {}) };
   }
 
   async preview() {
@@ -234,6 +235,14 @@ export class MoveHerd {
           [["open", "Open the way: they walk over in their own time"],
             ["guide", "Guide them: the back of the fence closes in behind the herd"]].map(([v, t]) =>
             h("option", { value: v, selected: v === d.mode }, t)))),
+      d.mode === "guide" && h("label", { class: "field" }, "Back of the fence",
+        h("select", { onchange: (e) => { d.version = Number(e.target.value); e.target.blur(); this.changed(); } },
+          [[6, "Waits for the rearmost cow"], [7, "Trial: pushes with the herd, slow cows get their own fence"]].map(([v, t]) =>
+            h("option", { value: v, selected: v === d.version }, t)))),
+      d.mode === "guide" && h("label", { class: "field" }, "Reports during the move",
+        h("select", { onchange: (e) => { d.report = Number(e.target.value); e.target.blur(); this.changed(); } },
+          [[0, "As usual"], [3, "Every 3 min (uses more battery)"], [2, "Every 2 min (uses more battery)"]].map(([v, t]) =>
+            h("option", { value: v, selected: v === d.report }, t)))),
       d.mode === "guide" ? h("div", { class: "muted" }, "The back follows the herd: it stays behind where each cow "
         + "could be by the time the fence reaches her (her own trend, more room if her report is late), so nobody is "
         + "left outside, and never passes the old water until 9 in 10 are across. "

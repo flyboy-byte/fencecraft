@@ -207,6 +207,20 @@ def promote(conn, version: int):
                  "(SELECT id FROM collar WHERE group_id IS NOT NULL)")
 
 
+def _free_version(conn, last: int, now: int) -> int:
+    """The next 16-bit fence number nothing still depends on (F20, Codex #62): not a collar's own or group fence, not
+    one a collar says it is running, not one waiting to switch on, not the herd's current one."""
+    held = {r["v"] for r in conn.execute(
+        "SELECT version AS v FROM collar_fence UNION SELECT fence_running FROM collar WHERE NOT retired "
+        "UNION SELECT version FROM fence WHERE active_from>%s "
+        "UNION (SELECT version FROM fence WHERE herd ORDER BY seq DESC LIMIT 1)", (now,))}
+    for k in range(65535):
+        version = (last + k) % 65535 + 1
+        if version not in held:
+            return version
+    raise Invalid(["every fence number is still in use: finish or clear old fences first"])
+
+
 def create(conn, inclusion, exclusions, zone_w: float, active_from: int | None, delay_s: int, name: str,
            accept_warnings: bool, collars: list[int] | None = None, paddock_id: int | None = None) -> dict:
     """Validate and store a new fence. Returns {"version", "warnings"} or {"needs_confirmation": warnings}.
@@ -220,7 +234,7 @@ def create(conn, inclusion, exclusions, zone_w: float, active_from: int | None, 
     if not now - MAX_LEAD_S <= active_from <= now + MAX_LEAD_S:
         raise Invalid(["the start time must be within 30 days"])
     last = conn.execute("SELECT version FROM fence ORDER BY seq DESC LIMIT 1").fetchone()
-    version = last["version"] % 65535 + 1 if last else 1
+    version = _free_version(conn, last["version"] if last else 0, now)
     placed = positions(conn)
     if collars is not None:
         collars = sorted(set(collars))
@@ -286,7 +300,7 @@ def set_collar_config(conn, collar: int, report_min: int):
     c = Config(1)
     base = cfg["settings"] if cfg else {k: getattr(c, k) for k in
                                         ("audio_scale_s", "level", "training", "report_interval_min", "fix_interval_min")}
-    settings = {**base, "report_interval_min": report_min}
+    settings = {**base, "report_interval_min": report_min, "ttl_q": 120}
     same = conn.execute("SELECT version FROM config WHERE private AND settings=%s::jsonb", (json.dumps(settings),)).fetchone()
     version = same["version"] if same else set_config(conn, settings, private=True)
     conn.execute("INSERT INTO collar_config (collar_id, version) VALUES (%s,%s) ON CONFLICT (collar_id) "

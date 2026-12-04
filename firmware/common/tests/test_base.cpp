@@ -182,6 +182,24 @@ TEST(base_restart_recovers_counters) {
   CHECK_EQ(base.rx_ok(), 1u);
 }
 
+// F22: no downlink at or past the end of the counter range the Pi reserved.
+TEST(base_stops_at_its_counter_ceiling) {
+  static BaseRadio base;
+  base.init(5, 1, kRanch);
+  std::vector<uint8_t> m = {USB_RESTORE, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+  put_u32(m.data() + 1, 100);
+  put_u32(m.data() + 6, 100);  // nothing left
+  usb_send(base, m);
+  std::vector<uint8_t> d = {USB_DOWNLINK, 42, 0, 0, 0, DG_CONFIG, 3, 0, 1, MT_CONFIG, 1, 0};
+  usb_send(base, d);
+  Sender s(42);
+  uint8_t fr[kMaxFrame], out[kMaxFrame];
+  base.on_rx(fr, s.frame(MT_STATUS, 0, 5, 0, fr), RxMeta(), 1000);
+  size_t len = 0;
+  CHECK(!base.poll_tx(2100, out, len));
+  CHECK_EQ(base.tx_count(), 0u);
+}
+
 TEST(base_shares_one_copy_of_a_herd_fence_and_fits_an_nrf52840) {
   CHECK(sizeof(BaseRadio) < 120 * 1024);
   static BaseRadio base;

@@ -215,6 +215,12 @@ bool BaseRadio::poll_tx(uint64_t now, uint8_t* out, size_t& len) {
   for (auto& c : collars_)
     if (c.used && c.burst_at && c.burst_at <= now && (!best || c.burst_at < best->burst_at)) best = &c;
   if (!best) return false;
+  if (fc_ceil_ && fc_ >= fc_ceil_) {  // out of reserved counters: ask the Pi, send nothing meanwhile
+    if (!ceil_told_) emit_status();
+    ceil_told_ = true;
+    for (auto& c : collars_) c.burst_at = 0;
+    return false;
+  }
   Collar& c = *best;
   // Stale: the collar's window (0.5 s + extensions) is long gone.
   if (now > c.burst_at + 2000) {
@@ -330,6 +336,11 @@ void BaseRadio::handle_usb(const uint8_t* m, size_t n) {
       uint32_t fc = get_u32(m + 1);
       if (fc > fc_) fc_ = fc;
       uint8_t count = m[5];
+      const size_t end = 6 + size_t(count) * 8;
+      if (n >= end + 4 && get_u32(m + end) > fc_ceil_) {
+        fc_ceil_ = get_u32(m + end);
+        ceil_told_ = false;
+      }
       for (size_t k = 0, o = 6; k < count && o + 8 <= n; ++k, o += 8) {
         Collar* c = find(get_u32(m + o), true);
         uint32_t last = get_u32(m + o + 4);

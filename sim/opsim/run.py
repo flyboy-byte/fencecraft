@@ -29,6 +29,7 @@ from . import state
 from .backend import SimBackend
 from .bridge import BridgeBackend, EngineClient, RadioPort
 from .cattle import ACTIVITIES, CATTLE, PURPOSES, SEASONS, Params
+from .cattle.weather import trace_path
 from .cattle.herd import WHY
 from .datalog import DataLog
 from .faults import FaultBook
@@ -42,6 +43,14 @@ WARMUP_S = 180  # after a resume: base off (at most this long) until the restart
 SAVE_EVERY_S = 60  # sim seconds between saves of state.npz
 # 0.5 W panel, ~340 mAh/day in a clear summer day (electrical-architecture.md, INF).
 PANEL_PEAK_MA = 45.0
+
+
+def _season(name: str) -> str:
+    if name.startswith("trace:"):
+        trace_path(name)  # raises ValueError if there is none
+    elif name not in SEASONS:
+        raise argparse.ArgumentTypeError(f"unknown season {name}: one of {', '.join(sorted(SEASONS))} or trace:NAME")
+    return name
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -82,7 +91,8 @@ def build_parser() -> argparse.ArgumentParser:
                     help="how the collar judges movement (#54): GNSS speed, or progress over a window")
     ap.add_argument("--cow", action="append", default=[], metavar="NAME=VALUE",
                     help="cow model setting (sim/opsim/cattle/params.py), e.g. memory_avoid=0.3")
-    ap.add_argument("--weather", choices=sorted(SEASONS), default="summer", help="named season (sim/opsim/cattle/weather.py)")
+    ap.add_argument("--weather", type=_season, default="summer",
+                    help="named season or trace:NAME from sim/weather/ (sim/opsim/cattle/weather.py)")
     ap.add_argument("--cattle", default="dry", help="dry, pairs (calves at foot, uncollared), yearlings, mixed, "
                     "or counts like dry=10,pairs=20,yearlings=10")
     ap.add_argument("--track-s", type=int, default=60, help="seconds between rows of track.csv; 0 = none")

@@ -363,7 +363,7 @@ class Simulation:
             if f.init
         }
         config["cow_params"] = asdict(self.herd.par)
-        config["weather"] = list(self.weather.values)
+        config["weather"] = self.weather.season if self.weather.season.startswith("trace:") else list(self.weather.values)
         return config
 
     def use_parts(self, pasture: dict):

@@ -48,6 +48,7 @@ Tests: `tests/` (Python, all rooms) and `firmware/common/tests/` (C++).
 | [ref/](research/ref/) | Competitor collar data and the owner's Monil photo |
 
 ## audits/ — current reviews (older ones: [history/audits/](history/audits/))
+Auditing? Start at [audits/README.md](audits/README.md): how to check things and what is unproven.
 | Doc | By | What |
 |---|---|---|
 | [codex-sim-owner-scope-2026-12-02.md](audits/codex-sim-owner-scope-2026-12-02.md) | Codex | Scope a ranch-manager owner alongside scripted stress tests: bounded observations, existing engine workflows, field work, takeover, replay and evaluation gates |

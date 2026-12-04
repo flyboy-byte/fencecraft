@@ -57,6 +57,7 @@ struct ReplayGuard {
 enum StatusFlag : uint16_t {
   SF_GPS_VALID = 1, SF_INSIDE = 2, SF_TRAINING = 4, SF_STIM_FAULT = 8, SF_FENCE_PENDING = 16,
   SF_CHARGING = 32, SF_LOW_BATT = 64,
+  SF_PULSE_SPENT = 128,  // the rolling 24 h pulse cap is used up: audio only until it frees (F11)
 };
 struct Status {  // 28 bytes
   uint32_t time_s = 0;
@@ -121,7 +122,9 @@ struct Config {  // 8 bytes. Rejected whole if any field is outside the hard lim
   uint8_t training = 0;
   uint8_t report_interval_min = 10;
   uint8_t fix_interval_min = 5;
-  uint8_t reserved = 0;
+  // 0: a lasting setting. Otherwise it lasts this many quarter hours: the collar keeps it in RAM only and goes back
+  // to its stored setting when the time is up or it reboots, so a lost "back to normal" can't drain the battery.
+  uint8_t ttl_q = 0;
   static constexpr size_t kLen = 8;
   size_t encode(uint8_t* out) const;
   bool decode(const uint8_t* in, size_t len);

@@ -105,7 +105,7 @@ lying_gps_penalty = 1.5                  # GPS error times this while lying
 shade_gps_penalty = 1.4                  # GPS error times this under trees
 
 [weather]
-season = "summer"                        # named season (sim/opsim/cattle/weather.py)
+season = "summer"                        # named season or trace:NAME from sim/weather/ (sim/opsim/cattle/weather.py)
 # custom =                               # your own season: [tmin C, tmax C, humidity %, cloud 0-1, wind m/s, showers/day, shower hours]; beats season
 
 [gps]

@@ -102,7 +102,7 @@ def go_for(h, idx, goal):
     if len(idx) == 0:
         return
     if goal == H.TO_WATER:
-        wx, wy = h.p.nearest_water(h.x[idx], h.y[idx])
+        wx, wy, _ = h.water_for(idx)
         set_walk(h, idx, goal, wx, wy, spread=2.0)
     else:
         # The trees nearest the herd (so they bunch up), leaving out ones she was warned on the way to.
@@ -224,6 +224,8 @@ def update(h, dt: float, env):
         h.why[outside] = H.WHY_ID["waiting for room at the trough"]
         h.bout_left[new] = rng.uniform(600, 1200, len(new))  # and gives up if it takes too long
         done = inside[h.water_owed[inside] <= 0.5]
+        if len(done) and len(h.p.waters) > 1:  # she drank here: nothing to keep away from
+            h.water_fear[done, h.water_for(done)[2]] = 0.0
         if len(done):
             h.activity[done] = H.STAND
             h.goal[done] = H.NOWHERE

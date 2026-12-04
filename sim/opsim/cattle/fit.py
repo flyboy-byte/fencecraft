@@ -4,8 +4,8 @@ measures.
     python -m opsim.cattle.fit --real runs/data/cper/real_trm.json \
         --try "" --try "step_mps=0.4" --try "step_mps=0.4 station_sd=0.3"
 
-Each --try is a space-separated list of cow settings. Runs go in parallel, one per core. Fitting uses 5 s steps and
-short runs; check the winner with `realdata compare` at --dt 1 and the full week.
+Each --try is a space-separated list of cow settings. Runs go in parallel, one per core. Fitting uses short runs
+at 1 s steps; check the winner with `realdata compare` over the full week.
 """
 from __future__ import annotations
 
@@ -72,7 +72,8 @@ def main(argv=None):
     ap.add_argument("--cows", type=int, default=40)
     ap.add_argument("--days", type=int, default=7)
     ap.add_argument("--seed", type=int, default=1)
-    ap.add_argument("--dt", type=int, default=5)
+    ap.add_argument("--dt", type=int, default=1,
+                    help="the model is fitted and run at 1 s; larger steps change what the cows do (F6)")
     ap.add_argument("--seeds", type=int, default=3, help="seeds per try, pooled")
     ap.add_argument("--size", default="1160,1160", help="pasture W,H, m (CPER pastures are about 135 ha)")
     ap.add_argument("--out", help="append results here (jsonl)")

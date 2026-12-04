@@ -39,6 +39,7 @@ def fade(h, dt: float):
     near = np.hypot(h.mem_x - h.x[:, None], h.mem_y - h.y[:, None]) < 6.0
     h.mem_w = np.where(near & quiet[:, None] & (h.wary_left <= 0)[:, None], h.mem_w * 0.998 ** (dt / 2.0), h.mem_w)
     h.shade_fear *= 0.5 ** (dt / (par.memory_half_life_d * 86400))
+    h.water_fear *= 0.5 ** (dt / (par.memory_half_life_d * 86400))
     # The link between sound and pulse weakens slowly without reminders.
     k = 1 - 0.5 ** (dt * h.forget / (par.forget_half_life_d * 86400))
     h.assoc -= (h.assoc - h.assoc_floor) * k
@@ -76,6 +77,12 @@ def hear(h, mask: np.ndarray, scale_s: float, dt: float = 1.0):
         # Warned on the way somewhere: that place is part of what she remembers.
         for i in new[(h.goal[new] == H.TO_PATCH) & (h.activity[new] == H.WALK)]:
             remember(h, np.array([i]), 0.7 * h.assoc[i], h.tx[i], h.ty[i])
+        # Warned on the way to a trough: that trough costs her more from now on (F7).
+        thirsty = new[(h.goal[new] == H.TO_WATER) & (h.activity[new] == H.WALK)]
+        if len(thirsty) and len(h.p.waters) > 1:
+            w = h.p.waters[:H.WATER_SPOTS]
+            k = np.argmin(np.hypot(h.tx[thirsty][:, None] - w[:, 0], h.ty[thirsty][:, None] - w[:, 1]), axis=1)
+            h.water_fear[thirsty, k] = np.minimum(h.water_fear[thirsty, k] + 0.6 * h.assoc[thirsty], 1.5)
         # Warned on the way to the trees: those trees lose their appeal.
         bound = new[(h.goal[new] == H.TO_SHADE) & (h.activity[new] == H.WALK)]
         if len(bound):

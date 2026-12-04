@@ -20,7 +20,7 @@ enum UsbType : uint8_t {
   USB_CLEAR = 0x11,           // Pi -> radio: drop a group
   USB_SET_TIME = 0x12,        // Pi -> radio: network time
   USB_EVENT_STORED = 0x13,    // Pi -> radio: collar u32, seq u16. The event is durable: ACK it to the collar
-  USB_RESTORE = 0x14,         // Pi -> radio: base fc u32, count u8, then count x (collar u32, last uplink fc u32)
+  USB_RESTORE = 0x14,         // Pi -> radio: base fc u32, count u8, then count x (collar u32, last uplink fc u32), ceiling u32
 };
 enum DownlinkGroup : uint8_t { DG_FENCE = 0, DG_CONFIG = 1, DG_OTHER = 2, DG_COUNT = 3 };
 constexpr uint8_t DL_STATUS_FULL = 0xFF;
@@ -118,6 +118,8 @@ class BaseRadio {
   uint32_t id_ = 0;
   uint8_t ranch_[16] = {0};
   uint32_t fc_ = 1;
+  uint32_t fc_ceil_ = 0;    // first counter the Pi hasn't reserved (0: none given). No downlink reaches it (F22)
+  bool ceil_told_ = false;  // asked the Pi for more
   uint32_t time_s_ = 0;
   uint64_t now_ = 0;
   Collar collars_[kMaxCollars];

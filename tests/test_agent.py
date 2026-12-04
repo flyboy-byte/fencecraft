@@ -53,7 +53,7 @@ def test_confirm_and_survive_restart(tmp_path):
     assert [m[0] for m in sent] == [USB_SET_TIME, USB_RESTORE]
     _, base_fc, n = struct.unpack("<BIB", sent[1][:6])
     assert base_fc == 768 + FC_MARGIN and n == 2
-    assert struct.unpack("<IIII", sent[1][6:]) == (1000, 50, 1001, 60)
+    assert struct.unpack("<IIII", sent[1][6:-4]) == (1000, 50, 1001, 60)
     store.delete_through(seqs[-1])
     store.push({"x": 1})
     assert store.peek()[0][0] > seqs[-1]  # numbers are never reused

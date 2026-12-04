@@ -104,6 +104,7 @@ class Config:
     training: int = 0
     report_interval_min: int = 10
     fix_interval_min: int = 5
+    ttl_q: int = 0  # 0 lasting; else quarter hours, after which the collar goes back to its stored setting
 
     def validate(self) -> list[str]:
         errs = []
@@ -121,7 +122,7 @@ class Config:
 
     def encode(self) -> bytes:
         return struct.pack("<HBBBBBB", self.version & 0xFFFF, self.audio_scale_s, self.level, self.training,
-                           self.report_interval_min, self.fix_interval_min, 0)
+                           self.report_interval_min, self.fix_interval_min, self.ttl_q)
 
 
 # ---- local frame (same projection as firmware LocalFrame) ----
@@ -329,13 +330,13 @@ def usb_event_stored(collar: int, seq: int) -> bytes:
     return struct.pack("<BIH", USB_EVENT_STORED, collar, seq)
 
 
-def usb_restore(base_fc: int, collars: list[tuple[int, int]]) -> list[bytes]:
+def usb_restore(base_fc: int, collars: list[tuple[int, int]], ceiling: int = 0) -> list[bytes]:
     """Counters the Pi kept, for a restarted base radio. One message per 200 collars."""
     out = []
     for k in range(0, max(len(collars), 1), 200):
         part = collars[k:k + 200]
         out.append(struct.pack("<BIB", USB_RESTORE, base_fc, len(part)) +
-                   b"".join(struct.pack("<II", c, fc) for c, fc in part))
+                   b"".join(struct.pack("<II", c, fc) for c, fc in part) + struct.pack("<I", ceiling))
     return out
 
 

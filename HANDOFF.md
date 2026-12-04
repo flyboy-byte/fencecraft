@@ -2,33 +2,16 @@
 
 Written 2026-12-02. Direction: [ROADMAP.md](ROADMAP.md); current phase and next steps: [PLAN.md](PLAN.md).
 
-## Latest (Claude, 2026-12-03): W5 built; owner wants the rest knocked out in one fast session
-**State:** `main` = `9ddcec2` + docs, pushed, tree clean, no open PRs. Live is still `7801f72` (4 services active).
-Check on `9ddcec2`: 258 passed, 8 skipped (Chromium), receipt OK. Not deployed: sim speed-up, W5.
-
-**How the owner wants it worked (2026-12-03):** "U don't need to deploy anything, or run tests per w* just build test
-final". Build everything, one test pass at the end, no deploy unless asked, plain short replies, no subagents.
-
-**The list, in order (nothing below is started unless it says so):**
-1. **Live ranch first move is stuck:** "Waiting for 27 to be across before closing" (move to South-west) since the
-   rotation was seeded 2026-12-02. Find why (cows not walking in? trough/paddock layout in `tools/seed_live_demo.py`?).
-2. **W5 leftovers:** a trial layout where water isn't at the back of the old paddock so v7 can actually push (add a
-   `--water` option to `tools/herd_move_trial.py`), then tune `push.py`; lane-following cut (`guide._cut`); F27
-   replayable weather (build-sheets W5); app control for guide_version / report_min.
-3. **W6 protocol and firmware:** F11 pulse-budget flag, F20 safe version reuse, F22 radio ceiling and renewal,
-   **collar-side deadline for the move-mode report rate** (needed before report_min is used for real), collar warn on
-   time to the line.
-4. **W7 cows:** F6 step size, F7 water memory (learns to avoid, CHOSEN), F8 refit (23/28: A2 A4 B2 B4 G1), F24 cow
-   side. W3 found no move-time bands to fit to.
-5. **W7b ranch manager** (F29 slices A-C).
-6. **W8 OpenCollar** (F14; licence check first).
-7. **Small:** F3 battery over a sandbox wake; W2 phone walk at 412 px.
-**Can't be done in software:** hardware, bench and animal tests, rancher interviews. Be honest that W6-W8 are large
-(M to L each) and one session may not finish them.
-
-**Trip-wires:** zsh doesn't split `$VAR` args. `tools/build_site.py` takes an output dir (don't pass `--help`). A new
-ranch table goes in `db.py` RANCH_TABLES list and `deploy/vps/rollback-live.sql`. Long runs aren't hung because the
-parent shows no CPU. F1 gate rule unchanged (owner unsure). #107 keep guided move; #108 report rate not fixed.
+## Latest (Claude, 2026-12-03): batch built, not deployed
+- Live is still `7801f72`. What was built, how well each piece is checked, and what is left:
+  [docs/audits/README.md](docs/audits/README.md).
+- No release receipt for this commit: run `tools/check.sh` before `ship.sh`.
+- Next: deploy when the owner asks, then see whether the public ranch's stuck move finishes (unproven). After F7, rerun
+  F2 and F1. Then v7 tuning (`--water front`), F8, F14.
+- Owner: build, one test pass, no deploy unless asked, plain short replies, no subagents.
+- Docs for auditors: easy to follow, not restrictive, and nothing claimed that wasn't checked.
+- Trip-wires: zsh doesn't split `$VAR`; `tools/build_site.py` takes an output dir; a new ranch table goes in `db.py`
+  RANCH_TABLES and `deploy/vps/rollback-live.sql`; F1 gate rule unchanged; #107, #108.
 
 ## Earlier (Claude, 2026-12-02 late): W1-W4 done
 - **Live `7801f72`** (check: 255 passed, 8 Chromium skips, firmware 45; receipt OK; 4 services active). `main` is ahead

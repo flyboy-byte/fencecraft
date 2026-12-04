@@ -78,3 +78,11 @@ SF8 / BW250 is about 82 ms per frame (computed, preamble 8, explicit header, CR 
 
 ## 10. Versioning
 - Protocol version in every frame. Base supports current and previous version so collars can be updated gradually.
+
+## Added 2026-12-03
+- **STATUS flag 128, pulse budget spent:** the rolling 24 h pulse cap is used up (F11). Report only; the cap itself is a
+  compile-time constant.
+- **CONFIG byte 7, `ttl_q`:** 0 = lasting. Otherwise the setting lasts that many quarter hours, is not written to
+  flash, and the collar goes back to its stored setting when it ends or on reboot. Used for move-mode report rates.
+- **USB_RESTORE ends with `ceiling` (u32):** the radio sends no downlink with a counter at or past it; it emits
+  BASE_STATUS once to ask for more. The Pi reserves 4096 at a time, on disk first, with 1024 to spare (F22).

@@ -272,6 +272,34 @@ TEST(collar_reboot_rejects_replayed_downlink) {
   CHECK_EQ(r.c.config().version, 3);
 }
 
+// A move-mode setting ends by itself: the collar never depends on a "back to normal" getting through.
+TEST(collar_temporary_config_expires) {
+  static Run r;
+  r.h.store_fence(NV_FENCE, 100, 1, 0);
+  r.boot();
+  r.go(10);
+  Aes128 key;
+  const uint8_t zero[16] = {0};
+  key.set_key(zero);
+  Config c;
+  c.version = 9;
+  c.report_interval_min = 2;
+  c.ttl_q = 1;
+  uint8_t pl[Config::kLen], fr[kMaxFrame];
+  c.encode(pl);
+  FrameHeader h;
+  h.type = MT_CONFIG;
+  h.net = 0;
+  h.src = 1;
+  h.dst = 7;
+  size_t n = frame_seal(key, h, 200, DIR_DOWN, pl, sizeof pl, fr);
+  r.h.rxq.push_back(std::vector<uint8_t>(fr, fr + n));
+  r.go(5);
+  CHECK_EQ(int(r.c.config().report_interval_min), 2);
+  r.go(1000);
+  CHECK_EQ(int(r.c.config().report_interval_min), 10);
+}
+
 // Found by the reboot scenario: a reset used to lose every alert not yet ACKed.
 TEST(collar_unsent_alerts_survive_a_reset) {
   static Run r;

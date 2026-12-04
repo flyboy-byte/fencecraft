@@ -161,7 +161,7 @@ export function ago(t, now) {
 }
 
 export const STATES = ["Inside, quiet", "Hearing a warning", "Pulse", "Escaped", "Outside new fence", "Safe mode"];
-export const FLAG = { gps: 1, inside: 2, training: 4, stimFault: 8, pending: 16, charging: 32, lowBatt: 64 };
+export const FLAG = { gps: 1, inside: 2, training: 4, stimFault: 8, pending: 16, charging: 32, lowBatt: 64, pulseSpent: 128 };
 
 // How an animal should stand out. Order matters: the worst thing wins.
 export function kind(c, now, interval) {
@@ -179,6 +179,21 @@ export function kind(c, now, interval) {
   if (c.state === 5) return "attention";
   return "ok";
 }
+// Whether her collar could pulse right now, from what it last reported (F11). Returns [state, why, what to do].
+export function pulseAvailability(c, now, interval) {
+  if (!c.last_status || now - c.last_status > Math.max(35, 3 * interval + 5) * 60)
+    return ["Unknown", `no status since ${ago(c.last_status, now)}`, "Check the base and her collar."];
+  if (c.fence_off_at != null && !c.fence_running) return ["Off", "off fence", "Back on when she returns."];
+  if (c.flags & FLAG.stimFault) return ["Paused", "pulse circuit fault", "Take the collar in for service."];
+  if (c.flags & FLAG.training) return ["Paused", "training mode: sound only", "Turn training off when she has learned."];
+  if (!c.fence_running) return ["Paused", "no fence on her collar", "Send the herd a fence."];
+  if (!(c.flags & FLAG.gps)) return ["Paused", "no good GPS fix", "Wait; if it lasts, check the collar."];
+  if (c.state === 5) return ["Paused", "safe mode", "Check her collar."];
+  if (c.flags & FLAG.lowBatt) return ["Limited", "battery low", "Charge or swap soon."];
+  if (c.flags & FLAG.pulseSpent) return ["Limited", "daily pulse limit used up: sound only", "It frees over 24 h. See why she pushes the line."];
+  return ["Available", "as of her last report", ""];
+}
+
 // Off fence / Back on as her collar has it (F9): the app's button only asks; her next report confirms.
 // off: a report after the request shows no fence. on: a report after Back on shows a fence running.
 export function offFenceStatus(c) {

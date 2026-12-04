@@ -1,5 +1,5 @@
 // The alerts, herd and "more" tabs, and the animal sheet over the map.
-import { ALERT_TITLES, FLAG, KINDS, LEARNED_HELP, STATES, ago, api, downloadRanchFile, h, kind, offFenceStatus, sandboxPage, toast, viewOnly, when, whenExact } from "./ui.js";
+import { ALERT_TITLES, FLAG, KINDS, LEARNED_HELP, STATES, ago, api, downloadRanchFile, h, kind, offFenceStatus, pulseAvailability, sandboxPage, toast, viewOnly, when, whenExact } from "./ui.js";
 import { bars } from "./chart.js";
 import { weeklyReport } from "./report.js";
 
@@ -170,6 +170,12 @@ export function herdView(app) {
     retired.length > 0 && h("h2", {}, "Retired"),
     ...retired.map((c) => h("div", { class: "card tap", onclick: () => app.show(c.id) }, c.name)),
   ];
+}
+
+function pulseCard(app, c) {
+  const [state, why, todo] = pulseAvailability(c, app.state.ranch_time, app.state.report_interval_min || 10);
+  return h("div", { class: "card" }, h("b", {}, `Pulse: ${state.toLowerCase()}`),
+    h("div", { class: "muted" }, [why, todo].filter(Boolean).join(". ")));
 }
 
 // Off fence / Back on (#106): before the trailer, the barn or the vet. Her collar drops its fence at her next report
@@ -368,6 +374,7 @@ export async function animalSheet(app, id) {
     h("div", { class: "tiles", style: "margin:10px 0" }, tile(battery(c), "battery"),
       tile(c.last24h.warnings, "warnings, 24 h"), tile(c.last24h.pulses, "pulses, 24 h"),
       tile(fenceLabel(app.state.fence, c.fence_running), "fence running")),
+    pulseCard(app, c),
     offFenceCard(app, c),
     sandboxPage && collarTruth(app.movement?.truth, id),
     fromMe(app, c),

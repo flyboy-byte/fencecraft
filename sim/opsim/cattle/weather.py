@@ -1,8 +1,11 @@
 """Weather at the pasture. A pure function of the seed and the time, so a resumed run sees the same days."""
 from __future__ import annotations
 
+import csv
 import math
+import os
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 
@@ -40,6 +43,16 @@ class Env:
         return f - (0.55 - 0.0055 * self.humidity) * (f - 58)
 
 
+def trace_path(name: str) -> Path:
+    """"trace:NAME" -> sim/weather/NAME.csv. A name only, never a path (a sandbox visitor can set the season)."""
+    root = Path(os.environ.get("OPSIM_ROOT") or Path(__file__).resolve().parents[3])
+    stem = name.removeprefix("trace:")
+    path = root / "sim" / "weather" / f"{stem}.csv"
+    if not stem.replace("-", "").isalnum() or not path.is_file():
+        raise ValueError(f"no weather trace called {stem}")
+    return path
+
+
 class Weather:
     def __init__(self, seed: int, lat: float, lon: float, season: str | tuple = "summer"):
         """`season`: a name in SEASONS, or your own tuple in the same order (a ranch file's [weather] custom)."""
@@ -48,11 +61,17 @@ class Weather:
                 raise ValueError("custom weather needs tmin, tmax, humidity, cloud, wind, showers, shower_h")
             self.values = tuple(float(v) for v in season)
             season = "custom"
+        elif season.startswith("trace:"):  # a frozen series (F27): replayed by the world's own clock, repeating
+            lines = [x for x in trace_path(season).read_text().splitlines() if x and not x.startswith("#")]
+            self._trace = [{k: float(v) for k, v in row.items()} for row in csv.DictReader(lines)]
+            self.values = SEASONS["summer"]
         else:
             if season not in SEASONS:
                 raise ValueError(f"unknown season {season}: one of {', '.join(SEASONS)}")
             self.values = SEASONS[season]
         self.seed, self.lat, self.lon, self.season = seed, lat, lon, season
+        if not season.startswith("trace:"):
+            self._trace = None
         self._days: dict[int, tuple] = {}
 
     def _day(self, day: int):
@@ -84,6 +103,12 @@ class Weather:
         else:
             k = 0.5 + 0.5 * math.cos(math.pi * ((hour - 15) % 24) / (24 - 15 + rise))
         raining = any(a <= hour < b for a, b in rain) or any(a <= hour + 24 < b for a, b in self._day(day - 1)[6])
+        if self._trace:  # hourly rows, hour 0 = local midnight; the series repeats
+            t = (local / 3600.0) % len(self._trace)
+            a, b = self._trace[int(t)], self._trace[(int(t) + 1) % len(self._trace)]
+            v = {key: a[key] + (b[key] - a[key]) * (t % 1) for key in a}
+            return Env(hour, rise, fall, max(0.0, sun), v["temp_c"], v["humidity"], v["cloud"], v["wind_mps"], wind_to,
+                       a["raining"] > 0)
         temp = tmin + (tmax - tmin) * k - (3.0 if raining else 0.0)
         gust = 1.0 + 0.3 * math.sin(2 * math.pi * (hour - 9) / 24) + 0.15 * math.sin(unix_s / 530.0)
         return Env(hour, rise, fall, max(0.0, sun), temp, min(100.0, rh + (25 if raining else 0)),

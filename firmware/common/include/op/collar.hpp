@@ -88,6 +88,7 @@ class Collar {
   bool send(uint8_t type, uint8_t flags, const uint8_t* p, size_t n);
   void queue_event(uint8_t code, uint8_t value, uint64_t now);
   void save_events();
+  void load_config();
   void save_fence(uint8_t key, const Fence& f);
   bool load_fence(uint8_t key, Fence& f);
   void schedule_status(uint64_t now);
@@ -102,6 +103,7 @@ class Collar {
   Fence fence_, pending_, scratch_;
   FenceAssembler asm_;
   Config cfg_;
+  uint64_t cfg_until_ = 0;  // a temporary setting ends at this time (0: none)
   PulseHistory hist_;
   CueEngine cue_;
   HeadingFilter hd_;

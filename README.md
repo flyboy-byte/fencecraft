@@ -41,7 +41,7 @@ What exists, versus what is only written down (checked 2026-12-02, live release 
 |---|---|---|
 | ✅ | **Public demo** | Live: 30 simulated cows running the real collar firmware, explainer, feedback form, history playback ([deploy/vps/](deploy/vps/README.md)) |
 | ✅ | **Ranch app and engine** | Map, saved paddocks, rotation plans, herd moves (open or guided), strip grazing, groups, Off fence per cow, alerts, history, grazing heat map, export; 255 Python tests (8 skipped) against the simulator ([engine.md](server/docs/engine.md)) |
-| 🚧 | **Collar firmware core and base radio** | 45 host tests; runs unchanged in the simulator. Never run on a board |
+| 🚧 | **Collar firmware core and base radio** | 47 host tests; runs unchanged in the simulator. Never run on a board |
 | 🚧 | **Herd simulator** | Cattle fitted to 17,553 days of real USDA steer collars: scoreboard 72/81 (2026-12-01), 6 of 9 checks on held-out steers. Fence behaviour still off target: warnings rise over a week (B2 2.08, 2026-12-02) where studies show them flat ([cow-model §9](sim/docs/cow-model.md)). One engine since 2026-12-01: cows, land, collars, faults and drills in one world ([ranch-engine](sim/docs/ranch-engine.md)) |
 | 🚧 | **Base agent** | Tested against the simulator, including kills and restarts. Never met a real radio or a Pi |
 | 🚧 | **Sandbox** (your own ranch per browser) | Live at [ranch.flyboybyte.com/mine](https://ranch.flyboybyte.com/mine): all settings, fast-forward, moves, fault drills, the collar inspector; 4 ranches run at once; not load tested ([sandbox-scope](docs/history/scopes/sandbox-scope.md)) |

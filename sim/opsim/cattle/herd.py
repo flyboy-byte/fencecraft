@@ -31,6 +31,8 @@ WHY_ID = {w: i for i, w in enumerate(WHY)}
 
 PURPOSES = ["grazing", "to water", "to shade", "to the herd", "to a patch", "to her calf", "other"]
 MEMORY_SPOTS = 48          # places remembered for a warning or pulse
+WATER_SPOTS = 12      # troughs a cow can tell apart
+WATER_FEAR_M = 500.0  # a trough she was fully put off is worth this much extra walking
 SAME_SPOT_M = 8.0          # a warning this close to a remembered one refreshes it
 SHADE_RADIUS_M = 25.0
 TROUGH_M = 5.0
@@ -133,6 +135,7 @@ class Herd:
         self.away_left = np.zeros(n)                 # walking off after a stop or a pulse
         self.wary_left = np.zeros(n)
         self.shade_fear = np.zeros((n, len(pasture.shade)))  # trees she was warned on the way to
+        self.water_fear = np.zeros((n, WATER_SPOTS))  # troughs she was warned on the way to (F7), by pasture order
         self.warned_why = np.zeros(len(PURPOSES))            # warnings counted by what the cow was doing
 
         # ---- senses ----
@@ -277,6 +280,14 @@ class Herd:
         return self.v_hist.max(axis=1) < 0.03
 
     # ---------------------------------------------------------------- saving
+    def water_for(self, idx) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """The trough each cow in idx would head for: near, and not one she has learned to keep away from. Her own
+        memory only; she knows nothing about where the line is (#97). Returns x, y and the trough's number."""
+        w = self.p.waters[:WATER_SPOTS]
+        d = np.hypot(self.x[idx][:, None] - w[None, :, 0], self.y[idx][:, None] - w[None, :, 1])
+        j = np.argmin(d + WATER_FEAR_M * self.water_fear[idx, :len(w)], axis=1)
+        return w[j, 0], w[j, 1], j
+
     def calf_apart(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Per cow: metres to her calf (0 without one) and the direction to it."""
         d, dx, dy = np.zeros(self.n), np.zeros(self.n), np.zeros(self.n)

@@ -10,7 +10,7 @@ tables, tracks A/F/R/B-E, sim queue Q1-Q10, the older demo steps) is kept whole 
 [docs/history/plan-to-2026-12-01.md](docs/history/plan-to-2026-12-01.md). Decisions and their why: [docs/decisions.md](docs/decisions.md).
 
 ## 1. Where we are
-The whole system exists **in software**: real collar firmware (C++, 45 tests) runs on simulated cows in a simulated
+The whole system exists **in software**: real collar firmware (C++, 47 tests) runs on simulated cows in a simulated
 pasture, talks over a simulated radio to a real base agent, engine, database and phone app, live on the VPS as a public
 demo with a private sandbox per browser. Cows are fitted to real USDA steer collars (scoreboard 72/81). **No hardware
 exists** and **no rancher has seen it** (0 interviews). Honest assessment: [where it stands](docs/audits/where-it-stands-2026-12-01.md).
@@ -276,3 +276,23 @@ Check `tools/vps-pull.sh` or the map: all green, fence delivered. History charts
 Log answers in `docs/interviews/` (one file per person, no names unless they agree).
 
 The Android release still needs a package ID and signing certificate. The TWA runbook now includes a generator and exact Nginx route for the public association.
+
+## 2026-12-03 batch (built, not deployed)
+- **Live ranch move stuck, cause found:** the simulator gave every marked trough water and cows always headed for the
+  nearest, so they stood at the fence by the next paddock's trough. Fixed by **F7**: a cow warned on the way to a trough
+  keeps that against it. The live ranch gets it at the next deploy.
+- Done: F6 (fit runs at 1 s steps), F11, F20, F22, move-mode rate that expires on the collar, F27 (four synthetic
+  scenes), app choice of v6/v7 and report rate, trial `--water front`, F29 slices A-B (`tools/ranch_manager.py`).
+- Not done: v7 tuning with the new water layout, lane-following cut, collar warn-on-time-to-line (waits on the v7
+  decision), F8 refit and F24 cow side (long calibration runs; F2 and F1 need re-running after F7), F29 slice C, F14
+  OpenCollar, F3 sandbox check, W2 phone walk.
+
+## 2026-12-03 batch (built, not deployed)
+- **Live ranch move stuck, cause found:** the simulator gave every marked trough water and cows always headed for the
+  nearest, so they stood at the fence by the next paddock's trough. Fixed by **F7**: a cow warned on the way to a trough
+  keeps that against it. The live ranch gets it at the next deploy.
+- Done: F6 (fit runs at 1 s steps), F11, F20, F22, move-mode rate that expires on the collar, F27 (four synthetic
+  scenes), app choice of v6/v7 and report rate, trial `--water front`, F29 slices A-B (`tools/ranch_manager.py`).
+- Not done: v7 tuning with the new water layout, lane-following cut, collar warn-on-time-to-line (waits on the v7
+  decision), F8 refit and F24 cow side (long calibration runs; F2 and F1 need re-running after F7), F29 slice C, F14
+  OpenCollar, F3 sandbox check, W2 phone walk.

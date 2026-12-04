@@ -38,12 +38,15 @@ MINE = {"X-Ranch": "mine"}
 WIDTH, HEIGHT, EDGE = 400.0, 400.0, 200.0  # the west paddock ends at EDGE; the east one begins there
 OUTSIDE_NEW, ESCAPED = 4, 3                # collar states
 SYNC_S = 60
+# The old paddock's trough: at its far end (the layout so far), or by the side the herd leaves from, so the back of a
+# guided fence can come forward without passing it.
+OLD_WATER_X = {"back": 40.0, "front": 170.0}
 MOVE_AT = datetime(2026, 6, 10, 7, tzinfo=timezone(timedelta(hours=-7)))
 
 
 def trial(db_url: str, work: Path, seed: int = 1, cows: int = 30, before_s: int = 2 * 86400, after_s: int = 2 * 86400,
           grazed: float = 1.0, close_at: float = 0.9, mode: str = "open", guide_version: int = 6,
-          report_min: int | None = None, lag_report_min: int | None = None) -> dict:
+          report_min: int | None = None, lag_report_min: int | None = None, water: str = "back") -> dict:
     """One run on an empty database. Returns what happened from the move's start for `after_s` seconds. The move is
     asked for at 7 in the morning, ranch time (cows lie down at night)."""
     first = datetime.fromtimestamp(MOVE_AT.timestamp() - before_s, MOVE_AT.tzinfo)
@@ -53,7 +56,7 @@ def trial(db_url: str, work: Path, seed: int = 1, cows: int = 30, before_s: int 
         assert client.post("/api/sandbox", json={"preset": "nm-dry-cows"}).status_code == 201
         reset = client.post("/api/sandbox/reset", json={"overrides": {
             "run": {"cows": cows, "seed": seed, "days": (before_s + after_s) / 86400 + 1, "start": first.isoformat()},
-            "pasture": {"width": WIDTH, "height": HEIGHT, "water": [40.0, 200.0], "more_water": [[360.0, 200.0]]},
+            "pasture": {"width": WIDTH, "height": HEIGHT, "water": [OLD_WATER_X[water], 200.0], "more_water": [[360.0, 200.0]]},
             "fence": {"plan": "static", "size": 1.0}}})
         assert reset.status_code == 200, reset.text
         budget = ResourceBudget(work, probe=lambda _: Capacity(2048, 1024, None, None))
@@ -63,7 +66,7 @@ def trial(db_url: str, work: Path, seed: int = 1, cows: int = 30, before_s: int 
             session = next(iter(boss.sessions.values()))
             extra = {"guide_version": guide_version, "report_min": report_min, "lag_report_min": lag_report_min}
             return _run(client, session, before_s, after_s, grazed, close_at,
-                        {"seed": seed, "cows": cows, "grazed": grazed, "mode": mode, **(extra if mode == "guide" else {})},
+                        {"seed": seed, "cows": cows, "grazed": grazed, "mode": mode, "water": water, **(extra if mode == "guide" else {})},
                         mode, extra if mode == "guide" else {})
         finally:
             boss.close()
@@ -222,6 +225,7 @@ def main(argv=None):
     ap.add_argument("--guide-version", type=int, nargs="+", default=[6], choices=[6, 7])  # 7: the push fence
     ap.add_argument("--report-min", type=int, help="report interval during a guided move")
     ap.add_argument("--lag-report-min", type=int, help="v7: for a cow behind the push fence")
+    ap.add_argument("--water", default="back", choices=sorted(OLD_WATER_X), help="where the old paddock's trough is")
     ap.add_argument("--out", type=Path, default=Path("runs/herd-move"))
     a = ap.parse_args(argv)
     a.out.mkdir(parents=True, exist_ok=True)
@@ -229,7 +233,7 @@ def main(argv=None):
     try:
         jobs = [(admin, dict(work=str(a.out), seed=seed, cows=a.cows, grazed=grazed, close_at=a.close_at, mode=mode,
                              before_s=int(a.before_days * 86400), after_s=int(a.after_days * 86400), guide_version=v,
-                             report_min=a.report_min, lag_report_min=a.lag_report_min))
+                             report_min=a.report_min, lag_report_min=a.lag_report_min, water=a.water))
                 for mode in a.modes for v in (a.guide_version if mode == "guide" else [6])
                 for grazed in a.grazed for seed in a.seeds]
         with ProcessPoolExecutor(a.jobs) as pool:
