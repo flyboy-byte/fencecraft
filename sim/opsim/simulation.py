@@ -79,6 +79,8 @@ class Scenario:
                 "pasture must have 1–250,000 grass cells, including its margin"
             )
         for name, value in self.cow_params.items():
+            if type(value) is bool:  # a switch (forage_by_intake)
+                continue
             if type(value) not in (float, int) or not math.isfinite(value):
                 raise ValueError(f"cow_params.{name} must be finite")
         if isinstance(self.weather, list):
