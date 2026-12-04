@@ -1,0 +1,14 @@
+/*
+ * Pins Zephyr v4.5.0's drivers don't cover for this board, taken from Zephyr's newer board file for the same board
+ * (boards/seeed/wio_tracker_l1/wio_tracker_l1.dts on main, 2026-12-04). board_hal.cpp drives and reads them itself.
+ * Unverified on hardware: no board in hand (#104).
+ */
+/ {
+	zephyr,user {
+		/* The GPS module's own supply: v4.5.0's NMEA driver doesn't switch it, gnss_power() does */
+		gnss-enable-gpios = <&gpio1 9 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
+		/* The charger's status lines: v4.5.0's GPIO charger driver only has an enable pin */
+		charging-gpios = <&gpio1 13 GPIO_ACTIVE_LOW>;
+		charge-done-gpios = <&gpio1 15 GPIO_ACTIVE_LOW>;
+	};
+};

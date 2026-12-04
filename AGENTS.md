@@ -79,7 +79,7 @@ Outdated, don't build from these: `docs/history/background/` (predates #22, Mesh
 - **Own firmware, not Meshtastic** (decision #22). Meshtastic docs in the repo are background only.
 
 ## Current tech baseline (status of each in decisions.md)
-- Firmware: C++17, no heap after boot, framework-agnostic core over a HAL; host build and tests with CMake (`cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests`). Board framework OPEN: Zephyr proposed (#51) vs the earlier PlatformIO + Arduino + RadioLib baseline. Board OPEN: candidates in firmware/docs/hardware-options.md (nRF52840 boards such as the Seeed Wio Tracker L1 / RAK4631; ESP32-S3 Heltec/LilyGO as cheap bench options).
+- Firmware: C++17, no heap after boot, framework-agnostic core over a HAL; host build and tests with CMake (`cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests`). Board framework: Zephyr (#51, owner 2026-12-04); board build `tools/build_collar.sh` → `firmware/collar`. Board OPEN: candidates in firmware/docs/hardware-options.md (nRF52840 boards such as the Seeed Wio Tracker L1 / RAK4631; ESP32-S3 Heltec/LilyGO as cheap bench options).
 - Radio: US 915 MHz SX1262, star + max 1-2 repeater hops, GPS-time-slotted uplinks, start SF8/BW250.
 - Base: Raspberry Pi 4/5, base-radio board on USB serial (COBS + CRC16), store-and-forward, home internet / Starlink / LTE.
 - Backend (PROPOSED by Claude): one Python engine (serial ingest + FastAPI + jobs), PostgreSQL + PostGIS (no TimescaleDB), PWA map app, Docker Compose; must run fast on a Pi 4 (server/docs/backend-engine.md).
@@ -91,7 +91,7 @@ Built: `firmware/common` + `firmware/sim` (CMake), `sim/opsim`, `base/agent`, `s
 firmware/common   shared host-testable logic (codecs, crypto, geofence, state machine, log records)
 firmware/boards   HAL per board
 firmware/sim      simulated HAL + libopsim (built)
-firmware/collar   board project (collar / repeater / base-radio modes); framework open (#51)
+firmware/collar   the core on the Wio Tracker L1 under Zephyr (#51); built, not run on hardware yet
 sim/              herd simulator (Python) and its web page (built)
 base/             base agent (built)
 server/           engine: ingest, DB, API, fences, alerts (built)

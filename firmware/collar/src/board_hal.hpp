@@ -1,0 +1,94 @@
+// The collar core's HAL on the Seeed Wio Tracker L1 under Zephyr (#51, #101; ROADMAP Phase 2).
+// Every pin and part comes from Zephyr's own board file (boards/seeed/wio_tracker_l1): SX1262 radio (lora0), NMEA
+// GNSS on uart0 (gnss), PWM buzzer (buzzer0), battery divider (vbatt), die temperature (temp), the GPS supply and
+// charger status pins (boards/wio_tracker_l1.overlay),
+// NVS on the storage partition.
+//
+// What this board does not have, and what the HAL does instead (stated, not hidden):
+// - no pulse stage: the pulse board is separate hardware (hardware/stimulus). The StimHal here never charges, so the
+//   core's sequencer latches a fault on the first try and the collar runs audio-only.
+// - no IMU: imu_moved() always says "moved", so the GPS is never left off for want of motion. Movement is judged from
+//   the GPS track instead (identity motion_mode 1, #54).
+// - no solar voltage sense: solar_mv() reports 5000 while the charger says it is charging, as the simulator does.
+#pragma once
+#include <zephyr/device.h>
+#include <zephyr/drivers/lora.h>
+#include <zephyr/drivers/pwm.h>
+#include <zephyr/kvss/nvs.h>
+#include <zephyr/kernel.h>
+
+#include "op/hal.hpp"
+#include "op/proto.hpp"
+
+namespace fc {
+
+class BoardHal final : public op::CollarHal, public op::RadioHal, public op::StimHal {
+ public:
+  // Brings up every part; returns 0, or the first error (the collar still runs without a part that failed).
+  int init();
+  // Things the main loop does between core wakes: open and close the receive window on time.
+  void service();
+  // The earliest time the HAL needs the main loop again (a receive window edge), or UINT64_MAX.
+  uint64_t next_edge() const;
+  // Sleep until `until_ms` or until a radio frame or a GPS fix arrives.
+  void sleep_until(uint64_t until_ms);
+  uint32_t failed_parts() const { return failed_; }
+
+  // CollarHal
+  uint64_t now_ms() override;
+  void gnss_power(bool on) override;
+  bool gnss_poll(op::GnssFix& fix) override;
+  op::RadioHal& radio() override { return *this; }
+  op::StimHal& stim() override { return *this; }
+  void buzzer(uint16_t hz) override;
+  uint8_t battery_pct() override;
+  uint16_t solar_mv() override;
+  int8_t temp_c() override;
+  bool charging() override;
+  bool imu_moved() override { return true; }
+  bool nv_load(uint8_t key, uint8_t* buf, size_t len) override;
+  void nv_save(uint8_t key, const uint8_t* buf, size_t len) override;
+  uint32_t rand32() override;
+
+  // RadioHal
+  bool send(const uint8_t* frame, size_t len) override;
+  bool busy() override;
+  void listen_after_tx(uint32_t delay_ms, uint32_t window_ms) override;
+  void extend_rx(uint32_t ms) override;
+  bool rx_open() override;
+  int recv(uint8_t* buf, size_t max, op::RxMeta& meta) override;
+
+  // StimHal: no pulse stage on this board
+  void set_arm(bool) override {}
+  void fire_edge() override {}
+  uint32_t vcap_mv() override { return 0; }
+
+  // Called from driver callbacks (other contexts)
+  void on_rx(const uint8_t* data, uint16_t size, int16_t rssi, int8_t snr);
+  void on_fix();
+
+  // Bits of failed_
+  enum Part : uint32_t { P_LORA = 1, P_GNSS = 2, P_GNSS_PM = 4, P_BUZZER = 8, P_VBATT = 16, P_CHARGER = 32,
+                         P_TEMP = 64, P_NVS = 128 };
+
+ private:
+  int radio_mode(bool tx);
+  void rx_start();
+  void rx_stop();
+
+  struct nvs_fs nvs_ {};
+  uint32_t failed_ = 0;
+  bool gnss_on_ = false;
+  bool rx_running_ = false;
+  bool radio_tx_mode_ = false;
+  uint64_t tx_end_ = 0, rx_from_ = 0, rx_until_ = 0;
+  bool tx_busy_ = false;
+  struct k_poll_signal tx_sig_ {};
+  uint8_t tx_buf_[op::kMaxFrame] = {0};
+  uint16_t buzz_hz_ = 0;
+  uint8_t batt_pct_ = 100;
+  uint64_t batt_at_ = 0;
+  uint32_t delivered_fix_ = 0;
+};
+
+}  // namespace fc

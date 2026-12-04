@@ -19,15 +19,15 @@ The simulator loads `firmware/build/sim/libopsim.so` (built by the same command)
 | `common/src/base_radio.cpp` | base-radio mode: USB link to the Pi |
 | `common/include/op/limits.hpp` | the hard limits (pulses a day, intervals, levels) |
 | `sim/` | the simulated board under the core (GPS, radio, battery, solar, pulse board) |
-| (not built) `boards/wio_tracker_l1/` | the real board layer, Phase 2 |
+| `collar/` | the core on the real board (Wio Tracker L1, Zephyr): `tools/build_collar.sh` ([README](collar/README.md)); built, not yet run on hardware or Renode |
 
 ## Talks to
 - **Sim room:** `libopsim` runs this core on every simulated cow.
 - **Base room:** frames over LoRa to the base radio, which is this firmware in base-radio mode.
 - **Hardware room:** drives the pulse board.
 
-## State (2026-12-01)
-Core built and tested on the host; runs in the sim. No board layer yet (needs #51, Zephyr vs Arduino). Nothing measured on hardware. Next on the road: Phase 2 ([ROADMAP](../ROADMAP.md)).
+## State (2026-12-04)
+Core built and tested on the host; runs in the sim. Board layer built for the Wio Tracker L1 under Zephyr (#51 chosen 2026-12-04): the image builds (192 KB flash, 57 KB RAM) with no warnings in our code; never run on hardware or in Renode. Nothing measured on hardware. Phase 2 ([ROADMAP](../ROADMAP.md)).
 
 ## Docs in this room
 | Doc | What |

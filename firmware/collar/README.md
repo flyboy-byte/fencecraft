@@ -1,0 +1,41 @@
+# The collar on a real board
+
+The collar core (`firmware/common`, the same code the host tests and the simulator run) built for the Seeed Wio Tracker
+L1 under Zephyr (#51, #101; ROADMAP Phase 2). Built 2026-12-04; **never run on hardware** (no board bought, #104) and
+not yet run in Renode.
+
+## Build it
+```sh
+tools/build_collar.sh     # first time: Zephyr v4.5.0 + modules into runs/zephyr (~2 GB, git-ignored); then builds
+```
+Output: `runs/zephyr/build-collar/zephyr/zephyr.uf2`. To flash: double-tap reset on the board, copy the `.uf2` onto
+the USB drive it shows. `tools/check.sh` rebuilds it on any machine where Zephyr is set up and fails on a build error
+or a warning in our code.
+
+## Run it
+On the USB serial console (the board shows up as a USB serial port):
+```
+provision <collar id> <net, hex> <base id> <collar key, 32 hex>   # once; kept in flash, the collar restarts
+status                                                             # fence, state, GPS, cues, failed parts
+```
+Until it is provisioned it stays off the air.
+
+## Pieces
+| File | What |
+|---|---|
+| `src/board_hal.cpp` | the core's HAL on this board: SX1262 radio (receive windows after each send), NMEA GPS with its power switch, PWM buzzer, battery divider, charger pin, die temperature, flash (NVS) |
+| `src/main.cpp` | identity from flash, provisioning and status on the USB console, the wake loop |
+| `boards/wio_tracker_l1.overlay` | pins v4.5.0's drivers don't cover (GPS supply, charger status), from Zephyr's newer board file |
+| `prj.conf`, `Kconfig` | drivers on; radio frequency (bench default 915.0 MHz) and power |
+
+## What this board doesn't have (stated in `board_hal.hpp`)
+- **No pulse stage** (it is separate hardware, `hardware/stimulus`): the sequencer latches a fault on the first try and
+  the collar runs audio-only.
+- **No IMU:** movement comes from the GPS track (motion mode 1, #54); `imu_moved()` always says yes, so the GPS is never
+  left off for want of motion.
+- **No solar voltage sense:** 5000 mV while charging, 0 otherwise (as the simulator does).
+- Battery percent is linear 3.30-4.15 V until the cell is measured (bench T3).
+
+## Not done yet
+Renode (the real binary on a simulated nRF52840, E6), a watchdog, the radio channel plan and hopping, power
+measurements, and anything on real hardware.

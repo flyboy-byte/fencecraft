@@ -1,0 +1,123 @@
+// Fencecraft collar on the Seeed Wio Tracker L1 (Zephyr). The same collar core as the simulator and host tests
+// (firmware/common); this file only wires it to the board and gives it an identity.
+//
+// Identity: written once over the USB console and kept in flash:
+//   provision <collar id> <net, hex> <base id> <collar key, 32 hex>
+// The key is the collar's own (K_collar, derived by the ranch at provisioning); the ranch key never goes on a collar.
+// Until it is provisioned the collar stays off the air. `status` prints what it is doing.
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
+#include <zephyr/console/console.h>
+#include <zephyr/kernel.h>
+#include <zephyr/logging/log.h>
+#include <zephyr/sys/reboot.h>
+
+#include "board_hal.hpp"
+#include "op/collar.hpp"
+
+LOG_MODULE_REGISTER(collar, LOG_LEVEL_INF);
+
+namespace {
+
+constexpr uint8_t kNvIdentity = 0x20;  // above the core's own NvKey values
+constexpr uint32_t kIdentityMagic = 0x46434944;  // "FCID"
+
+struct StoredIdentity {
+  uint32_t magic;
+  uint32_t id;
+  uint16_t net;
+  uint32_t base_id;
+  uint8_t key[16];
+};
+
+fc::BoardHal g_hal;
+op::Collar g_collar;
+K_SEM_DEFINE(g_provisioned, 0, 1);
+volatile bool g_running = false;
+
+bool hex_bytes(const char* s, uint8_t* out, size_t n) {
+  if (std::strlen(s) != n * 2) return false;
+  for (size_t i = 0; i < n; ++i) {
+    char b[3] = {s[2 * i], s[2 * i + 1], 0};
+    char* end = nullptr;
+    unsigned long v = std::strtoul(b, &end, 16);
+    if (*end) return false;
+    out[i] = uint8_t(v);
+  }
+  return true;
+}
+
+void status() {
+  uint64_t now = g_hal.now_ms();
+  std::printf("fencecraft collar: %s, fence v%u%s, state %u zone %u, gnss %s, cues %u, pulses %u, flags 0x%x, "
+              "uplinks %u, parts failed 0x%x\n",
+              g_running ? "running" : "not provisioned", g_collar.fence_version(),
+              g_collar.fence_pending() ? " (+pending)" : "", unsigned(g_collar.state()), g_collar.zone(),
+              g_collar.gnss_on() ? "on" : "off", unsigned(g_collar.audio_cues_total()),
+              unsigned(g_collar.pulses_total()), unsigned(g_running ? g_collar.status_flags(now) : 0),
+              unsigned(g_collar.uplinks_sent()), unsigned(g_hal.failed_parts()));
+}
+
+void console_thread(void*, void*, void*) {
+  console_getline_init();
+  for (;;) {
+    char* line = console_getline();
+    if (!line) continue;
+    char cmd[16] = {0}, keyhex[40] = {0};
+    unsigned long id = 0, base = 0;
+    unsigned int net = 0;
+    if (std::sscanf(line, "%15s", cmd) != 1) continue;
+    if (!std::strcmp(cmd, "status")) {
+      status();
+    } else if (!std::strcmp(cmd, "provision")) {
+      StoredIdentity s{};
+      if (std::sscanf(line, "provision %lu %x %lu %39s", &id, &net, &base, keyhex) != 4 || !id || net > 0xFFFF ||
+          !hex_bytes(keyhex, s.key, sizeof(s.key))) {
+        std::printf("error: provision <collar id> <net hex> <base id> <32 hex key>\n");
+        continue;
+      }
+      s.magic = kIdentityMagic;
+      s.id = uint32_t(id);
+      s.net = uint16_t(net);
+      s.base_id = uint32_t(base);
+      g_hal.nv_save(kNvIdentity, reinterpret_cast<const uint8_t*>(&s), sizeof(s));
+      std::printf("ok %lu: restarting\n", id);
+      k_msleep(200);
+      sys_reboot(SYS_REBOOT_COLD);
+    } else {
+      std::printf("error: unknown command (status, provision)\n");
+    }
+  }
+}
+K_THREAD_DEFINE(g_console, 2048, console_thread, nullptr, nullptr, nullptr, 7, 0, 0);
+
+}  // namespace
+
+int main() {
+  if (int rc = g_hal.init()) LOG_WRN("board came up with parts missing (0x%x, first error %d)", g_hal.failed_parts(), rc);
+  StoredIdentity s{};
+  if (!g_hal.nv_load(kNvIdentity, reinterpret_cast<uint8_t*>(&s), sizeof(s)) || s.magic != kIdentityMagic) {
+    LOG_INF("not provisioned: off the air until `provision` on the USB console");
+    k_sem_take(&g_provisioned, K_FOREVER);  // provisioning restarts the collar, so this never returns
+  }
+  op::CollarIdentity id;
+  id.id = s.id;
+  id.net = s.net;
+  id.base_id = s.base_id;
+  std::memcpy(id.key, s.key, sizeof(id.key));
+  id.species = op::SPECIES_CATTLE;
+  id.motion_mode = 1;  // no IMU on this board: movement from the GPS track (#54)
+  g_collar.boot(&g_hal, id);
+  g_running = true;
+  LOG_INF("collar %u up, net 0x%04x", unsigned(id.id), id.net);
+  for (;;) {
+    uint64_t next = g_collar.wake();
+    g_hal.service();
+    uint64_t edge = g_hal.next_edge();
+    g_hal.sleep_until(edge < next ? edge : next);
+    g_hal.service();
+  }
+  return 0;
+}
