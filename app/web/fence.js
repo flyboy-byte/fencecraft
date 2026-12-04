@@ -628,6 +628,11 @@ export class FenceTab {
         h("ul", { class: "plain" }, this.confirm.map((t) => h("li", { class: "warn" }, `! ${t}`)))),
       this.app.sandboxWaiting() && h("p", {class: "warn"}, this.app.sandboxEnded() ? "This run has ended. Tap Start over at the top."
         : "Waiting for a fresh simulator report. You can still edit this draft."),
+      paddock && this.paddock && h("div", { class: "row secondary-actions" },
+        !this.paddock.herd_here && h("button", { class: "ghost", disabled: this.app.sandboxWaiting(),
+          onclick: () => this.putHerd(this.paddock) }, "Put the herd here now"),
+        h("button", { class: "ghost bad", onclick: () => this.removePaddock() }, "Delete paddock")),
+      // The pinned bar stays last: anything after it ends up underneath.
       paddock ? h("div", { class: "row sticky-actions" },
         h("button", { class: "primary grow", disabled: !ready || (this.check && !this.check.ok),
           onclick: () => this.save() }, "Save paddock"),
@@ -635,11 +640,7 @@ export class FenceTab {
         h("div", { class: "row sticky-actions" },
           h("button", { class: "primary grow", disabled: !ready || this.app.sandboxWaiting() || (this.check && !this.check.ok),
             onclick: () => this.send(Boolean(this.confirm)) }, this.confirm ? "Send anyway" : "Send to collars"),
-          h("button", { onclick: () => this.stop() }, "Cancel")),
-      paddock && this.paddock && h("div", { class: "row secondary-actions" },
-        !this.paddock.herd_here && h("button", { class: "ghost", disabled: this.app.sandboxWaiting(),
-          onclick: () => this.putHerd(this.paddock) }, "Put the herd here now"),
-        h("button", { class: "ghost bad", onclick: () => this.removePaddock() }, "Delete paddock")),
+          h("button", { onclick: () => this.stop() }, "Cancel"))
     )];
   }
 }

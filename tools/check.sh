@@ -22,6 +22,12 @@ else
 fi
 echo "board: $board"
 
+# The phone tests look for `chromium`; Chrome does the same job, so lend it the name rather than skip them.
+if ! command -v chromium >/dev/null && command -v google-chrome-stable >/dev/null; then
+  shim=$(mktemp -d); ln -s "$(command -v google-chrome-stable)" "$shim/chromium"; PATH="$shim:$PATH"
+  trap 'rm -rf "$log" "$shim"' EXIT
+fi
+
 set +e
 .venv/bin/pytest -q -rs -p no:cacheprovider 2>&1 | tee "$log" | tail -3
 code=${PIPESTATUS[0]}

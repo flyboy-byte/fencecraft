@@ -153,6 +153,6 @@ def test_timed_out_snapshot_frees_the_next_read(phone_page):
             window.fetch = fetch;
         }
     }""")
-    assert result.pop("lastUpdate").startswith("Last ranch update at ")
+    assert result.pop("lastUpdate").startswith("No signal · showing the ranch as of ")
     assert result == {"disconnected": "No connection", "recovered": "Base offline",
                       "noticeCleared": True, "panelFailureLeftMapCurrent": True}

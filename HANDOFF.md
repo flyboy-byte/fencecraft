@@ -30,7 +30,9 @@ Previous handoff with the engine timeline: [at `2afe9e2`](https://github.com/fly
 - **Not deployed (2026-12-04, owner hit it on a phone):** a private ranch ended after 60 days and the app only said
   "wait for fresh data". Cap now 365 days (`RUN_DAYS`); an ended run says so, with Start over in the top bar. Ranches
   already ended stay ended until Start over.
-- A5 full-stack phone walk (W2), including the two phone tests that fail on this laptop (A4 and A6 are done).
+- A5 done 2026-12-04 (`tests/test_phone_walk.py`). The other phone tests (history, marks, PWA, sandbox recovery) have
+  not run with a browser since the redesign: the next full check runs them for the first time, expect stale wording.
+- **Testing (owner, 2026-12-04):** fewer tests while working; lean on one big overnight run, audits and reasoning.
 - UI not yet hand-tuned: settings dialog rows, Herd groups card, desktop layout (app/docs/design.md).
 - Not deployed since `4eef5f9`: A6 doc rows, `forage_by_intake` (off by default) and the on/off ranch setting fix.
   No full check on them. No background runs left.
@@ -39,9 +41,7 @@ Previous handoff with the engine timeline: [at `2afe9e2`](https://github.com/fly
 - Product questions for the owner from #68's parity table: shared ranch roles/invites, offline herd data.
 
 ## Trip-wires
-- **Phone tests need `chromium` on PATH**; this laptop has `google-chrome-stable`. With Chrome as `chromium`, two
-  phone tests fail on `main` (also before tonight): `test_phone_saves_paddocks_and_moves_the_herd_between_them`,
-  `test_timed_out_snapshot_frees_the_next_read`. The release check runs without Chromium (they skip). PLAN A5.
+- **Phone tests** look for `chromium`; `tools/check.sh` lends Chrome that name. Running one by hand needs the same.
 - **Release check in a worktree:** `git worktree add --detach <dir> HEAD`, symlink `.venv` and `runs/zephyr`, run
   `PYTHONPATH=$PWD/server:$PWD/sim:$PWD/base:$PWD/tools tools/check.sh`, **remove the `.venv` link** before `ship.sh`
   (push.sh refuses a dirty tree, untracked included).

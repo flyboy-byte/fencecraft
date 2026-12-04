@@ -41,6 +41,9 @@ def test_phone_saves_paddocks_and_moves_the_herd_between_them(phone_page, tmp_pa
         panel.get_by_role("button", name="Save paddock").click()
         expect(panel.get_by_role("button", name=f"Edit {name}")).to_be_visible()
 
+    def herd_here(name):
+        return panel.locator(".paddocks .item", has_text=name).get_by_text("Herd here")
+
     # Keep the map where it is when the first fence arrives, so places on the screen stay places on the ranch.
     page.wait_for_function("window.openPasture.map")
     page.evaluate("window.openPasture.map.fitted = true")
@@ -50,7 +53,7 @@ def test_phone_saves_paddocks_and_moves_the_herd_between_them(phone_page, tmp_pa
     panel.get_by_role("button", name="Edit West").click()
     page.once("dialog", lambda dialog: (dialogs.append(dialog.message), dialog.accept()))
     panel.get_by_role("button", name="Put the herd here now").click()
-    expect(panel.get_by_text("Herd is here")).to_be_visible()
+    expect(herd_here("West")).to_be_visible()
     assert "no cues until they walk in" in dialogs[-1]
 
     paddock("East side", (.54, .45), (.8, .45), (.8, .8), (.54, .8))
@@ -83,7 +86,7 @@ def test_phone_saves_paddocks_and_moves_the_herd_between_them(phone_page, tmp_pa
     expect(panel).to_contain_text("Cancelled: move to East side")
     expect(panel).to_contain_text("The old fence stays")
     assert all("old fence stays" in text for text in dialogs[-2:]), dialogs
-    expect(panel.get_by_text("Herd is here")).to_be_visible()  # still in West
+    expect(herd_here("West")).to_be_visible()  # still in West
 
     # Again, closed by hand: the herd ends up in East side.
     panel.get_by_role("button", name="Move herd here").click()
@@ -97,7 +100,7 @@ def test_phone_saves_paddocks_and_moves_the_herd_between_them(phone_page, tmp_pa
     panel.get_by_role("button", name="Close now").click()
     expect(panel).to_contain_text("Finished: move to East side")
     assert "Give everyone the new paddock now?" in dialogs[-1]
-    expect(panel.locator("li", has_text="East side")).to_contain_text("Herd is here")
+    expect(herd_here("East side")).to_be_visible()
     page.screenshot(path=str(tmp_path / "moved.png"))
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     assert not errors, errors
