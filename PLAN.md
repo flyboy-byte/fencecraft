@@ -69,7 +69,7 @@ build sheets: [docs/build-sheets.md](docs/build-sheets.md).
 | 4 | F11 pulse availability | **built and tested 2026-12-03**: firmware flag test, app card test | seen in a browser |
 | 5 | F20 safe fence-number reuse | **built and tested 2026-12-03**: skips group, stored-not-running and offline-running numbers at the wrap (Codex #62 case) | — |
 | 6 | F22 radio counter ceiling | **built and tested 2026-12-03**: firmware stop and Pi top-up | — |
-| 7 | F6 step size | **built, check running**: heading wobble scales with the step; `python -m opsim.cattle.stepcheck` (pooled over seeds). Results: `runs/f6-2026-12-03/new.txt` (this code) and `old.txt` (before) | the pooled check within 5 % |
+| 7 | F6 step size | **done 2026-12-04**: pooled over 6 seeds within 5 % (3.5 %; the code before was already 3.8 %): heading wobble scales with the step; `python -m opsim.cattle.stepcheck` (pooled over seeds). Results: `runs/f6-2026-12-03/new.txt` (this code) and `old.txt` (before) | the pooled check within 5 % |
 | 8 | F27 replayable weather | **built and tested 2026-12-03**: header (source, place, start, units), hash kept in checkpoints, ranch-file option, UTC traces supported, restart replays. Scenes are synthetic | a real recorded trace |
 | 9 | App: v6/v7 and report rate on the move screen | built | check at 412 px |
 | 10 | Trial `--water front` and v7 tuning | option built, never run | run it; tune `push.py`; gate as in guided-move.md |

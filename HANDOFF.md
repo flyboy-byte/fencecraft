@@ -16,6 +16,15 @@ Written 2026-12-02. Direction: [ROADMAP.md](ROADMAP.md); current phase and next 
   Seed 1's *second* move (to North-west) then sat at 0 of 27 across for most of 2 days; seed 2's finished. Next
   session: compare with `new.txt`, then look at what is different on the live box (its herd stood east of x=300 inside
   the old strip fence `sim owner` v6 when the rotation began; the local run starts from a static owner's fresh fence).
+- **Results in (2026-12-04):**
+  - **Full check on `4d4a0f6`: 1 failed, 274 passed, 8 skipped (Chromium); firmware passed. Not OK.** check.sh keeps
+    only its last lines, so the failing test's name is not saved: run `.venv/bin/pytest -q -x` to find it, fix, rerun.
+  - **F6:** pooled 6 seeds, 1 s vs 5 s: this code 3.5 % worst (km a day), the code before 3.8 %. Both inside 5 %: step
+    size was already fine pooled; the change is neutral. F6 can be marked done on this evidence.
+  - **Live layout, this code (`new.txt`):** first move done in ~1 h on both seeds (as on the live code), but the
+    *second* move (to North-west) stuck at 0 across on **both** seeds (live code: seed 1 stuck, seed 2 finished in
+    2.1 h). So the second move is the real problem here, and F7 may make it worse. Look at why nobody crosses into
+    North-west (the herd sits in South-west; `timeline` in `runs/live-trial-2026-12-03/*/results.json`).
 - **Next:** read those; fix anything the check finds; then v7 tuning (`herd_move_trial.py --water front`), F2 rerun
   after F7, F8, F14 (Codex #58 gates). Collar warn-on-time-to-line waits on the owner's v7 decision.
 - Scratch worktrees in the session scratchpad (`base` at `01effeb`, `live` at `7801f72`) can be removed with
