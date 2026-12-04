@@ -1,6 +1,6 @@
 # PLAN — where Fencecraft is on the road, and what's next
 
-Status: **audits and UI** (plan redone 2026-12-04, owner); engine work paused. Road: [ROADMAP.md](ROADMAP.md) Phase 1. Live release `8792a08` (2026-12-04: app redesign, #69, guided rotation moves)
+Status: **audits and UI** (plan redone 2026-12-04, owner); engine work paused. Road: [ROADMAP.md](ROADMAP.md) Phase 1. Live release `4eef5f9` (2026-12-04 night: redesign, training week, audit #68 fixes; check 308 passed)
 at https://ranch.flyboybyte.com with sandboxes at `/mine`; deploy with `deploy/vps/ship.sh`. Board chosen:
 Wio Tracker L1 (#101), none bought; hardware paused. Last updated 2026-12-04.
 
