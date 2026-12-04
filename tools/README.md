@@ -11,6 +11,9 @@
   last 24 sim hours of what the herd did and why. Saves to `runs/fleet/`. Runs `engine.fleet` there over ssh (#99).
 - `research-export.py`: archive authorized demo observations and daily totals in SQLite ([runbook](../deploy/docs/demo-operations.md#data-collection)).
 - `research-coverage.py`: check a private demo archive and summarize observed and missing ranch hours.
+- `ranch_year.py`: a ranch-year report (Phase 3, first cut): four season samples with the real firmware (own date,
+  own weather; first day not counted), weighted into a year: cues and pulses per head, containment, battery by season
+  (days on battery for the worst collar), uplink loss split into range and collisions. Resumable.
 - `trial_jobs.py`: how both trials run their jobs: each run saved to `<out>/done/` as it finishes, failures to
   `<out>/failed/` with the error; run again with the same `--out` to carry on (`--fresh` starts over).
   `opsim.cattle.calibrate` keeps its finished runs the same way.
