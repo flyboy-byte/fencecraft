@@ -11,6 +11,11 @@ Written 2026-12-02. Direction: [ROADMAP.md](ROADMAP.md); current phase and next 
   - `runs/live-trial-2026-12-03/new.txt` and `live7801.txt` (+ `results.json` in the folders): the live ranch's
     layout on this code and on the live code `7801f72`. Does the first move finish with F7?
   - `runs/check-final.log` and `runs/receipts/<commit>.json`: the one full test pass (`tools/check.sh`).
+- **Result in (live code 7801f72 run locally, 2 seeds):** the first move to South-west **finished in about 1 h** on
+  both seeds. So the live ranch's stall is **not** explained by trough choice, and F7 is not shown to be its fix.
+  Seed 1's *second* move (to North-west) then sat at 0 of 27 across for most of 2 days; seed 2's finished. Next
+  session: compare with `new.txt`, then look at what is different on the live box (its herd stood east of x=300 inside
+  the old strip fence `sim owner` v6 when the rotation began; the local run starts from a static owner's fresh fence).
 - **Next:** read those; fix anything the check finds; then v7 tuning (`herd_move_trial.py --water front`), F2 rerun
   after F7, F8, F14 (Codex #58 gates). Collar warn-on-time-to-line waits on the owner's v7 decision.
 - Scratch worktrees in the session scratchpad (`base` at `01effeb`, `live` at `7801f72`) can be removed with

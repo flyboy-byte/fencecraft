@@ -63,7 +63,7 @@ build sheets: [docs/build-sheets.md](docs/build-sheets.md).
 
 | # | Item | State (2026-12-03) | Missing for done |
 |---|---|---|---|
-| 1 | Live ranch first move stuck ("waiting for 27") | **reproduced locally** (`tools/live_ranch_trial.py`: waiting for 27 after 2 sim h). Full runs, live code vs this code: `runs/live-trial-2026-12-03/` | read the runs: does the move finish with F7? |
+| 1 | Live ranch first move stuck ("waiting for 27") | **reproduced locally** (`tools/live_ranch_trial.py`: waiting for 27 after 2 sim h). Full runs, live code vs this code: `runs/live-trial-2026-12-03/` | the live code finishes the first move locally in ~1 h (2 seeds), so the cause on the box is still unknown; seed 1's second move stuck at 0 across |
 | 2 | F7 water memory | **built and tested 2026-12-03**: memory kept per trough place; learning from a real warning tested | F2 and F1 rerun |
 | 3 | Move-mode report rate expires on the collar | **built and tested 2026-12-03**: collar expiry (firmware test); engine expects the usual rate at the same time; a reboot gets the fast setting resent (engine test) | — |
 | 4 | F11 pulse availability | **built and tested 2026-12-03**: firmware flag test, app card test | seen in a browser |
