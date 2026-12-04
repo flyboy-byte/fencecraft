@@ -242,6 +242,20 @@ isn't at the far back of the old paddock.**
 Not built: the lane-following cut, weather scenes (F27; today's generator was used), the collar's own deadline for the
 fast report rate (a dead server would leave it on), any app control (API only).
 
+**Trial with the trough at the front (2026-12-04, `--water front`, the rest as above; `runs/v7-front-2026-12-04/`):**
+
+| Seed | v6 done, pulses, loose | v7 done, pulses, loose | Open done, pulses, loose |
+|---|---|---|---|
+| 1 | 12.5 h, 39, 1 (0.6 min) | 10.2 h, 49, 1 (6.6 min), 1 escape | 13.3 h, 62, 2 (13.8 min) |
+| 2 | 12.8 h, 40, 0 | 9.2 h, 43, 0 | 13.3 h, 40, 0 |
+| 3 | 22.3 h, 34, 0 | 22.3 h, 44, 2 (17.1 min) | 23.3 h, 32, 3 (9.3 min) |
+
+**Gate: not passed.** v7 pushed this time (7-11 steps) and was 2-3 h sooner on seeds 1-2, but pulses went over the open
+move's on seeds 2-3 and a cow was out 17 min on seed 3. Why (read from the step logs): each step could leave two more
+behind and nothing capped the total, so cows behind piled up to 8 (seed 2) and 6 (seed 3); they drew the extra cues and
+pulses. Fix 2026-12-04: `push.room_behind`, never more than the step share (a tenth) behind in all. Rerun of v7 alone
+on the same seeds: `runs/v7-front-capped-2026-12-04/`.
+
 **F24a: the study search, scoped (PROPOSED, Claude, 2026-12-02; owner: scope it, don't run it yet)**
 
 What it is: one research pass. Claude searches the web inline: no code, no subagents, about 15-25 searches, then
