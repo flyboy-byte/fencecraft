@@ -56,6 +56,16 @@ def trial(db_url: str, work: Path, seed: int = 1, before_s: int = 86400, after_s
             boss.close()
 
 
+def sample_due(next_at: int, now: int, every: int = 3600) -> tuple[bool, int]:
+    """Is an hourly sample due at `now`, and when is the next one. Hours count from the observation start, not from
+    the 60 s sync grid: a 61 s warm-up gave no samples at all (Codex audit #68 P2)."""
+    if now < next_at:
+        return False, next_at
+    while next_at <= now:
+        next_at += every
+    return True, next_at
+
+
 def _run(client, session, seed, before_s, after_s) -> dict:
     runner = session.runner
     herd, pasture = runner.herd, runner.pasture
@@ -88,10 +98,12 @@ def _run(client, session, seed, before_s, after_s) -> dict:
                                   "accept_warnings": True})
     begin = runner.now()
     timeline, moves = [], []
+    next_at = [begin + 3600]  # samples on the hour after the rotation starts, wherever the 60 s sync falls (#68 P2)
 
     def watch():
         now = runner.now()
-        if (now - begin) % 3600:
+        due, next_at[0] = sample_due(next_at[0], now)
+        if not due:
             return
         mv, rot = ask("GET", "move"), ask("GET", "rotation") or {}
         quad = Counter(("W" if x < X_SPLIT else "E") + ("S" if y < Y_SPLIT else "N") for x, y in zip(herd.x, herd.y))
@@ -113,12 +125,20 @@ def _run(client, session, seed, before_s, after_s) -> dict:
             row["fear"] = {w: round(float(fear[:, j].mean()), 3) for j, w in enumerate(waters)}
         row["centre"] = [round(float(herd.x.mean())), round(float(herd.y.mean()))]
         timeline.append(row)
-        if mv and mv.get("state") in ("complete", "stopped", "cancelled") and (not moves or moves[-1][1] != mv["ended"]):
-            moves.append([mv.get("name"), mv.get("ended"), mv.get("state"), round((mv["ended"] - mv["begin"]) / 3600, 1)])
 
     step(after_s, watch)
+    # Every move's outcome from the engine's own move log, not from hourly polls (a move that ends between two
+    # samples was missed before; Codex #68 P2).
+    from engine import moves as engine_moves
+    with session.db.connection() as conn:
+        log = engine_moves.history(conn, begin)
+    moves = [[m["name"], m["ended"], m["state"], round((m["ended"] - m["begin"]) / 3600, 1)]
+             for m in log if m.get("ended")]
+    active = [m["name"] for m in log if not m.get("ended")]
     first = next((m for m in moves if m[2] == "complete"), None)
-    return {"seed": seed, "before_s": before_s, "after_s": after_s, "moves_done": moves,
+    expected = after_s // 3600
+    return {"seed": seed, "before_s": before_s, "after_s": after_s, "moves_done": moves, "moves_active_at_end": active,
+            "moves_started": len(log), "samples_expected": expected, "samples": len(timeline),
             "first_move_h": first[3] if first else None, "last": timeline[-1] if timeline else None,
             "timeline": timeline}
 
