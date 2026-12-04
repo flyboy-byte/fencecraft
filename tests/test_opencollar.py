@@ -258,3 +258,17 @@ def test_the_world_runs_their_core_without_ours(monkeypatch):
     assert r["fence_versions"] == [1, 1, 1, 1] and r["pulses"] == 0
     assert all(kind == "audio" for kind, _ in told)
     assert "radio" not in r["capabilities"]
+
+
+def test_a_second_bank_is_refused_while_one_is_open_and_a_closed_one_is_dead(bank):
+    """Codex #68 P1: a second bank freed the first's device table under it, so the first read the second's flash."""
+    Collar(bank, 0, "col_KEEP")
+    flash = bank.store_export(0)
+    with pytest.raises(RuntimeError, match="already open"):
+        OpenCollarBank(1)
+    assert bank.store_export(0) == flash  # the first bank is untouched
+    bank.close()
+    with pytest.raises(RuntimeError, match="closed"):
+        bank.store_export(0)
+    again = OpenCollarBank(1)  # after a close, a new one opens
+    again.close()

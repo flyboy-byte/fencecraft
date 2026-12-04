@@ -139,19 +139,30 @@ def lib(path: Path | None = None):
     return _lib
 
 
+_open_bank = None  # the one bank this process has open: the shim's device table is process-wide
+
+
 class OpenCollarBank:
-    """n OpenCollar collars, each with its own core and flash. Only one bank lives at a time (the shim's devices are
-    process-wide)."""
+    """n OpenCollar collars, each with its own core and flash. One bank per process, enforced: the shim's devices are
+    process-wide, and a second bank used to free the first one's table under it (Codex audit #68 P1). Run a second
+    bank in another process (a worker) until the shim keeps state per bank."""
     capabilities = CAPABILITIES
 
     def __init__(self, n: int):
-        self.n, self.L = n, lib()
+        global _open_bank
+        if _open_bank is not None:
+            raise RuntimeError("an OpenCollar bank is already open in this process: close it first, or use another "
+                               "process")
+        self.n, self.L, self.closed = n, lib(), False
         if self.L.oc_bank_create(n) != 0:
             raise MemoryError("no room for the collars")
+        _open_bank = self
         self.uptime_ms = [0] * n
         self.last: list[dict | None] = [None] * n
 
     def _i(self, i: int) -> int:
+        if self.closed:
+            raise RuntimeError("this OpenCollar bank is closed")
         if not 0 <= i < self.n:
             raise IndexError(f"no collar {i}")
         return i
@@ -213,6 +224,12 @@ class OpenCollarBank:
             raise ValueError("not a flash image from this build")
 
     def close(self):
+        global _open_bank
+        if self.closed:
+            return
+        self.closed = True
+        if _open_bank is self:
+            _open_bank = None
         self.L.oc_bank_destroy()
 
 
