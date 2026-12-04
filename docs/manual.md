@@ -92,11 +92,15 @@ switched: check her GPS/clock" (her clock decides when a fence starts).
 
 The herd walks itself. A move only changes the fence; cows go because of grass, water and each other.
 
+The move card shows the scheduled opening, recent positions across the line, and fresh confirmations of the new fence.
+Open **Collars to check** for each cow's last contact and map position. Open **Move controls** to cancel the move or
+close it by hand. Check delivery again after changing a move. The controls wait for fresh ranch data after a disconnect.
+
 ### 4a. Open move
 | Stage | What the engine does | Moves on when |
 |---|---|---|
 | Waiting to start | sends the **opened** fence (old paddock + lane + new) with a start time | the start time |
-| waiting | waits for every collar to report on it | 9 in 10 cows are across into the new paddock |
+| waiting | checks positions after the scheduled opening; it needs reports from at least half the move's collars | the selected share of cows with recent positions has crossed into the new paddock |
 | closing | sends the new paddock's fence; each cow gets it as she arrives | every cow is across and running it |
 | complete | the new paddock becomes the herd fence | — |
 After 24 h, "Not everyone has moved" names who isn't across. A cow given the new fence who goes quiet is named at once.
@@ -143,6 +147,7 @@ and gives a cow left behind her own closing fence instead of waiting for her. No
 |---|---|
 | You save the plan | each change of paddock (and last → first if it loops) is checked: do they touch or is a lane saved, is water marked in the new one. Anything missing is listed by step; **Start anyway** starts it |
 | A paddock's days are up | a guided Move herd to the next starts on its own: the fence closes in behind the herd, so a herd that doesn't wander over isn't waited on for days (#109, 2026-12-04; open moves before) |
+| The move is closing | the rotation waits for the move to finish before counting the new stay |
 | The next one has no water marked | the plan waits and raises "Rotation needs you"; it never shuts the herd away from water |
 | They don't touch, no lane | the plan waits; move them by hand once (with a lane) and it carries on |
 

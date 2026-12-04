@@ -1,9 +1,9 @@
 // Move herd: walk the herd from the paddock it is in to a saved one (decision #90), drawing a lane only when the two
 // don't touch, then watch it go (server/engine/moves.py does the moving).
-import { api, h, paddockSize, toast, viewOnly, when } from "./ui.js";
+import { ago, api, h, paddockSize, sandboxPage, toast, viewOnly, when } from "./ui.js";
 
 // Negative: at that hour of the ranch's clock (A7: ranchers move at first light or in the evening cool).
-const STARTS = [[0, "as soon as every collar has it"], [-6, "at 6 AM"], [-18, "at 6 PM"], [7200, "in 2 hours"],
+const STARTS = [[0, "Earliest scheduled time"], [-6, "at 6 AM"], [-18, "at 6 PM"], [7200, "in 2 hours"],
   [43200, "in 12 hours"], [86400, "in a day"]];
 // Seconds from `now` to the next `hour`:00 in Mountain time (every preset ranch's zone, ui.js RANCH_ZONE).
 function untilHour(now, hour) {
@@ -17,12 +17,24 @@ const ENDED = { complete: "Finished", cancelled: "Cancelled", stopped: "Stopped"
 const RECENT_S = 86400; // how long a finished move stays on the Fence tab
 const NEEDS_LANE = "draw a lane";
 
+export function moveSummary(plan) {
+  if (plan.stage === "opening") return `Opens ${when(plan.begin)}`;
+  if (!plan.total) return "No collars in this move";
+  if (plan.dest != null) {
+    const confirmed = plan.cows.filter((cow) => cow.running === plan.dest && cow.status_fresh).length;
+    return `${confirmed} of ${plan.total} confirmed on the new fence`;
+  }
+  const across = plan.cows.filter((cow) => cow.position === "across").length;
+  return `${across} of ${plan.total} observed across`;
+}
+
 export class MoveHerd {
   constructor(app, tab) {
     this.app = app;
     this.tab = tab;
     this.draft = null; // while one is being set up
     this.listOpen = false;
+    this.recoveryOpen = false;
   }
 
   get running() { return this.app.state?.move?.state === "running" ? this.app.state.move : null; }
@@ -38,64 +50,100 @@ export class MoveHerd {
   }
 
   progress(plan) {
-    const closing = plan.dest !== null;
-    const part = (n, color) => n > 0 && h("i", { style: `flex:${n};background:${color}` });
-    const togo = plan.cows.filter((c) => c.where === "waiting" || c.where === "unknown");
-    const counts = [closing && `${plan.closed} given the new paddock, ${plan.running_new ?? 0} running it`,
-      plan.waiting && `${plan.waiting} still to go`, plan.unknown && `${plan.unknown} without a recent position`]
-      .filter(Boolean).join(" · ");
+    const opening = plan.stage === "opening", closing = plan.dest != null;
+    const now = this.app.state.ranch_time;
+    const offline = this.app.snapshotStale || this.app.sandboxWaiting();
+    const delivery = this.app.state.fence?.delivery;
+    const openingDelivery = opening && delivery?.version === plan.open ? delivery : null;
+    const attention = opening ? [] : plan.cows.filter((cow) => closing
+      ? cow.running !== plan.dest || !cow.status_fresh || !cow.report_fresh || cow.position !== "across"
+      : cow.position !== "across" || !cow.report_fresh);
+    const unheard = attention.filter((cow) => !cow.report_fresh).length;
+    const ordered = [...attention].sort((a, b) => Number(a.report_fresh) - Number(b.report_fresh));
+    const position = { across: "Observed across", waiting: "Arrival still unconfirmed", unknown: "No recent position" };
+    const stage = opening ? "Scheduled" : closing ? "Confirming the new fence" :
+      plan.mode === "guide" ? "Guiding the herd" : "Waiting for the herd to cross";
     return h("section", { class: "card move" },
+      h("div", { class: "move-stage" }, stage),
       h("h2", {}, `${plan.mode === "guide" ? "Guiding" : "Moving"} to ${plan.name}`),
-      plan.mode === "guide" && plan.stage !== "opening" && plan.view && h("div", { class: "muted" },
-        "On the map: arrows run from each cow to where she could be when the next fence lands (red: walking back at "
-        + "the line). Thick purple: the back of the fence now; dashed: where it could close to next"
-        + (plan.view.zone_m > plan.zone_width_m ? `. Warning zone widened to ${plan.view.zone_m} m for the cows walking back.` : ".")),
-      plan.mode === "guide" && plan.stage !== "opening" && h("div", {},
-        h("b", {}, `Back of the fence closed in ${Math.round(plan.back_m - plan.start_m)} of `
-          + `${Math.round(plan.dest_m - plan.start_m)} m`), ` · ${plan.steps} step${plan.steps === 1 ? "" : "s"}`,
-        h("div", { class: "bar", style: "margin:6px 0" },
-          h("i", { style: `flex:${Math.max(0, plan.back_m - plan.start_m)};background:#6a1b9a` }),
-          h("i", { style: `flex:${Math.max(1, plan.dest_m - plan.back_m)};background:var(--line)` }))),
-      plan.stage === "opening" ? h("p", {}, `The fence opens ${when(plan.begin)}`) : [
-        h("p", {}, h("b", { role: "status" }, `${plan.across} of ${plan.total} across`)),
-        h("div", { class: "bar" }, part(plan.closed, "var(--ok)"), part(plan.across - plan.closed, "var(--series)"),
-          part(plan.waiting, "var(--warn)"), part(plan.unknown, "#7d847f")),
-        counts && h("p", {}, counts)],
-      h("p", { class: "muted" }, this.app.sandboxWaiting() ? "Simulator idle: the move waits with it." : plan.reason),
-      plan.stage !== "opening" && togo.length > 0 && h("details", { open: this.listOpen,
-        ontoggle: (e) => { this.listOpen = e.target.open; } },
-      h("summary", {}, `Who is still to go (${togo.length})`),
-      h("ul", { class: "plain" }, togo.map((c) => h("li", { class: "row" },
-        h("span", { class: "grow" }, c.name, c.where === "unknown" && h("span", { class: "muted" }, " · not heard")),
-        h("button", { onclick: () => this.app.show(c.id), "aria-label": `Show ${c.name} on map` }, "Map"))))),
-      !viewOnly() && h("div", { class: "row" },
-        h("button", { class: "grow", disabled: this.app.sandboxWaiting(), onclick: () => this.closeNow(plan) }, "Close now"),
-        h("button", { class: "grow", disabled: this.app.sandboxWaiting(), onclick: () => this.cancel(plan) },
-          "Cancel move")));
+      h("p", { class: "move-status", role: "status" }, offline ? "Updates paused · last known status" : moveSummary(plan)),
+      offline && h("p", { class: "warn" }, "Check the connection and wait for fresh ranch data before changing the move."),
+      opening && h("p", { class: "muted" }, openingDelivery
+        ? `${openingDelivery.running + openingDelivery.stored} of ${openingDelivery.target} collars have the opening fence. It is set to open at the scheduled time.`
+        : "The opening fence is sent ahead of the scheduled time."),
+      !opening && closing && h("p", { class: "muted" }, plan.cows.length
+        ? `${plan.cows.filter((cow) => cow.position === "across").length} of ${plan.total} observed across from recent positions.`
+        : "Waiting for collar reports."),
+      !opening && plan.reason && h("p", { class: "muted" }, plan.reason),
+      unheard > 0 && h("p", { class: "move-attention" }, `${unheard} ${unheard === 1 ? "collar needs" : "collars need"} a fresh report. Check the last contact below.`),
+      ordered.length > 0 && h("details", { open: this.listOpen || unheard > 0 && !this.listChanged,
+        ontoggle: (e) => {
+          if (e.target.isConnected) {
+            this.listOpen = e.target.open;
+            this.listChanged = true;
+          }
+        } },
+      h("summary", { "data-move-control": "collars" }, `Collars to check (${ordered.length})`),
+      h("ul", { class: "plain move-collars" }, ordered.map((cow) => h("li", {},
+        h("div", {}, h("b", {}, cow.name),
+          h("div", { class: cow.report_fresh ? "muted" : "warn" }, cow.last_rx != null
+            ? `Last heard ${ago(cow.last_rx, now)}` : "Never heard"),
+          h("div", { class: "muted" },
+            closing && (plan.lagging?.[cow.id] ? "On a separate move fence · " :
+              cow.running === plan.dest && cow.status_fresh ? "New fence confirmed · " : "New fence unconfirmed · "),
+            position[cow.position] ?? "Position unavailable")),
+        h("button", { "data-move-control": `cow-${cow.id}`,
+          onclick: () => this.app.show(cow.id), "aria-label": `Show ${cow.name} on map` }, "Map"))))),
+      sandboxPage && !opening && plan.mode === "guide" && plan.view && h("details", { class: "muted" },
+        h("summary", {}, "Guided move details"),
+        h("p", {}, `Back of the fence moved ${Math.round(plan.back_m - plan.start_m)} m in ${plan.steps} steps.`),
+        h("p", {}, "On the map, arrows show where each cow could be when the next fence reaches her. The solid purple line is the current back line.")),
+      !viewOnly() && h("details", { class: "move-recovery", open: this.recoveryOpen,
+        ontoggle: (e) => { this.recoveryOpen = e.target.open; } },
+      h("summary", { "data-move-control": "recovery" }, "Move controls"),
+      h("p", { class: "muted" }, "Leave the move running while you check the herd, or cancel to keep the current stage's fence."),
+      this.actionError && h("p", { class: "bad", role: "alert" }, this.actionError),
+      h("div", { class: "row" },
+        h("button", { "data-move-control": "cancel", disabled: offline || this.acting, onclick: () => this.cancel(plan) }, "Cancel move"),
+        h("button", { "data-move-control": "close", disabled: offline || this.acting, onclick: () => this.closeNow(plan) }, "Close now"))));
   }
 
   async closeNow(plan) {
     const loose = plan.loose_if_closed;
-    if (!confirm("Give everyone the new paddock now?" + (loose ? ` ${loose} would be outside it, with no cues until `
-      + "they walk in." : ""))) return;
+    if (!confirm("Give everyone the new paddock now?" + (loose
+      ? ` ${loose} ${loose === 1 ? "cow may" : "cows may"} be outside or have no recent position. Cows outside get no cues until they walk in.` : ""))) return;
     await this.act("move/close");
   }
 
   async cancel(plan) {
     const early = this.app.state.ranch_time < plan.begin - this.app.state.report_interval_min * 60;
-    if (!confirm(early ? "Cancel the move? The old fence stays." : "Cancel the move? Everyone keeps the opened fence, "
-      + "so nobody is left outside. Send a fence afterwards to close it.")) return;
+    const fence = plan.mode === "guide" ? "the fence reached by the guided move" : "the opened fence";
+    if (!confirm(early ? "Cancel the move? The old fence stays." :
+      `Cancel the move? The ranch will send ${fence} again. Check collar delivery before relying on it.`)) return;
     await this.act("move/cancel");
   }
 
   async act(path) {
-    try { await api(path, {}); } catch (error) { toast(error.message); }
-    this.app.refresh(true);
+    if (this.acting) return;
+    this.acting = true;
+    this.actionError = null;
+    this.tab.render();
+    try {
+      await api(path, {});
+    } catch (error) {
+      this.actionError = error.message;
+    } finally {
+      this.acting = false;
+      this.tab.render();
+      this.app.refresh(true);
+    }
   }
 
   // ---- setting one up: the paddock is chosen, only the lane is drawn ----
   start(paddock) {
     this.tab.marks.cancel();
+    this.listOpen = this.listChanged = this.recoveryOpen = false;
+    this.actionError = null;
     this.draft = { paddock, lane: [], selected: null, history: [], delay: 0, share: 0.9, check: null, confirm: null,
       mode: "open", version: 6, report: 0 };
     this.app.map.fit(paddock.rings[0].concat(this.app.state?.fence?.current?.rings[0] ?? []));
@@ -201,6 +249,7 @@ export class MoveHerd {
   editor() {
     const d = this.draft, check = d.check, seen = check?.preview, lane = d.lane;
     const current = this.app.state?.fence?.current;
+    const offline = this.app.snapshotStale || this.app.sandboxWaiting();
     const select = (label, options, value, change) => h("label", { class: "field" }, label,
       h("select", { onchange: (e) => { change(Number(e.target.value)); e.target.blur(); this.changed(); } },
         options.map(([v, text]) => h("option", { value: v, selected: v === value }, text))));
@@ -210,7 +259,7 @@ export class MoveHerd {
       : lane.length ? "The lane (orange): drag corners to move them, small dots add one."
       : "The paddocks touch: no lane needed.";
     const errors = (check?.errors ?? []).filter((t) => !(t.includes(NEEDS_LANE) && lane.length < 3));
-    return [
+    return [h("section", { class: "move-editor" },
       h("h2", {}, `Move herd to ${d.paddock.name}`),
       h("p", { class: "muted" }, "The herd's fence opens to take in both paddocks (purple: where they're going), "
         + "and the lane if there is one. Once most cows are across, each one's fence closes behind her. "
@@ -232,21 +281,17 @@ export class MoveHerd {
       select("Open the fence", STARTS, d.delay, (v) => { d.delay = v; }),
       h("label", { class: "field" }, "How",
         h("select", { onchange: (e) => { d.mode = e.target.value; e.target.blur(); this.changed(); } },
-          [["open", "Open the way: they walk over in their own time"],
-            ["guide", "Guide them: the back of the fence closes in behind the herd"]].map(([v, t]) =>
+          [["open", "Let the herd cross"], ["guide", "Guide the herd"]].map(([v, t]) =>
             h("option", { value: v, selected: v === d.mode }, t)))),
-      d.mode === "guide" && h("label", { class: "field" }, "Back of the fence",
-        h("select", { onchange: (e) => { d.version = Number(e.target.value); e.target.blur(); this.changed(); } },
-          [[6, "Waits for the rearmost cow"], [7, "Trial: pushes with the herd, slow cows get their own fence"]].map(([v, t]) =>
-            h("option", { value: v, selected: v === d.version }, t)))),
-      d.mode === "guide" && h("label", { class: "field" }, "Reports during the move",
-        h("select", { onchange: (e) => { d.report = Number(e.target.value); e.target.blur(); this.changed(); } },
-          [[0, "As usual"], [3, "Every 3 min (uses more battery)"], [2, "Every 2 min (uses more battery)"]].map(([v, t]) =>
-            h("option", { value: v, selected: v === d.report }, t)))),
-      d.mode === "guide" ? h("div", { class: "muted" }, "The back follows the herd: it stays behind where each cow "
-        + "could be by the time the fence reaches her (her own trend, more room if her report is late), so nobody is "
-        + "left outside, and never passes the old water until 9 in 10 are across. "
-        + "If pulses spike or a cow escapes, the way opens again and it finishes as an ordinary move.")
+      sandboxPage && d.mode === "guide" && h("details", { class: "advanced", open: d.advanced,
+        ontoggle: (e) => { if (e.target.isConnected) d.advanced = e.target.open; } },
+      h("summary", {}, "Simulation settings"),
+      select("Back of the fence", [[6, "Wait for the rearmost cow"], [7, "Trial: separate fences for cows behind"]],
+        d.version, (v) => { d.version = v; }),
+      select("Reports during the move", [[0, "As usual"], [3, "Every 3 min (uses more battery)"], [2, "Every 2 min (uses more battery)"]],
+        d.report, (v) => { d.report = v; })),
+      d.mode === "guide" ? h("div", { class: "muted" }, "The back of the fence follows the herd using recent positions. Late reports can slow the move. "
+        + "If the guide stops, the way can reopen and the move can continue on its own.")
         : select("Start closing when", SHARES, d.share, (v) => { d.share = v; }),
       seen && h("section", { class: "card" },
         h("h2", {}, "Before you start"),
@@ -260,11 +305,11 @@ export class MoveHerd {
         !d.confirm && (check?.warnings ?? []).map((t) => h("li", { class: "warn" }, `! ${t}`))),
       d.confirm && h("div", { class: "card" }, h("b", {}, "Start it anyway?"),
         h("ul", { class: "plain" }, d.confirm.map((t) => h("li", { class: "warn" }, `! ${t}`)))),
-      this.app.sandboxWaiting() && h("p", { class: "warn" }, "Waiting for a fresh simulator report."),
+      offline && h("p", { class: "warn" }, "Waiting for fresh ranch data."),
       h("div", { class: "row" },
-        h("button", { class: "primary grow", disabled: !this.ready() || !check?.ok || this.app.sandboxWaiting(),
+        h("button", { class: "primary grow", disabled: !this.ready() || !check?.ok || offline,
           onclick: () => this.send(Boolean(d.confirm)) }, d.confirm ? "Start anyway" : "Start move"),
         h("button", { onclick: () => this.stop() }, "Cancel")),
-    ];
+    )];
   }
 }

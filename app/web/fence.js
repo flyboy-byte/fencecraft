@@ -302,7 +302,7 @@ export class FenceTab {
       h("table", {}, h("tbody", {}, st.steps.map((x) => h("tr", { style: x.now ? "font-weight:700" : x.done ? "opacity:0.55" : "" },
         h("td", {}, x.now ? "▶" : x.done ? "✓" : ""), h("td", {}, h("button", { class: "link", onclick: () => this.app.openPaddock(x.paddock_id) }, x.name)),
         h("td", {}, `${x.days} d`),
-        h("td", { class: "muted" }, x.done ? "done" : x.now && !x.in ? `moving in · out ${day(x.out)}` : `${day(x.in)} → ${day(x.out)}`))))),
+        h("td", { class: "muted" }, x.done ? "done" : x.now && !x.in ? "Stay starts after the move" : `${day(x.in)} → ${day(x.out)}`))))),
       rotationStrip(st, this.app.state.ranch_time),
       h("div", { class: "muted" }, "Later dates assume each move is quick; each paddock's days start when the herd is in."));
   }
@@ -364,11 +364,19 @@ export class FenceTab {
     if (this.app.tab !== "fence") return;
     // Typing must survive the five-second refresh.
     if (this.app.panel.contains(document.activeElement) && document.activeElement.matches("input, select")) return;
+    const focusedMoveControl = this.app.panel.contains(document.activeElement)
+      ? document.activeElement.dataset.moveControl : null;
     const parts = this.draft ? this.editor() : this.herdMove.draft ? this.herdMove.editor() : this.overview();
     this.app.panel.replaceChildren(
       ...(this.app.state?.land ? [h("p", { class: "muted land-note" },
         "Brown dashed outline: simulated land boundary. Keep paddocks and lanes inside it.")] : []),
       ...parts.filter(Boolean));
+    if (focusedMoveControl) {
+      const controls = this.app.panel.querySelectorAll("[data-move-control]");
+      const next = Array.from(controls).find((el) => el.dataset.moveControl === focusedMoveControl)
+        ?? this.app.panel.querySelector(".move summary, .move h2");
+      next?.focus({ preventScroll: true });
+    }
   }
 
   overview() {
@@ -376,13 +384,13 @@ export class FenceTab {
     const current = f?.current ?? f?.next;
     const saved = this.app.state?.paddocks ?? [];
     const home = saved.find((p) => p.herd_here);
-    const out = [];
+    const out = [this.herdMove.card()];
     if (f) {
       const status = fenceReadiness(f, this.app.state.ranch_time);
       const d = status.delivery;
       const part = (n, color) => n > 0 && h("i", { style: `flex:${n};background:${color}` });
       out.push(h("div", { class: "card" },
-        h("span", { class: "muted" }, "The herd is in"),
+        h("span", { class: "muted" }, this.herdMove.running ? "Fence record" : "The herd is in"),
         h("div", {}, h("b", {}, home ? home.name : status.name),
           !home && !this.herdMove.running && h("span", { class: "muted" }, " · not a saved paddock")),
         h("div", {class: status.remaining || this.app.sandboxWaiting() ? "warn" : "muted"},
@@ -402,7 +410,6 @@ export class FenceTab {
             this.saveCurrent(current) }, "Save as paddock")),
         this.deliveryVersion === d.version && this.deliveryDetails(status)));
     }
-    out.push(this.herdMove.card());
     out.push(this.stripCard());
     out.push(this.rotationCard());
     out.push(h("h2", {}, "Paddocks"));

@@ -1,5 +1,12 @@
 """On a phone: save paddocks, put the herd in one, move it to another along a lane, cancel a move, close one."""
+import shutil
+from pathlib import Path
+
+import pytest
+
 from test_pwa import phone_page  # noqa: F401  (the fixture: a local engine and a phone-sized browser)
+
+WEB = Path(__file__).resolve().parents[1] / "app" / "web"
 
 
 def test_phone_saves_paddocks_and_moves_the_herd_between_them(phone_page, tmp_path):  # noqa: F811
@@ -60,13 +67,14 @@ def test_phone_saves_paddocks_and_moves_the_herd_between_them(phone_page, tmp_pa
     start.click()
 
     expect(panel.get_by_role("heading", name="Moving to East side")).to_be_visible()
-    expect(panel).to_contain_text("The fence opens")
+    expect(panel.get_by_role("status")).to_contain_text("Opens")
     expect(panel.get_by_role("button", name="Move herd here")).to_be_disabled()
     page.screenshot(path=str(tmp_path / "opening.png"))
     page.get_by_role("button", name="Map", exact=True).click()
     expect(page.locator("#ranch-brief")).to_contain_text("Moving to East side")
     page.locator("#ranch-brief").get_by_role("button", name="Moving to East side").click()
 
+    panel.get_by_text("Move controls", exact=True).click()
     page.once("dialog", lambda dialog: (dialogs.append(dialog.message), dialog.dismiss()))
     panel.get_by_role("button", name="Cancel move").click()
     expect(panel.get_by_role("heading", name="Moving to East side")).to_be_visible()
@@ -84,6 +92,7 @@ def test_phone_saves_paddocks_and_moves_the_herd_between_them(phone_page, tmp_pa
     expect(panel).to_contain_text("The opened fence (dashed) switches on")
     panel.get_by_role("button", name="Start move").click()
     expect(panel.get_by_role("heading", name="Moving to East side")).to_be_visible()
+    panel.get_by_text("Move controls", exact=True).click()
     page.once("dialog", lambda dialog: (dialogs.append(dialog.message), dialog.accept()))
     panel.get_by_role("button", name="Close now").click()
     expect(panel).to_contain_text("Finished: move to East side")
@@ -92,3 +101,94 @@ def test_phone_saves_paddocks_and_moves_the_herd_between_them(phone_page, tmp_pa
     page.screenshot(path=str(tmp_path / "moved.png"))
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     assert not errors, errors
+
+
+@pytest.mark.parametrize("width,path", [(390, "/"), (412, "/mine")])
+def test_phone_move_card_distinguishes_arrival_delivery_and_silence(width, path):
+    # The actual UI module and stylesheet, with one ranch snapshot. No database, radio, maps or network.
+    playwright = pytest.importorskip("playwright.sync_api")
+    chromium = shutil.which("chromium")
+    if chromium is None:
+        pytest.skip("install Chromium for the phone move card")
+    with playwright.sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=chromium)
+        page = browser.new_page(viewport={"width": width, "height": 850})
+        expect = playwright.expect
+        errors, writes = [], []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        def load_app(route):
+            if route.request.url.endswith((".js", ".css")):
+                route.fulfill(path=str(WEB / route.request.url.rsplit("/", 1)[-1]))
+                return
+            route.fulfill(content_type="text/html", body=(
+                '<meta name="viewport" content="width=device-width, initial-scale=1">'
+                '<link rel="stylesheet" href="/app.css"><main></main>'
+            ))
+
+        def failed_cancel(route):
+            writes.append(route.request.headers.get("x-ranch"))
+            route.fulfill(status=409, json={"detail": "Refresh the move and try again"})
+
+        page.route("https://fencecraft.test/**", load_app)
+        page.route("https://fencecraft.test/api/move/cancel", failed_cancel)
+        page.goto("https://fencecraft.test" + path)
+        page.evaluate("""async () => {
+            const {MoveHerd} = await import("/move.js");
+            const panel = document.querySelector("main");
+            const plan = {
+                state: "running", stage: "closing", mode: "guide", name: "East pasture",
+                total: 3, across: 3, dest: 11, begin: 3000, open: 11,
+                reason: "Final fence sent", loose_if_closed: 2,
+                cows: [
+                    {id: 1, name: "Clover", running: 11, position: "across", report_fresh: true, status_fresh: true, last_rx: 9999},
+                    {id: 2, name: "Juniper", running: 10, position: "unknown", report_fresh: false, status_fresh: false, last_rx: 2800},
+                    {id: 3, name: "Hazel", running: 11, position: "across", report_fresh: true, status_fresh: false, last_rx: 9999},
+                ],
+            };
+            const app = {
+                state: {ranch_time: 10000, report_interval_min: 10, move: plan},
+                snapshotStale: false, sandboxWaiting: () => false, refresh: () => {},
+                show: (id) => { window.shown = id; },
+            };
+            const move = new MoveHerd(app, {render: () => panel.replaceChildren(move.card())});
+            window.ranch = {app, move, plan};
+            move.tab.render();
+        }""")
+        expect(page.get_by_role("status")).to_have_text("1 of 3 confirmed on the new fence")
+        expect(page.get_by_text("2 of 3 observed across from recent positions.")).to_be_visible()
+        expect(page.get_by_text("1 collar needs a fresh report.", exact=False)).to_be_visible()
+        juniper = page.get_by_role("listitem").filter(has_text="Juniper")
+        expect(juniper).to_contain_text("Last heard 2 h ago")
+        expect(juniper).to_contain_text("No recent position")
+        page.get_by_role("button", name="Show Juniper on map").click()
+        assert page.evaluate("window.shown") == 2
+
+        page.get_by_text("Move controls", exact=True).click()
+        cancel = page.get_by_role("button", name="Cancel move")
+        page.evaluate("ranch.app.snapshotStale = true; ranch.move.tab.render()")
+        expect(cancel).to_be_disabled()
+        expect(page.get_by_role("status")).to_have_text("Updates paused · last known status")
+        page.evaluate("ranch.app.snapshotStale = false; ranch.move.tab.render()")
+        page.once("dialog", lambda dialog: dialog.accept())
+        cancel.click()
+        expect(page.get_by_role("alert")).to_have_text("Refresh the move and try again")
+        assert writes == (["mine"] if path == "/mine" else [None])
+        page.evaluate("""() => {
+            Object.assign(ranch.plan.cows[1], {running: 11, position: "across", report_fresh: true, status_fresh: true});
+            ranch.move.tab.render();
+        }""")
+        expect(page.get_by_role("status")).to_have_text("2 of 3 confirmed on the new fence")
+        page.evaluate("""() => {
+            ranch.move.draft = {
+                paddock: {name: "East pasture"}, mode: "guide", lane: [], history: [],
+                delay: 0, version: 6, report: 0, check: {ok: true},
+            };
+            document.querySelector("main").replaceChildren(...ranch.move.editor().filter(Boolean));
+        }""")
+        if path == "/mine":
+            page.get_by_text("Simulation settings", exact=True).click()
+            expect(page.get_by_label("Reports during the move")).to_be_visible()
+        else:
+            expect(page.get_by_text("Simulation settings", exact=True)).to_have_count(0)
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        assert not errors, errors

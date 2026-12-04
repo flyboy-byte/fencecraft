@@ -164,7 +164,8 @@ def prepare(conn, body: MoveIn) -> dict:
                         "behind a cow she is cut off from the old water")
     fresh = FRESH_INTERVALS * _interval(conn)
     seen = {"inside": 0, "elsewhere": 0, "unknown": 0}
-    for c in conn.execute("SELECT lat, lon, last_fix FROM collar WHERE NOT retired AND fence_off_at IS NULL"):
+    for c in conn.execute("SELECT lat, lon, last_fix FROM collar "
+                          "WHERE NOT retired AND group_id IS NULL AND fence_off_at IS NULL"):
         if c["last_fix"] is None or c["lat"] is None or now - c["last_fix"] > fresh:
             seen["unknown"] += 1
         else:
@@ -190,25 +191,26 @@ def tally(conn, plan: dict, now: int) -> dict:
             "AND geom IS NOT NULL) r WHERE k<=2", (plan["begin"],)).fetchall():
         fixes.setdefault(r["collar_id"], []).append(r)
     cows, loose = [], 0
-    for c in conn.execute("SELECT c.id, c.name, c.lat, c.lon, c.last_fix, c.last_rx, c.fence_running, "
+    for c in conn.execute("SELECT c.id, c.name, c.lat, c.lon, c.last_fix, c.last_rx, c.last_status, c.fence_running, "
                           "a.version AS own, a.since FROM collar c LEFT JOIN collar_fence a ON a.collar_id=c.id "
                           "WHERE NOT c.retired AND c.group_id IS NULL AND c.fence_off_at IS NULL ORDER BY c.id").fetchall():  # groups, off fence: stay put
         known = c["last_fix"] is not None and c["lat"] is not None and now - c["last_fix"] <= fresh
+        two = fixes.get(c["id"], [])
+        position = ("unknown" if not known or c["last_fix"] < plan["begin"] else
+                    "across" if len(two) == 2 and all(_inside(local, core, f) for f in two) else "waiting")
+        report_fresh = c["last_rx"] is not None and now - c["last_rx"] <= fresh
         silent = False
         if plan["dest"] is not None and (c["own"] == plan["dest"] or plan.get("mode") == "guide"):
             where = "closed"
             since = c["since"] if c["own"] == plan["dest"] else plan["final_sent_at"]
-            silent = (c["fence_running"] != plan["dest"] and now - since > fresh
-                      and (c["last_rx"] is None or now - c["last_rx"] > fresh))
-        elif not known or c["last_fix"] < plan["begin"]:
-            where = "unknown"
+            silent = c["fence_running"] != plan["dest"] and now - since > fresh and not report_fresh
         else:
-            two = fixes.get(c["id"], [])
-            where = "across" if len(two) == 2 and all(_inside(local, core, f) for f in two) else "waiting"
-        if where != "closed" and not (known and _inside(local, area, c)):
-            loose += 1  # would be outside if the fence closed on everyone now
+            where = position
+        if not (known and _inside(local, area, c)):
+            loose += 1  # outside or location unknown if the fence closed now
         cows.append({"id": c["id"], "name": c["name"], "where": where, "running": c["fence_running"],
-                     "silent": silent})
+                     "silent": silent, "position": position, "last_rx": c["last_rx"], "report_fresh": report_fresh,
+                     "status_fresh": c["last_status"] is not None and now - c["last_status"] <= fresh})
     count = {k: sum(c["where"] == k for c in cows) for k in ("closed", "across", "waiting", "unknown")}
     heard = len(cows) - count["unknown"]
     return {"cows": cows, "total": len(cows), "heard": heard,
@@ -311,7 +313,7 @@ def close_now(conn) -> dict:
                                      None, 0, plan["name"], True, paddock_id=plan.get("paddock_id"))["version"]
     else:
         fences.promote(conn, plan["dest"])
-    _end(conn, plan, "complete", f"Closed by hand with {loose} not in the new paddock." if loose else "Closed by hand.")
+    _end(conn, plan, "complete", f"Closed by hand with {loose} outside or unconfirmed." if loose else "Closed by hand.")
     return status(conn)
 
 

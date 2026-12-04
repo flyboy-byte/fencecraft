@@ -2,6 +2,7 @@ import { KINDS, api, fenceReadiness, h, kind, sandboxPage, session, setDayOne, s
 import { openSandboxSettings } from "./sandbox-settings.js";
 import { RanchMap } from "./map.js";
 import { FenceTab } from "./fence.js";
+import { moveSummary } from "./move.js";
 import { markTitle } from "./marks.js";
 import { Playback } from "./playback.js";
 import { alertsView, animalSheet, herdView, moreView, showShock } from "./views.js";
@@ -216,7 +217,7 @@ const app = {
     const alertsLabel = alerts ? `${alerts} open` : "No open alerts";
     const walking = this.state.move?.state === "running" ? this.state.move : null;
     const move = walking ? action(`Moving to ${walking.name}`,
-      walking.stage === "opening" ? `Opens ${when(walking.begin)}` : `${walking.across} of ${walking.total} across`,
+      this.sandboxWaiting() ? "Waiting for the simulator" : moveSummary(walking),
       () => this.setTab("fence")) : readiness ? action(readiness.pending ? `Next move · ${readiness.time}` : "Current fence",
       `${readiness.name} · ${this.sandboxWaiting() ? "Last known delivery" : readiness.label}`,
       () => this.openDelivery(readiness.delivery.version), readiness.remaining || this.sandboxWaiting() ? "warn" : "") :
@@ -366,6 +367,7 @@ const app = {
       }
       if (!snapshotUpdated) {
         this.snapshotStale = true;
+        if (this.tab === "fence" && (this.fence.herdMove.running || this.fence.herdMove.draft)) this.fence.render();
         $("base").textContent = "No connection";
         $("base").className = "pill bad";
         $("ranch-brief").hidden = true;

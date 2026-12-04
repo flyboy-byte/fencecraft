@@ -3,12 +3,13 @@ can be ended. The collars here are played by hand; test_herd_move_sim.py runs th
 from __future__ import annotations
 
 import time
+from unittest.mock import Mock
 
 import pytest
 from fastapi.testclient import TestClient
 from shapely.geometry import Polygon
 
-from engine import alerts, fences, moves
+from engine import alerts, fences, moves, rotation
 from engine.api import create_app
 from engine.config import Settings
 from test_engine import T0, Feed, login, open_alerts
@@ -29,6 +30,64 @@ APART = box(.004, .007)
 IN_OLD = .0015, .0015
 IN_NEW = .0045, .0015
 AT_THE_GATE = .00305, .0015      # inside the new paddock, but not yet by the warning zone
+
+
+def test_closing_keeps_observed_arrival_separate_from_the_destination_assignment(monkeypatch):
+    now = T0 + HOUR
+    conn = Mock()
+    monkeypatch.setattr(moves, "_interval", lambda _: 600)
+    fixes = [{"collar_id": 1001, "lat": LAT + IN_NEW[1], "lon": LON + IN_NEW[0]}] * 2
+    collars = [
+        {"id": 1000, "name": "Juniper", "lat": LAT + IN_OLD[1], "lon": LON + IN_OLD[0],
+         "last_fix": T0, "last_rx": T0, "last_status": T0, "own": None, "since": None, "fence_running": 10},
+        {"id": 1001, "name": "Clover", "lat": LAT + IN_NEW[1], "lon": LON + IN_NEW[0],
+         "last_fix": now - 30, "last_rx": now, "last_status": now - 30, "own": None, "since": None, "fence_running": 11},
+    ]
+    conn.execute.side_effect = [Mock(**{"fetchall.return_value": rows}) for rows in (fixes, collars)]
+    plan = {"dest": 11, "begin": T0, "destination": [NEW], "close_at": .9, "zone_width_m": 15,
+            "mode": "guide", "final_sent_at": T0 + 60}
+    status = moves.tally(conn, plan, now)
+    assert status["closed"] == 2 and status["running_new"] == 1
+    late, confirmed = status["cows"]
+    assert late["position"] == "unknown" and not late["report_fresh"] and late["last_rx"] == T0
+    assert confirmed["position"] == "across" and confirmed["status_fresh"]
+    assert status["loose_if_closed"] == 1
+
+
+@pytest.mark.parametrize("outcome", ["complete", "cancelled"])
+def test_rotation_dwell_waits_for_the_move_to_finish(monkeypatch, outcome):
+    plan = {"state": "running", "steps": [{"paddock_id": 7, "days": 2}],
+            "i": 0, "arrived_at": None, "moving": True}
+    conn = Mock()
+    monkeypatch.setattr(rotation, "current", lambda _: plan)
+    monkeypatch.setattr(rotation.paddocks, "herd_in", lambda *_: 7)
+    monkeypatch.setattr(rotation, "ranch_now", lambda _: T0)
+    monkeypatch.setattr(rotation.moves, "lock", Mock())
+    pending = Mock(return_value={"stage": "closing", "paddock_id": 7, "started": T0 - 30})
+    monkeypatch.setattr(rotation.moves, "running", pending)
+    monkeypatch.setattr(rotation.moves, "status", lambda _: {"state": outcome, "paddock_id": 7})
+    save = Mock()
+    monkeypatch.setattr(rotation, "set_meta", save)
+    monkeypatch.setattr(rotation.alerts, "clear", Mock())
+    monkeypatch.setattr(rotation, "step_name", lambda *_: "East pasture")
+    monkeypatch.setattr(rotation, "_wait", Mock())
+
+    rotation.advance(conn)
+    assert plan["arrived_at"] is None and plan["moving"]
+    save.assert_not_called()
+    # A stay saved by the previous implementation can already be counting during the move.
+    plan.update(arrived_at=T0 - 10, moving=False)
+    rotation.advance(conn)
+    assert plan["arrived_at"] is None and plan["moving"]
+    save.reset_mock()
+    pending.return_value = None
+    rotation.advance(conn)
+    assert not plan["moving"]
+    if outcome == "complete":
+        assert plan["arrived_at"] == T0
+    else:
+        assert plan["arrived_at"] is None and plan["state"] == "paused"
+    save.assert_called_once_with(conn, rotation.KEY, plan)
 
 
 # ---- the joined shape ----
