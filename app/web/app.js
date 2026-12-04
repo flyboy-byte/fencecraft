@@ -427,19 +427,24 @@ function movementCard(data) {
   const list = (counts) => Object.entries(counts).map(([key, n]) => `${labelFor(key)} ${n}`).join(" · ");
   const recent = data.recent_minutes ? Object.entries(data.recent_activity).map(([key, n]) =>
     `${labelFor(key)} ${Math.round(100 * n / (data.animals * data.recent_minutes))}%`).join(" · ") : "";
+  const top = Object.entries(data.activity).sort((x, y) => y[1] - x[1]).slice(0, 2);
   return h("section", {class: "card"},
-    h("h2", {}, "Herd movement"),
-    h("p", {}, `${data.moving} of ${data.animals} moving · ${data.collars_reporting} collars have reported`),
-    h("p", {}, list(data.activity)),
-    Object.keys(data.destinations).length > 0 && h("p", {}, `Heading toward: ${list(data.destinations)}`),
-    recent && h("p", {}, `Last ${data.recent_minutes} simulated min: ${recent}`),
-    data.why && Object.keys(data.why).length > 0 && h("p", {}, `Why: ${Object.entries(data.why)
-      .map(([key, n]) => `${key} ${n}`).join(" · ")}`),
-    h("p", {class: "muted"}, `Simulator view at ${when(data.ranch_time)}. The map uses collar reports.`),
-    data.truth && h("button", {onclick: () => { app.showTruth = !app.showTruth; app.mapbar(); app.refresh(true); }},
-      app.showTruth ? "Hide the simulator on the map" : "Show the simulator on the map"),
-    app.showTruth && h("p", {class: "muted"}, "Rings: where each collar really is (amber sounding, pink pulsing, "
-      + "brown dropped). Dashed: from the app's dot to her, and radio lines from the base mast (red: unplugged)."));
+    h("div", {class: "eyebrow"}, "Inside the simulator"),
+    h("h2", {class: "card-title"}, "Herd movement"),
+    h("div", {class: "stats"}, h("div", {}, h("b", {}, `${data.moving}/${data.animals}`), h("span", {}, "moving")),
+      ...top.map(([key, n]) => h("div", {}, h("b", {}, String(n)), h("span", {}, labelFor(key).toLowerCase())))),
+    Object.keys(data.destinations).length > 0 && h("p", {class: "small"}, h("span", {class: "muted"}, "Heading toward "),
+      list(data.destinations)),
+    recent && h("p", {class: "small"}, h("span", {class: "muted"}, `Last ${data.recent_minutes} min `), recent),
+    data.why && Object.keys(data.why).length > 0 && h("p", {class: "small"}, h("span", {class: "muted"}, "Why "),
+      Object.entries(data.why).map(([key, n]) => `${key} ${n}`).join(" · ")),
+    data.truth && h("label", {class: "switch"}, "Show the simulator on the map",
+      h("button", {class: "toggle", role: "switch", "aria-checked": String(Boolean(app.showTruth)),
+        "aria-label": "Show the simulator on the map",
+        onclick: () => { app.showTruth = !app.showTruth; app.mapbar(); app.refresh(true); }})),
+    h("p", {class: "muted small"}, app.showTruth ? "Rings: where each collar really is (amber sounding, pink pulsing, "
+      + "brown dropped). Dashed: from the app's dot to her, and radio lines from the base mast (red: unplugged)."
+      : `${data.collars_reporting} collars have reported. Simulator view at ${when(data.ranch_time)}; the map uses collar reports.`));
 }
 
 // What each speed means on the ranch's own clock (#91). 240x is about what the server sustains for one 30-cow ranch
@@ -460,27 +465,34 @@ function ranchControls(ranch) {
     try { await run(); location.reload(); } catch (e) { toast(e.message); }
   };
   const canSkip = ranch.clock?.status === "ready" && ["running", "paused", "fast_forwarding"].includes(ranch.state);
+  const speedNote = SPEEDS.find(([n]) => n === ranch.speed)?.[1].match(/\((.*)\)/)?.[1] ?? "";
+  const status = ranch.skip_to != null ? ["warn", "Fast-forwarding"] : ranch.paused ? ["", "Paused"] : ["ok", "Running"];
   return h("section", {},
-    h("h2", {}, PRESETS[ranch.preset]),
-    h("div", {class: "row"},
-      h("label", {}, "Speed ", h("select", {"aria-label": "Simulation speed",
-        onchange: (event) => change({speed: Number(event.target.value)})},
-        SPEEDS.map(([n, text]) => h("option", {value: n, selected: n === ranch.speed}, text)))),
-      h("button", {onclick: () => change({paused: !ranch.paused})}, ranch.paused ? "Resume" : "Pause")),
-    h("div", {class: "row"},
-      [1, 6, 24].map((hours) => h("button", {disabled: !canSkip || ranch.skip_to != null,
-        onclick: () => change({skip_s: hours * 3600})}, `Fast-forward ${hours} h`)),
-      ranch.skip_to != null && h("button", {onclick: () => change({skip_s: 0})}, "Stop fast-forward")),
-    ranch.skip_to != null && h("p", {class: "muted"}, `Advancing to ${when(ranch.skip_to)}`),
+    h("section", {class: "card clock"},
+      h("div", {class: "row", style: "margin:0"}, h("span", {class: "eyebrow grow"}, PRESETS[ranch.preset]),
+        h("span", {class: `tag ${status[0]}`}, status[1])),
+      h("div", {class: "time"}, app.state ? when(app.state.ranch_time) : "–"),
+      h("div", {class: "clock-row"},
+        h("button", {class: "primary play", onclick: () => change({paused: !ranch.paused})}, ranch.paused ? "Resume" : "Pause"),
+        h("div", {class: "seg", role: "radiogroup", "aria-label": "Simulation speed"}, SPEEDS.map(([n]) =>
+          h("button", {class: n === ranch.speed ? "on" : "", role: "radio", "aria-checked": String(n === ranch.speed),
+            onclick: () => change({speed: n})}, `${n}×`)))),
+      speedNote && h("div", {class: "muted small"}, `At ${ranch.speed}×: ${speedNote}`),
+      h("div", {class: "eyebrow", style: "margin-top:12px"}, "Skip ahead"),
+      h("div", {class: "chips", style: "margin:4px 0 0"},
+        [1, 6, 24].map((hours) => h("button", {disabled: !canSkip || ranch.skip_to != null, "aria-label": `Fast-forward ${hours} h`,
+          onclick: () => change({skip_s: hours * 3600})}, `+${hours} h`)),
+        ranch.skip_to != null && h("button", {onclick: () => change({skip_s: 0})}, "Stop fast-forward")),
+      ranch.skip_to != null && h("p", {class: "muted small"}, `Advancing to ${when(ranch.skip_to)}`)),
     movementCard(app.movement),
-    h("div", {class: "card sandbox-settings-entry"},
-      h("div", {}, h("b", {}, "Simulation settings"),
-        h("p", {class: "muted"}, "Tune the herd, pasture, GPS, radio, and more.")),
-      h("button", {onclick: () => openSandboxSettings(PRESETS[ranch.preset])}, "Advanced settings")),
-    h("h2", {}, "Ranch access"),
-    h("p", {class: "muted"}, `This browser owns the sandbox and can manage its fences. Each visit keeps it for 14 more days (now until ${new Date(ranch.expires_at).toLocaleDateString()}).`),
+    h("div", {class: "list"}, h("button", {class: "item", onclick: () => openSandboxSettings(PRESETS[ranch.preset]),
+      "aria-label": "Advanced settings"},
+    h("span", {class: "lead tag", style: "width:36px;height:36px;border-radius:11px"}, icon("ranch")),
+    h("span", {class: "title"}, "Simulation settings"),
+    h("span", {class: "sub"}, "Herd, pasture, GPS, radio and more"),
+    h("span", {class: "end"}, icon("chev", "chev")))),
     session.demo_research && h("section", {class: "card"},
-      h("h2", {}, "Research sharing"),
+      h("h2", {class: "card-title"}, "Research sharing"),
       h("label", {class: "row"}, h("input", {type: "checkbox", checked: ranch.research_opt_in, onchange: async (event) => {
         const field = event.target;
         field.disabled = true;
@@ -493,12 +505,14 @@ function ranchControls(ranch) {
         } finally { field.disabled = false; }
       }}), "Share simulator measurements"),
       h("p", {class: "muted"}, "Shares modeled herd summaries and action counts. Turning this off stops future collection. The server keeps summaries for 90 days. Private research archives may keep them longer.")),
-    h("h2", {}, "Reset ranch"),
-    h("div", {class: "row"}, preset,
-      h("button", {onclick: () => action("Reset this ranch and clear its data?",
-        () => api("sandbox/reset", {preset: preset.value}))}, "Reset")),
-    h("button", {onclick: () => action("Delete this sandbox?",
-      () => api("sandbox", undefined, "DELETE"))}, "Delete ranch"));
+    h("section", {class: "card danger"},
+      h("h2", {class: "card-title"}, "Start over"),
+      h("p", {class: "muted small"}, `This browser owns this ranch. Each visit keeps it 14 more days (now until ${new Date(ranch.expires_at).toLocaleDateString()}).`),
+      h("div", {class: "row"}, preset,
+        h("button", {onclick: () => action("Reset this ranch and clear its data?",
+          () => api("sandbox/reset", {preset: preset.value}))}, "Reset")),
+      h("button", {class: "ghost bad", onclick: () => action("Delete this sandbox?",
+        () => api("sandbox", undefined, "DELETE"))}, "Delete ranch")));
 }
 
 function showSandboxStart() {

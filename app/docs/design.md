@@ -46,5 +46,7 @@ Done 2026-12-04: shell, map, Herd, Alerts, More, animal sheet, paddock sheet, Fe
 move card with a capped collar list), About, login and "Make your own ranch" screens.
 Editors (paddock, fence, move) got a section header, stacked name field, draw hint with size, compact toolbar and a
 sticky save bar; the playback bar a grab handle and pill controls (2026-12-04, after the deploy).
-Not hand-tuned yet: rotation and strip-graze forms, sandbox Ranch tab and settings dialog. Desktop layout not checked. Checked at 390 px light and dark against
+Rotation as a timeline, rotation editor with numbered steps, strip-graze with segmented choices, sandbox Ranch tab
+(clock card, herd snapshot, settings row, Start over) and the settings faults control: done 2026-12-04.
+Not hand-tuned yet: the settings dialog's rows, Herd groups card, alert settings form in More. Desktop layout not checked. Checked at 390 px light and dark against
 the live API through a read-only preview (2026-12-04).

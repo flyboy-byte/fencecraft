@@ -165,9 +165,10 @@ function editor(dialog, model) {
     }
     toast(`Faults: ${level}. Apply & reset to use it.`);
   };
-  const faultRow = h("div", {class: "row", role: "group", "aria-label": "Fault level"}, h("b", {}, "Faults:"),
-    ...[["off", "Off"], ["realistic", "Realistic"], ["harsh", "Harsh"]].map(([level, name]) =>
-      h("button", {type: "button", onclick: () => setFaults(level)}, name)),
+  const faultRow = h("div", {class: "fault-row", role: "group", "aria-label": "Fault level"},
+    h("span", {class: "eyebrow"}, "Faults"),
+    h("div", {class: "seg"}, ...[["off", "Off"], ["realistic", "Realistic"], ["harsh", "Harsh"]].map(([level, name]) =>
+      h("button", {type: "button", onclick: () => setFaults(level)}, name))),
     h("small", {class: "muted"}, "GPS dropouts, collar resets, base outages. Rates are estimates until real collars are measured."));
 
   search.addEventListener("input", () => { render(); scroll.scrollTop = 0; });

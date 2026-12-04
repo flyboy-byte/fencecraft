@@ -216,16 +216,22 @@ export class FenceTab {
     const st = this.app.state.strip, d = this.stripDraft;
     const HEAD = { N: "north", E: "east", S: "south", W: "west" };
     if (d) {
-      const sel = (label, key, options) => h("label", { class: "field" }, label, h("select", {
-        onchange: (e) => { d[key] = e.target.value; } }, options.map(([v, t]) => h("option", { value: v, selected: String(v) === String(d[key]) }, t))));
-      return h("div", { class: "card" }, h("b", {}, `Strip graze ${d.paddock.name}`),
-        h("div", { class: "muted" }, "The herd gets the first strip now, reaching just past where they are; the "
+      const seg = (label, key, options) => h("div", { class: "choice" }, h("span", { class: "eyebrow" }, label),
+        h("div", { class: "seg", role: "radiogroup", "aria-label": label }, options.map(([v, t]) =>
+          h("button", { class: String(v) === String(d[key]) ? "on" : "", role: "radio",
+            "aria-checked": String(String(v) === String(d[key])),
+            onclick: () => { d[key] = typeof d[key] === "number" ? Number(v) : v; this.render(); } }, t))));
+      return h("section", { class: "card form" }, h("div", { class: "eyebrow" }, "Strip graze"),
+        h("h2", {}, d.paddock.name),
+        h("p", { class: "muted small" }, "The herd gets the first strip now, reaching just past where they are; the "
           + "front then steps forward on a schedule until the whole paddock is open. Nothing closes behind them."),
-        sel("Front moves", "heading", Object.entries(HEAD).map(([k, v]) => [k, `to the ${v}`])),
-        sel("Each step", "step", [[25, "25 m"], [50, "50 m"], [100, "100 m"], [200, "200 m"]]),
-        sel("Every", "every", [[6, "6 hours"], [12, "12 hours"], [24, "day"], [48, "2 days"], [72, "3 days"]]),
+        seg("Front moves", "heading", Object.keys(HEAD).map((k) => [k, k])),
+        seg("Each step", "step", [[25, "25 m"], [50, "50 m"], [100, "100 m"], [200, "200 m"]]),
+        seg("Every", "every", [[6, "6 h"], [12, "12 h"], [24, "1 d"], [48, "2 d"], [72, "3 d"]]),
+        h("p", { class: "summary" }, `${d.step} m to the ${HEAD[d.heading]}, every ${d.every < 24 ? `${d.every} hours`
+          : d.every === 24 ? "day" : `${d.every / 24} days`}`),
         h("div", { class: "row" },
-          h("button", { class: "primary", onclick: () => this.startStrip(false) }, "Start"),
+          h("button", { class: "primary grow", onclick: () => this.startStrip(false) }, "Start strip grazing"),
           h("button", { onclick: () => { this.stripDraft = null; this.app.refresh(true); } }, "Cancel")));
     }
     if (!st || (st.state === "stopped" && st.reason === "Stopped by hand.")) return null;
@@ -247,24 +253,25 @@ export class FenceTab {
     const st = this.app.state.rotation, d = this.rotationDraft, saved = this.app.state.paddocks ?? [], self = this;
     const day = (t) => t ? when(t).replace(/,? \d+:\d+.*$/, "") : "–";
     if (d) {
-      const rows = d.steps.map((step, i) => h("div", { class: "row" },
-        h("span", {}, `${i + 1}.`),
-        h("select", { class: "grow", onchange: (e) => { step.paddock_id = +e.target.value; } },
+      const rows = h("ol", { class: "steps" }, d.steps.map((step, i) => h("li", {},
+        h("span", { class: "n" }, String(i + 1)),
+        h("select", { "aria-label": `Paddock ${i + 1}`, onchange: (e) => { step.paddock_id = +e.target.value; } },
           saved.map((p) => h("option", { value: p.id, selected: p.id === step.paddock_id }, p.name))),
-        h("input", { type: "number", min: 0.25, max: 365, step: 0.5, value: step.days, style: "width:4.5em",
-          onchange: (e) => { step.days = +e.target.value; } }), h("span", { class: "muted" }, "d"),
-        h("button", { "aria-label": "Remove", onclick: () => { d.steps.splice(i, 1); this.render(); } }, "✕")));
-      return h("div", { class: "card" }, h("b", {}, "Rotation plan"),
-        h("div", { class: "muted" }, "The herd spends these days in each paddock, in order; when they're up, Move herd "
+        h("label", { class: "days" }, h("input", { type: "number", min: 0.25, max: 365, step: 0.5, value: step.days,
+          "aria-label": `Days in paddock ${i + 1}`, onchange: (e) => { step.days = +e.target.value; } }), "d"),
+        h("button", { class: "ghost x", "aria-label": "Remove", onclick: () => { d.steps.splice(i, 1); this.render(); } }, "✕"))));
+      return h("section", { class: "card form" }, h("div", { class: "eyebrow" }, "Rotation"), h("h2", {}, "Rotation plan"),
+        h("div", { class: "muted small" }, "The herd spends these days in each paddock, in order; when they're up, Move herd "
           + "starts to the next. Days count from when the herd is in. Paddocks that don't touch need a lane: the one you "
           + "last used between them, or the plan waits for you."),
-        ...rows,
+        rows,
         h("div", { class: "row" },
-          h("button", { onclick: () => { d.steps.push({ paddock_id: saved[0]?.id, days: 7 }); this.render(); } }, "+ Add paddock"),
-          h("label", { class: "row grow", style: "margin:0" }, h("input", { type: "checkbox", checked: d.loop,
-            onchange: (e) => { d.loop = e.target.checked; } }), "Start again at the top")),
+          h("button", { class: "ghost add", onclick: () => { d.steps.push({ paddock_id: saved[0]?.id, days: 7 }); this.render(); } }, "+ Add paddock"),
+          h("label", { class: "switch grow" }, "Start again at the top",
+            h("button", { class: "toggle", role: "switch", "aria-checked": String(Boolean(d.loop)), "aria-label": "Start again at the top",
+              onclick: () => { d.loop = !d.loop; this.render(); } }))),
         h("div", { class: "row" },
-          h("button", { class: "primary", disabled: !d.steps.length, onclick: async function go(accept = false) {
+          h("button", { class: "primary grow", disabled: !d.steps.length, onclick: async function go(accept = false) {
             try {
               await api("rotation", { steps: d.steps.map((x) => ({ paddock_id: x.paddock_id, days: x.days })), loop: d.loop,
                 accept_warnings: accept === true });
@@ -292,19 +299,23 @@ export class FenceTab {
         h("div", { class: "muted" }, "Set days in each paddock and the herd is moved on for you."));
     }
     const head = { running: "Rotation running", paused: "Rotation paused", complete: "Rotation finished" }[st.state];
-    return h("div", { class: "card" },
-      h("div", { class: "row", style: "margin:0" }, h("b", { class: "grow" }, `${head}${st.loop ? " · loops" : ""}`),
-        !viewOnly() && h("button", { onclick: edit }, st.state === "running" ? "Change" : "Plan again"),
-        !viewOnly() && st.state === "running" && h("button", { onclick: async () => {
+    return h("section", { class: "card rotation" },
+      h("div", { class: "row", style: "margin:0" },
+        h("div", { class: "grow" }, h("div", { class: `eyebrow${st.state === "paused" ? " warn" : ""}` }, head),
+          h("h2", {}, `${st.steps.length} paddocks${st.loop ? ", looping" : ""}`)),
+        !viewOnly() && h("button", { class: "small", onclick: edit }, st.state === "running" ? "Change" : "Plan again"),
+        !viewOnly() && st.state === "running" && h("button", { class: "small ghost bad", onclick: async () => {
           if (!confirm("Stop the rotation? The herd stays where it is.")) return;
           await api("rotation/stop", {}); this.app.refresh(true); } }, "Stop")),
-      st.reason && h("div", { class: "warn" }, st.reason),
-      h("table", {}, h("tbody", {}, st.steps.map((x) => h("tr", { style: x.now ? "font-weight:700" : x.done ? "opacity:0.55" : "" },
-        h("td", {}, x.now ? "▶" : x.done ? "✓" : ""), h("td", {}, h("button", { class: "link", onclick: () => this.app.openPaddock(x.paddock_id) }, x.name)),
-        h("td", {}, `${x.days} d`),
-        h("td", { class: "muted" }, x.done ? "done" : x.now && !x.in ? "Stay starts after the move" : `${day(x.in)} → ${day(x.out)}`))))),
+      st.reason && h("div", { class: "checks" }, h("li", { class: "warn" }, st.reason)),
+      h("ol", { class: "timeline" }, st.steps.map((x) => h("li", { class: x.now ? "now" : x.done ? "done" : "" },
+        h("span", { class: "node" }, x.done ? "✓" : ""),
+        h("button", { class: "link", onclick: () => this.app.openPaddock(x.paddock_id) }, x.name),
+        h("span", { class: "tag" }, `${x.days} d`),
+        h("span", { class: "when" }, x.done ? "done" : x.now && !x.in ? "Stay starts after the move"
+          : x.now ? `In since ${day(x.in)} · out ${day(x.out)}` : `${day(x.in)} → ${day(x.out)}`)))),
       rotationStrip(st, this.app.state.ranch_time),
-      h("div", { class: "muted" }, "Later dates assume each move is quick; each paddock's days start when the herd is in."));
+      h("div", { class: "muted small" }, "Later dates assume each move is quick; each paddock's days start when the herd is in."));
   }
 
   async startStrip(accept) {
