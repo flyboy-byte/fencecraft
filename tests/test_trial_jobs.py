@@ -42,3 +42,26 @@ def test_a_failure_keeps_the_others_and_a_rerun_carries_on(tmp_path):
     calls.write_text("")
     run_jobs(out, jobs, worker, workers=2, fresh=True)
     assert sorted(calls.read_text().split()) == ["1", "2", "3"]
+
+
+def test_an_edited_input_file_or_a_new_library_is_a_new_job(tmp_path, monkeypatch):
+    """Codex #68 P1: the same ranch path edited from 40 to 300 cows kept the old result."""
+    import trial_jobs
+
+    ranch, calls = tmp_path / "r.toml", tmp_path / "calls"
+    ranch.write_text("cows = 40\n")
+    jobs = [{"seed": 1, "ranch": str(ranch), "calls": str(calls), "flaky": str(tmp_path / "none")}]
+    (tmp_path / "none").write_text("")
+    out = tmp_path / "out"
+    first = run_jobs(out, jobs, worker, workers=1)
+    assert first[0]["inputs"] == {str(ranch): trial_jobs._file_hash(ranch)} and first[0]["binary"]
+    calls.write_text("")
+    run_jobs(out, jobs, worker, workers=1)
+    assert calls.read_text() == ""  # unchanged: kept
+    ranch.write_text("cows = 300\n")
+    run_jobs(out, jobs, worker, workers=1)
+    assert calls.read_text().split() == ["1"]  # same path, new content: run again
+    calls.write_text("")
+    monkeypatch.setattr(trial_jobs, "_binary", "rebuilt")
+    run_jobs(out, jobs, worker, workers=1)
+    assert calls.read_text().split() == ["1"]  # a rebuilt simulator: run again

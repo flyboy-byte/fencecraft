@@ -3,9 +3,10 @@
 Each job's result is written to `<out>/done/<name>.json` the moment it finishes. A job that raises is written to
 `<out>/failed/<name>.json` with its error, and the others carry on. Started again with the same `--out`, a job whose
 result is already in `done/` is kept, not run again; failed and missing ones run. `results.json` holds every result so
-far after each job. A job's name comes from its settings, so a changed setting is a new job, never a stale result.
-A changed code is not a changed setting: each result records the commit it ran on, and a rerun says which kept results
-came from other code (use a new --out or --fresh when the change matters to them).
+far after each job. A job's name comes from what it runs on: its settings, the content of the input files they name
+(ranch `.toml`, weather `.csv`), and the simulator library's own bytes. So an edited ranch file at the same path or a
+rebuilt libopsim is a new job, never a stale result (Codex audit #68 P1, 2026-12-04). Each result also records the
+commit, the library hash and the input hashes it ran on.
 
     results = run_jobs(out, jobs, worker, workers=4)   # jobs: list of settings dicts; worker(settings) -> dict
 """
@@ -14,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import json
 import subprocess
+import sys
 import traceback
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
@@ -21,11 +23,51 @@ from pathlib import Path
 NAME_KEYS = ("mode", "guide_version", "grazed", "water", "seed")  # readable part of the name, when present
 
 
+INPUT_SUFFIXES = (".toml", ".csv")  # a setting naming one of these is an input: its content is part of the key
+
+
+def _file_hash(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:12]
+
+
+def input_hashes(settings: dict) -> dict:
+    """The content of every input file the settings name (in a list too), by path."""
+    found = {}
+
+    def visit(v):
+        if isinstance(v, str) and v.endswith(INPUT_SUFFIXES) and Path(v).is_file():
+            found[v] = _file_hash(Path(v))
+        elif isinstance(v, (list, tuple)):
+            for x in v:
+                visit(x)
+    for k, v in settings.items():
+        if k != "work":
+            visit(v)
+    return found
+
+
+_binary = None
+
+
+def binary_id() -> str:
+    """The simulator library the runs load (its bytes, not the commit: a rebuild at the same commit is new)."""
+    global _binary
+    if _binary is None:
+        try:
+            sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sim"))
+            from opsim.native import find_lib
+            _binary = _file_hash(Path(find_lib()))
+        except (ImportError, FileNotFoundError):
+            _binary = "none"
+    return _binary
+
+
 def job_name(settings: dict) -> str:
-    """Readable and unique: the main settings, then a hash of all of them."""
+    """Readable and unique: the main settings, then a hash of all of them, their input files and the library."""
     s = {k: v for k, v in settings.items() if k != "work"}
     head = "-".join(f"{k[0]}{s[k]}" for k in NAME_KEYS if k in s and s[k] is not None)
-    digest = hashlib.sha256(json.dumps(s, sort_keys=True, default=str).encode()).hexdigest()[:10]
+    key = {"settings": s, "inputs": input_hashes(s), "binary": binary_id()}
+    digest = hashlib.sha256(json.dumps(key, sort_keys=True, default=str).encode()).hexdigest()[:10]
     return f"{head}-{digest}" if head else digest
 
 
@@ -81,7 +123,8 @@ def run_jobs(out: Path, jobs: list[dict], worker, workers: int = 4, fresh: bool 
             for fut in as_completed(futures):
                 name = futures[fut]
                 try:
-                    results[name] = fut.result() | {"job": name, "code": code}
+                    results[name] = fut.result() | {"job": name, "code": code, "binary": binary_id(),
+                                                    "inputs": input_hashes(named[name])}
                     _write(done_dir / f"{name}.json", results[name])
                     (failed_dir / f"{name}.json").unlink(missing_ok=True)
                 except Exception as e:  # noqa: BLE001 - recorded with its traceback, and the others go on
