@@ -469,14 +469,19 @@ function healthTable(app, hl) {
   const left = (c) => (c.days_left === null ? (c.per_day === null ? "–" : "holding") : `${Math.round(c.days_left)} d`)
     + (c.stale_since != null ? ` (as of ${ago(c.stale_since, now)})` : "");
   const signal = (c) => c.rssi === null ? "–" : `${c.rssi} dBm${c.snr !== null && c.snr < -5 ? " weak" : ""}`;
+  const tone = (c) => c.days_left !== null && c.days_left < 14 ? "bad" : c.days_left !== null && c.days_left < 30 ? "warn"
+    : c.per_day === null ? "" : "ok";
+  const shown = app.healthAll ? rows : rows.slice(0, 8);
   return h("div", {},
-    h("table", {}, h("thead", {}, h("tr", {}, ["Animal", "Batt", "Trend", "Lasts", "Signal", "Heard"]
-      .map((t) => h("th", {}, t)))),
-    h("tbody", {}, rows.map((c) => h("tr", { onclick: () => app.show(c.id) }, h("td", {}, c.name),
-      h("td", {}, battery(c)), h("td", {}, trend(c)), h("td", {}, left(c)), h("td", {}, signal(c)),
-      h("td", {}, ago(c.last_rx, now)))))),
-    h("div", { class: "muted" }, "Worst first. Trend: battery change per day over the last 3 days (solar charging "
-      + "included); Lasts: days until empty at that rate. Needs a full day of reports."));
+    h("div", { class: "list" }, shown.map((c) => h("button", { class: "item", onclick: () => app.show(c.id) },
+      h("span", { class: "lead status", style: `--c:var(--${tone(c) || "quiet"})` }),
+      h("span", { class: "title" }, c.name, h("span", { class: "muted" }, ` · ${battery(c)}`)),
+      h("span", { class: "sub" }, [trend(c), signal(c), `heard ${ago(c.last_rx, now)}`].join(" · ")),
+      h("span", { class: "end" }, h("span", { class: `tag ${tone(c)}` }, left(c))))),
+    rows.length > 8 && !app.healthAll && h("button", { class: "item more", onclick: () => { app.healthAll = true; app.refresh(true); } },
+      `Show all ${rows.length}`)),
+    h("div", { class: "muted note" }, "Worst first. Trend: battery change per day over the last 3 days (solar charging "
+      + "included); the tag is days until empty at that rate. Needs a full day of reports."));
 }
 
 export async function moreView(app) {
@@ -485,7 +490,7 @@ export async function moreView(app) {
     api(`stats/hourly?hours=${hours}`), api(`stats/animals?hours=${hours}`), api("config"), api("alerts/settings"),
     api("fleet/health").catch((e) => ({ error: e.message || "error" }))]);
   // Which alerts reach the phone. Every alert is still listed in the app; welfare ones can't be switched off.
-  const alertForm = h("div", { class: "card" },
+  const alertForm = h("div", { class: "card prefs" },
     ...pushes.map((p) => h("label", { class: "field" }, p.locked ? `${p.title} (always)` : p.title,
       h("input", { type: "checkbox", checked: p.pushed, disabled: p.locked || viewOnly(), onchange: async () => {
         const off = [...alertForm.querySelectorAll("input")].map((box, i) => [box, pushes[i]])
@@ -562,10 +567,12 @@ export async function moreView(app) {
     h("h2", {}, "By animal"),
     h("div", { class: "card table" }, h("table", {}, h("thead", {}, h("tr", {}, ["Animal", "Warn", "Pulse", "Esc", "Walked", "Batt"]
       .map((t) => h("th", {}, t)))),
-    h("tbody", {}, animals.map((a) => h("tr", { onclick: () => app.show(a.id) }, h("td", {}, a.name),
+    h("tbody", {}, (app.byAnimalAll ? animals : animals.slice(0, 10)).map((a) => h("tr", { onclick: () => app.show(a.id) }, h("td", {}, a.name),
       h("td", {}, String(a.warnings)), h("td", {}, String(a.pulses)), h("td", {}, String(a.escapes)),
       h("td", {}, `${(a.distance_m / 1000).toFixed(1)} km`),
-      h("td", {}, a.batt_min === null ? "–" : `${a.batt_min} %`)))))),
+      h("td", {}, a.batt_min === null ? "–" : `${a.batt_min} %`))))),
+      animals.length > 10 && !app.byAnimalAll && h("button", { class: "ghost more-collars",
+        onclick: () => { app.byAnimalAll = true; app.refresh(true); } }, `Show all ${animals.length}`)),
     h("div", { class: "muted note" }, "Distance is point to point between reports, so it reads low."),
     h("h2", {}, "Collar health"), health.error  // F19: a failed read is never an empty, healthy-looking list
       ? h("div", { class: "card muted" }, `Couldn't check collar health (${health.error}).`) : healthTable(app, health),
@@ -574,7 +581,7 @@ export async function moreView(app) {
     h("h2", {}, "Take your data"),
     h("div", { class: "row" }, h("button", { onclick: () => weeklyReport(app).catch((e) => toast(e.message)) },
       "Weekly report (print or PDF)")),
-    h("ul", { class: "plain" },
+    h("ul", { class: "plain exports" },
       exportLink("export/reports.csv?days=30", "Positions and health, 30 days (CSV)"),
       exportLink("export/events.csv", "Events, a year (CSV)"),
       exportLink("export/fences.geojson", "Fences (GeoJSON)")),
