@@ -1,45 +1,43 @@
 # HANDOFF — Fencecraft
 
-Written 2026-12-04 (late), Claude. Direction: [ROADMAP.md](ROADMAP.md); the plan: [PLAN.md](PLAN.md) §3 (redone today).
-Folds in Codex's handoff (PR #70, closed) and audit #68. The previous handoff, with run names and the engine timeline:
-[at `2afe9e2`](https://github.com/flyboy-byte/fencecraft/blob/2afe9e20eb44343f5246f077271a4dbfd4f89004/HANDOFF.md).
+Written 2026-12-04 (night), Claude. Direction: [ROADMAP.md](ROADMAP.md); the plan: [PLAN.md](PLAN.md) §3 (redone
+2026-12-04 around audits and UI; the owner then asked for everything: UI, audit fixes, sim, competitor parity).
+Previous handoff with the engine timeline: [at `2afe9e2`](https://github.com/flyboy-byte/fencecraft/blob/2afe9e20eb44343f5246f077271a4dbfd4f89004/HANDOFF.md).
 
 ## Where things stand
-- **Owner, 2026-12-04:** engine/sim push stopped; the work now is **audits and UI**. No long runs or trials unless asked.
-- **Plan redone** (PLAN §3): A one trusted phone move workflow → B Monil-audit UI → C app/engine bugs from #68 →
-  D study tools that can't lie → E release → F OpenPasture paddock + two-core replay. Owner answers today: merge #69
-  and #68; experiments (v7, move report rates) **sandbox-only, enforced in the API** (A3); scope is everything in #68;
-  OpenPasture after the UI work.
-- **Merged today:** #69 (move card: scheduled / observed / confirmed apart, collars to check, controls wait for fresh
-  data; rotation stay starts after the move) with my test fixes (`a343336`); #68 (audit report). Old engine queue
-  archived: [docs/history/plan-queue-to-2026-12-04.md](docs/history/plan-queue-to-2026-12-04.md).
-- **Live `8792a08` (deployed 2026-12-04 evening):** the app redesign, #69, guided rotation moves. Check: 297 passed, 1
-  failed (settings count, fixed test-only in `8792a08`; rerun stopped by the owner). The stuck live herd was re-fenced
-  in North-east and the rotation restarted from there (PLAN §3 E). Since: `b4cc613` (editors, playback), not deployed.
-- **UI redesign** (owner: "polished per competition"): system in `app/docs/design.md`; preview loop = a local static
-  server that forwards GET /api to the live ranch (read-only), screenshots at 390 px.
-- Checked today on the merge: engine move/rotation tests and the new phone card at 390/412 px pass. Quick suite passes
-  except `test_all_knobs_file_is_current` (fixed today: ALL-KNOBS regenerated for `gnss_mode`).
+- **Live `4eef5f9`** (check: 308 passed, 11 skipped = browser tests without Chromium; firmware 49; board build OK).
+  Deployed tonight in three steps: `8792a08` (redesign, #69), `7ac98d1` (more UI), `4eef5f9` (below).
+- **UI redesign** (owner: "polished per competition"): every screen on one design system, `app/docs/design.md`.
+  Preview loop: a local static server forwarding `/api` reads to the live ranch; `owner` mode fakes `/api/me` so editors
+  open (writes refused); `sandbox` mode forwards a visitor's own sandbox calls (made 2 sandboxes on live; they expire).
+- **PLAN §3 done tonight:** A1-A3 (A3: v7 and move-time report rates 403 on the live ranch API), B1 training week
+  (`engine/training.py`, Herd tab card), B2-B6, C1-C5 (manager bound to one ranch; skip-from-pause runs jobs; one
+  OpenCollar bank; live-layout trial sampling), D1-D3 (trial key on input content + libopsim bytes; ranch-year
+  complete/incomplete/failed and exit 1; bases line from the resolved herd).
+- **Live herd fixed by hand:** all 30 had walked into North-east under an old open move; North-east sent as the herd
+  fence, rotation restarted from there, 68 stale alerts marked seen. Collars caught up within one report.
+- **Cow side (owner asked tonight):** B2 (warnings rise 2.08x over the week) and G1 (near-line use 0.15) read as one
+  cause: warning-spot avoidance too strong (`memory_avoid` 2.5). Running one reasoned check on fit seed 4 (2.5 vs 1.0)
+  in `runs/f8-reason-2026-12-04/` (score with `score.py` there). Per the F8 fit rule: pick on seeds 4-6, score once on 1-3.
+
+## Open (PLAN §3)
+- A4 close-now/v7 roster check, A5 full-stack phone walk, A6 doc truth (features.md "no chain" row, SPEC licence line).
+- C2 rest: reconcile an unknown manager write by action id.
+- F: OpenPasture paddock fixture, OpenCollar timed sounds, two-core replay.
+- Product questions for the owner from #68's parity table: shared ranch roles/invites, offline herd data.
 
 ## Trip-wires
-- **Phone tests need a `chromium` on PATH.** This laptop has only `/usr/bin/google-chrome-stable` (and Playwright's
-  copy in `~/.cache/ms-playwright`). With Chrome linked as `chromium`, two phone tests fail on `main` too, before #69:
-  `test_phone_saves_paddocks_and_moves_the_herd_between_them` ("Herd is here" not shown) and
-  `test_timed_out_snapshot_frees_the_next_read`. Not diagnosed; PLAN A5.
-- **Testing a PR worktree:** the venv's editable install imports `engine` from the main checkout. Set
-  `PYTHONPATH=$PWD/server:$PWD/sim:$PWD/base` in the worktree or you test main's code.
-- `<details>` toggle events fire after the click; a render straight after a click loses the open state (the move
-  card's "Move controls"). The test waits for it; a real user won't hit it often.
-- Stopped runs `runs/v7-margin-2026-12-04` and `runs/ranch-year-gnss1-2026-12-04` resume with the same `--out`, but
-  their cache key doesn't cover the binary (D1). Don't resume them before D1.
-
-## Next
-Start at PLAN §3 A3 (refuse v7/report-rate outside a sandbox), then A5 (full-stack phone walk). Short loop per item:
-one fixture, one acceptance case plus a failure or restart case, the real UI at phone width, PostGIS at the boundary.
+- **Phone tests need `chromium` on PATH**; this laptop has `google-chrome-stable`. With Chrome as `chromium`, two
+  phone tests fail on `main` (also before tonight): `test_phone_saves_paddocks_and_moves_the_herd_between_them`,
+  `test_timed_out_snapshot_frees_the_next_read`. The release check runs without Chromium (they skip). PLAN A5.
+- **Release check in a worktree:** `git worktree add --detach <dir> HEAD`, symlink `.venv` and `runs/zephyr`, run
+  `PYTHONPATH=$PWD/server:$PWD/sim:$PWD/base:$PWD/tools tools/check.sh`, **remove the `.venv` link** before `ship.sh`
+  (push.sh refuses a dirty tree, untracked included).
+- D1 changed job names: old trial folders (`runs/v7-margin-2026-12-04`, `runs/ranch-year-gnss1-2026-12-04`) rerun
+  from scratch if resumed.
 
 ## The big picture (from Codex's #70, kept)
 An affordable, open, self-hostable cattle virtual fence you buy once and repair in the field. While hardware is paused,
 one simulated ranch (collar core, land, cattle, weather, radio, faults) is the proving ground: it runs the app and
-firmware, estimates ranch-year needs, and is the public demo and private sandboxes. The normal ranch should feel like a
-tool for someone managing cattle on a phone; the sandbox adds scenario settings, fast-forward, faults and simulator truth
-behind the same workflows. The collar owns fence decisions; cattle choose where to walk.
+firmware, estimates ranch-year needs, and is the public demo and private sandboxes. The collar owns fence decisions;
+cattle choose where to walk.
