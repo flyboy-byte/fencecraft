@@ -259,11 +259,3 @@ The move trials thin the old paddock's grass (`--grazed`) to give her a reason t
 | Pulse paused (no GPS, training, safe mode, circuit fault, no fence) | Her card says why and what to do |
 | A move asks for faster reports | Collars return to normal after 30 h or a reboot even if nothing else reaches them |
 | The base radio runs out of reserved counters | It sends nothing until the Pi gives it more |
-
-## Added 2026-12-03
-| If | Then |
-|---|---|
-| A cow's 24 h pulse limit is used up | Her card says "Pulse: limited"; sound only until it frees |
-| Pulse paused (no GPS, training, safe mode, circuit fault, no fence) | Her card says why and what to do |
-| A move asks for faster reports | Collars return to normal after 30 h or a reboot even if nothing else reaches them |
-| The base radio runs out of reserved counters | It sends nothing until the Pi gives it more |
