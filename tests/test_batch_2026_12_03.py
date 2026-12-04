@@ -44,6 +44,30 @@ def test_a_warning_on_the_way_to_water_is_remembered_for_that_trough():
     assert fear[0, 0] > 0 and fear[0, 1] == 0 and not fear[1].any()
 
 
+def test_past_where_she_was_warned_the_trough_no_longer_frightens_her():
+    """The live-layout trial (2026-12-04): warned walking to a trough behind a fence, then the fence opened and the herd
+    crossed; the fear she learned on the far side sent her back to the old trough. The fear holds while the place she
+    was warned lies on her way to the trough; past it, or coming at the trough from another side, it doesn't."""
+    from opsim.cattle import herd as H, learning
+    herd = Herd(1, Pasture(600, 400, water=(100.0, 200.0), more_water=((400.0, 200.0),)), np.random.default_rng(1),
+                (0, 0, 600, 400))
+    herd.x[:], herd.y[:] = 250.0, 200.0  # 150 m from the trough at 400 when warned on the way to it
+    herd.activity[:], herd.goal[:] = H.WALK, H.TO_WATER
+    herd.tx[:], herd.ty[:] = 400.0, 200.0
+    learning.hear(herd, np.array([True]), 10.0)
+    i = np.arange(1)
+    assert herd.water_fear_of(i)[0, 1] > 0
+    herd.x[:] = 240.0  # back where she came from: still afraid of it
+    assert herd.water_fear_of(i)[0, 1] > 0
+    herd.x[:] = 300.0  # 100 m from it now, 50 m past where she was warned
+    assert herd.water_fear_of(i)[0, 1] == 0
+    assert list(herd.water_for(i)[0]) == [400]  # 100 m beats the 200 m to the other trough
+    herd.x[:], herd.y[:] = 400.0, 50.0  # due south of it: the warning place is 150 m off her way
+    assert herd.water_fear_of(i)[0, 1] == 0
+    herd.x[:], herd.y[:] = 200.0, 210.0  # behind the warning place again, a little to the side: it holds
+    assert herd.water_fear_of(i)[0, 1] > 0
+
+
 def test_a_weather_trace_replays():
     a, b = Weather(1, 34.3, -104.9, "trace:hot-clear"), Weather(99, 34.3, -104.9, "trace:hot-clear")
     t = 1_780_000_000.0

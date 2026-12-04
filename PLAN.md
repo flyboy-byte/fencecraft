@@ -61,10 +61,10 @@ full pass at the end, no per-step runs, no long trials unless the item needs one
 only when its "done when" holds; otherwise it says what is missing. No deploy unless the owner asks. Item detail: §4b;
 build sheets: [docs/build-sheets.md](docs/build-sheets.md).
 
-| # | Item | State (2026-12-03) | Missing for done |
+| # | Item | State (dated per row) | Missing for done |
 |---|---|---|---|
-| 1 | Live ranch first move stuck ("waiting for 27") | **reproduced locally** (`tools/live_ranch_trial.py`: waiting for 27 after 2 sim h). Full runs, live code vs this code: `runs/live-trial-2026-12-03/` | the live code finishes the first move locally in ~1 h (2 seeds), so the cause on the box is still unknown; seed 1's second move stuck at 0 across |
-| 2 | F7 water memory | **built and tested 2026-12-03**: memory kept per trough place; learning from a real warning tested | F2 and F1 rerun |
+| 1 | Live ranch first move stuck ("waiting for 27") | **cause found for this code 2026-12-04, not for the box.** The rotation's moves are open moves: the old paddock stays open until 27 are across. (a) F7 made it worse: fear of the new trough, learned while a fence stood in front of it, sent a herd that had crossed back to the old trough (seed 1, hour 58: 30 across, then back). Fixed (row 2). (b) Left: on some seeds the herd never goes over (seed 2 here; live code seed 1), and an open move only waits; nothing draws cows over (#97). Likeliest cause on the box: (b), INFERRED, not checked there. Trial rows now carry each cow's chosen trough, her fear and the herd centre. Runs: `runs/live-trial-2026-12-04/{new,onway}/` | the owner's call on (b) (§4a); a look at the live box's move timeline to confirm (b) |
+| 2 | F7 water memory | **built and tested 2026-12-03; fixed 2026-12-04:** she also remembers where she was warned, and the fear holds only while that place is on her way to the trough (ahead, or under 25 m behind, within 50 m of the straight walk). Live-layout trial seed 1: second move now finishes (8.2 h, was stuck). Test: `test_past_where_she_was_warned...` | F2 (running 2026-12-04) and F1 rerun |
 | 3 | Move-mode report rate expires on the collar | **built and tested 2026-12-03**: collar expiry (firmware test); engine expects the usual rate at the same time; a reboot gets the fast setting resent (engine test) | — |
 | 4 | F11 pulse availability | **built and tested 2026-12-03**: firmware flag test, app card test | seen in a browser |
 | 5 | F20 safe fence-number reuse | **built and tested 2026-12-03**: skips group, stored-not-running and offline-running numbers at the wrap (Codex #62 case) | — |
@@ -77,7 +77,7 @@ build sheets: [docs/build-sheets.md](docs/build-sheets.md).
 | 12 | F29 ranch manager | **built and tested 2026-12-03**: `sim/opsim/manager.py`, slices A-C against a real engine (tests/test_manager.py) | run it on the live ranch (needs a deploy) |
 | 13 | Collar warn on time to the line | not started; waits on the v7 decision | firmware + test |
 | 14 | F8 refit, F24 cow side | not started | calibration runs after F7 |
-| 15 | F14 OpenCollar | licence checked 2026-12-03: firmware Apache-2.0 (Monocypher CC0/BSD), usable from GPL-3.0; no use of their name or logo. Pinned checkout cloning to `runs/opencollar-de11033` (not vendored) | Codex #58 gates 1-3 (L) |
+| 15 | F14 OpenCollar | **gates 1-3 built and tested 2026-12-04.** Gate 1: `sim/opsim/devices.py`, one collar boundary (sample in, sound or pulse out) with our firmware and theirs behind it; `drive()` runs either in the same world and passes the cows only sounds and pulses. Gate 2: their unchanged core (pin checked, no local changes) built with our shim `sim/opencollar/oc_bank.c`, one core and one flash image per collar (`sim/opsim/opencollar.py`). Gate 3: `tests/test_opencollar.py`, 15 cases (published vectors, no fence, bad signature, wrong herd/collar, staged, 32-bit versions, poor/no fix, timed beeps, reboot outside, track mode and rearm, pause, two-collar flash with a power cut, flash carry-over). Observed: a reboot clears their auto shut-off (RAM only) | gate 4 (model timed sounds, check cow response) before any comparison; `Runner` (full ranch) still builds our collars only: theirs don't speak our radio |
 | 16 | F3 battery over a sandbox wake; W2 phone walk | not started | the checks themselves |
 
 **History:** W1-W5 were built 2026-12-02 (detail in §4b and HANDOFF); the 2026-12-03 batch is items 2-9, 12 above.
@@ -102,6 +102,7 @@ Product and demo (these affect current work):
 | # | Item | Default until answered |
 |---|---|---|
 | #30-#35 | "Those safety rules are dumb": which, and why, not said. **2026-12-02: the owner kept the pulse rule (after full sound, only heading out) for move system v7.** They run in the sim (sound ≥ 5 s before a pulse; 3 warning rounds then give up; no pulse standing or not heading out; no cue when a fence moves onto a cow; daily cap) | unchanged, proposals |
+| — | **A rotation's move when the herd doesn't go over** (2026-12-04, §3 item 1): rotation moves are open moves, which only wait; on some seeds the herd never crosses and the move waits for days. Options (PROPOSED, Claude): rotation moves use the guided move (closes in behind the herd, #107 kept it); or the rotation alerts after N hours and lets a person finish it; or leave it | leave it (no change made) |
 | #77 | What "believable cows" must cover (leaning: doubling warnings fixed, plus on-screen oddities) | that |
 | #87 | How a herd move works (Claude's proposal): open the fence, close behind each cow once 9 in 10 are across; alert after 24 h; replaces the sandbox's staged move ([choices](docs/history/scopes/herd-move-scope.md) §7). With #89, the choices made while building | live as proposed (the owner asked for it to be built and deployed, 2026-11-30); change any choice on their word |
 | #74 | Copy the best of each app (leaning). Research done 2026-11-30: [what to copy](docs/research/commercial-app-screens.md) §6 | Claude's order there is a proposal |

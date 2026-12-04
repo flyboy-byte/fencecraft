@@ -83,6 +83,8 @@ def hear(h, mask: np.ndarray, scale_s: float, dt: float = 1.0):
             k = h.water_slot_near(h.tx[thirsty], h.ty[thirsty])
             thirsty, k = thirsty[k >= 0], k[k >= 0]
             h.water_fear[thirsty, k] = np.minimum(h.water_fear[thirsty, k] + 0.6 * h.assoc[thirsty], 1.5)
+            # and where: the fear holds only while that place is on her way there (herd.water_fear_of)
+            h.water_fear_x[thirsty, k], h.water_fear_y[thirsty, k] = h.x[thirsty], h.y[thirsty]
         # Warned on the way to the trees: those trees lose their appeal.
         bound = new[(h.goal[new] == H.TO_SHADE) & (h.activity[new] == H.WALK)]
         if len(bound):

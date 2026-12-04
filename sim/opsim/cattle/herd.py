@@ -33,6 +33,8 @@ PURPOSES = ["grazing", "to water", "to shade", "to the herd", "to a patch", "to 
 MEMORY_SPOTS = 48          # places remembered for a warning or pulse
 WATER_SPOTS = 12      # troughs a cow can tell apart
 WATER_FEAR_M = 500.0  # a trough she was fully put off is worth this much extra walking
+WATER_WAY_M = 50.0      # a warning place this near her straight way to a trough is "on the way" to it
+WATER_PAST_M = 25.0     # ...unless she is more than this past it
 SAME_SPOT_M = 8.0          # a warning this close to a remembered one refreshes it
 SHADE_RADIUS_M = 25.0
 TROUGH_M = 5.0
@@ -136,6 +138,9 @@ class Herd:
         self.wary_left = np.zeros(n)
         self.shade_fear = np.zeros((n, len(pasture.shade)))  # trees she was warned on the way to
         self.water_fear = np.zeros((n, WATER_SPOTS))  # troughs she was warned on the way to (F7), one column a slot
+        # Where she was last warned on the way to that trough (1e9: not known, the fear holds anywhere).
+        self.water_fear_x = np.full((n, WATER_SPOTS), 1e9)
+        self.water_fear_y = np.full((n, WATER_SPOTS), 1e9)
         self.water_slot = np.full((WATER_SPOTS, 2), 1e9)  # 1e9: empty  # where each slot's trough is: memory follows the place
         self.warned_why = np.zeros(len(PURPOSES))            # warnings counted by what the cow was doing
 
@@ -299,6 +304,7 @@ class Herd:
         for s in np.flatnonzero(~used & (self.water_slot[:, 0] < 1e8)):  # its trough is gone
             self.water_slot[s] = 1e9
             self.water_fear[:, s] = 0.0
+            self.water_fear_x[:, s] = self.water_fear_y[:, s] = 1e9
         for i in np.flatnonzero(slot < 0):
             free = np.flatnonzero(self.water_slot[:, 0] >= 1e8)
             if not len(free):
@@ -309,11 +315,27 @@ class Herd:
         return w, slot
 
     def water_fear_of(self, idx) -> np.ndarray:
-        """(cows in idx, troughs now): how much each has learned to keep away from each trough."""
+        """(cows in idx, troughs now): how much each has learned to keep away from each trough. The fear holds only
+        while the place she was warned on the way to it lies on her way there now (ahead of her or under WATER_PAST_M
+        behind, within WATER_WAY_M of the straight walk): once she is past it, or comes at the trough from another side, it doesn't stand between
+        them. The live-layout trial (2026-12-04) showed why: warned at a fence that later opened, a herd that had
+        crossed still walked back to the old trough."""
         w, slot = self._slots()
+        idx = np.asarray(idx)
         fear = np.zeros((len(idx), len(w)))
         has = slot >= 0
-        fear[:, has] = self.water_fear[np.asarray(idx)[:, None], slot[has][None, :]]
+        if not has.any():
+            return fear
+        cols = slot[has][None, :]
+        mx, my = self.x[idx][:, None], self.y[idx][:, None]
+        tx, ty = w[has][None, :, 0] - mx, w[has][None, :, 1] - my  # her straight walk to each trough
+        px, py = self.water_fear_x[idx[:, None], cols] - mx, self.water_fear_y[idx[:, None], cols] - my
+        walk = np.maximum(np.hypot(tx, ty), 1e-6)
+        ahead = (px * tx + py * ty) / walk  # metres along her walk to the warning place (negative: behind her)
+        off = np.abs(px * ty - py * tx) / walk  # metres the warning place is to the side
+        known = self.water_fear_x[idx[:, None], cols] < 1e8
+        on_way = ~known | ((ahead > -WATER_PAST_M) & (ahead < walk) & (off < WATER_WAY_M))
+        fear[:, has] = np.where(on_way, self.water_fear[idx[:, None], cols], 0.0)
         return fear
 
     def water_slot_near(self, x, y) -> np.ndarray:

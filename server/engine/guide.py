@@ -301,7 +301,9 @@ def _across(plan: dict, line_m: float):
     to, back = _frame(*plan["origin"])
     area = _poly(plan["opened_rings"], to)
     behind = way(plan).behind(line_m, area.bounds)
-    seg = behind.boundary.intersection(area.buffer(-0.01))  # where the line crosses the ground
+    # Where the line crosses the ground, its ends included: at the start the line is the fence's own back edge, which
+    # is drawn too (a buffered area would drop it). The rest of behind's outline lies outside the ground.
+    seg = behind.boundary.intersection(area)
     parts = [g for g in getattr(seg, "geoms", [seg]) if isinstance(g, LineString) and g.length > 0]
     if not parts:
         return None

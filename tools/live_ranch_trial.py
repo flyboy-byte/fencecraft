@@ -100,6 +100,17 @@ def _run(client, session, seed, before_s, after_s) -> dict:
                "needed": (mv or {}).get("needed"), "rotation_step": rot.get("i"), "herd": dict(quad),
                "thirsty": int((herd.water_owed > herd.par.thirst_trip_l).sum())}
         row["why"] = dict(why.most_common(4))
+        # Which trough each cow would head for now, and how much she has learned to keep away from each (F7): tells
+        # a walk back to the old trough that is only nearer from one that fear of the new one drives.
+        place = lambda x, y: ("W" if x < X_SPLIT else "E") + ("S" if y < Y_SPLIT else "N")  # noqa: E731
+        waters = [place(x, y) for x, y in herd.p.waters]
+        idx = np.arange(herd.n)
+        wx, wy = herd.water_for(idx) if hasattr(herd, "water_for") else herd.p.nearest_water(herd.x, herd.y)
+        row["trough"] = dict(Counter(place(x, y) for x, y in zip(wx, wy)))
+        if hasattr(herd, "water_fear_of"):
+            fear = herd.water_fear_of(idx)
+            row["fear"] = {w: round(float(fear[:, j].mean()), 3) for j, w in enumerate(waters)}
+        row["centre"] = [round(float(herd.x.mean())), round(float(herd.y.mean()))]
         timeline.append(row)
         if mv and mv.get("state") in ("complete", "stopped", "cancelled") and (not moves or moves[-1][1] != mv["ended"]):
             moves.append([mv.get("name"), mv.get("ended"), mv.get("state"), round((mv["ended"] - mv["begin"]) / 3600, 1)])

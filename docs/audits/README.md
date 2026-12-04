@@ -20,15 +20,18 @@ cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmw
 tools/check.sh                                                   # everything, about 10 min, needs Docker or OP_TEST_DB
 ```
 
-## State of the work queue (2026-12-03 evening)
+## State of the work queue (2026-12-04)
 PLAN §3 has one row per item with what is built, how it is checked and what is missing. Rows marked "built and
 tested" have focused tests named there; the full-suite result for the final commit is its receipt in
 `runs/receipts/` (local only) or HANDOFF. Things nobody has checked yet: the app cards in a browser, a trial with a
-real lane, the ranch manager on the live ranch, whether F7 unsticks the live move (a local reproduction is running).
+real lane, the ranch manager on the live ranch, why the live box's first move stuck (the local cause is in PLAN §3
+item 1; the box itself was not looked at).
 
 **Worth a hard look (suspicions, unverified):** progress along a bent way jumps a few metres on the inside of a
 corner (`guide.Way`); trough memory slots are matched within 8 m, so two troughs closer than that share one; the
-ranch manager trusts `started` from the rotation API to tell its rotation from a person's.
+ranch manager trusts `started` from the rotation API to tell its rotation from a person's; F7's "on her way" test
+(`Herd.water_fear_of`) uses a straight walk, so a warning place round a corner of a lane may not count; the
+OpenCollar bank keeps every collar in one process-wide array in the shim, so only one bank can exist at a time.
 
 ## Filing findings
 `docs/audits/<model>-<topic>-<YYYY-MM-DD>.md` plus a row in the docs index. Include file and line, what is wrong, and
