@@ -131,3 +131,20 @@ def test_a_straight_way_is_the_old_axis():
     assert len(plan["way"]) == 2
     ux, uy = plan["axis"]
     assert abs(guide.way(plan).along(123.0, 45.0) - (123.0 * ux + 45.0 * uy)) < 1e-9
+
+
+def test_a_trough_left_behind_holds_the_back_line():
+    """A trough in the opened fence but outside the new paddock sets water_m along the way (the 2026-12-04 v7 trial
+    crashed here: the loop over troughs reused the way's name). A trough inside the new paddock doesn't count."""
+    to, back = guide._frame(-105, 34)
+    ring = lambda pts: [back(p) for p in pts]  # noqa: E731
+    opened = [ring([(0, 0), (600, 0), (600, 200), (0, 200)])]
+    dest = [ring([(300, 0), (600, 0), (600, 200), (300, 200)])]
+    cows = [{"id": 1000, "lon": back((50, 100))[0], "lat": back((50, 100))[1], "last_fix": 0}]
+    old, new = back((200, 100)), back((450, 100))
+    waters = [{"lon": old[0], "lat": old[1]}, {"lon": new[0], "lat": new[1]}]
+    plan = guide.setup(opened, dest, cows, waters)
+    px, py = guide._frame(*plan["origin"])[0](old)  # the plan's own frame starts at the new paddock's corner
+    assert plan["water_m"] is not None and abs(plan["water_m"] - guide.way(plan).along(px, py)) < 1e-6
+    assert plan["start_m"] < plan["water_m"] < plan["dest_m"] and len(plan["waters_xy"]) == 2
+    assert guide.setup(opened, dest, cows, waters[1:])["water_m"] is None

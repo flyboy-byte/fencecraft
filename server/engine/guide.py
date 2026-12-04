@@ -194,9 +194,8 @@ def setup(opened: list, destination: list, herd: list[dict], waters: list[dict] 
     # Water in the opened fence but not in the new paddock: the back may not pass it until most of the herd is across
     # (2026-12-01 trial, seed 1: closing past the old trough on a hot afternoon gave escapes and 482 pulses).
     old_water = []
-    for w in waters or []:
-        x, y = to((w["lon"], w["lat"]))
-
+    for mark in waters or []:
+        x, y = to((mark["lon"], mark["lat"]))
         if area.covers(Point(x, y)) and not dest.covers(Point(x, y)):
             old_water.append(w.along(x, y))
     return {"mode": "guide", "origin": [lon0, lat0], "axis": list(w.u0), "way": [list(p) for p in pts], "start_m": back,

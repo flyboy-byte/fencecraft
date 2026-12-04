@@ -21,7 +21,7 @@ import subprocess
 import tempfile
 import time
 import uuid
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -241,8 +241,17 @@ def main(argv=None):
                              report_min=a.report_min, lag_report_min=a.lag_report_min, water=a.water))
                 for mode in a.modes for v in (a.guide_version if mode == "guide" else [6])
                 for grazed in a.grazed for seed in a.seeds]
-        with ProcessPoolExecutor(a.jobs) as pool:
-            results = list(pool.map(_one, jobs))
+        results = []
+        with ProcessPoolExecutor(a.jobs) as pool:  # one run failing keeps the others' results (2026-12-04)
+            futures = {pool.submit(_one, j): j[1] for j in jobs}
+            for f in as_completed(futures):
+                job = futures[f]
+                try:
+                    results.append(f.result())
+                except Exception as e:  # noqa: BLE001 - reported in the results, not hidden
+                    results.append({k: job[k] for k in ("seed", "mode", "guide_version", "grazed")} |
+                                   {"error": f"{type(e).__name__}: {e}"})
+                (a.out / "results.json").write_text(json.dumps(results, indent=1))
     finally:
         if container:
             subprocess.run(["docker", "rm", "-f", container], capture_output=True)
