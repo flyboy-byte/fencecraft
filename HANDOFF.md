@@ -27,7 +27,10 @@ Previous handoff with the engine timeline: [at `2afe9e2`](https://github.com/fly
   Per the F8 fit rule: pick on seeds 4-6, score once on 1-3.
 
 ## Open (PLAN §3)
-- A4 close-now/v7 roster check, A5 full-stack phone walk, A6 doc truth (features.md "no chain" row, SPEC licence line).
+- A5 full-stack phone walk (W2), including the two phone tests that fail on this laptop (A4 and A6 are done).
+- UI not yet hand-tuned: settings dialog rows, Herd groups card, desktop layout (app/docs/design.md).
+- Not deployed since `4eef5f9`: A6 doc rows, `forage_by_intake` (off by default) and the on/off ranch setting fix.
+  No full check on them. No background runs left.
 - C2 rest: reconcile an unknown manager write by action id.
 - F: OpenPasture paddock fixture, OpenCollar timed sounds, two-core replay.
 - Product questions for the owner from #68's parity table: shared ranch roles/invites, offline herd data.
