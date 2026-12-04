@@ -110,3 +110,65 @@ def test_b_a_warning_goes_to_a_person_and_is_not_retried_at_once(app, tmp_path):
     assert rows[0]["do"] == "start_rotation" and not rows[0]["ok"] and "lane" in " ".join(rows[0]["ask_person"])
     assert call("GET", "rotation", None)[1] is None  # the warning was not accepted for the owner
     assert m.tick() == []  # waits RETRY_S before asking again
+
+
+def test_every_call_goes_to_the_one_ranch_and_a_missing_sandbox_fails_closed():
+    """Codex #68 P1: the sandbox CLI sent its cookie but read and wrote the shared ranch."""
+    import http.server
+    import threading
+
+    import pytest
+
+    seen, sandbox_ok = [], {"code": 200}
+
+    class Stub(http.server.BaseHTTPRequestHandler):
+        def _answer(self):
+            seen.append((self.command, self.path, self.headers.get("X-Ranch"), self.headers.get("Cookie")))
+            code = sandbox_ok["code"] if self.path == "/api/sandbox" else 200
+            body = json.dumps({"token": "t"} if self.path == "/api/login" else {}).encode()
+            self.send_response(code)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        do_GET = do_POST = _answer
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Stub)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{srv.server_port}"
+    try:
+        call = M.web(url, None, "sid=abc", ranch="mine")
+        call("GET", "state", None)
+        call("GET", "rotation", None)
+        call("POST", "rotation", {"steps": []})
+        assert all(r == "mine" and c == "sid=abc" for _, _, r, c in seen)
+        assert not any(p == "/api/login" for _, p, _, _ in seen)  # a sandbox is the cookie's, not the password's
+        seen.clear()
+        M.web(url, "pw", ranch="live")("GET", "state", None)
+        assert [r for _, _, r, _ in seen] == ["live", "live"]
+        sandbox_ok["code"] = 404
+        with pytest.raises(SystemExit, match="no sandbox"):
+            M.web(url, None, "sid=gone", ranch="mine")
+        with pytest.raises(SystemExit, match="cookie"):
+            M.web(url, None, None, ranch="mine")
+    finally:
+        srv.shutdown()
+
+
+def test_a_failed_rotation_read_is_unavailable_not_none_and_a_cut_log_line_is_skipped(tmp_path):
+    log = tmp_path / "m.jsonl"
+    log.write_text(json.dumps({"do": "wait", "key": "k1", "why": "x", "t": T0}) + "\n" + '{"do": "start_rot')
+    calls = []
+
+    def call(method, path, body):
+        calls.append((method, path))
+        if path == "state":
+            return 200, state(T0, [(1, T0 - 60), (2, T0 - 60)])
+        return 503, None  # the rotation read fails
+
+    m = M.Manager(call, str(log), act=True)
+    assert "k1" in m.mem.done
+    assert m.tick() == [] and ("POST", "rotation") not in calls

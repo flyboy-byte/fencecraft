@@ -158,15 +158,21 @@ class Manager:
         if os.path.exists(log_path):  # a restart carries on from its own log
             with open(log_path) as f:
                 for line in f:
-                    if line.strip():
+                    if not line.strip():
+                        continue
+                    try:
                         self.mem.apply(json.loads(line))
+                    except json.JSONDecodeError:  # a line cut by a crash mid-write (Codex #68 P2): the act it
+                        continue                  # records is reconciled from the ranch's own state next look
 
     def look(self) -> dict | None:
         code, state = self.call("GET", "state", None)
         if code != 200:
             return None
         code, rot = self.call("GET", "rotation", None)
-        return observe(state, rot if code == 200 else None)
+        if code != 200:  # unavailable is not "no rotation": deciding on it could start a second one (Codex #68 P2)
+            return None
+        return observe(state, rot)
 
     def tick(self) -> list[dict]:
         obs = self.look()
@@ -174,7 +180,8 @@ class Manager:
             return []
         rows = []
         for d in decide(obs, self.mem):
-            row = {k: v for k, v in d.items() if k != "body"} | {"t": obs["t"], "saw": digest(obs), "shadow": not self.act}
+            # The request goes in the log with the decision, so a run can be replayed and an unknown result checked.
+            row = dict(d) | {"t": obs["t"], "saw": digest(obs), "shadow": not self.act}
             if self.act:
                 row |= self.carry_out(d, obs)
             self.mem.apply(row)
@@ -209,9 +216,14 @@ class Manager:
         return {"found": {k: seen.get(k) for k in ("battery", "gps", "safe", "faults", "base_m")}}
 
 
-def web(url: str, password: str, cookie: str | None = None):
-    """A `call` for a running engine."""
-    headers = {"Content-Type": "application/json"} | ({"Cookie": cookie} if cookie else {})
+def web(url: str, password: str | None, cookie: str | None = None, ranch: str = "live"):
+    """A `call` for a running engine, bound to one ranch: every read and write carries the same X-Ranch, so a sandbox
+    run never reads or writes the shared ranch (Codex #68 P1). It fails closed if that ranch isn't there."""
+    if ranch not in ("live", "mine"):
+        raise SystemExit(f"unknown ranch {ranch!r}: live or mine")
+    if ranch == "mine" and not cookie:
+        raise SystemExit("a sandbox run needs --sandbox-cookie")
+    headers = {"Content-Type": "application/json", "X-Ranch": ranch} | ({"Cookie": cookie} if cookie else {})
 
     def raw(method, path, body):
         req = urllib.request.Request(f"{url}/api/{path}", method=method, headers=headers,
@@ -222,6 +234,11 @@ def web(url: str, password: str, cookie: str | None = None):
         except urllib.error.HTTPError as e:
             return e.code, json.loads(e.read() or b"null")
 
+    if ranch == "mine":  # the browser cookie owns the sandbox; check it is there before anything else
+        code, _ = raw("GET", "sandbox", None)
+        if code != 200:
+            raise SystemExit(f"no sandbox for that cookie ({code})")
+        return raw
     code, out = raw("POST", "login", {"password": password})
     if code != 200:
         raise SystemExit(f"login failed ({code})")
@@ -236,11 +253,16 @@ def main(argv=None):
     ap.add_argument("--every", type=float, default=60, help="wall seconds between looks")
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--act", action="store_true", help="carry its decisions out (default: shadow, log only)")
-    ap.add_argument("--sandbox-cookie", help="the sandbox's cookie: field visits can see and refit collars")
+    ap.add_argument("--ranch", required=True, choices=["live", "mine"],
+                    help="which ranch every call goes to: the shared one, or the sandbox the cookie owns")
+    ap.add_argument("--sandbox-cookie", help="the sandbox's cookie (with --ranch mine): field visits can see and refit collars")
     ap.add_argument("--resume", action="store_true", help="take over again after a person stepped in")
     a = ap.parse_args(argv)
     os.makedirs(os.path.dirname(a.log) or ".", exist_ok=True)
-    m = Manager(web(a.url, os.environ["OP_PASSWORD"], a.sandbox_cookie), a.log, a.act, bool(a.sandbox_cookie))
+    password = os.environ.get("OP_PASSWORD") if a.ranch == "live" else None
+    if a.ranch == "live" and not password:
+        raise SystemExit("the live ranch needs OP_PASSWORD")
+    m = Manager(web(a.url, password, a.sandbox_cookie, a.ranch), a.log, a.act, a.ranch == "mine")
     if a.resume and m.mem.paused:
         row = {"do": "resume", "key": f"resume:{time.time():.0f}", "why": "told to resume", "t": None}
         m.mem.apply(row)
