@@ -44,6 +44,7 @@ Type: Inter (vendored, OFL, `vendor/inter-var.woff2`), tabular numbers. 26/21/17
 ## Done and not done
 Done 2026-12-04: shell, map, Herd, Alerts, More, animal sheet, paddock sheet, Fence panel lists (paddocks, marks,
 move card with a capped collar list), About, login and "Make your own ranch" screens.
-Not hand-tuned yet (they inherit the tokens and buttons): the paddock, move and rotation editors, strip-graze form,
-playback bar, sandbox Ranch tab and settings dialog. Desktop layout not checked. Checked at 390 px light and dark against
+Editors (paddock, fence, move) got a section header, stacked name field, draw hint with size, compact toolbar and a
+sticky save bar; the playback bar a grab handle and pill controls (2026-12-04, after the deploy).
+Not hand-tuned yet: rotation and strip-graze forms, sandbox Ranch tab and settings dialog. Desktop layout not checked. Checked at 390 px light and dark against
 the live API through a read-only preview (2026-12-04).

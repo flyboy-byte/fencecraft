@@ -261,7 +261,8 @@ export class MoveHerd {
       : lane.length ? "The lane (orange): drag corners to move them, small dots add one."
       : "The paddocks touch: no lane needed.";
     const errors = (check?.errors ?? []).filter((t) => !(t.includes(NEEDS_LANE) && lane.length < 3));
-    return [h("section", { class: "move-editor" },
+    return [h("section", { class: "editor move-editor" },
+      h("div", { class: "eyebrow" }, "Move the herd"),
       h("h2", {}, `Move herd to ${d.paddock.name}`),
       h("p", { class: "muted" }, "The herd's fence opens to take in both paddocks (purple: where they're going), "
         + "and the lane if there is one. Once most cows are across, each one's fence closes behind her. "
@@ -308,7 +309,7 @@ export class MoveHerd {
       d.confirm && h("div", { class: "card" }, h("b", {}, "Start it anyway?"),
         h("ul", { class: "plain" }, d.confirm.map((t) => h("li", { class: "warn" }, `! ${t}`)))),
       offline && h("p", { class: "warn" }, "Waiting for fresh ranch data."),
-      h("div", { class: "row" },
+      h("div", { class: "row sticky-actions" },
         h("button", { class: "primary grow", disabled: !this.ready() || !check?.ok || offline,
           onclick: () => this.send(Boolean(d.confirm)) }, d.confirm ? "Start anyway" : "Start move"),
         h("button", { onclick: () => this.stop() }, "Cancel")),

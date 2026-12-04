@@ -555,15 +555,15 @@ export class FenceTab {
     const preview = this.check?.preview;
     this.sizeLine = h("p", { class: "paddock-size", role: "status" });
     this.showSize();
-    return [
+    return [h("section", { class: "editor" },
+      h("div", { class: "eyebrow" }, paddock ? "Paddock" : "Herd fence"),
       h("h2", {}, paddock ? (this.paddock ? `Edit ${this.paddock.name}` : "New paddock") : "Fence to send to the collars"),
-      paddock && h("p", { class: "muted" }, "Saving a paddock sends nothing to the collars. Move the herd into it from "
+      paddock && h("p", { class: "muted small" }, "Saving a paddock sends nothing to the collars. Move the herd into it from "
         + "the paddock list."),
-      paddock && h("label", { class: "field" }, "Name", h("input", { maxlength: 60, value: this.name,
+      paddock && h("label", { class: "field stack" }, "Name", h("input", { maxlength: 60, value: this.name,
         placeholder: "e.g. North 40", oninput: (e) => { this.name = e.target.value; } })),
-      h("p", { class: "muted" }, hint),
-      this.sizeLine,
-      h("div", { class: "row" },
+      h("div", { class: "draw-hint" }, h("span", {}, hint), this.sizeLine),
+      h("div", { class: "toolbar" },
         h("button", { disabled: !this.history.length, onclick: () => {
           this.draft = JSON.parse(this.history.pop());
           this.active = Math.min(this.active, this.draft.length - 1);
@@ -608,7 +608,7 @@ export class FenceTab {
         h("p", {}, preview.lead_s > 0 ? `Scheduled for ${when(preview.activate_at)}` : "Activate on delivery"),
         preview.lead_s > 0 && preview.lead_s < preview.report_interval_min * 60 &&
           h("p", {class: "warn"}, "Less than one report interval. Some collars may miss the scheduled move.")),
-      this.check && h("ul", { class: "plain" },
+      this.check && h("ul", { class: "plain checks" },
         this.check.errors.map((t) => h("li", { class: "bad" }, `✕ ${t}`)),
         this.check.warnings.map((t) => h("li", { class: "warn" }, `! ${t}`)),
         this.check.ok && !this.check.warnings.length && h("li", { class: "ok" },
@@ -616,18 +616,18 @@ export class FenceTab {
       this.confirm && h("div", { class: "card" }, h("b", {}, "Send it anyway?"),
         h("ul", { class: "plain" }, this.confirm.map((t) => h("li", { class: "warn" }, `! ${t}`)))),
       this.app.sandboxWaiting() && h("p", {class: "warn"}, "Waiting for a fresh simulator report. You can still edit this draft."),
-      paddock ? h("div", { class: "row" },
+      paddock ? h("div", { class: "row sticky-actions" },
         h("button", { class: "primary grow", disabled: !ready || (this.check && !this.check.ok),
           onclick: () => this.save() }, "Save paddock"),
         h("button", { onclick: () => this.stop() }, "Cancel")) :
-        h("div", { class: "row" },
+        h("div", { class: "row sticky-actions" },
           h("button", { class: "primary grow", disabled: !ready || this.app.sandboxWaiting() || (this.check && !this.check.ok),
             onclick: () => this.send(Boolean(this.confirm)) }, this.confirm ? "Send anyway" : "Send to collars"),
           h("button", { onclick: () => this.stop() }, "Cancel")),
-      paddock && this.paddock && h("div", { class: "row" },
-        !this.paddock.herd_here && h("button", { class: "grow", disabled: this.app.sandboxWaiting(),
+      paddock && this.paddock && h("div", { class: "row secondary-actions" },
+        !this.paddock.herd_here && h("button", { class: "ghost", disabled: this.app.sandboxWaiting(),
           onclick: () => this.putHerd(this.paddock) }, "Put the herd here now"),
-        h("button", { class: "grow bad", onclick: () => this.removePaddock() }, "Delete paddock")),
-    ];
+        h("button", { class: "ghost bad", onclick: () => this.removePaddock() }, "Delete paddock")),
+    )];
   }
 }

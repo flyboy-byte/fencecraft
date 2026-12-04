@@ -1,6 +1,6 @@
 # PLAN — where Fencecraft is on the road, and what's next
 
-Status: **audits and UI** (plan redone 2026-12-04, owner); engine work paused. Road: [ROADMAP.md](ROADMAP.md) Phase 1. Live release `7801f72` (W4, 2026-12-02)
+Status: **audits and UI** (plan redone 2026-12-04, owner); engine work paused. Road: [ROADMAP.md](ROADMAP.md) Phase 1. Live release `8792a08` (2026-12-04: app redesign, #69, guided rotation moves)
 at https://ranch.flyboybyte.com with sandboxes at `/mine`; deploy with `deploy/vps/ship.sh`. Board chosen:
 Wio Tracker L1 (#101), none bought; hardware paused. Last updated 2026-12-04.
 
@@ -95,9 +95,10 @@ candidate before a deploy; no deploy unless the owner asks. Commit to `main`.
 | D4 | Battery over a sandbox wake (F3) | battery state checked across two sleeps/wakes of a sandbox | not started |
 
 ### E. Release (when the owner asks)
-`tools/check.sh` full pass on the exact candidate (last full pass `4686e0d`; none since), then `deploy/vps/ship.sh`.
-The release note names the layers actually checked (phone, browser, board build). Live is `7801f72`; `main` holds the
-guided rotation moves (#109), F7, the move card and everything above.
+**Deployed 2026-12-04: `8792a08`** (owner asked). Check on `073f36e`: 297 passed, 1 failed (sandbox settings count
+154 → 155 after `gnss_mode`; fixed test-only in `8792a08`, not rerun: owner stopped it), 49 firmware tests, board
+build OK, browser tests skipped (no Chromium). Live after: all four services active, new UI served. The live herd's
+move that started under the old code (open move, 30 outside) is still running: see §4b.
 
 ### F. OpenPasture and OpenCollar (after the UI work; PROPOSED by Codex, owner put it in the plan 2026-12-04)
 | # | Item | Done when |
