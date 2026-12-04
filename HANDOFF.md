@@ -3,7 +3,8 @@
 Written 2026-12-02. Direction: [ROADMAP.md](ROADMAP.md); current phase and next steps: [PLAN.md](PLAN.md).
 
 ## Latest (Claude, 2026-12-04, afternoon): building again; nothing deployed
-- `main` pushed; live still `7801f72`. Full check passed on `4686e0d` (293 passed); later commits not full-checked yet.
+- `main` pushed (`da8ee69` + this HANDOFF); live still `7801f72`. Full check passed on `4686e0d` (293 passed, 8
+  skipped); the commits after it had focused tests and the board build only: run `tools/check.sh` before any deploy.
 - **Owner, 2026-12-04:** reason first, short checks, no long runs in place of thinking (memory note). Keep moving.
 - **Done today:** guided-move back line at the fence edge; F7 trough fear only "on her way"; rotation moves guided
   (#109, every move finished in the live-layout trial); F14 gates 1-3 (OpenCollar core behind `opsim.devices`);
