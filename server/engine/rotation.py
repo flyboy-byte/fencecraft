@@ -1,5 +1,5 @@
 """Rotation plan (#100, owner 2026-12-01): a list of saved paddocks with days in each. When the herd has had its days
-in one, the engine starts a Move herd to the next (decision #90 moves: open, wait, close). With "loop" it starts again
+in one, the engine starts a guided Move herd to the next (owner 2026-12-04; it closes in behind the herd). With "loop" it starts again
 at the top. The cows still walk on their own (#97): the plan only decides when the enclosure changes.
 
 The clock for a step starts when the herd is in that paddock (its fence came from it), not when the move began, so a
@@ -17,6 +17,9 @@ from . import alerts, fences, marks, moves, paddocks
 from .db import get_meta, ranch_now, set_meta
 
 KEY = "rotation"
+# A rotation's moves are guided (owner, 2026-12-04): the fence closes in behind the herd, so a herd that doesn't wander
+# over on its own isn't waited on for days, as open moves were on the live ranch. Nothing pulls a cow anywhere (#97).
+MOVE_MODE = "guide"
 D = 86400
 
 
@@ -170,7 +173,7 @@ def advance(conn):
         try:
             # Warnings such as "would start in the warning zone" are accepted; no water is not: the plan never shuts
             # the herd away from water on its own (audit 2026-12-01: a 3-step plan walked into a dry paddock silently).
-            out = moves.start(conn, moves.MoveIn(paddock_id=step["paddock_id"], lane=lane))
+            out = moves.start(conn, moves.MoveIn(paddock_id=step["paddock_id"], lane=lane, mode=MOVE_MODE))
             dry = [w for w in out.get("needs_confirmation", []) if w.startswith("no water")]
             if dry:
                 plan["retry_at"] = now + 600
@@ -180,7 +183,8 @@ def advance(conn):
                     set_meta(conn, KEY, plan)
                 return
             if "needs_confirmation" in out:
-                moves.start(conn, moves.MoveIn(paddock_id=step["paddock_id"], lane=lane, accept_warnings=True))
+                moves.start(conn, moves.MoveIn(paddock_id=step["paddock_id"], lane=lane, mode=MOVE_MODE,
+                                               accept_warnings=True))
             plan.update(reason=None, moving=True)
             alerts.clear(conn, "rotation_waiting")
         except (fences.Invalid, HTTPException) as e:

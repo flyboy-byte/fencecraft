@@ -542,6 +542,7 @@ def test_rotation_plan_moves_the_herd_on_when_its_days_are_up(app):
         set_meta(conn, "rotation", {**p, "arrived_at": p["arrived_at"] - 4 * 86400})  # A's 3 days are up
         rotation.advance(conn)
         assert get_meta(conn, "rotation")["i"] == 1 and moves.running(conn)["paddock_id"] == b
+        assert moves.running(conn)["mode"] == "guide"  # owner 2026-12-04: a rotation's moves close in behind the herd
     # The herd gets to B (here: sent by hand, which also ends the move), then B's days run out: done.
     app.post(f"/api/paddocks/{b}/send", json={"accept_warnings": True}, headers=h)
     with app.app.state.db.connection() as conn:
