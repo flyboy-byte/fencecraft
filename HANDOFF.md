@@ -20,7 +20,10 @@ Previous handoff with the engine timeline: [at `2afe9e2`](https://github.com/fly
   cause: warning-spot avoidance too strong (`memory_avoid` 2.5). Running one reasoned check on fit seed 4 (2.5 vs 1.0)
   in `runs/f8-reason-2026-12-04/`. Result: weaker avoidance (1.0) made B2 worse (1.78 → 3.41), G1 0.14 → 0.22: not the
   cause. Grass inside stays ~7 t/ha, so cows chase a 15 % grass edge they'd ignore. New opt-in `forage_by_intake` (off by
-  default); runs `intake-avoid-2.5/1.0` were started at session end: score with `.venv/bin/python runs/f8-reason-2026-12-04/score.py runs/f8-reason-2026-12-04/intake-avoid-*`.
+  default); result (seed 4): `forage_by_intake` with avoid 2.5 brings B2 into band (1.78 → 1.26, warnings flat) but G1 falls
+  (0.14 → 0.04: cows stay off the line entirely); with avoid 1.0, B2 1.93, G1 0.10. So B2's rise was the grass pull
+  (fixed by intake); G1 is a separate miss (real cattle use the line strip more). Next: reason about G1 alone, then one
+  check; not adopted yet (needs seeds 1-3 and the A scoreboard per the F8 rule).
   Per the F8 fit rule: pick on seeds 4-6, score once on 1-3.
 
 ## Open (PLAN §3)
