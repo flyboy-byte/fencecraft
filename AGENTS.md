@@ -11,10 +11,8 @@ Authoritative for all agents (Claude, Codex, others). `CLAUDE.md` imports this f
   private sandboxes at `/mine`. Live release: [PLAN.md](PLAN.md) §2.
 - **Not built:** any hardware. Board chosen (Seeed Wio Tracker L1, #101), none bought. Pulse board on paper only; it is
   the project's go/no-go (#50). **0 rancher interviews.**
-- **Where we are:** [ROADMAP.md](ROADMAP.md) Phase 1, **one engine**: the two simulators become one world that is a test
-  harness, a business simulator and a demo at once (#102); its work queue is nearly done (what's left needs a deploy or the
-  owner). Phase 2 (the collar as it ships) and Phase 3 (ranch-year report) started 2026-12-04. Current steps and
-  remaining work: [PLAN.md](PLAN.md) §3.
+- **Where we are:** [ROADMAP.md](ROADMAP.md) Phase 1 (one engine, #102) has its engine pieces built; since 2026-12-04 the
+  work is **audits and UI** and engine tuning is paused (owner). The plan: [PLAN.md](PLAN.md) §3.
 - **Repo shape:** rooms (`firmware/` collar, `base/`, `server/` engine, `app/`, `sim/`, `hardware/` pulse board,
   `deploy/`), each with its code, its own `docs/` and a README in one shape. Website: `site/` (GitHub Pages,
   https://flyboy-byte.github.io/fencecraft/, rebuilt by `.github/workflows/pages.yml` on push). Cross-room docs only in `docs/`.

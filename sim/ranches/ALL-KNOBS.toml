@@ -153,6 +153,7 @@ load_fraction = 0.8                      # share of stored energy that reaches t
 motion_mode = 0.0                        # Movement strategy for collars created after this is set (#54).
 track_window_s = 45.0                    # Movement strategy for collars created after this is set (#54).
 track_dist_m = 3.0                       # Movement strategy for collars created after this is set (#54).
+gnss_mode = 0.0                          # CollarIdentity::gnss_mode
 
 [collar]
 audio_scale = 10                         # length of the rising audio warning, s (5-20)
