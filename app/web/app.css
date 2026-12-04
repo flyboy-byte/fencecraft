@@ -449,3 +449,48 @@ button.link { border: 0; background: none; padding: 0; min-height: 0; font: inhe
 .advanced summary::-webkit-details-marker { display: none; }
 .advanced summary::before { content: "›"; display: inline-block; width: 16px; transition: transform .15s; }
 .advanced[open] summary::before { transform: rotate(90deg); }
+
+/* ---- paddocks, marks, sheets with actions ---- */
+.list > .item.tap { cursor: pointer; }
+.item .acts { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.item .acts button { min-height: 34px; padding: 4px 12px; font-size: 13px; }
+.paddocks .item .end { font-variant-numeric: tabular-nums; }
+button.small { min-height: 32px; padding: 3px 10px; font-size: 13px; }
+button.ghost.bad { color: var(--bad); }
+.item .end button.ghost { color: var(--accent); }
+.item .end button.ghost.bad { color: var(--bad); }
+.stats.four { grid-template-columns: repeat(4, 1fr); }
+.stats.four > div { padding: 10px 10px; }
+.stats.four b { font-size: 20px; }
+.stats.four span { font-size: 11.5px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.actions button.primary { flex: 1 1 100%; min-height: 46px; }
+.actions button:not(.primary) { flex: 1 1 calc(50% - 4px); }
+.sheet-head .who { min-width: 0; }
+#sheet h2 { font-size: 15px; }
+#sheet .sheet-head h2 { font-size: 22px; }
+.more-collars { width: 100%; color: var(--accent); font-weight: 650; }
+
+/* ---- entry screens: login, make your own ranch, unavailable ---- */
+#login, #sandbox-start, #ranch-unavailable { background: var(--card); border-radius: var(--r-lg); box-shadow: var(--shadow-float);
+  padding: 28px 22px; margin: 10vh auto; width: calc(100% - 32px); }
+#login h1, #sandbox-start h1, #ranch-unavailable h1 { margin: 4px 0 2px; }
+#sandbox-start p, #ranch-unavailable p { margin: 0 0 4px; color: var(--muted); }
+#login button.primary, #sandbox-start button.primary { min-height: 48px; font-size: 16px; }
+#sandbox-start small { color: var(--muted); font-weight: 400; }
+#sandbox-start select, #login input { width: 100%; }
+
+/* ---- About ---- */
+#help h2 { margin: 6px 0 8px; font-size: 22px; line-height: 1.2; letter-spacing: -.02em; }
+#help .lead { color: var(--muted); }
+#help .how { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 12px; }
+#help .how li { padding-left: 16px; border-left: 3px solid var(--accent-soft); font-size: 14.5px; }
+#help .how li > b:first-child { display: block; color: var(--ink); }
+#help .key { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; padding: 12px 14px; border-radius: var(--r);
+  background: var(--bg); font-size: 13px; font-weight: 550; margin: 0 0 12px; }
+#help .key span { display: flex; align-items: center; gap: 8px; }
+#help .key i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+#help .small { font-size: 12.5px; }
+#help form .primary { min-height: 46px; padding: 8px 20px; }
+#login img { border-radius: 18px; }
+#login-error:empty, #sandbox-error:empty { display: none; }

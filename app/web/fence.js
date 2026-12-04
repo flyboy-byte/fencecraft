@@ -1,6 +1,6 @@
 // The fence tab: the paddock the herd is in, the saved paddocks (#90) and moving the herd between them; marks; and,
 // tucked away, sending a fence straight to the collars. Drawing is shared: a paddock is checked by the same rules.
-import { ago, api, fenceReadiness, h, paddockSize, toast, viewOnly, when, whenDate } from "./ui.js";
+import { ago, api, fenceReadiness, h, icon, paddockSize, toast, viewOnly, when, whenDate } from "./ui.js";
 import { Marks } from "./marks.js";
 import { MoveHerd } from "./move.js";
 import { paddockChip } from "./paddock.js";
@@ -430,13 +430,13 @@ export class FenceTab {
       // Ready ones first (rested longest), then resting, then never grazed; the herd's at the top.
       const order = { herd: 0, ready: 1, resting: 2, never: 3 };
       const sorted = [...saved].sort((a, b) => order[a.status] - order[b.status] || (a.left ?? 0) - (b.left ?? 0));
-      out.push(h("div", { class: "paddocks" }, sorted.map((p) => h("div", { class: "card tap",
-        style: `border-left:6px solid ${COLORS[p.status]}`, onclick: (e) => { if (e.target.closest("button")) return;
-          this.app.openPaddock(p.id); } },
-        h("div", { class: "row", style: "margin:0" }, h("b", { class: "grow" }, p.name),
-          h("span", { class: "muted" }, paddockSize(p.size)?.split(" · ")[0] ?? "")),
-        h("div", { style: `color:${COLORS[p.status]};font-weight:600` }, paddockChip(p, this.app.state.ranch_time)),
-        !viewOnly() && h("div", { class: "row", style: "flex-wrap:wrap" },
+      out.push(h("div", { class: "list paddocks" }, sorted.map((p) => h("div", { class: "item tap",
+        onclick: (e) => { if (e.target.closest("button")) return; this.app.openPaddock(p.id); } },
+        h("span", { class: "lead status", style: `--c:${COLORS[p.status]}` }),
+        h("span", { class: "title" }, p.name, p.herd_here && h("span", { class: "tag ok", style: "margin-left:8px" }, "Herd here")),
+        h("span", { class: "sub", style: `color:${COLORS[p.status]}` }, paddockChip(p, this.app.state.ranch_time)),
+        h("span", { class: "end" }, paddockSize(p.size)?.split(" · ")[0] ?? "", icon("chev", "chev")),
+        !viewOnly() && h("div", { class: "acts" },
           !p.herd_here && h("button", { class: "primary",
             disabled: Boolean(this.herdMove.running) || !current || this.app.sandboxWaiting(),
             onclick: () => this.herdMove.start(p) }, "Move herd here"),

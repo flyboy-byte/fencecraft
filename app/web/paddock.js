@@ -34,7 +34,7 @@ export async function paddockSheet(app, id) {
   const water = (app.state.marks ?? []).filter((m) => m.kind === "water" && inside([m.lon, m.lat], p.rings[0]));
   const grazedDays = p.grazed_s_90d / D;
   const acres = p.size ? p.size.area_m2 / 4046.86 : null;
-  const tile = (v, t) => h("div", { class: "tile" }, h("b", {}, String(v)), h("span", {}, t));
+  const stat = (v, t, bad = false) => h("div", {}, h("b", { class: bad ? "warn" : "" }, String(v)), h("span", {}, t));
   const pct = p.status === "resting" ? Math.min(100, (now - p.left) / D / p.rest_ready_d * 100) : null;
   const fence = app.fence;
   const moving = Boolean(fence.herdMove.running);
@@ -42,20 +42,23 @@ export async function paddockSheet(app, id) {
   const notes = h("textarea", { rows: 3, maxlength: 1000, placeholder: "Water, gates, weeds, wet spots…",
     disabled: viewOnly() }, p.notes ?? "");
   app.sheet.replaceChildren(...[
-    h("div", { class: "row", style: "margin-top:0" },
-      h("span", { class: "dot", style: `background:${color}` }), h("b", { class: "grow" }, p.name),
-      h("button", { "aria-label": "Close", onclick: () => app.openPaddock(null) }, "✕")),
-    h("div", { style: `color:${color};font-weight:600` }, p.status === "never" ? label : `${label} · ${paddockChip(p, now)}`),
-    pct !== null && h("div", { class: "bar", style: "margin:6px 0" },
-      h("i", { style: `flex:${pct};background:${color}` }), h("i", { style: `flex:${100 - pct};background:var(--line)` })),
-    h("div", { class: "tiles", style: "margin:10px 0" },
-      tile(acres !== null ? acres.toFixed(acres < 10 ? 1 : 0) : "–", "acres"),
-      tile(water.length || "none", "water"),
-      tile(grazedDays < 1 ? grazedDays.toFixed(1) : Math.round(grazedDays), "days grazed, 90 d"),
-      tile(p.stays, p.stays === 1 ? "stay" : "stays")),
+    h("div", { class: "sheet-head" },
+      h("span", { class: "lead status", style: `--c:${color}` }),
+      h("div", { class: "who" }, h("h2", {}, p.name),
+        h("div", { style: `color:${color};font-weight:600;font-size:13.5px` },
+          p.status === "never" ? label : `${label} · ${paddockChip(p, now)}`)),
+      h("span", {}),
+      h("button", { class: "close", "aria-label": "Close", onclick: () => app.openPaddock(null) }, "✕")),
+    pct !== null && h("div", { class: "bar", style: "margin:12px 0 0" },
+      h("i", { style: `flex:${pct};background:${color}` }), h("i", { style: `flex:${100 - pct}` })),
+    h("div", { class: "stats four" },
+      stat(acres !== null ? acres.toFixed(acres < 10 ? 1 : 0) : "–", "acres"),
+      stat(water.length || "none", "water", !water.length),
+      stat(grazedDays < 1 ? grazedDays.toFixed(1) : Math.round(grazedDays), "days grazed"),
+      stat(p.stays, p.stays === 1 ? "stay" : "stays")),
     p.size && h("div", { class: "muted" }, paddockSize(p.size)),
     !water.length && h("div", { class: "warn" }, "No water mark inside: cattle here need water within reach."),
-    !viewOnly() && h("div", { class: "row", style: "flex-wrap:wrap" },
+    !viewOnly() && h("div", { class: "actions" },
       p.status !== "herd" && act("Move herd here", () => { app.openPaddock(null); app.setTab("fence"); fence.herdMove.start(p); },
         true),
       act("Strip graze", () => { app.openPaddock(null); app.setTab("fence"); fence.stripDraft = { paddock: p, heading: "N",
@@ -77,10 +80,10 @@ export async function paddockSheet(app, id) {
     } }, "Save notes"),
     h("h2", {}, "Every stay"),
     !p.history.length && h("p", { class: "muted" }, "The herd hasn't been here since Fencecraft started keeping track."),
-    h("table", {}, p.history.length > 0 && h("thead", {}, h("tr", {}, ["In", "Out", "Days", "Warn", "Pulse"].map((t) => h("th", {}, t)))),
+    p.history.length > 0 && h("div", { class: "card table" }, h("table", {}, h("thead", {}, h("tr", {}, ["In", "Out", "Days", "Warn", "Pulse"].map((t) => h("th", {}, t)))),
       h("tbody", {}, p.history.map((st) => h("tr", {}, h("td", {}, when(st.start)),
         h("td", {}, st.end === null ? "still here" : when(st.end)), h("td", {}, (st.s / D).toFixed(1)),
-        h("td", {}, String(st.warnings)), h("td", {}, String(st.pulses)))))),
+        h("td", {}, String(st.warnings)), h("td", {}, String(st.pulses))))))),
     p.history.length > 0 && h("div", { class: "muted" }, "Warnings and pulses are the whole herd's during the stay."),
   ].filter(Boolean));
   app.sheet.hidden = false;

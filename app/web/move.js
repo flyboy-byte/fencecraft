@@ -84,7 +84,7 @@ export class MoveHerd {
           }
         } },
       h("summary", { "data-move-control": "collars" }, `Collars to check (${ordered.length})`),
-      h("ul", { class: "plain move-collars" }, ordered.map((cow) => h("li", {},
+      h("ul", { class: "plain move-collars" }, (this.allCollars ? ordered : ordered.slice(0, 6)).map((cow) => h("li", {},
         h("div", {}, h("b", {}, cow.name),
           h("div", { class: cow.report_fresh ? "muted" : "warn" }, cow.last_rx != null
             ? `Last heard ${ago(cow.last_rx, now)}` : "Never heard"),
@@ -93,7 +93,9 @@ export class MoveHerd {
               cow.running === plan.dest && cow.status_fresh ? "New fence confirmed · " : "New fence unconfirmed · "),
             position[cow.position] ?? "Position unavailable")),
         h("button", { "data-move-control": `cow-${cow.id}`,
-          onclick: () => this.app.show(cow.id), "aria-label": `Show ${cow.name} on map` }, "Map"))))),
+          onclick: () => this.app.show(cow.id), "aria-label": `Show ${cow.name} on map` }, "Map")))),
+      ordered.length > 6 && !this.allCollars && h("button", { class: "ghost more-collars",
+        onclick: () => { this.allCollars = true; this.tab.render(); } }, `Show all ${ordered.length}`)),
       sandboxPage && !opening && plan.mode === "guide" && plan.view && h("details", { class: "muted" },
         h("summary", {}, "Guided move details"),
         h("p", {}, `Back of the fence moved ${Math.round(plan.back_m - plan.start_m)} m in ${plan.steps} steps.`),
@@ -142,7 +144,7 @@ export class MoveHerd {
   // ---- setting one up: the paddock is chosen, only the lane is drawn ----
   start(paddock) {
     this.tab.marks.cancel();
-    this.listOpen = this.listChanged = this.recoveryOpen = false;
+    this.listOpen = this.listChanged = this.recoveryOpen = this.allCollars = false;
     this.actionError = null;
     this.draft = { paddock, lane: [], selected: null, history: [], delay: 0, share: 0.9, check: null, confirm: null,
       mode: "open", version: 6, report: 0 };

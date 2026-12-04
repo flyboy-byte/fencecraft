@@ -113,12 +113,13 @@ export class Marks {
     if (!may && !list.length) return null;
     return h("section", { class: "marks" },
       h("h2", {}, "Water, gates and marks"),
-      list.length ? h("ul", { class: "plain" }, list.map((m) => h("li", { class: "row" },
-        h("span", { class: "dot", style: `background:${MARK_KINDS[m.kind].color}` }),
-        h("span", { class: "grow" }, markTitle(m),
-          m.name && h("span", { class: "muted" }, ` · ${MARK_KINDS[m.kind].label.toLowerCase()}`)),
-        h("button", { onclick: () => this.show(m), "aria-label": `Show ${markTitle(m)} on map` }, "Map"),
-        may && h("button", { onclick: () => this.remove(m), "aria-label": `Delete ${markTitle(m)}` }, "Delete"))))
+      list.length ? h("div", { class: "list" }, list.map((m) => h("div", { class: "item" },
+        h("span", { class: "lead status", style: `--c:${MARK_KINDS[m.kind].color}` }),
+        h("span", { class: "title" }, markTitle(m)),
+        h("span", { class: "sub" }, MARK_KINDS[m.kind].label),
+        h("span", { class: "end" },
+          h("button", { class: "ghost small", onclick: () => this.show(m), "aria-label": `Show ${markTitle(m)} on map` }, "Map"),
+          may && h("button", { class: "ghost small bad", onclick: () => this.remove(m), "aria-label": `Delete ${markTitle(m)}` }, "Delete")))))
         : h("p", { class: "muted" }, "Nothing marked yet. With water marked, a fence that leaves it out says so."),
       may && (adding ? h("div", { class: "card" },
         h("b", {}, adding.point ? "Tap again to move it" : `Tap the map where the ${adding.kind === "other" ? "mark goes"
@@ -129,7 +130,7 @@ export class Marks {
           h("button", { class: "primary grow", disabled: !adding.point || this.saving,
             onclick: () => this.save() }, "Save mark"),
           h("button", { onclick: () => this.cancel() }, "Cancel")))
-        : h("div", { class: "row" }, Object.entries(MARK_KINDS).map(([kind, k]) =>
+        : h("div", { class: "chips" }, Object.entries(MARK_KINDS).map(([kind, k]) =>
           h("button", { onclick: () => this.start(kind) }, `+ ${k.label}`)))),
       sandboxPage && h("p", { class: "muted" },
         "Water you draw is a real trough for the simulated cows: they drink there within a few seconds."));

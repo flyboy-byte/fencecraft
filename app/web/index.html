@@ -57,29 +57,34 @@
       <span id="sandbox-status" role="status"></span>
       <a href="/">Live ranch</a>
     </div>
-    <dialog id="help">
-      <h2>What you're looking at</h2>
-      <p>A made-up ranch in eastern New Mexico: 30 cows (dry cows, cows with calves, yearlings) on rangeland. The cows
-        are simulated, but each wears a collar running the same software a real collar would, and their reports come in
-        over a simulated radio to a base station, as they would on a real place. The clock is real time.</p>
-      <p><b>The fence is virtual.</b> The green line is where the cows should stay. The yellow band inside it is the
-        warning zone: a cow walking into it hears a rising tone from her collar. If she keeps going out, she gets a mild
-        pulse; if she turns back, nothing. In studies most cattle learn to turn
-        at the sound within days.</p>
-      <p><b>The ranch strip-grazes:</b> every day the front fence moves forward onto fresh grass. A new fence reaches each
-        collar at its next report, so the whole herd has it within about 10 minutes over the radio.
-        <span id="help-draw">You can draw your own fence too (Fence tab); it lasts until the next move.</span>
-        <span id="help-mine" hidden>This ranch is view only: tap <b>Make your own ranch</b> to draw fences, change the
-        speed and tune the simulation on one of your own.</span></p>
-      <p><b>Dots:</b> green, grazing inside; yellow, hearing a warning; red, outside the fence; purple, the collar needs
-        a look (no fence yet, poor GPS, low battery); grey, not heard from lately. Tap a cow for her battery, warnings,
-        track and every shock: when it happened, where, and the fence at that time. <b>History</b> on the map plays the
-        herd back. <b>Alerts</b> lists what a rancher would get a notice for. <b>More</b> has history: warnings drop
-        after each fence move as the herd learns the new line.</p>
-      <p class="muted">Calves aren't collared. Collars report every 10 minutes to save battery, so dots move in steps.
-        Fencecraft is a project building low-cost virtual fence collars; there's no hardware for sale.</p>
+    <dialog id="help" aria-labelledby="help-title">
+      <div class="eyebrow">Demo ranch · eastern New Mexico</div>
+      <h2 id="help-title">30 simulated cows, real collar software</h2>
+      <p class="lead">Each cow wears a collar running the same firmware a real one would. Reports come over a simulated
+        radio to a base station, in real time.</p>
+      <ul class="how">
+        <li><b>The fence is virtual.</b> Green line: where they stay. Yellow band: the warning zone, where her collar
+          plays a rising tone. Keep walking out and she gets a mild pulse; turn back and nothing happens. Most cattle
+          learn to turn at the sound within days.</li>
+        <li><b>The herd moves itself.</b> The fence opens to the next paddock and closes behind them; a new fence reaches
+          every collar at its next report, within about 10 minutes.
+          <span id="help-draw">You can draw your own fence too (Fence tab).</span>
+          <span id="help-mine" hidden>This ranch is view only: <b>Make your own</b> gives you one to draw on, speed up
+          and break.</span></li>
+        <li><b>Tap anything.</b> A cow for her battery, track and every pulse; a paddock for its history; <b>History</b>
+          on the map to play the herd back.</li>
+      </ul>
+      <div class="key">
+        <span><i style="background:#1e8f4e"></i>Grazing inside</span>
+        <span><i style="background:#e0a100"></i>Hearing a warning</span>
+        <span><i style="background:#d63b2f"></i>Outside the fence</span>
+        <span><i style="background:#8a4fd3"></i>Collar needs a look</span>
+        <span><i style="background:#7d847f"></i>Not heard lately</span>
+      </div>
+      <p class="muted small">Calves aren't collared. Collars report every 10 minutes to save battery, so dots move in
+        steps. Fencecraft is an open project building low-cost virtual fence collars; there's no hardware for sale.</p>
       <form method="dialog"><button id="owner-login" type="button" class="ghost">Owner log in</button>
-        <button class="primary">Got it</button></form>
+        <button class="primary" autofocus>Explore the ranch</button></form>
     </dialog>
     <dialog id="feedback">
       <form id="feedback-form">

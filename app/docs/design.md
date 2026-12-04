@@ -41,7 +41,9 @@ Type: Inter (vendored, OFL, `vendor/inter-var.woff2`), tabular numbers. 26/21/17
 - Anything over the map floats on glass; nothing pushes the map down except the header and demo strip.
 - Explanations go in Layers, About or a sheet, not on the first screen.
 
-## Not done yet (next passes)
-Fence tab editors (paddock drawing, move editor, rotation editor), paddock sheet, playback bar, sandbox Ranch tab
-and settings dialog, login and sandbox start screens, desktop layout check. Checked at 390 px light and dark against
+## Done and not done
+Done 2026-12-04: shell, map, Herd, Alerts, More, animal sheet, paddock sheet, Fence panel lists (paddocks, marks,
+move card with a capped collar list), About, login and "Make your own ranch" screens.
+Not hand-tuned yet (they inherit the tokens and buttons): the paddock, move and rotation editors, strip-graze form,
+playback bar, sandbox Ranch tab and settings dialog. Desktop layout not checked. Checked at 390 px light and dark against
 the live API through a read-only preview (2026-12-04).
