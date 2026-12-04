@@ -1,4 +1,7 @@
-# SYNTHETIC scene (not observed weather), written 2026-12-03 for F27. Hourly, local solar time, units: C, %, 0-1, m/s.
+# source: SYNTHETIC, made up by Claude 2026-12-03 for F27 (not observed weather): three heavy overcast days, little solar charging
+# place: none (any ranch; sampled by local solar time)
+# start: solar-midnight
+# units: temp_c C, humidity %, cloud 0-1, wind_mps m/s, raining 0/1; one row an hour, 72 rows, repeating
 temp_c,humidity,cloud,wind_mps,raining
 17.2,60,0.95,3.0,0
 16.5,60,0.95,3.0,0

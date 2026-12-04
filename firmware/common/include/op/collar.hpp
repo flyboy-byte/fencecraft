@@ -74,6 +74,7 @@ class Collar {
   const PulseHistory& pulse_history() const { return hist_; }
   uint32_t uplinks_sent() const { return uplinks_; }
   bool stim_faulted() const { return seq_.faulted(); }
+  uint16_t status_flags(uint64_t now) const;  // what the next STATUS will say
 
  private:
   uint32_t now_time_s(uint64_t now) const;

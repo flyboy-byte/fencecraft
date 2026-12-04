@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from .cattle import ACTIVITIES, CALF_ACTIVITIES, Herd, Params, Weather
+from .cattle.weather import read_trace, trace_path
 from .cattle.classes import NAMES
 from .cattle.herd import MODEL, WHY
 from .world import Pasture
@@ -96,6 +97,13 @@ class Scenario:
             ):
                 raise ValueError("invalid custom weather ranges")
 
+
+
+def weather_hash(season) -> str | None:
+    """The hash of a weather trace a scenario names, None for a generated season."""
+    if isinstance(season, str) and season.startswith("trace:"):
+        return read_trace(trace_path(season))[2]
+    return None
 
 class Simulation:
     """The one world (#102, ranch-engine E1): land, grass, weather and cows on one clock. The collar runner
@@ -388,6 +396,7 @@ class Simulation:
             "elapsed_s": self.elapsed_s,
             "model_sha256": self.model_signature,
             "numpy": np.__version__,
+            "weather_hash": self.weather.trace_hash,  # which weather trace file, exactly (F27)
         }
         data = {"meta": np.frombuffer(json.dumps(meta).encode(), dtype=np.uint8), **self.arrays()}
         temp = path.with_name(path.name + ".tmp")
@@ -431,6 +440,8 @@ class Simulation:
         with np.load(path, allow_pickle=False) as saved:
             data = {k: saved[k] for k in saved.files}
         meta = json.loads(data["meta"].tobytes())
+        if meta.get("weather_hash") != weather_hash(meta["scenario"].get("weather")):
+            raise ValueError("the weather trace file changed since this checkpoint; exact continuation is unavailable")
         if meta["format"] != FORMAT or meta["model"] != MODEL:
             raise ValueError(
                 "checkpoint format or cow-model version differs; exact continuation is unavailable"

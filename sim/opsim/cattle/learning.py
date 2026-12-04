@@ -80,8 +80,8 @@ def hear(h, mask: np.ndarray, scale_s: float, dt: float = 1.0):
         # Warned on the way to a trough: that trough costs her more from now on (F7).
         thirsty = new[(h.goal[new] == H.TO_WATER) & (h.activity[new] == H.WALK)]
         if len(thirsty) and len(h.p.waters) > 1:
-            w = h.p.waters[:H.WATER_SPOTS]
-            k = np.argmin(np.hypot(h.tx[thirsty][:, None] - w[:, 0], h.ty[thirsty][:, None] - w[:, 1]), axis=1)
+            k = h.water_slot_near(h.tx[thirsty], h.ty[thirsty])
+            thirsty, k = thirsty[k >= 0], k[k >= 0]
             h.water_fear[thirsty, k] = np.minimum(h.water_fear[thirsty, k] + 0.6 * h.assoc[thirsty], 1.5)
         # Warned on the way to the trees: those trees lose their appeal.
         bound = new[(h.goal[new] == H.TO_SHADE) & (h.activity[new] == H.WALK)]

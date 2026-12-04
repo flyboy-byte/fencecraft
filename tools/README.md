@@ -11,7 +11,9 @@
   last 24 sim hours of what the herd did and why. Saves to `runs/fleet/`. Runs `engine.fleet` there over ssh (#99).
 - `research-export.py`: archive authorized demo observations and daily totals in SQLite ([runbook](../deploy/docs/demo-operations.md#data-collection)).
 - `research-coverage.py`: check a private demo archive and summarize observed and missing ranch hours.
-- `herd_move_trial.py`: runs Move herd on simulated cows through the real engine and firmware, and says how long
+- `live_ranch_trial.py`: the public ranch's layout (static owner, 4 paddocks, troughs, looping rotation) on this
+  computer; says whether the rotation's moves finish and where the herd waits.
+- `herd_move_trial.py` (`--water back|front`): runs Move herd on simulated cows through the real engine and firmware, and says how long
   crossing took and whether anyone was left outside a fence.
 - `rehearse/`: upgrade and rollback rehearsals run before a deploy, on this computer. Build `old/`, `new/` (`git
   archive` of the two releases) and `old-venv/`, `new-venv/` in a folder on a disk with over 1 GiB free; start the
@@ -28,4 +30,4 @@
 
 Not built yet: airtime calculator, provisioning, log decoders.
 
-- `ranch_manager.py`: a simulated ranch manager (F29 A-B). Shadow by default; `--act` starts the saved rotation.
+- The simulated ranch manager moved to `sim/opsim/manager.py` (`python -m opsim.manager`, F29).

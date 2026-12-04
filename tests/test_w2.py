@@ -121,3 +121,26 @@ def test_f18_a_quiet_collar_keeps_her_own_trend_and_says_it_is_old(app):
     got = {c["id"]: c for c in app.get("/api/fleet/health", headers=h).json()["collars"]}
     assert got[1000]["stale_since"] == T0 + 86400 and round(got[1000]["days_left"]) == 3  # 80 -> 60 % in her day
     assert got[1001]["stale_since"] is None and round(got[1001]["per_day"]) == -5
+
+
+def test_f20_a_wrapped_fence_number_skips_every_one_still_held(app):
+    """Codex #62 V1: at the 16-bit wrap, the next number must not be one a group, a stored-but-not-switched fence or
+    an offline collar still holds."""
+    feed = Feed(app)
+    feed.send(*[feed.status(c, T0, fence=0) for c in (1000, 1001, 1002)])
+    db = app.app.state.db
+    with db.connection() as conn:
+        herd = fences.create(conn, square(), [], 15, None, 0, "Herd", True)["version"]            # 1
+        g = conn.execute("INSERT INTO herd_group (name, color) VALUES ('Sick pen', '#000') RETURNING id").fetchone()
+        conn.execute("UPDATE collar SET group_id=%s WHERE id=1000", (g["id"],))
+        own = fences.create(conn, square(), [], 15, None, 0, "Group", True, [1000])["version"]     # 2: a group's
+        stored = fences.create(conn, square(), [], 15, None, 0, "Next", True)["version"]          # 3
+        conn.execute("INSERT INTO delivery (collar_id, grp, version, status) VALUES (1001, 0, %s, 0)", (stored,))
+        conn.execute("UPDATE collar SET fence_running=%s WHERE id=1002", (herd,))  # offline, still on fence 1
+        # Jump the counter to the wrap: the newest fence is number 65535.
+        conn.execute("UPDATE fence SET version=65535 WHERE version=%s", (stored,))
+        conn.execute("UPDATE delivery SET version=65535 WHERE version=%s", (stored,))
+        nxt = fences.create(conn, square(), [], 15, None, 0, "After the wrap", True)["version"]
+        assert {herd, own} == {1, 2}
+        assert nxt == 3  # 1 (collar 1002 runs it), 2 (the group's) are skipped; 65535 is collar 1001's stored one
+        assert conn.execute("SELECT 1 FROM collar_fence WHERE collar_id=1000 AND version=%s", (own,)).fetchone()

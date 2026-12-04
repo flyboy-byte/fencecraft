@@ -1,0 +1,146 @@
+"""The public ranch's layout on this computer: the demo herd, the fake owner holding still (`static`), then the four
+paddocks, troughs and looping rotation `tools/seed_live_demo.py` gives the live ranch. Reports whether the rotation's
+moves finish, and where the herd stands while they wait. Made to check why the live ranch's first move stuck at
+"waiting for 27 to be across" (PLAN §3 item 1).
+
+    python tools/live_ranch_trial.py --seeds 1 2 --before-days 1 --after-days 2 --jobs 2 --out runs/live-trial
+
+Needs the firmware simulator built, `pip install -e '.[dev]'`, and docker (or OP_TEST_DB). Time steps 1 s; about
+3 minutes of wall time a simulated day.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import numpy as np
+from fastapi.testclient import TestClient
+
+from engine.api import create_app
+from engine.config import Settings
+from engine.resources import Capacity, ResourceBudget
+from engine.sandbox_runner import Supervisor
+from opsim.cattle.herd import WHY
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from herd_move_trial import _database, _one_db  # noqa: E402
+from seed_live_demo import X_SPLIT, Y_SPLIT, paddocks  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+MINE = {"X-Ranch": "mine"}
+SYNC_S = 60
+START = datetime(2026, 6, 10, 7, tzinfo=timezone(timedelta(hours=-7)))
+
+
+def trial(db_url: str, work: Path, seed: int = 1, before_s: int = 86400, after_s: int = 2 * 86400) -> dict:
+    settings = Settings(db=db_url, password="ranch-password", agent_token="agent-token", sandbox=True, public=True,
+                        tick_s=3600)
+    with TestClient(create_app(settings)) as client:
+        assert client.post("/api/sandbox", json={"preset": "demo"}).status_code == 201
+        reset = client.post("/api/sandbox/reset", json={"overrides": {
+            "run": {"seed": seed, "days": (before_s + after_s) / 86400 + 1, "start": START.isoformat()},
+            "fence": {"plan": "static", "edits_per_week": 0.0}}})
+        assert reset.status_code == 200, reset.text
+        budget = ResourceBudget(work, probe=lambda _: Capacity(2048, 1024, None, None))
+        boss = Supervisor(client.app.state.db, settings, ROOT / "sim" / "ranches", work, limit=1, budget=budget)
+        try:
+            boss.tick()
+            return _run(client, next(iter(boss.sessions.values())), seed, before_s, after_s)
+        finally:
+            boss.close()
+
+
+def _run(client, session, seed, before_s, after_s) -> dict:
+    runner = session.runner
+    herd, pasture = runner.herd, runner.pasture
+
+    def step(seconds: int, each=None):
+        for _ in range(seconds):
+            runner.step(session.steps)
+            session.steps += 1
+            if session.steps % SYNC_S == 0:
+                session.sync(60, False)
+                if each:
+                    each()
+
+    def ask(method, path, **kw):
+        r = client.request(method, f"/api/{path}", headers=MINE, **kw)
+        assert r.status_code < 300, (path, r.status_code, r.text)
+        return r.json()
+
+    session.sync(60, False)
+    step(before_s)
+    lonlat = lambda x, y: list(pasture.to_lonlat(x, y))  # noqa: E731
+    ids = []
+    for name, ((x0, y0, x1, y1), (tx, ty)) in paddocks(pasture.width, pasture.height).items():
+        ring = [lonlat(x0, y0), lonlat(x1, y0), lonlat(x1, y1), lonlat(x0, y1)]
+        ids.append(ask("POST", "paddocks", json={"name": name, "inclusion": ring})["id"])
+        lon, lat = lonlat(tx, ty)
+        if not any(abs(m["lon"] - lon) < 2e-4 and abs(m["lat"] - lat) < 2e-4 for m in ask("GET", "state")["marks"]):
+            ask("POST", "marks", json={"kind": "water", "name": f"{name} trough", "lon": lon, "lat": lat})
+    ask("POST", "rotation", json={"steps": [{"paddock_id": i, "days": 2.0} for i in ids], "loop": True,
+                                  "accept_warnings": True})
+    begin = runner.now()
+    timeline, moves = [], []
+
+    def watch():
+        now = runner.now()
+        if (now - begin) % 3600:
+            return
+        mv, rot = ask("GET", "move"), ask("GET", "rotation") or {}
+        quad = Counter(("W" if x < X_SPLIT else "E") + ("S" if y < Y_SPLIT else "N") for x, y in zip(herd.x, herd.y))
+        why = Counter(WHY[int(i)] for i in herd.why)
+        row = {"h": round((now - begin) / 3600), "move": mv.get("state") if mv else None,
+               "reason": (mv or {}).get("reason"), "across": (mv or {}).get("across"),
+               "needed": (mv or {}).get("needed"), "rotation_step": rot.get("i"), "herd": dict(quad),
+               "thirsty": int((herd.water_owed > herd.par.thirst_trip_l).sum())}
+        row["why"] = dict(why.most_common(4))
+        timeline.append(row)
+        if mv and mv.get("state") in ("complete", "stopped", "cancelled") and (not moves or moves[-1][1] != mv["ended"]):
+            moves.append([mv.get("name"), mv.get("ended"), mv.get("state"), round((mv["ended"] - mv["begin"]) / 3600, 1)])
+
+    step(after_s, watch)
+    first = next((m for m in moves if m[2] == "complete"), None)
+    return {"seed": seed, "before_s": before_s, "after_s": after_s, "moves_done": moves,
+            "first_move_h": first[3] if first else None, "last": timeline[-1] if timeline else None,
+            "timeline": timeline}
+
+
+def _job(job):
+    admin, args = job
+    return _one_db(admin, args, trial)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--seeds", type=int, nargs="+", default=[1, 2])
+    ap.add_argument("--before-days", type=float, default=1.0)
+    ap.add_argument("--after-days", type=float, default=2.0)
+    ap.add_argument("--jobs", type=int, default=2)
+    ap.add_argument("--out", type=Path, default=Path("runs/live-trial"))
+    a = ap.parse_args(argv)
+    a.out.mkdir(parents=True, exist_ok=True)
+    admin, container = _database()
+    try:
+        jobs = [(admin, {"work": str(a.out), "seed": s, "before_s": int(a.before_days * 86400),
+                         "after_s": int(a.after_days * 86400)}) for s in a.seeds]
+        with ProcessPoolExecutor(a.jobs) as pool:
+            results = list(pool.map(_job, jobs))
+    finally:
+        if container:
+            import subprocess
+            subprocess.run(["docker", "rm", "-f", container], capture_output=True)
+    (a.out / "results.json").write_text(json.dumps(results, indent=1))
+    for r in results:
+        print(json.dumps({k: v for k, v in r.items() if k != "timeline"}))
+    return 0
+
+
+if __name__ == "__main__":
+    np.seterr(all="ignore")
+    raise SystemExit(main())

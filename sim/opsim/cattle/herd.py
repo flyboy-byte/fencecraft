@@ -135,7 +135,8 @@ class Herd:
         self.away_left = np.zeros(n)                 # walking off after a stop or a pulse
         self.wary_left = np.zeros(n)
         self.shade_fear = np.zeros((n, len(pasture.shade)))  # trees she was warned on the way to
-        self.water_fear = np.zeros((n, WATER_SPOTS))  # troughs she was warned on the way to (F7), by pasture order
+        self.water_fear = np.zeros((n, WATER_SPOTS))  # troughs she was warned on the way to (F7), one column a slot
+        self.water_slot = np.full((WATER_SPOTS, 2), 1e9)  # 1e9: empty  # where each slot's trough is: memory follows the place
         self.warned_why = np.zeros(len(PURPOSES))            # warnings counted by what the cow was doing
 
         # ---- senses ----
@@ -280,13 +281,53 @@ class Herd:
         return self.v_hist.max(axis=1) < 0.03
 
     # ---------------------------------------------------------------- saving
-    def water_for(self, idx) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    def _slots(self) -> tuple[np.ndarray, np.ndarray]:
+        """The troughs now and each one's memory slot (-1: more troughs than a cow tells apart). A slot belongs to a
+        place, so adding or removing another trough never moves what she remembers; a trough taken away frees its slot
+        and the memory of it."""
+        w = self.p.waters
+        key = w.tobytes()
+        if getattr(self, "_slot_key", None) == key:
+            return w, self._slot_of
+        slot = np.full(len(w), -1)
+        used = np.zeros(WATER_SPOTS, dtype=bool)
+        for i, (x, y) in enumerate(w):
+            near = np.flatnonzero(np.hypot(self.water_slot[:, 0] - x, self.water_slot[:, 1] - y) < SAME_SPOT_M)
+            if len(near) and not used[near[0]]:
+                slot[i] = near[0]
+                used[near[0]] = True
+        for s in np.flatnonzero(~used & (self.water_slot[:, 0] < 1e8)):  # its trough is gone
+            self.water_slot[s] = 1e9
+            self.water_fear[:, s] = 0.0
+        for i in np.flatnonzero(slot < 0):
+            free = np.flatnonzero(self.water_slot[:, 0] >= 1e8)
+            if not len(free):
+                break
+            slot[i] = free[0]
+            self.water_slot[free[0]] = w[i]
+        self._slot_key, self._slot_of = key, slot
+        return w, slot
+
+    def water_fear_of(self, idx) -> np.ndarray:
+        """(cows in idx, troughs now): how much each has learned to keep away from each trough."""
+        w, slot = self._slots()
+        fear = np.zeros((len(idx), len(w)))
+        has = slot >= 0
+        fear[:, has] = self.water_fear[np.asarray(idx)[:, None], slot[has][None, :]]
+        return fear
+
+    def water_slot_near(self, x, y) -> np.ndarray:
+        """The memory slot of the trough nearest each point (-1 if it has none)."""
+        w, slot = self._slots()
+        return slot[np.argmin(np.hypot(np.asarray(x)[:, None] - w[:, 0], np.asarray(y)[:, None] - w[:, 1]), axis=1)]
+
+    def water_for(self, idx) -> tuple[np.ndarray, np.ndarray]:
         """The trough each cow in idx would head for: near, and not one she has learned to keep away from. Her own
-        memory only; she knows nothing about where the line is (#97). Returns x, y and the trough's number."""
-        w = self.p.waters[:WATER_SPOTS]
+        memory only; she knows nothing about where the line is (#97)."""
+        w = self.p.waters
         d = np.hypot(self.x[idx][:, None] - w[None, :, 0], self.y[idx][:, None] - w[None, :, 1])
-        j = np.argmin(d + WATER_FEAR_M * self.water_fear[idx, :len(w)], axis=1)
-        return w[j, 0], w[j, 1], j
+        j = np.argmin(d + WATER_FEAR_M * self.water_fear_of(idx), axis=1)
+        return w[j, 0], w[j, 1]
 
     def calf_apart(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Per cow: metres to her calf (0 without one) and the direction to it."""
@@ -298,7 +339,7 @@ class Herd:
         return d, dx, dy
 
     def save(self) -> dict:
-        data = {k: v for k, v in vars(self).items() if isinstance(v, np.ndarray)}
+        data = {k: v for k, v in vars(self).items() if isinstance(v, np.ndarray) and not k.startswith("_")}  # _: caches
         data["k"] = np.array(self.k)
         data["model"] = np.array(MODEL)
         continuation = {"version": 1, "t_s": self.t_s, "last": self._last, "cx": self.cx, "cy": self.cy,
@@ -319,6 +360,7 @@ class Herd:
                 setattr(self, key, value.copy())
             elif getattr(self, key, None) is not None:  # say so rather than drop it quietly (audit 2026-12-02)
                 print(f"restore: {key} saved as {value.shape}, the world now has {getattr(self, key).shape}: starts fresh")
+        self._slot_key = None  # trough slots come from the saved water_slot
         if same:
             self.calves.load({k[5:]: v for k, v in data.items() if k.startswith("calf.")})
         if same and "continuation" in data:

@@ -14,6 +14,7 @@ from opcodec import (DG_CONFIG, DG_FENCE, MAX_EXCL, MAX_VERTS, MT_CONFIG, MT_FEN
 
 from . import marks
 from .db import get_meta, ranch_now
+from .ingest import CONFIG_RETRY_KEY
 
 MAX_FRAMES = 64       # what the base radio holds for one download (BaseRadio::kMaxGroupFrames)
 WALK_MPS = 1.0        # audio_scale_s x this must fit inside the warning zone
@@ -212,6 +213,9 @@ def _free_version(conn, last: int, now: int) -> int:
     one a collar says it is running, not one waiting to switch on, not the herd's current one."""
     held = {r["v"] for r in conn.execute(
         "SELECT version AS v FROM collar_fence UNION SELECT fence_running FROM collar WHERE NOT retired "
+        # the fence each collar last said it stored: still in its flash, waiting to switch, even if it is offline
+        "UNION SELECT v FROM (SELECT DISTINCT ON (d.collar_id) d.version AS v FROM delivery d JOIN collar c "
+        "  ON c.id=d.collar_id AND NOT c.retired WHERE d.grp=0 AND d.status=0 ORDER BY d.collar_id, d.at DESC) s "
         "UNION SELECT version FROM fence WHERE active_from>%s "
         "UNION (SELECT version FROM fence WHERE herd ORDER BY seq DESC LIMIT 1)", (now,))}
     for k in range(65535):
@@ -285,6 +289,9 @@ def set_off_fence(conn, collar: int, off: bool, now: int | None = None):
 
 
 # ---- configuration (cue settings within the collar's hard limits) ----
+TEMP_TTL_Q = 120  # a temporary setting (a move's faster reports) lasts 30 h on the collar, then it goes back by itself
+
+
 def current_config(conn) -> dict | None:
     return conn.execute("SELECT * FROM config WHERE NOT private ORDER BY seq DESC LIMIT 1").fetchone()
 
@@ -300,7 +307,7 @@ def set_collar_config(conn, collar: int, report_min: int):
     c = Config(1)
     base = cfg["settings"] if cfg else {k: getattr(c, k) for k in
                                         ("audio_scale_s", "level", "training", "report_interval_min", "fix_interval_min")}
-    settings = {**base, "report_interval_min": report_min, "ttl_q": 120}
+    settings = {**base, "report_interval_min": report_min, "ttl_q": TEMP_TTL_Q}
     same = conn.execute("SELECT version FROM config WHERE private AND settings=%s::jsonb", (json.dumps(settings),)).fetchone()
     version = same["version"] if same else set_config(conn, settings, private=True)
     conn.execute("INSERT INTO collar_config (collar_id, version) VALUES (%s,%s) ON CONFLICT (collar_id) "
@@ -312,6 +319,8 @@ def set_config(conn, settings: dict, private: bool = False) -> int:
     last = conn.execute("SELECT version FROM config ORDER BY seq DESC LIMIT 1").fetchone()
     version = last["version"] % 65535 + 1 if last else 2  # collars start on 1, the built-in defaults
     cfg = Config(version, **{**settings, "training": int(settings["training"])})
+    if not 0 <= cfg.ttl_q <= 255:
+        raise Invalid(["ttl_q must be 0-255"])
     if errors := cfg.validate():
         raise Invalid(errors)
     conn.execute("DELETE FROM delivery WHERE grp=%s AND version=%s", (DG_CONFIG, version))
@@ -353,6 +362,7 @@ def desired_downlinks(conn) -> dict:
         c = Config(r["version"], **{**r["settings"], "training": int(r["settings"]["training"])})
         blobs[f"c{r['version']}"] = [[MT_CONFIG, c.encode().hex()]]
     herd_cfg = cfg
+    cfg_retry = get_meta(conn, CONFIG_RETRY_KEY) or {}
     for col in collars:
         cfg = mine_cfg.get(col["id"]) or herd_cfg
         if col["fence_off_at"] is not None:  # off fence (#106): the one thing she is sent is "drop your fence"
@@ -376,7 +386,8 @@ def desired_downlinks(conn) -> dict:
             items.append({"collar": col["id"], "group": DG_FENCE, "tag": f["version"], "blob": key,
                           "attempt": again[1] if again and again[0] == f["version"] else 0})
         if cfg:
-            items.append({"collar": col["id"], "group": DG_CONFIG, "tag": cfg["version"], "blob": f"c{cfg['version']}"})
+            items.append({"collar": col["id"], "group": DG_CONFIG, "tag": cfg["version"], "blob": f"c{cfg['version']}",
+                          "attempt": cfg_retry.get(str(col["id"]), 0) if cfg["settings"].get("ttl_q") else 0})
     return {"blobs": blobs, "items": items}
 
 

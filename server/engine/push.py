@@ -45,7 +45,7 @@ def dry_minutes(conn, cows: list[dict], now: int, water_xy: list[tuple], to) -> 
 def project(conn, plan: dict, cows: list[dict], trend: dict, now: int, interval: int) -> dict:
     """{cow: her likely position along the axis when the next fence lands}."""
     to, _ = guide._frame(*plan["origin"])
-    ux, uy = plan["axis"]
+    w = guide.way(plan)
     water = [tuple(p) for p in plan.get("waters_xy", [])]
     dry = dry_minutes(conn, cows, now, water, to)
     seen = [{"id": c["id"], "x": to((c["lon"], c["lat"]))[0], "y": to((c["lon"], c["lat"]))[1],
@@ -57,7 +57,7 @@ def project(conn, plan: dict, cows: list[dict], trend: dict, now: int, interval:
     for c in cows:
         x, v = trend[c["id"]][:2]
         guesses = [x + v * (now - c["last_fix"] + interval)]
-        guesses += [px * ux + py * uy for px, py in runs.get(c["id"], [])]
+        guesses += [w.along(px, py) for px, py in runs.get(c["id"], [])]
         lagged, steps = history.get(str(c["id"]), [0, 0])
         out[c["id"]] = sum(guesses) / len(guesses) - (LAG_HISTORY_M * lagged / steps if steps else 0.0)
     return out

@@ -55,22 +55,32 @@ business; cows only change when a test needs it.
 | E4 | Viewer shows collars: rings, cues, battery, radio links | tap a cow in the viewer, see her collar | **first half done 2026-12-01**: `Runner.collar_truth()`; the sandbox cow sheet shows "Inside the collar right now" (state, sound, battery, GPS, fence and metres to its line, faults, on/off the cow, distance to base). **Map half done 2026-12-01**: Herd movement card → "Show the simulator on the map": true collar positions (amber sounding, pink pulsing, brown dropped), a dashed line from the app's dot to her, radio lines from the base mast (red when unplugged) |
 | — | Guided move: the merged trend design ([guided-move.md](sim/docs/guided-move.md)): line follows predicted positions, warning zone widens for cows trending at it | 3-seed trial: no cow loose, pulses ≤ v4 (gate changed 2026-12-02: v6 against an open move on the same cows; v7 is F24b) | **v6 built 2026-12-01**: gate passed (none loose on 3 seeds, 34/33/30 pulses vs v4's 39/40/52 on today's code); the map draws trends and the back line. Collar half (warn on time to the line) not built |
 
-### Work queue (2026-12-02): start here
-Each batch is **one** commit series, **one** full test run, **one** deploy (the owner is credit-limited: no subagents).
-Every batch updates `docs/manual.md` in the same commit (F25). The detail for each F-item is in §4b.
-Order confirmed by the owner 2026-12-02. **Build sheets for W1 and W2** (files, change, test first, traps):
-[docs/build-sheets.md](docs/build-sheets.md).
-| Batch | Items | Needs first | Done when | Size |
-|---|---|---|---|---|
-| ~~W1~~ **done 2026-12-02** fix today's gaps + honest checks | F21 (base with no counters gets a reservation), F23 (drill ids, no double hit), F26 (release check, fast test set, receipt for `ship.sh`; owner put it here 2026-12-02) | — | Codex's #63 R1 and #64 D1 cases pass as tests; F26's done-when | S-M |
-| ~~W2 trust and demo~~ **built 2026-12-02** (F3 check and F13 seeding run on the box after deploy) | F3, F4, F5, F9, F10, F12, F15-F19, then F13 (live rotation, sim owner static) | W1 | each row's "done when"; phone walk at 412 px; F13 visible on the public ranch | M |
-| W3 move evidence **written 2026-12-02** (`sim/docs/move-evidence.md`; owner to read) | F24a: studies → `sim/docs/move-evidence.md`, bands M1-M6 | — (any time; cheap) | the file exists, every band sourced or "no data"; owner read it | S |
-| W4 move numbers **built 2026-12-02** (table in guided-move.md; rate stays provisional until mesh and battery testing, owner 2026-12-02; F1 re-run below) | F28 R2 (downlinks hit interference) first, then F24c: battery and airtime for move mode at 1, 2, 3 and 5 min (one small script, `tools/airtime.py`); F1 and F2 re-runs on today's cows | — | a table in guided-move.md; the owner picks the rate | S |
-| W5 move system v7 **built 2026-12-02** (behind `guide_version: 7`; gate not passed by one line, see guided-move.md; lane cut and F27 not built) | F27 weather scenes, then F24b parts 1-3 behind a setting (push fence, move-mode config, recovery (a)); lane-following cut; old-water rule from positions | W3, W4 | F24b gate: against v6 and an open move, same cows, `--grazed 1` only (multiplier 1 = no thinning; leaving the flag out also runs 0.25, Codex #65 C2); owner watches the map video and decides | L |
-| W6 protocol and firmware | F11 (pulse-budget flag), F20 (safe version reuse), F22 (radio ceiling and renewal), move-mode deadline in firmware, collar part 4 (warn on time to the line) | W5 decision for part 4 | firmware tests and protocol-spec rows; sandbox shows each | M-L |
-| W7 cows | F6 step size, F7 water memory, F8 refit, F24 cow side (mechanism from W3) | W3, W5 | cow-model bands incl. M1-M6; F1 gate re-run | L |
-| W7b ranch manager (placed by the owner 2026-12-02) | F29 slices A-C (D after F27, E is Phase 3). F13's seeding script is the stand-in until B replaces it on the live ranch | W2 (F13), W5 | F29's gates; the live ranch is run by the manager | M |
-| W8 OpenCollar | F14 (licence check first, then Codex's gates) | W1-W7 | Codex #58 gates | L |
+### Work queue (rewritten 2026-12-03): start here
+**How to work it (owner, 2026-12-03):** every item built to its full scope and solid; "fast" means less testing (one
+full pass at the end, no per-step runs, no long trials unless the item needs one), never thinner code. An item is done
+only when its "done when" holds; otherwise it says what is missing. No deploy unless the owner asks. Item detail: §4b;
+build sheets: [docs/build-sheets.md](docs/build-sheets.md).
+
+| # | Item | State (2026-12-03) | Missing for done |
+|---|---|---|---|
+| 1 | Live ranch first move stuck ("waiting for 27") | cause **inferred**, not reproduced; F7 is the proposed fix | reproduce the live layout locally; show the move finishes (or find the real cause) |
+| 2 | F7 water memory | built (cow memory per trough, 2026-12-03) | memory keyed by trough position, not list order; learning from a real warning tested; F2 and F1 rerun |
+| 3 | Move-mode report rate expires on the collar | firmware + engine built, firmware test | engine must expect the usual rate once it lapses (guided "lost" check); reboot case |
+| 4 | F11 pulse availability | flag 128 + app card built | tests: flag set at the cap; card states |
+| 5 | F20 safe fence-number reuse | `_free_version` built | include fences stored but not running; wrap test (Codex #62 case) |
+| 6 | F22 radio counter ceiling | firmware stop + Pi top-up built, firmware test | agent test of the top-up |
+| 7 | F6 step size | **not done** (only the fit default changed) | scale per-step draws by dt; dt 1 vs 5 daily totals within 5 % |
+| 8 | F27 replayable weather | **partial**: 4 synthetic scenes, no metadata | header with source, place, UTC, units, hash; ranch-file option; restart replays the same |
+| 9 | App: v6/v7 and report rate on the move screen | built | check at 412 px |
+| 10 | Trial `--water front` and v7 tuning | option built, never run | run it; tune `push.py`; gate as in guided-move.md |
+| 11 | Lane-following cut (`guide._cut`) | not started | cut along the lane centreline; L-lane test |
+| 12 | F29 ranch manager | **sketch**: slices A-B logic, never run | run against an engine; stale collars, refused requests, takeover; slice C field tasks |
+| 13 | Collar warn on time to the line | not started; waits on the v7 decision | firmware + test |
+| 14 | F8 refit, F24 cow side | not started | calibration runs after F7 |
+| 15 | F14 OpenCollar | not started | licence check first, then Codex #58 gates |
+| 16 | F3 battery over a sandbox wake; W2 phone walk | not started | the checks themselves |
+
+**History:** W1-W5 were built 2026-12-02 (detail in §4b and HANDOFF); the 2026-12-03 batch is items 2-9, 12 above.
 
 **Engine continuity repairs** (Codex, deployed 2026-12-02 as `6934f08`): guided moves keep connected ground and
 check cows against the encoded polygon; batteries checkpoint apart from flash. Detail:
@@ -276,13 +286,3 @@ Check `tools/vps-pull.sh` or the map: all green, fence delivered. History charts
 Log answers in `docs/interviews/` (one file per person, no names unless they agree).
 
 The Android release still needs a package ID and signing certificate. The TWA runbook now includes a generator and exact Nginx route for the public association.
-
-## 2026-12-03 batch (built, not deployed)
-- How well each item is checked: [docs/audits/README.md](docs/audits/README.md).
-- **Live ranch move stuck, likely cause (inferred, not reproduced):** the simulator gives every marked trough water and
-  cows head for the nearest, so they appear to stand at the fence by the next paddock's trough. Addressed by **F7** (a cow
-  warned on the way to a trough keeps that against it). Whether it unsticks the live ranch is unknown until a deploy.
-- Built: F6, F7, F11, F20, F22, move-mode rate that expires on the collar, F27 (four synthetic scenes), app choice of
-  v6/v7 and report rate, trial `--water front`, F29 slices A-B (`tools/ranch_manager.py`).
-- Not done: v7 tuning, lane-following cut, collar warn-on-time-to-line (waits on the v7 decision), F8 refit and F24 cow
-  side (F2 and F1 need re-running after F7), F29 slice C, F14 OpenCollar, F3 sandbox check, W2 phone walk.

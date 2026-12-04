@@ -358,6 +358,19 @@ bool Collar::send(uint8_t type, uint8_t flags, const uint8_t* p, size_t n) {
   return true;
 }
 
+uint16_t Collar::status_flags(uint64_t now) const {
+  uint16_t fl = 0;
+  if (fix_.valid && !(safe_ & SAFE_GPS_BAD)) fl |= SF_GPS_VALID;
+  if (fe_.ok && fe_.margin_m >= 0) fl |= SF_INSIDE;
+  if (cfg_.training) fl |= SF_TRAINING;
+  if (seq_.faulted()) fl |= SF_STIM_FAULT;
+  if (pending_.valid) fl |= SF_FENCE_PENDING;
+  if (hal_->charging()) fl |= SF_CHARGING;
+  if (hal_->battery_pct() < limits::BATT_LOW_PCT) fl |= SF_LOW_BATT;
+  if (have_time_ && hist_.count_24h(now_time_s(now)) >= limits::PULSE_MAX_PER_DAY) fl |= SF_PULSE_SPENT;
+  return fl;
+}
+
 void Collar::schedule_status(uint64_t now) {
   uint32_t r_s = uint32_t(cfg_.report_interval_min) * 60u;
   if (have_time_) {
@@ -429,16 +442,7 @@ void Collar::handle_tx(uint64_t now) {
     float sp = heading().speed * 10.0f;
     s.speed_dms = uint8_t(sp > 255 ? 255 : sp);
     s.evq_depth = evq_.n;
-    uint16_t fl = 0;
-    if (fix_.valid && !(safe_ & SAFE_GPS_BAD)) fl |= SF_GPS_VALID;
-    if (fe_.ok && fe_.margin_m >= 0) fl |= SF_INSIDE;
-    if (cfg_.training) fl |= SF_TRAINING;
-    if (seq_.faulted()) fl |= SF_STIM_FAULT;
-    if (pending_.valid) fl |= SF_FENCE_PENDING;
-    if (hal_->charging()) fl |= SF_CHARGING;
-    if (s.batt_pct < limits::BATT_LOW_PCT) fl |= SF_LOW_BATT;
-    if (have_time_ && hist_.count_24h(s.time_s) >= limits::PULSE_MAX_PER_DAY) fl |= SF_PULSE_SPENT;
-    s.flags = fl;
+    s.flags = status_flags(now);
     size_t n = s.encode(p);
     if (send(MT_STATUS, 0, p, n)) {
       schedule_status(now);

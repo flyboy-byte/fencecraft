@@ -28,14 +28,20 @@ audio escalation and only while heading out):
 - If nothing moves for STALL_S, an alert asks for a look.
 Cows still choose their own way (#97): this changes the enclosure, never where a cow wants to go.
 
-The direction is from the herd's middle to the new paddock's middle; the back line is perpendicular to it.
+The way is the shortest walk inside the opened fence from the herd's middle to the new paddock's middle (a straight
+line when nothing is in the way; round the corners of a lane when there is one). Progress is measured along that walk,
+and the back line crosses it at right angles, so in an L- or U-shaped lane the back closes up the lane, never along it.
 """
 from __future__ import annotations
 
 import math
 
-from shapely.geometry import LineString, Point, Polygon
+import heapq
+
+import shapely
+from shapely.geometry import LineString, MultiPoint, Point, Polygon
 from shapely.geometry.polygon import orient
+from shapely.ops import nearest_points, unary_union
 
 from opcodec import MAX_VERTS, FenceSpec
 
@@ -72,6 +78,100 @@ def _poly(rings: list, to) -> Polygon:
     return out
 
 
+# ---- the way from the herd to the new paddock ----
+def _walk(area: Polygon, start: tuple, end: tuple) -> list[tuple]:
+    """The shortest way from start to end inside area: straight if it can be, else round its corners."""
+    if area.buffer(0.5).covers(LineString([start, end])):
+        return [start, end]
+    room = area.buffer(0.5)
+    corners = [c for r in [area.exterior, *area.interiors] for c in list(r.coords)[:-1]]
+    nodes = [start, end] + corners
+    sees = lambda a, b: room.covers(LineString([a, b]))  # noqa: E731
+    dist, prev, todo = {0: 0.0}, {}, [(0.0, 0)]
+    while todo:
+        d, i = heapq.heappop(todo)
+        if i == 1:
+            break
+        if d > dist.get(i, math.inf):
+            continue
+        for j in range(1, len(nodes)):
+            if j != i and sees(nodes[i], nodes[j]):
+                nd = d + math.dist(nodes[i], nodes[j])
+                if nd < dist.get(j, math.inf):
+                    dist[j], prev[j] = nd, i
+                    heapq.heappush(todo, (nd, j))
+    if 1 not in prev:
+        return [start, end]
+    out, k = [end], 1
+    while k:
+        k = prev[k]
+        out.append(nodes[k])
+    return out[::-1]
+
+
+class Way:
+    """Progress along the way, in metres. For a straight way it is x*ux + y*uy, as before lanes were followed."""
+
+    def __init__(self, pts: list):
+        self.pts = [tuple(p) for p in pts]
+        self.line = LineString(self.pts)
+        (x0, y0), (x1, y1) = self.pts[0], self.pts[1]
+        n = math.dist(self.pts[0], self.pts[1]) or 1.0
+        self.u0 = ((x1 - x0) / n, (y1 - y0) / n)
+        (a, b), (c, d) = self.pts[-2], self.pts[-1]
+        n = math.dist(self.pts[-2], self.pts[-1]) or 1.0
+        self.u1 = ((c - a) / n, (d - b) / n)
+        self.off = x0 * self.u0[0] + y0 * self.u0[1]
+        self._cells = None
+
+    def along(self, x: float, y: float) -> float:
+        if len(self.pts) == 2:
+            return x * self.u0[0] + y * self.u0[1]
+        t = self.line.project(Point(x, y))
+        if t <= 1e-6:  # behind the start: carry on backwards
+            t = (x - self.pts[0][0]) * self.u0[0] + (y - self.pts[0][1]) * self.u0[1]
+        elif t >= self.line.length - 1e-6:
+            t = self.line.length + (x - self.pts[-1][0]) * self.u1[0] + (y - self.pts[-1][1]) * self.u1[1]
+        return self.off + t
+
+    def behind(self, line_m: float, bounds) -> Polygon:
+        """Everything whose progress is under line_m, within bounds (minx, miny, maxx, maxy)."""
+        if len(self.pts) == 2:
+            ux, uy = self.u0
+            big = 1e6  # the half-plane x*ux + y*uy < line_m, as a huge rotated box
+            return Polygon([(line_m * ux - big * uy, line_m * uy + big * ux),
+                            (line_m * ux + big * uy, line_m * uy - big * ux),
+                            ((line_m - big) * ux + big * uy, (line_m - big) * uy - big * ux),
+                            ((line_m - big) * ux - big * uy, (line_m - big) * uy + big * ux)])
+        if self._cells is None:  # each sample point of the way owns the ground nearest it
+            n = max(2, int(self.line.length / max(1.0, self.line.length / 1500)))
+            samples = [self.line.interpolate(k / n, normalized=True) for k in range(n + 1)]
+            x0, y0, x1, y1 = bounds
+            frame = Polygon([(x0 - 1e4, y0 - 1e4), (x1 + 1e4, y0 - 1e4), (x1 + 1e4, y1 + 1e4), (x0 - 1e4, y1 + 1e4)])
+            cells = shapely.voronoi_polygons(MultiPoint(samples), extend_to=frame, ordered=True)  # cell k: sample k
+            self._cells = [(self.off + self.line.project(p), cell.intersection(frame))
+                           for p, cell in zip(samples, cells.geoms)]
+        return unary_union([c for a, c in self._cells if a < line_m])
+
+
+_WAYS: dict = {}
+
+
+def way(plan: dict) -> Way:
+    """The plan's way (a move set up before lanes were followed has only its axis: a straight way)."""
+    pts = plan.get("way") or [[0.0, 0.0], plan["axis"]]
+    key = tuple(map(tuple, pts))
+    if key not in _WAYS:
+        if len(_WAYS) > 64:
+            _WAYS.clear()
+        _WAYS[key] = Way(pts)
+    return _WAYS[key]
+
+
+def _densify(poly: Polygon) -> list[tuple]:
+    return [c for r in [poly.exterior, *poly.interiors] for c in r.segmentize(2.0).coords]
+
+
 def setup(opened: list, destination: list, herd: list[dict], waters: list[dict] | None = None) -> dict:
     """What a guided move needs on top of a plain one: the axis and where the back line starts and ends."""
     lon0, lat0 = destination[0][0]
@@ -83,12 +183,14 @@ def setup(opened: list, destination: list, herd: list[dict], waters: list[dict] 
     else:
         c = _poly(opened, to).centroid
         hx, hy = c.x, c.y
-    dx, dy = dest.centroid.x - hx, dest.centroid.y - hy
-    n = math.hypot(dx, dy) or 1.0
-    ux, uy = dx / n, dy / n
-    proj = lambda pts: [x * ux + y * uy for x, y in pts]  # noqa: E731
     area = _poly(opened, to)
-    back = min(proj(area.exterior.coords))
+    if not area.covers(Point(hx, hy)):
+        hx, hy = nearest_points(area, Point(hx, hy))[0].coords[0]
+    goal = dest.centroid if dest.covers(dest.centroid) else dest.representative_point()
+    pts = _walk(area, (hx, hy), (goal.x, goal.y))
+    w = Way(pts)
+    proj = lambda pts: [w.along(x, y) for x, y in pts]  # noqa: E731
+    back = min(proj(_densify(area)))
     # Water in the opened fence but not in the new paddock: the back may not pass it until most of the herd is across
     # (2026-12-01 trial, seed 1: closing past the old trough on a hot afternoon gave escapes and 482 pulses).
     old_water = []
@@ -96,25 +198,19 @@ def setup(opened: list, destination: list, herd: list[dict], waters: list[dict] 
         x, y = to((w["lon"], w["lat"]))
 
         if area.covers(Point(x, y)) and not dest.covers(Point(x, y)):
-            old_water.append(x * ux + y * uy)
-    return {"mode": "guide", "origin": [lon0, lat0], "axis": [ux, uy], "start_m": back,
+            old_water.append(w.along(x, y))
+    return {"mode": "guide", "origin": [lon0, lat0], "axis": list(w.u0), "way": [list(p) for p in pts], "start_m": back,
             "water_m": max(old_water) if old_water else None,
             "waters_xy": [list(to((w["lon"], w["lat"]))) for w in waters or []],  # v7 (push.py): the forecast, thirst
-            "back_m": back, "dest_m": min(proj(dest.exterior.coords)),
+            "back_m": back, "dest_m": min(proj(_densify(dest))),
             "last_step": None, "steps": 0, "moved_at": None}
 
 
 def _cut(plan: dict, line_m: float) -> list | None:
     """The opened fence with everything behind `line_m` cut away, the new paddock always whole. Fence rings."""
     to, back = _frame(*plan["origin"])
-    ux, uy = plan["axis"]
     area, dest = _poly(plan["opened_rings"], to), _poly(plan["destination"], to)
-    big = 1e6
-    # Half-plane x*ux + y*uy >= line_m, as a huge rotated box.
-    keep = Polygon([(line_m * ux - big * uy, line_m * uy + big * ux), (line_m * ux + big * uy, line_m * uy - big * ux),
-                    ((line_m + big) * ux + big * uy, (line_m + big) * uy - big * ux),
-                    ((line_m + big) * ux - big * uy, (line_m + big) * uy + big * ux)])
-    part = area.intersection(keep).union(dest)
+    part = area.difference(way(plan).behind(line_m, area.bounds)).union(dest)
     if not isinstance(part, Polygon) or not part.is_valid:
         return None  # never throw away occupied ground or the route to the destination
     tol = 0.5
@@ -172,10 +268,10 @@ def _contains(rings: list, cows: list[dict], trend: dict, now: int, interval: in
     return bool(cows)
 
 
-def trends(conn, cows: list[dict], now: int, interval: int, to, axis) -> dict[int, tuple]:
+def trends(conn, cows: list[dict], now: int, interval: int, to, plan: dict) -> dict[int, tuple]:
     """Per cow: (where she was last along the axis, m; her speed along it, m/s, + toward the new paddock; her velocity
     east and north, m/s), from her fixes over the last TREND_REPORTS reports. No speed from a single fix."""
-    ux, uy = axis
+    w = way(plan)
     rows = conn.execute(
         "SELECT collar_id, extract(epoch FROM time)::bigint AS t, ST_X(geom) AS lon, ST_Y(geom) AS lat FROM report "
         "WHERE geom IS NOT NULL AND time > %s AND collar_id = ANY(%s) ORDER BY collar_id, time",
@@ -187,31 +283,30 @@ def trends(conn, cows: list[dict], now: int, interval: int, to, axis) -> dict[in
     for c in cows:
         px, py = to((c["lon"], c["lat"]))
         pts = fixes.get(c["id"], [])
-        vx = vy = 0.0
+        vx = vy = v = 0.0
         if len(pts) >= 2 and pts[-1][0] - pts[0][0] >= interval / 2:
             dt = pts[-1][0] - pts[0][0]
             vx, vy = (pts[-1][1][0] - pts[0][1][0]) / dt, (pts[-1][1][1] - pts[0][1][1]) / dt
+            v = (w.along(*pts[-1][1]) - w.along(*pts[0][1])) / dt  # along the way, round any corner
         speed = math.hypot(vx, vy)
         if speed > TREND_MAX_MPS:  # GPS error, not a walk
-            vx, vy = vx * TREND_MAX_MPS / speed, vy * TREND_MAX_MPS / speed
-        out[c["id"]] = (px * ux + py * uy, vx * ux + vy * uy, vx, vy)
+            k = TREND_MAX_MPS / speed
+            vx, vy, v = vx * k, vy * k, v * k
+        out[c["id"]] = (w.along(px, py), v, vx, vy)
     return out
 
 
 def _across(plan: dict, line_m: float):
     """The line x*ux + y*uy = line_m across the opened fence, as two lon/lat points (None if it misses)."""
     to, back = _frame(*plan["origin"])
-    ux, uy = plan["axis"]
     area = _poly(plan["opened_rings"], to)
-    big = 1e5
-    cut = LineString([(line_m * ux - big * uy, line_m * uy + big * ux), (line_m * ux + big * uy, line_m * uy - big * ux)])
-    seg = area.intersection(cut)
-    if seg.is_empty:
+    behind = way(plan).behind(line_m, area.bounds)
+    seg = behind.boundary.intersection(area.buffer(-0.01))  # where the line crosses the ground
+    parts = [g for g in getattr(seg, "geoms", [seg]) if isinstance(g, LineString) and g.length > 0]
+    if not parts:
         return None
-    pts = [q for g in getattr(seg, "geoms", [seg]) for q in g.coords]
-    a = min(pts, key=lambda q: -q[0] * uy + q[1] * ux)
-    b = max(pts, key=lambda q: -q[0] * uy + q[1] * ux)
-    return [back(a), back(b)]
+    longest = max(parts, key=lambda g: g.length)
+    return [back(longest.coords[0]), back(longest.coords[-1])]
 
 
 def _view(plan: dict, cows: list[dict], trend: dict, now: int, interval: int, back_ids: set) -> dict:
@@ -245,7 +340,7 @@ def step(conn, plan: dict, now: int, cows: list[dict], interval: int, most_acros
     zone = plan["zone_width_m"]
     if now - (plan.get("view") or {}).get("t", -10**9) >= 60 or plan["last_step"] is None or \
             now - plan["last_step"] >= 2 * interval:
-        trend = trends(conn, heard, now, interval, to, plan["axis"])
+        trend = trends(conn, heard, now, interval, to, plan)
         last = min((t[0] for t in trend.values()), default=math.inf)  # the rearmost last-heard position
         back_ids = {i for i, t in trend.items() if t[1] < -BACK_TREND_MPS and t[0] - last < 3 * zone + BACK_MARGIN_M}
         plan["view"] = _view(plan, heard, trend, now, interval, back_ids)
@@ -255,7 +350,7 @@ def step(conn, plan: dict, now: int, cows: list[dict], interval: int, most_acros
         if now - plan.get("looked", -10**9) < interval:
             return None
         plan["looked"] = now
-        trend = trends(conn, heard, now, interval, to, plan["axis"])
+        trend = trends(conn, heard, now, interval, to, plan)
         last = min((t[0] for t in trend.values()), default=math.inf)
         back_ids = {i for i, t in trend.items() if t[1] < -BACK_TREND_MPS and t[0] - last < 3 * zone + BACK_MARGIN_M}
     if lost:

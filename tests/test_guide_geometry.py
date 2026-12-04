@@ -85,3 +85,49 @@ def test_a_step_protects_removed_ground_without_stalling_at_unchanged_edges():
     c["lon"], c["lat"] = back((240, 250))
     trend[c["id"]] = (0, 0, -0.1, 0)  # instead predicts into ground removed by this step
     assert not guide._contains(after, [c], trend, 10000, 600, to, back, 30, previous=before)
+
+
+def u_lane():
+    """Herd paddock and new paddock side by side but apart; a U-shaped lane up, across and down joins them."""
+    to, back = guide._frame(-105, 34)
+    ring = lambda pts: [back(p) for p in pts]  # noqa: E731
+    opened = [ring([(0, 0), (200, 0), (200, 350), (300, 350), (300, 0), (500, 0), (500, 200), (350, 200), (350, 400),
+                    (150, 400), (150, 200), (0, 200)])]
+    dest = [ring([(300, 0), (500, 0), (500, 200), (300, 200)])]
+    cows = [{"id": 1000 + i, "lon": back((100, 100))[0], "lat": back((100, 100))[1], "last_fix": 10000}
+            for i in range(5)]
+    plan = guide.setup(opened, dest, cows)
+    plan.update(opened_rings=opened, destination=dest, zone_width_m=15, begin=8000, name="East")
+    return to, back, plan
+
+
+def test_the_back_line_follows_a_u_lane():
+    _, back, plan = u_lane()
+    to, _ = guide._frame(*plan["origin"])  # the plan's own metre frame
+    at = lambda p: to(back(p))  # noqa: E731  (this test's metres -> the plan's)
+    assert len(plan["way"]) > 2  # round the lane's corners
+    w = guide.way(plan)
+    # Progress grows along the walk: herd paddock, up the lane, across, down, into the new paddock.
+    steps = [(100, 100), (175, 250), (175, 380), (250, 380), (325, 300), (400, 100)]
+    values = [w.along(*at(p)) for p in steps]
+    assert values == sorted(values)
+    # A line half-way up the lane crosses it: the lane's whole width above it stays, the paddock behind goes.
+    line = w.along(*at((175, 300)))
+    kept = guide._poly(guide._cut(plan, line), to)
+    for p in [(152, 320), (198, 320), (175, 390), (250, 380), (400, 100)]:
+        assert kept.covers(Point(at(p))), p
+    for p in [(100, 100), (175, 250)]:
+        assert not kept.covers(Point(at(p))), p
+    assert kept.geom_type == "Polygon"
+    a, b = guide._across(plan, line)  # the drawn line spans the lane, not along it
+    test_to, _ = guide._frame(-105, 34)
+    xa, ya = test_to(a)
+    xb, yb = test_to(b)
+    assert abs(xa - xb) > 45 and abs(ya - yb) < abs(xa - xb) / 2  # across the 50 m lane, near square to it
+
+
+def test_a_straight_way_is_the_old_axis():
+    _, back, _, plan, cows = scene()
+    assert len(plan["way"]) == 2
+    ux, uy = plan["axis"]
+    assert abs(guide.way(plan).along(123.0, 45.0) - (123.0 * ux + 45.0 * uy)) < 1e-9

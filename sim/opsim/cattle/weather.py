@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import math
 import os
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -43,6 +45,37 @@ class Env:
         return f - (0.55 - 0.0055 * self.humidity) * (f - 58)
 
 
+TRACE_COLUMNS = ("temp_c", "humidity", "cloud", "wind_mps", "raining")
+TRACE_HEADER = ("source", "place", "start", "units")  # "# key: value" lines above the columns
+
+
+def read_trace(path: Path) -> tuple[dict, list[dict], str]:
+    """A weather trace (F27): its header, hourly rows and a hash of the file, so a run can say exactly which it used.
+
+    Header lines `# source:`, `# place:`, `# start:` and `# units:` are required. `start` is either `solar-midnight`
+    (row 0 is local solar midnight on any day; the series repeats: a scene) or a UTC time such as
+    `2026-06-10T07:00:00Z` (row 0 is that hour; the series repeats past its end: recorded weather)."""
+    text = path.read_text()
+    meta = {}
+    for line in text.splitlines():
+        if line.startswith("#") and ":" in line:
+            key, value = line[1:].split(":", 1)
+            meta[key.strip().lower()] = value.strip()
+    missing = [k for k in TRACE_HEADER if k not in meta]
+    if missing:
+        raise ValueError(f"weather trace {path.name}: header needs {', '.join(missing)}")
+    rows = [{k: float(v) for k, v in r.items()} for r in
+            csv.DictReader(x for x in text.splitlines() if x and not x.startswith("#"))]
+    if not rows or set(rows[0]) != set(TRACE_COLUMNS):
+        raise ValueError(f"weather trace {path.name}: columns must be {', '.join(TRACE_COLUMNS)}")
+    if not all(-70 <= r["temp_c"] <= 70 and 0 <= r["humidity"] <= 100 and 0 <= r["cloud"] <= 1 and r["wind_mps"] >= 0
+               for r in rows):
+        raise ValueError(f"weather trace {path.name}: a value is out of range")
+    if meta["start"] != "solar-midnight":
+        meta["start_unix"] = datetime.fromisoformat(meta["start"].replace("Z", "+00:00")).timestamp()
+    return meta, rows, hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
 def trace_path(name: str) -> Path:
     """"trace:NAME" -> sim/weather/NAME.csv. A name only, never a path (a sandbox visitor can set the season)."""
     root = Path(os.environ.get("OPSIM_ROOT") or Path(__file__).resolve().parents[3])
@@ -62,16 +95,15 @@ class Weather:
             self.values = tuple(float(v) for v in season)
             season = "custom"
         elif season.startswith("trace:"):  # a frozen series (F27): replayed by the world's own clock, repeating
-            lines = [x for x in trace_path(season).read_text().splitlines() if x and not x.startswith("#")]
-            self._trace = [{k: float(v) for k, v in row.items()} for row in csv.DictReader(lines)]
-            self.values = SEASONS["summer"]
+            self.trace_meta, self._trace, self.trace_hash = read_trace(trace_path(season))
+            self.values = SEASONS["summer"]  # only for the sun's path; every weather value comes from the trace
         else:
             if season not in SEASONS:
                 raise ValueError(f"unknown season {season}: one of {', '.join(SEASONS)}")
             self.values = SEASONS[season]
         self.seed, self.lat, self.lon, self.season = seed, lat, lon, season
         if not season.startswith("trace:"):
-            self._trace = None
+            self._trace, self.trace_meta, self.trace_hash = None, None, None
         self._days: dict[int, tuple] = {}
 
     def _day(self, day: int):
@@ -103,8 +135,9 @@ class Weather:
         else:
             k = 0.5 + 0.5 * math.cos(math.pi * ((hour - 15) % 24) / (24 - 15 + rise))
         raining = any(a <= hour < b for a, b in rain) or any(a <= hour + 24 < b for a, b in self._day(day - 1)[6])
-        if self._trace:  # hourly rows, hour 0 = local midnight; the series repeats
-            t = (local / 3600.0) % len(self._trace)
+        if self._trace:  # hourly rows from the trace's start, interpolated; the series repeats
+            start = self.trace_meta.get("start_unix")
+            t = ((local if start is None else unix_s - start) / 3600.0) % len(self._trace)
             a, b = self._trace[int(t)], self._trace[(int(t) + 1) % len(self._trace)]
             v = {key: a[key] + (b[key] - a[key]) * (t % 1) for key in a}
             return Env(hour, rise, fall, max(0.0, sun), v["temp_c"], v["humidity"], v["cloud"], v["wind_mps"], wind_to,

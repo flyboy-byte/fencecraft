@@ -15,6 +15,9 @@ Commands are below, unchanged.
 | `opsim/cows.py`, `ui.py` | the viewer and the old web page |
 | `opsim/score.py`, `cattle/calibrate.py` | the scoreboard (72/81) |
 | `ranches/` | ranch files: every setting |
+| `opsim/manager.py` | a simulated ranch manager (F29 A-C): sees what the app sees, runs a rotation through the engine, steps back when a person takes over, field visits that take ranch time. `python -m opsim.manager` |
+| `opsim/cattle/stepcheck.py` | F6: the cows at 1 s against 5 s steps, pooled over seeds |
+| `weather/` | weather traces a run can replay (F27); four synthetic scenes so far |
 
 ## Talks to
 - **Collar room:** loads `libopsim` (the firmware core on a simulated board).

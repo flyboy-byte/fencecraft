@@ -11,11 +11,12 @@ import psycopg
 from opcodec import ACK_OK, DG_CONFIG, DG_FENCE, MT_EVENT, MT_STATUS, Event, Status
 
 from . import alerts
-from .db import set_ranch_clock
+from .db import get_meta, set_meta, set_ranch_clock
 
 log = logging.getLogger("engine.ingest")
 
 SF_GPS_VALID = 1
+CONFIG_RETRY_KEY = "config_retry"  # {collar: attempt}: a rebooted collar lost a temporary setting (fences.py)
 EARLIEST = 1_577_836_800  # 2020-01-01: anything older is a collar without a real clock
 MAX_BASE_CLOCK = 4_102_444_800  # 2100
 
@@ -102,6 +103,14 @@ def apply_event(conn, m: dict, e: Event):
             "WHERE c.id=%(c)s AND coalesce(c.last_status, 0) <= %(t)s AND ((%(v)s = 0 AND c.fence_off_at IS NOT NULL) OR "
             " (SELECT count(DISTINCT d.version) FROM delivery d WHERE d.collar_id=c.id AND d.grp=0 "
             "  AND d.version %% 256 = %(v)s) = 1)", {"v": e.value, "c": cid, "t": t})
+    if e.name == "BOOT":
+        temp = conn.execute(
+            "SELECT 1 FROM config c WHERE (c.settings->>'ttl_q')::int > 0 AND c.version = coalesce("
+            " (SELECT version FROM collar_config WHERE collar_id=%s), "
+            " (SELECT version FROM config WHERE NOT private ORDER BY seq DESC LIMIT 1))", (cid,)).fetchone()
+        if temp:  # its flash holds the lasting setting only: offer the temporary one again (fences.desired_downlinks)
+            retry = get_meta(conn, CONFIG_RETRY_KEY) or {}
+            set_meta(conn, CONFIG_RETRY_KEY, {**retry, str(cid): retry.get(str(cid), 0) + 1})
     alerts.on_event(conn, cid, t, e)
 
 

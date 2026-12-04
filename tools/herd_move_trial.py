@@ -197,16 +197,21 @@ def _database():
 
 
 def _one(job) -> dict:
+    admin, args = job
+    return _one_db(admin, args, trial)
+
+
+def _one_db(admin: str, args: dict, fn) -> dict:
+    """fn(db_url, work_dir, **args) on a database of its own, dropped afterwards."""
     import psycopg
     from psycopg.conninfo import make_conninfo
-    admin, args = job
     name = f"trial_{uuid.uuid4().hex[:10]}"
     with psycopg.connect(admin, autocommit=True) as c:
         c.execute(f"CREATE DATABASE {name}")
     try:
         with tempfile.TemporaryDirectory(dir=args["work"]) as work:
             args = {k: v for k, v in args.items() if k != "work"}
-            return trial(make_conninfo(admin, dbname=name), Path(work), **args)
+            return fn(make_conninfo(admin, dbname=name), Path(work), **args)
     finally:
         with psycopg.connect(admin, autocommit=True) as c:
             c.execute(f"DROP DATABASE {name} WITH (FORCE)")

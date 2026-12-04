@@ -6,7 +6,7 @@ import asyncio
 import os
 import struct
 
-from base_agent.core import FC_MARGIN, Agent
+from base_agent.core import FC_LOW, FC_MARGIN, FC_RANGE, Agent
 from base_agent.radio import open_link
 from base_agent.store import Store
 from opcodec import (DL_STATUS_FULL, F_ACK_REQ, MT_EVENT, USB_BASE_STATUS, USB_CLEAR, USB_DOWNLINK,
@@ -57,6 +57,23 @@ def test_confirm_and_survive_restart(tmp_path):
     store.delete_through(seqs[-1])
     store.push({"x": 1})
     assert store.peek()[0][0] > seqs[-1]  # numbers are never reused
+
+
+def test_the_radio_gets_more_counters_before_it_runs_out(tmp_path):
+    """F22: the restore gives a ceiling; near it the Pi reserves the next range on disk, then tells the radio."""
+    store, agent, sent = make(tmp_path / "a.db")
+    agent.radio_connected()
+    ceiling = struct.unpack("<I", sent[-1][-4:])[0]
+    assert ceiling == FC_MARGIN + FC_RANGE and store.get("base_fc_reserved") == ceiling
+    sent.clear()
+    status = lambda fc: usb_frame(struct.pack("<BIIIIIII", USB_BASE_STATUS, 1, 2, 0, 0, 3, 0, fc))  # noqa: E731
+    agent.radio_bytes(status(ceiling - FC_LOW - 10))  # plenty left: nothing
+    assert not [m for m in sent if m[0] == USB_RESTORE]
+    agent.radio_bytes(status(ceiling - FC_LOW + 1))
+    more = [m for m in sent if m[0] == USB_RESTORE]
+    assert len(more) == 1 and struct.unpack("<I", more[0][-4:])[0] == ceiling + FC_RANGE
+    assert struct.unpack("<B", more[0][5:6])[0] == 0  # no collar counters: it only raises the ceiling
+    assert store.get("base_fc_reserved") == ceiling + FC_RANGE
 
 
 def test_downlinks_follow_the_engine(tmp_path):

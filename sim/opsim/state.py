@@ -27,6 +27,7 @@ def save(runner):
             # The world's settings and clock (E1), so a viewer can open this same world: Simulation.from_ranch().
             # Resolved: troughs drawn on the map and other edits made while running come back too (Codex audit E1).
             "world": {"scenario": runner.world.resolved_scenario(), "elapsed_s": runner.world.elapsed_s,
+                      "weather_hash": runner.weather.trace_hash,
                       "own_water": [list(w) for w in getattr(runner, "_own_water", runner.pasture.more_water)]}}
     data["meta"] = np.frombuffer(json.dumps(meta, default=float).encode(), dtype=np.uint8)
     tmp = runner.out / (FILE + ".tmp")
@@ -58,6 +59,9 @@ def restore_world(runner, data: dict):
     world = meta.get("world") or {}
     if "own_water" in world:  # the scenario's own troughs, so a mark deleted later still takes its trough away
         runner._own_water = tuple(tuple(w) for w in world["own_water"])
+    if world.get("weather_hash") and world["weather_hash"] != runner.weather.trace_hash:
+        print(f"weather trace changed since this run was saved ({world['weather_hash']} -> {runner.weather.trace_hash}): "
+              "the run carries on with the file as it is now")
     if "pasture" in world.get("scenario", {}):
         runner.world.use_parts(world["scenario"]["pasture"])
     if not runner.world.restore(data):

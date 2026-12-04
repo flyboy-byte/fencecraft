@@ -330,6 +330,22 @@ numbers pick").
   with a recommended rate and why.
 - **Done when:** the owner picks a rate.
 
+## Following the lane (2026-12-03, Claude, built)
+Before: progress was measured along one straight axis (herd middle to new paddock middle) and the back line was
+perpendicular to it. In an L- or U-shaped lane that line cut along the lane instead of across it.
+
+Now (`server/engine/guide.py` `_walk`, `Way`): the way is the shortest walk inside the opened fence from the herd's
+middle to the new paddock's middle (corners of the opened fence as waypoints). Progress is distance along that walk
+(extended straight past both ends); each sample point of the walk owns the ground nearest it, and the back line keeps
+the ground whose sample is past the line. With nothing in the way the walk is one straight segment and every number is
+exactly the old axis one (test `test_a_straight_way_is_the_old_axis`), so the v6 trial results stand. Moves started
+before this have no `way` and use their axis as before.
+
+Checked: `tests/test_guide_geometry.py` U-lane case (progress grows up, across and down the lane; a line half-way up
+keeps the lane's whole width above it and drops the paddock behind; the result is one piece). Not checked: a trial
+with a real lane (none of the trials has one yet). On the inside of a corner progress jumps by a few metres where the
+nearest part of the walk changes; the 15 m margin covers it.
+
 ## Move mode numbers (F24c, 2026-12-02, Claude)
 
 From `python tools/airtime.py` (paper arithmetic on real frame sizes; the airtime formula is checked against the

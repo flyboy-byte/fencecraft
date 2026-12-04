@@ -1,0 +1,112 @@
+"""F29 slices A-C: the simulated ranch manager (sim/opsim/manager.py)."""
+import json
+
+from conftest import fresh_db, postgres  # noqa: F401
+from test_engine import T0, Feed, app, login, square  # noqa: F401
+
+from opsim import manager as M
+
+
+def state(t, collars, paddocks=(1, 2), move=None):
+    return {"ranch_time": t, "report_interval_min": 10, "paddocks": [{"id": i} for i in paddocks], "move": move,
+            "collars": [{"id": i, "last_rx": rx, "truth": "hidden"} for i, rx in collars]}
+
+
+def test_a_same_observations_same_decisions_whatever_is_hidden():
+    a = state(T0, [(1, T0 - 60), (2, T0 - 60)])
+    b = json.loads(json.dumps(a))
+    for c in b["collars"]:
+        c["truth"] = "something else"
+        c["battery_inside"] = 3
+    oa, ob = M.observe(a, None), M.observe(b, None)
+    assert oa == ob and M.digest(oa) == M.digest(ob)
+    assert M.decide(oa, M.Memory()) == M.decide(ob, M.Memory())
+    assert [d["do"] for d in M.decide(oa, M.Memory())] == ["start_rotation"]
+
+
+def test_a_wont_start_what_it_cannot_follow():
+    obs = M.observe(state(T0, [(1, T0 - 60), (2, T0 - 9000), (3, T0 - 9000)]), None)
+    got = M.decide(obs, M.Memory())
+    assert "start_rotation" not in [d["do"] for d in got]
+    assert [d["do"] for d in got].count("inspect_collar") == 1  # one trip at a time
+
+
+def test_c_a_field_visit_takes_ranch_time_and_survives_a_restart(tmp_path):
+    log = tmp_path / "m.jsonl"
+    world = {"t": T0, "rx": T0 - 9000}
+    calls = []
+
+    def call(method, path, body):
+        calls.append((method, path, body))
+        if path == "state":
+            return 200, state(world["t"], [(1, world["rx"]), (2, world["t"] - 60), (3, world["t"] - 60)], paddocks=(1,))
+        if path == "rotation":
+            return 200, None
+        if path == "sandbox/movement":
+            return 200, {"truth": {"collars": {"1": {"on_cow": False}}}}
+        return 200, {}
+
+    m = M.Manager(call, str(log), act=True, sandbox=True)
+    assert [r["do"] for r in m.tick()] == ["inspect_collar", "wait"]  # one paddock: nothing to rotate
+    world["t"] += 600
+    assert m.tick() == []  # still on the way
+    m = M.Manager(call, str(log), act=True, sandbox=True)  # a restart part way
+    world["t"] += M.TRIP_S
+    rows = m.tick()
+    assert [r["do"] for r in rows] == ["finish_task"]
+    assert rows[0]["found"] == "collar off, in the grass" and rows[0]["fixed"]
+    assert ("POST", "sandbox/drill", {"kind": "refit", "collar_id": 1}) in calls
+    m = M.Manager(call, str(log), act=True, sandbox=True)
+    world["t"] += 600
+    assert [r["do"] for r in m.tick()] == []  # not redone, not repeated for the same silence
+
+
+def test_b_runs_one_rotation_never_twice_and_steps_back_for_a_person(app, tmp_path):
+    h, feed = login(app), Feed(app)
+    feed.send(*[feed.status(c, T0, lat=34.0515, lon=-106.8985) for c in (1000, 1001)])
+    west, east = square(-106.9, 34.05, 0.003), square(-106.897, 34.05, 0.003)
+    for name, ring in (("West", west), ("East", east)):
+        assert app.post("/api/paddocks", json={"name": name, "inclusion": ring}, headers=h).status_code in (200, 201)
+        app.post("/api/marks", json={"kind": "water", "name": f"{name} trough", "lon": ring[0][0] + 0.0015,
+                                     "lat": ring[0][1] + 0.0015}, headers=h)
+    assert app.post("/api/fences", json={"inclusion": west, "name": "West", "accept_warnings": True},
+                    headers=h).status_code in (200, 201)
+
+    def call(method, path, body):
+        r = app.request(method, f"/api/{path}", json=body, headers=h)
+        return r.status_code, r.json()
+
+    log = tmp_path / "m.jsonl"
+    shadow = M.Manager(call, str(tmp_path / "shadow.jsonl"))
+    assert [r["do"] for r in shadow.tick()] == ["start_rotation"]
+    assert call("GET", "rotation", None)[1] is None  # shadow: logged, not done
+
+    m = M.Manager(call, str(log), act=True)
+    rows = m.tick()
+    # Touching paddocks, a trough in each: nothing to warn about, so it starts.
+    assert rows[0]["do"] == "start_rotation" and rows[0]["ok"], str(rows[0])
+    assert call("GET", "rotation", None)[1]["state"] == "running"
+    assert m.tick() == [] and M.Manager(call, str(log), act=True).tick() == []  # never a second one, even restarted
+    call("POST", "rotation/stop", None)  # a person takes over
+    m = M.Manager(call, str(log), act=True)
+    assert [r["do"] for r in m.tick()] == ["pause"]
+    assert m.tick() == []  # stays out of it
+
+
+def test_b_a_warning_goes_to_a_person_and_is_not_retried_at_once(app, tmp_path):
+    h = login(app)
+    west, far = square(-106.9, 34.05, 0.003), square(-106.89, 34.05, 0.003)  # apart, no lane
+    for name, ring in (("West", west), ("Far", far)):
+        app.post("/api/paddocks", json={"name": name, "inclusion": ring}, headers=h)
+    app.post("/api/fences", json={"inclusion": west, "name": "West", "accept_warnings": True}, headers=h)
+    Feed(app).send(Feed(app).status(1000, T0, lat=34.0515, lon=-106.8985))
+
+    def call(method, path, body):
+        r = app.request(method, f"/api/{path}", json=body, headers=h)
+        return r.status_code, r.json()
+
+    m = M.Manager(call, str(tmp_path / "m.jsonl"), act=True)
+    rows = m.tick()
+    assert rows[0]["do"] == "start_rotation" and not rows[0]["ok"] and "lane" in " ".join(rows[0]["ask_person"])
+    assert call("GET", "rotation", None)[1] is None  # the warning was not accepted for the owner
+    assert m.tick() == []  # waits RETRY_S before asking again

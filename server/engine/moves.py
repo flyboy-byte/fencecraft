@@ -56,9 +56,6 @@ class MoveIn(BaseModel):
 LANES_KEY = "lanes"  # {"from>to": lane ring}: the lane last used between two paddocks
 
 
-MOVE_MODE_TTL_Q = 120  # a move's faster reports end on the collar after 30 h whatever the radio does
-
-
 def lock(conn):
     # Serialize with fence creation so an operator edit never races a move.
     conn.execute("SELECT pg_advisory_xact_lock(%s)", (0x4F51,))
@@ -264,7 +261,8 @@ def start(conn, body: MoveIn) -> dict:
     if body.report_min:  # move mode: faster reports for this move only, restored by _end
         usual = dict(cfg["settings"]) if cfg else _default_settings()
         plan["usual_settings"] = usual
-        fences.set_config(conn, {**usual, "report_interval_min": body.report_min, "ttl_q": MOVE_MODE_TTL_Q})
+        fences.set_config(conn, {**usual, "report_interval_min": body.report_min, "ttl_q": fences.TEMP_TTL_Q})
+        plan["fast_until"] = now + fences.TEMP_TTL_Q * 900  # the collars go back by themselves then; so does the engine
     set_meta(conn, KEY, plan)
     if body.lane and body.paddock_id is not None:  # remembered for the rotation plan (rotation.py)
         frm = paddocks.herd_in(conn, now)
@@ -279,10 +277,16 @@ def _default_settings() -> dict:
     return {k: getattr(c, k) for k in ("audio_scale_s", "level", "training", "report_interval_min", "fix_interval_min")}
 
 
-def _end(conn, plan: dict, state: str, reason: str | None):
+def _slow_down(conn, plan: dict):
+    """Back to the usual report rate (and every collar's own faster rate ended)."""
     if plan.get("usual_settings"):
         fences.set_config(conn, plan.pop("usual_settings"))
     conn.execute("DELETE FROM collar_config")
+    set_meta(conn, fences.CONFIG_RETRY_KEY, {})
+
+
+def _end(conn, plan: dict, state: str, reason: str | None):
+    _slow_down(conn, plan)
     plan.update(state=state, reason=reason, ended=ranch_now(conn))
     set_meta(conn, KEY, plan)
     set_meta(conn, LOG_KEY, (get_meta(conn, LOG_KEY, []) + [plan])[-LOG_KEPT:])
@@ -441,6 +445,10 @@ def advance(conn):
         _end(conn, plan, "stopped", "A different fence was sent. The move stopped.")
         return
     before = dict(plan)
+    if plan.get("fast_until") and now >= plan["fast_until"] and (plan.get("usual_settings") or plan.get("lag_report_min")):
+        # The collars' faster reports have lapsed (fences.TEMP_TTL_Q): expect the usual rate from here on.
+        _slow_down(conn, plan)
+        plan["lag_report_min"] = None
     if now < plan["begin"]:
         plan["reason"] = "Waiting for the opened fence to switch on."
     else:

@@ -1,5 +1,4 @@
 """F7 water memory, F27 weather traces, F29 manager, F11/F22 codec (2026-12-03 batch)."""
-import importlib.util
 import struct
 from pathlib import Path
 
@@ -17,9 +16,32 @@ def test_a_cow_warned_off_one_trough_heads_for_another():
     herd = Herd(3, Pasture(600, 400, water=(100.0, 200.0), more_water=((400.0, 200.0),)), np.random.default_rng(1), (0, 0, 600, 400))
     idx = np.arange(3)
     herd.x[:], herd.y[:] = 150.0, 200.0
-    assert list(herd.water_for(idx)[2]) == [0, 0, 0]
-    herd.water_fear[0, 0] = 1.0
-    assert list(herd.water_for(idx)[2]) == [1, 0, 0]
+    assert list(herd.water_for(idx)[0]) == [100, 100, 100]
+    herd.water_fear[0, herd.water_slot_near([100.0], [200.0])[0]] = 1.0
+    assert list(herd.water_for(idx)[0]) == [400, 100, 100]
+    # Another trough added in front of it in the list: she still remembers the right one.
+    herd.p.more_water = ((590.0, 390.0), (400.0, 200.0))
+    assert list(herd.water_for(idx)[0]) == [400, 100, 100]
+    # The same troughs in another order: the memory stays with the place.
+    herd.p.water, herd.p.more_water = (400.0, 200.0), ((100.0, 200.0),)
+    assert herd.water_fear_of(idx)[0].tolist() == [0.0, 1.0]
+    # The feared trough taken away: its memory goes with it, and a new one there later starts fresh.
+    herd.p.more_water = ()
+    herd.water_fear_of(idx)
+    herd.p.more_water = ((100.0, 200.0),)
+    assert herd.water_fear_of(idx)[0].tolist() == [0.0, 0.0]
+
+
+def test_a_warning_on_the_way_to_water_is_remembered_for_that_trough():
+    from opsim.cattle import herd as H, learning
+    herd = Herd(2, Pasture(600, 400, water=(100.0, 200.0), more_water=((400.0, 200.0),)), np.random.default_rng(1),
+                (0, 0, 600, 400))
+    herd.x[:], herd.y[:] = 150.0, 200.0
+    herd.activity[:], herd.goal[:] = H.WALK, H.TO_WATER
+    herd.tx[:], herd.ty[:] = 100.0, 200.0
+    learning.hear(herd, np.array([True, False]), 10.0)
+    fear = herd.water_fear_of(np.arange(2))
+    assert fear[0, 0] > 0 and fear[0, 1] == 0 and not fear[1].any()
 
 
 def test_a_weather_trace_replays():
@@ -34,12 +56,38 @@ def test_codec_carries_the_ttl_and_the_ceiling():
     assert struct.unpack("<I", usb_restore(10, [(1, 2)], 4106)[0][-4:])[0] == 4106
 
 
-def test_manager_decides_from_observations_only():
-    spec = importlib.util.spec_from_file_location("ranch_manager", ROOT / "tools/ranch_manager.py")
-    m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
-    state = {"ranch_time": 100000, "collars": [{"id": 1, "last_rx": 99990, "truth": "x"}, {"id": 2, "last_rx": 10}],
-             "paddocks": [{"id": 1}, {"id": 2}], "rotation": None, "move": None}
-    got = m.decide(m.observe(state))
-    assert [d["do"] for d in got] == ["inspect_collar", "start_rotation"]
-    assert got == m.decide(m.observe(state))
+def test_a_weather_trace_survives_a_checkpoint(tmp_path):
+    from opsim.simulation import Scenario, Simulation
+    whole = Simulation(Scenario(cows=4, weather="trace:wet-windy"))
+    whole.step(301)
+    whole.save(tmp_path / "w.npz")
+    resumed = Simulation.load(tmp_path / "w.npz")
+    whole.step(400)
+    resumed.step(400)
+    assert whole.observe() == resumed.observe()
+    assert whole.weather.sample(whole.now) == resumed.weather.sample(resumed.now)
+
+
+def test_a_trace_needs_its_header_and_can_be_recorded_weather(tmp_path):
+    from opsim.cattle.weather import read_trace
+    cols = "temp_c,humidity,cloud,wind_mps,raining\n10,50,0.2,3,0\n20,40,0.1,2,0\n"
+    bad = tmp_path / "bad.csv"
+    bad.write_text("# source: x\n" + cols)
+    import pytest
+    with pytest.raises(ValueError, match="place"):
+        read_trace(bad)
+    good = tmp_path / "good.csv"
+    good.write_text("# source: a station\n# place: 34.3,-104.9\n# start: 2026-06-10T00:00:00Z\n# units: as columns\n" + cols)
+    meta, rows, digest = read_trace(good)
+    assert meta["start_unix"] == 1_781_049_600 and len(rows) == 2 and len(digest) == 16
+    w = Weather(1, 34.3, -104.9, "summer")
+    w._trace, w.trace_meta = rows, meta  # as the constructor would for trace:good
+    assert w.sample(1_781_049_600 + 1800).temp_c == 15.0  # half-way between the first two hours
+
+
+def test_a_ranch_file_can_name_a_trace_and_a_wrong_name_is_refused():
+    import pytest
+    from opsim.run import parse_args
+    assert parse_args([], ranch_data={"weather": {"season": "trace:hot-clear"}}).weather == "trace:hot-clear"
+    with pytest.raises(SystemExit):
+        parse_args([], ranch_data={"weather": {"season": "trace:../../etc/passwd"}})

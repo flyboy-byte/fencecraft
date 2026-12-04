@@ -1,0 +1,258 @@
+"""A simulated ranch manager (F29, Codex #67: docs/audits/codex-sim-owner-scope-2026-12-02.md), slices A-C.
+
+It runs a ranch the way a person with the app would: it sees only what the app shows (collar reports, the move, the
+rotation, saved paddocks), works through the engine's own requests, writes every decision to a log, and does field
+work that takes ranch time. It sits beside the scripted stress owner (`scenario.FakeOwner`), which stays for tests.
+
+- **A, what it sees and why it acts:** `observe()` keeps only app fields; `decide()` is a pure function of that view
+  and the manager's own memory, so the same observations always give the same decisions, whatever the simulator's
+  hidden state. Every decision goes in the log with a digest of what it saw. Shadow mode (the default) only logs.
+- **B, running a rotation:** with two or more saved paddocks and nothing running, it starts one looping rotation (each
+  paddock ROTATE_DAYS). It never accepts a warning: the engine's warnings (no lane, no water) go to a person. A refused
+  request is tried again after RETRY_S, never in a loop. It won't start anything when it can't hear most of the herd.
+  If a person changes the rotation (stops it, starts their own), it notices and steps back until told to resume.
+- **C, field work:** a collar unheard for STALE_REPORTS reports gets an inspection: a trip that takes TRIP_S of ranch
+  time, one at a time. In a sandbox the visit sees the collar itself (the simulator's truth, as a person standing by
+  the cow would) and puts a collar that came off back on; elsewhere it asks a person. Tasks live in the log, so a
+  restart neither repeats nor skips one.
+
+It never moves a cow, chooses where cows go (#97), closes a move by force or accepts warnings.
+
+    OP_PASSWORD=... python -m opsim.manager --url http://127.0.0.1:5763 --log runs/manager.jsonl          # shadow
+    OP_PASSWORD=... python -m opsim.manager --url ... --act [--sandbox-cookie op_sbx=...]                  # acts
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+
+ROTATE_DAYS = 2.0
+STALE_REPORTS = 3        # unheard this many report intervals: go and look
+TRIP_S = 2 * 3600        # ranch seconds a field visit takes, door to door
+RETRY_S = 6 * 3600       # a refused request is tried again after this
+STUCK_S = 24 * 3600      # a move running this long: a person should know
+MIN_HEARD = 0.5          # share of the herd heard lately before it starts anything
+
+
+def observe(state: dict, rotation: dict | None) -> dict:
+    """The manager's view: only what the app shows. Anything else in `state` is dropped here."""
+    move = state.get("move") or {}
+    interval = (state.get("report_interval_min") or 10) * 60
+    return {
+        "t": int(state["ranch_time"]),
+        "interval_s": interval,
+        "collars": sorted([[int(c["id"]), c.get("last_rx")] for c in state.get("collars", []) if not c.get("retired")]),
+        "paddocks": sorted(int(p["id"]) for p in state.get("paddocks") or []),
+        "move": None if move.get("state") != "running" else
+        {"name": move.get("name"), "started": move.get("started"), "reason": move.get("reason")},
+        "rotation": None if not rotation else
+        {"state": rotation.get("state"), "started": rotation.get("started"), "reason": rotation.get("reason"),
+         "paddocks": [s["paddock_id"] for s in rotation.get("steps", [])]},
+    }
+
+
+def digest(obs: dict) -> str:
+    return hashlib.sha256(json.dumps(obs, sort_keys=True).encode()).hexdigest()[:12]
+
+
+@dataclass
+class Memory:
+    """What the manager remembers between looks: rebuilt from its own log after a restart."""
+    done: set = field(default_factory=set)      # decision keys already made
+    rotation_started: int | None = None          # the `started` of the rotation it started itself
+    paused: str | None = None                    # why it stepped back (a person took over), None when running
+    tasks: list = field(default_factory=list)    # field tasks: {"id", "collar", "due", "state"}
+    retry_at: dict = field(default_factory=dict)  # request key -> ranch time it may be tried again
+
+    def apply(self, row: dict):
+        """Replay one log row into memory."""
+        self.done.add(row["key"])
+        do = row["do"]
+        if do == "start_rotation" and row.get("ok"):
+            self.rotation_started = row.get("started")
+        elif do == "start_rotation" and row.get("retry_at"):
+            self.retry_at[row["key"]] = row["retry_at"]
+        elif do == "pause":
+            self.paused = row["why"]
+        elif do == "resume":
+            self.paused, self.rotation_started = None, None
+        elif do == "inspect_collar":
+            self.tasks.append({"id": row["task"], "collar": row["collar"], "due": row["due"], "state": "travelling"})
+        elif do == "finish_task":
+            for t in self.tasks:
+                if t["id"] == row["task"]:
+                    t["state"] = "done"
+
+
+def decide(obs: dict, mem: Memory) -> list[dict]:
+    """Pure: the decisions for this look. Each has "do", "key" (stops a repeat) and "why"."""
+    out: list[dict] = []
+    t = obs["t"]
+    new = lambda d: out.append(d) if d["key"] not in mem.done else None  # noqa: E731
+
+    # Field work first: a visit that is due is finished whatever else is going on.
+    for task in mem.tasks:
+        if task["state"] == "travelling" and t >= task["due"]:
+            new({"do": "finish_task", "key": f"finish:{task['id']}", "task": task["id"], "collar": task["collar"],
+                 "why": "arrived at the collar"})
+
+    stale = [cid for cid, rx in obs["collars"] if not rx or t - rx > STALE_REPORTS * obs["interval_s"]]
+    busy = any(x["state"] == "travelling" for x in mem.tasks)
+    for cid in stale:
+        rx = dict(obs["collars"])[cid]
+        key = f"inspect:{cid}:{rx}"
+        if key in mem.done or busy:
+            continue
+        due = t + TRIP_S
+        out.append({"do": "inspect_collar", "key": key, "collar": cid, "task": f"{cid}@{t}", "due": due,
+                    "why": f"collar {cid} unheard for over {STALE_REPORTS} reports"})
+        busy = True  # one trip at a time
+
+    move = obs["move"]
+    if move and move["started"] is not None and t - move["started"] > STUCK_S:
+        new({"do": "ask_person", "key": f"stuck:{move['started']}",
+             "why": f"the move to {move['name']} has run over a day: {move['reason']}"})
+
+    rot = obs["rotation"]
+    if mem.paused:
+        return out  # stepped back: a person runs the herd until the manager is told to resume
+    mine = mem.rotation_started is not None
+    if mine and (rot is None or rot["started"] != mem.rotation_started or rot["state"] == "stopped"):
+        new({"do": "pause", "key": f"pause:{mem.rotation_started}",
+             "why": "a person changed the rotation it started: stepping back"})
+        return out
+    if rot and rot["state"] == "running":
+        if rot["reason"]:
+            new({"do": "ask_person", "key": f"rotation:{rot['reason']}", "why": rot["reason"]})
+        return out
+    if move:
+        return out  # a move by hand is under way
+    if len(obs["paddocks"]) < 2:
+        new({"do": "wait", "key": "paddocks", "why": "fewer than two saved paddocks: nothing to rotate"})
+        return out
+    heard = len(obs["collars"]) - len(stale)
+    if not obs["collars"] or heard < MIN_HEARD * len(obs["collars"]):
+        new({"do": "wait", "key": f"unheard:{t // 86400}", "why": f"hears {heard} of {len(obs['collars'])} collars: "
+             "won't start a rotation it can't follow"})
+        return out
+    key = f"rotate:{obs['paddocks']}"
+    if t < mem.retry_at.get(key, 0):
+        return out
+    out.append({"do": "start_rotation", "key": key, "why": "saved paddocks and nothing running",
+                "body": {"steps": [{"paddock_id": i, "days": ROTATE_DAYS} for i in obs["paddocks"]], "loop": True}})
+    return out
+
+
+class Manager:
+    """Looks, decides, acts through the API and logs. `call(method, path, body)` -> (status, json)."""
+
+    def __init__(self, call, log_path: str, act: bool = False, sandbox: bool = False):
+        self.call, self.log_path, self.act, self.sandbox = call, log_path, act, sandbox
+        self.mem = Memory()
+        if os.path.exists(log_path):  # a restart carries on from its own log
+            with open(log_path) as f:
+                for line in f:
+                    if line.strip():
+                        self.mem.apply(json.loads(line))
+
+    def look(self) -> dict | None:
+        code, state = self.call("GET", "state", None)
+        if code != 200:
+            return None
+        code, rot = self.call("GET", "rotation", None)
+        return observe(state, rot if code == 200 else None)
+
+    def tick(self) -> list[dict]:
+        obs = self.look()
+        if obs is None:
+            return []
+        rows = []
+        for d in decide(obs, self.mem):
+            row = {k: v for k, v in d.items() if k != "body"} | {"t": obs["t"], "saw": digest(obs), "shadow": not self.act}
+            if self.act:
+                row |= self.carry_out(d, obs)
+            self.mem.apply(row)
+            with open(self.log_path, "a") as f:
+                f.write(json.dumps(row) + "\n")
+            rows.append(row)
+        return rows
+
+    def carry_out(self, d: dict, obs: dict) -> dict:
+        if d["do"] == "start_rotation":
+            code, out = self.call("POST", "rotation", d["body"])
+            if code in (200, 201):
+                return {"ok": True, "started": out.get("started")}
+            if code == 409 and isinstance(out, dict) and out.get("warnings"):  # never accepted for you
+                return {"ok": False, "ask_person": out["warnings"], "retry_at": obs["t"] + RETRY_S}
+            return {"ok": False, "code": code, "retry_at": obs["t"] + RETRY_S}
+        if d["do"] == "finish_task":
+            return self.field_visit(d["collar"])
+        return {}
+
+    def field_visit(self, collar: int) -> dict:
+        """At the cow. A sandbox lets it see the collar itself; anywhere else a person has to."""
+        if not self.sandbox:
+            return {"found": None, "ask_person": f"collar {collar}: go and look"}
+        code, movement = self.call("GET", "sandbox/movement", None)
+        seen = ((movement or {}).get("truth") or {}).get("collars", {}).get(str(collar)) if code == 200 else None
+        if not seen:
+            return {"found": "couldn't find it"}
+        if not seen.get("on_cow", True):
+            code, _ = self.call("POST", "sandbox/drill", {"kind": "refit", "collar_id": collar})
+            return {"found": "collar off, in the grass", "fixed": code < 300}
+        return {"found": {k: seen.get(k) for k in ("battery", "gps", "safe", "faults", "base_m")}}
+
+
+def web(url: str, password: str, cookie: str | None = None):
+    """A `call` for a running engine."""
+    headers = {"Content-Type": "application/json"} | ({"Cookie": cookie} if cookie else {})
+
+    def raw(method, path, body):
+        req = urllib.request.Request(f"{url}/api/{path}", method=method, headers=headers,
+                                     data=None if body is None else json.dumps(body).encode())
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.status, json.loads(r.read() or b"null")
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read() or b"null")
+
+    code, out = raw("POST", "login", {"password": password})
+    if code != 200:
+        raise SystemExit(f"login failed ({code})")
+    headers["Authorization"] = f"Bearer {out['token']}"
+    return raw
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--url", default=os.environ.get("OP_URL", "http://127.0.0.1:5763"))
+    ap.add_argument("--log", default="runs/manager.jsonl")
+    ap.add_argument("--every", type=float, default=60, help="wall seconds between looks")
+    ap.add_argument("--once", action="store_true")
+    ap.add_argument("--act", action="store_true", help="carry its decisions out (default: shadow, log only)")
+    ap.add_argument("--sandbox-cookie", help="the sandbox's cookie: field visits can see and refit collars")
+    ap.add_argument("--resume", action="store_true", help="take over again after a person stepped in")
+    a = ap.parse_args(argv)
+    os.makedirs(os.path.dirname(a.log) or ".", exist_ok=True)
+    m = Manager(web(a.url, os.environ["OP_PASSWORD"], a.sandbox_cookie), a.log, a.act, bool(a.sandbox_cookie))
+    if a.resume and m.mem.paused:
+        row = {"do": "resume", "key": f"resume:{time.time():.0f}", "why": "told to resume", "t": None}
+        m.mem.apply(row)
+        with open(a.log, "a") as f:
+            f.write(json.dumps(row) + "\n")
+    while True:
+        for row in m.tick():
+            print(row["do"], row["why"], flush=True)
+        if a.once:
+            return
+        time.sleep(a.every)
+
+
+if __name__ == "__main__":
+    main()

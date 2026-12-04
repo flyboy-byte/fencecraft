@@ -272,6 +272,21 @@ TEST(collar_reboot_rejects_replayed_downlink) {
   CHECK_EQ(r.c.config().version, 3);
 }
 
+// F11: the STATUS says when the rolling 24 h pulse cap is used up, and stops saying it once it frees.
+TEST(collar_reports_a_spent_pulse_budget) {
+  static Run r;
+  r.h.store_fence(NV_FENCE, 100, 1, 0);
+  PulseHistory hist;
+  for (int i = 0; i < limits::PULSE_MAX_PER_DAY; ++i) hist.add(1000000 + 60 * uint32_t(i));
+  r.h.nv_save(NV_PULSES, reinterpret_cast<const uint8_t*>(&hist), sizeof hist);
+  r.boot();
+  r.go(10);
+  CHECK(r.c.status_flags(r.h.now) & SF_PULSE_SPENT);
+  r.h.now += uint64_t(limits::PULSE_WINDOW_S) * 1000;  // a day on: the oldest have aged out
+  r.go(10);
+  CHECK(!(r.c.status_flags(r.h.now) & SF_PULSE_SPENT));
+}
+
 // A move-mode setting ends by itself: the collar never depends on a "back to normal" getting through.
 TEST(collar_temporary_config_expires) {
   static Run r;

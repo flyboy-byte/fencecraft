@@ -1,6 +1,6 @@
 # ROADMAP: the road, in order
 
-Last updated 2026-12-01 (#102). **Read this first, then [PLAN.md](PLAN.md)** (where we are on the road, the next steps
+Last updated 2026-12-03 (#102). **Read this first, then [PLAN.md](PLAN.md)** (where we are on the road, the next steps
 of the current phase, open items). This file says *the order of the phases*; PLAN says *what's next inside the current
 one*. Everything older is in [docs/history/](docs/history/).
 
@@ -34,8 +34,8 @@ built now is thrown away.
 ## The phases
 | # | Phase | What it delivers | Done when | State |
 |---|---|---|---|---|
-| 0 | **Software half** | Collar firmware core (42 C++ tests), engine, base agent, ranch app with paddocks, rotations, moves, alerts and history; simulated ranch live at ranch.flyboybyte.com with sandboxes; cows fitted to USDA steer collars (72/81) | done | ✅ 2026-11-26 → 12-01 ([what shipped](docs/history/plan-to-2026-12-01.md)) |
-| 1 | **One engine** | The two simulators become one world with collars, radio, bases and faults as parts; the viewer, sandboxes, live ranch and trials all run it ([ranch-engine.md](sim/docs/ranch-engine.md) E1-E4) | one checkpoint, one clock; a viewer shows collars; drills survive restarts | **now** |
+| 0 | **Software half** | Collar firmware core (C++ tests), engine, base agent, ranch app with paddocks, rotations, moves, alerts and history; simulated ranch live at ranch.flyboybyte.com with sandboxes; cows fitted to USDA steer collars (72/81) | done | ✅ 2026-11-26 → 12-01 ([what shipped](docs/history/plan-to-2026-12-01.md)) |
+| 1 | **One engine** | The two simulators become one world with collars, radio, bases and faults as parts; the viewer, sandboxes, live ranch and trials all run it ([ranch-engine.md](sim/docs/ranch-engine.md) E1-E4). E1-E4 done; now finishing the work queue in PLAN §3 (moves, cows, protocol gaps, ranch manager) | one checkpoint, one clock; a viewer shows collars; drills survive restarts; PLAN §3 queue done | **now** |
 | 2 | **The collar as it will ship** | Firmware split into core + board layer for the Wio L1 (#101) with a simulated board under it; the firmware's own GPS/sleep power policy instead of the sim's; Renode running the real nRF52840 binary (E6) | the same firmware, board layer and all, runs in the engine; power comes from the firmware's policy | next |
 | 3 | **The business in the engine** | Ranch-year runs: a scenario (ranch, herd, season, faults) gives a report: containment and pulses per head, battery margin by season, bases needed for the land, collar faults and alerts per week (support load), cost per head per year against the market | the numbers in the [business plan](docs/business/business-plan.md) come from engine runs, not guesses | after 2 |
 | 4 | **Show it** | Demo and portfolio polish; the link to ranchers (the Monil family first) with four questions (G1); a write-up; something useful offered to openpasture (e.g. our herd driving their collar protocol) | 5+ interviews, 2+ pilot ranches willing | any time; best after 3 |

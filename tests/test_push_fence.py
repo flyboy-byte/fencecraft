@@ -60,3 +60,34 @@ def test_one_cow_staying_put_does_not_stop_the_move(app):
     with db.connection() as conn:
         assert not conn.execute("SELECT 1 FROM collar_config").fetchall()
         assert fences.current_config(conn)["settings"]["report_interval_min"] == 10
+
+
+def test_move_mode_reports_lapse_on_the_collar_and_in_the_engine_and_a_reboot_gets_them_again(app):
+    """The faster report rate is temporary (CONFIG ttl_q): collars go back after fences.TEMP_TTL_Q quarter hours or a
+    reboot. The engine expects the usual rate from the same time, and offers it again to a collar that rebooted."""
+    from engine import fences
+    h, feed = login(app), Feed(app)
+    feed.send(*[feed.status(c, T0, lon=-106.8985) for c in (1000, 1001)])
+    app.post("/api/fences", json={"inclusion": square(-106.9, 34.05, 0.003), "name": "West", "accept_warnings": True},
+             headers=h)
+    r = app.post("/api/move", json={"inclusion": square(-106.897, 34.05, 0.003), "name": "East", "mode": "guide",
+                                    "report_min": 2, "accept_warnings": True}, headers=h)
+    assert r.status_code < 300, r.text
+    db = app.app.state.db
+    with db.connection() as conn:
+        cfg = fences.current_config(conn)
+        assert cfg["settings"]["report_interval_min"] == 2 and cfg["settings"]["ttl_q"] == fences.TEMP_TTL_Q
+        plan = get_meta(conn, "herd_move")
+        assert plan["fast_until"] == plan["started"] + fences.TEMP_TTL_Q * 900
+        before = {i["collar"]: i for i in fences.desired_downlinks(conn)["items"] if i["group"] == 1}
+    feed.send(feed.event(1001, T0 + 300, 12, 1))  # collar 1001 rebooted: its flash only has the lasting setting
+    with db.connection() as conn:
+        after = {i["collar"]: i for i in fences.desired_downlinks(conn)["items"] if i["group"] == 1}
+    assert after[1001]["attempt"] == before[1001]["attempt"] + 1 and after[1000] == before[1000]
+    t = plan["fast_until"] + 60
+    feed.send(*[feed.status(c, t, lon=-106.8985) for c in (1000, 1001)])  # the ranch clock passes the lapse
+    with db.connection() as conn:
+        moves.advance(conn)
+        assert fences.current_config(conn)["settings"]["report_interval_min"] == 10
+        assert not fences.current_config(conn)["settings"].get("ttl_q")
+        assert get_meta(conn, "herd_move")["state"] == "running"  # the move itself carries on

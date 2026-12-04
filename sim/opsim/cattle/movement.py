@@ -52,7 +52,7 @@ def look_around(h, idx, env):
     free_range = clip(35.0 * h.sociable[idx] + 15.0 * h.ranging[idx], 15, 90) + 2.0 * math.sqrt(h.n)
     w = clip((dc - free_range) / 50.0, 0, 2.0) * (dc < par.far_from_herd_m)  # past this she can't tell where they are
     # Far from water, thirsty-ish cows drift back that way.
-    nwx, nwy, _ = h.water_for(idx)
+    nwx, nwy = h.water_for(idx)
     wx, wy = nwx - h.x[idx], nwy - h.y[idx]
     dw = np.hypot(wx, wy) + 1e-9
     ww = clip((dw - par.water_range_m - 90.0 * h.ranging[idx]) / 150.0, 0, 1.0) * clip(
@@ -171,7 +171,8 @@ def update(h, dt: float, env):
         else:
             aim = np.arctan2(dy, dx)
         turn = clip(H.wrap(aim - h.h), -0.5 * dt, 0.5 * dt)
-        h.h[walk] = H.wrap(h.h + turn + rng.normal(0, 0.12, n))[walk]
+        # Heading wobble is a random walk: its spread over a second is the same whatever the step (F6).
+        h.h[walk] = H.wrap(h.h + turn + rng.normal(0, 0.12 * math.sqrt(dt), n))[walk]
         # A spot she was warned at lies ahead: she bears away from it unless she badly wants to get there.
         idx = np.flatnonzero(walk)
         ahead_x = (h.x[idx] + 12 * np.cos(h.h[idx]))[:, None]
@@ -181,7 +182,7 @@ def update(h, dt: float, env):
             urge = clip(h.water_owed[scared] / (3 * par.thirst_trip_l), 0, 0.6)
             veer = scared[rng.random(len(scared)) > urge]
             h.h[veer] = H.wrap(h.h[veer] + rng.choice([-1.0, 1.0], len(veer)) * 0.35 * dt)
-        pause = rng.random(n) < 0.06  # cows stop and look about on the way
+        pause = rng.random(n) < 0.06  # cows stop and look about on the way (a share of the time, so any step)
         sp[walk] = np.where(pause, 0.0, clip(rng.normal(par.walk_mps, 0.12, n), 0.25, 1.1) * h.pace)[walk]
         h.walk_left[walk] -= dt
         h.bout_left[walk] = np.maximum(h.bout_left[walk], 1.0)
@@ -213,7 +214,7 @@ def update(h, dt: float, env):
     sp[h.stop_left > 0] = 0.0
     off = (h.away_left > 0) & (h.stop_left <= 0)
     if off.any():
-        h.h[off] = H.wrap(h.h + rng.normal(0, 0.1, n))[off]
+        h.h[off] = H.wrap(h.h + rng.normal(0, 0.1 * math.sqrt(dt), n))[off]
         sp[off] = clip(rng.normal(0.4, 0.08, n), 0.15, 0.8)[off] * h.pace[off]
 
     h.speed = sp
