@@ -148,3 +148,17 @@ def test_a_trough_left_behind_holds_the_back_line():
     assert plan["water_m"] is not None and abs(plan["water_m"] - guide.way(plan).along(px, py)) < 1e-6
     assert plan["start_m"] < plan["water_m"] < plan["dest_m"] and len(plan["waters_xy"]) == 2
     assert guide.setup(opened, dest, cows, waters[1:])["water_m"] is None
+
+
+def test_a_cow_just_inside_the_new_back_edge_is_not_held_with_the_margin():
+    """v7's check that a step holds a cow used no margin, so one 5 m inside the new back edge counted as held and could
+    end up outside before the fence reached her (2026-12-04, seed 1). With v6's margin she is left behind instead."""
+    to, back = guide._frame(-105, 34)
+    ring = lambda pts: [back(p) for p in pts]  # noqa: E731
+    opened = [ring([(0, 0), (400, 0), (400, 100), (0, 100)])]
+    step = [ring([(100, 0), (400, 0), (400, 100), (100, 100)])]  # the back edge moved from x=0 to x=100
+    lon, lat = back((105, 50))
+    cow = {"id": 1, "lon": lon, "lat": lat, "last_fix": 1000}
+    trend = {1: (105.0, 0.0, 0.0, 0.0)}
+    assert guide._contains(step, [cow], trend, 1000, 120, to, back, previous=opened)
+    assert not guide._contains(step, [cow], trend, 1000, 120, to, back, margin=guide.BACK_MARGIN_M, previous=opened)

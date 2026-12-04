@@ -74,10 +74,13 @@ def project(conn, plan: dict, cows: list[dict], trend: dict, now: int, interval:
 
 
 def herd_line(ahead: list[float], zone: float, dest_m: float) -> float:
-    """The furthest the line can go: all but the allowed few are projected beyond its warning zone."""
+    """The furthest the line can go: all but the allowed few are projected beyond its warning zone and v6's margin
+    (guide.BACK_MARGIN_M: a report is up to an interval old and the fence lands a report later). Without the margin
+    (v7 until 2026-12-04) a cow a few metres inside counted as held, and one that drifted back before the fence reached
+    her was outside it with no fence of her own (front-water trial, seed 1, 148 min loose)."""
     n = len(ahead)
     allowed = min(int((1 - STEP_SHARE) * n + 1e-9), PRESS_MAX_PER_STEP)
-    return min(sorted(ahead)[allowed] - zone, dest_m)
+    return min(sorted(ahead)[allowed] - zone - guide.BACK_MARGIN_M, dest_m)
 
 
 def worst(c: dict, trend: dict, now: int, interval: int) -> float:
@@ -109,8 +112,9 @@ def step(conn, plan: dict, now: int, cows: list[dict], trend: dict, interval: in
             out["reason"] = "Waiting: this step would disconnect the ground or the route to the new paddock."
         else:
             # Whoever the new fence wouldn't safely hold is left behind it, with a fence of her own.
-            left = [c for c in with_herd
-                    if not guide._contains(rings, [c], trend, now, interval, to, back, previous=plan["opened_rings"])]
+            left = [c for c in with_herd  # held means held with v6's margin, not just inside
+                    if not guide._contains(rings, [c], trend, now, interval, to, back, margin=guide.BACK_MARGIN_M,
+                                           previous=plan["opened_rings"])]
             # The per-step limit only. A cap on cows behind in all (room_behind) was tried 2026-12-04 and reverted: it
             # stopped the pile-up but the rerun had a herd fence switch on with two cows outside it and no fence of
             # their own (148 min loose, seed 1; guided-move.md). Kept for the next design pass, not used.
@@ -136,7 +140,7 @@ def step(conn, plan: dict, now: int, cows: list[dict], trend: dict, interval: in
         safe_line = worst(c, trend, now, interval) - guide.BACK_MARGIN_M - zone
         herd_rings = out["herd"] or plan.get("herd_rings") or plan["opened_rings"]
         if safe_line >= line_now and guide._contains(herd_rings, [c], trend, now, interval, to, back,
-                                                     previous=plan["opened_rings"]):
+                                                     margin=guide.BACK_MARGIN_M, previous=plan["opened_rings"]):
             del lagging[key]
             out["rejoin"].append(c["id"])
             continue

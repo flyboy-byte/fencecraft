@@ -3,13 +3,13 @@ stays put while the herd walks on."""
 from conftest import fresh_db, postgres  # noqa: F401
 from test_engine import T0, Feed, app, login, square  # noqa: F401
 
-from engine import forecast, moves, push
+from engine import forecast, guide, moves, push
 from engine.db import get_meta
 
 
 def test_the_line_goes_where_only_a_couple_are_left_behind():
     ahead = [10.0, 20.0] + [200.0 + i for i in range(28)]
-    assert push.herd_line(ahead, 15.0, 1000.0) == 200.0 - 15.0
+    assert push.herd_line(ahead, 15.0, 1000.0) == 200.0 - 15.0 - guide.BACK_MARGIN_M  # zone and v6's margin
     assert push.herd_line([300.0] * 30, 15.0, 100.0) == 100.0  # never past the new paddock
 
 

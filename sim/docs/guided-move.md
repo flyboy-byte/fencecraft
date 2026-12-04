@@ -262,6 +262,14 @@ Three seeds can't say whether the cap causes that or only changed the timing. Th
 how a cow is handed between her own fence and the herd's, and never moving the herd line past a cow who has no fence
 of her own yet. v6 stays the default.
 
+**Cause found by reading the code (2026-12-04, no new run):** v6 puts its back line at rearmost cow - zone -
+`BACK_MARGIN_M` (15 m: "a report is up to an interval old and the fence lands a report later"). v7 left that margin out
+in three places: where `herd_line` puts the line (one zone behind the cows), the check of who a step leaves behind, and
+the check for rejoining the herd (both `_contains` with margin 0, so a cow 1 cm inside counted as held). A cow that
+drifted back a few metres before the fence reached her collar was then outside it with no fence of her own: the seed 1
+incident. Fixed in all three; tests: `herd_line` places the line with the margin, and a cow 5 m inside the new back
+edge is left behind (given her own fence) instead of held. Not yet trialled: the next gate run is the owner's call.
+
 **F24a: the study search, scoped (PROPOSED, Claude, 2026-12-02; owner: scope it, don't run it yet)**
 
 What it is: one research pass. Claude searches the web inline: no code, no subagents, about 15-25 searches, then
