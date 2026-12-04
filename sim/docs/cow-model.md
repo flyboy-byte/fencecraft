@@ -313,3 +313,9 @@ Not scored yet. One-day trials suggest C3 (cows with calves walk less than dry c
   [suckling frequency](https://www.frontiersin.org/journals/veterinary-science/articles/10.3389/fvets.2025.1617158/full) ·
   [fuel-break trial with uncollared calves](https://www.sciencedaily.com/releases/2022/09/220927102342.htm) ·
   [dry vs lactating travel](https://www.researchgate.net/publication/11877644)
+- **2026-12-04, F8 fit rule (PROPOSED by Claude, written before any F8 run).** Targets unchanged (B2 0.5-1.3, B4 ≥ 1.8,
+  G1 0.3-1.5, and every other B row must still pass). Settings tried: only the fence-learning ones (`memory_avoid`,
+  `memory_half_life_d`, `memory_radius_m`, `assoc_sd`, `weak_share`). Fit on fence seeds 4-6
+  (`calibrate --fence --skip-behaviour --fence-seeds 4 5 6 --cow ...`), pick one winner, then score it **once** on
+  seeds 1-3. If it fails there, that result is reported as is; no second pick on 1-3. A winner also needs the
+  behaviour rows (A) no worse than today's.

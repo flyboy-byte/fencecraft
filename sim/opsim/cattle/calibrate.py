@@ -227,7 +227,7 @@ def fence_classes(a) -> list[tuple]:
 def fence_runs(a) -> list[tuple]:
     out = Path(a.out)
     cmds = {}
-    for seed in (1, 2, 3):
+    for seed in a.fence_seeds:
         for plan, days in (("static", 7), ("shift", 7)):
             d = out / f"{plan}-s{seed}"
             cmds[(plan, seed)] = (d, [sys.executable, "-m", "opsim.run", "--cows", "40", "--days", str(days), "--seed",
@@ -240,7 +240,7 @@ def fence_runs(a) -> list[tuple]:
                 sys.exit(f"run {k} failed: {j.result().stderr.decode()[-2000:]}")
     s = {k: json.loads((d / "summary.json").read_text()) for k, (d, _) in cmds.items()}
     ratio, decline, inside, spread, settle, violations, ratio_fall, near_line = [], [], [], [], [], 0, [], []
-    for seed in (1, 2, 3):
+    for seed in a.fence_seeds:
         run = s[("static", seed)]
         late = run["daily"][2:]
         ratio.append(sum(x["pulses_per_cow_day"] for x in late) / max(sum(x["audio_per_cow_day"] for x in late), 1e-9))
@@ -288,6 +288,8 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--cow", action="append", default=[], metavar="NAME=VALUE")
     ap.add_argument("--fence", action="store_true", help="also B1-B6 (needs a firmware build)")
+    ap.add_argument("--fence-seeds", type=int, nargs="+", default=[1, 2, 3],
+                    help="seeds of the fence runs (B, G1): fit on some, score once on the others (F8)")
     ap.add_argument("--skip-behaviour", action="store_true")
     ap.add_argument("--classes", action="store_true", help="cattle classes C1-C7")
     ap.add_argument("--fence-classes", action="store_true", help="D1-D2: dry cows against pairs behind the fence")
@@ -308,7 +310,8 @@ def main(argv=None):
     lines = ["| # | Measure | Result | Pass if | |", "|---|---|---|---|---|"]
     lines += [f"| {i} | {name} | {value:.3g} | {band(lo, hi)} | {'pass' if ok else '**MISS**'} |"
               for i, name, value, lo, hi, ok in rows]
-    text = "\n".join(lines) + f"\n\n{sum(r[5] for r in rows)} of {len(rows)} pass (seed {a.seed}).\n"
+    fence = f", fence seeds {' '.join(map(str, a.fence_seeds))}" if a.fence else ""
+    text = "\n".join(lines) + f"\n\n{sum(r[5] for r in rows)} of {len(rows)} pass (seed {a.seed}{fence}).\n"
     (Path(a.out) / "results.md").write_text(text)
     (Path(a.out) / "results.json").write_text(json.dumps(
         {"rows": [list(r) for r in rows], "behaviour": getattr(a, "raw", None),

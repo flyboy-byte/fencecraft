@@ -2,35 +2,23 @@
 
 Written 2026-12-02. Direction: [ROADMAP.md](ROADMAP.md); current phase and next steps: [PLAN.md](PLAN.md).
 
-## Latest (Claude, 2026-12-03 evening): work queue items rebuilt solid; runs left going
-- **Owner, 2026-12-03:** every list item built to full scope and solid; "fast" means less testing, never thinner code.
-  The work queue (PLAN §3) was rewritten with an honest state per item.
-- `main` = the commit after `6d1ae51` (pushed); live still `7801f72`. Nothing deployed.
-- **Left running when the session closed (local CPU; read the files, don't rerun):**
-  - `runs/f6-2026-12-03/new.txt` and `old.txt`: F6 step check, this code against the code before (pooled, 6 seeds).
-  - `runs/live-trial-2026-12-03/new.txt` and `live7801.txt` (+ `results.json` in the folders): the live ranch's
-    layout on this code and on the live code `7801f72`. Does the first move finish with F7?
-  - `runs/check-final.log` and `runs/receipts/<commit>.json`: the one full test pass (`tools/check.sh`).
-- **Result in (live code 7801f72 run locally, 2 seeds):** the first move to South-west **finished in about 1 h** on
-  both seeds. So the live ranch's stall is **not** explained by trough choice, and F7 is not shown to be its fix.
-  Seed 1's *second* move (to North-west) then sat at 0 of 27 across for most of 2 days; seed 2's finished. Next
-  session: compare with `new.txt`, then look at what is different on the live box (its herd stood east of x=300 inside
-  the old strip fence `sim owner` v6 when the rotation began; the local run starts from a static owner's fresh fence).
-- **Results in (2026-12-04):**
-  - **Full check on `4d4a0f6`: 1 failed, 274 passed, 8 skipped (Chromium); firmware passed. Not OK.** check.sh keeps
-    only its last lines, so the failing test's name is not saved: run `.venv/bin/pytest -q -x` to find it, fix, rerun.
-  - **F6:** pooled 6 seeds, 1 s vs 5 s: this code 3.5 % worst (km a day), the code before 3.8 %. Both inside 5 %: step
-    size was already fine pooled; the change is neutral. F6 can be marked done on this evidence.
-  - **Live layout, this code (`new.txt`):** first move done in ~1 h on both seeds (as on the live code), but the
-    *second* move (to North-west) stuck at 0 across on **both** seeds (live code: seed 1 stuck, seed 2 finished in
-    2.1 h). So the second move is the real problem here, and F7 may make it worse. Look at why nobody crosses into
-    North-west (the herd sits in South-west; `timeline` in `runs/live-trial-2026-12-03/*/results.json`).
-- **Next:** read those; fix anything the check finds; then v7 tuning (`herd_move_trial.py --water front`), F2 rerun
-  after F7, F8, F14 (Codex #58 gates). Collar warn-on-time-to-line waits on the owner's v7 decision.
-- Scratch worktrees in the session scratchpad (`base` at `01effeb`, `live` at `7801f72`) can be removed with
-  `git worktree prune` once the runs are read.
-- Trip-wires: zsh doesn't split `$VAR`; `pkill -f` with a pattern can match its own shell; `tools/build_site.py`
-  takes an output dir; a new ranch table goes in `db.py` RANCH_TABLES and `deploy/vps/rollback-live.sql`.
+## Latest (Claude, 2026-12-04): stall cause found, F7 fixed, F14 gates 1-3 built
+- `main` = `110e175` + docs (local commits; pushed only after the full check). Live still `7801f72`. Nothing deployed.
+- **Fixed:** the one failing test (`test_a_guided_move_warns_earlier...`): `guide._across` dropped the back line when
+  it lay on the fence's own edge (start of a move). Now intersects with the ground itself.
+- **Second-move stall (PLAN §3 item 1):** rotation moves are open moves. (a) F7 regression: fear of the new trough,
+  learned behind a fence, sent a crossed herd back (seed 1 h58: 30 across, h59 back). Fixed: fear holds only while
+  the warning place is on her way (`Herd.water_fear_of`, `water_fear_x/y`). Seed 1's second move now finishes in
+  8.2 h. (b) Seed 2: the herd never goes over; an open move only waits. Likely the live box's cause (INFERRED, box not
+  looked at). Owner question in PLAN §4a; nothing changed.
+- **F14 gates 1-3:** `sim/opsim/devices.py` (boundary, `drive()`), `sim/opsim/opencollar.py` + `sim/opencollar/oc_bank.c`
+  (their core unchanged, pin checked; one core + flash image per collar), `tests/test_opencollar.py` (15). Observed: a
+  reboot clears their auto shut-off.
+- **Running when written:** v7 gate trial `--water front` (`runs/v7-front-2026-12-04.txt`, results in that folder) and
+  the F2 rescore (`runs/rescore-2026-12-04/seed{1,2,3}.txt`). Next: read them, tune `server/engine/push.py`
+  (`STEP_SHARE`, `PRESS_MAX_PER_STEP`, `LAG_HISTORY_M`) if v7 misses its gate, F8 refit, full `tools/check.sh`, push.
+- Trip-wires: zsh doesn't split `$VAR`; `pkill -f` can match its own shell; detached runs (`( ... &)`) don't notify:
+  check with `pgrep -f`.
 
 ## Earlier (Claude, 2026-12-02 late): W1-W4 done
 - **Live `7801f72`** (check: 255 passed, 8 Chromium skips, firmware 45; receipt OK; 4 services active). `main` is ahead
