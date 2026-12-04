@@ -1,140 +1,57 @@
 # HANDOFF — Fencecraft
 
-Written 2026-12-02. Direction: [ROADMAP.md](ROADMAP.md); current phase and next steps: [PLAN.md](PLAN.md).
+Updated 2026-12-04 for the return to Claude. Start with [ROADMAP](ROADMAP.md), then [PLAN §3](PLAN.md#3-now-phase-1-one-engine) and the [live decisions](docs/decisions.md). The [previous handoff](https://github.com/flyboy-byte/fencecraft/blob/2afe9e20eb44343f5246f077271a4dbfd4f89004/HANDOFF.md) retains the original run names, implementation notes, and timeline. This handoff records where the work stopped and proposes a starting order for the owner to confirm.
 
-## Latest (Claude, 2026-12-04, evening): engine work stopped here; next is audits and UI (owner)
-- **Owner, 2026-12-04 evening:** stop the engine/test push; find a stopping point; next sessions are audits and UI.
-- `main` pushed with this; **live still `7801f72`, nothing deployed.** No full `tools/check.sh` on these commits (the
-  run was stopped): run it before any deploy. Focused tests passed: test_bases_needed (7), test_ranch_year (7),
-  test_one_world stuck-charger test (fails on the old sim library, passes on the new).
-- **Built this evening:** `tools/bases_needed.py` (bases per ranch from the sim's radio model: 600x400 m/40 collars 1;
-  8x5 km/300 collars 6; one base ~2.2 km, ~96 collars in a whole-herd move at 3-min reports); `ranch_year --faults`
-  (a bad week per season, own table, out of the battery figure) and a bases line in the report.
-- **Sim bug fixed (firmware/sim/sim.cpp Board::advance):** a stuck charger switch (pulse_fault) billed 1 W nonstop
-  (~360 mA, flat collar in 7 h); now only the energy stored. Sandbox "pulse board broken" drills show a fake battery
-  drop until deploy. Real-board note: a stuck switch keeps the cap at 250 V (hardware paused; open item).
-- **Stopped, not finished (resume with the same `--out`, kept results are reused):** the v7 margin gate
-  (`runs/v7-margin-2026-12-04`) and `ranch_year --set gnss_mode=1` (`runs/ranch-year-gnss1-2026-12-04`). Both ran on
-  the old sim library; the stuck-charger fix doesn't touch them (no pulse faults in either).
+## The big plan
 
-## Earlier (Claude, 2026-12-04, afternoon): building again; nothing deployed
-- `main` pushed (`da8ee69` + this HANDOFF); live still `7801f72`. Full check passed on `4686e0d` (293 passed, 8
-  skipped); the commits after it had focused tests and the board build only: run `tools/check.sh` before any deploy.
-- **Owner, 2026-12-04:** reason first, short checks, no long runs in place of thinking (memory note). Keep moving.
-- **Done today:** guided-move back line at the fence edge; F7 trough fear only "on her way"; rotation moves guided
-  (#109, every move finished in the live-layout trial); F14 gates 1-3 (OpenCollar core behind `opsim.devices`);
-  trials and calibrate resume after a crash; Zephyr chosen (#51) and the collar builds for the Wio L1
-  (`tools/build_collar.sh`, watchdog); Phase 3 first cut `tools/ranch_year.py` (+ `--set`); v7's missing 15 m back
-  margin restored (cause of the 148-min loose cow); `gnss_mode` 1 (GPS by time to the line) built, off.
-- **Waiting on the owner:** deploy (rotation fix goes live); turn on `gnss_mode` 1 (battery: 8 days in winter now,
-  PLAN §4b) after a ranch-year run with `--set gnss_mode=1`; a v7 gate run with the margin; Renode download (blocked
-  by the permission check).
-- **Parked:** F8 grid (fit rule written, cow-model §10).
-- Trip-wires: zsh doesn't split `$VAR`; `pkill -f`/`pgrep -f` patterns match their own shell (use `[x]yz`);
-  detached runs don't notify; Zephyr v4.5.0 lacks the L1's GPS-enable and charger pins (our overlay).
+The original goal is an affordable, open, self-hostable cattle virtual fence you can buy once, run yourself, and repair in the field. The computing board, battery, and other serviceable modules should be replaceable. Mechanical packaging, cost and lifetime still need evidence. Cattle come first. The Wio Tracker L1 is the current board choice. The earlier hardware discussion informed those preferences, and the current decisions and firmware docs govern the build. [Roadmap](ROADMAP.md) · [Decisions](docs/decisions.md) · [Firmware](firmware/README.md)
 
-## Earlier (Claude, 2026-12-02 late): W1-W4 done
-- **Live `7801f72`** (check: 255 passed, 8 Chromium skips, firmware 45; receipt OK; 4 services active). `main` is ahead
-  by the simulator speed-up (`sim/opsim/fast.py`, byte-identical output) and docs: deploy with the next batch after a
-  fresh `tools/check.sh`.
-- **W2** (`bec504f`): F4 F5 F9 F10 F12 F15-F19, and F13: live ranch runs `sim/ranches/live.toml` + engine rotation
-  (4 paddocks x 2 days). Its first move was still "waiting for 27 to be across" at this handoff: look at it first
-  (after 24 h it alerts "Not everyone has moved").
-- **W3:** `sim/docs/move-evidence.md`. No published move times or cues per move; the owner has not read it yet.
-- **W4:** downlink interference (F28 R2); `tools/airtime.py` and the table in guided-move.md "Move mode numbers".
-- **F1 gate: not passed** (seed 3). Cause: not the move, a collar in SAFE 11 h after it finished. PROPOSED, not
-  applied: judge only ask-to-complete. The owner was unsure what that meant ("leave it for now"): don't push it.
-- **F2:** cow scores 23/28 on seeds 1-3 (cow-model §9). `--seed` changes only the A runs.
-- **Owner calls:** keep the guided move and perfect it (#107); report rate stays open until mesh and battery tests
-  (#108).
-- **Not done:** F3 (battery over a sandbox wake) and the W2 phone walk at 412 px.
-- **Testing without waiting hours:** build-sheets "Testing a guided-move change". Long runs are not hung just because
-  the parent processes show no CPU: check the `opsim.run` grandchildren and `status.json`.
-- **Owner wants:** plain words, short answers; they said they were lost in the test-gate detail.
+The big engine plan gives that product a proving ground while hardware is paused. One simulated ranch runs the collar core, land, cattle, weather, radio and faults. Use it to exercise the app and firmware, estimate ranch-year needs, and run the public demo and private sandboxes. The normal ranch should feel like a tool for someone managing real cattle on a phone. The sandbox should offer scenario settings, fast-forward, faults and simulator truth behind the same workflows. As parts become available, swap them into the same scenario one at a time. The collar owns fence decisions and cattle choose where to walk. [One-engine design](sim/docs/ranch-engine.md) · [Owner's manual](docs/manual.md)
 
-## Earlier (Claude, 2026-12-02 evening): W1 live as `5b83434`
-- F21 fresh base reserves counters; F23 drills apply once; F26 `tools/check.sh` + receipts; drill lock `0x4F53`.
+The latest owner direction was to pause the engine and test push and work on audits and UI. Reason first, use short checks while editing, and run long trials when they will settle a decision. Preserve the guided move and improve it. Keep the move report rate open until battery and mesh evidence can inform it. Scope each change to an operator task or an engineering decision, with its evidence in the PR. [Previous handoff](https://github.com/flyboy-byte/fencecraft/blob/2afe9e20eb44343f5246f077271a4dbfd4f89004/HANDOFF.md) · [Decisions #107–109](docs/decisions.md)
 
-## Earlier (Claude, 2026-12-02 afternoon)
-- **Full audit, then "fix all":** one commit and one deploy, live `5b1b0fb`; 240 passed / 8 skipped, firmware 42.
-  - Report: `docs/audits/claude-full-audit-2026-12-02.md`.
-  - Codex PRs #56-#59 merged.
-- **Start here next:** PLAN §3 "Work queue", W1-W8, in the order the owner confirmed. Each batch is one test run and
-  one deploy, and updates the manual (F25). Item detail is in §4b. Move system v7 (the owner's push-fence design,
-  studies W3, numbers W4, build W5) is in `sim/docs/guided-move.md` "Move system v7: the plan".
-  Owner's picks:
-  - pulse rule kept;
-  - report rate picked by the numbers;
-  - a lagging cow is still in the old paddock: her own fence closing in (a), or a guiding algorithm (b, needs the
-    owner);
-  - v7 improves the guided move, it is not a new mode;
-  - F1 gate: v6 against an open move;
-  - F13: an engine rotation on the live ranch;
-  - F11 flag OK;
-  - F7: cows learn to avoid;
-  - F5: "Day N, 7:33 AM";
-  - F14 last.
-  The owner is short on credits: no subagents.
-- **Owner's manual:** `docs/manual.md`, truth tables for the collar, fences, moves, alerts and drills.
-- **Website:** https://flyboy-byte.github.io/fencecraft/, built from `site/` plus the manual by `tools/build_site.py`,
-  deployed by `.github/workflows/pages.yml`.
-- **Cow re-score, seed 1 after the fixes:** 23 of 28 pass; B2 1.82, B4 1.43, G1 0.153, A2 and A4 still miss.
-  Recorded in cow-model §9.
-- **Codex #60-#64:** merged and scoped as F15-F23. Two of them find gaps in today's own fixes, so do those first:
-  - F21: a brand-new base has no counter reservation.
-  - F23: a drill retried after a rollback can hit a second collar.
-- **Repo cleaned 2026-12-02 (owner OK'd):** only `main` remains locally and on GitHub.
-  - Removed Codex's 9 temporary worktrees.
-  - Deleted the merged branches, plus 32 branches from closed PRs (their commits stay on the PRs).
-  - Removed 44 stale local `pr/*` refs.
+## Where things stand
 
-## Where the work stands (Claude, merged 2026-12-02)
-- **Owner's order (2026-12-01):** lane A (engine E1-E4), then lane D (guided move). Bar for the Monil demo: "impress
-  them, needs to be complete". **Both lanes done** and live: E1 one world (`Runner.world`), E2 collars as parts
-  (strap-break / refit drills), E3 fault timeline (`sim/opsim/faults.py`), E4 sandbox "Inside the collar" card and
-  "Show the simulator on the map", Off fence / Back on (#106, `FENCE_OFF` 0x16), guided move v6 (per-cow trends; the
-  map draws arrows and the back line), with Codex's containment and battery repairs below on top.
-- **Next: the owner's pick.** Candidates: the Monil-audit demo items (training card, "pulse paused" alert, rotation
-  checks when a plan is made), or the collar half of the merged design (warn on time to the line). Not built, owner's
-  call: direction cues with no line (#97).
-- A guided move needs water in the new paddock, or the old-water rule holds the back line (seen live 2026-12-01).
-- Claude's independent check of `6934f08`: full suite **225 passed, 8 skipped**, firmware 41 (2026-12-02).
+| Item | State at this handoff |
+| --- | --- |
+| Main and live | Reviewed `main` at `2afe9e2`. The previous handoff records live at `7801f72`, 34 commits behind that main snapshot. Confirm the current live SHA before release work. The handoff records the last full passing check on `4686e0d` with 293 passed and 8 skipped. |
+| [PR #68](https://github.com/flyboy-byte/fencecraft/pull/68) | Open at `7c7827b`. Docs-only audit of intent, parity, readiness and the implementation batch. It records the reproductions and proposed fixes. |
+| [PR #69](https://github.com/flyboy-byte/fencecraft/pull/69) | Open at `e12abb9`, independent of #68. Phone move status separates the scheduled start, observed crossing and confirmed fence. Shows last contact and recovery controls. Keeps experimental choices in the sandbox and fixes the rotation's early dwell clock. Nine focused checks passed, including Chromium at 390 and 412 px. |
+| Verification limits | #68 ran 49 native C++ cases and 51 focused Python cases, including pinned OpenCollar tests. Disposable PostGIS could not start in Codex Cloud because Docker ran out of space. #69 still needs the full-stack phone workflow and database checks. The wider quick run in #69 also reproduced the base-agent retry assertion `test_f4_the_agent_resends_on_a_new_attempt` outside that diff. |
 
-## Current work (Codex, 2026-12-02)
-Owner asked Codex to keep building toward the whole ranch engine that runs the collars, preserving the intent of
-features found faulty in the audit. This batch repairs guided moves and physical battery persistence, and adds the
-physical cell's totals to the sandbox collar inspector. Committed straight to `main`, no PRs. **Deployed 2026-12-02
-as `6934f08`**, all four services active; health OK, base online with zero backlog, collar reports received after restart.
-Live battery checkpoint checked: `(30, 5)` float64, all finite. New phone UI files served (cache `pasture-61`). Source rollback copy: `~/open-pasture-b1dde70-pre-continuity` on the VPS.
+## Start here in Claude
 
-- Guided cuts never discard a disconnected component. The encoded polygon must contain every participating cow's
-  last fix; predicted paths are checked against ground being removed. The existing trend margin stays in force,
-  without an extra polygon-margin requirement in a different direction. Final completion waits for collar reports.
-- Battery state is a physical part separate from firmware flash: float64 charge, energy counters and their charge
-  reference survive worker resume. CPU resets preserve cells. Old checkpoints still load but start at `soc0` once
-  because old energy history was never recorded. The sandbox card now shows used/solar mAh and fault leak mA.
-- Existing cow destinations, firmware cue/pulse safeguards, protocol and model parameters are unchanged.
+1. **Review #69 on a phone and run it with PostGIS.** Use one scriptable scenario with a scheduled paddock move, a late or silent collar, one collar recovering, and a safe way for the operator to cancel. Verify that no confirmation is inferred from schedule or assignment, the last contact is legible, the pending command survives reconnect as intended, and the rotation's stay begins after the move completes. Check one bent lane and the per-cow availability card at 412 px. This completes the integrated phone check that the smaller Chromium tests could only sample.
+2. **Fix the studies before using them to buy anything.** Give each run resolved scenario inputs and hashes, seed, simulator build, native library identity and scoring window. Require those to match on safe resume. Make failed or missing seasons visible in the result and the exit status. Make base estimates consume the trial's resolved herd and radio inputs, and distinguish a coverage site from a capacity count. These issues have small reproductions in #68. The existing durable per-job files are worth keeping.
+3. **Check the manager and clock before turning up automation.** The manager's sandbox CLI currently sends a cookie while ordinary reads and writes default to the shared ranch. Fix target binding, prove it through the real client in a disposable app, and start in shadow. Reconcile unknown write results against stable action IDs before growing its authority. Also check the short fast-forward that reaches its target from pause without running jobs at the target, the live-layout trial's missing samples on a fractional warm-up, and battery state across two sandbox wakes. See #68 and PLAN §3 items 12 and 16.
+4. **Decide what you want the next longer trial to answer.** Pick one of guidance, report rate, winter power, or a known cow-model miss. Keep its baseline, sample window and success criteria fixed. Use the recorded live release and exact candidate receipt for deployment decisions. The owner wanted this batch paused before deploy.
 
-## Validation
-- Full database-backed candidate suite: **223 passed, 8 skipped**. Read its summary; final changes then checked with
-  **31 engine/geometry tests** and **26 native/sandbox/move tests**, plus **41 firmware tests**. Browser checks used
-  synthetic fixtures at 390 px: waiting for the last collar, finished state and physical battery card, no JS errors
-  or horizontal overflow. These are UI-component checks, not a new live sandbox trial.
-- First two long move attempts failed the existing no-loose-cow gate; they were not deployed. Their results and
-  rationale remain in [guided-move.md](sim/docs/guided-move.md), with ignored artifacts in
-  `runs/engine-continuity-2026-12-01/`. Third attempt **passed** the same seeds/settings and unchanged gate: no loose cows/escapes/violations, pulses
-  34/31/30 versus v4 ceilings 39/40/52; all collars confirmed at 13.33/13.67/6.33 h.
-- Tests used an isolated temporary PostgreSQL/PostGIS cluster on the VPS, **not the live database**, no Docker.
-  It and its scratch were stopped and removed after saving synthetic artifacts locally. For a future native test
-  cluster: use UTF-8 and the SSH user's actual role (`ubuntu`). SSH forwarding is prohibited; run tests there.
-- Deploy used `ship.sh`; DB backup stays on the VPS: `pre-20261202T133631Z.dump`. Existing checkpoints loaded;
-  the new checkpoint format is being written. Physical cell totals were checked in the phone UI using a synthetic fixture.
+## What remains from the big plan
 
-## Remaining / trip-wires
-- This is physical battery continuity, **not exact native replay**: firmware/radio RAM and pulse-capacitor charge
-  still restart; general checkpoint/database crash-clock reconciliation remains open. Firmware GPS/sleep policy is
-  still Phase 2. Do not claim a hardware-tested collar or measured business numbers.
-- Keep the engine direction (#102), cows choosing their own movement (#97), and software first (#104). Do not
-  turn audit fixes into removing guided moves or faults, or restart independent cow-model expansion.
-- Deploying restarts sandbox collars. Earlier `test_fence_delivery_pipeline` can flake under heavy CPU.
-- VPS backups can hold visitor IPs: never copy off; delete old `pre-*` dumps by 2026-12-31.
+| Track | Built or checked | Open |
+| --- | --- | --- |
+| Shared world and parts | E1 shared world and clock, E3 checkpointed fault timeline, E4 sandbox truth overlay and inspector. E2 supports fitting and removing existing collars. | General runtime additions and removals of parts with stable IDs and saved state, including adding collars and bases. Extend the existing world and runner when a real scenario needs the interface. [Engine design](sim/docs/ranch-engine.md) |
+| Cattle and guided moves | v6 is the guided baseline and the recorded two-seed live-layout trial finished its moves. The water-choice change makes cows learn from warning locations. The v7 margin fix has focused tests. Lane-following geometry exists. | The v6 F1 comparison had an unresolved seed-3 outcome under the agreed window. The front-water v7 gate failed before the margin fix and the rerun stopped. Check one real bent lane, front and rear water, stragglers, silent collars and recovery. F8 behavior refit is parked. A real weather trace and a held-out rescore are still useful when a decision needs them. [Guided moves](sim/docs/guided-move.md) · [PLAN work queue](PLAN.md#3-now-phase-1-one-engine) |
+| Report rate, radio and power | Temporary report rates expire on the collar. Downlinks share interference checks. The default GPS power policy runs in firmware. Experimental GPS-by-time is built and off by default. | Decide rate from matched power and radio evidence. Compare default GPS policy and GPS-by-time on the same seasons, using fresh binary provenance. Mesh, multiple bases, relay behavior, and delivery under a high number of lagging collars are still underdeveloped. Keep the unfinished v7 margin and GPS-mode studies as artifacts. Verify inputs and binary before continuing either in the same directory. [Prior run names](https://github.com/flyboy-byte/fencecraft/blob/2afe9e20eb44343f5246f077271a4dbfd4f89004/HANDOFF.md#L16) |
+| Ranch-year and business | Seasonal samples, optional fault runs, first battery and radio summaries and a base estimate. | Report completeness, provenance and sizing fixes first. Then measured power and coverage assumptions, support workload, maintenance and cost per head with uncertainties. Sampled synthetic seasons and seeded cows support comparisons within the model. Field claims need independent evidence. [Roadmap Phase 3](ROADMAP.md#the-phases) · [Audit #68](https://github.com/flyboy-byte/fencecraft/pull/68) |
+| Product and scale | View-only shared public ranch, browser-owned private sandboxes, PWA shell, bounded worker and capacity state. | Full phone check and one over-capacity soak with more visitors than slots while live ingest continues. Verify queue, reconnect, low disk and recovery, then measure memory, database growth and live latency. Multi-user roles, shared ranch access and offline herd data need product decisions. TWA still needs packaging, signing, association verification and a real Android check. [Demo operations](deploy/docs/demo-operations.md) · [Feature register](app/docs/features.md) |
+| Research and customer validation | Opt-in collection and archive tooling exist. PLAN records collection off and no VPS retention/export/restore drill. | Prove opt-in through export and restore. Add attributed per-move outcomes and observation coverage. Visitor actions, synthetic cow output and field measurements answer different questions. Try the demo with ranchers and log feedback using the repo's interview guidance. The repo records zero interviews, with a target of five interviews and two willing pilot sites. [Data plan](deploy/docs/demo-operations.md#data-collection) · [Validation](docs/business/validation.md) |
+| Collar and field | Common C++ core and Wio Tracker L1 Zephyr build. | E6 Renode, E5 one real board in the loop, measured power/radio and qualified safety and welfare validation. Field-serviceability, final cost, and practical repair procedures remain early. No board has run in the project evidence. Hardware purchase and field work remain parked. [Firmware](firmware/README.md) · [Roadmap phases](ROADMAP.md#the-phases) |
+
+## OpenPasture and OpenCollar
+
+**What exists.** OpenPasture is a peer with a possible connection through recommended paddock geometry. The pinned OpenCollar C core already runs unchanged in [`opsim.devices`](sim/opsim/devices.py) with direct fixes and commands and returns timed sound events. That is F14 gates 1–3. The full `Runner` uses the Fencecraft collar, radio and base stack. OpenCollar transport, board image and end-to-end app integration remain open. The current sound mapping is uncalibrated for evaluating cattle response. #68 reproduces the process-wide bank problem that replaces an existing bank's flash view when a second bank is created. The repo confirms the technical proof and the intent to treat OpenPasture as a peer. It provides no confirmation of an external agreement. [F14](PLAN.md#3-now-phase-1-one-engine) · [Prior-art entry](SPEC.md#10-prior-art) · [OpenCollar](https://github.com/open-pasture/opencollar)
+
+**Proposed first shared scenario.**
+
+1. Take one documented paddock geometry example from OpenPasture, retain its source and coordinate conventions, and preview it in Fencecraft's sandbox using the current fence validation. Refresh or reject invalid geometry without sending it. A checked-in, appropriately licensed fixture is enough for the first slice.
+2. Run one replayable world on the Fencecraft and pinned OpenCollar paths, using identical starting land, herd, seed and time. Run each bank in its own process until independent state is enforced and tested. Show the command, what the core accepted or applied, and what the operator could observe. Label host-injected data as such. Check one delayed or unavailable report and one restart.
+3. Finish F14's timed-cue modeling before interpreting different cattle outcomes. Consider a transport adapter after the first replay proves an operator or research need. Build against the peer's protocol boundary so the simulated ranch does not become a second grazing recommendation product.
+
+## A cheaper loop for the next feature
+
+- **Tests.** Begin with one fixture, a controlled ranch clock and one acceptance case plus a failure or restart case. Check pure decisions quickly, use the real UI with a scripted state for a five-second phone loop, then use PostGIS and firmware for the integration boundary. Track suite durations and skips. Run `tools/check.sh` for the exact release candidate. Add scenario and binary provenance before relying on cached multi-season work. [Build sheets](docs/build-sheets.md) · [Release check](tools/check.sh)
+- **Logs.** Start at move transitions. Record a stable run and move ID, action and reason, ranch time and wall time, eligible and confirmed counts, build and scenario reference. Distinguish app requests, collar reports and model truth by their source. Keep event sequences replayable, collection opt-in, exports bounded, and restore tested. Preserve missing samples as missing. [Collector](server/engine/research.py) · [Archive process](deploy/docs/demo-operations.md#data-collection)
+- **Features and modules.** Write down who uses a feature, what failure the operator can recover from, and what evidence promotes it out of the sandbox. Give a new part typed inputs and outputs, a clock contract, an owner for its state, and a restart test. Use one fixture through the simulator, backend and UI before generalizing the module interface. Increase concurrency after measuring the live ranch under load. [Engine design](sim/docs/ranch-engine.md) · [Audit #68](https://github.com/flyboy-byte/fencecraft/pull/68)
+
+**Paste into Claude:** Read this handoff, ROADMAP, PLAN §3 and PRs #68 and #69. Start with the phone stalled-move workflow and short checks. Reconcile the release and evidence gaps before resuming long trials. Keep the regular ranch simple, the sandbox adjustable and the engine shared. Treat OpenPasture geometry plus one two-core replay as a proposed next integration milestone.
