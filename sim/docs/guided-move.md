@@ -253,8 +253,14 @@ fast report rate (a dead server would leave it on), any app control (API only).
 **Gate: not passed.** v7 pushed this time (7-11 steps) and was 2-3 h sooner on seeds 1-2, but pulses went over the open
 move's on seeds 2-3 and a cow was out 17 min on seed 3. Why (read from the step logs): each step could leave two more
 behind and nothing capped the total, so cows behind piled up to 8 (seed 2) and 6 (seed 3); they drew the extra cues and
-pulses. Fix 2026-12-04: `push.room_behind`, never more than the step share (a tenth) behind in all. Rerun of v7 alone
-on the same seeds: `runs/v7-front-capped-2026-12-04/`.
+pulses. Tried 2026-12-04: `push.room_behind`, never more than the step share (a tenth) behind in all. Rerun of v7 alone
+on the same seeds (`runs/v7-front-capped-2026-12-04/`): seed 1 8.0 h, 67 pulses, 2 loose, **148 min**; seed 2 10.2 h, 52,
+0; seed 3 14.8 h, 33, 2 loose 35 min, 1 escape. Never more than 3 behind, as meant, but worse: on seed 1 a herd fence
+switched on with two cows 6-13 m outside it and no fence of their own ("outside at switch", the line jumped 34 m in
+one step while 3 were behind). **Reverted** (the per-step limit only, as before; the float fix to the share kept).
+Three seeds can't say whether the cap causes that or only changed the timing. The next step is design, not tuning:
+how a cow is handed between her own fence and the herd's, and never moving the herd line past a cow who has no fence
+of her own yet. v6 stays the default.
 
 **F24a: the study search, scoped (PROPOSED, Claude, 2026-12-02; owner: scope it, don't run it yet)**
 

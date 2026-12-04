@@ -27,7 +27,8 @@ HISTORY_KEY = "guide_history"  # {collar: [steps she was left behind, steps]}
 
 
 def room_behind(herd: int, behind: int) -> int:
-    """How many more cows the next step may leave behind: at most PRESS_MAX_PER_STEP at once, and never more than the
+    """NOT USED (reverted 2026-12-04, see step()). How many more cows the next step may leave behind: at most
+    PRESS_MAX_PER_STEP at once, and never more than the
     STEP_SHARE rule's share of the herd behind in all. The v7 trial with the trough at the front (2026-12-04) had no
     total cap: cows behind piled up to 8 of 30, and they drew the extra cues and pulses, and the 17-minute loose cow,
     that failed the gate."""
@@ -110,7 +111,10 @@ def step(conn, plan: dict, now: int, cows: list[dict], trend: dict, interval: in
             # Whoever the new fence wouldn't safely hold is left behind it, with a fence of her own.
             left = [c for c in with_herd
                     if not guide._contains(rings, [c], trend, now, interval, to, back, previous=plan["opened_rings"])]
-            allowed = room_behind(len(cows), len(lagging))
+            # The per-step limit only. A cap on cows behind in all (room_behind) was tried 2026-12-04 and reverted: it
+            # stopped the pile-up but the rerun had a herd fence switch on with two cows outside it and no fence of
+            # their own (148 min loose, seed 1; guided-move.md). Kept for the next design pass, not used.
+            allowed = max(1, min(int((1 - STEP_SHARE) * len(cows) + 1e-9), PRESS_MAX_PER_STEP))
             if len(left) > allowed:
                 out["reason"] = (f"Waiting: {len(left)} cows would be left behind the next fence"
                                  + (f" ({len(lagging)} already are)." if lagging else "."))

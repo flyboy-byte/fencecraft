@@ -69,35 +69,6 @@ def test_one_cow_staying_put_does_not_stop_the_move(app):
         assert fences.current_config(conn)["settings"]["report_interval_min"] == 10
 
 
-def test_the_herd_line_waits_while_its_share_is_already_behind(app):
-    """Three cows of 20 stay put: never more than two (a tenth) are left behind in all; once one is, the other two would
-    make three, so the herd's line waits rather than leave them."""
-    h, feed = login(app), Feed(app)
-    ids = list(range(1000, 1020))
-    still = ids[:3]
-    lat = lambda i: 34.0505 + 0.00008 * (i % 20)  # noqa: E731
-    feed.send(*[feed.status(c, T0, lat=lat(c), lon=-106.8990) for c in ids])
-    assert app.post("/api/fences", json={"inclusion": square(-106.9, 34.05, 0.003), "name": "West",
-                                         "accept_warnings": True}, headers=h).status_code in (200, 201)
-    r = app.post("/api/move", json={"inclusion": square(-106.897, 34.05, 0.003), "name": "East", "mode": "guide",
-                                    "guide_version": 7, "report_min": 2, "lag_report_min": 1,
-                                    "accept_warnings": True}, headers=h)
-    assert r.status_code < 300, r.text
-    begin, most, capped = r.json()["begin"], 0, False
-    db = app.app.state.db
-    for k in range(40):
-        t = begin + 120 * k
-        lon = min(-106.8955, -106.8990 + 0.00025 * k)
-        feed.send(*[feed.status(c, t, lat=lat(c), lon=-106.8993 if c in still else lon) for c in ids])
-        with db.connection() as conn:
-            moves.advance(conn)
-            plan = get_meta(conn, "herd_move")
-        most = max(most, len(plan.get("lagging", {})))
-        capped = capped or "already are" in (plan.get("reason") or "")
-    assert 1 <= most <= 2 and capped and plan["dest"] is None
-    app.post("/api/move/cancel", headers=h)
-
-
 def test_move_mode_reports_lapse_on_the_collar_and_in_the_engine_and_a_reboot_gets_them_again(app):
     """The faster report rate is temporary (CONFIG ttl_q): collars go back after fences.TEMP_TTL_Q quarter hours or a
     reboot. The engine expects the usual rate from the same time, and offers it again to a collar that rebooted."""
