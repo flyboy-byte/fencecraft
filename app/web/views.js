@@ -257,6 +257,22 @@ export function herdView(app) {
   ];
 }
 
+// B5 (Monil audit): a cow outside gets a short what-to-do, from how the collar behaves: after an escape it stays
+// quiet (no sound, no pulse) until she is back inside past the warning zone, so walking her in never shocks her.
+function escapeCard(app, c) {
+  const seen = c.last_fix ? ago(c.last_fix, c.ranch_time) : "never";
+  return h("section", { class: "card escape" },
+    h("div", { class: "eyebrow bad" }, "Outside the fence"),
+    h("ol", { class: "todo" },
+      h("li", {}, h("b", {}, "Find her. "), `Last position ${seen}; the track on the map shows where she went out.`),
+      h("li", {}, h("b", {}, "Check that stretch. "), "Water or feed on the far side, a gap, a gate left open, "
+        + "the herd moved off without her."),
+      h("li", {}, h("b", {}, "Walk her back in. "), "Her collar stays quiet until she is well inside, so it won't "
+        + "sound or pulse while you bring her."),
+      h("li", {}, h("b", {}, "If she keeps going out, "), "move the fence to include what she is after, or take her ",
+        h("b", {}, "Off fence"), " below until you can deal with her.")));
+}
+
 function pulseCard(app, c) {
   const [state, why, todo] = pulseAvailability(c, app.state.ranch_time, app.state.report_interval_min || 10);
   return h("div", { class: "card" }, h("b", {}, `Pulse: ${state.toLowerCase()}`),
@@ -463,6 +479,7 @@ export async function animalSheet(app, id) {
       h("div", {}, h("b", { class: c.last24h.pulses ? "bad" : "" }, String(c.last24h.pulses)), h("span", {}, "pulses 24 h"))),
     h("div", { class: "kv" }, h("span", { class: "muted" }, "Fence running"), h("b", {}, fenceLabel(app.state.fence, c.fence_running)),
       h("span", { class: "muted" }, "Position"), h("span", {}, ago(c.last_fix, c.ranch_time))),
+    k === "out" && escapeCard(app, c),
     pulseCard(app, c),
     offFenceCard(app, c),
     sandboxPage && collarTruth(app.movement?.truth, id),
