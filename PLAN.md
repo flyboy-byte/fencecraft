@@ -127,6 +127,16 @@ Later (hardware is paused, or not needed yet):
 
 ### 4b. Known problems (found, not fixed)
 
+**Battery life is set by paddock size (found 2026-12-04, first ranch-year report, `runs/ranch-year-2026-12-04-nm/`).**
+The NM dry-cow ranch (600 x 400 m, 40 cows) used 250-380 mAh a collar a day in the simulator; the worst collar would
+last about 8 days from full in winter. The paper estimate with the same currents is 37-139 mAh/day. Why (worked out,
+not run): the collar keeps its GPS on at 1 Hz within 3 warning-zone widths of the line (`Collar::need_continuous_gnss`,
+45 m at the 15 m zone, #33), and in this paddock that band is about a third of the ground, so a cow grazing evenly has
+the GPS on about 8 h a day (25 mA x 8 h ~ 200 mAh). The paper assumed 3 h near a fence, true only of big paddocks.
+Options (PROPOSED, Claude; owner's call, firmware rule #33): judge "near" by time to the line at her speed instead of a
+fixed distance (the same idea as item 13, warn on time to the line), or a duty-cycled fix (every 5-10 s) in the band
+when she is grazing slowly. The report's currents are datasheet-class until a board is measured.
+
 **Full audit 2026-12-02** ([Claude](docs/audits/claude-full-audit-2026-12-02.md); Codex
 [#56](docs/audits/codex-collar-base-recovery-2026-12-02.md) and [#57](docs/audits/codex-cows-world-engine-2026-12-02.md),
 merged). **Fixed 2026-12-02 (owner: "fix all"):** Claude #1-#7, #9, #10, #13-#16 (except below);
