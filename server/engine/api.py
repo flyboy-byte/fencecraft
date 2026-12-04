@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field
 
 from opcodec import Config
 
-from . import alerts, fences, groups, learning, marks, moves, paddocks, research, rotation, sandbox, strips
+from . import alerts, fences, groups, learning, marks, moves, paddocks, research, rotation, sandbox, strips, training
 from .config import Settings
 from .db import VISITOR_FENCED, Database, RanchMissing, SandboxDatabase, ranch_now, set_meta
 from .exports import CSV_SLOTS, RanchCSV
@@ -127,6 +127,7 @@ def create_app(settings: Settings) -> FastAPI:
             moves.advance(conn)
             strips.advance(conn)
             rotation.advance(conn)
+            training.advance(conn)
             alerts.tick(conn, settings, time.time())
             if settings.public:
                 visitors.flush(conn)
@@ -471,10 +472,11 @@ def create_app(settings: Settings) -> FastAPI:
             move = moves.status(conn)
             strip = strips.status(conn)
             rot = rotation.status(conn)
+            trained = training.status(conn)
             land = marks.land(conn)
         online = bool(base) and base["ago"] is not None and base["ago"] <= settings.base_offline_s
         return {"ranch_time": now, "collars": collars, "fence": fence, "marks": marked, "paddocks": saved, "move": move, "strip": strip, "rotation": rot,
-                "groups": herd_groups,
+                "training": trained, "groups": herd_groups,
                 "land": land, "alerts_open": n_alerts,
                 "report_interval_min": cfg["settings"]["report_interval_min"] if cfg else Config(1).report_interval_min,
                 "base": {"online": online, "seen_s_ago": base["ago"] if base else None,
@@ -656,6 +658,28 @@ def create_app(settings: Settings) -> FastAPI:
         out = change_move(d, lambda conn: moves.start(conn, body), "herd_move_started")
         if "needs_confirmation" in out:
             return JSONResponse({"warnings": out["needs_confirmation"]}, status_code=409)
+        return out
+
+    # Training week (PLAN B1): sound-only settling, then full cues, with who has met the sound and the pulse.
+    @app.get("/api/training", dependencies=app_api)
+    def get_training(d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            return training.status(conn)
+
+    @app.post("/api/training/start", status_code=201, dependencies=edit_api)
+    def start_training(d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            out = training.start(conn)
+        if isinstance(d, Database):
+            state["rev"] += 1
+        return out
+
+    @app.post("/api/training/stop", dependencies=edit_api)
+    def stop_training(d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            out = training.stop(conn)
+        if isinstance(d, Database):
+            state["rev"] += 1
         return out
 
     @app.get("/api/rotation", dependencies=app_api)

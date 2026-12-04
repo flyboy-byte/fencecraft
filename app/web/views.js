@@ -102,6 +102,47 @@ export async function alertsView(app) {
 const LEARN = { learned: ["Learned the fence", "#3c8a3c"], learned_before: ["Learned (no warnings this week)", "#6f9f6f"],
   learning: ["Still learning", "#d08a1e"], too_few: ["Too few warnings to tell", "#8a8a8a"] };
 
+// Training week (PLAN B1, engine/training.py): settle on sound only, then full cues; who has met the sound and the pulse.
+function trainingCard(app) {
+  const tr = app.state.training, now = app.state.ranch_time;
+  const go = (path, ask) => async () => {
+    if (ask && !confirm(ask)) return;
+    try { await api(path, {}); app.refresh(true); } catch (e) { toast(e.message); }
+  };
+  if (!tr || tr.state !== "running") {
+    const last = tr && h("p", { class: "muted small" }, `${tr.state === "done" ? "Last training finished" : "Last training stopped"} `
+      + `${when(tr.ended)}: ${tr.heard} of ${tr.total} heard the sound, ${tr.felt} felt a pulse.`);
+    if (viewOnly()) return last ? h("section", { class: "card" }, h("div", { class: "eyebrow" }, "Training week"), last) : null;
+    return h("section", { class: "card training" },
+      h("div", { class: "row", style: "margin:0" }, h("div", { class: "grow" }, h("div", { class: "eyebrow" }, "New herd?"),
+        h("h2", { class: "card-title" }, "Training week")),
+      h("button", { onclick: go("training/start", "Start a training week? Collars play the sound only for the first day "
+        + "(no pulse), then full cues for six days. Use a small paddock with a real fence behind the virtual one.") },
+      "Start")),
+      h("p", { class: "muted small" }, "Seven days: a day of sound only, then each cow meets the pulse and learns to turn "
+        + "on the sound. The app tracks who has heard and felt it."),
+      last);
+  }
+  const day = Math.min(7, Math.floor((now - tr.started) / 86400) + 1);
+  const ph = tr.phases[tr.phase] ?? tr.phases.at(-1);
+  const behind = tr.cows.filter((c) => !c.heard || (tr.phase > 0 && !c.felt));
+  const meter = (n, label) => h("div", { class: "meter" }, h("div", { class: "row", style: "margin:0" },
+    h("span", { class: "grow" }, label), h("b", {}, `${n} of ${tr.total}`)),
+  h("div", { class: "bar" }, h("i", { style: `flex:${n};background:var(--accent)` }), h("i", { style: `flex:${tr.total - n}` })));
+  return h("section", { class: "card training" },
+    h("div", { class: "row", style: "margin:0" }, h("div", { class: "grow" },
+      h("div", { class: "eyebrow" }, `Training · day ${day} of 7`), h("h2", { class: "card-title" }, ph.name[0].toUpperCase() + ph.name.slice(1))),
+    !viewOnly() && h("button", { class: "small ghost bad", onclick: go("training/stop", "Stop training? Full cues stay on.") }, "Stop")),
+    h("ol", { class: "phases" }, tr.phases.map((p, i) => h("li", { class: i < tr.phase ? "done" : i === tr.phase ? "now" : "" },
+      h("span", {}, p.name), h("small", {}, `${p.days} d`)))),
+    h("p", { class: "muted small" }, ph.what + (tr.phase_end ? ` · next phase ${when(tr.phase_end)}` : "")),
+    meter(tr.heard, "Heard the sound"),
+    meter(tr.felt, tr.phase === 0 ? "Felt a pulse (from day 2)" : "Felt a pulse"),
+    behind.length > 0 && tr.phase > 0 && h("div", { class: "digest-row" }, h("span", { class: "muted" }, "Still to meet both"),
+      h("div", { class: "chips" }, behind.slice(0, 12).map((c) => h("button", { onclick: () => app.show(c.id) }, c.name,
+        h("span", { class: "n" }, !c.heard ? "no sound" : "no pulse"))))));
+}
+
 // Groups with their own fence (A4). Choosing members: tap animals in the list, then Save.
 function groupsCard(app) {
   const groups = app.state.groups ?? [];
@@ -185,6 +226,7 @@ export function herdView(app) {
     h("div", { class: "chips", role: "toolbar", "aria-label": "Filter the herd" },
       chip(!app.herdFilter && !app.learnFilter, "All", live.length, () => { app.learnFilter = ""; app.openHerd(""); }),
       statusChips, learnChips.length > 0 && h("span", { class: "chips-gap" }), learnChips),
+    trainingCard(app),
     groupsCard(app),
     !rows.length && h("p", {class: "muted"}, app.herdFilter || app.filter || app.learnFilter ? "No animals match." : "No collars heard yet."),
     rows.length > 0 && h("div", { class: "list" }, rows.map((c) => {

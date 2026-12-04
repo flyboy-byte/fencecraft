@@ -23,7 +23,7 @@ from opsim.bridge import BridgeBackend
 from opsim.native import find_lib
 from opsim.run import Runner, parse_args
 
-from . import alerts, fences, marks, moves, paddocks, research, rotation, strips
+from . import alerts, fences, marks, moves, paddocks, research, rotation, strips, training
 from .config import Settings
 from .db import VISITOR_FENCED, Database, RanchMissing, SandboxDatabase, get_meta, set_meta, set_ranch_clock
 from .ingest import ingest
@@ -205,6 +205,7 @@ class Session:
                 moves.advance(conn)
                 strips.advance(conn)
                 rotation.advance(conn)
+                training.advance(conn)
                 alerts.tick(conn, self.settings, time.time())
             desired = fences.desired_downlinks(conn)
             herd = runner.herd

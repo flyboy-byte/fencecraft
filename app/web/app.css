@@ -599,3 +599,15 @@ ul.exports { display: grid; gap: 0; background: var(--card); border: 1px solid v
 ul.exports li { padding: 0; }
 ul.exports li + li { border-top: 1px solid var(--hair); }
 ul.exports a { display: block; padding: 13px 16px; text-decoration: none; }
+
+/* ---- training week ---- */
+.card.training { display: grid; gap: 8px; }
+.card.training .card-title { margin: 0; }
+ol.phases { list-style: none; padding: 0; margin: 4px 0 0; display: grid; grid-template-columns: 1fr 2fr 4fr; gap: 4px; }
+ol.phases li { border-radius: 8px; padding: 6px 8px; background: var(--grid); display: grid; gap: 0; min-width: 0;
+  font-size: 12.5px; font-weight: 650; color: var(--muted); }
+ol.phases li span { text-transform: capitalize; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+ol.phases li.done { background: var(--accent-soft); color: var(--accent); }
+ol.phases li.now { background: var(--accent); color: var(--accent-ink); }
+ol.phases small { font-weight: 500; opacity: .8; font-size: 11.5px; }
+.meter { display: grid; gap: 4px; font-size: 14px; }
