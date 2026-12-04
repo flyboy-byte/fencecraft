@@ -10,6 +10,7 @@ Writes <out>/results.md and results.json. Exit code 1 if anything misses.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import subprocess
 import sys
@@ -166,10 +167,49 @@ TARGETS = [
 ]
 
 
+def _cached(out: Path, fn, *args):
+    """fn(*args), kept in out/cache: a rerun with the same --out and settings reuses it (2026-12-04)."""
+    key = hashlib.sha256(json.dumps([fn.__name__, args], default=str).encode()).hexdigest()[:16]
+    f = out / "cache" / f"{fn.__name__}-{key}.json"
+    if f.exists():
+        return json.loads(f.read_text())
+    got = fn(*args)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(got, default=float))
+    tmp.replace(f)
+    return got
+
+
+def _run_sims(cmds: dict, workers: int = 6):
+    """Full-firmware runs {key: (run dir, command)}. A dir that already finished the same command is kept; each new
+    one is marked finished as it ends, and a failure doesn't stop the others (all failures are reported at the end).
+    So a rerun with the same --out carries on where a crash or a stop left off."""
+    def finished(d, c):
+        f = d / "finished.json"
+        return f.exists() and (d / "summary.json").exists() and json.loads(f.read_text()) == c[1:]
+
+    todo = {k: (d, c) for k, (d, c) in cmds.items() if not finished(d, c)}
+    if len(todo) < len(cmds):
+        print(f"kept {len(cmds) - len(todo)} finished run(s)", flush=True)
+    failed = []
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        jobs = {k: pool.submit(subprocess.run, c, capture_output=True) for k, (_, c) in todo.items()}
+        for k, j in jobs.items():
+            r = j.result()
+            if r.returncode in (0, 2):
+                d, c = todo[k]
+                (d / "finished.json").write_text(json.dumps(c[1:]))
+            else:
+                failed.append(f"run {k} failed: {r.stderr.decode()[-2000:]}")
+    if failed:
+        sys.exit("\n".join(failed))
+
+
 def behaviour(a) -> list[tuple]:
     runs = [("summer", a.days), ("hot", a.short_days), ("mild", a.short_days), ("wet", a.short_days)]
     with ProcessPoolExecutor(max_workers=len(runs)) as pool:
-        jobs = {s: pool.submit(observe, s, d, a.cows, a.seed, a.cow) for s, d in runs}
+        jobs = {s: pool.submit(_cached, Path(a.out), observe, s, d, a.cows, a.seed, a.cow) for s, d in runs}
         got = {s: j.result() for s, j in jobs.items()}
     main = got["summer"]
     rows = [(i, name, main[key], lo, hi, lo <= main[key] <= hi) for i, name, key, lo, hi in TARGETS]
@@ -185,7 +225,7 @@ def behaviour(a) -> list[tuple]:
 
 def classes(a) -> list[tuple]:
     with ProcessPoolExecutor(max_workers=3) as pool:
-        jobs = {c: pool.submit(observe, "summer", a.short_days, a.cows, a.seed, a.cow, c)
+        jobs = {c: pool.submit(_cached, Path(a.out), observe, "summer", a.short_days, a.cows, a.seed, a.cow, c)
                 for c in ("dry", "pairs", "yearlings")}
         got = {c: j.result() for c, j in jobs.items()}
     a.raw_classes = got
@@ -209,11 +249,7 @@ def fence_classes(a) -> list[tuple]:
                         "static", "--cattle", c, "--keep-going", "--track-s", "0", "--out", str(out / f"{c}-s{seed}"),
                         *[x for s in a.cow for x in ("--cow", s)]]
             for c in ("dry", "pairs") for seed in (1, 2, 3)}
-    with ProcessPoolExecutor(max_workers=6) as pool:
-        done = {k: pool.submit(subprocess.run, c, capture_output=True) for k, c in cmds.items()}
-        for k, j in done.items():
-            if j.result().returncode not in (0, 2):
-                sys.exit(f"run {k} failed: {j.result().stderr.decode()[-2000:]}")
+    _run_sims({k: (out / f"{k[0]}-s{k[1]}", c) for k, c in cmds.items()})
     s = {(c, seed): json.loads((out / f"{c}-s{seed}" / "summary.json").read_text()) for c, seed in cmds}
     inside = {c: float(np.mean([s[(c, n)]["by_kind"][c]["containment"] for n in (1, 2, 3)])) for c in ("dry", "pairs")}
     a.fence_class_detail = {f"{c}-s{n}": s[(c, n)]["by_kind"] for c, n in cmds}
@@ -233,11 +269,7 @@ def fence_runs(a) -> list[tuple]:
             cmds[(plan, seed)] = (d, [sys.executable, "-m", "opsim.run", "--cows", "40", "--days", str(days), "--seed",
                                       str(seed), "--plan", plan, "--keep-going", "--track-s", "3600", "--out", str(d),
                                       *[x for s in a.cow for x in ("--cow", s)]])
-    with ProcessPoolExecutor(max_workers=6) as pool:
-        done = {k: pool.submit(subprocess.run, c, capture_output=True) for k, (_, c) in cmds.items()}
-        for k, j in done.items():
-            if j.result().returncode not in (0, 2):
-                sys.exit(f"run {k} failed: {j.result().stderr.decode()[-2000:]}")
+    _run_sims(cmds)
     s = {k: json.loads((d / "summary.json").read_text()) for k, (d, _) in cmds.items()}
     ratio, decline, inside, spread, settle, violations, ratio_fall, near_line = [], [], [], [], [], 0, [], []
     for seed in a.fence_seeds:

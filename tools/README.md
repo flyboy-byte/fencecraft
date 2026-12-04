@@ -11,6 +11,9 @@
   last 24 sim hours of what the herd did and why. Saves to `runs/fleet/`. Runs `engine.fleet` there over ssh (#99).
 - `research-export.py`: archive authorized demo observations and daily totals in SQLite ([runbook](../deploy/docs/demo-operations.md#data-collection)).
 - `research-coverage.py`: check a private demo archive and summarize observed and missing ranch hours.
+- `trial_jobs.py`: how both trials run their jobs: each run saved to `<out>/done/` as it finishes, failures to
+  `<out>/failed/` with the error; run again with the same `--out` to carry on (`--fresh` starts over).
+  `opsim.cattle.calibrate` keeps its finished runs the same way.
 - `live_ranch_trial.py`: the public ranch's layout (static owner, 4 paddocks, troughs, looping rotation) on this
   computer; says whether the rotation's moves finish and where the herd waits.
 - `herd_move_trial.py` (`--water back|front`): runs Move herd on simulated cows through the real engine and firmware, and says how long

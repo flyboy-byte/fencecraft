@@ -20,9 +20,10 @@ import socket
 import subprocess
 import tempfile
 import time
+import sys
 import uuid
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -32,6 +33,9 @@ from engine.api import create_app
 from engine.config import Settings
 from engine.resources import Capacity, ResourceBudget
 from engine.sandbox_runner import Supervisor
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from trial_jobs import run_jobs  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 MINE = {"X-Ranch": "mine"}
@@ -201,6 +205,10 @@ def _one(job) -> dict:
     return _one_db(admin, args, trial)
 
 
+def _one_settings(admin: str, args: dict) -> dict:
+    return _one_db(admin, args, trial)
+
+
 def _one_db(admin: str, args: dict, fn) -> dict:
     """fn(db_url, work_dir, **args) on a database of its own, dropped afterwards."""
     import psycopg
@@ -232,30 +240,21 @@ def main(argv=None):
     ap.add_argument("--lag-report-min", type=int, help="v7: for a cow behind the push fence")
     ap.add_argument("--water", default="back", choices=sorted(OLD_WATER_X), help="where the old paddock's trough is")
     ap.add_argument("--out", type=Path, default=Path("runs/herd-move"))
+    ap.add_argument("--fresh", action="store_true", help="forget finished runs in --out and run them all again")
     a = ap.parse_args(argv)
     a.out.mkdir(parents=True, exist_ok=True)
     admin, container = _database()
     try:
-        jobs = [(admin, dict(work=str(a.out), seed=seed, cows=a.cows, grazed=grazed, close_at=a.close_at, mode=mode,
-                             before_s=int(a.before_days * 86400), after_s=int(a.after_days * 86400), guide_version=v,
-                             report_min=a.report_min, lag_report_min=a.lag_report_min, water=a.water))
+        jobs = [dict(work=str(a.out), seed=seed, cows=a.cows, grazed=grazed, close_at=a.close_at, mode=mode,
+                     before_s=int(a.before_days * 86400), after_s=int(a.after_days * 86400), guide_version=v,
+                     report_min=a.report_min, lag_report_min=a.lag_report_min, water=a.water)
                 for mode in a.modes for v in (a.guide_version if mode == "guide" else [6])
                 for grazed in a.grazed for seed in a.seeds]
-        results = []
-        with ProcessPoolExecutor(a.jobs) as pool:  # one run failing keeps the others' results (2026-12-04)
-            futures = {pool.submit(_one, j): j[1] for j in jobs}
-            for f in as_completed(futures):
-                job = futures[f]
-                try:
-                    results.append(f.result())
-                except Exception as e:  # noqa: BLE001 - reported in the results, not hidden
-                    results.append({k: job[k] for k in ("seed", "mode", "guide_version", "grazed")} |
-                                   {"error": f"{type(e).__name__}: {e}"})
-                (a.out / "results.json").write_text(json.dumps(results, indent=1))
+        # Each run is saved as it finishes; run again with the same --out to carry on (tools/trial_jobs.py).
+        results = run_jobs(a.out, jobs, partial(_one_settings, admin), a.jobs, fresh=a.fresh)
     finally:
         if container:
             subprocess.run(["docker", "rm", "-f", container], capture_output=True)
-    (a.out / "results.json").write_text(json.dumps(results, indent=1))
     for r in results:
         print(json.dumps({k: v for k, v in r.items() if k != "series"}))
 

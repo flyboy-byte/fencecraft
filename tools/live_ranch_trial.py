@@ -14,8 +14,8 @@ import argparse
 import json
 import sys
 from collections import Counter
-from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timedelta, timezone
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -29,6 +29,7 @@ from opsim.cattle.herd import WHY
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from herd_move_trial import _database, _one_db  # noqa: E402
+from trial_jobs import run_jobs  # noqa: E402
 from seed_live_demo import X_SPLIT, Y_SPLIT, paddocks  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -122,8 +123,7 @@ def _run(client, session, seed, before_s, after_s) -> dict:
             "timeline": timeline}
 
 
-def _job(job):
-    admin, args = job
+def _job(admin: str, args: dict) -> dict:
     return _one_db(admin, args, trial)
 
 
@@ -134,19 +134,19 @@ def main(argv=None):
     ap.add_argument("--after-days", type=float, default=2.0)
     ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--out", type=Path, default=Path("runs/live-trial"))
+    ap.add_argument("--fresh", action="store_true", help="forget finished runs in --out and run them all again")
     a = ap.parse_args(argv)
     a.out.mkdir(parents=True, exist_ok=True)
     admin, container = _database()
     try:
-        jobs = [(admin, {"work": str(a.out), "seed": s, "before_s": int(a.before_days * 86400),
-                         "after_s": int(a.after_days * 86400)}) for s in a.seeds]
-        with ProcessPoolExecutor(a.jobs) as pool:
-            results = list(pool.map(_job, jobs))
+        jobs = [{"work": str(a.out), "seed": s, "before_s": int(a.before_days * 86400),
+                 "after_s": int(a.after_days * 86400)} for s in a.seeds]
+        # Each run is saved as it finishes; run again with the same --out to carry on (tools/trial_jobs.py).
+        results = run_jobs(a.out, jobs, partial(_job, admin), a.jobs, fresh=a.fresh)
     finally:
         if container:
             import subprocess
             subprocess.run(["docker", "rm", "-f", container], capture_output=True)
-    (a.out / "results.json").write_text(json.dumps(results, indent=1))
     for r in results:
         print(json.dumps({k: v for k, v in r.items() if k != "timeline"}))
     return 0
