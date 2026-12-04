@@ -1,4 +1,4 @@
-import { KINDS, api, fenceReadiness, h, kind, sandboxPage, session, setDayOne, setLoggedOut, toast, when } from "./ui.js";
+import { KINDS, api, fenceReadiness, h, icon, kind, sandboxPage, session, setDayOne, setLoggedOut, toast, when } from "./ui.js";
 import { openSandboxSettings } from "./sandbox-settings.js";
 import { RanchMap } from "./map.js";
 import { FenceTab } from "./fence.js";
@@ -185,13 +185,7 @@ const app = {
       : b.backlog > 200 ? ["Catching up", "warn"] : ["Base online", "ok"];
     $("base").textContent = text;
     $("base").className = `pill ${cls}`;
-    const counts = {};
-    for (const c of s.collars.filter((x) => !x.retired)) {
-      const k = kind(c, s.ranch_time, s.report_interval_min);
-      counts[k] = (counts[k] ?? 0) + 1;
-    }
-    $("summary").textContent = `${s.collars.filter((x) => !x.retired).length} animals`
-      + ["out", "attention", "quiet"].filter((k) => counts[k]).map((k) => ` · ${counts[k]} ${KINDS[k].label.toLowerCase()}`).join("");
+    $("summary").textContent = `${s.collars.filter((x) => !x.retired).length} head`;
     $("clock").textContent = when(s.ranch_time);
     $("badge").textContent = s.alerts_open;
     $("badge").hidden = !s.alerts_open;
@@ -205,78 +199,101 @@ const app = {
     if (area.hidden) return;
     const {collars, ranch_time: now, report_interval_min: interval, fence, alerts_open: alerts} = this.state;
     const counts = {out: 0, attention: 0, quiet: 0};
+    let total = 0;
     for (const collar of collars) {
       if (collar.retired) continue;
+      total++;
       const status = kind(collar, now, interval);
       if (Object.hasOwn(counts, status)) counts[status]++;
     }
-    const action = (title, body, handler, style = "") => h("button", {class: `brief-action ${style}`, onclick: handler},
-      h("span", {}, title), h("strong", {}, body));
-    const readiness = fenceReadiness(fence, now);
-    const needs = ["out", "attention", "quiet"].filter((key) => counts[key] > 0);
-    const alertsLabel = alerts ? `${alerts} open` : "No open alerts";
+    // One headline: the move under way, else where the herd is and what's next, else the fence.
+    const main = (eyebrow, title, sub, onclick, bar = null) => h("button", {class: "brief-main", onclick,
+      "aria-label": `${eyebrow}: ${title}`},
+    h("span", {class: "eyebrow"}, eyebrow), h("strong", {}, title), sub && h("span", {class: "sub"}, sub),
+    icon("chev", "chev"), bar);
     const walking = this.state.move?.state === "running" ? this.state.move : null;
-    const move = walking ? action(`Moving to ${walking.name}`,
-      this.sandboxWaiting() ? "Waiting for the simulator" : moveSummary(walking),
-      () => this.setTab("fence")) : readiness ? action(readiness.pending ? `Next move · ${readiness.time}` : "Current fence",
-      `${readiness.name} · ${this.sandboxWaiting() ? "Last known delivery" : readiness.label}`,
-      () => this.openDelivery(readiness.delivery.version), readiness.remaining || this.sandboxWaiting() ? "warn" : "") :
-      action("Fence", "No fence set", () => this.setTab("fence"));
-    // Where the herd is, as a paddock (#100), and what the rotation plan does next.
+    const readiness = fenceReadiness(fence, now);
     const home = (this.state.paddocks ?? []).find((p) => p.herd_here);
     const rot = this.state.rotation?.state === "running" ? this.state.rotation : null;
     const step = rot?.steps.find((x) => x.now), after = rot?.steps[rot.steps.indexOf(step) + 1] ?? (rot?.loop ? rot.steps[0] : null);
     // Under a day: hours ("4 h of 6 h"); else days ("day 3 of 7", "day 2 of 2.5").
     const stepAt = !step?.in ? null : step.days < 1
       ? `${Math.floor((now - step.in) / 3600)} h of ${Math.round(step.days * 24)} h`
-      : `day ${Math.floor((now - step.in) / 86400) + 1} of ${+step.days.toFixed(1)}`;
-    const paddockCard = home && action(`Herd in ${home.name}`, rot && step?.paddock_id === home.id && stepAt
-      ? `${stepAt}${after ? ` · then ${after.name}` : ""}` : paddockChip(home, now),
-    () => this.openPaddock(home.id));
-    const attention = h("div", {class: "brief-attention"},
-      needs.map((status) => action(KINDS[status].label, `${counts[status]} ${counts[status] === 1 ? "animal" : "animals"}`,
-        () => this.openHerd(status), status === "out" ? "bad" : "warn")),
-      action("Alerts", alertsLabel, () => this.setTab("alerts"), alerts ? "warn" : ""));
+      : `Day ${Math.floor((now - step.in) / 86400) + 1} of ${+step.days.toFixed(1)}`;
+    let head;
+    if (walking) {
+      const done = walking.stage === "opening" ? 0 : walking.dest != null
+        ? walking.cows.filter((c) => c.running === walking.dest && c.status_fresh).length
+        : walking.cows.filter((c) => c.position === "across").length;
+      head = main(`Moving to ${walking.name}`, this.sandboxWaiting() ? "Waiting for the simulator" : moveSummary(walking),
+        walking.stage === "opening" ? null : walking.reason, () => this.setTab("fence"),
+        walking.total ? h("div", {class: "bar"}, h("i", {style: `flex:${done};background:var(--accent)`}),
+          h("i", {style: `flex:${walking.total - done}`})) : null);
+    } else if (home) {
+      head = main("Herd in", home.name, rot && step?.paddock_id === home.id && stepAt
+        ? `${stepAt}${after ? ` · then ${after.name}` : ""}` : paddockChip(home, now), () => this.openPaddock(home.id));
+    } else if (readiness) {
+      head = main(readiness.pending ? `Next fence · ${readiness.time}` : "Fence", readiness.name,
+        this.sandboxWaiting() ? "Last known delivery" : readiness.label, () => this.openDelivery(readiness.delivery.version));
+    } else {
+      head = main("Fence", "No fence set", "Draw one on the Fence tab", () => this.setTab("fence"));
+    }
+    // The fence is still reaching collars while the herd sits in a paddock: say so as a chip.
+    const delivering = !walking && home && (readiness?.remaining || readiness?.pending);
+    const chip = (cls, text, onclick) => h("button", {class: cls, onclick}, text);
+    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    const chips = [
+      counts.out && chip("bad", `${counts.out} outside`, () => this.openHerd("out")),
+      counts.attention && chip("check", plural(counts.attention, "collar to check", "collars to check"), () => this.openHerd("attention")),
+      counts.quiet && chip("quiet", `${counts.quiet} not heard`, () => this.openHerd("quiet")),
+      !counts.out && !counts.attention && !counts.quiet && total > 0 && chip("ok", `All ${total} inside`, () => this.setTab("herd")),
+      delivering && chip("warn", readiness.label, () => this.openDelivery(readiness.delivery.version)),
+      alerts > 0 && chip("warn", plural(alerts, "alert", "alerts"), () => this.setTab("alerts")),
+    ].filter(Boolean);
     const focused = area.contains(document.activeElement);
     const index = focused ? Array.from(area.querySelectorAll("button")).indexOf(document.activeElement) : -1;
-    // The paddock card replaces "Current fence" unless the fence is still reaching collars (then both).
-    const first = walking || !paddockCard ? move : paddockCard;
-    const fenceToo = !walking && paddockCard && (readiness?.remaining || readiness?.pending) ? move : null;
-    area.replaceChildren(...[first, fenceToo, attention].filter(Boolean));
+    area.replaceChildren(head, ...(chips.length ? [h("div", {class: "brief-chips"}, chips)] : []));
     if (index >= 0) area.querySelectorAll("button")[index]?.focus({preventScroll: true});
   },
 
   mapbar() {
-    const toggle = (on, label, set) => h("button", { class: on ? "on" : "", onclick: set }, label);
+    const playing = Boolean(this.playback?.active);
+    const bg = (key) => h("button", {class: this.background === key ? "on" : "", onclick: () => {
+      this.background = key;
+      try { localStorage.setItem("background", key); } catch { /* private window */ }
+      this.map.basemap(key);
+      this.mapbar();
+    }}, BACKGROUNDS[key]);
+    const sw = (on, label, set) => h("label", {class: "switch"}, label,
+      h("button", {class: "toggle", role: "switch", "aria-checked": String(on), "aria-label": label, onclick: set}));
+    const layers = this.layersOpen && h("div", {class: "layers glass", role: "dialog", "aria-label": "Map layers"},
+      h("div", {class: "eyebrow"}, "Map"),
+      h("div", {class: "seg"}, Object.keys(BACKGROUNDS).map(bg)),
+      sw(this.heatOn, "Where they grazed, 24 h", () => { this.heatOn = !this.heatOn; this.mapbar(); this.heat(); }),
+      this.state?.land && h("button", {id: "show-land", title: "Brown dashed outline: the simulator’s physical boundary",
+        onclick: () => this.map.fit(this.state.land)}, "Show the land boundary"),
+      h("div", {class: "eyebrow"}, "Collar dots"),
+      h("div", {class: "legend"}, Object.values(KINDS).map((k) =>
+        h("span", {}, h("span", {class: "dot", style: `background:${k.color}`}), k.label))),
+      // F5: what the simulator overlay's marks mean, on the map while it's on (sandbox only).
+      sandboxPage && this.showTruth && h("div", {class: "muted", style: "font-size:12px"},
+        "◯ simulator's true position · ┄ app dot → true position · red line: radio unplugged"));
     $("mapbar").replaceChildren(
-      toggle(Boolean(this.playback?.active), "History", () => {
+      h("button", {class: `fab glass${playing ? " on" : ""}`, onclick: () => {
         if (this.playback.active) this.playback.close();
         else this.playback.open();
-      }),
-      toggle(this.heatOn, "Grazing, 24 h", () => { this.heatOn = !this.heatOn; this.mapbar(); this.heat(); }),
-      h("button", { "aria-label": "Change the map background", onclick: () => {
-        const names = Object.keys(BACKGROUNDS);
-        this.background = names[(names.indexOf(this.background) + 1) % names.length];
-        try { localStorage.setItem("background", this.background); } catch { /* private window */ }
-        this.map.basemap(this.background);
-        this.mapbar();
-      } }, BACKGROUNDS[this.background]),
-      h("button", { onclick: () => {
+      }}, icon("history"), "History"),
+      h("button", {class: `fab glass${this.layersOpen ? " on" : ""}`, "aria-expanded": String(Boolean(this.layersOpen)),
+        onclick: () => { this.layersOpen = !this.layersOpen; this.mapbar(); }}, icon("layers"), "Layers"),
+      h("button", {class: "fab glass icon", "aria-label": "Show all", title: "Show all", onclick: () => {
         // The fence, every saved paddock and every cow heard (audit 2026-12-01: paddocks sat off screen).
         const f = this.state?.fence;
         const pts = [...((f?.current ?? f?.next)?.rings?.[0] ?? []),
           ...(this.state.paddocks ?? []).flatMap((p) => p.rings[0]),
           ...this.state.collars.filter((c) => c.lat !== null && !c.retired).map((c) => [c.lon, c.lat])];
         if (pts.length) this.map.fit(pts);
-      } }, "Show all"),
-      h("button", { id: "show-land", hidden: !this.state?.land,
-        title: "Brown dashed outline: the simulator’s physical boundary",
-        onclick: () => this.map.fit(this.state.land) }, "Land boundary"),
-      h("div", { class: "legend" }, Object.values(KINDS).map((k) =>
-        h("span", {}, h("span", { class: "dot", style: `background:${k.color}` }), k.label))),
-      // F5: what the simulator overlay's marks mean, on the map while it's on (sandbox only).
-      sandboxPage && this.showTruth ? h("span", { class: "muted", style: "font-size:12px;align-self:center" },
-        "◯ simulator's true position · ┄ app dot → true position · red line: radio unplugged") : "",
+      }}, icon("fit")),
+      ...(layers ? [layers] : []),
     );
   },
 
@@ -589,7 +606,7 @@ $("login").addEventListener("submit", async (e) => {
 });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && app.timer) app.refresh(); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-$("owner-login").addEventListener("click", showLogin);
+$("owner-login").addEventListener("click", () => { $("help").close(); showLogin(); });
 $("back-to-demo").addEventListener("click", () => start());
 $("demo-help").addEventListener("click", () => $("help").showModal());
 $("demo-feedback").addEventListener("click", () => $("feedback").showModal());

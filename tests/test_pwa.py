@@ -79,7 +79,7 @@ def test_phone_pwa_reconnects_after_offline_launch(phone_page):
 def test_slow_snapshot_coalesces_timer_and_tab_refreshes(phone_page):
     playwright, page, url = phone_page
     page.goto(url)
-    playwright.expect(page.locator("#summary")).to_have_text("0 animals")
+    playwright.expect(page.locator("#summary")).to_have_text("0 head")
     page.evaluate("() => window.openPasture.refreshing")
     result = page.evaluate("""async () => {
         const app = window.openPasture;
@@ -116,7 +116,7 @@ def test_slow_snapshot_coalesces_timer_and_tab_refreshes(phone_page):
 def test_timed_out_snapshot_frees_the_next_read(phone_page):
     playwright, page, url = phone_page
     page.goto(url)
-    playwright.expect(page.locator("#summary")).to_have_text("0 animals")
+    playwright.expect(page.locator("#summary")).to_have_text("0 head")
     result = page.evaluate("""async () => {
         const app = window.openPasture;
         clearInterval(app.timer);

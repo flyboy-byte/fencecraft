@@ -222,3 +222,37 @@ export const ALERT_TITLES = {
   radio_offline: "Base radio unplugged", herd_silent: "No collar heard", fence_behind: "Fence not on every collar",
   move_waiting: "Not everyone has moved", not_moving: "Hasn't moved", rotation_waiting: "Rotation needs you",
 };
+
+// Line icons, 24-unit grid, drawn in currentColor (design.md). One place so every screen uses the same set.
+const ICONS = {
+  map: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z M9 4v14 M15 6v14",
+  fence: "M3 9h18 M3 15h18 M6 5v15 M12 5v15 M18 5v15",
+  alerts: "M6 16v-5a6 6 0 1 1 12 0v5l2 2H4l2-2Z M10 20.5a2 2 0 0 0 4 0",
+  herd: "M15 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1 M9 10.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z M21 19v-1a4 4 0 0 0-3-3.9 M15.5 3.6a3.5 3.5 0 0 1 0 6.8",
+  more: "M4 20V11 M9.3 20V4 M14.6 20v-6 M20 20V8",
+  ranch: "M4 7h9 M17 7h3 M4 17h3 M11 17h9 M15 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z M9 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
+  history: "M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5 M3.5 3.5v5h5 M12 7.5V12l3 2",
+  layers: "m12 3 9 5-9 5-9-5 9-5Z M3 12.5l9 5 9-5 M3 17l9 5 9-5",
+  fit: "M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5",
+  chev: "m9 6 6 6-6 6",
+  out: "M14 4h6v6 M20 4l-8 8 M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
+  battery: "M3 8h15v8H3z M21 11v2 M6 11v2",
+  signal: "M5 12a10 10 0 0 1 14 0 M8.5 15.5a5 5 0 0 1 7 0 M12 19h.01",
+  info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z M12 11v5 M12 7.5v.5",
+};
+export function icon(name, cls = "") {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  if (cls) svg.setAttribute("class", cls);
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", ICONS[name]);
+  svg.append(path);
+  return svg;
+}

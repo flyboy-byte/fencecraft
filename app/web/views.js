@@ -1,5 +1,5 @@
 // The alerts, herd and "more" tabs, and the animal sheet over the map.
-import { ALERT_TITLES, FLAG, KINDS, LEARNED_HELP, STATES, ago, api, downloadRanchFile, h, kind, offFenceStatus, pulseAvailability, sandboxPage, toast, viewOnly, when, whenExact } from "./ui.js";
+import { ALERT_TITLES, FLAG, KINDS, LEARNED_HELP, STATES, ago, api, downloadRanchFile, h, icon, kind, offFenceStatus, pulseAvailability, sandboxPage, toast, viewOnly, when, whenExact } from "./ui.js";
 import { bars } from "./chart.js";
 import { weeklyReport } from "./report.js";
 
@@ -29,15 +29,42 @@ function summaryCard(app, animals, from) {
   const cow = (a, extra) => h("button", { class: "link", onclick: () => app.show(a.id) }, `${a.name}${extra}`);
   const line = (text, ...kids) => h("div", {}, text, ...kids);
   const fence = app.state.fence;
-  return h("div", { class: "card" },
-    h("b", {}, `Since you last looked · ${ago(from, now).replace(/ ago$/, "")}`),
-    line(`${sum("warnings")} warnings, ${sum("pulses")} pulses${sum("escapes") ? `, ${sum("escapes")} escapes` : ""}. `
-      + `The herd walked ${(sum("distance_m") / 1000 / Math.max(collars.length, 1)).toFixed(1)} km a cow.`),
-    pulsed.length > 0 && line("Pulsed: ", ...pulsed.slice(0, 5).flatMap((a, i) => [i ? ", " : "", cow(a, ` ×${a.pulses}`)]),
-      pulsed.length > 5 ? ` and ${pulsed.length - 5} more` : ""),
-    low.length > 0 && line("Battery under 20 %: ", ...low.slice(0, 5).flatMap((a, i) => [i ? ", " : "", cow(a, ` ${a.batt_min} %`)])),
-    line(out || quiet ? `Now: ${out} outside, ${quiet} not heard.` : `Now: all ${collars.length} inside and heard.`,
-      fence?.current ? ` Fence ${fence.current.name ?? fence.current.version} running.` : ""));
+  const tile = (n, label) => h("div", { class: "tile" }, h("b", {}, n), h("span", {}, label));
+  return h("section", { class: "card digest" },
+    h("div", { class: "eyebrow" }, `Since you last looked · ${ago(from, now).replace(/ ago$/, "")}`),
+    h("div", { class: "tiles" }, tile(sum("warnings"), "warnings"), tile(sum("pulses"), "pulses"),
+      tile(sum("escapes"), "escapes"), tile((sum("distance_m") / 1000 / Math.max(collars.length, 1)).toFixed(1), "km / cow")),
+    pulsed.length > 0 && h("div", { class: "digest-row" }, h("span", { class: "muted" }, "Pulsed most"),
+      h("div", { class: "chips" }, pulsed.slice(0, 8).map((a) => h("button", { onclick: () => app.show(a.id) },
+        a.name, h("span", { class: "n" }, `×${a.pulses}`))))),
+    low.length > 0 && h("div", { class: "digest-row" }, h("span", { class: "muted" }, "Battery under 20 %"),
+      h("div", { class: "chips" }, low.slice(0, 8).map((a) => h("button", { onclick: () => app.show(a.id) },
+        a.name, h("span", { class: "n" }, `${a.batt_min} %`))))),
+    h("div", { class: `digest-now ${out ? "bad" : quiet ? "warn" : "ok"}` },
+      h("span", {}, out || quiet ? `Now ${out} outside, ${quiet} not heard` : `Now all ${collars.length} inside and heard`),
+      fence?.current ? h("span", { class: "muted" }, `Fence: ${fence.current.name ?? fence.current.version}`) : ""));
+}
+
+// Red for the ones that mean an animal or the whole system is at risk now; amber for the rest.
+const SEVERE = new Set(["escape", "outside_fence", "stim_fault", "misfire", "many_pulses", "base_offline", "radio_offline",
+  "herd_silent", "overtemp"]);
+const ALERT_ICON = { escape: "out", outside_fence: "out", low_battery: "battery", collar_silent: "signal", gps_lost: "signal", base_offline: "ranch", radio_offline: "ranch",
+  herd_silent: "herd", move_waiting: "herd", rotation_waiting: "fence", fence_behind: "fence" };
+
+// Many alerts of one kind (a herd walking out gives one per cow): one group, newest three shown, the rest a tap away.
+function groupedAlerts(app, open, row) {
+  const byType = new Map();
+  for (const a of open) byType.set(a.type, [...(byType.get(a.type) ?? []), a]);
+  app.alertsOpen ??= new Set();
+  return [...byType].map(([type, items]) => {
+    const all = items.length <= 4 || app.alertsOpen.has(type);
+    return h("div", { class: "list" },
+      items.length > 1 && h("div", { class: "list-head" }, h("b", {}, ALERT_TITLES[type] ?? type),
+        h("span", { class: "tag" }, items.length)),
+      (all ? items : items.slice(0, 3)).map((a) => row(a, items.length > 1)),
+      !all && h("button", { class: "item more", onclick: () => { app.alertsOpen.add(type); app.refresh(true); } },
+        `Show all ${items.length}`));
+  });
 }
 
 export async function alertsView(app) {
@@ -45,23 +72,29 @@ export async function alertsView(app) {
   const hours = Math.min(Math.max((app.state.ranch_time - from) / 3600, 1), 744);
   const [list, animals] = await Promise.all([api("alerts"), api(`stats/animals?hours=${hours.toFixed(2)}`).catch(() => null)]);
   const open = list.filter((a) => !a.cleared && !a.acked);
-  const row = (a) => h("div", { class: "card" },
-    h("div", { class: "row", style: "margin:0" },
-      h("div", { class: "grow" }, h("b", {}, ALERT_TITLES[a.type] ?? a.type),
-        h("div", {}, a.message),
-        h("div", { class: "muted" }, `${when(a.t)}${a.cleared ? " · over" : a.acked ? " · seen" : ""}`)),
-      a.collar_id !== null && h("button", { onclick: () => app.show(a.collar_id) }, "Map"),
-      !viewOnly() && !a.cleared && !a.acked && h("button", { onclick: async () => {
-        await api(`alerts/${a.id}/ack`, {});
-        app.refresh(true);
-      } }, "Seen")));
+  const now = app.state.ranch_time;
+  const row = (a, grouped = false) => {
+    const done = a.cleared || a.acked;
+    const tone = done ? "" : SEVERE.has(a.type) ? "bad" : "warn";
+    return h("div", { class: `item alert${done ? " done" : ""}` },
+      h("span", { class: `lead tag ${tone}` }, icon(ALERT_ICON[a.type] ?? "alerts")),
+      h("span", { class: "title" }, grouped ? a.message : ALERT_TITLES[a.type] ?? a.type),
+      h("span", { class: "sub" }, `${grouped ? "" : `${a.message} · `}${ago(a.t, now)}${a.cleared ? " · over" : a.acked ? " · seen" : ""}`),
+      h("span", { class: "end" },
+        a.collar_id !== null && h("button", { class: "ghost", "aria-label": `Show ${a.message} on the map`,
+          onclick: () => app.show(a.collar_id) }, "Map"),
+        !viewOnly() && !done && h("button", { onclick: async () => {
+          await api(`alerts/${a.id}/ack`, {});
+          app.refresh(true);
+        } }, "Seen")));
+  };
   const rest = list.filter((a) => a.cleared || a.acked);
   return [
     animals && summaryCard(app, animals, from),
     h("h2", {}, open.length ? `${open.length} to look at` : "Nothing needs you"),
-    ...open.map(row),
+    ...groupedAlerts(app, open, row),
     rest.length > 0 && h("h2", {}, "Earlier"),
-    ...rest.slice(0, 50).map(row),
+    rest.length > 0 && h("div", { class: "list" }, rest.slice(0, 50).map((a) => row(a))),
   ];
 }
 
@@ -130,45 +163,55 @@ export function herdView(app) {
   // A cow with a fence of her own is measured against that one.
   const behind = (c) => fence?.current && c.fence_running !== (c.own_fence ?? fence.current.version);
   const retired = collars.filter((c) => c.retired);
+  const live = collars.filter((c) => !c.retired);
+  const kinds = live.reduce((m, c) => { const k = kind(c, now, interval); m[k] = (m[k] ?? 0) + 1; return m; }, {});
+  const chip = (on, label, n, onclick, color) => h("button", { class: on ? "on" : "", onclick },
+    color && h("span", { class: "dot", style: `background:${color}` }), label, h("span", { class: "n" }, n));
+  const statusChips = ["out", "attention", "quiet", "cued", "gps", "nofence", "off", "ok"].filter((k) => kinds[k])
+    .map((k) => chip(app.herdFilter === k, KINDS[k].label, kinds[k], () => app.openHerd(app.herdFilter === k ? "" : k), KINDS[k].color));
+  const learnChips = Object.entries(LEARN).map(([key, [label, color]]) => [key, label, color,
+    live.filter((c) => c.learning?.status === key).length]).filter(([, , , n]) => n > 0)
+    .map(([key, label, color, n]) => chip(app.learnFilter === key, label, n, () => {
+      app.learnFilter = app.learnFilter === key ? "" : key; app.refresh(true); }, color));
+  const tone = { out: "bad", attention: "check", cued: "warn", ok: "ok" };
   return [
     h("div", { class: "row" }, h("input", { class: "grow", type: "search", placeholder: "Find an animal",
-      value: app.filter, oninput: (e) => { app.filter = e.target.value; e.target.blur(); app.refresh(true).then(() => {
-        const box = app.panel.querySelector("input[type=search]");
-        box.focus();
-        box.setSelectionRange(box.value.length, box.value.length);
-      }); } })),
-    app.herdFilter && h("div", {class: "row"}, h("b", {class: "grow"}, KINDS[app.herdFilter].label),
-      h("button", {onclick: () => app.openHerd("")}, "Show all animals")),
-    h("div", { class: "row" }, ...Object.entries(LEARN).map(([key, [label, color]]) => {
-      const n = collars.filter((c) => !c.retired && c.learning?.status === key).length;
-      return h("button", { class: app.learnFilter === key ? "on" : "", onclick: () => {
-        app.learnFilter = app.learnFilter === key ? "" : key; app.refresh(true); } },
-        h("span", { class: "dot", style: `background:${color}` }), ` ${label}: ${n}`);
-    })),
+      "aria-label": "Find an animal", value: app.filter, oninput: (e) => { app.filter = e.target.value; e.target.blur();
+        app.refresh(true).then(() => {
+          const box = app.panel.querySelector("input[type=search]");
+          box.focus();
+          box.setSelectionRange(box.value.length, box.value.length);
+        }); } })),
+    h("div", { class: "chips", role: "toolbar", "aria-label": "Filter the herd" },
+      chip(!app.herdFilter && !app.learnFilter, "All", live.length, () => { app.learnFilter = ""; app.openHerd(""); }),
+      statusChips, learnChips.length > 0 && h("span", { class: "chips-gap" }), learnChips),
     groupsCard(app),
-    !rows.length && h("p", {class: "muted"}, app.herdFilter || app.filter ? "No animals match." : "No collars heard yet."),
-    ...rows.map((c) => h("div", { class: `card tap${app.groupEdit?.chosen.has(c.id) ? " on" : ""}`, onclick: () => {
-      const ge = app.groupEdit;
-      if (!ge) return app.show(c.id);
-      if (ge.chosen.has(c.id)) ge.chosen.delete(c.id); else ge.chosen.add(c.id);
-      app.refresh(true);
-    } },
-      h("div", { class: "row", style: "margin:0" },
-        h("span", { class: "dot", style: `background:${KINDS[c.k].color}` }),
-        app.groupEdit && h("span", {}, app.groupEdit.chosen.has(c.id) ? "☑" : "☐"),
-        h("b", { class: "grow" }, c.name, c.tag && h("span", { class: "muted" }, ` · ${c.tag}`)),
-        c.group_id && h("span", { class: "dot", title: (app.state.groups ?? []).find((g) => g.id === c.group_id)?.name,
-          style: `background:${(app.state.groups ?? []).find((g) => g.id === c.group_id)?.color ?? "#999"}` }),
-        h("span", {}, KINDS[c.k].label)),
-      h("div", { class: "muted" }, [`battery ${battery(c)}`, `heard ${ago(c.last_rx, now)}`,
-        `24 h: ${c.warnings_24h} warning${c.warnings_24h === 1 ? "" : "s"}, ${c.pulses_24h} pulse${c.pulses_24h === 1 ? "" : "s"}`, c.learning && LEARN[c.learning.status][0] + (c.learning.turns_back != null && !["too_few", "learned_before"].includes(c.learning.status) ? ` (turns back on sound ${c.learning.turns_back} %)` : ""),
-        behind(c) && "old fence"]
+    !rows.length && h("p", {class: "muted"}, app.herdFilter || app.filter || app.learnFilter ? "No animals match." : "No collars heard yet."),
+    rows.length > 0 && h("div", { class: "list" }, rows.map((c) => {
+      const group = c.group_id && (app.state.groups ?? []).find((g) => g.id === c.group_id);
+      const chosen = app.groupEdit?.chosen.has(c.id);
+      return h("button", { class: `item${chosen ? " on" : ""}`, "aria-pressed": app.groupEdit ? String(chosen) : null,
+        onclick: () => {
+          const ge = app.groupEdit;
+          if (!ge) return app.show(c.id);
+          if (ge.chosen.has(c.id)) ge.chosen.delete(c.id); else ge.chosen.add(c.id);
+          app.refresh(true);
+        } },
+      app.groupEdit ? h("span", { class: `lead pick${chosen ? " on" : ""}` }, chosen ? "✓" : "")
+        : h("span", { class: "lead status", style: `--c:${KINDS[c.k].color}` }),
+      h("span", { class: "title" }, c.name, c.tag && h("span", { class: "muted" }, ` · ${c.tag}`),
+        group && h("span", { class: "group", style: `--g:${group.color}` }, group.name)),
+      h("span", { class: "sub" }, [battery(c), `heard ${ago(c.last_rx, now)}`,
+        c.pulses_24h ? `${c.pulses_24h} pulse${c.pulses_24h === 1 ? "" : "s"} today` : c.warnings_24h ? `${c.warnings_24h} warnings today` : "",
+        c.learning?.status === "learning" ? "still learning" : "", behind(c) && "old fence",
+        // Sandbox only: what the simulated cow is really doing (#99). Not something a collar can know.
+        app.movement?.cows?.[c.id] && `sim: ${app.movement.cows[c.id][0].replaceAll("_", " ")}`]
         .filter(Boolean).join(" · ")),
-      // Sandbox only: what the simulated cow is really doing, and why (#99). Not something a collar can know.
-      app.movement?.cows?.[c.id] && h("div", { class: "muted" },
-        `Simulator: ${app.movement.cows[c.id][0].replaceAll("_", " ")}, ${app.movement.cows[c.id][1]}`))),
+      h("span", { class: "end" }, h("span", { class: `tag ${tone[c.k] ?? ""}` }, KINDS[c.k].label), icon("chev", "chev")));
+    })),
     retired.length > 0 && h("h2", {}, "Retired"),
-    ...retired.map((c) => h("div", { class: "card tap", onclick: () => app.show(c.id) }, c.name)),
+    retired.length > 0 && h("div", { class: "list" }, retired.map((c) => h("button", { class: "item", onclick: () => app.show(c.id) },
+      h("span", { class: "lead status", style: "--c:var(--faint)" }), h("span", { class: "title" }, c.name), h("span", { class: "sub" }, "retired")))),
   ];
 }
 
@@ -361,19 +404,23 @@ export async function animalSheet(app, id) {
   const k = kind(c, c.ranch_time, app.state.report_interval_min);
   const tile = (v, label) => h("div", { class: "tile" }, h("b", {}, String(v)), h("span", {}, label));
   app.sheet.replaceChildren(...[
-    h("div", { class: "row", style: "margin-top:0" },
-      h("span", { class: "dot", style: `background:${KINDS[k].color}` }),
-      h("b", { class: "grow" }, c.name),
-      !viewOnly() && h("button", { onclick: async () => {
+    h("div", { class: "sheet-head" },
+      h("span", { class: "lead status", style: `--c:${KINDS[k].color}` }),
+      h("div", { class: "who" }, h("h2", {}, c.name),
+        h("div", { class: "muted" }, `${k === "quiet" ? "Last known: " : ""}${c.fence_off_at != null ? "Off fence" : STATES[c.state] ?? "–"} · heard ${
+          ago(c.last_rx, c.ranch_time)}`)),
+      !viewOnly() && h("button", { class: "ghost", onclick: async () => {
         const name = prompt("Name for this animal", c.name);
         if (name?.trim()) { await api(`collars/${id}`, { name: name.trim().slice(0, 40) }); app.refresh(true); }
       } }, "Rename"),
-      h("button", { "aria-label": "Close", onclick: () => app.select(null) }, "✕")),
-    h("div", { class: "muted" }, `${k === "quiet" ? "Last known: " : ""}${c.fence_off_at != null ? "Off fence" : STATES[c.state] ?? "–"} · heard ${
-      ago(c.last_rx, c.ranch_time)} · position ${ago(c.last_fix, c.ranch_time)}`),
-    h("div", { class: "tiles", style: "margin:10px 0" }, tile(battery(c), "battery"),
-      tile(c.last24h.warnings, "warnings, 24 h"), tile(c.last24h.pulses, "pulses, 24 h"),
-      tile(fenceLabel(app.state.fence, c.fence_running), "fence running")),
+      h("button", { class: "close", "aria-label": "Close", onclick: () => app.select(null) }, "✕")),
+    h("div", { class: "stats" },
+      h("div", {}, h("b", {}, c.batt === null ? "–" : `${c.batt}%`, c.flags & FLAG.charging ? h("span", { class: "charging", title: "charging" }, "⚡") : ""),
+        h("span", {}, "battery")),
+      h("div", {}, h("b", {}, String(c.last24h.warnings)), h("span", {}, "warnings 24 h")),
+      h("div", {}, h("b", { class: c.last24h.pulses ? "bad" : "" }, String(c.last24h.pulses)), h("span", {}, "pulses 24 h"))),
+    h("div", { class: "kv" }, h("span", { class: "muted" }, "Fence running"), h("b", {}, fenceLabel(app.state.fence, c.fence_running)),
+      h("span", { class: "muted" }, "Position"), h("span", {}, ago(c.last_fix, c.ranch_time))),
     pulseCard(app, c),
     offFenceCard(app, c),
     sandboxPage && collarTruth(app.movement?.truth, id),
@@ -502,22 +549,24 @@ export async function moreView(app) {
     } }, label))));
   return [
     drills,
-    h("div", { class: "row" }, h("h2", { class: "grow", style: "margin:8px 0" }, "History"),
-      ...[[24, "1 day"], [96, "4 days"], [336, "2 weeks"]].map(([v, t]) =>
-        h("button", { class: v === hours ? "on" : "", onclick: () => { app.historyHours = v; app.refresh(true); } }, t))),
+    h("div", { class: "section-head" }, h("h1", {}, "History"),
+      h("div", { class: "seg", role: "group", "aria-label": "Time range" },
+        ...[[24, "1 day"], [96, "4 days"], [336, "2 weeks"]].map(([v, t]) =>
+          h("button", { class: v === hours ? "on" : "", "aria-pressed": String(v === hours),
+            onclick: () => { app.historyHours = v; app.refresh(true); } }, t)))),
     h("div", { class: "tiles" }, ...[["warnings", "warnings"], ["pulses", "pulses"], ["escapes", "escapes"]]
       .map(([k, t]) => h("div", { class: "tile" }, h("b", {}, String(total(k))), h("span", {}, t)))),
-    h("h2", {}, "Warnings per animal, each hour"), warnings,
-    h("div", { class: "muted" }, "Dashed lines: a fence change. Watch the herd learn the new line."),
-    h("h2", {}, "Pulses, whole herd, each hour"), pulses,
+    h("section", { class: "card" }, h("div", { class: "eyebrow" }, "Warnings per animal, each hour"), warnings,
+      h("div", { class: "muted note" }, "Dashed lines: a fence change. Watch the herd learn the new line.")),
+    h("section", { class: "card" }, h("div", { class: "eyebrow" }, "Pulses, whole herd, each hour"), pulses),
     h("h2", {}, "By animal"),
-    h("table", {}, h("thead", {}, h("tr", {}, ["Animal", "Warn", "Pulse", "Escape", "Walked", "Min batt"]
+    h("div", { class: "card table" }, h("table", {}, h("thead", {}, h("tr", {}, ["Animal", "Warn", "Pulse", "Esc", "Walked", "Batt"]
       .map((t) => h("th", {}, t)))),
     h("tbody", {}, animals.map((a) => h("tr", { onclick: () => app.show(a.id) }, h("td", {}, a.name),
       h("td", {}, String(a.warnings)), h("td", {}, String(a.pulses)), h("td", {}, String(a.escapes)),
       h("td", {}, `${(a.distance_m / 1000).toFixed(1)} km`),
-      h("td", {}, a.batt_min === null ? "–" : `${a.batt_min} %`))))),
-    h("div", { class: "muted" }, "Distance is point to point between reports, so it reads low."),
+      h("td", {}, a.batt_min === null ? "–" : `${a.batt_min} %`)))))),
+    h("div", { class: "muted note" }, "Distance is point to point between reports, so it reads low."),
     h("h2", {}, "Collar health"), health.error  // F19: a failed read is never an empty, healthy-looking list
       ? h("div", { class: "card muted" }, `Couldn't check collar health (${health.error}).`) : healthTable(app, health),
     !viewOnly() && h("h2", {}, "Collar settings"), !viewOnly() && form,
