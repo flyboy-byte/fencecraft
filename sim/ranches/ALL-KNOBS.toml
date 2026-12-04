@@ -75,6 +75,7 @@ makeup_heat_load = 0.5                   # remembered heat at which night make-u
 step_mps = 0.4                           # between spots  # fit 2026-11-27 (was 0.3)
 walk_mps = 0.75                          # cattle walk; the owner says they don't trot
 forage_pull = 4.0                        # how hard better grass pulls
+forage_by_intake = false                 # judge a patch by how fast she'd eat there (saturating), not raw grass (F8, 2026-12-04, trial)
 keep_going = 2.8                         # how much a grazing cow keeps her direction
 wet_lie_need = 0.6                       # share of the need to lie that builds on wet ground (REP-s: rain cuts lying)
 patch_leave = 0.85                       # leaves when grass here falls under this share of what's around

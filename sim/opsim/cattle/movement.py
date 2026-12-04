@@ -15,16 +15,27 @@ ANGLES = np.linspace(-math.pi, math.pi, 12, endpoint=False)
 NEAR_M, FAR_M = 6.0, 25.0
 
 
+def worth(h, x, y):
+    """What a patch is worth to her: grass times quality, or (forage_by_intake) the intake rate it gives on the same
+    0-1 scale, which flattens in tall grass: 15 % more grass at 0.75 is 4 % faster eating (herd.py's intake curve).
+    Trial for B2/G1 (F8, 2026-12-04): raw grass made the untouched strip by the line pull harder each day."""
+    g, q = h.p.grass_at(x, y), h.p.quality_at(x, y)
+    if not h.par.forage_by_intake:
+        return g * q
+    k = h.par.intake_half_biomass
+    return g / (g + k) * (1 + k) * q
+
+
 def look_around(h, idx, env):
     """Pick the direction of the next move for the grazing cows in idx."""
     par, rng, m = h.par, h.rng, len(idx)
     cos, sin = np.cos(ANGLES), np.sin(ANGLES)
     score = np.zeros((m, len(ANGLES)))
-    here = h.p.grass_at(h.x[idx], h.y[idx]) * h.p.quality_at(h.x[idx], h.y[idx])
+    here = worth(h, h.x[idx], h.y[idx])
     for radius, weight in ((NEAR_M, 0.6), (FAR_M, 0.4)):
         gx = h.x[idx][:, None] + radius * cos[None, :]
         gy = h.y[idx][:, None] + radius * sin[None, :]
-        g = (h.p.grass_at(gx.ravel(), gy.ravel()) * h.p.quality_at(gx.ravel(), gy.ravel())).reshape(m, -1)
+        g = worth(h, gx.ravel(), gy.ravel()).reshape(m, -1)
         score += weight * (g - here[:, None])
         score -= weight * par.memory_avoid / par.forage_pull * learning.dread(h, idx, gx, gy)
     score = par.forage_pull * score * (1.0 + 0.25 * clip(h.bold[idx], -1.5, 1.5))[:, None]
@@ -86,7 +97,7 @@ def find_patch(h, idx):
     r = rng.uniform(25, 90, (m, k))
     gx = clip(h.x[idx][:, None] + r * np.cos(ang), h.p.x_min + 3, h.p.x_max - 3)
     gy = clip(h.y[idx][:, None] + r * np.sin(ang), h.p.y_min + 3, h.p.y_max - 3)
-    grass = (h.p.grass_at(gx.ravel(), gy.ravel()) * h.p.quality_at(gx.ravel(), gy.ravel())).reshape(m, k)
+    grass = worth(h, gx.ravel(), gy.ravel()).reshape(m, k)
     from_herd = np.hypot(gx - h.cx, gy - h.cy)
     # Anywhere along the way that she remembers being warned counts against the place.
     worry = np.max([learning.dread(h, idx, h.x[idx][:, None] + f * (gx - h.x[idx][:, None]),
@@ -99,7 +110,7 @@ def find_patch(h, idx):
     best = np.argmax(score, axis=1)
     rows = np.arange(m)
     gain = (grass[rows, best] - 0.4 * par.memory_avoid * worry[rows, best]
-            - h.p.grass_at(h.x[idx], h.y[idx]) * h.p.quality_at(h.x[idx], h.y[idx]))
+            - worth(h, h.x[idx], h.y[idx]))
     go = idx[gain > 0.08]
     if len(go):
         h.activity[go] = H.WALK

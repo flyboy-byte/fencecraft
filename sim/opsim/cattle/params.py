@@ -54,6 +54,7 @@ class Params:
     step_mps: float = 0.4          # between spots  # fit 2026-11-27 (was 0.3)
     walk_mps: float = 0.75          # cattle walk; the owner says they don't trot
     forage_pull: float = 4.0        # how hard better grass pulls
+    forage_by_intake: bool = False  # judge a patch by how fast she'd eat there (saturating), not raw grass (F8, 2026-12-04, trial)
     keep_going: float = 2.8         # how much a grazing cow keeps her direction
     wet_lie_need: float = 0.6       # share of the need to lie that builds on wet ground (REP-s: rain cuts lying)
     patch_leave: float = 0.85       # leaves when grass here falls under this share of what's around
@@ -91,4 +92,7 @@ class Params:
         types = {f.name: f.type for f in fields(self)}
         if name not in types or not value:
             raise ValueError(f"unknown cow model setting: {assignment}")
-        setattr(self, name, int(value) if types[name] == "int" else float(value))
+        if types[name] == "bool":
+            setattr(self, name, value.lower() in ("1", "true", "yes", "on"))
+        else:
+            setattr(self, name, int(value) if types[name] == "int" else float(value))
