@@ -90,8 +90,8 @@ candidate before a deploy; no deploy unless the owner asks. Commit to `main`.
 | # | Item | Done when | State |
 |---|---|---|---|
 | D1 | Resumed trials reuse old results (P1) | job key covers resolved ranch content, seed, sim revision and the native library's hash; edited-same-path and new-binary tests | **done 2026-12-04**: job key = settings + content of named `.toml`/`.csv` inputs + libopsim's bytes; each result records commit, binary and input hashes (tests/test_trial_jobs.py). Seed and scoring window are settings already. Old run folders rerun from scratch under the new names |
-| D2 | Ranch-year passes with missing seasons (P1) | complete / incomplete / failed states; non-zero exit when requested evidence is missing; missing battery is "unknown", never "solar keeps up"; seasons covered shown beside every number | not started |
-| D3 | Bases line uses the wrong herd (P1) | report reads the same resolved settings as the trial; reach sites and capacity count labelled apart; radio SF/BW passed to the capacity model | not started |
+| D2 | Ranch-year passes with missing seasons (P1) | complete / incomplete / failed states; non-zero exit when requested evidence is missing; missing battery is "unknown", never "solar keeps up"; seasons covered shown beside every number | **done 2026-12-04**: `evidence()` complete / incomplete / failed with missing and failed seasons; a banner on the report; exit 1 unless complete; an unmeasured battery is unknown; failed rows kept; tests/test_ranch_year.py |
+| D3 | Bases line uses the wrong herd (P1) | report reads the same resolved settings as the trial; reach sites and capacity count labelled apart; radio SF/BW passed to the capacity model | **done 2026-12-04**: later ranch files win and `--cows` over all; reach sites and the capacity count said apart (no sites or channel plan for the count); `sf`/`bw` passed to the capacity model; tests/test_ranch_year.py |
 | D4 | Battery over a sandbox wake (F3) | battery state checked across two sleeps/wakes of a sandbox | not started |
 
 ### E. Release (when the owner asks)

@@ -68,4 +68,33 @@ def test_fault_plan_becomes_run_arguments_after_the_warm_up():
 
 def test_the_report_names_the_bases_the_land_needs():
     line = ry.bases_line(["sim/ranches/nm-dry-cows.toml"], None)
-    assert line.startswith("1 for 24.0 ha and 40 collars")
+    assert line.startswith("**1** for 24.0 ha and 40 collars")
+
+
+def test_missing_and_failed_seasons_make_the_evidence_incomplete():
+    """Codex #68 P1: a failed season left "lasts about None days" and exit 0."""
+    win = ry.season_numbers("winter", summary(soc_min=0.80), warmup_days=1)
+    failed = {"job": "x", "settings": {"season": "summer"}, "error": "RuntimeError: boom"}
+    ev = ry.evidence([win, failed], ["winter", "summer"])
+    assert ev["state"] == "incomplete" and ev["failed"] == ["summer"] and ev["missing"] == ["summer"]
+    text = ry.report([win, failed], ry.year([win, failed]), ["x.toml"], ev=ev)
+    assert "Evidence: INCOMPLETE" in text and "None days" not in text
+    assert ry.evidence([failed], ["summer"])["state"] == "failed"
+    assert "No season ran" in ry.report([failed], ry.year([failed]), [], ev=ry.evidence([failed], ["summer"]))
+    assert ry.evidence([win], ["winter"])["state"] == "complete"
+
+
+def test_an_unmeasured_battery_is_unknown_not_solar_keeps_up():
+    s = ry.season_numbers("summer", summary(soc_min=0.85)) | {"worst_net_mah_day": None}
+    y = ry.year([s])
+    assert y["solar_keeps_up_all_year"] is None and not y["battery_known"]
+    assert "unknown" in ry.report([s], y, [])
+
+
+def test_the_bases_line_uses_the_last_ranch_file_and_cows(tmp_path):
+    base, more = tmp_path / "a.toml", tmp_path / "b.toml"
+    base.write_text("[run]\ncows = 40\n[pasture]\nwidth = 600\nheight = 400\n")
+    more.write_text("[run]\ncows = 300\n")
+    line = ry.bases_line([str(base), str(more)], None)
+    assert "300 collars" in line and "count only" in line and "limited by collars" in line
+    assert "40 collars" in ry.bases_line([str(base), str(more)], 40)

@@ -197,10 +197,12 @@ def worst_loss(land, bases, radio: Radio, step_m: float) -> float:
 
 
 def bases_needed(land, cows: int, report_min: float = 10, loss: float = 0.05, slot_share: float = 0.10,
-                 max_load: float = 0.15, move_report_min: float = 3.0, radio: Radio = Radio()) -> dict:
+                 max_load: float = 0.15, move_report_min: float = 3.0, radio: Radio = Radio(), sf: int = 8,
+                 bw: int = 250_000) -> dict:
+    """`sf`/`bw` set the airtime for the capacity count; `radio` the link budget for reach. Keep them the same radio."""
     reach = radio.reach_m(loss)
     sites = place_bases(land, reach)
-    cap = collars_per_base(report_min, slot_share, max_load, move_report_min=move_report_min)
+    cap = collars_per_base(report_min, slot_share, max_load, sf=sf, bw=bw, move_report_min=move_report_min)
     by_capacity = math.ceil(cows / cap) if cows else 0
     n = max(len(sites), by_capacity, 1)
     return {
@@ -214,7 +216,7 @@ def bases_needed(land, cows: int, report_min: float = 10, loss: float = 0.05, sl
         "sites": [(round(x), round(y)) for x, y in sites],
         "worst_loss_pct": round(100 * worst_loss(land, sites, radio, max(reach / 10, 10.0)), 2),
         "limited_by": "reach" if len(sites) >= by_capacity else "collars",
-        "move_report_min": move_report_min, "max_load": max_load, "loss": loss,
+        "move_report_min": move_report_min, "max_load": max_load, "loss": loss, "sf": sf, "bw": bw,
     }
 
 

@@ -123,16 +123,35 @@ def season_numbers(season: str, s: dict, warmup_days: float = 0) -> dict:
     }
 
 
+def clean_rows(seasons: list[dict]) -> list[dict]:
+    """Seasons that ran, without faults: the year is made of these only."""
+    return [s for s in seasons if "error" not in s and s.get("season") in SEASONS and not s.get("faults")]
+
+
+def evidence(seasons: list[dict], requested: list[str]) -> dict:
+    """complete: every requested season ran; incomplete: some did; failed: none did (Codex audit #68 P1). A failed
+    job stays in the list with its error, so a report can't read as if it never existed."""
+    got = {s["season"] for s in clean_rows(seasons)}
+    failed = sorted({(s.get("settings") or {}).get("season", "?") + (" (faults)" if (s.get("settings") or {}).get("faults")
+                                                                    else "") for s in seasons if "error" in s})
+    missing = [k for k in requested if k not in got]
+    state = "complete" if not missing and not failed else "failed" if not got else "incomplete"
+    return {"state": state, "requested": list(requested), "ran": sorted(got, key=list(SEASONS).index),
+            "missing": missing, "failed": failed}
+
+
 def year(seasons: list[dict]) -> dict:
-    """The year from the season samples, each weighted by the days it stands for. Pure arithmetic."""
-    have = [s for s in seasons if s["season"] in SEASONS and not s.get("faults")]
+    """The year from the season samples, each weighted by the days it stands for. Pure arithmetic. A battery number
+    nobody measured is unknown (None), never "solar keeps up"."""
+    have = clean_rows(seasons)
     if not have:
         return {}
     weight = {s["season"]: SEASONS[s["season"]][2] for s in have}
     total = sum(weight.values())
     per_year = lambda key: sum(s[key] * weight[s["season"]] for s in have) * 365 / total  # noqa: E731
-    worst = max(have, key=lambda s: s["worst_net_mah_day"] or 0)
-    deficit = worst["worst_net_mah_day"] or 0
+    known = all(s.get("worst_net_mah_day") is not None for s in have)
+    worst = max(have, key=lambda s: s.get("worst_net_mah_day") or 0)
+    deficit = worst.get("worst_net_mah_day") or 0
     usable = worst.get("batt_mah", BATT_MAH) * (1 - SAFE_SOC)
     return {
         "seasons": [s["season"] for s in have], "days_sampled": round(sum(s["days"] for s in have), 2),
@@ -143,10 +162,11 @@ def year(seasons: list[dict]) -> dict:
         "worst_containment": min(s["containment"] for s in have),
         "escapes_sampled": sum(s["escapes"] for s in have),
         "safety_violations": sum(s["safety_violations"] for s in have),
-        "worst_battery_season": worst["season"],
-        # Days a collar lasts from full in its worst season, or None when solar more than keeps up.
-        "worst_days_on_battery": round(usable / deficit) if deficit > 0 else None,
-        "solar_keeps_up_all_year": all((s["worst_net_mah_day"] or 0) <= 0 for s in have),
+        "battery_known": known,
+        "worst_battery_season": worst["season"] if known else None,
+        # Days a collar lasts from full in its worst season; None when solar more than keeps up or when unknown.
+        "worst_days_on_battery": round(usable / deficit) if known and deficit > 0 else None,
+        "solar_keeps_up_all_year": all(s["worst_net_mah_day"] <= 0 for s in have) if known else None,
         "worst_uplink_loss_pct": max(s["uplink_loss_pct"] for s in have),
         "worst_range_loss_pct": max(s["uplink_lost_range_pct"] for s in have),
     }
@@ -154,8 +174,8 @@ def year(seasons: list[dict]) -> dict:
 
 def fault_rows(seasons: list[dict]) -> list[str]:
     """The faulted runs beside their clean ones: what a bad week costs."""
-    clean = {s["season"]: s for s in seasons if not s.get("faults")}
-    bad = [s for s in seasons if s.get("faults")]
+    clean = {s["season"]: s for s in clean_rows(seasons)}
+    bad = [s for s in seasons if s.get("faults") and "error" not in s]
     if not bad:
         return []
     order = {k: i for i, k in enumerate(SEASONS)}
@@ -179,23 +199,35 @@ def fault_rows(seasons: list[dict]) -> list[str]:
 
 
 def report(seasons: list[dict], y: dict, ranch: list[str], sets: list[str] | None = None,
-           bases: str | None = None) -> str:
+           bases: str | None = None, ev: dict | None = None) -> str:
     rows = ["| Season | Days | Inside | Cues/cow/day | Pulses/cow/day | Escapes | Net mAh/cow/day (worst collar) | "
             "Uplinks lost (range / collisions) |", "|---|---|---|---|---|---|---|---|"]
     order = {k: i for i, k in enumerate(SEASONS)}
-    for s in sorted((s for s in seasons if not s.get("faults")), key=lambda s: order.get(s["season"], 99)):
+    for s in sorted(clean_rows(seasons), key=lambda s: order.get(s["season"], 99)):
         net = (s["mah_used_per_cow_day"] or 0) - (s["mah_solar_per_cow_day"] or 0)
         rows.append(f"| {s['season']} | {s['days']} | {s['containment']:.4f} | {s['audio_per_cow_day']} | "
                     f"{s['pulses_per_cow_day']} | {s['escapes']} | {net:.1f} ({s['worst_net_mah_day']}) | "
                     f"{s['uplink_loss_pct']} % ({s['uplink_lost_range_pct']} / {s['uplink_lost_collision_pct']}) |")
-    skipped = round(max((s["days"] - s.get("days_counted", s["days"]) for s in seasons), default=0), 2)
+    skipped = round(max((s["days"] - s.get("days_counted", s["days"]) for s in clean_rows(seasons)), default=0), 2)
     warm = (f"each season's first {skipped:g} day(s) are start-up and not counted" if skipped
             else "no start-up days left out")
-    life = ("solar keeps up in every sampled season" if y.get("solar_keeps_up_all_year") else
-            f"worst collar lasts about {y.get('worst_days_on_battery')} days from full in {y.get('worst_battery_season')}")
+    sampled = ", ".join(y.get("seasons", [])) or "no season"
+    life = ("unknown: a season's battery wasn't measured" if not y.get("battery_known") else
+            f"solar keeps up in the sampled seasons ({sampled})" if y.get("solar_keeps_up_all_year") else
+            f"worst collar lasts about {y.get('worst_days_on_battery')} days from full in {y.get('worst_battery_season')}"
+            f" (sampled: {sampled}; starting from 85 %)")
+    ev = ev or evidence(seasons, list(SEASONS))
+    banner = [] if ev["state"] == "complete" else [
+        f"> **Evidence: {ev['state'].upper()}.** Ran {len(ev['ran'])} of {len(ev['requested'])} requested seasons"
+        + (f"; missing {', '.join(ev['missing'])}" if ev["missing"] else "")
+        + (f"; failed {', '.join(ev['failed'])}" if ev["failed"] else "")
+        + ". The numbers below cover only the seasons that ran.", ""]
+    if not y:
+        return "\n".join([f"# Ranch year ({date.today():%Y-%m-%d}): {', '.join(ranch) or 'default ranch'}", "",
+                          *banner, "No season ran, so there is no year to report."]) + "\n"
     return "\n".join([
         f"# Ranch year ({date.today():%Y-%m-%d}): {', '.join(ranch) or 'default ranch'}"
-        + (f" with {', '.join(sets)}" if sets else ""), "",
+        + (f" with {', '.join(sets)}" if sets else ""), "", *banner,
         f"An estimate from {y.get('days_counted')} counted simulated days ({', '.join(y.get('seasons', []))}; "
         f"{warm}), weighted by the days each season stands for. Currents are "
         "datasheet-class (INF) until a board is measured (bench T3). The worst-collar battery includes start-up, so "
@@ -215,21 +247,27 @@ def report(seasons: list[dict], y: dict, ranch: list[str], sets: list[str] | Non
 
 
 def bases_line(ranch: list[str], cows: int | None) -> str | None:
-    """One line from tools/bases_needed.py for the ranch file's field (the last file that sets one)."""
+    """One line from tools/bases_needed.py, from the same resolved herd and field as the trial: later ranch files win,
+    as in opsim's merge, and --cows wins over all (Codex audit #68 P1). Reach sites and the capacity count are said
+    apart: the second has no sites or channel plan."""
     import tomllib
 
     from bases_needed import bases_needed
     from shapely.geometry import box
-    width = height = None
-    n = cows
+    width = height = file_cows = None
     for f in ranch:
         d = tomllib.loads(Path(f).read_text())
         p = d.get("pasture", {})
         width, height = p.get("width", width), p.get("height", height)
-        n = n or d.get("run", {}).get("cows")
-    r = bases_needed(box(0, 0, float(width or 600), float(height or 400)), int(n or 10))
-    return (f"{r['bases']} for {r['land_ha']} ha and {r['cows']} collars (one reaches {r['reach_m']} m at 5 % loss, "
-            f"serves {r['collars_per_base']}); the simulator runs one.")
+        file_cows = d.get("run", {}).get("cows", file_cows)
+    n = cows or file_cows or 10
+    r = bases_needed(box(0, 0, float(width or 600), float(height or 400)), int(n))
+    sites = f"{r['bases_for_reach']} placed for reach ({r['reach_m']} m at 5 % loss)"
+    cap = (f"{r['bases_for_collars']} needed for {r['cows']} collars at {r['collars_per_base']} a base "
+           f"({r['move_report_min']:g}-min move reports, {100 * r['max_load']:g} % channel; count only, no sites or "
+           "channel plan)")
+    return (f"**{r['bases']}** for {r['land_ha']} ha and {r['cows']} collars: {sites}; {cap}; limited by "
+            f"{r['limited_by']}. The simulator runs one.")
 
 
 def main(argv=None):
@@ -256,11 +294,12 @@ def main(argv=None):
         jobs += [j | {"faults": True} for j in jobs]
     seasons = run_jobs(a.out, jobs, season_job, a.jobs, fresh=a.fresh)
     y = year(seasons)
-    text = report(seasons, y, a.ranch, a.set, bases_line(a.ranch, a.cows))
-    (a.out / "year.json").write_text(json.dumps({"seasons": seasons, "year": y}, indent=1))
+    ev = evidence(seasons, a.seasons)
+    text = report(seasons, y, a.ranch, a.set, bases_line(a.ranch, a.cows), ev)
+    (a.out / "year.json").write_text(json.dumps({"evidence": ev, "seasons": seasons, "year": y}, indent=1))
     (a.out / "report.md").write_text(text)
     print(text)
-    return 0
+    return 0 if ev["state"] == "complete" else 1  # a study that lacks what was asked for doesn't pass
 
 
 if __name__ == "__main__":
