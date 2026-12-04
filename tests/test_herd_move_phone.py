@@ -164,6 +164,7 @@ def test_phone_move_card_distinguishes_arrival_delivery_and_silence(width, path)
         assert page.evaluate("window.shown") == 2
 
         page.get_by_text("Move controls", exact=True).click()
+        page.wait_for_function("ranch.move.recoveryOpen")  # <details> toggle fires after the click
         cancel = page.get_by_role("button", name="Cancel move")
         page.evaluate("ranch.app.snapshotStale = true; ranch.move.tab.render()")
         expect(cancel).to_be_disabled()
