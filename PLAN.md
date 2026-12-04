@@ -97,8 +97,11 @@ candidate before a deploy; no deploy unless the owner asks. Commit to `main`.
 ### E. Release (when the owner asks)
 **Deployed 2026-12-04: `8792a08`** (owner asked). Check on `073f36e`: 297 passed, 1 failed (sandbox settings count
 154 → 155 after `gnss_mode`; fixed test-only in `8792a08`, not rerun: owner stopped it), 49 firmware tests, board
-build OK, browser tests skipped (no Chromium). Live after: all four services active, new UI served. The live herd's
-move that started under the old code (open move, 30 outside) is still running: see §4b.
+build OK, browser tests skipped (no Chromium). Live after: all four services active, new UI served. **Live herd fixed 2026-12-04 by hand (owner said resolve it):** all 30
+cows were in North-east, outside the herd fence (opened for South-west) under an open move from the old code that
+waited for 27. Through the ranch API as owner: rotation stopped, North-east sent as the herd fence (v8), the same loop
+restarted from North-east (NE, SE, SW, NW, 2 d each; moves now guided, #109), 68 stale escape / outside / many-pulses
+/ move-waiting alerts marked seen. Why the herd left for North-east was not checked (likeliest: its trough, F7 era).
 
 ### F. OpenPasture and OpenCollar (after the UI work; PROPOSED by Codex, owner put it in the plan 2026-12-04)
 | # | Item | Done when |

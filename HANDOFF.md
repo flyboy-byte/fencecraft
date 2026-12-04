@@ -13,7 +13,11 @@ Folds in Codex's handoff (PR #70, closed) and audit #68. The previous handoff, w
 - **Merged today:** #69 (move card: scheduled / observed / confirmed apart, collars to check, controls wait for fresh
   data; rotation stay starts after the move) with my test fixes (`a343336`); #68 (audit report). Old engine queue
   archived: [docs/history/plan-queue-to-2026-12-04.md](docs/history/plan-queue-to-2026-12-04.md).
-- **Live still `7801f72`; nothing deployed.** No full `tools/check.sh` since `4686e0d`; run it before any deploy.
+- **Live `8792a08` (deployed 2026-12-04 evening):** the app redesign, #69, guided rotation moves. Check: 297 passed, 1
+  failed (settings count, fixed test-only in `8792a08`; rerun stopped by the owner). The stuck live herd was re-fenced
+  in North-east and the rotation restarted from there (PLAN §3 E). Since: `b4cc613` (editors, playback), not deployed.
+- **UI redesign** (owner: "polished per competition"): system in `app/docs/design.md`; preview loop = a local static
+  server that forwards GET /api to the live ranch (read-only), screenshots at 390 px.
 - Checked today on the merge: engine move/rotation tests and the new phone card at 390/412 px pass. Quick suite passes
   except `test_all_knobs_file_is_current` (fixed today: ALL-KNOBS regenerated for `gnss_mode`).
 
