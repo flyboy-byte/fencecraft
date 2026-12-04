@@ -649,6 +649,10 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.post("/api/move", status_code=201, dependencies=edit_api)
     def new_move(body: moves.MoveIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        # Trials stay in the sandbox (owner, 2026-12-04, PLAN A3): v7 has not passed its gate and the move-time
+        # report rate waits on battery and mesh evidence (#108).
+        if not isinstance(d, SandboxDatabase) and (body.guide_version != 6 or body.report_min or body.lag_report_min):
+            raise HTTPException(403, "guided move v7 and move-time report rates are trials: use them in your own sandbox")
         out = change_move(d, lambda conn: moves.start(conn, body), "herd_move_started")
         if "needs_confirmation" in out:
             return JSONResponse({"warnings": out["needs_confirmation"]}, status_code=409)

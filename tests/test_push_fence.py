@@ -29,6 +29,26 @@ def test_the_forecast_runs_the_cow_model_on_reports_and_repeats():
     assert all(-60 < x < 360 for runs in a.values() for x, _ in runs)
 
 
+def start_trial(app, body):
+    """Trial move options are refused on the live ranch's API (PLAN A3); the engine still runs them for a sandbox."""
+    with app.app.state.db.connection() as conn:
+        out = moves.start(conn, moves.MoveIn(**body))
+    assert "needs_confirmation" not in out, out
+    return out
+
+
+def test_trial_move_options_are_sandbox_only(app):
+    h, feed = login(app), Feed(app)
+    feed.send(feed.status(1000, T0, lon=-106.8985))
+    app.post("/api/fences", json={"inclusion": square(-106.9, 34.05, 0.003), "name": "West", "accept_warnings": True},
+             headers=h)
+    east = {"inclusion": square(-106.897, 34.05, 0.003), "name": "East", "mode": "guide", "accept_warnings": True}
+    for extra in ({"guide_version": 7}, {"report_min": 2}, {"lag_report_min": 1}):
+        r = app.post("/api/move", json=east | extra, headers=h)
+        assert r.status_code == 403 and "sandbox" in r.json()["detail"], extra
+    assert app.post("/api/move", json=east, headers=h).status_code == 201  # the plain v6 guided move
+
+
 def test_one_cow_staying_put_does_not_stop_the_move(app):
     h, feed = login(app), Feed(app)
     ids = list(range(1000, 1020))
@@ -37,11 +57,10 @@ def test_one_cow_staying_put_does_not_stop_the_move(app):
     feed.send(*[feed.status(c, T0, lat=lat(c), lon=-106.8990) for c in ids])
     assert app.post("/api/fences", json={"inclusion": square(-106.9, 34.05, 0.003), "name": "West",
                                          "accept_warnings": True}, headers=h).status_code in (200, 201)
-    r = app.post("/api/move", json={"inclusion": square(-106.897, 34.05, 0.003), "name": "East", "mode": "guide",
-                                    "guide_version": 7, "report_min": 2, "lag_report_min": 1,
-                                    "accept_warnings": True}, headers=h)
-    assert r.status_code < 300, r.text
-    begin = r.json()["begin"]
+    body = {"inclusion": square(-106.897, 34.05, 0.003), "name": "East", "mode": "guide",
+            "guide_version": 7, "report_min": 2, "lag_report_min": 1, "accept_warnings": True}
+    assert app.post("/api/move", json=body, headers=h).status_code == 403  # a trial: sandbox only (PLAN A3)
+    begin = start_trial(app, body)["begin"]
     db = app.app.state.db
     for k in range(40):  # the herd walks east over 40 reports of 2 min; one cow stays by the west edge
         t = begin + 120 * k
@@ -77,9 +96,8 @@ def test_move_mode_reports_lapse_on_the_collar_and_in_the_engine_and_a_reboot_ge
     feed.send(*[feed.status(c, T0, lon=-106.8985) for c in (1000, 1001)])
     app.post("/api/fences", json={"inclusion": square(-106.9, 34.05, 0.003), "name": "West", "accept_warnings": True},
              headers=h)
-    r = app.post("/api/move", json={"inclusion": square(-106.897, 34.05, 0.003), "name": "East", "mode": "guide",
-                                    "report_min": 2, "accept_warnings": True}, headers=h)
-    assert r.status_code < 300, r.text
+    start_trial(app, {"inclusion": square(-106.897, 34.05, 0.003), "name": "East", "mode": "guide",
+                      "report_min": 2, "accept_warnings": True})
     db = app.app.state.db
     with db.connection() as conn:
         cfg = fences.current_config(conn)
