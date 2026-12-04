@@ -18,7 +18,10 @@ Previous handoff with the engine timeline: [at `2afe9e2`](https://github.com/fly
   fence, rotation restarted from there, 68 stale alerts marked seen. Collars caught up within one report.
 - **Cow side (owner asked tonight):** B2 (warnings rise 2.08x over the week) and G1 (near-line use 0.15) read as one
   cause: warning-spot avoidance too strong (`memory_avoid` 2.5). Running one reasoned check on fit seed 4 (2.5 vs 1.0)
-  in `runs/f8-reason-2026-12-04/` (score with `score.py` there). Per the F8 fit rule: pick on seeds 4-6, score once on 1-3.
+  in `runs/f8-reason-2026-12-04/`. Result: weaker avoidance (1.0) made B2 worse (1.78 → 3.41), G1 0.14 → 0.22: not the
+  cause. Grass inside stays ~7 t/ha, so cows chase a 15 % grass edge they'd ignore. New opt-in `forage_by_intake` (off by
+  default); runs `intake-avoid-2.5/1.0` were started at session end: score with `.venv/bin/python runs/f8-reason-2026-12-04/score.py runs/f8-reason-2026-12-04/intake-avoid-*`.
+  Per the F8 fit rule: pick on seeds 4-6, score once on 1-3.
 
 ## Open (PLAN §3)
 - A4 close-now/v7 roster check, A5 full-stack phone walk, A6 doc truth (features.md "no chain" row, SPEC licence line).
