@@ -10,7 +10,7 @@ tables, tracks A/F/R/B-E, sim queue Q1-Q10, the older demo steps) is kept whole 
 [docs/history/plan-to-2026-12-01.md](docs/history/plan-to-2026-12-01.md). Decisions and their why: [docs/decisions.md](docs/decisions.md).
 
 ## 1. Where we are
-The whole system exists **in software**: real collar firmware (C++, 47 tests) runs on simulated cows in a simulated
+The whole system exists **in software**: real collar firmware (C++, 49 tests; it also builds for the real board, never run on one) runs on simulated cows in a simulated
 pasture, talks over a simulated radio to a real base agent, engine, database and phone app, live on the VPS as a public
 demo with a private sandbox per browser. Cows are fitted to real USDA steer collars (scoreboard 72/81). **No hardware
 exists** and **no rancher has seen it** (0 interviews). Honest assessment: [where it stands](docs/audits/where-it-stands-2026-12-01.md).

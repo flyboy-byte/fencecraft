@@ -27,6 +27,11 @@ tested" have focused tests named there; the full-suite result for the final comm
 real lane, the ranch manager on the live ranch, why the live box's first move stuck (the local cause is in PLAN §3
 item 1; the box itself was not looked at).
 
+**New on 2026-12-04, not yet audited by anyone else:** the board layer `firmware/collar/src/board_hal.cpp` (radio
+receive windows, GPS power pin, NVS; built, never run), the OpenCollar host shim `sim/opencollar/oc_bank.c` (flash
+swapped per call), the GPS-by-time rule `Collar::need_continuous_gnss` with `gnss_mode` 1, v7's restored back margin
+(`push.herd_line`, `push.step`), and the year arithmetic in `tools/ranch_year.py`.
+
 **Worth a hard look (suspicions, unverified):** progress along a bent way jumps a few metres on the inside of a
 corner (`guide.Way`); trough memory slots are matched within 8 m, so two troughs closer than that share one; the
 ranch manager trusts `started` from the rotation API to tell its rotation from a person's; F7's "on her way" test

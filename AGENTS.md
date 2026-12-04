@@ -2,17 +2,19 @@
 
 Authoritative for all agents (Claude, Codex, others). `CLAUDE.md` imports this file; edit here, not there.
 
-## In 60 seconds (current truths, 2026-12-02)
+## In 60 seconds (current truths, 2026-12-04)
 - **What:** Fencecraft, an open-source virtual-fence GPS collar for **cattle** you buy once (no subscription), a LoRa
   base on a Raspberry Pi, a self-hostable engine and a phone app. Owner: Logan (flyboy-byte). Public repo, GPL-3.0-or-later:
   anything pushed is published. (Code paths still say open-pasture; the product is Fencecraft.)
-- **Built (software only):** collar firmware core (C++, 47 tests), base agent, engine, ranch app with paddocks,
+- **Built (software only):** collar firmware core (C++, 49 tests; builds for the Wio L1 under Zephyr, never run on a board), base agent, engine, ranch app with paddocks,
   rotations, moves, alerts and history, and a simulated ranch that runs all of it. Live: https://ranch.flyboybyte.com,
   private sandboxes at `/mine`. Live release: [PLAN.md](PLAN.md) §2.
 - **Not built:** any hardware. Board chosen (Seeed Wio Tracker L1, #101), none bought. Pulse board on paper only; it is
   the project's go/no-go (#50). **0 rancher interviews.**
 - **Where we are:** [ROADMAP.md](ROADMAP.md) Phase 1, **one engine**: the two simulators become one world that is a test
-  harness, a business simulator and a demo at once (#102). Current steps and remaining work: [PLAN.md](PLAN.md) §3.
+  harness, a business simulator and a demo at once (#102); its work queue is nearly done (what's left needs a deploy or the
+  owner). Phase 2 (the collar as it ships) and Phase 3 (ranch-year report) started 2026-12-04. Current steps and
+  remaining work: [PLAN.md](PLAN.md) §3.
 - **Repo shape:** rooms (`firmware/` collar, `base/`, `server/` engine, `app/`, `sim/`, `hardware/` pulse board,
   `deploy/`), each with its code, its own `docs/` and a README in one shape. Website: `site/` (GitHub Pages,
   https://flyboy-byte.github.io/fencecraft/, rebuilt by `.github/workflows/pages.yml` on push). Cross-room docs only in `docs/`.

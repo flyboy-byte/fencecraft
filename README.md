@@ -34,14 +34,16 @@ fire a pulse or raise a limit.
 
 ## Status
 
-What exists, versus what is only written down (checked 2026-12-02, live release `7801f72`). Feature by feature:
+What exists, versus what is only written down (checked 2026-12-04; live release still `7801f72`, `main` is ahead). Feature by feature:
 [app/docs/features.md](app/docs/features.md). How each part behaves, in truth tables: [the manual](https://flyboy-byte.github.io/fencecraft/manual.html) ([source](docs/manual.md)).
 
 | | Area | State |
 |---|---|---|
 | ✅ | **Public demo** | Live: 30 simulated cows running the real collar firmware, explainer, feedback form, history playback ([deploy/vps/](deploy/vps/README.md)) |
-| ✅ | **Ranch app and engine** | Map, saved paddocks, rotation plans, herd moves (open or guided), strip grazing, groups, Off fence per cow, alerts, history, grazing heat map, export; 255 Python tests (8 skipped) against the simulator ([engine.md](server/docs/engine.md)) |
-| 🚧 | **Collar firmware core and base radio** | 47 host tests; runs unchanged in the simulator. Never run on a board |
+| ✅ | **Ranch app and engine** | Map, saved paddocks, rotation plans, herd moves (open or guided; rotations use guided since 2026-12-04, not yet deployed), strip grazing, groups, Off fence per cow, alerts, history, grazing heat map, export; 293 Python tests passed, 8 skipped, at the last full check (2026-12-04) ([engine.md](server/docs/engine.md)) |
+| 🚧 | **Collar firmware core and base radio** | 49 host tests; runs unchanged in the simulator. Builds for the Seeed Wio Tracker L1 under Zephyr (`firmware/collar`, `tools/build_collar.sh`, 2026-12-04). Never run on a board or in Renode |
+| 🚧 | **Ranch-year report** | A year on a ranch from four season samples with the real firmware: cues, pulses, containment, battery by season, radio loss (`tools/ranch_year.py`). First run found battery life set by paddock size ([PLAN §4b](PLAN.md)) |
+| 🚧 | **Other collars in the same world** | OpenCollar's own C core runs against our cows, one store per collar, 15 acceptance cases (`sim/opsim/devices.py`, `tests/test_opencollar.py`); cow response to its beeps not modelled yet |
 | 🚧 | **Herd simulator** | Cattle fitted to 17,553 days of real USDA steer collars: scoreboard 72/81 (2026-12-01), 6 of 9 checks on held-out steers. Fence behaviour still off target: warnings rise over a week (B2 2.08, 2026-12-02) where studies show them flat ([cow-model §9](sim/docs/cow-model.md)). One engine since 2026-12-01: cows, land, collars, faults and drills in one world ([ranch-engine](sim/docs/ranch-engine.md)) |
 | 🚧 | **Base agent** | Tested against the simulator, including kills and restarts. Never met a real radio or a Pi |
 | 🚧 | **Sandbox** (your own ranch per browser) | Live at [ranch.flyboybyte.com/mine](https://ranch.flyboybyte.com/mine): all settings, fast-forward, moves, fault drills, the collar inspector; 4 ranches run at once; not load tested ([sandbox-scope](docs/history/scopes/sandbox-scope.md)) |
@@ -123,6 +125,7 @@ The road: **[ROADMAP.md](ROADMAP.md)**. Coding agents: **[AGENTS.md](AGENTS.md)*
 
 ```
 firmware/   common/ (firmware core + host tests), sim/ (simulated HAL, libopsim)   [built]
+            collar/ (the core on the Wio Tracker L1, Zephyr)                       [builds; never run]
 sim/        opsim: runner, web page; cattle/ cow model, fitting to real data       [built]
 tools/      opcodec (radio, fence and USB codecs), load generator                  [built]
 tests/      Python tests: herd vs studies, agent, engine, whole chain              [built]

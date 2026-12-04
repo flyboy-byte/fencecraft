@@ -142,7 +142,7 @@ and gives a cow left behind her own closing fence instead of waiting for her. No
 | When | What happens |
 |---|---|
 | You save the plan | each change of paddock (and last → first if it loops) is checked: do they touch or is a lane saved, is water marked in the new one. Anything missing is listed by step; **Start anyway** starts it |
-| A paddock's days are up | a Move herd (open move) to the next starts on its own |
+| A paddock's days are up | a guided Move herd to the next starts on its own: the fence closes in behind the herd, so a herd that doesn't wander over isn't waited on for days (#109, 2026-12-04; open moves before) |
 | The next one has no water marked | the plan waits and raises "Rotation needs you"; it never shuts the herd away from water |
 | They don't touch, no lane | the plan waits; move them by hand once (with a lane) and it carries on |
 
