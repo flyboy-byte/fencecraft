@@ -177,7 +177,7 @@ when she is grazing slowly. The report's currents are datasheet-class until a bo
 **Built 2026-12-04, off by default:** `CollarIdentity::gnss_mode` 1 = 1 Hz within 2 zones or when she would reach the
 warning zone within 60 s at her speed; elsewhere in the band a fix every 10 s or more (about a quarter of the time on).
 Firmware test `collar_gnss_by_time_to_the_line`; in the simulator `--set gnss_mode=1`. On in the simulated ranches since 2026-12-04 (owner); the firmware default stays 0
-(#33); a ranch-year run with it gives the battery number to decide on.
+(#33); a ranch-year run with it gives the battery number to decide on. **Run 2026-12-05:** worst winter collar 8 → 16 days, pulses +22 %, escapes 3 → 9 (one seed; battery-estimate.md, Q13).
 
 **A stuck charger switch keeps the cap at 250 V (found 2026-12-04, `ranch_year --faults`).** The simulator billed it
 as 1 W nonstop (fixed in `firmware/sim/sim.cpp`); on a real board the firmware latches the fault but can't turn a

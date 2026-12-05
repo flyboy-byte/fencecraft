@@ -62,6 +62,27 @@ Solar against that use (0.5 W panel, 50 % real-world):
    hot; every 4 h would be a cold fix of 30 s or more and costs more.
 4. Panel size: ask T4 before ordering; 0.5 W is a guess.
 
+## GPS mode 1 in the ranch-year report (2026-12-05)
+`tools/ranch_year.py --ranch sim/ranches/nm-dry-cows.toml --set gnss_mode=0|1` (600 x 400 m, 40 dry cows, 4 seasons x
+4 counted days, seed 1, same commit). Currents are datasheet-class (INF) until a board is measured. Outputs:
+`runs/ranch-year-gnss-{0,1}-2026-12-05.txt` on the owner's laptop.
+
+| Season | Net mAh/cow/day, mode 0 (worst) | mode 1 (worst) | Inside 0 / 1 | Pulses/cow/day 0 / 1 | Escapes 0 / 1 |
+|---|---|---|---|---|---|
+| winter | 242.5 (301.5) | 99.3 (147.7) | 0.987 / 0.9996 | 1.07 / 1.62 | 1 / 4 |
+| spring | 82.5 (195.0) | -52.4 (28.5) | 0.997 / 0.993 | 1.54 / 1.66 | 0 / 2 |
+| summer | 137.8 (244.5) | -32.6 (39.0) | 0.9997 / 0.997 | 1.30 / 1.43 | 0 / 0 |
+| autumn | 146.1 (255.0) | -8.7 (66.0) | 0.962 / 0.9997 | 1.43 / 1.84 | 2 / 3 |
+
+Negative: the panel more than covers the day. Worst collar from full in winter: **8 days (mode 0) → 16 days (mode 1)**.
+A year per head: 9,805 → 11,035 sound cues and **488 → 597 pulses (+22 %)**; escapes in the samples 3 → 9.
+
+**Against the expectation written first (O28):** the saving is bigger than expected (60 % in winter, net charging
+the rest of the year), and the worst winter collar lands at the top of the expected 12-16 days. Not as expected:
+pulses rose 22 % and escapes 3 → 9, where under 1 point of change was expected. Likely why (INF, not checked): with a fix
+only every 10 s or more in the outer band, a cow walking in is first seen deeper in the zone, so more warnings run to
+a pulse. One seed; escapes are few. Firmware default stays mode 0 (#33, owner's call: Q13).
+
 ## Not covered
 Cold-weather capacity loss (Li-ion loses a lot below 0 °C and the charge is gated to 0-45 °C by design), self-discharge,
 the collar's own bad-battery behaviour, battery ageing over a grazing season, and any real board's quiescent current.
