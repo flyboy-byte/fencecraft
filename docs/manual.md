@@ -93,8 +93,13 @@ switched: check her GPS/clock" (her clock decides when a fence starts).
 The herd walks itself. A move only changes the fence; cows go because of grass, water and each other.
 
 The move card shows the scheduled opening, recent positions across the line, and fresh confirmations of the new fence.
-Open **Collars to check** for each cow's last contact and map position. Open **Move controls** to cancel the move or
+Open **Collars to check** for each cow's last contact and position time. The Herd tab can filter to those cattle, and
+each cow's map sheet shows her part in the move. A position and a confirmed fence are separate. Open **Move controls** to cancel the move or
 close it by hand. Check delivery again after changing a move. The controls wait for fresh ranch data after a disconnect.
+
+In a sandbox, open a cow's map sheet to see her model activity and try a collar drill on that animal. Check the queued
+or applied status before judging the result. From the Herd tab, **Add a trial trough** gives the simulated herd another
+water choice. Move cattle through the same paddock workflows as the regular ranch.
 
 ### 4a. Open move
 | Stage | What the engine does | Moves on when |

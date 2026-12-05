@@ -332,7 +332,7 @@ class Runner:
                     "failing_battery": f"#{1000 + i}: battery starting to fail (it leaks a little more each day)"}[kind]
         if kind == "reset":
             self.drill_reset[i] = True
-            return f"#{1000 + i}: collar reset"
+            return f"#{1000 + i}: restart scheduled for the next simulator step"
         if kind == "collar_off":  # E2: lies in the grass until refitted; the app should notice it stopped moving
             if collar is None and self.fitted.any():
                 i = int(self.rng.choice(np.flatnonzero(self.fitted)))

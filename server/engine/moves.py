@@ -209,7 +209,8 @@ def tally(conn, plan: dict, now: int) -> dict:
         if not (known and _inside(local, area, c)):
             loose += 1  # outside or location unknown if the fence closed now
         cows.append({"id": c["id"], "name": c["name"], "where": where, "running": c["fence_running"],
-                     "silent": silent, "position": position, "last_rx": c["last_rx"], "report_fresh": report_fresh,
+                     "silent": silent, "position": position, "last_rx": c["last_rx"], "last_fix": c["last_fix"],
+                     "report_fresh": report_fresh,
                      "status_fresh": c["last_status"] is not None and now - c["last_status"] <= fresh})
     count = {k: sum(c["where"] == k for c in cows) for k in ("closed", "across", "waiting", "unknown")}
     heard = len(cows) - count["unknown"]

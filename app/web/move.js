@@ -5,12 +5,15 @@ import { ago, api, h, paddockSize, sandboxPage, toast, viewOnly, when } from "./
 // Negative: at that hour of the ranch's clock (A7: ranchers move at first light or in the evening cool).
 const STARTS = [[0, "Earliest scheduled time"], [-6, "at 6 AM"], [-18, "at 6 PM"], [7200, "in 2 hours"],
   [43200, "in 12 hours"], [86400, "in a day"]];
-// Seconds from `now` to the next `hour`:00 in Mountain time (every preset ranch's zone, ui.js RANCH_ZONE).
-function untilHour(now, hour) {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/Denver", hourCycle: "h23",
-    hour: "numeric", minute: "numeric", second: "numeric" }).formatToParts(new Date(now * 1000)).map((q) => [q.type, +q.value]));
-  const into = parts.hour * 3600 + parts.minute * 60 + parts.second;
-  return ((hour * 3600 - into) % 86400 + 86400) % 86400 || 86400;
+const moveClock = new Intl.DateTimeFormat("en-US", { timeZone: "America/Denver", hourCycle: "h23", hour: "numeric" });
+
+function untilHour(now, hour, lead) {
+  // Find the next advertised Mountain time hour with enough lead to deliver the opening fence.
+  const earliest = now + Math.max(1, lead);
+  for (let t = Math.ceil(earliest / 3600) * 3600; t <= earliest + 26 * 3600; t += 3600) {
+    if (Number(moveClock.format(t * 1000)) === hour) return t - now;
+  }
+  throw new Error("Could not schedule the next ranch hour");
 }
 const SHARES = [[0.9, "9 in 10 are across"], [0.66, "2 in 3 are across"], [1, "everyone is across"]];
 const ENDED = { complete: "Finished", cancelled: "Cancelled", stopped: "Stopped" };
@@ -26,6 +29,23 @@ export function moveSummary(plan) {
   }
   const across = plan.cows.filter((cow) => cow.position === "across").length;
   return `${across} of ${plan.total} observed across`;
+}
+
+export function needsMoveCheck(plan, cow) {
+  if (plan.stage === "opening") return false;
+  return !cow.report_fresh || cow.position !== "across"
+    || (plan.dest != null && (cow.running !== plan.dest || !cow.status_fresh));
+}
+
+export function movePositionLabel(cow) {
+  return {across: "Observed across", waiting: "Arrival still unconfirmed", unknown: "No recent position"}[cow.position]
+    ?? "Position unavailable";
+}
+
+export function moveFenceLabel(plan, cow) {
+  if (plan.dest == null) return "";
+  if (plan.lagging?.[cow.id]) return "Separate move fence assigned";
+  return cow.running === plan.dest && cow.status_fresh ? "New fence confirmed" : "New fence unconfirmed";
 }
 
 export class MoveHerd {
@@ -55,12 +75,9 @@ export class MoveHerd {
     const offline = this.app.snapshotStale || this.app.sandboxWaiting();
     const delivery = this.app.state.fence?.delivery;
     const openingDelivery = opening && delivery?.version === plan.open ? delivery : null;
-    const attention = opening ? [] : plan.cows.filter((cow) => closing
-      ? cow.running !== plan.dest || !cow.status_fresh || !cow.report_fresh || cow.position !== "across"
-      : cow.position !== "across" || !cow.report_fresh);
+    const attention = plan.cows.filter((cow) => needsMoveCheck(plan, cow));
     const unheard = attention.filter((cow) => !cow.report_fresh).length;
     const ordered = [...attention].sort((a, b) => Number(a.report_fresh) - Number(b.report_fresh));
-    const position = { across: "Observed across", waiting: "Arrival still unconfirmed", unknown: "No recent position" };
     const stage = opening ? "Scheduled" : closing ? "Confirming the new fence" :
       plan.mode === "guide" ? "Guiding the herd" : "Waiting for the herd to cross";
     return h("section", { class: "card move" },
@@ -89,9 +106,8 @@ export class MoveHerd {
           h("div", { class: cow.report_fresh ? "muted" : "warn" }, cow.last_rx != null
             ? `Last heard ${ago(cow.last_rx, now)}` : "Never heard"),
           h("div", { class: "muted" },
-            closing && (plan.lagging?.[cow.id] ? "On a separate move fence · " :
-              cow.running === plan.dest && cow.status_fresh ? "New fence confirmed · " : "New fence unconfirmed · "),
-            position[cow.position] ?? "Position unavailable")),
+            [moveFenceLabel(plan, cow), movePositionLabel(cow)].filter(Boolean).join(" · ")),
+          h("div", { class: "muted" }, cow.last_fix != null ? `Last position ${ago(cow.last_fix, now)}` : "No position received")),
         h("button", { "data-move-control": `cow-${cow.id}`,
           onclick: () => this.app.show(cow.id), "aria-label": `Show ${cow.name} on map` }, "Map")))),
       ordered.length > 6 && !this.allCollars && h("button", { class: "ghost more-collars",
@@ -186,6 +202,7 @@ export class MoveHerd {
   changed() {
     const d = this.draft;
     d.check = d.confirm = null;
+    this.previewRequest = null;
     this.app.map.thenFence(null);
     this.redraw();
     clearTimeout(this.timer);
@@ -212,7 +229,9 @@ export class MoveHerd {
 
   body() {
     const d = this.draft;
-    return { paddock_id: d.paddock.id, lane: d.lane.length ? d.lane : null, delay_s: d.delay < 0 ? untilHour(this.app.state.ranch_time, -d.delay) : d.delay,
+    const {ranch_time: now, report_interval_min: interval} = this.app.state;
+    const delay = d.delay < 0 ? untilHour(now, -d.delay, 120 * (interval || 10)) : d.delay;
+    return { paddock_id: d.paddock.id, lane: d.lane.length ? d.lane : null, delay_s: delay,
       close_at: d.share, mode: d.mode,
       ...(d.mode === "guide" ? { guide_version: d.version, report_min: d.report || null, lag_report_min: d.version === 7 && d.report ? d.report : null } : {}) };
   }
@@ -220,14 +239,17 @@ export class MoveHerd {
   async preview() {
     const d = this.draft;
     if (!d || !this.ready()) return;
-    const asked = JSON.stringify(this.body());
+    const body = this.body();
+    const preview = this.previewRequest = {};
     try {
-      const r = await api("move/preview", this.body());
-      if (this.draft !== d || JSON.stringify(this.body()) !== asked) return;
+      const r = await api("move/preview", body);
+      if (this.draft !== d || this.previewRequest !== preview) return;
       d.check = r;
       this.app.map.thenFence(r.ok ? { rings: r.open } : null);
       this.tab.render();
-    } catch (error) { toast(error.message); }
+    } catch (error) {
+      if (this.draft === d && this.previewRequest === preview) toast(error.message);
+    }
   }
 
   async send(accept) {

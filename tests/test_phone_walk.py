@@ -114,6 +114,33 @@ def walk(expect, page, url, ranch, ids, width):
     expect(panel.get_by_role("status")).to_contain_text("confirmed on the new fence")
     expect(panel).to_contain_text("Last heard")
 
+    scheduled_delays = page.evaluate("""async () => {
+      const {MoveHerd} = await import("/move.js");
+      const app = {state: {}};
+      const move = new MoveHerd(app);
+      move.draft = {paddock: {id: 1}, lane: [], delay: -6, mode: "open", share: .9};
+      return ["2026-03-08T01:00:00Z", "2026-11-01T00:00:00Z", "2026-01-10T12:55:00Z"].map((time) => {
+        app.state.ranch_time = Date.parse(time) / 1000;
+        return move.body().delay_s;
+      });
+    }""")
+    assert scheduled_delays == [11 * 3600, 13 * 3600, 24 * 3600 + 300]
+
+    # Herd and cow views use the same move evidence, with a route back to the controls.
+    snapshots = ranch.c.get("/api/state", headers=ranch.h).json()["collars"]
+    silent_name = next(c["name"] for c in snapshots if c["id"] == COWS[9])
+    page.get_by_role("button", name="Herd", exact=True).click()
+    expect(panel.get_by_role("heading", name="Move to East")).to_be_visible()
+    panel.get_by_role("button", name="Collars to check", exact=False).click()
+    expect(panel.get_by_role("button", name="Show all cattle")).to_be_visible()
+    panel.locator(".list .item").filter(has_text=silent_name).click()
+    sheet = page.locator("#sheet")
+    expect(sheet.get_by_role("heading", name="Move to East")).to_be_visible()
+    expect(sheet).to_contain_text("No recent position")
+    expect(sheet).to_contain_text("Reported speed")
+    sheet.get_by_role("button", name="Open move").click()
+    expect(panel.get_by_role("heading", name="Moving to East")).to_be_visible()
+
     # 3. Closed by hand: the herd's paddock is East.
     controls("Close now")
     expect(panel).to_contain_text("Finished: move to East")

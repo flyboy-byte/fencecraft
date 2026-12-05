@@ -28,7 +28,7 @@ const savedBackground = () => {
 };
 
 const app = {
-  tab: "map", state: null, selected: null, filter: "", herdFilter: "", learnFilter: "", groupEdit: null, trackHours: 24, historyHours: 96,
+  tab: "map", state: null, selected: null, filter: "", herdFilter: "", learnFilter: "", moveFilter: false, groupEdit: null, trackHours: 24, historyHours: 96,
   heatOn: false, background: savedBackground(), panel: $("panel"), sheet: $("sheet"), map: null, fence: null,
 
   async show(id) { // from a list: jump to the animal on the map
@@ -109,6 +109,7 @@ const app = {
 
   openHerd(kind) {
     this.herdFilter = kind;
+    this.moveFilter = false;
     this.filter = "";
     this.setTab("herd");
   },
@@ -155,7 +156,7 @@ const app = {
     if (landButton) landButton.hidden = !s.land;
     this.map.fences(s.fence?.current, s.fence?.next); // first: the opening view is the paddock, if there is one
     const move = s.move?.state === "running" ? s.move : null;
-    const arrived = new Set(move?.cows.filter((c) => c.where === "across" || c.where === "closed").map((c) => c.id));
+    const arrived = new Set(move?.cows.filter((c) => c.position === "across").map((c) => c.id));
     // Where the herd is going: the running move's paddock, or the one a move is being set up for.
     this.map.move(move?.destination ?? this.fence.herdMove.draft?.paddock.rings ?? null,
       animals.filter((c) => arrived.has(c.id)));
@@ -357,7 +358,7 @@ const app = {
       this.brief();
       this.draw();
       snapshotUpdated = true;
-      if (sandboxPage && (this.tab === "ranch" || this.tab === "herd" || this.showTruth)) this.movement = await api("sandbox/movement");
+      if (sandboxPage && (this.tab === "ranch" || this.tab === "herd" || this.selected !== null || this.showTruth)) this.movement = await api("sandbox/movement");
       if (sandboxPage) this.map.truth(this.showTruth ? this.movement?.truth : null, this.state.collars ?? []);
       if (sandboxPage && this.tab === "ranch" && (redraw || !this.busy() && !$("sandbox-settings").open)) {
         this.panel.replaceChildren(ranchControls(this.sandbox));
@@ -366,7 +367,7 @@ const app = {
         this.fence.render();
         this.fence.refreshDelivery();
       }
-      else if (this.tab === "herd") { if (redraw || !this.busy()) this.panel.replaceChildren(...[sandboxPage && movementCard(this.movement), ...herdView(this)].filter(Boolean)); }
+      else if (this.tab === "herd") { if (redraw || !this.busy()) this.panel.replaceChildren(...herdView(this, sandboxPage && movementCard(this.movement)).filter(Boolean)); }
       else if (this.tab === "alerts" || (this.tab === "more" && redraw)) {
         // "More" holds a form and charts: only rebuild it when asked.
         const tab = this.tab;
@@ -448,6 +449,11 @@ function movementCard(data) {
       h("button", {class: "toggle", role: "switch", "aria-checked": String(Boolean(app.showTruth)),
         "aria-label": "Show the simulator on the map",
         onclick: () => { app.showTruth = !app.showTruth; app.mapbar(); app.refresh(true); }})),
+    app.tab === "herd" && h("button", {class: "ghost", onclick: () => {
+      app.setTab("fence");
+      app.fence.marks.start("water");
+      app.panel.querySelector(".marks")?.scrollIntoView({block: "start"});
+    }}, "Add a trial trough"),
     h("p", {class: "muted small"}, app.showTruth ? "Rings: where each collar really is (amber sounding, pink pulsing, "
       + "brown dropped). Dashed: from the app's dot to her, and radio lines from the base mast (red: unplugged)."
       : `${data.collars_reporting} collars have reported. Simulator view at ${when(data.ranch_time)}; the map uses collar reports.`));
