@@ -28,6 +28,7 @@ Tests: `tests/` (Python, all rooms) and `firmware/common/tests/` (C++).
 | [decisions.md](decisions.md) | every decision, its status and why |
 | [system-integration.md](system-integration.md) | how the rooms fit: the chain from collar to app |
 | [business/business-plan.md](business/business-plan.md) | what we sell, price, gates, next 90 days, risks |
+| [rancher-walkthrough.md](business/rancher-walkthrough.md) | A 15-minute kit for showing the demo to a rancher: three tasks, questions, what to write down |
 | [business/validation.md](business/validation.md) | questions for ranchers, success measure |
 | [business/business-and-regulation-scope.md](business/business-and-regulation-scope.md) | business and regulation unknowns (parked) |
 | [history/](history/) | superseded plans, the old idea log, older audits, on-hold cow plans and the pre-#22 background, kept whole |

@@ -20,7 +20,7 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | # | Item | Notes |
 |---|---|---|
 | G2 | Bench L76K against a dual-band module on a surveyed point | needs money |
-| G4 | Ask the Gallagher user the five questions | the owner; [notes](interviews/2026-12-04-gallagher-user.md) |
+| G4 | Ask the Gallagher user the five questions | the owner; [notes](interviews/2026-12-04-gallagher-user.md); a 15-minute demo kit: [rancher-walkthrough](business/rancher-walkthrough.md) |
 | G5 | Decide the warranty answer: spare collar with the herd, owner swaps, parts at cost | owner's call. The swap itself now works in the app (O57) |
 | G7 | Radio range never tested; our cheap base is only an advantage if it reaches | bench T5 |
 | G8 | RTK corrections over our radio | only if G1 and G2 fall short |
