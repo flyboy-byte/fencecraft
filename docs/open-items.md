@@ -45,7 +45,6 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O11 | Herd data with no signal | the app opens offline, ranch data does not; do you want it? | checked |
 | O12 | Alerts to the right people | notification delivery is thin as a daily workflow (#73) | as recorded |
 | O13 | A shareable paddock or exception record | #73's suggested first step before any compliance records | as recorded |
-| O18 | Rotation when you take over a move by hand is untested | audit #68 | as recorded |
 | O19 | Many paddocks may crowd the map (no clustering) | | as recorded |
 | O20 | Android app: no package ID or signing key yet; not tried across phones | | as recorded |
 | O21 | Manual rework: app screen by screen, glossary, how to check each table | | as recorded |
@@ -117,4 +116,5 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O9a | Base agent buffer capped at 200,000 messages; drops oldest routine reports, keeps events and acks; engine alerts once per loss (not deployed) | 2026-12-04 |
 | O8a | Sessions can be ended on every device (More tab, `POST /api/logout/everywhere`); survives a restart (not deployed) | 2026-12-04 |
 | O4a | Live ranch freshness with 4 sandboxes running (2026-12-04 night, 2 min, read only): base heard every 1-12 s, median collar report 4-5 min old, oldest 16 min (10-min reports); server load 0.15-0.3, 5.6 GB memory free. Fresh | 2026-12-04 |
+| O18 | A hand move during a rotation stay used to stall the plan silently (still "running", never moving on). Now: into the next paddock carries on, anywhere else pauses with the reason (not deployed) | 2026-12-04 |
 | O49 | HANDOFF replaced with a short current one | 2026-12-04 |

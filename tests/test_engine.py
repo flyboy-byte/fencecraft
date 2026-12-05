@@ -631,6 +631,33 @@ def test_rotation_plan_moves_the_herd_on_when_its_days_are_up(app):
                     headers=h).status_code in (400, 422)
 
 
+def test_moving_the_herd_by_hand_during_a_stay_carries_on_or_pauses_the_plan(app):
+    """O18: before, the plan kept running and never moved on once the herd was moved by hand."""
+    from engine import moves, rotation
+    from engine.db import get_meta
+    h, feed = login(app), Feed(app)
+    feed.send(*[feed.status(cid, T0, lat=34.0515, lon=-106.8985) for cid in (1000, 1001)])
+    pad = lambda n, lon: app.post("/api/paddocks", json={"name": n, "inclusion": square(lon, 34.05, 0.003)},  # noqa: E731
+                                  headers=h).json()["id"]
+    a, b, c = pad("A", -106.9), pad("B", -106.897), pad("C", -106.894)
+    app.post(f"/api/paddocks/{a}/send", json={"accept_warnings": True}, headers=h)
+    steps = [{"paddock_id": a, "days": 3}, {"paddock_id": b, "days": 3}]
+    assert app.post("/api/rotation", json={"steps": steps, "accept_warnings": True}, headers=h).status_code == 201
+    app.post(f"/api/paddocks/{b}/send", json={"accept_warnings": True}, headers=h)  # early, by hand, into the next one
+    with app.app.state.db.connection() as conn:
+        moves.advance(conn)
+        rotation.advance(conn)
+        p = get_meta(conn, "rotation")
+    assert p["state"] == "running" and p["i"] == 1 and p["arrived_at"] is not None
+    app.post(f"/api/paddocks/{c}/send", json={"accept_warnings": True}, headers=h)  # somewhere not in the plan
+    with app.app.state.db.connection() as conn:
+        moves.advance(conn)
+        rotation.advance(conn)
+        p = get_meta(conn, "rotation")
+    assert p["state"] == "paused" and "moved by hand to C during its stay in B" in p["reason"]
+    assert ("rotation_waiting", None) in open_alerts(app, h)
+
+
 def test_a_guided_move_closes_in_behind_the_herd_and_never_leaves_a_cow_outside(app):
     # #100: area shrinking to guide cows; final completion requires delivery, not just sending.
     from engine import moves

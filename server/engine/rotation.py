@@ -164,6 +164,23 @@ def advance(conn):
         plan.update(arrived_at=None, moving=True)
     last = moves.status(conn) if plan.get("moving") and not move else None
     cancelled = last and last["state"] == "cancelled" and last.get("paddock_id") == step["paddock_id"]
+    # O18 (2026-12-04): the herd was moved by hand during a stay. Into the plan's next paddock: carry on from there.
+    # Anywhere else: pause and say so. Before this the plan kept "running" and never moved on (it waits for the herd
+    # to be in its paddock).
+    if plan["arrived_at"] is not None and not move and not plan.get("moving") and here != step["paddock_id"]:
+        nxt = plan["i"] + 1
+        if nxt >= len(plan["steps"]) and plan["loop"]:
+            nxt = 0
+        if nxt < len(plan["steps"]) and here == plan["steps"][nxt]["paddock_id"]:
+            plan.update(i=nxt, arrived_at=now, moving=False, reason=None)
+            alerts.clear(conn, "rotation_waiting")
+        else:
+            where = conn.execute("SELECT name FROM paddock WHERE id=%s", (here,)).fetchone() if here else None
+            plan.update(state="paused", arrived_at=None, moving=False)
+            _wait(conn, plan, f"the herd was moved by hand to {where['name'] if where else 'a fence drawn on the map'} "
+                              f"during its stay in {step_name(conn, step)}. Start the plan again when ready.")
+        set_meta(conn, KEY, plan)
+        return
     # A guided move sends the destination herd fence before collars report running it.
     if here == step["paddock_id"] and not move and not cancelled:
         if plan["arrived_at"] is None:

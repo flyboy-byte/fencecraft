@@ -155,6 +155,7 @@ and gives a cow left behind her own closing fence instead of waiting for her. No
 | The move is closing | the rotation waits for the move to finish before counting the new stay |
 | The next one has no water marked | the plan waits and raises "Rotation needs you"; it never shuts the herd away from water |
 | They don't touch, no lane | the plan waits; draw the lane from the plan, or move them by hand once with a lane, and it carries on |
+| You move the herd by hand during a stay | into the plan's next paddock: the plan carries on from there (its days start now). Anywhere else: the plan pauses and says where they went (2026-12-04) |
 | Saved lanes | orange on the map; each paddock's sheet lists its lanes with **Delete**. One lane serves both directions |
 
 ### 4e. Training week
