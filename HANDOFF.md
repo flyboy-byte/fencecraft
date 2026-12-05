@@ -16,7 +16,8 @@ The day's release-by-release history: this file [at `39b79d8`](https://github.co
   map, deletable (O17, O51); hand move during a rotation no longer stalls it (O18); agent outbox cap (O9); log out
   everywhere (O8); fence evidence by collar time (O53); phone bundles never hide an escape (O55); tracks break at GPS
   gaps (O56); spare collar swap (O57). Codex audits #74-#76 drove O52-O57.
-- Full check: see `runs/check-2026-12-04-night.log` (it ran on `e207c4c`; later commits need one more check).
+- Full check on `7f128e3`: **368 passed, none skipped**, firmware 49, board built. Ready to release when the owner says.
+- Codex PRs #74-#76 (audit reports) still open: their findings are fixed (O52-O57); merging was left to the owner.
 - Owner's items still open: G2 (money), G4 (ask the Gallagher user), G5 (warranty answer; the swap now works).
 
 ## To release
