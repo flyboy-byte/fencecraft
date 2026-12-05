@@ -147,15 +147,23 @@ def status(conn) -> dict | None:
     pulses = {r["collar_id"]: int(r["n"]) for r in conn.execute(
         "SELECT collar_id, count(*) AS n FROM event WHERE name='PULSE' AND time >= to_timestamp(%s) "
         "AND time <= to_timestamp(%s) GROUP BY collar_id", (exposure, end))}
-    # Warnings since full cues began: only those could end in a pulse, so only they say who turns back on the sound.
-    cued = {r["collar_id"]: int(r["n"]) for r in conn.execute(
-        "SELECT collar_id, sum(warnings) AS n FROM report WHERE time > to_timestamp(%s) AND time <= to_timestamp(%s) "
-        "GROUP BY collar_id", (exposure, end))}
+    # Warnings since full cues began: only those could end in a pulse. A report's warnings are a counter difference
+    # since her previous report, so they count here only when that previous report was already after the switch
+    # (Codex #75): one spanning the switch mixes sound-only warnings in, and is shown apart as uncertain.
+    cued, unsure = {}, {}
+    for r in conn.execute(
+            "SELECT collar_id, sum(warnings) FILTER (WHERE prev >= to_timestamp(%(x)s)) AS n, "
+            " sum(warnings) FILTER (WHERE prev IS NULL OR prev < to_timestamp(%(x)s)) AS u FROM ("
+            " SELECT collar_id, time, warnings, lag(time) OVER (PARTITION BY collar_id ORDER BY time) AS prev "
+            " FROM report WHERE time > to_timestamp(%(x)s) - interval '1 day' AND time <= to_timestamp(%(e)s)) r "
+            "WHERE time > to_timestamp(%(x)s) GROUP BY collar_id", {"x": exposure, "e": end}):
+        cued[r["collar_id"]], unsure[r["collar_id"]] = int(r["n"] or 0), int(r["u"] or 0)
     roster = _roster(conn, plan)
     cows = []
     for c in roster:
         w, p = warns.get(c["id"], 0), pulses.get(c["id"], 0)
-        cows.append({"id": c["id"], "name": c["name"], "warnings": w, "pulses": p, "cue_warnings": cued.get(c["id"], 0), "heard": w > 0, "felt": p > 0})
+        cows.append({"id": c["id"], "name": c["name"], "warnings": w, "pulses": p, "cue_warnings": cued.get(c["id"], 0),
+                     "cue_warnings_unsure": unsure.get(c["id"], 0), "heard": w > 0, "felt": p > 0})
     return {**plan, "now": now, "phase": i, "phase_end": phase_end,
             "phases": [{"name": n, "days": d, "what": what} for n, d, what in PHASES],
             "ends": end if not running else None,
