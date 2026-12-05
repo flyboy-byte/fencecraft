@@ -1,6 +1,6 @@
 # PLAN — where Fencecraft is on the road, and what's next
 
-Status: **audits and UI** (plan redone 2026-12-04, owner); engine work paused. Road: [ROADMAP.md](ROADMAP.md) Phase 1. Live release `4dcceda` (2026-12-05: the O8-O59 batch; check 372 passed, none skipped)
+Status: **audits and UI** (plan redone 2026-12-04, owner); engine work paused. Road: [ROADMAP.md](ROADMAP.md) Phase 1. Live release `0b0297a` (2026-12-05 evening: Codex #77 fixes, #74-#77 merged; check 375 passed, none skipped)
 at https://ranch.flyboybyte.com with sandboxes at `/mine`; release with `tools/release.sh`. Board chosen:
 Wio Tracker L1 (#101), none bought; hardware paused. Last updated 2026-12-04.
 
@@ -18,8 +18,8 @@ Business: [business plan](docs/business/business-plan.md). The open competitor: 
 
 ## 2. Status by layer
 
-Live verification **2026-12-05, midday**: release **`4dcceda`**, all four services active, 30 collars reporting (newest
-45 s old), base online, site 200. Release check on it: 372 Python tests passed, none skipped; firmware 50; board built. Earlier live checks are in git history.
+Live verification **2026-12-05, evening**: release **`0b0297a`**, all four services active, 30 collars reporting (newest
+35 s old), base online, site 200. Release check on it: 375 Python tests passed, none skipped; firmware 50; board built. Earlier live checks are in git history.
 
 ✅ built and tested · 🚧 partial, or built but unproven · ❌ not started · ⏸ paused or deferred by the owner
 Feature by feature: [features.md](app/docs/features.md).

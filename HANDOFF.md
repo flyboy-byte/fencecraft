@@ -5,7 +5,7 @@ Written 2026-12-05 (morning), Claude. Direction: [ROADMAP.md](ROADMAP.md). Plan:
 The day's release-by-release history: this file [at `39b79d8`](https://github.com/flyboy-byte/fencecraft/blob/39b79d8/HANDOFF.md).
 
 ## Where things stand
-- **Live `4dcceda`** (deployed 2026-12-05 midday; check 372 passed, none skipped, firmware 50, board built). Before: live `8b6bb91` (check 355 passed, none skipped). After it, `main` has only docs, one test
+- **Live `0b0297a`** (deployed 2026-12-05 evening; check 375 passed, none skipped, firmware 50, board built; Codex #74-#77 merged). Before: `4dcceda` (midday), `8b6bb91` (check 355 passed, none skipped). After it, `main` has only docs, one test
   (`tests/test_ship.py`) and `tools/release.sh` (check-only run on `7462efa`: 358 passed): nothing the server runs.
 - Shipped 2026-12-04: UI redesign and desktop layout, training week, audit #68 fixes, phone walk, year-long private
   ranches that start with the herd inside and rest when unwatched, GPS battery mode in the simulated ranches,
@@ -31,10 +31,8 @@ The day's release-by-release history: this file [at `39b79d8`](https://github.co
   Codex #74's cost table checked against the extension primer and added to the business plan. Q14 (sandbox limits) added.
   Then: "Put a spare collar on her" is a tap list (newest first) and "Put a group here" a tap dialog (`choose` in
   ui.js), both seen in a browser at 390 px.
-- **Deployed `4dcceda` 2026-12-05 midday** (owner: "deploy it"). After it, not deployed: Codex #77's 8 findings fixed
-  (O62 in open-items), O61, dead collars marked in sandbox truth. SW cache `pasture-93`. Touched test files pass
-  (test_engine, test_w2, test_one_world -k spare, test_manager, test_audit_2026_12_02, phone walk/herd move);
-  full check not rerun.
+- **Deployed `0b0297a` 2026-12-05 evening** (owner: "merge and deploy"): Codex #77's 8 findings (O62), O61, dead
+  collars marked in sandbox truth. SW cache `pasture-93`. Open from #77: O60 (deleted paddocks leave the grazing record).
 
 ## To release
 `tools/release.sh "what changed"` (about 11 minutes; `--check-only` first if unsure). Needs a clean `main` level with
