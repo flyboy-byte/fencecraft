@@ -49,6 +49,7 @@ Tests: `tests/` (Python, all rooms) and `firmware/common/tests/` (C++).
 
 ## audits/ — current reviews (older ones: [history/audits/](history/audits/))
 Everything still open, in one list: [open-items.md](open-items.md).
+GPS accuracy and Gallagher parity: [research/gps-and-gallagher-parity-2026-12-04.md](research/gps-and-gallagher-parity-2026-12-04.md).
 
 Auditing? Start at [audits/README.md](audits/README.md): how to check things and what is unproven.
 | Doc | By | What |

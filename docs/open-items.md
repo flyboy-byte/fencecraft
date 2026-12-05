@@ -14,10 +14,19 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | M1 | **Gallagher is the benchmark.** "~300 per collar, 2 bucks a month, amazing warranty, accuracy around 3 feet. I have no idea how to match or be equal to that" ([notes](interviews/2026-12-04-gallagher-user.md)). "This needs to be addressed" | 2026-12-04 |
 | M2 | "GPS accuracy... Can we even do that with mesh? And how do we get accuracy? Gallagher apparently is about 3 feet and how do we compete with that" | 2026-12-04 |
 
-**M2, answer so far (PROPOSED, Claude, 2026-12-04):** the radio (mesh or not) doesn't set accuracy; the GPS part does.
-Ours (L76K, single band) is unmeasured; its family's datasheets give about 2.5 m CEP in open sky (REP). Gallagher's FAQ
-claims ±1 m within 20 m of the fence (REP). Next: (a) sim runs at 1 / 1.5 / 3 m error to see what accuracy changes
-for cattle; (b) when there is money, L76K beside a dual-band module on a surveyed point. RTK only if both fall short.
+**M1 and M2 detail and the parity table:** [research/gps-and-gallagher-parity-2026-12-04.md](research/gps-and-gallagher-parity-2026-12-04.md).
+
+## GPS accuracy and Gallagher parity (from M1, M2)
+| # | Item | Notes |
+|---|---|---|
+| G1 | Simulate 1 / 1.5 / 3 m GPS error, with a lane or strip | free; not started |
+| G2 | Bench L76K against a dual-band module on a surveyed point | needs money |
+| G3 | Read the independent ES-1 accuracy study and Gallagher's warranty page | passed on from Codex, unread |
+| G4 | Ask the Gallagher user the five questions | the owner; [notes](interviews/2026-12-04-gallagher-user.md) |
+| G5 | Decide the warranty answer: spare collar with the herd, owner swaps, parts at cost | owner's call |
+| G6 | Price and power of a dual-band part or board | not checked |
+| G7 | Radio range never tested; our cheap base is only an advantage if it reaches | bench T5 |
+| G8 | RTK corrections over our radio | only if G1 and G2 fall short |
 
 ## Release and server
 | # | Item | Notes | Basis |
