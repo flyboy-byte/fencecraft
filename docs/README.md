@@ -57,6 +57,7 @@ Auditing? Start at [audits/README.md](audits/README.md): how to check things and
 |---|---|---|
 | [codex-sim-owner-scope-2026-12-02.md](audits/codex-sim-owner-scope-2026-12-02.md) | Codex | Scope a ranch-manager owner alongside scripted stress tests: bounded observations, existing engine workflows, field work, takeover, replay and evaluation gates |
 | [codex-state-weather-validation-2026-12-02.md](audits/codex-state-weather-validation-2026-12-02.md) | Codex | Full current-state reassessment; weather scope, measured validation costs, end-to-end skip gap and candidate additions for the owner |
+| [codex-fence-and-alert-delivery-2026-12-05.md](audits/codex-fence-and-alert-delivery-2026-12-05.md) | Codex | Reproduced fence confirmation rollback, missing outside alerts and an escape omitted from phone delivery |
 | [codex-radio-firmware-sim-2026-12-02.md](audits/codex-radio-firmware-sim-2026-12-02.md) | Codex | Radio topology and firmware-in-sim gaps; native medium/authentication/version probes, relay contracts and proposed acceptance gates |
 | [codex-observation-recovery-2026-12-02.md](audits/codex-observation-recovery-2026-12-02.md) | Codex | Reproduced escape-alert ordering, warning backfill inflation and false learning confidence with pending pulse history |
 | [codex-ranch-records-2026-12-02.md](audits/codex-ranch-records-2026-12-02.md) | Codex | Reproduced cross-group paddock attribution, stale battery forecast improvement and false report all-clear after failed health read |
