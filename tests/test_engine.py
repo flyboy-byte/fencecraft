@@ -220,6 +220,9 @@ def test_an_escape_with_her_fix_inside_the_fence_waits_for_a_report_outside(app)
     feed.send(feed.event(1000, T0 + 100, 1, 1, lon=edge - 0.00003))  # ESCAPE, about 3 m inside
     got = open_alerts(app, h)
     assert ("escape_at_line", 1000) in got and ("escape", 1000) not in got
+    feed.send(feed.status(1000, T0 + 300, state=3, fence=v, valid=False))  # still given up, no fix: no news
+    got = open_alerts(app, h)
+    assert ("escape_at_line", 1000) in got and ("escape", 1000) not in got
     alert = next(a for a in app.get("/api/alerts", headers=h).json() if a["type"] == "escape_at_line")
     assert "3 m inside" in alert["message"]
     feed.send(feed.status(1000, T0 + 600, state=3, fence=v, lon=edge + 0.0003))  # still given up, now 28 m out

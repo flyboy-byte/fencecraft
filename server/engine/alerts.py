@@ -179,7 +179,9 @@ def on_status(conn, collar: int, t: int, s, valid: bool):
             (collar,))}
         at = where(conn, collar, s.lat_e7, s.lon_e7, s.fence_version or None) if valid else None
         kind, msg = escape_alert(conn, collar, at)
-        if kind == "escape" and "escape" not in open_now:  # outside (or can't tell): an escape, even after "at the line"
+        if at is None and "escape_at_line" in open_now:
+            pass  # no fix now: nothing new to say, she was last placed inside the line
+        elif kind == "escape" and "escape" not in open_now:  # outside (or can't tell): an escape, even after "at the line"
             clear(conn, "escape_at_line", collar)
             raise_alert(conn, kind, msg, collar, t)
         elif kind == "escape_at_line" and not open_now:
