@@ -22,6 +22,8 @@ T=$(date -u +%Y%m%dT%H%M%SZ)
 dump=/var/backups/open-pasture/pre-$T.dump
 sudo -u pasture sh -c 'set -a; . /etc/open-pasture/env; set +a; pg_dump -Fc "$OP_DB"' | sudo tee "$dump" >/dev/null
 sudo chmod 600 "$dump"
+# Dumps hold visitor IPs: keep the three newest only.
+sudo sh -c 'cd /var/backups/open-pasture && ls -1t pre-*.dump | tail -n +4 | xargs -r rm --'
 bash ~/open-pasture/deploy/vps/install.sh ranch.flyboybyte.com | grep RESULT
 live=$(cat /opt/open-pasture/DEPLOYED_COMMIT)
 [ "$live" = "$commit" ] || { echo "live is $live, expected $commit" >&2; exit 1; }

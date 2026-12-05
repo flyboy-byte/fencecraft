@@ -443,3 +443,16 @@ def test_a_drill_retried_after_a_rollback_hits_one_collar_once(fresh_db, tmp_pat
             assert len([d for d in _done(session) if "GPS" in d["what"]]) == 1  # reported once, applied once
         finally:
             boss.close()
+
+
+def test_an_unwatched_ranch_rests_after_its_limit_and_a_visit_wakes_it():
+    from types import SimpleNamespace
+    from engine.sandbox_runner import UNWATCHED_MAX_S, Session
+
+    session = Session.__new__(Session)
+    session.runner = SimpleNamespace(now=lambda: 10 * 86400)
+    session.watched_at, session.last_tick = 10 * 86400 - UNWATCHED_MAX_S, 0.0
+    row = {"skip_to": None, "speed": 60, "paused": False, "watched": False}
+    assert session.tick(row, 1.0) == "sleeping"
+    session.end_at, session.credit, session.last_sync, session.saved_at = 20 * 86400, 0.0, 1e18, 0
+    assert session.tick(row | {"watched": True}, 1.0) == "running" and session.watched_at == 10 * 86400

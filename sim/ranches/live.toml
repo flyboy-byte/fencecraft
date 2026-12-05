@@ -18,3 +18,6 @@ season = "summer"
 plan = "static"
 move_days = 1.0
 edits_per_week = 0.0          # no random edits on the public demo: one leaves cows outside (#94)
+
+[firmware]
+gnss_mode = 1.0                # battery saving: continuous GPS by time to the line (owner, 2026-12-04)

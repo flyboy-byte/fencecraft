@@ -158,7 +158,7 @@ fixed distance (the same idea as item 13, warn on time to the line), or a duty-c
 when she is grazing slowly. The report's currents are datasheet-class until a board is measured.
 **Built 2026-12-04, off by default:** `CollarIdentity::gnss_mode` 1 = 1 Hz within 2 zones or when she would reach the
 warning zone within 60 s at her speed; elsewhere in the band a fix every 10 s or more (about a quarter of the time on).
-Firmware test `collar_gnss_by_time_to_the_line`; in the simulator `--set gnss_mode=1`. Turning it on is the owner's call
+Firmware test `collar_gnss_by_time_to_the_line`; in the simulator `--set gnss_mode=1`. On in the simulated ranches since 2026-12-04 (owner); the firmware default stays 0
 (#33); a ranch-year run with it gives the battery number to decide on.
 
 **A stuck charger switch keeps the cap at 250 V (found 2026-12-04, `ranch_year --faults`).** The simulator billed it

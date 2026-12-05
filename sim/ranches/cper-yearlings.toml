@@ -16,3 +16,6 @@ cattle = "yearlings"
 
 [weather]
 season = "plains"
+
+[firmware]
+gnss_mode = 1.0                # battery saving: continuous GPS by time to the line (owner, 2026-12-04)

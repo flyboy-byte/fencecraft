@@ -42,6 +42,8 @@ MIN_HOLD_SECONDS = 300     # a watched ranch keeps its slot at least this long w
 # A ranch keeps running when nobody has it open (owner, 2026-12-01: "why would it sleep when not open"), but no faster
 # than this until someone is watching again, so closed ranches can't starve the live demo of CPU.
 UNWATCHED_MAX_SPEED = 60
+# A ranch nobody is looking at stops after this much of its own time, so history can't pile up for a year on the disk.
+UNWATCHED_MAX_S = 3 * 86400
 RETRY_DELAYS = (5, 30, 120)  # sandbox-scope 5.4; a failure after the last one within an hour stops the ranch
 FAILURE_WINDOW = 3600
 STEP_LIMIT = 120           # most simulated seconds in one turn of the loop (it turns about 4 times a second)
@@ -176,6 +178,8 @@ class Session:
         self.steps = max(0, start - origin)
         self.credit = 0.0
         self.recent_activity = deque(maxlen=60)
+        with db.connection() as conn:
+            self.watched_at = get_meta(conn, "watched_at", self.runner.now())
 
     def sync(self, speed: int, paused: bool, *, checkpoint: bool = False, jobs: bool | None = None):
         """`jobs`: run the ranch's moves, strips, rotation and alerts this time; by default only while running. A
@@ -240,6 +244,7 @@ class Session:
                                          .fetchone()["n"]),
             }
             set_meta(conn, "model_movement", movement)
+            set_meta(conn, "watched_at", self.watched_at)
             if self.settings.demo_research:
                 research.attempt(conn, research.sandbox_observe, build=self.settings.build_id, scenario=self.research_scenario,
                                          movement=movement)
@@ -248,10 +253,16 @@ class Session:
         runner.backend.poll()
 
     def tick(self, row: dict, now: float):
+        watched = row.get("watched", True)
+        if watched:
+            self.watched_at = self.runner.now()
+        elif self.runner.now() - self.watched_at >= UNWATCHED_MAX_S:
+            self.last_tick = now
+            return "sleeping"  # until someone looks again
         target = row["skip_to"]
         saved_speed, saved_pause = row["speed"], row["paused"]
         speed, paused = (MAX_SPEED, False) if target is not None else (saved_speed, saved_pause)
-        if not row.get("watched", True):
+        if not watched:
             speed = min(speed, UNWATCHED_MAX_SPEED)
         elapsed, self.last_tick = max(0.0, now - self.last_tick), now
         self.credit = 0.0 if paused else min(STEP_LIMIT, self.credit + elapsed * speed)
@@ -323,6 +334,7 @@ class Supervisor:
     def __init__(self, db: Database, settings: Settings, ranches: Path, runs: Path, limit: int, *, budget=None,
                  clock=time.monotonic):
         self.db, self.settings, self.ranches, self.runs, self.limit = db, settings, ranches, runs, limit
+        self.rested: set[str] = set()  # unwatched too long (UNWATCHED_MAX_S); a visit wakes them
         self.sessions: dict[str, Session] = {}
         self.clock = clock
         self.held: dict[str, float] = {}      # when each running ranch got its slot
@@ -397,6 +409,8 @@ class Supervisor:
             ).fetchall()
         self.db.upgrade_behind()
         rows = [r for r in rows if r["schema_name"] not in self.db.behind]  # not yet on this schema
+        self.rested -= {r["schema_name"] for r in rows if r["watched"]}
+        rows = [r for r in rows if r["schema_name"] not in self.rested]
         now = self.clock()
         for schema, times in list(self.failures.items()):
             if now - times[-1] >= FAILURE_WINDOW:
@@ -423,7 +437,9 @@ class Supervisor:
                     )
                     self.held[schema] = now
                 status = self.sessions[schema].tick(row, time.monotonic())
-                if status == "finished":
+                if status == "sleeping":
+                    self.rested.add(schema)
+                if status in ("finished", "sleeping"):
                     self.stop(schema, save=True)
                 if status != row["runner_state"]:
                     self.set_status(schema, status)

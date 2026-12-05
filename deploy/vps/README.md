@@ -82,7 +82,7 @@ engine treats the newest fence as everyone's.
 The engine from before the sandbox expects the live tables in `public`; the new one keeps them in `ranch_live`.
 Starting the old engine on the new layout shows an empty ranch, so move the tables back first.
 
-Before an upgrade: dump the database on the box (it holds visitor addresses: it never leaves the box) and keep the
+`ship.sh` keeps the three newest `pre-*` dumps. Before an upgrade: dump the database on the box (it holds visitor addresses: it never leaves the box) and keep the
 running release, `cp -a ~/open-pasture ~/open-pasture-<commit>`, before `push.sh` replaces it.
 
 1. `sudo systemctl stop open-pasture-sandbox open-pasture-agent open-pasture-sim open-pasture-engine`

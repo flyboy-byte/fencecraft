@@ -9,9 +9,10 @@ Previous handoff with the engine timeline: [at `2afe9e2`](https://github.com/fly
   paddock (Big rangeland and Colorado yearlings did not): fresh ones of both read back with 0 outside alerts.
 - **Live `48d1647`** (deployed 2026-12-04, check 340 passed, none skipped). Everything below dated earlier that says
   "not deployed" is now live.
-- **Watch: sandbox disk.** A 60-day, 50-cow ranch is ~60-100 MB; with the year cap an unwatched one keeps running in a
-  free slot (60x) up to six times longer. 42 GB free on 2026-12-04. Proposed (Claude), not built: stop advancing a
-  ranch nobody has watched for a few simulated days.
+- **Sandbox disk (done 2026-12-04):** a ranch nobody watches rests after 3 of its own days (`UNWATCHED_MAX_S`).
+  Old database dumps deleted (45, two kept); ship.sh now keeps the three newest.
+- **GPS battery mode (owner "do it all", 2026-12-04):** `gnss_mode = 1` in the five simulated ranch files. The firmware's
+  own default is still 0. No ranch-year battery number for it yet (`tools/ranch_year.py`, an overnight run).
 - **Live `4eef5f9`** (check: 308 passed, 11 skipped = browser tests without Chromium; firmware 49; board build OK).
   Deployed tonight in three steps: `8792a08` (redesign, #69), `7ac98d1` (more UI), `4eef5f9` (below).
 - **UI redesign** (owner: "polished per competition"): every screen on one design system, `app/docs/design.md`.
