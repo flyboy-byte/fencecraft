@@ -4,6 +4,16 @@ This is for the owner: one place that says what each part does and what you shou
 for W2-W4 the same day (checked against release `7801f72`; move section updated 2026-12-04). The code is the truth: each table names the file it comes from, so a table that disagrees
 with its file is a bug in this manual. Detail lives in the room docs (firmware-spec, engine.md, guided-move.md).
 
+## 0. The app, tab by tab (checked against `app/web` 2026-12-05)
+| Tab | What it is for | Main actions |
+|---|---|---|
+| Map | where every cow is, the fence, paddocks (tinted by rest), saved lanes (orange), water and marks; one status card on top | tap a cow or paddock; Layers (heat map, the simulator's true positions in a sandbox); Play back |
+| Fence | the herd's fence and how far it has reached the collars; saved paddocks; Move herd; rotation plan; strip grazing; groups' fences | Draw a paddock, Move herd here, Plan a rotation (with Draw lane), Strip graze, Put the herd here now |
+| Alerts | what needs you, newest first; each says if it reached the phones | Seen; alert settings (which go to the phone) |
+| Herd | every cow with her state, filters (OK, learned, still learning, to check), the training week card, groups | tap a cow for her page: track, days, pulses, learning, Off fence, spare collar, retire |
+| More | ranch facts, collar health table, weekly report, exports (positions, events, fences, grazing record), settings | Weekly report, downloads, Log out, Log out everywhere |
+| Ranch (sandbox only) | your private ranch's clock and settings: speed, fast-forward, drills, presets, Start over | Speed, Skip ahead, drills, Start over |
+
 ## 1. The pieces, in one line each
 | Piece | Where | Does | Never does |
 |---|---|---|---|
@@ -222,6 +232,9 @@ battery) → Waiting for GPS (blue) → Waiting for fence (blue) → Check colla
 | Learned the fence | **Learned**: at least 20 warnings in 30 days, and this week pulses on no more than 1 in 10 of her warnings. **Learned (no warnings this week)**: she met it earlier; nothing to judge this week. **Still learning**, **Too few warnings to tell**. The card shows the 30-day count and when her last warning was |
 | Collar health | battery trend per day from her own first and last report in 3 days; if she's gone quiet it says how old that is. A failed read says "Couldn't check collar health", never an empty, healthy-looking list |
 | Times | a sandbox says "Day 3, 7:33 AM"; the live ranch says "Wed, Dec 3, 7:33 AM" |
+| Fence running | the version her collar runs, and how long ago a report or activation confirmed it (2026-12-05) |
+| Collar firmware | the build her collar said when it last started; "not reported yet" until its next restart |
+| Put a spare collar on her | moves her record, group and fence to a spare (section 2d); the old collar's page says "now wears collar #N" |
 
 A paddock's history counts only the cows that were running its fence (a group elsewhere doesn't count).
 

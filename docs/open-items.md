@@ -45,8 +45,9 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O11 | Herd data with no signal | the app opens offline, ranch data does not; do you want it? | checked |
 | O12 | Alerts to the right people | notification delivery is thin as a daily workflow (#73) | as recorded |
 | O19 | Many paddocks may crowd the map (no clustering) | | as recorded |
+| O59 | A spare-collar drill in the sandbox (Codex #74: show a dead collar and its replacement before a rancher demo) | needs a simulated collar that joins a cow mid-run (the simulator's collar count is fixed); the swap itself works (O57) | checked |
 | O20 | Android app: no package ID or signing key yet; not tried across phones | | as recorded |
-| O21 | Manual rework: app screen by screen, glossary, how to check each table | | as recorded |
+| O21 | Manual rework: glossary and "how to check each table" | a tab-by-tab section (§0) and tonight's features added 2026-12-05 | as recorded |
 
 ## Simulator and cows (engine work is paused)
 | # | Item | Notes | Basis |
