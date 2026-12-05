@@ -44,7 +44,6 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O10 | Shared ranch roles and invites | one owner login today; do you want it? (#68, #73) | checked |
 | O11 | Herd data with no signal | the app opens offline, ranch data does not; do you want it? | checked |
 | O12 | Alerts to the right people | notification delivery is thin as a daily workflow (#73) | as recorded |
-| O19 | Many paddocks may crowd the map (no clustering) | | as recorded |
 | O59 | A spare-collar drill in the sandbox (Codex #74: show a dead collar and its replacement before a rancher demo) | needs a simulated collar that joins a cow mid-run (the simulator's collar count is fixed); the swap itself works (O57) | checked |
 | O20 | Android app: no package ID or signing key yet; not tried across phones | | as recorded |
 | O21 | Manual rework: glossary and "how to check each table" | a tab-by-tab section (§0) and tonight's features added 2026-12-05 | as recorded |
@@ -137,4 +136,5 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O58 | Phone status per alert (muted / failed / sending) and fence confirmation age on the cow page (Codex #76 leftovers; not deployed) | 2026-12-05 |
 | O34 | Events queued before the first GPS fix are dated by that fix (firmware `date_untimed`; 50 firmware tests pass). Still undated: one already sent, ones from before a reset | 2026-12-05 |
 | O33a | Each collar says its firmware build in its BOOT event (`kFirmwareVersion`, now 2); the cow page shows it (not deployed) | 2026-12-05 |
+| O19 | Paddock chips that would overlap hide until you zoom in (herd's first, then bigger paddocks); seen in a browser on the live paddocks (not deployed) | 2026-12-05 |
 | O49 | HANDOFF replaced with a short current one | 2026-12-04 |

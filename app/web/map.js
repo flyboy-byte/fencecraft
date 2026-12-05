@@ -199,8 +199,28 @@ export class RanchMap {
       sub.textContent = p.chip;
       el.append(b, sub);
       el.addEventListener("click", (e) => { e.stopPropagation(); onPick?.(p.id); });
+      el.dataset.rank = p.status === "herd" ? 0 : (p.size?.area_m2 ? 1 / p.size.area_m2 : 1);
       return new maplibregl.Marker({ element: el }).setLngLat(centre(p.rings[0])).addTo(this.map);
     });
+    if (!this.declutterOn) {  // O19: many paddocks: chips that would overlap hide until you zoom in
+      this.declutterOn = true;
+      this.map.on("moveend", () => this.declutter());
+    }
+    this.declutter();
+  }
+
+  // Show chips herd first, then bigger paddocks first; one that overlaps a shown chip hides (its outline stays).
+  declutter() {
+    const shown = [];
+    const order = [...(this.chips ?? [])].sort((a, b) => a.getElement().dataset.rank - b.getElement().dataset.rank);
+    for (const m of order) {
+      const el = m.getElement();
+      el.style.visibility = "";
+      const r = el.getBoundingClientRect();
+      const hit = shown.some((s) => r.left < s.right + 4 && r.right + 4 > s.left && r.top < s.bottom + 4 && r.bottom + 4 > s.top);
+      if (hit) el.style.visibility = "hidden";
+      else shown.push(r);
+    }
   }
 
   // The fence as it was at an earlier moment, dashed, over today's.
