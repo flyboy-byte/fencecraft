@@ -33,7 +33,7 @@ Previous handoff with the engine timeline: [at `2afe9e2`](https://github.com/fly
 - A5 done 2026-12-04 (`tests/test_phone_walk.py`). The other phone tests (history, marks, PWA, sandbox recovery) have
   not run with a browser since the redesign: the next full check runs them for the first time, expect stale wording.
 - **Testing (owner, 2026-12-04):** fewer tests while working; lean on one big overnight run, audits and reasoning.
-- UI not yet hand-tuned: settings dialog rows, Herd groups card, desktop layout (app/docs/design.md).
+- UI leftovers done 2026-12-04: desktop (tabs down the left, centred pages), settings help text, herd rows.
 - Not deployed since `4eef5f9`: A6 doc rows, `forage_by_intake` (off by default) and the on/off ranch setting fix.
   No full check on them. No background runs left.
 - C2 rest: reconcile an unknown manager write by action id.

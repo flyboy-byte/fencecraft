@@ -243,7 +243,7 @@ export function herdView(app) {
         : h("span", { class: "lead status", style: `--c:${KINDS[c.k].color}` }),
       h("span", { class: "title" }, c.name, c.tag && h("span", { class: "muted" }, ` · ${c.tag}`),
         group && h("span", { class: "group", style: `--g:${group.color}` }, group.name)),
-      h("span", { class: "sub" }, [battery(c), `heard ${ago(c.last_rx, now)}`,
+      h("span", { class: "sub" }, [battery(c), ago(c.last_rx, now),
         c.pulses_24h ? `${c.pulses_24h} pulse${c.pulses_24h === 1 ? "" : "s"} today` : c.warnings_24h ? `${c.warnings_24h} warnings today` : "",
         c.learning?.status === "learning" ? "still learning" : "", behind(c) && "old fence",
         // Sandbox only: what the simulated cow is really doing (#99). Not something a collar can know.

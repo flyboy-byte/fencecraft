@@ -279,7 +279,7 @@ def test_a_silent_collar_does_not_hold_up_closing_but_the_move_waits_for_it(ranc
     assert move["state"] == "running" and move["closed"] == 9
     assert ranch.sent()[COWS[9]] == move["open"]
     move = ranch.post("move/close")
-    assert move["state"] == "complete" and "1 outside or unconfirmed" in move["reason"]
+    assert move["state"] == "complete" and "1 not seen inside" in move["reason"]
     assert ranch.sent()[COWS[9]] == move["dest"] == ranch.herd_version()
 
 
@@ -359,7 +359,7 @@ def test_cancel_once_open_leaves_everyone_the_opened_fence(ranch):
 def test_close_now_before_anyone_has_moved(ranch):
     ranch.open()
     move = ranch.post("move/close")
-    assert move["state"] == "complete" and "10 outside or unconfirmed" in move["reason"]
+    assert move["state"] == "complete" and "10 not seen inside" in move["reason"]
     assert ranch.herd_version() == move["dest"] and set(ranch.sent().values()) == {move["dest"]}
 
 

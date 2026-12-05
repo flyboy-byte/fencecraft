@@ -313,7 +313,7 @@ def close_now(conn) -> dict:
                                      None, 0, plan["name"], True, paddock_id=plan.get("paddock_id"))["version"]
     else:
         fences.promote(conn, plan["dest"])
-    _end(conn, plan, "complete", f"Closed by hand with {loose} outside or unconfirmed." if loose else "Closed by hand.")
+    _end(conn, plan, "complete", f"Closed by hand with {loose} not seen inside." if loose else "Closed by hand.")
     return status(conn)
 
 

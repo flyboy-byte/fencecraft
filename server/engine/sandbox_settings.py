@@ -40,6 +40,14 @@ RANGES = {
 }
 
 
+# The settings file's own notes speak of the command line; these say what the setting does in the app.
+APP_HELP = {
+    ("run", "days"): "Simulated days until the run ends and you start over",
+    ("run", "start"): "The ranch's first date and time (UTC)",
+    ("run", "speed"): "Times real time",
+}
+
+
 @lru_cache(maxsize=1)
 def catalogue() -> dict:
     actions = {action.dest: action for action in build_parser()._actions}
@@ -54,7 +62,7 @@ def catalogue() -> dict:
                 kind = ("array" if key in (("herd", "start_box"), ("weather", "custom"))
                         else "number" if key == ("run", "days") else "integer" if key == ("run", "speed") else "text")
             result[section][name] = {
-                "default": default, "help": description, "type": kind, "fixed": FIXED.get(key),
+                "default": default, "help": APP_HELP.get(key, description), "type": kind, "fixed": FIXED.get(key),
                 "choices": list(action.choices) if action and action.choices else [],
                 "range": RANGES.get(key),
             }
