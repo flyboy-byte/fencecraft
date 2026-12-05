@@ -33,7 +33,7 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O3 | Database dumps hold visitor IPs | three newest kept; the standing rule is old `pre-*` dumps gone by 2026-12-30 | checked |
 | O4 | Visitors wait when the four sandbox slots are full | 6 ranches queued, 4 running. Measured 2026-12-04: see Closed; a visitor in the queue still waits | checked |
 | O5 | An unwatched ranch resting has not been seen live | 2026-12-05 ~07:00Z: two ranches unseen 76 h still run because their unwatched clock restarted with the 02:15Z deploy that added resting (50 and 4.5 ranch hours of 72). The 10x one should rest about 09:30Z; look then | checked |
-| O6 | New private-ranch features not tried on the live site | drills aimed at one cow, "Add a trial trough" (#72) | checked |
+| O6 | New private-ranch features not tried on the live site | drills aimed at one cow, "Add a trial trough" (#72) | checked; 2026-12-05 tried from the laptop: "daily sandbox creation limit reached" for this address. Try from your phone, or again tomorrow |
 | O7 | Longer soak: load, rate limits shared by all visitors | disk measured 2026-12-05: database 351 MB, the biggest private ranch 64 MB after ~4 days, sandbox runs 47 MB, disk 43 %. The six sandbox restarts 00:38-03:10Z were deploys | checked |
 | O8 | `OP_SECRET` optional in compose | without it the session key comes from the password; revocation is done (Closed) | as recorded (compose checked) |
 | O9 | No data retention job in the engine database | the agent's buffer cap is done (Closed) | as recorded |
