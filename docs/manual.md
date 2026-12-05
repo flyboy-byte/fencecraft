@@ -189,7 +189,7 @@ and gives a cow left behind her own closing fence instead of waiting for her. No
 | Settling | The enrolled collars acknowledged the sound-only setting and the settling clock has started. |
 | Exposure or control | The next setting was acknowledged. The card shows the tracked sound and pulse observations. |
 | Stop | Ends the week and sends the previous training setting again. |
-| Turning back on the sound, cow by cow | Each cow's warnings and pulses since full cues began, as counts (no ranking). "Around the switch": warnings in a report that also covers the sound-only day, so not credited to either (2026-12-05) |
+| Warnings and pulses, cow by cow | Each cow's warnings and pulses since full cues began (from when the last collar confirmed them), as counts: reports don't link a warning to how it ended, so no claim she turned back. "Around the switch": warnings in a report that also covers the sound-only day, so not credited to either (2026-12-05) |
 
 A phase clock advances after confirmation from the enrolled collars. Individual collars can receive the setting earlier.
 Changing collar settings or using temporary move report rates waits until the training week is stopped or finished.

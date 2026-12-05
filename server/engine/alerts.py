@@ -45,7 +45,11 @@ def set_push_off(conn, types: list[str]):
     unknown = set(types) - set(KINDS)
     if unknown:
         raise ValueError(f"unknown alert types: {', '.join(sorted(unknown))}")
+    on_again = push_off(conn) - set(types)
     set_meta(conn, PUSH_OFF_KEY, sorted(set(types) - ALWAYS_PUSHED))
+    if on_again:  # Codex #77: switched back on: the ones still open and never sent go to phones now
+        conn.execute("UPDATE alert SET muted=false WHERE muted AND sent_at IS NULL AND cleared_at IS NULL "
+                     "AND type = ANY(%s)", (sorted(on_again),))
 
 
 def not_moving(conn, now: int):
@@ -126,6 +130,9 @@ def fence_at(conn, collar: int, t: int) -> int | None:
     return row["fence_version"] if row and row["fence_version"] else None
 
 
+UNCONFIRMED = "Where she is isn't confirmed"
+
+
 def escape_alert(conn, collar: int, at: tuple[bool, float] | None) -> tuple[str, str]:
     """O14 (2026-12-04): the collar also gives up after three warning rounds (firmware-spec §5), and GPS is a few metres
     off at the line, so a fix inside her fence is not called an escape until a report shows her outside it."""
@@ -135,7 +142,7 @@ def escape_alert(conn, collar: int, at: tuple[bool, float] | None) -> tuple[str,
                 f"{at[1]:.0f} m inside the fence. GPS is a few metres off near the line, so she may still be in. "
                 "It clears when her collar is back to normal, and becomes an escape if a report shows her outside.")
     if at is None:
-        return ("escape", f"{n}'s collar stopped cueing (escaped). Where she is isn't confirmed: no fix or fence to check.")
+        return ("escape", f"{n}'s collar stopped cueing (escaped). {UNCONFIRMED}: no fix or fence to check.")
     return ("escape", f"{n} went past the fence, {at[1]:.0f} m out")
 
 
@@ -158,8 +165,11 @@ def on_event(conn, collar: int, t: int, e):
         # F15 (Codex #60 O1): by collar time, not arrival order. An old ESCAPE that arrives after a newer report
         # showing her inside is history, not news. One after a newer report still escaped is history too: that report
         # already decided the alert from a newer fix (Codex #76).
+        # A RETURN after it is newer news too (Codex #77: RETURN at T+200, then the ESCAPE of T+100 reopened it).
         if kind in ("escape", "escape_at_line") and conn.execute(
-                "SELECT 1 FROM report WHERE collar_id=%s AND time > to_timestamp(%s) LIMIT 1", (collar, t)).fetchone():
+                "SELECT 1 FROM report WHERE collar_id=%s AND time > to_timestamp(%s) "
+                "UNION ALL SELECT 1 FROM event WHERE collar_id=%s AND name='RETURN' AND time > to_timestamp(%s) LIMIT 1",
+                (collar, t, collar, t)).fetchone():
             return
         if kind == "outside_fence" and conn.execute(
                 "SELECT 1 FROM report WHERE collar_id=%s AND time > to_timestamp(%s) AND state NOT IN (%s, %s) LIMIT 1",
@@ -179,7 +189,12 @@ def on_status(conn, collar: int, t: int, s, valid: bool):
             (collar,))}
         at = where(conn, collar, s.lat_e7, s.lon_e7, s.fence_version or None) if valid else None
         kind, msg = escape_alert(conn, collar, at)
-        if at is None and "escape_at_line" in open_now:
+        if at is not None and "escape" in open_now and conn.execute(  # Codex #77: it said "where isn't confirmed";
+                "SELECT 1 FROM alert WHERE collar_id=%s AND type='escape' AND cleared_at IS NULL AND message LIKE %s",
+                (collar, f"%{UNCONFIRMED}%")).fetchone():  # this fix says where she is
+            clear(conn, "escape", collar)
+            raise_alert(conn, kind, msg, collar, t)
+        elif at is None and "escape_at_line" in open_now:
             pass  # no fix now: nothing new to say, she was last placed inside the line
         elif kind == "escape" and "escape" not in open_now:  # outside (or can't tell): an escape, even after "at the line"
             clear(conn, "escape_at_line", collar)
@@ -188,6 +203,9 @@ def on_status(conn, collar: int, t: int, s, valid: bool):
             raise_alert(conn, kind, msg, collar, t)
     if s.state != OUTSIDE_ON_ACTIVATION:
         clear(conn, "outside_fence", collar, before=t - 60)
+    else:  # Codex #77: the report alone says so, with or without its event
+        raise_alert(conn, "outside_fence", f"{name_of(conn, collar)} was outside when the fence switched on (not cued)",
+                    collar, t)
     if s.batt_pct >= 20:
         clear(conn, "low_battery", collar, before=t)
     if s.temp_c < 55:
@@ -366,8 +384,11 @@ def send_pending(db, settings, client: httpx.Client | None = None):
         off = list(push_off(conn))
         if off:  # switched off for the phone: listed in the app, never pushed
             conn.execute("UPDATE alert SET muted=true WHERE sent_at IS NULL AND NOT muted AND type = ANY(%s)", (off,))
+        # Most urgent first, then oldest (Codex #77: an escape behind 200 old battery alerts waited a pass, and behind
+        # a failing publisher it waited for good).
+        urgency = "CASE type " + " ".join(f"WHEN '{k}' THEN {p}" for k, (_, p) in KINDS.items()) + " ELSE 3 END"
         rows = conn.execute("SELECT id, type, message FROM alert WHERE sent_at IS NULL AND NOT muted AND send_tries < 20 "
-                            "AND cleared_at IS NULL ORDER BY id LIMIT 200").fetchall()
+                            f"AND cleared_at IS NULL ORDER BY {urgency} DESC, id LIMIT 200").fetchall()
     if not rows:
         return
     batches = bundle(rows)

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from fastapi import HTTPException
 
-from . import fences
+from . import fences, training
 from .db import ranch_now
 
 RECORD = ("name", "tag", "class", "born", "notes", "group_id")
@@ -45,8 +45,11 @@ def replace(conn, old: int, spare: int) -> dict:
     if own:  # her own fence (a group's, or one sent to her alone) goes to the spare at its next report
         fences.assign(conn, own["version"], [spare], now)
     conn.execute("DELETE FROM collar_fence WHERE collar_id=%s", (old,))
+    if a["fence_off_at"] is not None:  # Codex #77: she was off fence (trailer, barn, vet): the spare stays off too
+        fences.set_off_fence(conn, spare, True, now)
     conn.execute("UPDATE collar SET retired=true, replaced_by=%s, group_id=NULL WHERE id=%s", (spare, old))
     conn.execute("UPDATE alert SET cleared_at=now() WHERE collar_id=%s AND cleared_at IS NULL", (old,))
+    training.swapped(conn, old, spare)
     return {"id": spare, "name": a["name"], "replaces": old, "at": now}
 
 

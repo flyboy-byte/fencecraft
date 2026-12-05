@@ -55,6 +55,17 @@ def _roster(conn, plan: dict) -> list[dict]:
     return [cow for cow in plan["cohort"] if cow["id"] in still]
 
 
+def swapped(conn, old: int, spare: int):
+    """A spare took this cow's record (swap.py, Codex #77): she stays in the training week under the spare's id, and the
+    phase clock waits for the spare to confirm the current setting like any other collar."""
+    plan = get_meta(conn, KEY)
+    if not plan or plan.get("state") != "running" or "cohort" not in plan:
+        return
+    if any(cow["id"] == old for cow in plan["cohort"]):
+        plan["cohort"] = [{**cow, "id": spare} if cow["id"] == old else cow for cow in plan["cohort"]]
+        set_meta(conn, KEY, plan)
+
+
 def _pending_collars(conn, plan: dict, roster: list[dict]) -> list[dict]:
     if plan.get("config_version") is None:
         return roster

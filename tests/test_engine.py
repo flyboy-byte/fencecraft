@@ -6,6 +6,7 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
+from engine.db import get_meta
 from engine import alerts, fences
 from engine.api import create_app
 from engine.config import Settings
@@ -241,6 +242,75 @@ def test_an_escape_with_her_fix_inside_the_fence_waits_for_a_report_outside(app)
     feed.send(feed.event(1002, T0 + 100, 1, 1, lon=edge - 0.00003))
     got = open_alerts(app, h)
     assert ("escape", 1002) in got and ("escape_at_line", 1002) not in got
+
+
+def test_codex_77_escape_order_outside_on_activation_and_a_late_fix(app):
+    """Codex #77: a RETURN closes the escape whatever order they arrive in; an outside-on-activation report alone
+    raises its notice; a fix arriving after an unplaced escape says where she is."""
+    h, feed = login(app), Feed(app)
+    v = app.post("/api/fences", json={"inclusion": square(), "accept_warnings": True}, headers=h).json()["version"]
+    edge = -106.9 + 0.003
+    feed.send(*[feed.status(c, T0, fence=v) for c in (1000, 1001, 1002)])
+    feed.send(feed.event(1000, T0 + 200, 2, 2))  # RETURN first
+    feed.send(feed.event(1000, T0 + 100, 1, 1, lon=edge - 0.00003))  # then the older ESCAPE
+    got = open_alerts(app, h)
+    assert ("escape_at_line", 1000) not in got and ("escape", 1000) not in got
+    feed.send(feed.status(1001, T0 + 600, state=4, fence=v, lon=edge + 0.0003))  # outside when it switched on
+    assert ("outside_fence", 1001) in open_alerts(app, h)
+    feed.send(feed.event(1002, T0 + 100, 1, 1, lat=0, lon=0))  # ESCAPE with no position: unplaced
+    assert ("escape", 1002) in open_alerts(app, h)
+    feed.send(feed.status(1002, T0 + 600, state=3, fence=v, lon=edge - 0.00003))  # escaped, fix 3 m inside
+    got = open_alerts(app, h)
+    assert ("escape_at_line", 1002) in got and ("escape", 1002) not in got
+
+
+def test_codex_77_urgent_phone_alerts_go_first_and_unmuting_sends_open_ones(app):
+    import httpx
+    h, feed = login(app), Feed(app)
+    got = []
+
+    def handler(req):
+        got.append((req.headers["Title"], req.content.decode()))
+        return httpx.Response(503)
+
+    app.settings.ntfy_url = "http://ntfy.test/topic"
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    with app.app.state.db.connection() as conn:
+        alerts.raise_alert(conn, "gps_lost", "#1000: no GPS", 1000, T0)
+        alerts.clear(conn, "gps_lost", 1000)
+    phone = {a["type"]: a["phone"] for a in app.get("/api/alerts", headers=h).json()}
+    assert phone["gps_lost"] == "unsent"
+    with app.app.state.db.connection() as conn:
+        for k in range(210):
+            alerts.raise_alert(conn, "low_battery", f"#{k}: battery 8 %", 5000 + k, T0)
+    feed.send(feed.status(1000, T0), feed.event(1000, T0 + 100, 1, 11))  # the escape comes last
+    alerts.send_pending(app.app.state.db, app.settings, client)
+    assert got[0][0] == "Animal escaped"  # first, even with the publisher failing
+    app.post("/api/alerts/settings", json={"off": ["low_battery"]}, headers=h)
+    alerts.send_pending(app.app.state.db, app.settings, client)
+    assert all(a["phone"] == "muted" for a in app.get("/api/alerts", headers=h).json() if a["type"] == "low_battery")
+    app.post("/api/alerts/settings", json={"off": []}, headers=h)
+    assert not any(a["phone"] == "muted" for a in app.get("/api/alerts", headers=h).json())
+
+
+def test_codex_77_a_spare_keeps_off_fence_and_her_training_place(app):
+    h, feed = login(app), Feed(app)
+    app.post("/api/fences", json={"inclusion": square(), "accept_warnings": True}, headers=h)
+    feed.send(feed.status(1000, T0), feed.status(1001, T0))
+    app.post("/api/collars/1000", json={"name": "Daisy"}, headers=h)
+    app.post("/api/collars/1001", json={"name": "Bess"}, headers=h)
+    assert app.post("/api/training/start", headers=h).status_code == 201
+    with app.app.state.db.connection() as conn:
+        assert [c["id"] for c in get_meta(conn, "training")["cohort"]] == [1000, 1001]
+    assert app.post("/api/collars/1000", json={"off_fence": True}, headers=h).status_code == 200
+    feed.send(feed.status(2000, T0 + 60))
+    assert app.post("/api/collars/1001/replace", json={"spare_id": 2000}, headers=h).status_code == 200
+    with app.app.state.db.connection() as conn:
+        assert [c["id"] for c in get_meta(conn, "training")["cohort"]] == [1000, 2000]
+    feed.send(feed.status(2001, T0 + 60))
+    assert app.post("/api/collars/1000/replace", json={"spare_id": 2001}, headers=h).status_code == 200
+    spare = app.get("/api/collars/2001", headers=h).json()
+    assert spare["name"] == "Daisy" and spare["fence_off_at"] is not None  # still off fence: trailer, barn, vet
 
 
 def test_config(app):

@@ -977,8 +977,9 @@ def create_app(settings: Settings) -> FastAPI:
             return conn.execute(
                 "SELECT id, collar_id, type, message, raised_ranch AS t, cleared_at IS NOT NULL AS cleared, "
                 "acked_at IS NOT NULL AS acked, sent_at IS NOT NULL AS sent, "
-                # Where it stands for the phone (Codex #76): off (no ntfy set up), muted, sent, failed, retrying, waiting.
+                # Where it stands for the phone (Codex #76): off (no ntfy set up), muted, sent, unsent, failed, retrying, waiting.
                 "CASE WHEN NOT %s THEN 'off' WHEN muted THEN 'muted' WHEN sent_at IS NOT NULL THEN 'sent' "
+                " WHEN cleared_at IS NOT NULL THEN 'unsent' "  # cleared before it went (Codex #77): never will
                 " WHEN send_tries >= 20 THEN 'failed' WHEN send_tries > 0 THEN 'retrying' ELSE 'waiting' END AS phone "
                 "FROM alert ORDER BY (cleared_at IS NULL AND acked_at IS NULL) DESC, raised_at DESC LIMIT 200",
                 (bool(settings.ntfy_url),)).fetchall()

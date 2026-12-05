@@ -69,7 +69,7 @@ function groupedAlerts(app, open, row) {
 }
 
 // Where each alert stands for the phone (Codex #76); "off" (no phone push set up) and "sent" say nothing.
-const PHONE = { muted: " · not sent to phones (switched off)", failed: " · couldn't reach phones", retrying: " · sending to phones…" };
+const PHONE = { muted: " · not sent to phones (switched off)", unsent: " · cleared before it reached phones", failed: " · couldn't reach phones", retrying: " · sending to phones…" };
 
 export async function alertsView(app) {
   const from = lookedFrom(app);
@@ -155,10 +155,10 @@ function trainingCard(app) {
     behind.length > 0 && tr.phase > 0 && h("div", { class: "digest-row" }, h("span", { class: "muted" }, "Still to meet both"),
       h("div", { class: "chips" }, behind.slice(0, 12).map((c) => h("button", { onclick: () => app.show(c.id) }, c.name,
         h("span", { class: "n" }, !c.heard ? "no sound" : "no pulse"))))),
-    cued.length > 0 && h("details", {}, h("summary", {}, "Turning back on the sound, cow by cow"),
-      h("p", { class: "muted small" }, "Warnings and pulses each collar has reported since full cues began. A warning "
-        + "without a pulse usually means she turned back, but reports don't say how each one ended. \"Around the switch\": "
-        + "counted in a report that also covers the sound-only day."),
+    cued.length > 0 && h("details", {}, h("summary", {}, "Warnings and pulses, cow by cow"),
+      h("p", { class: "muted small" }, "Counts each collar has reported since full cues began (from when the last collar "
+        + "confirmed them). Reports don't link a warning to how it ended, so these are counts, not proof she turned back. "
+        + "\"Around the switch\": counted in a report that also covers the sound-only day."),
       h("div", { class: "chips" }, cued.map((c) => h("button", { onclick: () => app.show(c.id) }, c.name,
         h("span", { class: "n" }, `${c.cue_warnings} warned, ${c.pulses} pulsed`
           + (c.cue_warnings_unsure ? `, ${c.cue_warnings_unsure} around the switch` : "")))))));
