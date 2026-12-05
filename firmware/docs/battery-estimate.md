@@ -83,6 +83,9 @@ pulses rose 22 % and escapes 3 → 9, where under 1 point of change was expected
 only every 10 s or more in the outer band, a cow walking in is first seen deeper in the zone, so more warnings run to
 a pulse. One seed; escapes are few. Firmware default stays mode 0 (#33, owner's call: Q13).
 
+Checked: not a dead-battery effect. No collar fell below 45 % in mode 0 (lowest 0.448) and none was in SAFE at the end
+of any season. **Seed 2 running (rule written first):** if mode 1 again shows 10 % or more extra pulses, the effect is real.
+
 ## Not covered
 Cold-weather capacity loss (Li-ion loses a lot below 0 °C and the charge is gated to 0-45 °C by design), self-discharge,
 the collar's own bad-battery behaviour, battery ageing over a grazing season, and any real board's quiescent current.
