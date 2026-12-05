@@ -32,7 +32,7 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O2 | Practise restoring a backup into a throwaway database | never done | checked; owner: later |
 | O3 | Database dumps hold visitor IPs | three newest kept; the standing rule is old `pre-*` dumps gone by 2026-12-30 | checked |
 | O4 | Visitors wait when the four sandbox slots are full | 6 ranches were queued, 4 running. Nobody has measured the live ranch's freshness under that load | checked |
-| O5 | An unwatched ranch resting has not been seen live | covered by a test only; takes 3 of its own days | checked |
+| O5 | An unwatched ranch resting has not been seen live | covered by a test; takes 3 of its own days (3 real days at 1x), so look after 2026-12-07. 2026-12-04: 4 running, 6 queued, 3 finished, none resting | checked |
 | O6 | New private-ranch features not tried on the live site | drills aimed at one cow, "Add a trial trough" (#72) | checked |
 | O7 | Longer soak: disk growth, load, rate limits shared by all visitors | one address can only make a few ranches a day | as recorded |
 | O8 | Session tokens can't be revoked; `OP_SECRET` optional in compose | needed before more than one user | as recorded (compose checked) |
