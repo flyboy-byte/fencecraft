@@ -19,6 +19,17 @@ FIXED = {
 # A visitor shouldn't reach the end of their ranch (owner, 2026-12-04; it was 60 days). A year still bounds the
 # history one ranch can pile up.
 RUN_DAYS = 365
+_LEGACY_RUN_DAYS = 60
+
+
+def scenario_end(origin: int, saved: int | None, days: float, overrides: dict) -> int:
+    """Extend the old default on wake while keeping explicitly chosen durations."""
+    current = origin + int(days * 86400)
+    if saved is None or (saved == origin + _LEGACY_RUN_DAYS * 86400
+                         and "days" not in overrides.get("run", {})):
+        return current
+    return saved
+
 RANGES = {
     ("run", "cows"): (1, 50), ("run", "days"): (1 / 24, 365), ("run", "speed"): (1, 240),
     ("run", "seed"): (0, 2**32 - 1), ("pasture", "grass_seed"): (0, 2**32 - 1),

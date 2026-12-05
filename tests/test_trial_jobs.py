@@ -62,6 +62,23 @@ def test_an_edited_input_file_or_a_new_library_is_a_new_job(tmp_path, monkeypatc
     run_jobs(out, jobs, worker, workers=1)
     assert calls.read_text().split() == ["1"]  # same path, new content: run again
     calls.write_text("")
-    monkeypatch.setattr(trial_jobs, "_binary", "rebuilt")
+    monkeypatch.setattr(trial_jobs, "binary_id", lambda: "rebuilt")
     run_jobs(out, jobs, worker, workers=1)
     assert calls.read_text().split() == ["1"]  # a rebuilt simulator: run again
+
+
+def test_python_only_revision_change_invalidates_cached_results(tmp_path, monkeypatch):
+    import trial_jobs
+
+    calls = tmp_path / "calls"
+    flaky = tmp_path / "flaky"
+    flaky.write_text("")
+    out = tmp_path / "out"
+    jobs = [{"seed": 1, "calls": str(calls), "flaky": str(flaky)}]
+    monkeypatch.setattr(trial_jobs, "code_version", lambda: "initial")
+    first = run_jobs(out, jobs, worker, workers=1)[0]
+    monkeypatch.setattr(trial_jobs, "code_version", lambda: "python-change")
+    second = run_jobs(out, jobs, worker, workers=1)[0]
+    assert calls.read_text().split() == ["1", "1"]
+    assert first["job"] != second["job"]
+    assert (out / "done" / f"{first['job']}.json").is_file()

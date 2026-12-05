@@ -669,6 +669,8 @@ def create_app(settings: Settings) -> FastAPI:
     @app.post("/api/training/start", status_code=201, dependencies=edit_api)
     def start_training(d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
+            if isinstance(d, SandboxDatabase):
+                sandbox.require_clock(conn)
             out = training.start(conn)
         if isinstance(d, Database):
             state["rev"] += 1
@@ -996,6 +998,9 @@ def create_app(settings: Settings) -> FastAPI:
     @app.post("/api/config", dependencies=[Depends(ranch_owner)])
     def new_config(body: ConfigIn, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
+            moves.lock(conn)
+            if training.active(conn):
+                raise HTTPException(409, "Stop the training week before changing collar settings")
             version = fences.set_config(conn, body.model_dump())
         if isinstance(d, Database):
             state["rev"] += 1

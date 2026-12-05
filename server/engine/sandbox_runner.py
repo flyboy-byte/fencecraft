@@ -31,7 +31,7 @@ from .db import VISITOR_FENCED, Database, RanchMissing, SandboxDatabase, get_met
 from .ingest import ingest
 from .resources import ResourceBudget
 from .sandbox import DRILL_LOCK, MAX_SPEED
-from .sandbox_settings import RUN_DAYS, scenario_data, validate_run
+from .sandbox_settings import RUN_DAYS, scenario_data, scenario_end, validate_run
 from opsim.cattle.herd import ACTIVITIES, WHY
 
 LOG = logging.getLogger(__name__)
@@ -145,7 +145,8 @@ class Session:
             start = clock["ranch"] if clock else first
             origin = get_meta(conn, "sandbox_start", start)
             set_meta(conn, "sandbox_start", origin)
-            self.end_at = get_meta(conn, "sandbox_end", origin + int(run.get("days", RUN_DAYS) * 86400))
+            self.end_at = scenario_end(origin, get_meta(conn, "sandbox_end"), run.get("days", RUN_DAYS),
+                                       row["overrides"])
             set_meta(conn, "sandbox_end", self.end_at)
             set_ranch_clock(conn, start, speed=row["speed"], paused=True, sandbox=True)
         args = parse_args(["--out", str(out), "--track-s", "0",
@@ -258,7 +259,7 @@ class Session:
             self.watched_at = self.runner.now()
         elif self.runner.now() - self.watched_at >= UNWATCHED_MAX_S:
             self.last_tick = now
-            return "sleeping"  # until someone looks again
+            return "resting"  # until someone looks again
         target = row["skip_to"]
         saved_speed, saved_pause = row["speed"], row["paused"]
         speed, paused = (MAX_SPEED, False) if target is not None else (saved_speed, saved_pause)
@@ -334,7 +335,6 @@ class Supervisor:
     def __init__(self, db: Database, settings: Settings, ranches: Path, runs: Path, limit: int, *, budget=None,
                  clock=time.monotonic):
         self.db, self.settings, self.ranches, self.runs, self.limit = db, settings, ranches, runs, limit
-        self.rested: set[str] = set()  # unwatched too long (UNWATCHED_MAX_S); a visit wakes them
         self.sessions: dict[str, Session] = {}
         self.clock = clock
         self.held: dict[str, float] = {}      # when each running ranch got its slot
@@ -409,8 +409,7 @@ class Supervisor:
             ).fetchall()
         self.db.upgrade_behind()
         rows = [r for r in rows if r["schema_name"] not in self.db.behind]  # not yet on this schema
-        self.rested -= {r["schema_name"] for r in rows if r["watched"]}
-        rows = [r for r in rows if r["schema_name"] not in self.rested]
+        rows = [r for r in rows if r["runner_state"] != "resting" or r["watched"]]
         now = self.clock()
         for schema, times in list(self.failures.items()):
             if now - times[-1] >= FAILURE_WINDOW:
@@ -437,9 +436,7 @@ class Supervisor:
                     )
                     self.held[schema] = now
                 status = self.sessions[schema].tick(row, time.monotonic())
-                if status == "sleeping":
-                    self.rested.add(schema)
-                if status in ("finished", "sleeping"):
+                if status in ("finished", "resting"):
                     self.stop(schema, save=True)
                 if status != row["runner_state"]:
                     self.set_status(schema, status)

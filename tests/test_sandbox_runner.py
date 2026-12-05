@@ -453,6 +453,16 @@ def test_an_unwatched_ranch_rests_after_its_limit_and_a_visit_wakes_it():
     session.runner = SimpleNamespace(now=lambda: 10 * 86400)
     session.watched_at, session.last_tick = 10 * 86400 - UNWATCHED_MAX_S, 0.0
     row = {"skip_to": None, "speed": 60, "paused": False, "watched": False}
-    assert session.tick(row, 1.0) == "sleeping"
+    assert session.tick(row, 1.0) == "resting"
     session.end_at, session.credit, session.last_sync, session.saved_at = 20 * 86400, 0.0, 1e18, 0
     assert session.tick(row | {"watched": True}, 1.0) == "running" and session.watched_at == 10 * 86400
+
+
+def test_waking_up_extends_only_the_old_default_duration():
+    from engine.sandbox_settings import scenario_end
+
+    start = 1000
+    old = start + 60 * 86400
+    assert scenario_end(start, old, 365, {}) == start + 365 * 86400
+    assert scenario_end(start, old, 60, {"run": {"days": 60}}) == old
+    assert scenario_end(start, start + 86400, 365, {}) == start + 86400

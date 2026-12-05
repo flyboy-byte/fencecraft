@@ -243,6 +243,10 @@ def start(conn, body: MoveIn) -> dict:
     lock(conn)
     if running(conn):
         raise HTTPException(409, "finish or cancel the current move first")
+    if body.report_min or body.lag_report_min:
+        from . import training
+        if training.active(conn):
+            raise HTTPException(409, "Stop the training week before using faster collar reports")
     p = prepare(conn, body)
     if p["warnings"] and not body.accept_warnings:
         return {"needs_confirmation": p["warnings"]}

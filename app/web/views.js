@@ -116,26 +116,34 @@ function trainingCard(app) {
     return h("section", { class: "card training" },
       h("div", { class: "row", style: "margin:0" }, h("div", { class: "grow" }, h("div", { class: "eyebrow" }, "New herd?"),
         h("h2", { class: "card-title" }, "Training week")),
-      h("button", { onclick: go("training/start", "Start a training week? Collars play the sound only for the first day "
-        + "(no pulse), then full cues for six days. Use a small paddock with a real fence behind the virtual one.") },
+      h("button", { disabled: app.snapshotStale || app.sandboxWaiting(), onclick: go("training/start", "Start a training week? The first day starts after collars confirm sound-only mode. "
+        + "Use a small paddock with a real fence behind the virtual one.") },
       "Start")),
       h("p", { class: "muted small" }, "Seven days: a day of sound only, then each cow meets the pulse and learns to turn "
         + "on the sound. The app tracks who has heard and felt it."),
       last);
   }
-  const day = Math.min(7, Math.floor((now - tr.started) / 86400) + 1);
+  const priorDays = tr.phases.slice(0, tr.phase).reduce((days, phase) => days + phase.days, 0);
+  const phaseDay = tr.phase_started == null ? 1 : Math.max(1, Math.floor((now - tr.phase_started) / 86400) + 1);
+  const day = priorDays + Math.min(phaseDay, tr.phases[tr.phase]?.days ?? 1);
   const ph = tr.phases[tr.phase] ?? tr.phases.at(-1);
+  const controlsLocked = app.snapshotStale || app.sandboxWaiting();
   const behind = tr.cows.filter((c) => !c.heard || (tr.phase > 0 && !c.felt));
   const meter = (n, label) => h("div", { class: "meter" }, h("div", { class: "row", style: "margin:0" },
     h("span", { class: "grow" }, label), h("b", {}, `${n} of ${tr.total}`)),
   h("div", { class: "bar" }, h("i", { style: `flex:${n};background:var(--accent)` }), h("i", { style: `flex:${tr.total - n}` })));
   return h("section", { class: "card training" },
     h("div", { class: "row", style: "margin:0" }, h("div", { class: "grow" },
-      h("div", { class: "eyebrow" }, `Training · day ${day} of 7`), h("h2", { class: "card-title" }, ph.name[0].toUpperCase() + ph.name.slice(1))),
-    !viewOnly() && h("button", { class: "small ghost bad", onclick: go("training/stop", "Stop training? Full cues stay on.") }, "Stop")),
+      h("div", { class: "eyebrow" }, tr.delivery_pending ? "Training" : `Training · day ${day} of 7`),
+      h("h2", { class: "card-title" }, tr.delivery_pending ? "Waiting for collars" : ph.name[0].toUpperCase() + ph.name.slice(1))),
+    !viewOnly() && h("button", { class: "small ghost bad", disabled: controlsLocked, onclick: go("training/stop", "Stop training? The previous training setting will be sent again.") }, "Stop")),
     h("ol", { class: "phases" }, tr.phases.map((p, i) => h("li", { class: i < tr.phase ? "done" : i === tr.phase ? "now" : "" },
       h("span", {}, p.name), h("small", {}, `${p.days} d`)))),
-    h("p", { class: "muted small" }, ph.what + (tr.phase_end ? ` · next phase ${when(tr.phase_end)}` : "")),
+    tr.delivery_pending ? [
+      h("p", { class: "muted small" }, `The ${ph.name} clock starts when all enrolled collars confirm. Individual collars can apply the setting sooner.`),
+      tr.pending_collars.length > 0 && h("div", { class: "chips" },
+        tr.pending_collars.map((c) => h("button", { onclick: () => app.show(c.id) }, c.name))),
+    ] : h("p", { class: "muted small" }, ph.what + (tr.phase_end ? ` · next phase ${when(tr.phase_end)}` : "")),
     meter(tr.heard, "Heard the sound"),
     meter(tr.felt, tr.phase === 0 ? "Felt a pulse (from day 2)" : "Felt a pulse"),
     behind.length > 0 && tr.phase > 0 && h("div", { class: "digest-row" }, h("span", { class: "muted" }, "Still to meet both"),

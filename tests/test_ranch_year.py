@@ -1,4 +1,5 @@
 """tools/ranch_year.py: the year from season samples (Phase 3, first cut)."""
+import json
 import sys
 from pathlib import Path
 
@@ -98,3 +99,29 @@ def test_the_bases_line_uses_the_last_ranch_file_and_cows(tmp_path):
     line = ry.bases_line([str(base), str(more)], None)
     assert "300 collars" in line and "count only" in line and "limited by collars" in line
     assert "40 collars" in ry.bases_line([str(base), str(more)], 40)
+
+
+def test_ranch_year_exits_nonzero_when_a_requested_fault_run_has_violations(tmp_path, monkeypatch):
+    clean = ry.season_numbers("winter", summary())
+    faulted = clean | {"faults": True, "safety_violations": 9}
+    monkeypatch.setattr(ry, "run_jobs", lambda *_args, **_kwargs: [clean, faulted])
+    assert ry.main(["--seasons", "winter", "--faults", "--out", str(tmp_path)]) == 1
+    evidence = json.loads((tmp_path / "year.json").read_text())["evidence"]
+    assert evidence["state"] == "complete" and evidence["verdict"] == "failed"
+    assert evidence["violations"] == {"winter (faults)": 9}
+    assert "Safety check failed" in (tmp_path / "report.md").read_text()
+
+
+def test_the_bases_line_uses_radio_settings_and_command_line_overrides(tmp_path):
+    ranch = tmp_path / "radio.toml"
+    ranch.write_text("[run]\ncows = 300\n[collar]\nreport_min = 45\n[firmware]\nsf = 12\nbw_hz = 125000\n")
+    line = ry.bases_line([str(ranch)], None)
+    assert "SF12, 125 kHz, 45-min regular reports" in line and "96 a base" not in line
+    assert "SF9, 125 kHz" in ry.bases_line([str(ranch)], None, ["sf=9"])
+
+
+def test_requested_fault_samples_cannot_be_silently_missing():
+    clean = ry.season_numbers("winter", summary())
+    ev = ry.evidence([clean], ["winter"], faults=True)
+    assert ev["state"] == "incomplete" and ev["verdict"] == "inconclusive"
+    assert ev["missing"] == ["winter (faults)"]

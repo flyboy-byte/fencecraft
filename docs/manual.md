@@ -151,6 +151,18 @@ and gives a cow left behind her own closing fence instead of waiting for her. No
 | The next one has no water marked | the plan waits and raises "Rotation needs you"; it never shuts the herd away from water |
 | They don't touch, no lane | the plan waits; move them by hand once (with a lane) and it carries on |
 
+### 4e. Training week
+
+| What you see | What it means |
+|---|---|
+| Waiting for collars | The enrolled collars are receiving the next setting. Open a collar from the list to check its contact. |
+| Settling | The enrolled collars acknowledged the sound-only setting and the settling clock has started. |
+| Exposure or control | The next setting was acknowledged. The card shows the tracked sound and pulse observations. |
+| Stop | Ends the week and sends the previous training setting again. |
+
+A phase clock advances after confirmation from the enrolled collars. Individual collars can receive the setting earlier.
+Changing collar settings or using temporary move report rates waits until the training week is stopped or finished.
+
 ## 5. Alerts
 *Source: `server/engine/alerts.py`*
 

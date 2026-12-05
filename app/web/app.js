@@ -16,7 +16,7 @@ const PRESETS = {
 };
 const SANDBOX_STATUS = {
   awaiting_runner: "Waiting for the simulator", running: "Running", paused: "Paused",
-  sleeping: "Waking ranch", empty: "No cattle", fast_forwarding: "Fast-forwarding",
+  sleeping: "Waking ranch", resting: "Resting · waking ranch", empty: "No cattle", fast_forwarding: "Fast-forwarding",
   finished: "This run has ended", resource_limited: "Waiting for server capacity", error: "Simulation stopped. Reset to try again.",
   queued: "Waiting for a free simulator. Other ranches are using them", retrying: "Simulation hit a problem. Retrying",
 };

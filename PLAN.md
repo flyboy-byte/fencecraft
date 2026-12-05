@@ -110,6 +110,17 @@ restarted from North-east (NE, SE, SW, NW, 2 d each; moves now guided, #109), 68
 | F2 | Timed sounds for OpenCollar (old F14 gate 4) | their timed beeps modelled before any cow comparison **Looked at 2026-12-04, not done:** `devices.drive` already counts each beeped second as sound, so repeats make one episode. How much weaker a 300 ms beep (volume rising, no rising pitch) is than our tone has no data behind it; picking a number would decide the comparison. Needs a source or the owner |
 | F3 | One world, two cores | same land, herd, seed and time on our collar and theirs (each in its own process until C4); command, what each core applied and what the operator saw; one late report and one restart |
 
+### December 5 audit follow-up
+See the [audit snapshot](docs/audits/codex-december-update-2026-12-05.md). Training now waits for application
+acknowledgements before starting the settling or exposure clock. The manager repairs a truncated journal tail and
+scopes new journals to their ranch. Trial keys include source revision and keep raw season artifacts by job. Ranch-year
+records collection status and the safety verdict separately, and uses resolved radio settings for base sizing.
+Previously active private ranches can pick up the new default end date at wake. Explicit durations and finished runs
+keep their existing behavior. Rest status survives a worker restart.
+F3 now has a two-process fixture replay with the same position trace, a position gap and a collar reboot. It is a
+delivery and recovery check. OpenCollar timed-sound calibration, a late end-to-end transport report and app transport
+remain open.
+
 ### Paused (engine; resume only when the owner asks)
 v7 front-water gate rerun (`runs/v7-margin-2026-12-04`), `gnss_mode=1` ranch year (`runs/ranch-year-gnss1-2026-12-04`):
 both resume with the same `--out`, but D1 should land first. F8 cow refit, collar warn on time to the line, a lane trial,
