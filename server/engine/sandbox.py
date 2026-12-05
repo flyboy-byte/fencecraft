@@ -286,17 +286,32 @@ def drill(db: Database, request: Request, body: DrillIn) -> dict:
         if len(queue) >= 10:
             raise HTTPException(429, "Too many drills waiting; give the ranch a moment")
         target = body.collar_id
-        if target is None and body.kind in PICK_NOW:  # Codex #64 D1: pick the cow now, so a retry can't pick another
-            row = conn.execute("SELECT id FROM collar WHERE NOT retired ORDER BY random() LIMIT 1").fetchone()
-            target = row["id"] if row else None
+        if body.kind == "base_off" and target is not None:
+            raise HTTPException(422, "The base radio drill affects the whole sandbox")
+        if target is not None or body.kind in PICK_NOW:
+            snapshot = get_meta(conn, "model_movement") or {}
+            modeled = {int(cid) for cid in snapshot.get("cows", {})}
+            retired = {row["id"] for row in conn.execute("SELECT id FROM collar WHERE retired")}
+            available = modeled - retired
+            if target is not None and target not in available:
+                raise HTTPException(404, "That cow is not available in this sandbox")
+            if target is None:
+                if not available:
+                    raise HTTPException(409, "Wait for the sandbox herd to be ready")
+                target = secrets.choice(sorted(available))  # save the choice so a retry hits the same cow
         # The id lets the worker apply it once, even if its database write rolls back after the checkpoint.
-        set_meta(conn, "drills", queue + [{"id": secrets.token_hex(8), "kind": body.kind, "collar_id": target}])
-    return {"queued": body.kind}
+        action = {"id": secrets.token_hex(8), "kind": body.kind, "collar_id": target}
+        set_meta(conn, "drills", queue + [action])
+    return {"queued": body.kind, **action}
 
 
 def movement(db: Database, request: Request):
     with resolve(db, request).connection() as conn:
-        return get_meta(conn, "model_movement")
+        snapshot = get_meta(conn, "model_movement")
+        if snapshot is None:
+            return None
+        return {**snapshot, "drills_pending": get_meta(conn, "drills") or [],
+                "drills_recent": get_meta(conn, "drills_done") or []}
 
 
 def reset(db: Database, request: Request, body: ResetIn, presets, *, collect: bool = False) -> dict:

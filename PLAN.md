@@ -121,6 +121,12 @@ F3 now has a two-process fixture replay with the same position trace, a position
 delivery and recovery check. OpenCollar timed-sound calibration, a late end-to-end transport report and app transport
 remain open.
 
+### Cattle workflow
+The Herd tab and cow sheet now share move status with the Fence tab. Position age and GPS speed are separate from
+contact and fence delivery. The map's arrival marker uses observed crossing. A sandbox drill can target a named
+cow and reports queued, applied, or unavailable. Trough placement is available from the sandbox Herd tab for a
+behavior comparison. These workflows use the existing cow model and fencing policies.
+
 ### Paused (engine; resume only when the owner asks)
 v7 front-water gate rerun (`runs/v7-margin-2026-12-04`), `gnss_mode=1` ranch year (`runs/ranch-year-gnss1-2026-12-04`):
 both resume with the same `--out`, but D1 should land first. F8 cow refit, collar warn on time to the line, a lane trial,

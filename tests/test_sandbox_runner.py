@@ -335,11 +335,18 @@ def test_fault_drills_break_things_on_purpose(fresh_db, tmp_path):
             boss.tick()
             session = next(iter(boss.sessions.values()))
             runner = session.runner
+            actions = []
             for kind, cid in (("base_off", None), ("gps_off", 1001), ("reset", 1002), ("pulse_fault", 1003)):
-                assert client.post("/api/sandbox/drill", json={"kind": kind, "collar_id": cid}).status_code == 200
+                queued = client.post("/api/sandbox/drill", json={"kind": kind, "collar_id": cid})
+                assert queued.status_code == 200
+                actions.append(queued.json()["id"])
+            pending = client.get("/api/sandbox/movement").json()["drills_pending"]
+            assert [d["id"] for d in pending] == actions
+            assert pending[1]["collar_id"] == 1001
             assert client.post("/api/sandbox/drill", json={"kind": "meteor"}).status_code == 422
             assert client.post("/api/sandbox/drill", json={"kind": "muddy_panel", "collar_id": 1000}).status_code == 200
-            assert client.post("/api/sandbox/drill", json={"kind": "reset", "collar_id": 99}).status_code == 200  # skipped
+            assert client.post("/api/sandbox/drill", json={"kind": "reset", "collar_id": 99}).status_code == 404
+            assert client.post("/api/sandbox/drill", json={"kind": "base_off", "collar_id": 1001}).status_code == 422
             session.sync(1, False)
             k = runner.k if hasattr(runner, "k") else 0
             now = runner.now()
@@ -348,8 +355,11 @@ def test_fault_drills_break_things_on_purpose(fresh_db, tmp_path):
             assert f.collars("pulse_fault", now)[3] and f.panel_share(now)[0] == 0.1
             runner.step(k + 1)
             assert not runner.drill_reset.any() and runner.sim.inp["valid"][1] == 0 and runner._pulse_broken[3]
-            done = [d["what"] for d in _done(session)]
-            assert len(done) == 5 and done[0].startswith("base radio") and done[1].startswith("#1001")
+            observed = client.get("/api/sandbox/movement").json()
+            assert not observed["drills_pending"]
+            done = observed["drills_recent"]
+            assert len(done) == 5 and done[0]["what"].startswith("base radio") and done[1]["what"].startswith("#1001")
+            assert done[1]["id"] == actions[1] and done[1]["collar_id"] == 1001 and done[1]["applied"]
             assert runner.sim.inp["solar_ma"][0] <= 0.1 * runner.sim.inp["solar_ma"].max() + 1e-6 or \
                 runner.sim.inp["solar_ma"].max() == 0  # the muddy one charges at a tenth
         finally:

@@ -206,17 +206,19 @@ class Session:
                 applied = dict(runner.applied_drills)  # id -> what it did
                 for d in queue:
                     cid = d.get("collar_id")
-                    if d.get("id") in applied:  # already in the checkpoint (a rolled-back retry): report, don't redo
-                        done.append(applied[d["id"]])
-                        continue
-                    try:
-                        done.append(runner.drill(d["kind"], None if cid is None else cid - 1000))
-                    except (ValueError, IndexError):
-                        continue
-                    if d.get("id"):
-                        runner.applied_drills.append([d["id"], done[-1]])
-                set_meta(conn, "drills_done", (get_meta(conn, "drills_done") or [])[-9:] +
-                         [{"t": runner.now(), "what": w} for w in done])
+                    action_id = d.get("id")
+                    if action_id in applied:  # a rolled-back retry: report without replaying the drill
+                        what = applied[action_id]
+                    else:
+                        try:
+                            what = runner.drill(d["kind"], None if cid is None else cid - 1000)
+                        except (ValueError, IndexError):
+                            done.append({**d, "t": runner.now(), "what": "The selected collar is unavailable", "applied": False})
+                            continue
+                        if action_id:
+                            runner.applied_drills.append([action_id, what])
+                    done.append({**d, "t": runner.now(), "what": what, "applied": True})
+                set_meta(conn, "drills_done", ((get_meta(conn, "drills_done") or []) + done)[-10:])
                 if done:  # checkpoint now: a crash before the next 60 s save must not undo a drill marked done
                     state.save(runner)
                     self.saved_at = runner.now()

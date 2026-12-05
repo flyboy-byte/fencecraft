@@ -99,12 +99,15 @@ def test_a_drill_survives_a_restart(runner):
     runner.drill("pulse_fault", 2)
     for k in range(120):
         runner.step(k)
+    runner.drill("reset", 3)  # applies at the next simulator step, which may follow a worker wake
     state.save(runner)
     a = runner.a
     a.resume = True
     again = Runner(a)
     try:
+        assert again.drill_reset.tolist() == [False, False, False, True]
         again.step(0)
+        assert not again.drill_reset.any()
         now = again.now()
         assert again.faults.collars("gps_off", now)[1] and again.sim.inp["valid"][1] == 0
         assert again._pulse_broken[2]  # told its board is broken again after the restart

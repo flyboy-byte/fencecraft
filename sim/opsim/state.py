@@ -23,6 +23,7 @@ def save(runner):
             "owner": runner.owner.save_state(),
             "faults": runner.faults.save(),  # E3: the fault timeline, drills included
             "applied_drills": list(getattr(runner, "applied_drills", [])),  # sandbox drill ids, so a retry is once
+            "reset_drills_pending": np.flatnonzero(runner.drill_reset).tolist(),
             "collars_off": {str(i): [float(x), float(y)] for i, (x, y) in enumerate(runner.dropped) if x == x},
             # The world's settings and clock (E1), so a viewer can open this same world: Simulation.from_ranch().
             # Resolved: troughs drawn on the map and other edits made while running come back too (Codex audit E1).
@@ -73,5 +74,7 @@ def restore_world(runner, data: dict):
     runner.backend.version = meta["version"]
     runner.faults.load(meta.get("faults", []))
     runner.applied_drills.extend(meta.get("applied_drills", []))
+    for i in meta.get("reset_drills_pending", []):
+        runner.drill_reset[i] = True
     for i, xy in meta.get("collars_off", {}).items():  # E2: a dropped collar is still in the grass after a restart
         runner.dropped[int(i)] = xy
