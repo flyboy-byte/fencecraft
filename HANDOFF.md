@@ -21,11 +21,9 @@ The day's release-by-release history: this file [at `39b79d8`](https://github.co
   says its build at boot (O33); overlapping paddock chips hide (O19); manual tab by tab, glossary, alerts and exports;
   rancher demo kit (`docs/business/rancher-walkthrough.md`); `tools/gps_sweep.py` and the G1b result (strip width
   matters on its own; GPS error drives false warnings, not containment); arm64 readiness checked (O35).
-- Full check on `f1dca88`: **370 passed, none skipped**, firmware 50, board built. After it only the O19 chip change
-  (JS) and docs. Run `tools/release.sh --check-only` once more, then release when the owner says (Q1).
+- Full check on `797a69f`: **370 passed, none skipped**, firmware 50, board built. Ready: `tools/release.sh "note"` when the owner says (Q1).
 - **Questions for the owner: `docs/open-items.md` "Waiting on your answer", Q1-Q12**, each with the default in use.
-- Running at 08:00Z: two ranch-year battery runs, GPS mode 0 vs 1 (O28, expectation written first):
-  `runs/ranch-year-gnss-{0,1}-2026-12-05.txt`. Write the result into O28 and firmware/docs/battery-estimate.md.
+- O28 done (2 seeds): GPS mode 1 doubles winter battery life; escapes up on both seeds; owner's call Q13.
 - Look after ~09:30Z: the live 10x private ranch `sbx_57e40993917bb2ee` should go to "resting" (O5).
 
 ## To release
