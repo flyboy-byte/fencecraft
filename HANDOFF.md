@@ -5,6 +5,11 @@ Written 2026-12-04 (night), Claude. Direction: [ROADMAP.md](ROADMAP.md); the pla
 Previous handoff with the engine timeline: [at `2afe9e2`](https://github.com/flyboy-byte/fencecraft/blob/2afe9e20eb44343f5246f077271a4dbfd4f89004/HANDOFF.md).
 
 ## Where things stand
+- **Live `48d1647`** (deployed 2026-12-04, check 340 passed, none skipped). Everything below dated earlier that says
+  "not deployed" is now live.
+- **Watch: sandbox disk.** A 60-day, 50-cow ranch is ~60-100 MB; with the year cap an unwatched one keeps running in a
+  free slot (60x) up to six times longer. 42 GB free on 2026-12-04. Proposed (Claude), not built: stop advancing a
+  ranch nobody has watched for a few simulated days.
 - **Live `4eef5f9`** (check: 308 passed, 11 skipped = browser tests without Chromium; firmware 49; board build OK).
   Deployed tonight in three steps: `8792a08` (redesign, #69), `7ac98d1` (more UI), `4eef5f9` (below).
 - **UI redesign** (owner: "polished per competition"): every screen on one design system, `app/docs/design.md`.
@@ -27,15 +32,13 @@ Previous handoff with the engine timeline: [at `2afe9e2`](https://github.com/fly
   Per the F8 fit rule: pick on seeds 4-6, score once on 1-3.
 
 ## Open (PLAN §3)
-- **Not deployed (2026-12-04, owner hit it on a phone):** a private ranch ended after 60 days and the app only said
+- **Deployed (owner hit it on a phone):** a private ranch ended after 60 days and the app only said
   "wait for fresh data". Cap now 365 days (`RUN_DAYS`); an ended run says so, with Start over in the top bar. Ranches
   already ended stay ended until Start over.
 - A5 done 2026-12-04 (`tests/test_phone_walk.py`). The other phone tests (history, marks, PWA, sandbox recovery) have
   not run with a browser since the redesign: the next full check runs them for the first time, expect stale wording.
 - **Testing (owner, 2026-12-04):** fewer tests while working; lean on one big overnight run, audits and reasoning.
 - UI leftovers done 2026-12-04: desktop (tabs down the left, centred pages), settings help text, herd rows.
-- Not deployed since `4eef5f9`: A6 doc rows, `forage_by_intake` (off by default) and the on/off ranch setting fix.
-  No full check on them. No background runs left.
 - C2 and D4 done 2026-12-04.
 - F: OpenPasture paddock fixture, OpenCollar timed sounds, two-core replay.
 - Product questions for the owner from #68's parity table: shared ranch roles/invites, offline herd data.
