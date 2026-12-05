@@ -53,6 +53,22 @@ base, before spares, repairs and support. [Notes and sources](../interviews/2026
 | 100 | ~$47,000 | ~$42,000 | ~$20,200 |
 | 300 | ~$131,000 | ~$126,000 | ~$60,000 |
 
+**A second set (Codex #74, figures checked 2026-12-05):** the UC Cooperative Extension / NRCS
+[Virtual Fencing Primer](https://ucanr.edu/sites/default/files/2026-05/Virtual%20Fencing%20Primer%20%E2%80%93%20UC%20Cooperative%20Extension%20%26%20NRCS.pdf)
+(vendor table, February 2026, "contact vendors for accurate and current costs") lists Gallagher at $300 a collar for
+20-59 head and $250 for 60+, from year 2 a yearly $24 (cellular) or $18 (LoRaWAN) per collar, and $6,000 for the first
+base ($5,000 each after). Gallagher's own page says the monthly charge is only for neckbands active that month, and
+gives no prices (quote by ranch). Five years on those figures:
+| Herd | Gallagher cellular | Gallagher LoRaWAN, one base | Fencecraft |
+|---|---|---|---|
+| 30 | ~$11,900 | ~$17,200 | ~$6,300 |
+| 100 | ~$34,600 | ~$38,200 | ~$20,200 |
+| 300 | ~$103,800 | ~$102,600 | ~$60,000 |
+
+The smallest gap, 100 head cellular, is about $14,400, or $144 a head over five years. That is what the rancher's own
+extra costs (spares, labour, backhaul, self-hosting, downtime) must stay under. Separately, our ~$100 a collar margin
+must carry warranty, stock and support. Two budgets, kept apart (Codex #74). A matched quote for one real ranch beats both tables.
+
 What this says (PROPOSED, Claude; owner decides):
 - **Don't claim to match it.** Their accuracy and warranty are things shipped hardware has; we have none to measure.
 - **The price gap is real on paper and widest for small herds**, mostly their base station. It rests on a $199 collar
