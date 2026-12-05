@@ -1,0 +1,22 @@
+# Codex audit of the cow-by-cow training card
+
+Reviewed main at `f3f245b3d02a0293044e6169a7e942406c6fad1e`. The change under review is `d602724`, which gives ranchers a per-cow breakdown of warnings and pulses during training. I reproduced the data issue through the normal agent ingest and training APIs against a local PostgreSQL/PostGIS database. This checks the software's interpretation of the telemetry.
+
+## High · The card attributes settling warnings to the next phase
+
+The training card asks which cows turn back on sound. It filters to cows with a positive `cue_warnings` count and orders them by pulses divided by those warnings. The API counts pulses by event time, but computes the warning count from differences in daily cumulative counters between reports. A difference can cover minutes on both sides of the switch to full cues. The report timestamp tells the engine when the interval ended. It gives no time for the individual warnings. [Training status](../../server/engine/training.py#L132) · [Report ingest](../../server/engine/ingest.py#L40) · [Training card](../../app/web/views.js#L130)
+
+**Reproduced.** Set up one cow and start training with confirmed delivery. On the second ranch day, report zero warnings five minutes before the phase change. Request the next phase, confirm delivery, and advance the plan by one minute. Report a cumulative total of 12 five minutes after the phase change. The endpoint returns 12 full-cue warnings and zero pulses, so the cow appears in “Turning back on the sound, cow by cow.” Now ingest a delayed report timestamped 30 seconds before the phase change which already shows 12 warnings. The endpoint changes the full-cue count from 12 to zero and the cow disappears from the list. Total warnings stay at 12 and no additional cow activity occurred. The backfill correctly reassigned the delta. The original card drew a conclusion from an interval with uncertain attribution.
+
+The existing training test covers one cow whose heard-sound report arrives before the transition and another with a report later. It does not check the same cow with a counter change that spans both phases. [Training test](../../tests/test_training.py#L28)
+
+## Medium · The ratio does not identify why a warning ended
+
+Even when both totals cover the same well-observed time, a warning without a recorded pulse can encompass more than a turn back. The aggregates don't link an individual warning to an outcome or show when a missing event is still in transit. The current card hides cows with zero counted warnings entirely, including a cow with a pulse event and an as-yet-unreported warning counter. It also uses a single ranch-wide exposure start set only after the roster has confirmed delivery. An early-confirming collar can have observations while the ranch is still waiting for a different collar. The progress clock and the observation window have different purposes. [Phase and report logic](../../server/engine/training.py#L99) · [Card wording and filter](../../app/web/views.js#L130)
+
+## Proposal and acceptance checks
+
+1. **Keep the breakdown and label the evidence.** Show warnings and recorded pulses as counts. Mark gaps or uncertain phase attribution next to the cow. Keep a cow with a recorded event visible even when there is no warning denominator. Remove behavioural ranking until the event coverage supports it.
+2. **Treat each warning delta as an interval.** Count a delta as fully observed in the phase only when its preceding and ending reports justify that attribution. Handle the first observation, the daily counter reset and late insertions explicitly. Document which evidence is needed before using an individual animal's effective exposure time.
+3. **Test the regression end to end.** Use the timeline above with the delayed report omitted, then inserted. Check that the uncertain interval cannot earn behavioural credit and that a late report can resolve it. Add two collars with different delivery times and a pulse event ahead of the corresponding status. Check that the ranch's phase clock still waits for the roster and that the card describes incomplete observation accurately.
+4. **If the goal is observed turn-back, define the observation first.** Require a recorded response linked to its warning, with a distinct unknown outcome. Establish whether the needed evidence is available in telemetry and replay before making the demo claim.
