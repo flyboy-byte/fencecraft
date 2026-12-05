@@ -106,7 +106,7 @@ restarted from North-east (NE, SE, SW, NW, 2 d each; moves now guided, #109), 68
 ### F. OpenPasture and OpenCollar (after the UI work; PROPOSED by Codex, owner put it in the plan 2026-12-04)
 | # | Item | Done when |
 |---|---|---|
-| F1 | One OpenPasture paddock in the sandbox | a licensed fixture of their paddock geometry, source and coordinates kept, previewed with our fence checks; bad geometry refused without sending |
+| F1 | One OpenPasture paddock in the sandbox | a licensed fixture of their paddock geometry, source and coordinates kept, previewed with our fence checks; bad geometry refused without sending **Done 2026-12-04:** `tests/fixtures/openpasture/` (their Apache-2.0 `op-geo` paddock with pond and barn; their app is AGPL now), tests/test_openpasture_paddock.py |
 | F2 | Timed sounds for OpenCollar (old F14 gate 4) | their timed beeps modelled before any cow comparison |
 | F3 | One world, two cores | same land, herd, seed and time on our collar and theirs (each in its own process until C4); command, what each core applied and what the operator saw; one late report and one restart |
 
