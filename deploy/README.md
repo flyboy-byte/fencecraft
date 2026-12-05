@@ -3,7 +3,7 @@
 How the rooms get onto a machine: Compose for anywhere, a native setup for the live VPS.
 
 ## Run it
-Live box: `deploy/vps/ship.sh "what changed"` (push, backup, install, live-commit check, log line). Read the pytest summary first. Elsewhere: Compose, below.
+Live box: `tools/release.sh "what changed"` (full check of HEAD, then `vps/ship.sh`: backup, install, live checks, log line). Elsewhere: Compose, below.
 
 ## Pieces
 | Piece | What |

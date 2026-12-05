@@ -10,12 +10,11 @@ The day's release-by-release history: this file [at `39b79d8`](https://github.co
 - Shipped 2026-12-04: UI redesign and desktop layout, training week, audit #68 fixes, phone walk, year-long private
   ranches that start with the herd inside and rest when unwatched, GPS battery mode in the simulated ranches,
   Codex #71-#73 merged (with fixes), deploys that fail on a dead service.
-- Next: the owner's items (`docs/open-items.md`, "Owner's list": M1 Gallagher, M2 GPS accuracy). The owner said "let's
-  move some stuff along"; G1 and G3 were being set up and **stopped for compaction: neither has run**.
-  - G1 setup found: GPS error is the ranch file's `[gps] sigma_m` (default 1.5; also `tau_s`, `white_m`); static
-    paddock via `--plan static --size/--zone-w`; `summary.json` `decision` has audio, pulses, escapes, containment;
-    a sim hour takes ~6 s at 40 cows, 12 cores. Write the expected result down before running.
-  - G3: read Gallagher's warranty page and find the independent ES-1 study (both still unread).
+- Next: the owner's items (`docs/open-items.md`, "Owner's list": M1 Gallagher, M2 GPS accuracy).
+  - Done 2026-12-04, night: G3 (warranty read), G6 (dual-band price and power), OpenPasture prep note (not sent), stale
+    facts fixed in README, PLAN and AGENTS.
+  - **G1 running:** 24 sim runs; script, written expectation and results in the session scratchpad `g1/`. Write them up
+    in the GPS research doc; if the scratchpad is gone, rerun (2 layouts x 4 errors x 3 seeds, 3 days, 40 cows).
 
 ## To release
 `tools/release.sh "what changed"` (about 11 minutes; `--check-only` first if unsure). Needs a clean `main` level with

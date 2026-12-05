@@ -18,10 +18,9 @@ Business: [business plan](docs/business/business-plan.md). The open competitor: 
 
 ## 2. Status by layer
 
-Live verification **2026-12-02, evening**: release **`7801f72`**, all four services active, 30 collars, the live
-rotation running (4 paddocks x 2 days) with its first move waiting for 27 cows to be across. Release check for it: 255
-Python tests passed, 8 skipped (all need Chromium), 45 firmware tests. `main` is ahead by the simulator speed-up
-(`2ba18ef`, identical output) and docs; they go out with the next deploy. Earlier live checks are in git history.
+Live verification **2026-12-04, night**: release **`8b6bb91`**, all four services active, 30 collars, base online. Last
+release check on it: 355 Python tests passed, none skipped. `main` is ahead only by docs, `tests/test_ship.py` and
+`tools/release.sh` (check-only: 358 passed). Earlier live checks are in git history.
 
 ✅ built and tested · 🚧 partial, or built but unproven · ❌ not started · ⏸ paused or deferred by the owner
 Feature by feature: [features.md](app/docs/features.md).

@@ -1,7 +1,7 @@
 # Fencecraft manual: how it all works, with truth tables
 
 This is for the owner: one place that says what each part does and what you should see. Written 2026-12-02, updated
-for W2-W4 the same day (live release `7801f72`). The code is the truth: each table names the file it comes from, so a table that disagrees
+for W2-W4 the same day (checked against release `7801f72`; move section updated 2026-12-04). The code is the truth: each table names the file it comes from, so a table that disagrees
 with its file is a bug in this manual. Detail lives in the room docs (firmware-spec, engine.md, guided-move.md).
 
 ## 1. The pieces, in one line each

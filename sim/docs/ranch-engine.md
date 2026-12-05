@@ -66,7 +66,7 @@ E1 is the cleanup that turns two sims into one. E5 is what moves the collar forw
 
 ## 4. Collars forward, in step with the sim
 1. **Buy 2-3 Wio Tracker L1 boards** (#101; Amazon kit $50.99 each, Seeed direct cheaper). Owner's call: money.
-2. **Board HAL** for the L1: GNSS, LoRa, buzzer pin, sleep, battery ADC. Needs #51 (Zephyr vs Arduino) settled.
+2. **Board HAL** for the L1: GNSS, LoRa, buzzer pin, sleep, battery ADC. Zephyr (#51); the core already builds for the L1.
 3. **T3 on the bench while the sim drives it** (E5): measure the real current through a simulated busy day; replace
    the guesses in `tools/battery_budget.py` and `firmware/sim/sim.cpp`.
 4. **Range (T5)** with two boards and the Pi base.

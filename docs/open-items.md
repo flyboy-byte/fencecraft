@@ -19,7 +19,7 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 ## GPS accuracy and Gallagher parity (from M1, M2)
 | # | Item | Notes |
 |---|---|---|
-| G1 | Simulate 1 / 1.5 / 3 m GPS error, with a lane or strip | free; not started |
+| G1 | Simulate 1 / 1.5 / 3 m GPS error, with a lane or strip | runs started 2026-12-04 |
 | G2 | Bench L76K against a dual-band module on a surveyed point | needs money |
 | G4 | Ask the Gallagher user the five questions | the owner; [notes](interviews/2026-12-04-gallagher-user.md) |
 | G5 | Decide the warranty answer: spare collar with the herd, owner swaps, parts at cost | owner's call |
