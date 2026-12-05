@@ -83,6 +83,19 @@ Same 60 m strip with 8 cows (the open paddock's head per acre), GPS error 0.8 an
 (a narrow strip puts more of each cow's grazing near a line); warnings deep inside the line still rise with error.
 **Would change the view:** pulses near the open paddock's level, which would mean crowding, not width, drove the strip.
 
+**Result (2026-12-05, `tools/gps_sweep.py`, 3 seeds; per cow per day; realised GPS error measured in the run):**
+
+| Strip 60 m, 8 cows | Warnings | over 18 m inside | Pulses | Escapes (3 days) | Inside | Error p50 / p95 | Across the line p95 |
+|---|---|---|---|---|---|---|---|
+| sigma 0.8 | 115 | 1.5 | 4.0 | 1.7 | 99.5 % | 1.4 / 3.2 m | 2.3 m |
+| sigma 3.0 | 136 | 24.5 | 4.2 | 0 | 99.6 % | 4.3 / 10.2 m | 7.6 m |
+
+As expected: pulses sit between the open paddock (~0.7-0.8) and the crowded strip (~10.5-11), so a narrow strip costs
+about five times the open paddock's pulses on its own, and crowding it five-fold roughly doubles that again. Pulses and
+containment still don't move with GPS error; warnings well inside the line do (1.5 to 24.5 a cow a day). Fixes within
+20 m of the line put on its wrong side: under 1 % at both errors. Simulator only; the cows' response to a false warning
+is the open question.
+
 ## Parity with eShepherd
 | Area | eShepherd | Fencecraft today | Gap and what to do |
 |---|---|---|---|
