@@ -149,8 +149,11 @@ def detail(conn, paddock_id: int) -> dict:
     return {**_json(row, herd_in(conn, now), use, now, rest_days(conn)), "history": history, "ranch_time": now}
 
 
-RECORD_COLUMNS = ["paddock", "acres", "in_utc", "out_utc", "days", "rested_days_before", "head", "warnings", "pulses",
-                  "escapes", "water_marked", "notes"]
+# Codex #77: a row is a stretch with this paddock's fence as the herd fence (sent and due), not proof the herd walked
+# in; "animals_reporting" counts animals whose collars reported running it (a cow and her spare once);
+# "escape_events" counts the collars' ESCAPE events, which include cues stopped at the line (see Alerts).
+RECORD_COLUMNS = ["paddock", "acres", "fence_on_utc", "fence_off_utc", "days", "rested_days_before",
+                  "animals_reporting", "warnings", "pulses", "escape_events", "water_marked", "notes"]
 
 
 def record(conn, paddock_id: int | None = None) -> list[list]:
@@ -182,8 +185,12 @@ def record(conn, paddock_id: int | None = None) -> list[list]:
                 "SELECT count(*) FILTER (WHERE e.name='PULSE') AS pulses, count(*) FILTER (WHERE e.name='ESCAPE') AS esc "
                 f"FROM event e WHERE e.name IN ('PULSE', 'ESCAPE') AND e.time>=%(a)s AND e.time<%(b)s AND {by_fence}",
                 span).fetchone()
-            rep = conn.execute("SELECT coalesce(sum(warnings),0)::int AS w, count(DISTINCT collar_id)::int AS head "
+            rep = conn.execute("SELECT coalesce(sum(warnings),0)::int AS w, array_agg(DISTINCT collar_id) AS ids "
                                f"FROM report WHERE time>=%(a)s AND time<%(b)s AND fence_version IN ({mine})", span).fetchone()
+            ids = set(rep["ids"] or [])
+            moved = {r["id"] for r in conn.execute("SELECT id FROM collar WHERE id = ANY(%s) AND replaced_by = ANY(%s)",
+                                                   (list(ids), list(ids)))}  # swapped mid-stay: one animal
+            rep = {"w": rep["w"], "head": len(ids - moved)}
             out.append([p["name"], acres, iso(st["start"]), iso(st["end"]), round(st["s"] / 86400, 2),
                         round((st["start"] - prev_end) / 86400, 1) if prev_end is not None else "",
                         rep["head"], rep["w"], ev["pulses"], ev["esc"], "yes" if wet else "no", (p["notes"] or "").strip()])

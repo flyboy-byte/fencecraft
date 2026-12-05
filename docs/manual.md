@@ -200,7 +200,7 @@ Changing collar settings or using temporary move report rates waits until the tr
 | Positions and health (CSV) | every collar report: time, place, battery, state, fence, warnings |
 | Events (CSV) | escapes, pulses, faults, boots, with place |
 | Fences (GeoJSON) | every fence sent, for a mapping program |
-| Grazing record (CSV, 2026-12-05) | one row per stay of the herd in each paddock: in and out (UTC), days, days rested before, head, warnings, pulses, escapes, water marked, notes. Also per paddock from its page. From collar reports, so a silent collar isn't counted |
+| Grazing record (CSV, 2026-12-05) | one row per stretch with a paddock's fence as the herd fence: fence on and off (UTC), days, days rested before, animals whose collars reported running it (a cow swapped to a spare mid-stay counts once), warnings, pulses, the collars' escape events (these include cues stopped at the line), water marked, notes. It shows the fence schedule, not that every cow walked in; a deleted paddock's rows drop out (O60). Also per paddock from its page |
 
 Distances everywhere skip a stretch with no GPS fix or a silence of more than 3 report intervals, so they read low after gaps.
 

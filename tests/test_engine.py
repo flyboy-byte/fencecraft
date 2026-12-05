@@ -997,11 +997,12 @@ def test_the_grazing_record_lists_every_stay_to_share(app):
     body = app.get("/api/export/grazing.csv", headers=h).text
     rows = list(csv.DictReader(io.StringIO(body)))
     first, back = [r for r in rows if r["paddock"] == "A"]
-    assert first["days"] == "2.0" and first["head"] == "2" and first["pulses"] == "1" and first["water_marked"] == "yes"
-    assert first["notes"] == "wet corner" and back["rested_days_before"] == "3.0" and back["out_utc"] == ""
+    assert first["days"] == "2.0" and first["animals_reporting"] == "2" and first["pulses"] == "1"
+    assert first["water_marked"] == "yes" and first["escape_events"] == "0"
+    assert first["notes"] == "wet corner" and back["rested_days_before"] == "3.0" and back["fence_off_utc"] == ""
     assert [r["paddock"] for r in rows] == ["A", "A", "B"]
     one = list(csv.DictReader(io.StringIO(app.get(f"/api/export/grazing.csv?paddock={b}", headers=h).text)))
-    assert len(one) == 1 and one[0]["water_marked"] == "no" and one[0]["head"] == "1"
+    assert len(one) == 1 and one[0]["water_marked"] == "no" and one[0]["animals_reporting"] == "1"
 
 
 def test_the_collar_says_its_firmware_build_at_boot(app):

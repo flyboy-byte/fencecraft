@@ -45,6 +45,8 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O12 | Alerts to the right people | notification delivery is thin as a daily workflow (#73) | as recorded |
 | O20 | Android app: no package ID or signing key yet; not tried across phones | | as recorded |
 | O21 | Manual rework: glossary and "how to check each table" | a tab-by-tab section (§0) and tonight's features added 2026-12-05 | as recorded |
+| O60 | A deleted paddock's stays drop out of the grazing record (deleting clears the fences' paddock link; Codex #77) | keep a deleted paddock's name for history | checked |
+| O61 | Daily distance shows 0 m where nothing was covered; Codex #77 asks for "not enough data" | | checked |
 
 ## Simulator and cows (engine work is paused)
 | # | Item | Notes | Basis |
