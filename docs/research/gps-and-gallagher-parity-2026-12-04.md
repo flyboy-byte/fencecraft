@@ -77,6 +77,12 @@ better containment. Layout matters far more: the strip had about 13 times the pu
 the same herd on a fifth of the ground, so width and crowding are mixed; nothing here shows how a real cow learns from a
 false warning, which is the likely cost.
 
+### Width or crowding? (G1b, expectation written 2026-12-05 before the run)
+Same 60 m strip with 8 cows (the open paddock's head per acre), GPS error 0.8 and 3.0 m, seeds 1-3, 3 days.
+**Expected:** pulses per cow-day fall well below the crowded strip's 10.5-11 but stay above the open paddock's ~0.7-0.8
+(a narrow strip puts more of each cow's grazing near a line); warnings deep inside the line still rise with error.
+**Would change the view:** pulses near the open paddock's level, which would mean crowding, not width, drove the strip.
+
 ## Parity with eShepherd
 | Area | eShepherd | Fencecraft today | Gap and what to do |
 |---|---|---|---|
