@@ -17,8 +17,9 @@ The ranch's base station: a Raspberry Pi with a base-radio board on USB. It keep
 - **Engine room:** uploads reports, downloads fences.
 - **Sim room:** the live ranch runs this agent for real against the simulated radio.
 
-## State (2026-12-01)
-Built; runs live on the demo against the simulated radio. Never run with a real radio or on a Pi (arm64 never built).
+## State (2026-12-05)
+Built; runs live on the demo against the simulated radio. Outbox capped at 200,000 rows, oldest routine reports dropped
+first, and the engine is told (O9). Never run with a real radio or on a Pi (arm64 never built).
 
 ## Docs in this room
 | Doc | What |

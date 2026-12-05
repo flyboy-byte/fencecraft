@@ -169,9 +169,9 @@ Limits: a mark can't be moved or renamed (delete and add); marks are not in the 
 ## Alerts (thresholds PROPOSED)
 | Alert | Raised | Closes |
 |---|---|---|
-| Escaped | ESCAPE event with her fix outside her running fence (or unknown) | RETURN, or a later report in another state |
+| Escaped | ESCAPE event, or an ESCAPED report, with her fix outside the fence that report names (or unknown: then a later fix replaces it, Codex #77). An ESCAPE older than a later report or RETURN is history | RETURN, or a later report in another state |
 | Cues stopped at the line | ESCAPE event with her fix inside her running fence; turns into Escaped when a report still ESCAPED is outside | the same |
-| Outside new fence | event | a later report in another state |
+| Outside new fence | event, or a report in that state alone | a later report in another state |
 | Pulse board fault, misfire, collar off | event | when marked seen |
 | Low battery | LOW_BATT event | report with 20 % or more |
 | Too hot | event | report under 55 C |
@@ -180,21 +180,27 @@ Limits: a mark can't be moved or renamed (delete and add); marks are not in the 
 | Not heard | 45 min or 4 intervals (`OP_SILENT_MIN`), counted only while the base has been hearing others (not across a gap in listening) | heard again |
 | No collar heard | the same time with nothing at all from any collar: one alert, not one per animal | anything heard |
 | Base offline / radio unplugged | 3 min | back |
+| Base dropped old reports | the agent's outbox hit its cap and dropped routine reports (O9) | when marked seen |
 | Fence not on every collar | around its start time; a collar that stored it but still runs the old one after its start + grace counts (2026-12-02) | all have it |
 | Not everyone has moved | 24 h into a move (names those not across), a silent cow given the new paddock, a guided move stalled 6 h or giving up | the move ends, or (guided) the next step |
 | Hasn't moved | a collar still for 8 h while 85 % of the herd moved 100 m+ | it moves |
 | Rotation needs you | a rotation step can't start (no lane, a move under way) | the step starts |
 
-`OP_NTFY_URL` turns on pushes. Messages hold animal names and numbers, never positions. More than five at once become
-one message.
+`OP_NTFY_URL` turns on pushes. Messages hold animal names and numbers, never positions. The queue goes most urgent
+first. Up to five at once go one by one; more: escapes still go alone (up to five), the rest as one message that names
+every alert (`alerts.bundle`). Each alert's `phone` in `/api/alerts`: off, muted, sent, unsent (cleared first), failed,
+retrying, waiting. Switching a kind back on sends its open, unsent ones.
 
 ## API
 Owner: `POST /api/login` returns a token and sets a cookie. `GET /api/state`, `collars/{id}`, `collars/{id}/track`,
 `events`, `alerts`, `fences`, `fences/{v}`, `config`, `stats/hourly`, `stats/animals`, `heatmap`, `history` (positions,
 pulses and fences for playback; long stretches thinned to about 1000 positions per animal; `collars/{id}/track` also
 lists that animal's pulses with the fence in force at each),
-`export/{reports.csv,events.csv,fences.geojson}`, `marks`; `POST collars/{id}`, `alerts/{id}/ack`, `fences/validate`,
-`fences`, `config`, `marks`, `marks/seed`; `DELETE marks/{id}`. Public demo mode (`OP_PUBLIC=1`): anyone may view, and edit fences and names within a per-visitor limit;
+`collars/{id}/days`, `export/{reports.csv,events.csv,fences.geojson,grazing.csv[?paddock=]}`, `marks`, `spares`, `lanes`
+(in state), `training`, `rotation`; `POST collars/{id}`, `collars/{id}/replace` (a spare takes her record, `swap.py`),
+`alerts/{id}/ack`, `fences/validate`, `fences`, `config`, `marks`, `marks/seed`, `lanes/validate`, `lanes`,
+`training/start|stop`, `rotation`, `logout`, `logout/everywhere` (every session token stops working); `DELETE marks/{id}`,
+`lanes/{a}/{b}`. Tracks break after a no-fix report or 3 of the longest report interval ever set (`gap_s`). Public demo mode (`OP_PUBLIC=1`): anyone may view, and edit fences and names within a per-visitor limit;
 `POST /api/feedback` is open, `GET /api/feedback` and `/api/visitors` are owner only; collar settings stay owner only.
 Base agent (its own token): `POST /api/agent/ingest`, WebSocket `/api/agent/ws` (the engine pushes the whole
 list of what each collar should have).
@@ -252,7 +258,7 @@ Findings still open:
   `fences.set_off_fence`) are built (2026-11-30 → 12-02); this doc covers them only in passing.
 - The map background is aerial imagery from the USGS National Map (public domain, USA only) or openstreetmap.org
   (light personal use only), or plain. Whichever is on sees which area is viewed.
-- One animal per collar; the name lives on the collar (no animal records).
+- One animal per collar at a time; a spare takes the animal's record (`swap.py`, 2026-12-04), and the earlier collars stay linked.
 
 ### Hosted fast-forward completion
 

@@ -35,7 +35,11 @@ Sandbox More tab → **Break something**: unplug the base radio for 30 min, bloc
 collar, break one pulse board for 2 h (firmware `opsim_inject` kind 1), cover one solar panel in mud for 3 days (a tenth of the charge, INF), **start one battery failing** (E3: a leak
 growing 1 mA a day to 30 mA, INF), or **break one collar strap** (E2: the collar lies where
 it fell, still, its cues reach no one; the engine's "Hasn't moved" alert fires after 8 ranch hours) and **put it back
-on**. `POST /api/sandbox/drill {kind, collar_id?}`
+on**. On a cow's page (2026-12-05, O59): **Collar dies** (`opsim_collar_kill`: it never wakes, sends or sounds
+again) and **Fit a spare collar** (only for a dead one: `opsim_collar_init` on the same slot with the next free id,
+blank flash, full battery, no fence; its faults go with the old collar; the engine sees a new blank collar, which the
+rancher moves her onto with Put a spare collar on her). Ids and dead collars are in `state.npz` (`ids`, `dead`).
+`POST /api/sandbox/drill {kind, collar_id?}`
 queues it in the ranch's meta; the worker applies it at its next sync (`Runner.drill`) and lists what it did in meta
 `drills_done`.
 

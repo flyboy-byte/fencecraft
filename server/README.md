@@ -26,8 +26,9 @@ Deploy: [../deploy/README.md](../deploy/README.md) (`deploy/vps/ship.sh` for the
 - **App room:** serves it and answers its API.
 - **Sim room:** the sandbox worker runs a simulated ranch per visitor.
 
-## State (2026-12-01)
-Built, live, 248 Python tests (whole repo, 2026-12-02). Phase 1 changes how it drives the sim (one world).
+## State (2026-12-05)
+Built, live (`0b0297a`); 375 Python tests passed, none skipped (whole repo, 2026-12-05). Codex audits #74-#77 acted on;
+open: O60 (deleted paddocks leave the grazing record), retention (Q4).
 
 ## Docs in this room
 | Doc | What |

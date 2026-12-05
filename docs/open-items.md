@@ -86,7 +86,7 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O45 | Sandbox rules: keep history on reset, lifetime, speed, daily moves (#66) | as built |
 | O46 | How long to keep the visitor IP log | 30 days |
 | O47 | Rest target of 30 days (Claude's guess) | 30, a ranch setting |
-| ~~Q1~~ | ~~Release the batch~~ DONE 2026-12-05: owner said deploy; live `4dcceda`. Was: release the batch (O8-O59 and the 2026-12-05 work; check passed on `797a69f`)? | not deployed until you say |
+| ~~Q1~~ | ~~Release the batch~~ DONE 2026-12-05: owner said deploy; live `4dcceda`, then `0b0297a`. Was: release the batch (O8-O59 and the 2026-12-05 work; check passed on `797a69f`)? | not deployed until you say |
 | ~~Q2~~ | ~~Merge~~ DONE 2026-12-05 (owner: merge; #74-#77 merged). Was: merge Codex audit PRs #74, #75, #76 (report files; findings already fixed) | left open |
 | Q3 | Remove the 5 leftover `openpasture-test-*` database containers on the laptop | left running |
 | Q4 | How long the engine keeps collar reports (no retention job, O9) | keep everything |
@@ -111,36 +111,38 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 |---|---|---|
 
 ## Closed
+All of these are live since 2026-12-05 evening (`0b0297a`) unless a row says otherwise.
+
 | # | Item | Date |
 |---|---|---|
 | G3 | Gallagher's warranty page read (3 years, defects only). No ES-1 study with a method found; see the research doc | 2026-12-04 |
 | G6 | Dual band looked up: module about $11 and 33 mA (ours 29 mA); antenna and real accuracy unknown | 2026-12-04 |
 | G1 | GPS error simulated: containment and pulses hold from 1 to 3.6 m CEP; warnings deep inside the line rise. See the research doc | 2026-12-04 |
-| O15 | Training card lists each cow's warnings and pulses since full cues began (not deployed; seen in a browser at 390 px) | 2026-12-04 |
-| O14 | An escape whose fix is inside the fence is now "Cues stopped at the line" until a report shows her outside (not deployed). "Outside the new fence" unchanged | 2026-12-04 |
-| O16 | Snapping seen in a browser on the live paddocks: corner and edge snap, a far tap doesn't. Lane corners in Move herd now snap too (not deployed) | 2026-12-04 |
-| O50 | Training card ran off the right edge on a phone (Stop and the counts hidden); fixed, not deployed | 2026-12-04 |
-| O17 | The rotation plan offers **Draw lane** for each pair that needs one; checked like a move's lane, saved both ways (`POST /api/lanes`). Seen in a browser; not deployed | 2026-12-04 |
-| O51 | Saved lanes show orange on the map and in each paddock's sheet, with Delete (`DELETE /api/lanes/a/b`). Seen in a browser; not deployed | 2026-12-04 |
+| O15 | Training card lists each cow's warnings and pulses since full cues began (seen in a browser at 390 px) | 2026-12-04 |
+| O14 | An escape whose fix is inside the fence is now "Cues stopped at the line" until a report shows her outside. "Outside the new fence" unchanged | 2026-12-04 |
+| O16 | Snapping seen in a browser on the live paddocks: corner and edge snap, a far tap doesn't. Lane corners in Move herd now snap too | 2026-12-04 |
+| O50 | Training card ran off the right edge on a phone (Stop and the counts hidden); fixed | 2026-12-04 |
+| O17 | The rotation plan offers **Draw lane** for each pair that needs one; checked like a move's lane, saved both ways (`POST /api/lanes`). Seen in a browser | 2026-12-04 |
+| O51 | Saved lanes show orange on the map and in each paddock's sheet, with Delete (`DELETE /api/lanes/a/b`). Seen in a browser | 2026-12-04 |
 | O48 | PLAN §4b: F6, F7, F11, F20, F22, F27, F29 marked done, each with the commit that built it | 2026-12-04 |
-| O9a | Base agent buffer capped at 200,000 messages; drops oldest routine reports, keeps events and acks; engine alerts once per loss (not deployed) | 2026-12-04 |
-| O8a | Sessions can be ended on every device (More tab, `POST /api/logout/everywhere`); survives a restart (not deployed) | 2026-12-04 |
+| O9a | Base agent buffer capped at 200,000 messages; drops oldest routine reports, keeps events and acks; engine alerts once per loss | 2026-12-04 |
+| O8a | Sessions can be ended on every device (More tab, `POST /api/logout/everywhere`); survives a restart | 2026-12-04 |
 | O4a | Live ranch freshness with 4 sandboxes running (2026-12-04 night, 2 min, read only): base heard every 1-12 s, median collar report 4-5 min old, oldest 16 min (10-min reports); server load 0.15-0.3, 5.6 GB memory free. Fresh | 2026-12-04 |
-| O18 | A hand move during a rotation stay used to stall the plan silently (still "running", never moving on). Now: into the next paddock carries on, anywhere else pauses with the reason (not deployed) | 2026-12-04 |
+| O18 | A hand move during a rotation stay used to stall the plan silently (still "running", never moving on). Now: into the next paddock carries on, anywhere else pauses with the reason | 2026-12-04 |
 | O52 | Codex #75: the training card credited sound-only warnings to full cues when a report spanned the switch; now only reports wholly after it count, the rest shown as "around the switch"; counts, no ranking | 2026-12-04 |
 | O53 | Codex #76: a late FENCE_ACTIVE (or older STATUS) rolled back the running fence; evidence now ordered by collar time (`collar.fence_seen_at`) | 2026-12-04 |
 | O54 | Codex #76: a report alone (escaped, fix outside) raised no alert; the newest report now decides, against the fence that report names; a late older ESCAPE changes nothing; unknown fix or fence says so | 2026-12-04 |
 | O55 | Codex #76: more than five phone alerts were bundled with an escape left out of the body but marked sent; escapes go alone, the bundle names every alert (`alerts.bundle`). Muted alerts now stay apart from sent; each alert says if it was muted, failed or is still sending to phones (2026-12-05) | 2026-12-04 |
 | O56 | Codex #74: a GPS gap was a straight walk on the cow's page and map and 0 m in the herd report; every view now breaks after a no-fix report or 3 report intervals of silence and counts covered stretches only | 2026-12-04 |
-| O57 | Codex #74: a spare collar started as a blank animal; now "Put a spare collar on her" moves her record, group and fence to it, retires and links the old one (not deployed). 2026-12-05: the number prompt replaced by a tap list, newest collar first; seen in a browser at 390 px | 2026-12-04 |
-| O13 | A grazing record to share: `export/grazing.csv` (More tab, and per paddock on its page): every stay with in/out, days, rest before, head, warnings, pulses, escapes, water, notes. Not a compliance form (not deployed) | 2026-12-05 |
-| O58 | Phone status per alert (muted / failed / sending) and fence confirmation age on the cow page (Codex #76 leftovers; not deployed) | 2026-12-05 |
+| O57 | Codex #74: a spare collar started as a blank animal; now "Put a spare collar on her" moves her record, group and fence to it, retires and links the old one. 2026-12-05: the number prompt replaced by a tap list, newest collar first; seen in a browser at 390 px | 2026-12-04 |
+| O13 | A grazing record to share: `export/grazing.csv` (More tab, and per paddock on its page): every stay with in/out, days, rest before, head, warnings, pulses, escapes, water, notes. Not a compliance form | 2026-12-05 |
+| O58 | Phone status per alert (muted / failed / sending) and fence confirmation age on the cow page (Codex #76 leftovers) | 2026-12-05 |
 | O34 | Events queued before the first GPS fix are dated by that fix (firmware `date_untimed`; 50 firmware tests pass). Still undated: one already sent, ones from before a reset | 2026-12-05 |
-| O33a | Each collar says its firmware build in its BOOT event (`kFirmwareVersion`, now 2); the cow page shows it (not deployed) | 2026-12-05 |
-| O19 | Paddock chips that would overlap hide until you zoom in (herd's first, then bigger paddocks); seen in a browser on the live paddocks (not deployed) | 2026-12-05 |
+| O33a | Each collar says its firmware build in its BOOT event (`kFirmwareVersion`, now 2); the cow page shows it | 2026-12-05 |
+| O19 | Paddock chips that would overlap hide until you zoom in (herd's first, then bigger paddocks); seen in a browser on the live paddocks | 2026-12-05 |
 | O28 | GPS mode 1, ranch year, 2 seeds: worst winter collar 8 → 16 and 9 → 20 days from full, net charging outside winter. Pulses +22 % / +9.6 % (not established); escapes 8 → 18 over both seeds. Table: firmware/docs/battery-estimate.md | 2026-12-05 |
-| O59 | Spare-collar drill in private ranches: "Collar dies" stops a collar for good; "Fit a spare collar" puts a new one (next number, blank, full battery) on the same cow, which then shows under Put a spare collar on her. Tested end to end (sandbox → spare → swap → herd fence on the spare); not seen in a browser; not deployed | 2026-12-05 |
+| O59 | Spare-collar drill in private ranches: "Collar dies" stops a collar for good; "Fit a spare collar" puts a new one (next number, blank, full battery) on the same cow, which then shows under Put a spare collar on her. Tested end to end (sandbox → spare → swap → herd fence on the spare); not seen in a browser | 2026-12-05 |
 | O61 | A day with no covered step reads "not enough positions to tell distance", not 0 km (Codex #77) | 2026-12-05 |
-| O62 | Codex #77 (audit at `dc6b1ad`), all 8 findings acted on, not deployed: a late older ESCAPE after a RETURN changes nothing; an outside-on-activation report raises its notice alone; a fix after an unplaced escape says where she is; urgent phone alerts go first (urgency before the 200 cap), cleared-before-sent says so, switching a kind back on sends its open ones; a spare keeps her off-fence state and her place in the training week; the training card says counts, not turn-backs; the rotation checks the walk from the herd's paddock to step 1 and "Start without them" really starts; the spare drill only replaces a dead collar and every spare is listed; track gaps use the longest interval ever set, a lone fix shows; grazing CSV columns say what they measure (O60 left: deleted paddocks) | 2026-12-05 |
+| O62 | Codex #77 (audit at `dc6b1ad`), all 8 findings acted on: a late older ESCAPE after a RETURN changes nothing; an outside-on-activation report raises its notice alone; a fix after an unplaced escape says where she is; urgent phone alerts go first (urgency before the 200 cap), cleared-before-sent says so, switching a kind back on sends its open ones; a spare keeps her off-fence state and her place in the training week; the training card says counts, not turn-backs; the rotation checks the walk from the herd's paddock to step 1 and "Start without them" really starts; the spare drill only replaces a dead collar and every spare is listed; track gaps use the longest interval ever set, a lone fix shows; grazing CSV columns say what they measure (O60 left: deleted paddocks) | 2026-12-05 |
 | O5 | An unwatched private ranch rests live: the 10x one (`sbx_57e40993917bb2ee`) went to "resting" by 09:31Z, as expected | 2026-12-05 |
 | O49 | HANDOFF replaced with a short current one | 2026-12-04 |

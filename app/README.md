@@ -17,8 +17,9 @@ Open the engine's address (local: `tools/local-ranch.sh up 10`, then http://127.
 ## Talks to
 - **Engine room:** everything through its API.
 
-## State (2026-12-01)
-Built and live; checked in Chromium at phone width, never on a range of real phones; no Android wrapper yet.
+## State (2026-12-05)
+Built and live (`0b0297a`); checked in Chromium at 390/412 px (phone walk, spare and group pickers), never on a range of
+real phones; no Android wrapper yet. Service-worker cache `pasture-93`.
 
 ## Docs in this room
 | Doc | What |

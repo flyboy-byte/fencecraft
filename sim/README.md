@@ -27,7 +27,8 @@ Commands are below, unchanged.
 - **Base room:** feeds the real base agent over a simulated radio.
 - **Engine room:** sandboxes run this per visitor.
 
-## State (2026-12-02)
+## State (2026-12-02; drills 2026-12-05)
+Since 2026-12-05 a collar can die and a spare (new id) be fitted on the same cow mid-run (`opsim_collar_kill`, `Runner.fit_spare`, [faults.md](docs/faults.md)); engine tuning paused (owner, 2026-12-04).
 E1 done (2026-12-01): `Runner` holds a `Simulation`; one clock; the runner's `state.npz` carries the world's settings, so `opsim-cows --view --from-ranch <run dir>` opens the same world without collars. E2-E4 built (2026-12-02). Cows: good enough for relative comparisons (#102); fence-behaviour scores B2/B4/G1 are off-band, see [cow-model §9](docs/cow-model.md) (23 of 28 on seeds 1-3, 2026-12-02). Downlinks now meet interference like uplinks (F28 R2); about 23 % faster (`opsim/fast.py`).
 
 ## Docs in this room

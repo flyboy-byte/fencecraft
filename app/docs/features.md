@@ -1,4 +1,4 @@
-# Features: target and where each stands (status checked 2026-11-28; sandbox, history, paddock and mark rows 2026-11-30; built rows 2026-12-02)
+# Features: target and where each stands (status checked 2026-11-28; sandbox, history, paddock and mark rows 2026-11-30; built rows 2026-12-02; rows touched 2026-12-05)
 
 The owner wants the full feature set commercial vendors offer, not just fencing (2026-11-26). Cattle first, sheep later
 (#73). Vendor names show where a feature is seen. This page says what exists; **what's next is only in
@@ -18,19 +18,20 @@ The owner wants the full feature set commercial vendors offer, not just fencing 
 | 🚧 | Boundary zone sized from measured GPS error **[collar]** | Zone width is set per fence (5-50 m); no GPS measurements yet | |
 | 🚧 | Audio, then pulse; vibration prompts (Halter) **[collar]** | Audio and pulse logic in firmware; no pulse hardware; no vibration | |
 | ✅ | Escape state, re-enables when back inside **[collar]** | | |
-| ✅ | Training mode, sound only | A setting from the app | |
+| ✅ | Training mode, sound only | A setting from the app; a guided training week (settle, sound then full cues) with per-cow warning and pulse counts | |
 | ✅ | Warning sound length, pulse level, report and GPS intervals from the app | Admin login on the demo | |
 | 🚧 | **Walk the herd** to a new paddock on a schedule (Halter) | **Move herd** (#87, #89): draw the new paddock, the fence opens, then closes behind each cow (or a guided move closes in behind the herd). A start time; chains of moves come from a rotation plan (row below). Nobody is cued along. Tried only on simulated cows | A6 |
-| ✅ | Groups: sick, weaning, breeding (Halter) | A group gets its own fence (`groups.py`, `/api/groups`); moves leave grouped cows out | A7 |
+| ✅ | Groups: sick, weaning, breeding (Halter) | A group gets its own fence (`groups.py`, `/api/groups`); moves leave grouped cows out; put a group in a paddock from a tap list | A7 |
+| ✅ | Replace a dead collar with a spare | Her name, tag, notes, group, fence, off-fence state and training place move to the spare; earlier collars stay linked (`swap.py`, 2026-12-04/05) | |
 
 ## 2. Location and movement history
 | | Feature | Where it stands | Plan |
 |---|---|---|---|
 | ✅ | Live position of every animal, map and list | | |
-| ✅ | Track per animal | Up to 31 days | |
+| ✅ | Track per animal | Up to 31 days; breaks at GPS gaps instead of drawing a straight walk | |
 | ✅ | Where and when each animal was pulsed (#86) | Tap a cow: every pulse with its time, spot on the map and the fence in force then | |
 | ✅ | History playback (#86) | The herd over the last 6 h to 31 days with pulses and fence changes; dots glide between reports | |
-| 🚧 | Distance per day | Point to point between reports, so it reads low | |
+| 🚧 | Distance per day | Point to point between reports, so it reads low; across a gap nothing is counted, and a day with no covered stretch says so | |
 | ❌ | Time resting, grazing, walking **[collar IMU + GPS]** | The protocol has an ACTIVITY message; nothing sends it | A4 (from positions), #54 |
 | ✅ | Lost or stationary too long | "Not heard", and "Hasn't moved" (still 8 h while the herd moved) | |
 | ❌ | Collar off or strap broken | The app has the alert; the firmware never raises it | C5 |
@@ -40,12 +41,12 @@ The owner wants the full feature set commercial vendors offer, not just fencing 
 |---|---|---|---|
 | ✅ | Heat map of where the herd has grazed | Last 24 h | |
 | ✅ | Time per paddock, days since grazed, rest tracking | Paddocks with rest days, ready/resting (`paddocks.py`) | |
-| ✅ | Rotation planning and schedules | A chain of paddocks and days (`rotation.py`); strips within a paddock (`strips.py`) | with A6 |
+| ✅ | Rotation planning and schedules | A chain of paddocks and days (`rotation.py`), checked before it starts (lanes, water, the walk to step 1); lanes drawn from the plan; strips within a paddock (`strips.py`) | with A6 |
 | ✅ | Guided move: the fence closes in behind the herd (#100) | v6, trend-based; map draws cow trends and the back line ([guided-move](../../sim/docs/guided-move.md)) | |
 | ✅ | Off fence / Back on per cow (#106) | Firmware FENCE_OFF message; she gets no cues and no move alerts | |
 | ✅ | Has she learned the fence? | Per cow, from warnings and pulses (`learning.py`) | |
 | ❌ | Pasture and biomass estimates (Halter, Vence) | Later; may need satellite or drone imagery | |
-| 🚧 | Grazing records for NRCS / EQIP plans | CSV and GeoJSON export; no report format | E3 |
+| 🚧 | Grazing records for NRCS / EQIP plans | Grazing record CSV (each paddock's fence stretches, animals reporting, warnings, pulses, water), per ranch or paddock; no agency format | E3 |
 
 ## 4. Animal welfare and health
 | | Feature | Where it stands | Plan |
@@ -62,9 +63,9 @@ The owner wants the full feature set commercial vendors offer, not just fencing 
 |---|---|---|---|
 | ✅ | Battery and solar per collar **[collar]** | Simulated values | |
 | ✅ | GPS quality, last heard, signal strength | | |
-| ✅ | Alerts, with phone push through ntfy | Push is not turned on for the demo | |
+| ✅ | Alerts, with phone push through ntfy | Urgent first, bundled when many, each alert shows whether it reached phones; escapes checked against the fence (at the line vs outside). Push is not turned on for the demo | |
 | 🚧 | Network health | Base and radio offline alerts; no repeater | C6 |
-| ❌ | Firmware version and remote updates | | C1, C7 |
+| 🚧 | Firmware version and remote updates | The collar reports its build at boot, shown on her page; no remote update | C1, C7 |
 | 🚧 | Records kept on the collar when out of range **[collar]** | Events queue (64) and resend; no full log or bulk pull | |
 
 ## 6. App and platform

@@ -10,7 +10,7 @@ tables, tracks A/F/R/B-E, sim queue Q1-Q10, the older demo steps) is kept whole 
 [docs/history/plan-to-2026-12-01.md](docs/history/plan-to-2026-12-01.md). Decisions and their why: [docs/decisions.md](docs/decisions.md).
 
 ## 1. Where we are
-The whole system exists **in software**: real collar firmware (C++, 49 tests; it also builds for the real board, never run on one) runs on simulated cows in a simulated
+The whole system exists **in software**: real collar firmware (C++, 50 tests; it also builds for the real board, never run on one) runs on simulated cows in a simulated
 pasture, talks over a simulated radio to a real base agent, engine, database and phone app, live on the VPS as a public
 demo with a private sandbox per browser. Cows are fitted to real USDA steer collars (scoreboard 72/81). **No hardware
 exists** and **no rancher has tried it** (one second-hand conversation, §5). Honest assessment: [where it stands](docs/audits/where-it-stands-2026-12-01.md).
@@ -26,13 +26,13 @@ Feature by feature: [features.md](app/docs/features.md).
 
 | | Layer | State | Evidence |
 |---|---|---|---|
-| ✅ | Collar firmware core | Fence check, cue state machine (audio, pulse, escape), hard limits, crypto, protocol, fence download, event queue. Not built: activity, bulk log and time-beacon messages | 49 C++ tests; [firmware-spec](firmware/docs/firmware-spec.md) |
+| ✅ | Collar firmware core | Fence check, cue state machine (audio, pulse, escape), hard limits, crypto, protocol, fence download, event queue, pre-fix events dated at the first fix, firmware build in BOOT. Not built: activity, bulk log and time-beacon messages | 50 C++ tests; [firmware-spec](firmware/docs/firmware-spec.md) |
 | ✅ | Simulator | Firmware unchanged on simulated GPS, radio, battery, solar, pulse board; 30-100 cows; 154 settings in ranch files (margin added 2026-11-30) | [sim/README.md](sim/README.md), [sim/ranches/](sim/ranches/) |
 | 🚧 | Cow model | Fitted to CPER steers. A/C scoreboard **72/81** over 3 seeds (2026-12-01, after water trips 12 → 19 L); E 6/9 on held-out steers (not re-run since); fence B+G 5/8; good enough under #102 | [cow-fitting](sim/docs/cow-fitting.md), [cow-model §9](sim/docs/cow-model.md) |
-| ✅ | Base agent, engine, app | Ingest, Postgres+PostGIS, alerts, fence editor with keep-outs, delivery, history, heat map, exports | [engine.md](server/docs/engine.md); 358 Python tests passed 2026-12-04, none skipped |
+| ✅ | Base agent, engine, app | Ingest, Postgres+PostGIS, alerts (escapes checked against the fence, phone delivery status), fence editor with keep-outs, delivery, lanes, rotations, training week, spare-collar swap, history, heat map, exports incl. grazing record; agent outbox cap | [engine.md](server/docs/engine.md); 375 Python tests passed 2026-12-05, none skipped |
 | ✅ | Public demo | Live: 30 cows, a rotation over 4 paddocks (F13), explainer, feedback form, IP log (30 days, placeholder). **View only since 2026-11-30** (#76); the admin can still edit. 2026-11-30 23:38 UTC: 30 collars, fence v4, no safety violations, 0 feedback | [deploy/vps/](deploy/vps/) |
 | ✅ | Live data pipeline | `tools/vps-pull.sh`: per-day and per-fence learning, fence targets on live data | [sim/README.md](sim/README.md) |
-| 🚧 | Sandbox | **Live 2026-11-30** at `/mine`: browser-owned ranch, presets, full app, fast-forward, all settings, move preview, **Move herd** (the fence opens to a new paddock and closes behind each cow). 4 ranches run at once (live unit `--max-awake 4`), others queue. Checked live with 3 test visitors; **no long soak or crowd test**. Accounts not built | [sandbox-scope](docs/history/scopes/sandbox-scope.md), [review](docs/history/audits/claude-pr-review-2026-11-30.md) |
+| 🚧 | Sandbox | **Live 2026-11-30** at `/mine`: browser-owned ranch, presets, full app, fast-forward, all settings, move preview, **Move herd** (the fence opens to a new paddock and closes behind each cow), drills incl. a dead collar and a spare (O59), rest when unwatched (seen live 2026-12-05). 4 ranches run at once (live unit `--max-awake 4`), others queue. Checked live with 3 test visitors; **no long soak or crowd test**. Accounts not built | [sandbox-scope](docs/history/scopes/sandbox-scope.md), [review](docs/history/audits/claude-pr-review-2026-11-30.md) |
 | ✅ | Website | **Live 2026-12-02** at https://flyboy-byte.github.io/fencecraft/: landing page + the [manual](docs/manual.md) (truth tables), rebuilt by `.github/workflows/pages.yml` on push | [site/](site/) |
 | ✅ | Research on commercial app screens | Done 2026-11-30, Monil audit 2026-12-01 | [screens](docs/research/commercial-app-screens.md), [audit](docs/audits/monil-rancher-audit-2026-12-01.md) |
 | 🚧 | Demo capacity and security | Worker capped (75 % CPU, 320 MB); about 55 MB used with two ranches; live data reads 8 ms median during the 2-minute check. API rate and connection limits are on, shared by all visitors, not load tested | [demo operations](deploy/docs/demo-operations.md) |
@@ -93,13 +93,17 @@ candidate before a deploy; no deploy unless the owner asks. Commit to `main`.
 | D4 | Battery over a sandbox wake (F3) | battery state checked across two sleeps/wakes of a sandbox | **done 2026-12-04**: `state.py` keeps each battery (`6934f08`); tests/test_battery_resume.py saves and resumes twice. Not read on the live box |
 
 ### E. Release (when the owner asks)
-**Deployed 2026-12-04: `8792a08`** (owner asked). Check on `073f36e`: 297 passed, 1 failed (sandbox settings count
-154 → 155 after `gnss_mode`; fixed test-only in `8792a08`, not rerun: owner stopped it), 49 firmware tests, board
-build OK, browser tests skipped (no Chromium). Live after: all four services active, new UI served. **Live herd fixed 2026-12-04 by hand (owner said resolve it):** all 30
-cows were in North-east, outside the herd fence (opened for South-west) under an open move from the old code that
-waited for 27. Through the ranch API as owner: rotation stopped, North-east sent as the herd fence (v8), the same loop
-restarted from North-east (NE, SE, SW, NW, 2 d each; moves now guided, #109), 68 stale escape / outside / many-pulses
-/ move-waiting alerts marked seen. Why the herd left for North-east was not checked (likeliest: its trough, F7 era).
+**Latest: `0b0297a`, deployed 2026-12-05 evening** (owner: "merge and deploy"). Check on that commit: 375 passed, none
+skipped, firmware 50, board built; live after: four services active, 30 collars reporting, base online. Earlier the same
+day `4dcceda` (the O8-O59 batch). What shipped, item by item: [open-items](docs/open-items.md) Closed (O5-O62).
+History of the 2026-12-04 release (`8792a08`) and the hand fix of the live herd: git history of this file.
+
+### Built 2026-12-04 night and 2026-12-05 (live)
+Escape alerts checked against the fence (at-the-line vs outside); lanes for rotations, on the map, deletable; training
+card per cow (counts only); hand move during a rotation; agent outbox cap; log out everywhere; fence evidence by collar
+time; phone alerts bundled urgent-first with per-alert delivery status; tracks break at GPS gaps; spare-collar swap
+(tap list) and the sandbox "Collar dies / Fit a spare" drills; grazing record CSV; firmware dates pre-fix events and
+reports its build; paddock chips declutter; group picker dialog; Codex #74-#77 all acted on. Open from them: O60.
 
 ### F. OpenPasture and OpenCollar (after the UI work; PROPOSED by Codex, owner put it in the plan 2026-12-04)
 | # | Item | Done when |

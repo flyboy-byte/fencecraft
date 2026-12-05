@@ -1,37 +1,27 @@
 # HANDOFF — Fencecraft
 
-Written 2026-12-05 (morning), Claude. Direction: [ROADMAP.md](ROADMAP.md). Plan: [PLAN.md](PLAN.md) §3.
+Written 2026-12-05 (evening), Claude. Direction: [ROADMAP.md](ROADMAP.md). Plan: [PLAN.md](PLAN.md) §3.
 **Everything open, with the owner's own list at the top: [docs/open-items.md](docs/open-items.md).**
-The day's release-by-release history: this file [at `39b79d8`](https://github.com/flyboy-byte/fencecraft/blob/39b79d8/HANDOFF.md).
+Earlier versions of this file (each day's detail): git history.
 
 ## Where things stand
-- **Live `0b0297a`** (deployed 2026-12-05 evening; check 375 passed, none skipped, firmware 50, board built; Codex #74-#77 merged). Before: `4dcceda` (midday), `8b6bb91`. After it, `main` has only docs.
-- Shipped 2026-12-04: UI redesign and desktop layout, training week, audit #68 fixes, phone walk, year-long private
-  ranches that start with the herd inside and rest when unwatched, GPS battery mode in the simulated ranches,
-  Codex #71-#73 merged (with fixes), deploys that fail on a dead service.
-- **Not deployed, built 2026-12-04 night** (owner: "keep going in a big way"), each in `docs/open-items.md` Closed:
-  escape alert checks her fix against the fence (O14, O54); lane corners snap (O16); training card per cow, credited
-  only after the switch (O15, O52) and kept on a phone screen (O50); lanes drawn from the rotation plan, shown on the
-  map, deletable (O17, O51); hand move during a rotation no longer stalls it (O18); agent outbox cap (O9); log out
-  everywhere (O8); fence evidence by collar time (O53); phone bundles never hide an escape (O55); tracks break at GPS
-  gaps (O56); spare collar swap (O57). Codex audits #74-#76 drove O52-O57.
-- **Also not deployed, built 2026-12-05** (owner: "anything with questions move to open, keep going"): phone status
-  per alert and fence confirmation age (O58); grazing record export (O13); firmware dates pre-fix events (O34) and
-  says its build at boot (O33); overlapping paddock chips hide (O19); manual tab by tab, glossary, alerts and exports;
-  rancher demo kit (`docs/business/rancher-walkthrough.md`); `tools/gps_sweep.py` and the G1b result (strip width
-  matters on its own; GPS error drives false warnings, not containment); arm64 readiness checked (O35).
-- Full check on `797a69f`: **370 passed, none skipped**, firmware 50, board built. Ready: `tools/release.sh "note"` when the owner says (Q1).
-- **Questions for the owner: `docs/open-items.md` "Waiting on your answer", Q1-Q14**, each with the default in use.
-- O28 done (2 seeds): GPS mode 1 doubles winter battery life; escapes up on both seeds; owner's call Q13.
-- O5 seen live: the 10x private ranch went to "resting" by 09:31Z.
-- 2026-12-05 midday: O59 built (private ranches: "Collar dies", "Fit a spare collar"; native `opsim_collar_kill`,
-  collar ids kept in the checkpoint). Two tests passed: `test_one_world.py -k spare`, `test_sandbox_runner.py -k spare`.
-  Not in a browser, not deployed; the full check needs a rerun before release (native and sandbox code changed after 797a69f).
-  Codex #74's cost table checked against the extension primer and added to the business plan. Q14 (sandbox limits) added.
-  Then: "Put a spare collar on her" is a tap list (newest first) and "Put a group here" a tap dialog (`choose` in
-  ui.js), both seen in a browser at 390 px.
-- **Deployed `0b0297a` 2026-12-05 evening** (owner: "merge and deploy"): Codex #77's 8 findings (O62), O61, dead
-  collars marked in sandbox truth. SW cache `pasture-93`. Open from #77: O60 (deleted paddocks leave the grazing record).
+- **Live `0b0297a`** (deployed 2026-12-05 evening, owner: "merge and deploy"). Check on that commit: 375 passed, none
+  skipped, firmware 50, board built. Live after: four services active, 30 collars reporting, base online, site 200.
+  `main` is ahead only by docs. Earlier today: `4dcceda` (midday). Before: `8b6bb91` (2026-12-04).
+- **What's in it** (all in open-items Closed, O5-O62): escapes checked against the fence; lanes; training card counts;
+  rotation fixes and the up-front walk-to-step-1 check; agent outbox cap; log out everywhere; fence evidence by collar
+  time; phone alerts urgent-first with delivery status; tracks that break at gaps; spare-collar swap (tap list) and the
+  private-ranch "Collar dies / Fit a spare" drills; grazing record CSV; firmware build at boot; group picker dialog.
+- **Codex audits #74-#77 merged**, every finding acted on. Open from them: **O60** (a deleted paddock's stays leave the
+  grazing record). No open PRs at writing.
+- **Owner's questions:** open-items "Waiting on your answer". Q1 (release) and Q2 (merge) done. Still open: Q3-Q14,
+  each with the default in use; key ones Q13 (GPS mode 1 as firmware default), Q11 (firmware change for false warnings
+  near the line), Q14 (private-ranch limits: 5 new a day per address; owner pass?).
+- **O6** (try private-ranch features live) was blocked by the 5-a-day limit for the laptop's address on 2026-12-05.
+- Research done: G1/G1b ([gps-and-gallagher-parity](docs/research/gps-and-gallagher-parity-2026-12-04.md),
+  `tools/gps_sweep.py`), GPS mode 1 battery ([battery-estimate](firmware/docs/battery-estimate.md), O28), Gallagher
+  five-year costs checked against the UC extension primer ([business-plan](docs/business/business-plan.md)).
+  Rancher demo kit: [rancher-walkthrough](docs/business/rancher-walkthrough.md). No rancher has tried it yet (O39).
 
 ## To release
 `tools/release.sh "what changed"` (about 11 minutes; `--check-only` first if unsure). Needs a clean `main` level with
