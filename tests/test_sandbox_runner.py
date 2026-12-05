@@ -366,6 +366,56 @@ def test_fault_drills_break_things_on_purpose(fresh_db, tmp_path):
             boss.close()
 
 
+def test_a_dead_collar_and_a_spare_in_the_sandbox(fresh_db, tmp_path):
+    """O59 end to end: kill a cow's collar, fit a spare, the spare reports as a new blank collar, the rancher puts it
+    on her (O57) and the spare runs the herd fence; the dead one never reports again."""
+    try:
+        find_lib()
+    except FileNotFoundError:
+        pytest.skip("build the firmware simulator first")
+    settings = Settings(db=fresh_db, password="ranch-password", agent_token="agent-token",
+                        sandbox=True, public=True, tick_s=3600)
+    app = create_app(settings)
+    with TestClient(app) as client:
+        assert client.post("/api/sandbox", json={"preset": "demo"}).status_code == 201
+        assert client.post("/api/sandbox/reset", json={"overrides": {"run": {"cows": 4}}}).status_code == 200
+        budget = ResourceBudget(tmp_path, probe=lambda _: Capacity(2048, 1024, None, None))
+        boss = Supervisor(app.state.db, settings, RANCHES, tmp_path, limit=1, budget=budget)
+        try:
+            boss.tick()
+            session = next(iter(boss.sessions.values()))
+            runner, out = session.runner, session.runner.sim.out
+
+            def step_until(check, limit=3600):
+                for _ in range(limit // 10):
+                    for _ in range(10):
+                        runner.step(session.steps)
+                        session.steps += 1
+                    session.sync(60, False)
+                    if check():
+                        return
+                pytest.fail("the collar did not get there")
+
+            step_until(lambda: (out["fence_version"] > 0).all())
+            herd = int(out["fence_version"][0])
+            assert client.post("/api/sandbox/drill", json={"kind": "dead", "collar_id": 1001}).status_code == 200
+            session.sync(1, False)
+            assert runner.dead[1]
+            assert client.post("/api/sandbox/drill", json={"kind": "spare", "collar_id": 1001}).status_code == 200
+            session.sync(1, False)
+            assert runner.ids[1] == 1004
+            step_until(lambda: any(s["id"] == 1004 for s in client.get("/api/spares", headers=MINE).json()))
+            done = client.get("/api/sandbox/movement").json()["drills_recent"]
+            assert "#1004" in done[-1]["what"] and "1004" in client.get("/api/sandbox/movement").json()["cows"]
+            assert client.post("/api/collars/1001/replace", json={"spare_id": 1004}, headers=MINE).status_code == 200
+            step_until(lambda: out["fence_version"][1] == herd)
+            collars = {c["id"]: c for c in client.get("/api/state", headers=MINE).json()["collars"]}
+            assert collars[1001]["retired"] and collars[1004]["name"] == collars[1001]["name"]
+            assert client.post("/api/sandbox/drill", json={"kind": "gps_off", "collar_id": 1001}).status_code == 404
+        finally:
+            boss.close()
+
+
 def _done(session):
     from engine.db import get_meta
     with session.db.connection() as conn:

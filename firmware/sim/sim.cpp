@@ -102,6 +102,7 @@ struct SimHal : CollarHal, RadioHal, StimHal {
   uint16_t buzz = 0;
   uint64_t buzz_start = 0, last_fire = 0;
   bool moved = false;
+  bool dead = false;  // opsim_collar_kill: the collar's electronics are gone; it never wakes or sends again
   float solar_ma = 0, temp = 20, leak_ma = 0;
   double soc = 0.85, soc_origin = 0.85, mah_used = 0, mah_solar = 0, stim_j = 0;
   Board board;
@@ -443,7 +444,12 @@ void opsim_collar_init(void* h, uint32_t idx, uint32_t collar_id, uint8_t specie
   id.track_window_ms = uint32_t(w.P.track_window_s * 1000);
   id.track_dist_m = float(w.P.track_dist_m);
   w.ids[idx] = id;
-  if (auto it = w.preload.find(idx); it != w.preload.end()) hal->nv = std::move(it->second);
+  if (auto it = w.preload.find(idx); it != w.preload.end()) {
+    hal->nv = std::move(it->second);
+    w.preload.erase(it);  // a later init of this index (a spare collar fitted) starts with blank flash
+  }
+  for (auto it = w.by_id.begin(); it != w.by_id.end();)  // the collar this one replaces no longer hears its downlinks
+    it = it->second == int(idx) ? w.by_id.erase(it) : std::next(it);
   auto c = std::make_unique<Collar>();
   hal->collar = c.get();
   c->boot(hal.get(), id);
@@ -451,6 +457,19 @@ void opsim_collar_init(void* h, uint32_t idx, uint32_t collar_id, uint8_t specie
   w.by_id[collar_id] = int(idx);
   w.hal[idx] = std::move(hal);
   w.collars[idx] = std::move(c);
+}
+
+void opsim_collar_kill(void* h, uint32_t idx) {
+  World& w = *static_cast<World*>(h);
+  if (idx >= w.n || !w.hal[idx]) return;
+  SimHal& hh = *w.hal[idx];
+  hh.dead = true;
+  hh.buzz = 0;
+  hh.gnss_pwr = false;
+  hh.rx_from = hh.rx_until = 0;
+  hh.rxq.clear();
+  hh.board.spontaneous = false;
+  w.next_wake[idx] = UINT64_MAX;
 }
 
 void opsim_inject(void* h, uint32_t idx, int kind) {
@@ -552,6 +571,7 @@ void opsim_step(void* h, uint32_t dt_ms, const OpSimInput* in, OpSimOutput* out)
         hh.board.spontaneous = false;
         w.record_pulse(hh, false, v, 0.5 * hh.board.c * v * v);
       }
+      if (hh.dead) continue;
       if (w.next_wake[i] <= w.now) {
         hh.mah_used += P.i_wake * P.wake_ms / 3.6e6;
         w.next_wake[i] = w.collars[i]->wake();
@@ -598,6 +618,7 @@ void opsim_step(void* h, uint32_t dt_ms, const OpSimInput* in, OpSimOutput* out)
     o.mah_used = float(hh.mah_used);
     o.mah_solar = float(hh.mah_solar);
     o.vcap = float(hh.board.v);
+    if (hh.dead) o.buzzer_hz = 0, o.gnss_on = 0, o.heading_out = 0;  // a dead collar is silent
   }
 }
 

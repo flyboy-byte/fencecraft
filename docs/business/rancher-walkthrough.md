@@ -14,8 +14,10 @@ the interview questions ([validation.md](validation.md), PLAN §5) and the Galla
    find her last position, when her collar last reported, and which fence it confirmed.
 2. **Move the herd.** At `/mine` (their own private ranch): "Move the herd to the next paddock." Then: "One collar
    is late. What would you do?" Watch whether they can tell sent, crossed and confirmed apart.
-3. **A collar dies.** "This cow's collar stopped. You have a spare in the truck." (Cow page → Put a spare collar on
-   her; in a private ranch there is no spare to pick yet, O59, so ask what they'd expect to happen.)
+3. **A collar dies.** Before they start, on one cow's page: Try a collar drill → Collar dies. Let a few reports go
+   by. "One of your cows has gone quiet. Find her and fix it; you have a spare in the truck." (Her page → Try a collar
+   drill → Fit a spare collar plays the hands; then Put a spare collar on her and pick it.) Time it from the alert to
+   her spare showing the fence confirmed.
 
 Write down without prompting: did they finish, what they misread, how long recovery took, and one thing they'd do
 next on their own place.

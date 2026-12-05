@@ -24,6 +24,7 @@ def save(runner):
             "faults": runner.faults.save(),  # E3: the fault timeline, drills included
             "applied_drills": list(getattr(runner, "applied_drills", [])),  # sandbox drill ids, so a retry is once
             "reset_drills_pending": np.flatnonzero(runner.drill_reset).tolist(),
+            "ids": [int(v) for v in runner.ids], "dead": np.flatnonzero(runner.dead).tolist(),  # O59 spares
             "collars_off": {str(i): [float(x), float(y)] for i, (x, y) in enumerate(runner.dropped) if x == x},
             # The world's settings and clock (E1), so a viewer can open this same world: Simulation.from_ranch().
             # Resolved: troughs drawn on the map and other edits made while running come back too (Codex audit E1).

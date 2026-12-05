@@ -43,7 +43,6 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O10 | Shared ranch roles and invites | one owner login today; do you want it? (#68, #73) | checked |
 | O11 | Herd data with no signal | the app opens offline, ranch data does not; do you want it? | checked |
 | O12 | Alerts to the right people | notification delivery is thin as a daily workflow (#73) | as recorded |
-| O59 | A spare-collar drill in the sandbox (Codex #74: show a dead collar and its replacement before a rancher demo) | needs a simulated collar that joins a cow mid-run (the simulator's collar count is fixed); the swap itself works (O57) | checked |
 | O20 | Android app: no package ID or signing key yet; not tried across phones | | as recorded |
 | O21 | Manual rework: glossary and "how to check each table" | a tab-by-tab section (§0) and tonight's features added 2026-12-05 | as recorded |
 
@@ -99,6 +98,7 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | Q11 | G1b: with 3 m GPS error a cow well inside a strip gets ~25 warnings a day she can't make sense of. Worth a firmware change (smoothing, or judging by the error estimate) before buying better GPS? Touches cue rules (#33) | no change; better GPS is the cleaner fix |
 | Q12 | Install `docker-buildx` and `qemu-user-static` on the laptop so the Pi (arm64) images can really be built here? Or build on the Pi 4 you have | not installed |
 | Q13 | GPS mode 1 doubles winter battery life (2 seeds); escapes rose 8 → 18 over both, extra pulses not established. Make it the firmware default (#33), keep it simulator-only, or first try a faster fix rate in the outer band? | firmware default stays 0; the simulated ranches use 1 (your 2026-12-04 call) |
+| Q14 | Private-ranch limits (`server/engine/sandbox.py`): 5 new ranches a day per address, 32 on the server, 50 cows each, 240x top speed. They keep one public box from being filled by strangers or a script. Want a way past the daily 5 for yourself (an owner pass on the server, or clear your address by hand when asked)? | limits as they are |
 
 ## For later, not now
 - **Contributing to OpenPasture** (owner, 2026-12-04: prep only). Notes in
@@ -138,5 +138,6 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O33a | Each collar says its firmware build in its BOOT event (`kFirmwareVersion`, now 2); the cow page shows it (not deployed) | 2026-12-05 |
 | O19 | Paddock chips that would overlap hide until you zoom in (herd's first, then bigger paddocks); seen in a browser on the live paddocks (not deployed) | 2026-12-05 |
 | O28 | GPS mode 1, ranch year, 2 seeds: worst winter collar 8 → 16 and 9 → 20 days from full, net charging outside winter. Pulses +22 % / +9.6 % (not established); escapes 8 → 18 over both seeds. Table: firmware/docs/battery-estimate.md | 2026-12-05 |
+| O59 | Spare-collar drill in private ranches: "Collar dies" stops a collar for good; "Fit a spare collar" puts a new one (next number, blank, full battery) on the same cow, which then shows under Put a spare collar on her. Tested end to end (sandbox → spare → swap → herd fence on the spare); not seen in a browser; not deployed | 2026-12-05 |
 | O5 | An unwatched private ranch rests live: the 10x one (`sbx_57e40993917bb2ee`) went to "resting" by 09:31Z, as expected | 2026-12-05 |
 | O49 | HANDOFF replaced with a short current one | 2026-12-04 |

@@ -292,3 +292,37 @@ def test_collar_off_twice_leaves_the_collar_where_it_fell(runner):
     runner.herd.x[1] += 200
     assert "already off" in runner.drill("collar_off", 1)
     assert np.allclose(runner.dropped[1], lay)
+
+
+def test_a_dead_collar_goes_quiet_and_a_spare_reports_in_its_place(runner):
+    """O59: "dead" stops a collar for good; "spare" fits a new collar (new id) on the same cow, and a restart keeps
+    both. The engine then sees the spare as a new blank collar for "Put a spare collar on her"."""
+    from opsim.run import Runner
+
+    for k in range(120):
+        runner.step(k)
+    assert "died" in runner.drill("dead", 1)
+    sent = int(runner.sim.out["uplinks"][1])
+    for k in range(120, 1500):
+        runner.step(k)
+    assert int(runner.sim.out["uplinks"][1]) == sent and runner.sim.out["buzzer_hz"][1] == 0
+    assert "already dead" in runner.drill("dead", 1)
+    said = runner.drill("spare")  # the dead one, when no cow is named
+    assert "#1001" in said and "#1004" in said and runner.ids == [1000, 1004, 1002, 1003] and not runner.dead.any()
+    for k in range(1500, 1700):
+        runner.step(k)
+    assert 1004 in runner.backend.last_fc and runner.backend.index == {1000: 0, 1004: 1, 1002: 2, 1003: 3}
+    runner.drill("dead", 2)
+    state.save(runner)
+    a = runner.a
+    a.resume = True
+    again = Runner(a)
+    try:
+        assert again.ids == [1000, 1004, 1002, 1003] and again.dead.tolist() == [False, False, True, False]
+        assert again.backend.index[1004] == 1
+        sent = int(again.sim.out["uplinks"][2])
+        for k in range(600):
+            again.step(k)
+        assert int(again.sim.out["uplinks"][2]) == sent
+    finally:
+        again.sim.close()

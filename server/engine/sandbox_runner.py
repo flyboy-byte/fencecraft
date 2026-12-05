@@ -211,7 +211,9 @@ class Session:
                         what = applied[action_id]
                     else:
                         try:
-                            what = runner.drill(d["kind"], None if cid is None else cid - 1000)
+                            if cid is not None and cid not in runner.ids:  # e.g. a collar replaced by a spare
+                                raise IndexError(cid)
+                            what = runner.drill(d["kind"], None if cid is None else runner.ids.index(cid))
                         except (ValueError, IndexError):
                             done.append({**d, "t": runner.now(), "what": "The selected collar is unavailable", "applied": False})
                             continue
@@ -238,7 +240,7 @@ class Session:
                 "destinations": dict(destinations), "moving": int((herd.speed >= 0.25).sum()),
                 # What each cow is doing and why, by collar id: the sandbox shows the simulator's reasons (#99).
                 "why": dict(Counter(WHY[int(i)] for i in herd.why).most_common(5)),
-                "cows": {str(1000 + i): [ACTIVITIES[int(herd.activity[i])], WHY[int(herd.why[i])]]
+                "cows": {str(runner.ids[i]): [ACTIVITIES[int(herd.activity[i])], WHY[int(herd.why[i])]]
                          for i in range(herd.n)},
                 "recent_minutes": len(self.recent_activity),
                 "recent_activity": dict(sum(self.recent_activity, Counter())),

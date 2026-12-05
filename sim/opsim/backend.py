@@ -37,6 +37,27 @@ class SimBackend:
         self.queued: dict[tuple[int, int], bytes] = {}  # (collar, group) -> latest downlink, dropped once acked
         self.on_event = None  # called with (rx_time, collar index, Event) for each new event
 
+    def refit(self, i: int, new_id: int, now: int):
+        """Cow i wears a spare collar `new_id` now (O59). The old id is forgotten: its late radio traffic is ignored.
+        The stand-in owner sends the spare the latest fence and settings; with an engine, the engine does (BridgeBackend)."""
+        old = next((cid for cid, k in self.index.items() if k == i), None)
+        self.ids[i] = new_id
+        self.index = {cid: k for k, cid in enumerate(self.ids)}
+        self.reported[i] = 0
+        self.status.pop(i, None)
+        self.last_rx[i] = now
+        for v in self.fences.values():
+            v["acks"].pop(i, None)
+        for key in [k for k in self.queued if k[0] == old]:
+            msg = self.queued.pop(key)
+            self.resend_to(new_id, key[1], msg)
+
+    def resend_to(self, cid: int, group: int, msg: bytes):
+        """The same downlink, addressed to another collar (bytes 1-4: the collar id, little-endian)."""
+        msg = msg[:1] + cid.to_bytes(4, "little") + msg[5:]
+        self.queued[(cid, group)] = msg
+        self.sim.usb_write(usb_frame(msg))
+
     def send_config(self, cfg: Config):
         for cid in self.ids:
             msg = usb_downlink(cid, DG_CONFIG, cfg.version, [(MT_CONFIG, cfg.encode())])
@@ -83,7 +104,9 @@ class SimBackend:
         if m["kind"] == "uplink":
             self.uplinks += 1
             body = decode_payload(m["type"], bytes.fromhex(m["payload"]))
-            i = self.index[m["collar"]]
+            i = self.index.get(m["collar"])
+            if i is None:  # a collar replaced by a spare (O59)
+                return
             self.last_fc[m["collar"]] = m["fc"]
             self.max_gap[i] = max(self.max_gap[i], m["rx_time"] - self.last_rx[i])
             self.last_rx[i] = m["rx_time"]
@@ -119,7 +142,8 @@ class SimBackend:
             f = self.fences.get(m["tag"])
             self.queued.pop((m["collar"], DG_FENCE), None)
             if f is not None:
-                f["acks"].setdefault(self.index[m["collar"]], (self.clock(), m["status"]))
+                if m["collar"] in self.index:  # not from a collar replaced by a spare since
+                    f["acks"].setdefault(self.index[m["collar"]], (self.clock(), m["status"]))
 
     def fence_state(self) -> dict:
         """What an operator can know about the latest fence: confirmed running, stored but not confirmed, or nothing."""

@@ -261,14 +261,19 @@ function reportedSpeed(c, now, interval) {
 const COW_DRILLS = [
   ["gps_off", "Block GPS for 1 h"], ["reset", "Restart collar"],
   ["collar_off", "Drop collar"], ["refit", "Refit collar"],
+  ["dead", "Collar dies"], ["spare", "Fit a spare collar"],
 ];
 
 function cowSimulationCard(app, c) {
   if (!sandboxPage || c.retired) return null;
   const data = app.movement, behavior = data?.cows?.[c.id];
+  const recent = (data?.drills_recent ?? []).findLast((drill) => drill.collar_id === c.id);
+  if (!behavior && recent?.kind === "spare") {  // O59: the cow wears the spare now; say which, until it's moved over
+    return h("section", {class: "card cow-simulation"}, h("h2", {class: "card-title"}, "Simulated cow"),
+      h("p", {}, `${recent.what} · ${when(recent.t)}`));
+  }
   if (!behavior) return null;
   const waiting = (data.drills_pending ?? []).filter((drill) => drill.collar_id === c.id);
-  const recent = (data.drills_recent ?? []).findLast((drill) => drill.collar_id === c.id);
   const stale = app.snapshotStale || app.sandboxWaiting();
   const queue = async (kind, button) => {
     if (app.snapshotStale || app.sandboxWaiting() || app.drillInFlight) return;
@@ -753,7 +758,10 @@ export async function moreView(app) {
     + "in More → Collar health; at low battery she goes to safe mode."], ["failing_battery", "Start one battery failing",
     "It leaks a little more each day. Over a few ranch days her battery trend sinks, then a low battery alert."], ["collar_off", "Break one collar strap",
     "The collar drops in the grass and she walks on without it. Its dot stops moving; after about 8 ranch hours "
-    + "a 'Hasn't moved' alert."], ["refit", "Put the dropped collar back on", "She's on her fence again from her next report."]];
+    + "a 'Hasn't moved' alert."], ["refit", "Put the dropped collar back on", "She's on her fence again from her next report."],
+    ["dead", "Kill one collar", "It stops for good: no more reports, no sound. After a few missed reports it "
+    + "shows late, then a 'No report' alert. On her page, Try a collar drill → Fit a spare collar, then "
+    + "Put a spare collar on her."]];
   const drills = sandboxPage && !viewOnly() && h("div", { class: "card" },
     h("b", {}, "Break something"), h("div", { class: "muted" }, "Real ranches have bad days. Try one and watch the "
       + "map, the top bar and Alerts."),

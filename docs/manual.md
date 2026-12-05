@@ -263,6 +263,8 @@ A paddock's history counts only the cows that were running its fence (a group el
 | Start one battery failing | a leak that grows daily | battery trend sinks, then "Low battery" |
 | Break one collar strap | collar lies in the grass | dot stops; "Hasn't moved" after ~8 ranch h (needs the herd to be moving) |
 | Put the dropped collar back on | refit | back on her fence from the next report |
+| Kill one collar (or her page: Collar dies) | it stops for good: no reports, no sound | late, then "Collar not heard" after about 4 report intervals |
+| Her page: Fit a spare collar | a new collar (next free number, full battery, no fence yet) goes on her | the spare reports as a blank collar; on her page, Put a spare collar on her and pick it; it gets her fence at its next report |
 
 ### 7b. The public ranch
 Since 2026-12-02 (F13) the simulated owner holds still and the engine's **rotation** moves the herd: 4 paddocks

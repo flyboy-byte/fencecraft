@@ -216,13 +216,21 @@ class Runner:
         # F3: a resumed run restarts the collars (their RAM isn't saved). Keep the base deaf until they have a GPS fix
         # (cold start ~32 s), so the app keeps their last real report instead of a burst of "no fix" boot reports.
         self.warmup_left = WARMUP_S if self.resumed else 0
-        ids = [1000 + i for i in range(n)]
+        # Collar ids by cow: 1000 + her index, until a spare replaces a dead one (sandbox drill, O59). Kept in the
+        # checkpoint with which collars are dead, so a restart keeps the spare and the dead one stays dead.
+        saved = self.resumed["meta"] if self.resumed else {}
+        self.ids = [int(v) for v in saved.get("ids", [1000 + i for i in range(n)])]
+        self.dead = np.zeros(n, dtype=bool)
+        self.dead[saved.get("dead", [])] = True
+        ids = self.ids
         for i, cid in enumerate(ids):
             if self.resumed:
                 self.sim.nv_import(i, self.resumed[f"nv{i}"].tobytes())
             self.sim.collar_init(i, cid, species, 6800 if species == 0 else 10000)
             if self.resumed and "batteries" in self.resumed:
                 self.sim.battery_import(i, self.resumed["batteries"][i])
+        for i in np.flatnonzero(self.dead):
+            self.sim.collar_kill(int(i))
         if self.resumed and "batteries" not in self.resumed:
             print("checkpoint predates physical battery state: batteries start at configured soc0 this once", flush=True)
         self.panel = misc_rng.uniform(0.5, 1.2, n)  # mounting angle / dirt per collar (INF)
@@ -315,6 +323,21 @@ class Runner:
         """The collar goes back on cow i, wherever she is now."""
         self.dropped[i] = np.nan
 
+    def fit_spare(self, i: int, new_id: int):
+        """A fresh collar (new id, blank flash, full battery, no fence yet) replaces cow i's. The old one leaves the
+        ranch: its faults go with it, and it never reports again. The engine first sees the spare as a new blank
+        collar; the rancher's "Put a spare collar on her" moves her record to it (server/engine/swap.py)."""
+        now = self.now()
+        self.faults.items = [f for f in self.faults.items if f.collar != i]
+        self.drill_reset[i] = False
+        self.dead[i] = False
+        self.dropped[i] = np.nan
+        self.ids[i] = new_id
+        self.sim.collar_init(i, new_id, int(self.species[i]), 6800 if self.species[i] == 0 else 10000)
+        self.sim.inject(i, 0)  # a new pulse board
+        self._pulse_broken[i] = False
+        self.backend.refit(i, new_id, now)
+
     def drill(self, kind: str, collar: int | None = None) -> str:
         """A fault on purpose, from now (F4, sandbox "Break something"). Collar drills hit `collar` (an index) or a
         random one. Returns what happened, for the app. Timed ones go on the fault timeline (E3), which the checkpoint
@@ -326,27 +349,41 @@ class Runner:
         if kind in self.DRILL_S:
             span = self.DRILL_S[kind]
             self.faults.add(kind, None if kind == "base_off" else i, now, None if span is None else now + span)
-            return {"base_off": "base radio unplugged for 30 min", "gps_off": f"#{1000 + i}: GPS blocked for 1 h",
-                    "pulse_fault": f"#{1000 + i}: pulse board broken for 2 h",
-                    "muddy_panel": f"#{1000 + i}: solar panel covered in mud (3 days, till rain washes it)",
-                    "failing_battery": f"#{1000 + i}: battery starting to fail (it leaks a little more each day)"}[kind]
+            return {"base_off": "base radio unplugged for 30 min", "gps_off": f"#{self.ids[i]}: GPS blocked for 1 h",
+                    "pulse_fault": f"#{self.ids[i]}: pulse board broken for 2 h",
+                    "muddy_panel": f"#{self.ids[i]}: solar panel covered in mud (3 days, till rain washes it)",
+                    "failing_battery": f"#{self.ids[i]}: battery starting to fail (it leaks a little more each day)"}[kind]
         if kind == "reset":
             self.drill_reset[i] = True
-            return f"#{1000 + i}: restart scheduled for the next simulator step"
+            return f"#{self.ids[i]}: restart scheduled for the next simulator step"
         if kind == "collar_off":  # E2: lies in the grass until refitted; the app should notice it stopped moving
             if collar is None and self.fitted.any():
                 i = int(self.rng.choice(np.flatnonzero(self.fitted)))
             if not self.fitted[i]:  # already in the grass: it stays where it fell
-                return f"#{1000 + i}: that collar is already off"
+                return f"#{self.ids[i]}: that collar is already off"
             self.take_off(i)
-            return f"#{1000 + i}: collar came off (strap broke); she walks on without it"
+            return f"#{self.ids[i]}: collar came off (strap broke); she walks on without it"
         if kind == "refit":
             if collar is None and not self.fitted.all():
                 i = int(np.flatnonzero(~self.fitted)[0])
             if self.fitted[i]:
-                return f"#{1000 + i}: already on her cow"
+                return f"#{self.ids[i]}: already on her cow"
             self.fit(i)
-            return f"#{1000 + i}: collar back on"
+            return f"#{self.ids[i]}: collar back on"
+        if kind == "dead":  # O59: water in it, or a cracked board; it stops for good and a spare must go on
+            if collar is None and (~self.dead).any():
+                i = int(self.rng.choice(np.flatnonzero(~self.dead)))
+            if self.dead[i]:
+                return f"#{self.ids[i]}: that collar is already dead"
+            self.dead[i] = True
+            self.sim.collar_kill(i)
+            return f"#{self.ids[i]}: collar died; it won't report again"
+        if kind == "spare":  # O59: a new collar from the shelf goes on this cow; the old one goes in the truck
+            if collar is None and self.dead.any():
+                i = int(np.flatnonzero(self.dead)[0])
+            old, new = self.ids[i], max(self.ids) + 1
+            self.fit_spare(i, new)
+            return f"#{old} came off; spare collar #{new} is on her now. Find #{new} under Put a spare collar on her"
         raise ValueError(kind)
 
     def collar_truth(self) -> dict:
@@ -365,7 +402,7 @@ class Runner:
         for i in range(self.a.cows):
             x, y = (herd.x[i], herd.y[i]) if on[i] else self.dropped[i]
             cell = self.sim.battery_export(i)
-            collars[str(1000 + i)] = {
+            collars[str(self.ids[i])] = {
                 "state": int(o["state"][i]), "sound": bool(o["buzzer_hz"][i] > 0), "battery": round(100 * cell[0]),
                 "power": {"used_mah": round(cell[1], 2), "solar_mah": round(cell[2], 2),
                           "leak_ma": round(float(leak[i]), 2)},

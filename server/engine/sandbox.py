@@ -263,16 +263,17 @@ def settings(db: Database, request: Request, presets) -> dict:
 
 
 
-DRILLS = ("base_off", "gps_off", "reset", "pulse_fault", "muddy_panel", "failing_battery", "collar_off", "refit")
+DRILLS = ("base_off", "gps_off", "reset", "pulse_fault", "muddy_panel", "failing_battery", "collar_off", "refit", "dead",
+          "spare")
 
 
 class DrillIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    kind: str = Field(pattern="^(base_off|gps_off|reset|pulse_fault|muddy_panel|failing_battery|collar_off|refit)$")
+    kind: str = Field(pattern="^(base_off|gps_off|reset|pulse_fault|muddy_panel|failing_battery|collar_off|refit|dead|spare)$")
     collar_id: int | None = None  # for the collar drills; a random one if not given
 
 
-PICK_NOW = {"gps_off", "reset", "pulse_fault", "muddy_panel", "failing_battery", "collar_off"}
+PICK_NOW = {"gps_off", "reset", "pulse_fault", "muddy_panel", "failing_battery", "collar_off", "dead"}
 DRILL_LOCK = 0x4F53  # the drill queue (meta "drills"). Advisory keys in use: 0x4F51 fences and moves, 0x4F52 config, 0x4F53 drills
 
 

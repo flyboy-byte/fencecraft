@@ -97,6 +97,7 @@ def lib():
             fn.restype = ctypes.c_int
             fn.argtypes = [vp, ctypes.c_uint32, ctypes.POINTER(Battery)]
         L.opsim_inject.argtypes = [vp, ctypes.c_uint32, ctypes.c_int]
+        L.opsim_collar_kill.argtypes = [vp, ctypes.c_uint32]
         L.opsim_step.argtypes = [vp, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_void_p]
         L.opsim_pop_pulse.restype = ctypes.c_int
         L.opsim_pop_pulse.argtypes = [vp, ctypes.POINTER(Pulse)]
@@ -134,6 +135,10 @@ class NativeSim:
 
     def collar_init(self, idx: int, collar_id: int, species: int, cap_nf: int):
         self.L.opsim_collar_init(self.h, idx, collar_id, species, cap_nf)
+
+    def collar_kill(self, idx: int):
+        """The collar at idx dies: it never wakes or sends again. `collar_init` on idx fits a spare in its place."""
+        self.L.opsim_collar_kill(self.h, idx)
 
     def nv_export(self, idx: int) -> bytes:
         n = self.L.opsim_nv_export(self.h, idx, self._buf, len(self._buf))

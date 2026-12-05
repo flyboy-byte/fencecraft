@@ -68,6 +68,9 @@ uint32_t opsim_nv_export(void* h, uint32_t idx, uint8_t* buf, uint32_t max);
 void opsim_nv_import(void* h, uint32_t idx, const uint8_t* buf, uint32_t n);
 void opsim_collar_init(void* h, uint32_t idx, uint32_t collar_id, uint8_t species, uint32_t cap_nf);
 /* Inject a pulse-board fault: kind 1 = dead SCR, 2 = spontaneous discharge now, 3 = ARM stuck on, 0 = clear. */
+/* The collar at idx dies (sandbox drill): it never wakes, sends or cues again; its last outputs stay, sound off.
+ * opsim_collar_init on the same index fits a fresh collar (a spare) in its place. */
+void opsim_collar_kill(void* h, uint32_t idx);
 void opsim_inject(void* h, uint32_t idx, int kind);
 void opsim_step(void* h, uint32_t dt_ms, const OpSimInput* in, OpSimOutput* out);
 int opsim_pop_pulse(void* h, OpSimPulse* p);
