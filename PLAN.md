@@ -1,7 +1,7 @@
 # PLAN — where Fencecraft is on the road, and what's next
 
 Status: **audits and UI** (plan redone 2026-12-04, owner); engine work paused. Road: [ROADMAP.md](ROADMAP.md) Phase 1. Live release `8b6bb91` (2026-12-04: #71-#73 merged; deploys fail honestly; check 355 passed, none skipped)
-at https://ranch.flyboybyte.com with sandboxes at `/mine`; deploy with `deploy/vps/ship.sh`. Board chosen:
+at https://ranch.flyboybyte.com with sandboxes at `/mine`; release with `tools/release.sh`. Board chosen:
 Wio Tracker L1 (#101), none bought; hardware paused. Last updated 2026-12-04.
 
 Read [ROADMAP.md](ROADMAP.md) first: it says the order of the phases. The repo is in **rooms** (collar `firmware/`, base, engine `server/`, app, sim, pulse board `hardware/`, deploy), each with its code, its `docs/` and a README in one shape; index: [docs/README.md](docs/README.md). This file says where we are, the next steps of
@@ -13,7 +13,7 @@ tables, tracks A/F/R/B-E, sim queue Q1-Q10, the older demo steps) is kept whole 
 The whole system exists **in software**: real collar firmware (C++, 49 tests; it also builds for the real board, never run on one) runs on simulated cows in a simulated
 pasture, talks over a simulated radio to a real base agent, engine, database and phone app, live on the VPS as a public
 demo with a private sandbox per browser. Cows are fitted to real USDA steer collars (scoreboard 72/81). **No hardware
-exists** and **no rancher has seen it** (0 interviews). Honest assessment: [where it stands](docs/audits/where-it-stands-2026-12-01.md).
+exists** and **no rancher has tried it** (one second-hand conversation, §5). Honest assessment: [where it stands](docs/audits/where-it-stands-2026-12-01.md).
 Business: [business plan](docs/business/business-plan.md). The open competitor: [openpasture](docs/research/competitor-openpasture-2026-12-01.md) (#103).
 
 ## 2. Status by layer
@@ -28,10 +28,10 @@ Feature by feature: [features.md](app/docs/features.md).
 
 | | Layer | State | Evidence |
 |---|---|---|---|
-| ✅ | Collar firmware core | Fence check, cue state machine (audio, pulse, escape), hard limits, crypto, protocol, fence download, event queue. Not built: activity, bulk log and time-beacon messages | 45 C++ tests; [firmware-spec](firmware/docs/firmware-spec.md) |
+| ✅ | Collar firmware core | Fence check, cue state machine (audio, pulse, escape), hard limits, crypto, protocol, fence download, event queue. Not built: activity, bulk log and time-beacon messages | 49 C++ tests; [firmware-spec](firmware/docs/firmware-spec.md) |
 | ✅ | Simulator | Firmware unchanged on simulated GPS, radio, battery, solar, pulse board; 30-100 cows; 154 settings in ranch files (margin added 2026-11-30) | [sim/README.md](sim/README.md), [sim/ranches/](sim/ranches/) |
 | 🚧 | Cow model | Fitted to CPER steers. A/C scoreboard **72/81** over 3 seeds (2026-12-01, after water trips 12 → 19 L); E 6/9 on held-out steers (not re-run since); fence B+G 5/8; good enough under #102 | [cow-fitting](sim/docs/cow-fitting.md), [cow-model §9](sim/docs/cow-model.md) |
-| ✅ | Base agent, engine, app | Ingest, Postgres+PostGIS, alerts, fence editor with keep-outs, delivery, history, heat map, exports | [engine.md](server/docs/engine.md); 255 Python tests passed 2026-12-02 (8 skipped) |
+| ✅ | Base agent, engine, app | Ingest, Postgres+PostGIS, alerts, fence editor with keep-outs, delivery, history, heat map, exports | [engine.md](server/docs/engine.md); 358 Python tests passed 2026-12-04, none skipped |
 | ✅ | Public demo | Live: 30 cows, a rotation over 4 paddocks (F13), explainer, feedback form, IP log (30 days, placeholder). **View only since 2026-11-30** (#76); the admin can still edit. 2026-11-30 23:38 UTC: 30 collars, fence v4, no safety violations, 0 feedback | [deploy/vps/](deploy/vps/) |
 | ✅ | Live data pipeline | `tools/vps-pull.sh`: per-day and per-fence learning, fence targets on live data | [sim/README.md](sim/README.md) |
 | 🚧 | Sandbox | **Live 2026-11-30** at `/mine`: browser-owned ranch, presets, full app, fast-forward, all settings, move preview, **Move herd** (the fence opens to a new paddock and closes behind each cow). 4 ranches run at once (live unit `--max-awake 4`), others queue. Checked live with 3 test visitors; **no long soak or crowd test**. Accounts not built | [sandbox-scope](docs/history/scopes/sandbox-scope.md), [review](docs/history/audits/claude-pr-review-2026-11-30.md) |
@@ -42,7 +42,7 @@ Feature by feature: [features.md](app/docs/features.md).
 | 🚧 | PWA and Android app (TWA) | PWA live: installable, offline entry, one refresh at a time, says when its data is stale. Android package and signing not made; not tried on a range of real phones | [demo operations](deploy/docs/demo-operations.md#pwa-and-android-wrapper) |
 | ⏸ | Pulse board | Scaffolded, requirements drafted, unanswered; nothing ordered | [STATE.md](hardware/stimulus/STATE.md) |
 | ⏸ | Collar board, base hardware, mechanics, field tests | Board chosen: Wio Tracker L1 (#101), none bought; Pi 4 on hand; nothing run | [docs index "Paused hardware"](docs/README.md) |
-| ❌ | Customer validation | 0 interviews; target 5+ interviews, 2+ pilot sites | [validation.md](docs/business/validation.md) |
+| ❌ | Customer validation | No rancher has tried it; one second-hand conversation (§5). Target 5+ interviews, 2+ pilot sites | [validation.md](docs/business/validation.md) |
 
 ## 3. Now: audits and UI (plan redone 2026-12-04, owner)
 **Why:** the engine push turned into long runs and trials instead of visible progress (owner, 2026-12-04: "find a
@@ -158,8 +158,8 @@ Later (hardware is paused, or not needed yet):
 |---|---|---|
 | R7 | Pulse ceiling: docs ~0.7 J cattle / 0.34 J sheep; code 450 / 340 mJ | code values |
 | #54 | How the collar judges movement (GPS cadence near the fence) | current firmware rules; move-mode reporting rate is F24c (W4) |
-| #51 / #23 | Firmware framework: Zephyr vs Arduino | undecided |
-| #13, #19 | Collar board | undecided |
+| ~~#51 / #23~~ | Firmware framework | Zephyr (owner, 2026-12-04) |
+| ~~#13, #19~~ | Collar board | Seeed Wio Tracker L1 (#101); none bought |
 | #43 | Pulse topology: SCR + cap (leaning) | Claude's design stays a proposal |
 | #50 | Go/no-go criteria for the pulse board | ROADMAP's proposed criteria |
 | #62 | Breeding states and alerts in the sim | not started |

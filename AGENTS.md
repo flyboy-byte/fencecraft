@@ -10,7 +10,8 @@ Authoritative for all agents (Claude, Codex, others). `CLAUDE.md` imports this f
   rotations, moves, alerts and history, and a simulated ranch that runs all of it. Live: https://ranch.flyboybyte.com,
   private sandboxes at `/mine`. Live release: [PLAN.md](PLAN.md) §2.
 - **Not built:** any hardware. Board chosen (Seeed Wio Tracker L1, #101), none bought. Pulse board on paper only; it is
-  the project's go/no-go (#50). **0 rancher interviews.**
+  the project's go/no-go (#50). **No rancher has tried it** (one
+  second-hand conversation, a Gallagher user).
 - **Where we are:** [ROADMAP.md](ROADMAP.md) Phase 1 (one engine, #102) has its engine pieces built; since 2026-12-04 the
   work is **audits and UI** and engine tuning is paused (owner). The plan: [PLAN.md](PLAN.md) §3.
 - **Repo shape:** rooms (`firmware/` collar, `base/`, `server/` engine, `app/`, `sim/`, `hardware/` pulse board,
