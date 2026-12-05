@@ -286,6 +286,23 @@ export class FenceTab {
         h("label", { class: "days" }, h("input", { type: "number", min: 0.25, max: 365, step: 0.5, value: step.days,
           "aria-label": `Days in paddock ${i + 1}`, onchange: (e) => { step.days = +e.target.value; } }), "d"),
         h("button", { class: "ghost x", "aria-label": "Remove", onclick: () => { d.steps.splice(i, 1); this.render(); } }, "✕"))));
+      const go = async (accept = false) => {
+        try {
+          await api("rotation", { steps: d.steps.map((x) => ({ paddock_id: x.paddock_id, days: x.days })), loop: d.loop,
+            accept_warnings: accept === true });
+          self.rotationDraft = null;
+          toast("Rotation started");
+          self.app.refresh(true);
+        } catch (e) {
+          // F12: what would stop a step later is said now, step by step; the plan can still start.
+          if (e.status === 409 && Array.isArray(e.body?.warnings)) {
+            // O17: a missing lane can be drawn from here; anything else is asked about as before.
+            d.needsLane = e.body.needs_lane ?? [];
+            if (d.needsLane.length) { d.warnings = e.body.warnings; self.render(); return; }
+            if (confirm(`${e.body.warnings.join("\n")}\n\nStart anyway?`)) return go(true);
+          } else toast(e.message);
+        }
+      };
       return h("section", { class: "card form" }, h("div", { class: "eyebrow" }, "Rotation"), h("h2", {}, "Rotation plan"),
         h("div", { class: "muted small" }, "The herd spends these days in each paddock, in order; when they're up, Move herd "
           + "starts to the next. Days count from when the herd is in. Paddocks that don't touch need a lane: one you "
@@ -298,31 +315,17 @@ export class FenceTab {
             return from && to && h("div", { class: "row" }, h("span", { class: "grow" }, `${from.name} to ${to.name}`),
               h("button", { onclick: () => this.drawLane(from, to) }, "Draw lane"));
           }),
-          h("button", { class: "ghost small", onclick: async () => { d.needsLane = []; d.warnings = null; this.render(); } },
-            "Start without them")),
+          // Codex #77: a deliberate start past the missing lanes (clearing the list only brought it back on Start)
+          h("button", { class: "ghost small", onclick: () => {
+            if (confirm(`${(d.warnings ?? []).join("\n")}\n\nStart anyway? The plan stops at a missing lane until you draw it.`)) go(true);
+          } }, "Start without them")),
         h("div", { class: "row" },
           h("button", { class: "ghost add", onclick: () => { d.steps.push({ paddock_id: saved[0]?.id, days: 7 }); this.render(); } }, "+ Add paddock"),
           h("label", { class: "switch grow" }, "Start again at the top",
             h("button", { class: "toggle", role: "switch", "aria-checked": String(Boolean(d.loop)), "aria-label": "Start again at the top",
               onclick: () => { d.loop = !d.loop; this.render(); } }))),
         h("div", { class: "row" },
-          h("button", { class: "primary grow", disabled: !d.steps.length, onclick: async function go(accept = false) {
-            try {
-              await api("rotation", { steps: d.steps.map((x) => ({ paddock_id: x.paddock_id, days: x.days })), loop: d.loop,
-                accept_warnings: accept === true });
-              self.rotationDraft = null;
-              toast("Rotation started");
-              self.app.refresh(true);
-            } catch (e) {
-              // F12: what would stop a step later is said now, step by step; the plan can still start.
-              if (e.status === 409 && Array.isArray(e.body?.warnings)) {
-                // O17: a missing lane can be drawn from here; anything else is asked about as before.
-                d.needsLane = e.body.needs_lane ?? [];
-                if (d.needsLane.length) { d.warnings = e.body.warnings; self.render(); return; }
-                if (confirm(`${e.body.warnings.join("\n")}\n\nStart anyway?`)) return go(true);
-              } else toast(e.message);
-            }
-          } }, "Start rotation"),
+          h("button", { class: "primary grow", disabled: !d.steps.length, onclick: () => go() }, "Start rotation"),
           h("button", { onclick: () => { this.rotationDraft = null; this.render(); } }, "Cancel")));
     }
     const edit = () => {

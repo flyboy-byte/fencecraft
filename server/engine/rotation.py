@@ -36,14 +36,23 @@ class RotationIn(BaseModel):
     accept_warnings: bool = False
 
 
+def _pairs(conn, ids: list[int], loop: bool) -> list[tuple[int, int, str]]:
+    """Each change of paddock the plan makes, as (from, to, which step), starting with the walk from where the herd is
+    now to step 1 (Codex #77: that one was only found after the plan had started)."""
+    here = paddocks.herd_in(conn, ranch_now(conn))
+    first = [(here, ids[0], "step 1 (from where the herd is now)")] if here is not None and here != ids[0] else []
+    later = list(zip(ids, ids[1:])) + ([(ids[-1], ids[0])] if loop and len(ids) > 1 and ids[-1] != ids[0] else [])
+    return first + [(a, b, f"step {k + 2 if k + 1 < len(ids) else 1}") for k, (a, b) in enumerate(later)]
+
+
 def missing_lanes(conn, body: RotationIn) -> list[list[int]]:
     """O17: the [from, to] paddock pairs in the plan that neither touch nor have a saved lane (the app offers to draw one)."""
     rows = {r["id"]: r for r in conn.execute("SELECT id, rings FROM paddock").fetchall()}
     lanes = get_meta(conn, moves.LANES_KEY) or {}
     ids = [s.paddock_id for s in body.steps]
-    pairs = list(zip(ids, ids[1:])) + ([(ids[-1], ids[0])] if body.loop and len(ids) > 1 and ids[-1] != ids[0] else [])
+    pairs = _pairs(conn, ids, body.loop)
     out = []
-    for a, b in pairs:
+    for a, b, _ in pairs:
         try:
             moves.join(rows[a]["rings"], rows[b]["rings"], lanes.get(f"{a}>{b}"))
         except fences.Invalid:
@@ -60,10 +69,9 @@ def preflight(conn, body: RotationIn) -> list[str]:
     rows = {r["id"]: r for r in conn.execute("SELECT id, name, rings FROM paddock").fetchall()}
     lanes, water = get_meta(conn, moves.LANES_KEY) or {}, marks.waters(conn)
     ids = [s.paddock_id for s in body.steps]
-    pairs = list(zip(ids, ids[1:])) + ([(ids[-1], ids[0])] if body.loop and len(ids) > 1 and ids[-1] != ids[0] else [])
+    pairs = _pairs(conn, ids, body.loop)
     out, dry = [], set()
-    for k, (a, b) in enumerate(pairs):
-        step = f"step {k + 2 if k + 1 < len(ids) else 1}"
+    for a, b, step in pairs:
         try:
             moves.join(rows[a]["rings"], rows[b]["rings"], lanes.get(f"{a}>{b}"))
         except fences.Invalid:

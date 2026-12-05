@@ -80,6 +80,10 @@ def test_f12_rotation_warns_at_save_time_and_starts_when_accepted(app):
     w = r.json()["warnings"]
     assert len(w) == 1 and w[0].startswith("step 3: B and Far don't touch")
     assert r.json()["needs_lane"] == [[b, far]]
+    # Codex #77: from where the herd is now (A) to step 1 (Far) is checked too
+    r = app.post("/api/rotation", json={"steps": [{"paddock_id": far, "days": 1}]}, headers=h)
+    assert r.status_code == 409 and r.json()["warnings"][0].startswith("step 1 (from where the herd is now): A and Far")
+    assert r.json()["needs_lane"] == [[a, far]]
 
 
 def test_o17_a_lane_drawn_for_the_plan_is_checked_saved_and_clears_the_warning(app):
