@@ -5,12 +5,12 @@ Written 2026-12-04 (night), Claude. Direction: [ROADMAP.md](ROADMAP.md); the pla
 Previous handoff with the engine timeline: [at `2afe9e2`](https://github.com/flyboy-byte/fencecraft/blob/2afe9e20eb44343f5246f077271a4dbfd4f89004/HANDOFF.md).
 
 ## Where things stand
+- **Live `8b6bb91`** (2026-12-04 late, check 355 passed; `tests/test_ship.py` was committed after it and run alone).
 - **#73 merged (Codex audit: rancher rollout, parity, OpenPasture).** Fixed from it: `ship.sh` fails if a service is
   down or the base isn't reporting, and prunes dumps only after success. Open for the owner: require a check receipt to
   deploy (today it only warns); rehearse a restore; its three-task 15-minute rancher session; a first OpenPasture
   contribution (their quickstart vs release mismatch) — nothing sent, needs the owner's yes.
-- **Live `392d84d`** (2026-12-04 late, check 355 passed). Not deployed after it: herd rows without "heard" (they cut off
-  on a phone). **#72 merged (Codex)** plus one fix: a named opening time ("at 6 AM") that has slipped past its notice
+- Earlier live `392d84d` (2026-12-04 late, check 355 passed). Herd-row fix is live. **#72 merged (Codex)** plus one fix: a named opening time ("at 6 AM") that has slipped past its notice
   cutoff is previewed again instead of silently sending the next day.
 - Earlier live `74872c5` (2026-12-04 late, check 354 passed). **#71 merged (Codex)** plus two fixes (retired cohort collar no longer holds training; a week already in
   exposure keeps its counts). Note: any new commit now reruns a resumed trial from scratch; old manager journals are
