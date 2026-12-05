@@ -87,7 +87,7 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O46 | How long to keep the visitor IP log | 30 days |
 | O47 | Rest target of 30 days (Claude's guess) | 30, a ranch setting |
 | ~~Q1~~ | ~~Release the batch~~ DONE 2026-12-05: owner said deploy; live `4dcceda`. Was: release the batch (O8-O59 and the 2026-12-05 work; check passed on `797a69f`)? | not deployed until you say |
-| Q2 | Merge Codex audit PRs #74, #75, #76 (report files; findings already fixed) | left open |
+| ~~Q2~~ | ~~Merge~~ DONE 2026-12-05 (owner: merge; #74-#77 merged). Was: merge Codex audit PRs #74, #75, #76 (report files; findings already fixed) | left open |
 | Q3 | Remove the 5 leftover `openpasture-test-*` database containers on the laptop | left running |
 | Q4 | How long the engine keeps collar reports (no retention job, O9) | keep everything |
 | Q5 | Which collars count as spares: today any collar with no name, tag or group (an unnamed cow's collar looks the same) | that rule; the owner picks by number |
