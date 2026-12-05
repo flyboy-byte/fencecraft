@@ -149,6 +149,48 @@ def detail(conn, paddock_id: int) -> dict:
     return {**_json(row, herd_in(conn, now), use, now, rest_days(conn)), "history": history, "ranch_time": now}
 
 
+RECORD_COLUMNS = ["paddock", "acres", "in_utc", "out_utc", "days", "rested_days_before", "head", "warnings", "pulses",
+                  "escapes", "water_marked", "notes"]
+
+
+def record(conn, paddock_id: int | None = None) -> list[list]:
+    """O13 (2026-12-05, #73's first step before any compliance form): a grazing record to share. One row per stay of
+    the herd, oldest first: when in and out (UTC), days, days rested before it, head on that paddock's fence, and the
+    warnings, pulses and escapes of cows running its fence (as `detail`). From collar reports, so a collar that
+    didn't report isn't counted."""
+    from datetime import datetime, timezone  # noqa: PLC0415
+    from shapely.geometry import Point, Polygon  # noqa: PLC0415
+    now = ranch_now(conn)
+    iso = lambda t: datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%d %H:%M") if t is not None else ""  # noqa: E731
+    water = marks.waters(conn)
+    rows = conn.execute("SELECT id, name, rings, notes FROM paddock WHERE %s::bigint IS NULL OR id=%s ORDER BY lower(name), id",
+                        (paddock_id, paddock_id)).fetchall()
+    out = []
+    every = stays(conn, now)
+    for p in rows:
+        size = fences.measure(p["rings"][0], p["rings"][1:]) or {}
+        acres = round(size.get("area_m2", 0) / 4046.86, 1) if size.get("area_m2") else ""
+        shape = Polygon(p["rings"][0])
+        wet = any(shape.covers(Point(w["lon"], w["lat"])) for w in water)
+        mine = "SELECT version FROM fence WHERE paddock_id=%(p)s"
+        prev_end = None
+        for st in every.get(p["id"], []):
+            span = {"a": when(st["start"]), "b": when(st["end"] if st["end"] is not None else now), "p": p["id"]}
+            by_fence = (f"(SELECT r.fence_version FROM report r WHERE r.collar_id=e.collar_id AND r.time<=e.time "
+                        f"ORDER BY r.time DESC LIMIT 1) IN ({mine})")
+            ev = conn.execute(
+                "SELECT count(*) FILTER (WHERE e.name='PULSE') AS pulses, count(*) FILTER (WHERE e.name='ESCAPE') AS esc "
+                f"FROM event e WHERE e.name IN ('PULSE', 'ESCAPE') AND e.time>=%(a)s AND e.time<%(b)s AND {by_fence}",
+                span).fetchone()
+            rep = conn.execute("SELECT coalesce(sum(warnings),0)::int AS w, count(DISTINCT collar_id)::int AS head "
+                               f"FROM report WHERE time>=%(a)s AND time<%(b)s AND fence_version IN ({mine})", span).fetchone()
+            out.append([p["name"], acres, iso(st["start"]), iso(st["end"]), round(st["s"] / 86400, 2),
+                        round((st["start"] - prev_end) / 86400, 1) if prev_end is not None else "",
+                        rep["head"], rep["w"], ev["pulses"], ev["esc"], "yes" if wet else "no", (p["notes"] or "").strip()])
+            prev_end = st["end"]
+    return out
+
+
 def set_notes(conn, paddock_id: int, notes: str) -> dict:
     get(conn, paddock_id)
     conn.execute("UPDATE paddock SET notes=%s WHERE id=%s", (notes.strip() or None, paddock_id))

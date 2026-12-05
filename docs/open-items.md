@@ -44,7 +44,6 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O10 | Shared ranch roles and invites | one owner login today; do you want it? (#68, #73) | checked |
 | O11 | Herd data with no signal | the app opens offline, ranch data does not; do you want it? | checked |
 | O12 | Alerts to the right people | notification delivery is thin as a daily workflow (#73) | as recorded |
-| O13 | A shareable paddock or exception record | #73's suggested first step before any compliance records | as recorded |
 | O19 | Many paddocks may crowd the map (no clustering) | | as recorded |
 | O20 | Android app: no package ID or signing key yet; not tried across phones | | as recorded |
 | O21 | Manual rework: app screen by screen, glossary, how to check each table | | as recorded |
@@ -133,4 +132,6 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O55 | Codex #76: more than five phone alerts were bundled with an escape left out of the body but marked sent; escapes go alone, the bundle names every alert (`alerts.bundle`). Muted alerts now stay apart from sent; each alert says if it was muted, failed or is still sending to phones (2026-12-05) | 2026-12-04 |
 | O56 | Codex #74: a GPS gap was a straight walk on the cow's page and map and 0 m in the herd report; every view now breaks after a no-fix report or 3 report intervals of silence and counts covered stretches only | 2026-12-04 |
 | O57 | Codex #74: a spare collar started as a blank animal; now "Put a spare collar on her" moves her record, group and fence to it, retires and links the old one (not deployed; API tested, not seen in a browser) | 2026-12-04 |
+| O13 | A grazing record to share: `export/grazing.csv` (More tab, and per paddock on its page): every stay with in/out, days, rest before, head, warnings, pulses, escapes, water, notes. Not a compliance form (not deployed) | 2026-12-05 |
+| O58 | Phone status per alert (muted / failed / sending) and fence confirmation age on the cow page (Codex #76 leftovers; not deployed) | 2026-12-05 |
 | O49 | HANDOFF replaced with a short current one | 2026-12-04 |

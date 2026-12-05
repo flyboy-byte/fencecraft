@@ -1,6 +1,6 @@
 // The paddock page (2026-12-01, owner: "nail down paddocks way more"): opens over the map from a paddock's name chip
 // or the Fence tab's list. Size, where it is in the rotation, every stay, notes, and what you can do with it.
-import { api, h, paddockSize, toast, viewOnly, when } from "./ui.js";
+import { api, downloadRanchFile, h, paddockSize, sandboxPage, toast, viewOnly, when } from "./ui.js";
 
 const D = 86400;
 const days = (s) => s < D ? `${Math.max(1, Math.round(s / 3600))} h` : `${Math.round(s / D)} d`;
@@ -102,6 +102,10 @@ export async function paddockSheet(app, id) {
         h("td", {}, st.end === null ? "still here" : when(st.end)), h("td", {}, (st.s / D).toFixed(1)),
         h("td", {}, String(st.warnings)), h("td", {}, String(st.pulses))))))),
     p.history.length > 0 && h("div", { class: "muted" }, "Warnings and pulses are the whole herd's during the stay."),
+    p.history.length > 0 && h("a", { href: sandboxPage ? "#" : `/api/export/grazing.csv?paddock=${p.id}`,
+      onclick: sandboxPage ? async (event) => { event.preventDefault();
+        try { await downloadRanchFile(`export/grazing.csv?paddock=${p.id}`); } catch (e) { toast(e.message); } } : null },
+    "Download this paddock's grazing record (CSV)"),
   ].filter(Boolean));
   app.sheet.hidden = false;
 }

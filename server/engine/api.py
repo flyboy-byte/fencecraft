@@ -1215,6 +1215,21 @@ def create_app(settings: Settings) -> FastAPI:
                             "ST_Y(e.geom) AS lat, ST_X(e.geom) AS lon FROM event e JOIN collar c ON c.id=e.collar_id "
                             "WHERE e.time>%s ORDER BY e.time", min(max(days, 1), 3650))
 
+    @app.get("/api/export/grazing.csv", dependencies=app_api)
+    def export_grazing(paddock: int | None = None, d: Database | SandboxDatabase = Depends(ranch_db)):
+        """O13: every stay of the herd in each paddock, to share (paddocks.record)."""
+        import csv  # noqa: PLC0415
+        import io  # noqa: PLC0415
+        with d.connection() as conn:
+            rows = paddocks.record(conn, paddock)
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow(paddocks.RECORD_COLUMNS)
+        w.writerows(rows)
+        name = f"grazing-paddock-{paddock}.csv" if paddock else "grazing.csv"
+        return Response(buf.getvalue(), media_type="text/csv",
+                        headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
     @app.get("/api/export/fences.geojson", dependencies=app_api)
     def export_fences(d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:

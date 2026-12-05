@@ -890,3 +890,35 @@ def test_a_spare_collar_takes_the_cow_and_her_record(app):
     feed.send(feed.event(1000, T0 + 120, 1, 1))  # a late ESCAPE from the old collar: history, not an alert
     assert ("escape", 1000) not in open_alerts(app, h)
     assert app.post("/api/collars/1000/replace", json={"spare_id": 2000}, headers=h).status_code == 409
+
+
+def test_the_grazing_record_lists_every_stay_to_share(app):
+    """O13: one row per stay: in, out, days, rest before, head, warnings, pulses, escapes, water, notes."""
+    import csv
+    import io
+    from engine.db import set_ranch_clock
+    h, feed = login(app), Feed(app)
+    pad = lambda n, lon: app.post("/api/paddocks", json={"name": n, "inclusion": square(lon, 34.05, 0.003)},  # noqa: E731
+                                  headers=h).json()["id"]
+    a, b = pad("A", -106.9), pad("B", -106.897)
+    app.post("/api/marks", json={"kind": "water", "name": "tank", "lon": -106.8985, "lat": 34.0515}, headers=h)
+    app.post(f"/api/paddocks/{a}/notes", json={"notes": "wet corner"}, headers=h)
+
+    def stay(pid, t):
+        with app.app.state.db.connection() as conn:
+            set_ranch_clock(conn, t, paused=True)
+        return app.post(f"/api/paddocks/{pid}/send", json={"accept_warnings": True}, headers=h).json()["version"]
+
+    va = stay(a, T0)
+    feed.send(*[feed.status(c, T0 + 600, fence=va, audio=2) for c in (1000, 1001)], feed.event(1000, T0 + 700, 3, 1))
+    vb = stay(b, T0 + 2 * 86400)
+    feed.send(feed.status(1000, T0 + 2 * 86400 + 600, fence=vb, lon=-106.8955))
+    stay(a, T0 + 5 * 86400)
+    body = app.get("/api/export/grazing.csv", headers=h).text
+    rows = list(csv.DictReader(io.StringIO(body)))
+    first, back = [r for r in rows if r["paddock"] == "A"]
+    assert first["days"] == "2.0" and first["head"] == "2" and first["pulses"] == "1" and first["water_marked"] == "yes"
+    assert first["notes"] == "wet corner" and back["rested_days_before"] == "3.0" and back["out_utc"] == ""
+    assert [r["paddock"] for r in rows] == ["A", "A", "B"]
+    one = list(csv.DictReader(io.StringIO(app.get(f"/api/export/grazing.csv?paddock={b}", headers=h).text)))
+    assert len(one) == 1 and one[0]["water_marked"] == "no" and one[0]["head"] == "1"
