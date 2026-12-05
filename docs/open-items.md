@@ -67,7 +67,7 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O31 | Pulse board unbuilt and unmeasured: the go/no-go (#50) | checked |
 | O32 | A stuck charger switch leaves the capacitor at 250 V; no supply cut designed | as recorded |
 | O33 | No remote update path for collar firmware | the version half is done (Closed) | checked |
-| O35 | Never run on a Raspberry Pi; arm64 never built | as recorded |
+| O35 | Never run on a Raspberry Pi; arm64 never built | checked 2026-12-05 without building: every base image (postgres:16, python:3.14-slim, caddy:2, ntfy) is published for arm64, PostGIS for Postgres 16 is packaged for arm64, and every Python dependency has an arm64 wheel for 3.14 (nothing compiles). Not built (see Q12) | checked |
 | O36 | Repeater behaviour unspecified; BW250 radio setting needs a regulatory-fit choice | as recorded |
 | O37 | Activity message never sent (blocks heat and calving alerts) | as recorded |
 | O38 | Pulse energy: docs and code disagree (R7) | as recorded |
@@ -99,6 +99,7 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | Q9 | The warranty answer (G5): spare with the herd, owner swaps, parts at cost? | not offered |
 | Q10 | Pick for the Gallagher user (G4): the five questions in the interview notes | not asked |
 | Q11 | G1b: with 3 m GPS error a cow well inside a strip gets ~25 warnings a day she can't make sense of. Worth a firmware change (smoothing, or judging by the error estimate) before buying better GPS? Touches cue rules (#33) | no change; better GPS is the cleaner fix |
+| Q12 | Install `docker-buildx` and `qemu-user-static` on the laptop so the Pi (arm64) images can really be built here? Or build on the Pi 4 you have | not installed |
 
 ## For later, not now
 - **Contributing to OpenPasture** (owner, 2026-12-04: prep only). Notes in
