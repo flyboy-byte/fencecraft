@@ -14,6 +14,18 @@ with its file is a bug in this manual. Detail lives in the room docs (firmware-s
 | More | ranch facts, collar health table, weekly report, exports (positions, events, fences, grazing record), settings | Weekly report, downloads, Log out, Log out everywhere |
 | Ranch (sandbox only) | your private ranch's clock and settings: speed, fast-forward, drills, presets, Start over | Speed, Skip ahead, drills, Start over |
 
+### Words used here
+| Word | Means |
+|---|---|
+| Fence version | the number the engine gives each fence it sends; a collar reports the one it runs |
+| Stored / running | a collar has a fence in memory (stored) but switches to it only at its start time (running) |
+| Warning zone | the band just inside the line (default 15 m) where a cow heading out hears the rising tone |
+| Report interval | how often each collar sends its status (default 10 min); data on the map is at most about that old |
+| SAFE | the collar gives no pulse: no fix, no fence, low battery, a fault or too hot (section 2c) |
+| Escaped | the collar stopped cueing: she went past 3 zones, or ignored 3 rounds of warning (section 2a) |
+| Paddock / herd fence / lane | a saved shape / the fence the herd's collars run now / a strip joining two paddocks for a move |
+| Stay | one spell of the herd in a paddock, from its fence switching on to the next one |
+
 ## 1. The pieces, in one line each
 | Piece | Where | Does | Never does |
 |---|---|---|---|
