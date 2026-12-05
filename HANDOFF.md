@@ -5,8 +5,7 @@ Written 2026-12-05 (morning), Claude. Direction: [ROADMAP.md](ROADMAP.md). Plan:
 The day's release-by-release history: this file [at `39b79d8`](https://github.com/flyboy-byte/fencecraft/blob/39b79d8/HANDOFF.md).
 
 ## Where things stand
-- **Live `0b0297a`** (deployed 2026-12-05 evening; check 375 passed, none skipped, firmware 50, board built; Codex #74-#77 merged). Before: `4dcceda` (midday), `8b6bb91` (check 355 passed, none skipped). After it, `main` has only docs, one test
-  (`tests/test_ship.py`) and `tools/release.sh` (check-only run on `7462efa`: 358 passed): nothing the server runs.
+- **Live `0b0297a`** (deployed 2026-12-05 evening; check 375 passed, none skipped, firmware 50, board built; Codex #74-#77 merged). Before: `4dcceda` (midday), `8b6bb91`. After it, `main` has only docs.
 - Shipped 2026-12-04: UI redesign and desktop layout, training week, audit #68 fixes, phone walk, year-long private
   ranches that start with the herd inside and rest when unwatched, GPS battery mode in the simulated ranches,
   Codex #71-#73 merged (with fixes), deploys that fail on a dead service.
