@@ -342,5 +342,7 @@ Check `tools/vps-pull.sh` or the map: all green, fence delivered. History charts
 4. What would you pay per head, once, with no subscription?
 
 Log answers in `docs/interviews/` (one file per person, no names unless they agree).
+- 2026-12-04: a Gallagher user, second-hand ([notes](docs/interviews/2026-12-04-gallagher-user.md)): ~$300 a collar,
+  ~$2 a month, good warranty, ~3 ft accuracy.
 
 The Android release still needs a package ID and signing certificate. The TWA runbook now includes a generator and exact Nginx route for the public association.

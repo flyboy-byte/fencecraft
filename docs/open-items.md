@@ -11,7 +11,7 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 
 | # | Item | Added |
 |---|---|---|
-| | *(nothing yet)* | |
+| M1 | **Gallagher is the benchmark.** "~300 per collar, 2 bucks a month, amazing warranty, accuracy around 3 feet. I have no idea how to match or be equal to that" ([notes](interviews/2026-12-04-gallagher-user.md)). "This needs to be addressed" | 2026-12-04 |
 
 ## Release and server
 | # | Item | Notes | Basis |
@@ -70,7 +70,7 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 ## Ranchers and business
 | # | Item | Notes | Basis |
 |---|---|---|---|
-| O39 | **No rancher has seen it** (0 interviews; target 5, plus 2 pilot sites) | #73 has a three-task, 15-minute session; questions in PLAN §5 | checked |
+| O39 | **No rancher has tried it.** One second-hand conversation (a Gallagher user, 2026-12-04); target 5 interviews, 2 pilot sites | #73 has a three-task, 15-minute session; questions in PLAN §5 | checked |
 | O40 | Before any real-ranch trial | bench tests, safety and welfare review, site survey, a named person for stop and recovery | as recorded |
 | O41 | Unknowns only the outside world answers | hide impedance, collar loss rates, NRCS payment, tariffs, escape liability, neck sizes, GPS under brush (PLAN §4c) | as recorded |
 

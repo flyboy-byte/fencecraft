@@ -44,6 +44,27 @@ What it means against the market (100 head, 5 years, hardware only for us):
 | Halter ($8/collar/month + towers, REP) | | ~$48,000 + towers | ~$96 + towers |
 | openpasture OpenCollar ($249 target, no stimulus yet, REP) | ~$24,900 + LTE-M data | ~$24,900 + data | ~$50 + data |
 
+### Against Gallagher eShepherd (2026-12-04, after the first rancher data point; figures REP, not quoted)
+Five years, $300 a neckband, $2 a neckband a month all year, $5,000 base station where needed; ours at $199 and a $300
+base, before spares, repairs and support. [Notes and sources](../interviews/2026-12-04-gallagher-user.md).
+| Herd | Gallagher with base | Gallagher cellular (no base) | Fencecraft |
+|---|---|---|---|
+| 30 | ~$17,600 | ~$12,600 | ~$6,300 |
+| 100 | ~$47,000 | ~$42,000 | ~$20,200 |
+| 300 | ~$131,000 | ~$126,000 | ~$60,000 |
+
+What this says (PROPOSED, Claude; owner decides):
+- **Don't claim to match it.** Their accuracy and warranty are things shipped hardware has; we have none to measure.
+- **The price gap is real on paper and widest for small herds**, mostly their base station. It rests on a $199 collar
+  that has a pulse board nobody has built.
+- **Accuracy:** our board's GPS (L76K, single band) has not been measured. The simulator assumes about 1.5 m of error
+  per axis, which is an assumption, not evidence. Measure on the bench (T1/T2) against a surveyed line before saying
+  anything; hardware-options.md has the upgrade path. RTK corrections from our own base are an idea nobody has checked.
+- **Warranty:** one person can't match a dealer network. The answer to test with ranchers is a spare collar shipped
+  with the herd, swapped by them in minutes, with parts at cost.
+- **Who not to chase:** a rancher whose Gallagher works and gets quick replacements. Look for ones priced out by the
+  base station, without cell coverage, or who want to own and repair it.
+
 At a $199 price and ~$100 cost, the gross margin is about $100 a collar before support, warranty and returns.
 **Proposed price:** $179-229 a collar, base at cost (~$250-300), with a "first 5 ranches" price for pilots. Owner's call.
 
