@@ -683,7 +683,7 @@ function sparePicker(app, c, id) {
       h("div", { class: "muted small" }, "Switch the spare on near the base; it shows here once heard, newest first. "
         + `Unnamed cows' collars are listed too. Tap the spare to move ${c.name} onto it.`),
       open.list.length === 0 ? h("p", { class: "muted" }, "No spare heard yet. Try again after its first report.")
-        : h("div", { class: "list" }, open.list.slice(0, 12).map((s, k) => h("button", { class: "item", onclick: () => put(s.id) },
+        : h("div", { class: "list" }, open.list.map((s, k) => h("button", { class: "item", onclick: () => put(s.id) },
           h("span", { class: "title" }, `#${s.id}`, k === 0 && open.list.length > 1
             ? h("span", { class: "muted" }, " · newest") : null),
           h("span", { class: "sub" }, s.last_rx ? `heard ${when(s.last_rx)}` : "not heard yet"))))));

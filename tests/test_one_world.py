@@ -307,6 +307,7 @@ def test_a_dead_collar_goes_quiet_and_a_spare_reports_in_its_place(runner):
         runner.step(k)
     assert int(runner.sim.out["uplinks"][1]) == sent and runner.sim.out["buzzer_hz"][1] == 0
     assert "already dead" in runner.drill("dead", 1)
+    assert "still working" in runner.drill("spare", 0) and runner.ids[0] == 1000
     said = runner.drill("spare")  # the dead one, when no cow is named
     assert "#1001" in said and "#1004" in said and runner.ids == [1000, 1004, 1002, 1003] and not runner.dead.any()
     for k in range(1500, 1700):

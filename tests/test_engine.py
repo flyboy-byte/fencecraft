@@ -941,6 +941,13 @@ def test_a_gps_gap_is_neither_a_walk_nor_a_zero_on_any_screen(app):
     day_m = sum(d["m"] for d in app.get("/api/collars/1000/days", headers=h).json()["days"])
     herd_m = {a["id"]: a["distance_m"] for a in app.get("/api/stats/animals?hours=24", headers=h).json()}[1000]
     assert 80 < day_m < 110 and 80 < herd_m < 110  # the two covered steps (~46 m each), not the 1.8 km jump
+    # Codex #77: fixes 20 min apart are one piece at 10-minute reports, and stay one after the interval drops to 5
+    feed.send(feed.status(1000, T0 + 6 * 3600 + 1800, lon=-106.8770))
+    track = lambda: [p[5] for p in app.get("/api/collars/1000/track?hours=24", headers=h).json()["points"]]  # noqa: E731
+    assert track() == [0, 0, 1, 0, 0]
+    cfg = app.get("/api/config", headers=h).json()["settings"]
+    assert app.post("/api/config", json={**cfg, "report_interval_min": 5}, headers=h).status_code == 200
+    assert track() == [0, 0, 1, 0, 0]
 
 
 def test_a_spare_collar_takes_the_cow_and_her_record(app):

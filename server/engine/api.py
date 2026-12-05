@@ -106,8 +106,12 @@ GAP_REPORTS = 3  # Codex #74: a track breaks after a report with no fix, or this
 
 
 def gap_s(conn) -> int:
-    cfg = fences.current_config(conn)
-    return GAP_REPORTS * 60 * int(cfg["settings"]["report_interval_min"] if cfg else Config(1).report_interval_min)
+    """Silence that breaks a track: GAP_REPORTS of the longest report interval this ranch has ever used (Codex #77: with
+    today's interval, the same finished day split differently after the interval changed). Stable when the interval
+    goes down; a longer one later joins old gaps up to its own length."""
+    row = conn.execute("SELECT max((settings->>'report_interval_min')::int) AS m FROM config").fetchone()
+    # A ranch starts on the collar's built-in interval before any config is sent; that counts as used too.
+    return GAP_REPORTS * 60 * max(int(row["m"] or 0), Config(1).report_interval_min)
 
 
 def create_app(settings: Settings) -> FastAPI:

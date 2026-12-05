@@ -321,8 +321,9 @@ export class RanchMap {
   track(points) {
     const coords = points.map((p) => [p[2], p[1]]), pieces = [];
     points.forEach((p, i) => { if (!pieces.length || p[5]) pieces.push([]); pieces.at(-1).push(coords[i]); });
-    this.set("track", coords.length > 1 ? [feature({ type: "MultiLineString", coordinates: pieces.filter((x) => x.length > 1) }),
-      ...coords.map((c) => feature({ type: "Point", coordinates: c }))] : []);
+    const lines = pieces.filter((x) => x.length > 1);  // a lone fix still shows as a dot (Codex #77)
+    this.set("track", [...(lines.length ? [feature({ type: "MultiLineString", coordinates: lines })] : []),
+      ...coords.map((c) => feature({ type: "Point", coordinates: c }))]);
   }
 
   heat(data) {

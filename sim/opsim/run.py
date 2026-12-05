@@ -379,8 +379,12 @@ class Runner:
             self.sim.collar_kill(i)
             return f"#{self.ids[i]}: collar died; it won't report again"
         if kind == "spare":  # O59: a new collar from the shelf goes on this cow; the old one goes in the truck
-            if collar is None and self.dead.any():
+            if collar is None:
+                if not self.dead.any():
+                    return "No dead collar to replace: kill one first (Collar dies)"
                 i = int(np.flatnonzero(self.dead)[0])
+            if not self.dead[i]:  # Codex #77: the drill is recovery from a dead collar, not swapping a working one
+                return f"#{self.ids[i]} is still working: a spare replaces a dead collar (Collar dies first)"
             old, new = self.ids[i], max(self.ids) + 1
             self.fit_spare(i, new)
             return f"#{old} came off; spare collar #{new} is on her now. Find #{new} under Put a spare collar on her"
