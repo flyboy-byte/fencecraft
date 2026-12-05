@@ -20,13 +20,29 @@ set -euo pipefail
 commit=$1 note=$2
 T=$(date -u +%Y%m%dT%H%M%SZ)
 dump=/var/backups/open-pasture/pre-$T.dump
-sudo -u pasture sh -c 'set -a; . /etc/open-pasture/env; set +a; pg_dump -Fc "$OP_DB"' | sudo tee "$dump" >/dev/null
-sudo chmod 600 "$dump"
-# Dumps hold visitor IPs: keep the three newest only.
-sudo sh -c 'cd /var/backups/open-pasture && ls -1t pre-*.dump | tail -n +4 | xargs -r rm --'
+# Written aside and listed before it takes the name: a half dump is never counted as a recovery copy.
+sudo -u pasture sh -c 'set -a; . /etc/open-pasture/env; set +a; pg_dump -Fc "$OP_DB"' | sudo tee "$dump.part" >/dev/null
+sudo chmod 600 "$dump.part"
+sudo pg_restore -l "$dump.part" >/dev/null || { echo "backup is not readable: $dump.part" >&2; exit 1; }
+sudo mv "$dump.part" "$dump"
 bash ~/open-pasture/deploy/vps/install.sh ranch.flyboybyte.com | grep RESULT
 live=$(cat /opt/open-pasture/DEPLOYED_COMMIT)
 [ "$live" = "$commit" ] || { echo "live is $live, expected $commit" >&2; exit 1; }
+# A deploy counts only with its services up and the base talking to the engine again (audit #73).
+sleep 5
+units="engine sim agent"
+systemctl is-enabled -q open-pasture-sandbox && units="$units sandbox"
+for u in $units; do
+  systemctl is-active -q open-pasture-$u || { echo "open-pasture-$u is not running: deploy NOT logged" >&2; exit 1; }
+done
+online=
+for _ in $(seq 30); do
+  curl -fsS https://ranch.flyboybyte.com/api/state | grep -q '"online": *true' && online=1 && break
+  sleep 5
+done
+[ "$online" ] || { echo "the base is not reporting to the engine: deploy NOT logged" >&2; exit 1; }
+# Dumps hold visitor IPs: keep the three newest only, and only once the new one's deploy has worked.
+sudo sh -c 'cd /var/backups/open-pasture && ls -1t pre-*.dump | tail -n +4 | xargs -r rm --'
 echo "- $(date -u '+%F %H:%MZ') deployed open-pasture $commit ($note); backup $(basename "$dump")" >> ~/security/hardening-log.md
-echo "live $live; backup $(sudo stat -c %s "$dump") bytes; $(systemctl is-active open-pasture-{engine,sim,agent,sandbox} | tr '\n' ' ')"
+echo "live $live; backup $(sudo stat -c %s "$dump") bytes; up: $units; base online"
 REMOTE
