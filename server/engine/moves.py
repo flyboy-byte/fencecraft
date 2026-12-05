@@ -123,6 +123,36 @@ def join(current: list, destination: list, lane: list | None = None) -> list:
     return [[[round(lon0 + x / kx, 7), round(lat0 + y / ky, 7)] for x, y in r] for r in rings]
 
 
+class LaneIn(BaseModel):
+    """O17: a lane between two saved paddocks, drawn for a rotation plan without moving anyone."""
+    from_id: int
+    to_id: int
+    lane: list = Field(min_length=3, max_length=64)
+
+
+def check_lane(conn, body: LaneIn) -> tuple[list, list[str]]:
+    """The opened fence the lane makes (current paddock + lane + next) and its warnings, or raises Invalid. Same checks
+    as a move's opened fence: it must reach both paddocks and leave room for the warning zone."""
+    if body.from_id == body.to_id:
+        raise fences.Invalid(["a lane joins two different paddocks"])
+    a, b = paddocks.get(conn, body.from_id), paddocks.get(conn, body.to_id)
+    zone = max(a["zone_width_m"], b["zone_width_m"])
+    opened = join(a["rings"], b["rings"], body.lane)
+    try:
+        _, warnings = fences.check(opened[0], opened[1:], zone, fences.audio_scale(conn), land=marks.land(conn))
+    except fences.Invalid as e:
+        raise fences.Invalid([f"opened fence (a lane needs {2 * zone + 5:g} m of width): {text}"
+                              for text in e.errors]) from None
+    return opened, warnings
+
+
+def save_lane(conn, body: LaneIn) -> dict:
+    _, warnings = check_lane(conn, body)
+    lanes = get_meta(conn, LANES_KEY) or {}
+    set_meta(conn, LANES_KEY, {**lanes, f"{body.from_id}>{body.to_id}": body.lane, f"{body.to_id}>{body.from_id}": body.lane})
+    return {"from_id": body.from_id, "to_id": body.to_id, "warnings": warnings}
+
+
 def prepare(conn, body: MoveIn) -> dict:
     """Check a move without storing anything. Returns the shapes to send and what to warn about, or raises."""
     now = ranch_now(conn)

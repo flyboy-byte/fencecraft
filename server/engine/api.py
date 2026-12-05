@@ -521,6 +521,20 @@ def create_app(settings: Settings) -> FastAPI:
                 return {"ok": False, "errors": e.errors, "warnings": [], "size": size}
         return {"ok": True, "errors": [], "warnings": warnings, "size": size}
 
+    @app.post("/api/lanes/validate", dependencies=app_api)
+    def validate_lane(body: moves.LaneIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            try:
+                _, warnings = moves.check_lane(conn, body)
+            except fences.Invalid as e:
+                return {"ok": False, "errors": e.errors, "warnings": []}
+        return {"ok": True, "errors": [], "warnings": warnings}
+
+    @app.post("/api/lanes", status_code=201, dependencies=edit_api)
+    def add_lane(body: moves.LaneIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            return moves.save_lane(conn, body)
+
     @app.post("/api/paddocks", status_code=201, dependencies=edit_api)
     def add_paddock(body: paddocks.PaddockIn, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
@@ -693,7 +707,8 @@ def create_app(settings: Settings) -> FastAPI:
     def new_rotation(body: rotation.RotationIn, d: Database | SandboxDatabase = Depends(ranch_db)):
         out = change_move(d, lambda conn: rotation.start(conn, body), "rotation_started")
         if "needs_confirmation" in out:  # F12: said at save time; resend with accept_warnings
-            return JSONResponse({"warnings": out["needs_confirmation"]}, status_code=409)
+            return JSONResponse({"warnings": out["needs_confirmation"], "needs_lane": out.get("needs_lane", [])},
+                                status_code=409)
         return out
 
     @app.post("/api/rotation/stop", dependencies=edit_api)

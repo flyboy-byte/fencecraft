@@ -36,6 +36,22 @@ class RotationIn(BaseModel):
     accept_warnings: bool = False
 
 
+def missing_lanes(conn, body: RotationIn) -> list[list[int]]:
+    """O17: the [from, to] paddock pairs in the plan that neither touch nor have a saved lane (the app offers to draw one)."""
+    rows = {r["id"]: r for r in conn.execute("SELECT id, rings FROM paddock").fetchall()}
+    lanes = get_meta(conn, moves.LANES_KEY) or {}
+    ids = [s.paddock_id for s in body.steps]
+    pairs = list(zip(ids, ids[1:])) + ([(ids[-1], ids[0])] if body.loop and len(ids) > 1 and ids[-1] != ids[0] else [])
+    out = []
+    for a, b in pairs:
+        try:
+            moves.join(rows[a]["rings"], rows[b]["rings"], lanes.get(f"{a}>{b}"))
+        except fences.Invalid:
+            if [a, b] not in out and [b, a] not in out:  # one lane serves both ways (moves.save_lane)
+                out.append([a, b])
+    return out
+
+
 def preflight(conn, body: RotationIn) -> list[str]:
     """F12: what would stop a step later, said when the plan is saved. Each change of paddock (and last -> first when
     it loops) needs the two to touch or a saved lane, and water inside the new one. The same checks still run at
@@ -52,7 +68,7 @@ def preflight(conn, body: RotationIn) -> list[str]:
             moves.join(rows[a]["rings"], rows[b]["rings"], lanes.get(f"{a}>{b}"))
         except fences.Invalid:
             out.append(f"{step}: {rows[a]['name']} and {rows[b]['name']} don't touch and no lane is saved between them, "
-                       "so the plan will stop there until you move the herd by hand (or move them once with a lane)")
+                       "so the plan will stop there until you draw a lane for it (or move the herd by hand)")
         if b not in dry:
             local, area = moves._shape(rows[b]["rings"])
             if not any(area.covers(Point(local.frame().to_local(w["lat"] * 1e7, w["lon"] * 1e7))) for w in water):
@@ -98,7 +114,7 @@ def start(conn, body: RotationIn) -> dict:
         raise fences.Invalid(["the same paddock twice in a row: join them into one step"])
     warnings = preflight(conn, body)
     if warnings and not body.accept_warnings:
-        return {"needs_confirmation": warnings}
+        return {"needs_confirmation": warnings, "needs_lane": missing_lanes(conn, body)}
     plan = {"steps": [s.model_dump() for s in body.steps], "loop": body.loop, "i": 0, "arrived_at": None,
             "state": "running", "reason": None, "started": ranch_now(conn)}
     set_meta(conn, KEY, plan)

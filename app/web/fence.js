@@ -47,7 +47,8 @@ export class FenceTab {
     this.check = null;
     this.confirm = null;
     this.size = null;
-    this.mode = "fence"; // what the drawing is for: "fence" (send to collars) or "paddock" (save)
+    this.mode = "fence"; // what the drawing is for: "fence" (send to collars), "paddock" (save) or "lane" (O17: save for a rotation)
+    this.lane = null; // with mode "lane": {from, to} saved paddocks it joins
     this.paddock = null; // the saved paddock being edited, if any
     this.marks = new Marks(app);
     this.herdMove = new MoveHerd(app, this);
@@ -77,12 +78,13 @@ export class FenceTab {
     if (this.history.length > 50) this.history.shift();
   }
 
-  start(rings, zone, { mode = "fence", paddock = null, name = "" } = {}) {
+  start(rings, zone, { mode = "fence", paddock = null, name = "", lane = null } = {}) {
     this.herdMove.stop();
     this.marks.cancel();
     this.size = null;
     this.mode = mode;
     this.paddock = paddock;
+    this.lane = lane;
     this.name = name;
     this.draft = rings;
     this.history = [];
@@ -132,6 +134,7 @@ export class FenceTab {
   // Acres and fence length follow a corner while it is dragged. A few checks a second are plenty.
   async measureWhileMoving() {
     this.moving = true;
+    if (this.mode === "lane") return;
     if (this.measuring || Date.now() - (this.measuredAt ?? 0) < 300 || this.draft[0].length < 3) return;
     this.measuring = true;
     try {
@@ -149,13 +152,36 @@ export class FenceTab {
   }
 
   body() {
+    if (this.mode === "lane") return { from_id: this.lane.from.id, to_id: this.lane.to.id, lane: this.draft[0] };
     const shape = { inclusion: this.draft[0], exclusions: this.draft.slice(1).filter((r) => r.length),
       zone_width_m: this.zone };
     return this.mode === "paddock" ? { ...shape, name: this.name.trim() || "Paddock" }
       : { ...shape, delay_s: this.delay, name: this.name };
   }
 
-  get checkPath() { return this.mode === "paddock" ? "paddocks/validate" : "fences/validate"; }
+  get checkPath() { return { paddock: "paddocks/validate", lane: "lanes/validate" }[this.mode] ?? "fences/validate"; }
+
+  // O17: draw the lane a rotation step needs, between two saved paddocks; nothing moves until the plan gets there.
+  drawLane(from, to) {
+    this.start([[]], null, { mode: "lane", lane: { from, to } });
+    this.app.map.fit(from.rings[0].concat(to.rings[0]));
+  }
+
+  async saveLane() {
+    const { from, to } = this.lane;
+    try {
+      const r = await api("lanes", this.body());
+      toast(r.warnings?.length ? `Lane saved. ${r.warnings.join(". ")}` : `Lane saved: ${from.name} to ${to.name}`);
+      const d = this.rotationDraft;
+      if (d?.needsLane) d.needsLane = d.needsLane.filter(([a, b]) => !((a === from.id && b === to.id) || (a === to.id && b === from.id)));
+      this.stop();
+      this.app.refresh(true);
+    } catch (e) {
+      if (e.status === 422) this.check = { ok: false, errors: e.body?.errors ?? [e.message], warnings: [] };
+      else toast(e.message);
+      this.render();
+    }
+  }
 
   async validate() {
     if (!this.draft || this.draft[0].length < 3) return;
@@ -262,9 +288,18 @@ export class FenceTab {
         h("button", { class: "ghost x", "aria-label": "Remove", onclick: () => { d.steps.splice(i, 1); this.render(); } }, "✕"))));
       return h("section", { class: "card form" }, h("div", { class: "eyebrow" }, "Rotation"), h("h2", {}, "Rotation plan"),
         h("div", { class: "muted small" }, "The herd spends these days in each paddock, in order; when they're up, Move herd "
-          + "starts to the next. Days count from when the herd is in. Paddocks that don't touch need a lane: the one you "
-          + "last used between them, or the plan waits for you."),
+          + "starts to the next. Days count from when the herd is in. Paddocks that don't touch need a lane: one you "
+          + "draw here when you start the plan, or the one you last used between them."),
         rows,
+        d.needsLane?.length > 0 && h("div", { class: "lanes-needed" },
+          h("p", { class: "warn small" }, "These paddocks don't touch, so the plan needs a lane between them:"),
+          d.needsLane.map(([a, b]) => {
+            const from = saved.find((p) => p.id === a), to = saved.find((p) => p.id === b);
+            return from && to && h("div", { class: "row" }, h("span", { class: "grow" }, `${from.name} to ${to.name}`),
+              h("button", { onclick: () => this.drawLane(from, to) }, "Draw lane"));
+          }),
+          h("button", { class: "ghost small", onclick: async () => { d.needsLane = []; d.warnings = null; this.render(); } },
+            "Start without them")),
         h("div", { class: "row" },
           h("button", { class: "ghost add", onclick: () => { d.steps.push({ paddock_id: saved[0]?.id, days: 7 }); this.render(); } }, "+ Add paddock"),
           h("label", { class: "switch grow" }, "Start again at the top",
@@ -281,6 +316,9 @@ export class FenceTab {
             } catch (e) {
               // F12: what would stop a step later is said now, step by step; the plan can still start.
               if (e.status === 409 && Array.isArray(e.body?.warnings)) {
+                // O17: a missing lane can be drawn from here; anything else is asked about as before.
+                d.needsLane = e.body.needs_lane ?? [];
+                if (d.needsLane.length) { d.warnings = e.body.warnings; self.render(); return; }
                 if (confirm(`${e.body.warnings.join("\n")}\n\nStart anyway?`)) return go(true);
               } else toast(e.message);
             }
@@ -356,6 +394,7 @@ export class FenceTab {
 
   async send(accept) {
     if (this.mode === "paddock") return this.save();
+    if (this.mode === "lane") return this.saveLane();
     const move = this.herdMove.running;
     if (move && !confirm(`The herd is moving to ${move.name}. Sending this fence ends that move. Send it?`)) return;
     try {
@@ -556,10 +595,34 @@ export class FenceTab {
     this.render();
   }
 
+  laneEditor(ready) {
+    const { from, to } = this.lane, n = this.draft[0].length;
+    return [h("section", { class: "editor" },
+      h("div", { class: "eyebrow" }, "Lane for the rotation"),
+      h("h2", {}, `${from.name} to ${to.name}`),
+      h("p", { class: "muted small" }, "The herd walks through it when the plan moves them between these two. Nothing is "
+        + "sent to the collars now."),
+      h("div", { class: "draw-hint" }, h("span", {}, n < 3 ? "Tap the map at each corner of the lane. It must overlap both "
+        + "paddocks; corners stick to their edges." : "Drag corners to move them. Small dots add a corner.")),
+      h("div", { class: "toolbar" },
+        h("button", { disabled: !this.history.length, onclick: () => { this.draft = JSON.parse(this.history.pop());
+          this.selected = null; this.changed(); } }, "Undo"),
+        h("button", { disabled: !this.selected, onclick: () => { this.remember(); this.draft[0].splice(this.selected[1], 1);
+          this.selected = null; this.changed(); } }, "Delete corner")),
+      this.check && h("ul", { class: "plain checks" },
+        this.check.errors.map((t) => h("li", { class: "bad" }, `✕ ${t}`)),
+        this.check.warnings.map((t) => h("li", { class: "warn" }, `! ${t}`)),
+        this.check.ok && !this.check.warnings.length && h("li", { class: "ok" }, "✓ The herd can walk through this lane")),
+      h("div", { class: "row sticky-actions" },
+        h("button", { class: "primary grow", disabled: !ready || !this.check?.ok, onclick: () => this.saveLane() }, "Save lane"),
+        h("button", { onclick: () => this.stop() }, "Cancel")))];
+  }
+
   editor() {
     const ring = this.draft[this.active];
     const ready = this.draft[0].length >= 3 && this.draft.every((r, i) => i === 0 || !r.length || r.length >= 3);
     const paddock = this.mode === "paddock";
+    if (this.mode === "lane") return this.laneEditor(ready);
     const hint = ring.length < 3 ? `Tap the map at each corner of the ${this.active ? "keep-out area" :
       paddock ? "paddock" : "fence"}.` : "Drag corners to move them. Small dots add a corner. Tap a corner to select it.";
     const number = (v) => this.draft && Number.isFinite(v);

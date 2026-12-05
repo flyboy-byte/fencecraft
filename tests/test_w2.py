@@ -79,6 +79,29 @@ def test_f12_rotation_warns_at_save_time_and_starts_when_accepted(app):
     assert r.status_code == 409, r.text
     w = r.json()["warnings"]
     assert len(w) == 1 and w[0].startswith("step 3: B and Far don't touch")
+    assert r.json()["needs_lane"] == [[b, far]]
+
+
+def test_o17_a_lane_drawn_for_the_plan_is_checked_saved_and_clears_the_warning(app):
+    h, feed = login(app), Feed(app)
+    feed.send(*[feed.status(c, T0, lat=34.0515, lon=-106.8985) for c in (1000, 1001)])
+    pad = lambda n, lon: app.post("/api/paddocks", json={"name": n, "inclusion": square(lon, 34.05, 0.003)},  # noqa: E731
+                                  headers=h).json()["id"]
+    b, far = pad("B", -106.897), pad("Far", -106.88)
+    for lon in (-106.8955, -106.8785):
+        app.post("/api/marks", json={"kind": "water", "name": "tank", "lon": lon, "lat": 34.0515}, headers=h)
+    app.post(f"/api/paddocks/{b}/send", json={"accept_warnings": True}, headers=h)
+    box = lambda w, e: [[w, 34.0505], [e, 34.0505], [e, 34.0525], [w, 34.0525]]  # noqa: E731
+    short = app.post("/api/lanes/validate", json={"from_id": b, "to_id": far, "lane": box(-106.8945, -106.886)}, headers=h)
+    assert short.status_code == 200 and not short.json()["ok"] and "reach" in short.json()["errors"][0]
+    assert app.post("/api/lanes", json={"from_id": b, "to_id": far, "lane": box(-106.8945, -106.886)},
+                    headers=h).status_code == 422  # nothing saved
+    lane = box(-106.8945, -106.8795)
+    assert app.post("/api/lanes/validate", json={"from_id": b, "to_id": far, "lane": lane}, headers=h).json()["ok"]
+    assert app.post("/api/lanes", json={"from_id": b, "to_id": far, "lane": lane}, headers=h).status_code == 201
+    steps = [{"paddock_id": b, "days": 1}, {"paddock_id": far, "days": 1}]
+    r = app.post("/api/rotation", json={"steps": steps, "loop": True}, headers=h)
+    assert r.status_code == 201, r.text  # the lane serves both ways, so the loop back needs none either
     r = app.post("/api/rotation", json={"steps": steps, "accept_warnings": True}, headers=h)
     assert r.status_code == 201 and r.json()["state"] == "running"
 
