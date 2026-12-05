@@ -85,6 +85,24 @@ export function toast(text) {
   toastTimer = setTimeout(() => t.classList.remove("show"), 4000);
 }
 
+// A list to tap instead of a numbered prompt (phones). Resolves with the picked item, or null on Cancel or Escape.
+export function choose(title, note, items, label) {
+  return new Promise((resolve) => {
+    const dialog = h("dialog", { class: "choose", "aria-label": title });
+    const done = (value) => { dialog.close(); dialog.remove(); resolve(value); };
+    dialog.addEventListener("cancel", (e) => { e.preventDefault(); done(null); });
+    dialog.append(h("h2", {}, title), note && h("p", { class: "muted small" }, note),
+      h("div", { class: "list" }, items.map((it) => {
+        const [main, sub] = label(it);
+        return h("button", { class: "item", onclick: () => done(it) },
+          h("span", { class: "title" }, main), sub && h("span", { class: "sub" }, sub));
+      })),
+      h("div", { class: "row", style: "justify-content:flex-end;margin:0" }, h("button", { onclick: () => done(null) }, "Cancel")));
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+}
+
 // A sandbox runs on its own clock (decision #91): its times read "Day 3, 7:15 AM" in ranch time, never a calendar date,
 // so fast-forward doesn't land in the future. The live ranch is real time and keeps real dates.
 // Every preset ranch is in Mountain time (eastern New Mexico, northern Colorado).

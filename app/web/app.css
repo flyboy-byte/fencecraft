@@ -92,6 +92,8 @@ header #clock { color: var(--muted); white-space: nowrap; font-variant-numeric: 
 
 /* ---- dialogs ---- */
 dialog { border: 0; border-radius: var(--r-lg); background: var(--card); color: inherit; box-shadow: var(--shadow-float); }
+dialog.choose { width: min(92vw, 420px); padding: 16px; }
+dialog.choose .list { max-height: 60vh; overflow: auto; margin: 8px 0 12px; }
 dialog::backdrop { background: rgb(8 12 10 / .5); backdrop-filter: blur(2px); }
 #help { max-width: 520px; width: calc(100% - 32px); max-height: calc(100% - 48px); padding: 22px 22px 18px;
   font-size: 15px; line-height: 1.5; }

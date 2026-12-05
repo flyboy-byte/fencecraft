@@ -1,6 +1,6 @@
 // The fence tab: the paddock the herd is in, the saved paddocks (#90) and moving the herd between them; marks; and,
 // tucked away, sending a fence straight to the collars. Drawing is shared: a paddock is checked by the same rules.
-import { ago, api, fenceReadiness, h, icon, paddockSize, toast, viewOnly, when, whenDate } from "./ui.js";
+import { ago, api, choose, fenceReadiness, h, icon, paddockSize, toast, viewOnly, when, whenDate } from "./ui.js";
 import { Marks } from "./marks.js";
 import { MoveHerd } from "./move.js";
 import { paddockChip } from "./paddock.js";
@@ -374,10 +374,8 @@ export class FenceTab {
   async putGroup(paddock, groupId = null, accept = false) {
     const groups = this.app.state.groups ?? [];
     if (groupId === null) {
-      const list = groups.map((g, i) => `${i + 1}. ${g.name} (${g.count})`).join("\n");
-      const pick = prompt(`Put which group in ${paddock.name}? Its fence switches now; cows outside it get no cues `
-        + `until they walk in.\n${list}`, "1");
-      const g = groups[Number(pick) - 1];
+      const g = await choose(`Put which group in ${paddock.name}?`, "Its fence switches now; cows outside it get no "
+        + "cues until they walk in.", groups, (g) => [g.name, `${g.count} head`]);
       if (!g) return;
       groupId = g.id;
     }
