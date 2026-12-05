@@ -18,7 +18,8 @@ SF_STIM_FAULT = 8
 
 # type -> (title, ntfy priority 1-5)
 KINDS = {
-    "escape": ("Animal escaped", 5), "outside_fence": ("Outside the new fence", 4),
+    "escape": ("Animal escaped", 5), "escape_at_line": ("Cues stopped at the line", 4),
+    "outside_fence": ("Outside the new fence", 4),
     "stim_fault": ("Pulse board fault", 4), "misfire": ("Pulse misfire", 3), "collar_off": ("Collar off", 4),
     "overtemp": ("Collar too hot", 3), "low_battery": ("Low battery", 3), "gps_lost": ("No GPS", 2),
     "many_pulses": ("Many pulses today", 4), "collar_silent": ("Collar not heard", 3),
@@ -103,6 +104,29 @@ def name_of(conn, collar: int) -> str:
     return row["name"] if row else f"#{collar}"
 
 
+def where(conn, collar: int, lat_e7: int, lon_e7: int) -> tuple[bool, float] | None:
+    """(inside, metres to the line) for this fix against the fence her collar runs; None if either is unknown."""
+    if not (lat_e7 or lon_e7):
+        return None
+    row = conn.execute(
+        "SELECT ST_Covers(f.geom, p) AS inside, ST_Distance(ST_Boundary(f.geom)::geography, p::geography) AS m "
+        "FROM collar c JOIN fence f ON f.version = c.fence_running, "
+        " ST_SetSRID(ST_MakePoint(%s, %s), 4326) AS p WHERE c.id = %s",
+        (lon_e7 / 1e7, lat_e7 / 1e7, collar)).fetchone()
+    return (bool(row["inside"]), float(row["m"])) if row else None
+
+
+def escape_alert(conn, collar: int, at: tuple[bool, float] | None) -> tuple[str, str]:
+    """O14 (2026-12-04): the collar also gives up after three warning rounds (firmware-spec §5), and GPS is a few metres
+    off at the line, so a fix inside her fence is not called an escape until a report shows her outside it."""
+    n = name_of(conn, collar)
+    if at and at[0]:
+        return ("escape_at_line", f"{n}'s collar stopped cueing after three warning rounds, but her fix was "
+                f"{at[1]:.0f} m inside the fence. GPS is a few metres off near the line, so she may still be in. "
+                "It clears when her collar is back to normal, and becomes an escape if a report shows her outside.")
+    return ("escape", f"{n} went past the fence" + (f", {at[1]:.0f} m out" if at else ""))
+
+
 def on_event(conn, collar: int, t: int, e):
     n = name_of(conn, collar)
     simple = {"ESCAPE": ("escape", f"{n} went past the fence"),
@@ -113,12 +137,15 @@ def on_event(conn, collar: int, t: int, e):
               "OVERTEMP": ("overtemp", f"{n}: collar at {e.value} C"),
               "LOW_BATT": ("low_battery", f"{n}: battery {e.value} %")}
     if e.name == "RETURN":
-        clear(conn, "escape", collar, before=t + 1)  # an old RETURN arriving late can't close a newer escape
+        for kind in ("escape", "escape_at_line"):
+            clear(conn, kind, collar, before=t + 1)  # an old RETURN arriving late can't close a newer escape
     elif e.name in simple:
         kind, msg = simple[e.name]
+        if kind == "escape":
+            kind, msg = escape_alert(conn, collar, where(conn, collar, e.lat_e7, e.lon_e7))
         # F15 (Codex #60 O1): by collar time, not arrival order. An old ESCAPE that arrives after a newer report
         # showing her inside is history, not news.
-        if kind in ("escape", "outside_fence") and conn.execute(
+        if kind in ("escape", "escape_at_line", "outside_fence") and conn.execute(
                 "SELECT 1 FROM report WHERE collar_id=%s AND time > to_timestamp(%s) AND state NOT IN (%s, %s) LIMIT 1",
                 (collar, t, ESCAPED, OUTSIDE_ON_ACTIVATION)).fetchone():
             return
@@ -128,7 +155,14 @@ def on_event(conn, collar: int, t: int, e):
 def on_status(conn, collar: int, t: int, s, valid: bool):
     """State seen in a report: closes alerts that are over, and catches an escape whose event hasn't arrived."""
     if s.state != ESCAPED:
-        clear(conn, "escape", collar, before=t - 60)
+        for kind in ("escape", "escape_at_line"):
+            clear(conn, kind, collar, before=t - 60)
+    elif valid and conn.execute("SELECT 1 FROM alert WHERE collar_id=%s AND type='escape_at_line' AND cleared_at IS NULL "
+                                "AND raised_ranch <= %s", (collar, t)).fetchone():
+        at = where(conn, collar, s.lat_e7, s.lon_e7)
+        if at and not at[0]:  # still given up, and now her fix is outside: an escape after all
+            clear(conn, "escape_at_line", collar)
+            raise_alert(conn, *escape_alert(conn, collar, at), collar, t)
     if s.state != OUTSIDE_ON_ACTIVATION:
         clear(conn, "outside_fence", collar, before=t - 60)
     if s.batt_pct >= 20:

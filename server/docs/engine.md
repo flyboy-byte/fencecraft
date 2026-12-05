@@ -169,7 +169,8 @@ Limits: a mark can't be moved or renamed (delete and add); marks are not in the 
 ## Alerts (thresholds PROPOSED)
 | Alert | Raised | Closes |
 |---|---|---|
-| Escaped | ESCAPE event | RETURN, or a later report in another state |
+| Escaped | ESCAPE event with her fix outside her running fence (or unknown) | RETURN, or a later report in another state |
+| Cues stopped at the line | ESCAPE event with her fix inside her running fence; turns into Escaped when a report still ESCAPED is outside | the same |
 | Outside new fence | event | a later report in another state |
 | Pulse board fault, misfire, collar off | event | when marked seen |
 | Low battery | LOW_BATT event | report with 20 % or more |
@@ -239,7 +240,8 @@ reports in a row (now 45 min).
 Findings still open:
 - **Radio loss 5.8 % with 100 collars**, mostly collisions (2,425 of 47,115 uplinks), despite time slots. Not looked into.
 - **GPS error at the line causes false alerts:** two "escaped / outside" alerts were for cows truly inside. The collar
-  also declares ESCAPED after three ignored warnings (firmware-spec), so that alert doesn't always mean "past the fence".
+  also declares ESCAPED after three ignored warnings (firmware-spec), so that alert doesn't always mean "past the fence". **Changed 2026-12-04 (O14):** an ESCAPE whose fix is inside
+  the fence raises "Cues stopped at the line" instead, until a report shows her outside. "Outside the new fence" is unchanged.
 
 ## Known gaps
 - ACTIVITY, LOG_REQUEST, LOG_CHUNK and TIME_BEACON messages are in the protocol but not built (checked 2026-11-28).

@@ -176,7 +176,8 @@ newer report showing her inside opens nothing.
 
 | Alert | Raised when | Closes when |
 |---|---|---|
-| Escaped | ESCAPE from a collar | she's back inside |
+| Escaped | ESCAPE from a collar with her fix outside the fence she runs (or no fence or fix to check) | she's back inside |
+| Cues stopped at the line | ESCAPE with her fix inside that fence: the collar gave up after three warning rounds, and GPS is a few metres off at the line (`alerts.escape_alert`, 2026-12-04). Not always pushed; becomes Escaped if a report shows her outside while still given up | she's back to normal |
 | Outside the new fence | a fence switched on with her outside | she's inside |
 | Pulse board fault / misfire / collar off | that event | you mark it seen |
 | Low battery | LOW_BATT | ≥ 20 % |

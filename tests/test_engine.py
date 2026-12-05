@@ -45,8 +45,8 @@ class Feed:
                    1 if valid else 0)
         return self.uplink(collar, MT_STATUS, s.encode(), t + 1)
 
-    def event(self, collar, t, code, seq, value=0):
-        e = Event(t, code, value, seq, 340515000, -1068985000)
+    def event(self, collar, t, code, seq, value=0, lat=34.0515, lon=-106.8985):
+        e = Event(t, code, value, seq, round(lat * 1e7), round(lon * 1e7))
         import struct
         return self.uplink(collar, MT_EVENT, struct.pack(Event.FMT, t, code, value, seq, e.lat_e7, e.lon_e7), t + 2,
                            F_ACK_REQ)
@@ -209,6 +209,26 @@ def test_fence_delivery_pipeline(app):
     assert len(gj["features"]) == 2
     fs = app.get("/api/state", headers=h).json()["fence"]
     assert fs["current"]["version"] == 1 and fs["next"]["version"] == 2
+
+
+def test_an_escape_with_her_fix_inside_the_fence_waits_for_a_report_outside(app):
+    """O14: the collar also gives up after three warning rounds; a fix inside her fence is GPS at the line, not news."""
+    h, feed = login(app), Feed(app)
+    v = app.post("/api/fences", json={"inclusion": square(), "accept_warnings": True}, headers=h).json()["version"]
+    edge = -106.9 + 0.003  # the square's east side
+    feed.send(feed.status(1000, T0, fence=v), feed.status(1001, T0, fence=v))
+    feed.send(feed.event(1000, T0 + 100, 1, 1, lon=edge - 0.00003))  # ESCAPE, about 3 m inside
+    got = open_alerts(app, h)
+    assert ("escape_at_line", 1000) in got and ("escape", 1000) not in got
+    alert = next(a for a in app.get("/api/alerts", headers=h).json() if a["type"] == "escape_at_line")
+    assert "3 m inside" in alert["message"]
+    feed.send(feed.status(1000, T0 + 600, state=3, fence=v, lon=edge + 0.0003))  # still given up, now 28 m out
+    got = open_alerts(app, h)
+    assert ("escape", 1000) in got and ("escape_at_line", 1000) not in got
+    feed.send(feed.event(1001, T0 + 700, 1, 1, lon=edge + 0.0002))  # a fix outside: an escape straight away
+    assert ("escape", 1001) in open_alerts(app, h)
+    feed.send(feed.event(1001, T0 + 1300, 1, 2, lon=edge - 0.0001), feed.status(1001, T0 + 1400, state=0, fence=v))
+    assert ("escape", 1001) not in open_alerts(app, h)
 
 
 def test_config(app):

@@ -47,9 +47,9 @@ function summaryCard(app, animals, from) {
 }
 
 // Red for the ones that mean an animal or the whole system is at risk now; amber for the rest.
-const SEVERE = new Set(["escape", "outside_fence", "stim_fault", "misfire", "many_pulses", "base_offline", "radio_offline",
+const SEVERE = new Set(["escape", "escape_at_line", "outside_fence", "stim_fault", "misfire", "many_pulses", "base_offline", "radio_offline",
   "herd_silent", "overtemp"]);
-const ALERT_ICON = { escape: "out", outside_fence: "out", low_battery: "battery", collar_silent: "signal", gps_lost: "signal", base_offline: "ranch", radio_offline: "ranch",
+const ALERT_ICON = { escape: "out", escape_at_line: "out", outside_fence: "out", low_battery: "battery", collar_silent: "signal", gps_lost: "signal", base_offline: "ranch", radio_offline: "ranch",
   herd_silent: "herd", move_waiting: "herd", rotation_waiting: "fence", fence_behind: "fence" };
 
 // Many alerts of one kind (a herd walking out gives one per cow): one group, newest three shown, the rest a tap away.
