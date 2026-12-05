@@ -4,9 +4,8 @@ Each job's result is written to `<out>/done/<name>.json` the moment it finishes.
 `<out>/failed/<name>.json` with its error, and the others carry on. Started again with the same `--out`, a job whose
 result is already in `done/` is kept, not run again; failed and missing ones run. `results.json` holds every result so
 far after each job. A job's name comes from what it runs on: its settings, the content of the input files they name
-(ranch `.toml`, weather `.csv`), and the simulator library's own bytes. So an edited ranch file at the same path or a
-rebuilt libopsim is a new job, never a stale result (Codex audit #68 P1, 2026-12-04). Each result also records the
-commit, the library hash and the input hashes it ran on.
+(ranch `.toml`, weather `.csv`), the simulator library's bytes, and the source revision. A changed input is a new job.
+Each result records those identities; old results stay on disk under their earlier names.
 
     results = run_jobs(out, jobs, worker, workers=4)   # jobs: list of settings dicts; worker(settings) -> dict
 """
@@ -15,7 +14,6 @@ from __future__ import annotations
 import hashlib
 import json
 import subprocess
-import sys
 import traceback
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
@@ -37,6 +35,9 @@ def input_hashes(settings: dict) -> dict:
     def visit(v):
         if isinstance(v, str) and v.endswith(INPUT_SUFFIXES) and Path(v).is_file():
             found[v] = _file_hash(Path(v))
+        elif isinstance(v, dict):
+            for x in v.values():
+                visit(x)
         elif isinstance(v, (list, tuple)):
             for x in v:
                 visit(x)
@@ -46,40 +47,42 @@ def input_hashes(settings: dict) -> dict:
     return found
 
 
-_binary = None
-
-
 def binary_id() -> str:
-    """The simulator library the runs load (its bytes, not the commit: a rebuild at the same commit is new)."""
-    global _binary
-    if _binary is None:
-        try:
-            sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sim"))
-            from opsim.native import find_lib
-            _binary = _file_hash(Path(find_lib()))
-        except (ImportError, FileNotFoundError):
-            _binary = "none"
-    return _binary
+    """Fingerprint the native library the runs load."""
+    try:
+        from opsim.native import find_lib
+        return _file_hash(Path(find_lib()))
+    except (ImportError, FileNotFoundError):
+        return "none"
 
 
-def job_name(settings: dict) -> str:
-    """Readable and unique: the main settings, then a hash of all of them, their input files and the library."""
-    s = {k: v for k, v in settings.items() if k != "work"}
+def job_name(settings: dict, *, code: str | None = None, binary: str | None = None,
+             inputs: dict | None = None) -> str:
+    """Readable and unique: the main settings, then their fingerprint."""
+    s = {k: v for k, v in settings.items() if k not in ("work", "_job_name")}
     head = "-".join(f"{k[0]}{s[k]}" for k in NAME_KEYS if k in s and s[k] is not None)
-    key = {"settings": s, "inputs": input_hashes(s), "binary": binary_id()}
+    key = {"settings": s, "inputs": input_hashes(s) if inputs is None else inputs,
+           "binary": binary_id() if binary is None else binary, "code": code_version() if code is None else code}
     digest = hashlib.sha256(json.dumps(key, sort_keys=True, default=str).encode()).hexdigest()[:10]
     return f"{head}-{digest}" if head else digest
 
 
 def code_version() -> str:
-    """The commit the trial runs on, with "+changes" when the working tree differs from it."""
+    """Identify the source revision and any local changes that can affect a run."""
     root = Path(__file__).resolve().parents[1]
     try:
-        head = subprocess.run(["git", "-C", str(root), "rev-parse", "--short", "HEAD"], capture_output=True,
-                              text=True, check=True).stdout.strip()
-        dirty = subprocess.run(["git", "-C", str(root), "status", "--porcelain", "--untracked-files=no"],
-                               capture_output=True, text=True).stdout.strip()
-        return head + ("+changes" if dirty else "")
+        git = ["git", "-C", str(root)]
+        head = subprocess.check_output([*git, "rev-parse", "HEAD"]).decode().strip()
+        diff = subprocess.check_output([*git, "diff", "--binary", "--no-ext-diff", "HEAD"])
+        sources = ("sim", "server", "base", "tools", "firmware")
+        added = subprocess.check_output([*git, "ls-files", "-z", "--others", "--exclude-standard", "--", *sources])
+        if not diff and not added:
+            return head
+        local = hashlib.sha256(diff)
+        for name in sorted(added.decode(errors="surrogateescape").split("\0")[:-1]):
+            local.update(name.encode(errors="surrogateescape") + b"\0")
+            local.update(bytes.fromhex(_file_hash(root / name)))
+        return f"{head}+{local.hexdigest()[:12]}"
     except (OSError, subprocess.CalledProcessError):
         return "unknown"
 
@@ -95,22 +98,24 @@ def run_jobs(out: Path, jobs: list[dict], worker, workers: int = 4, fresh: bool 
     done_dir, failed_dir = out / "done", out / "failed"
     done_dir.mkdir(parents=True, exist_ok=True)
     failed_dir.mkdir(parents=True, exist_ok=True)
-    named = {job_name(j): j for j in jobs}
+    code, binary = code_version(), binary_id()
+    named, inputs_by_name = {}, {}
+    for job in jobs:
+        inputs = input_hashes(job)
+        name = job_name(job, code=code, binary=binary, inputs=inputs)
+        named[name] = job
+        inputs_by_name[name] = inputs
     if fresh:
         for f in [*done_dir.glob("*.json"), *failed_dir.glob("*.json")]:
             f.unlink()
     results = {}
     for name in named:
         f = done_dir / f"{name}.json"
-        if f.exists():
+        if code != "unknown" and f.exists():
             results[name] = json.loads(f.read_text())
     todo = [n for n in named if n not in results]
-    code = code_version()
     if results:
         print(f"kept {len(results)} finished run(s) from {done_dir}; running {len(todo)}", flush=True)
-        other = sorted(n for n, r in results.items() if r.get("code") != code)
-        if other:
-            print(f"note: {len(other)} kept run(s) ran on other code than {code}: {', '.join(other)}", flush=True)
 
     def save_all():
         failed = [json.loads(f.read_text()) for f in sorted(failed_dir.glob("*.json")) if f.stem in named
@@ -119,13 +124,17 @@ def run_jobs(out: Path, jobs: list[dict], worker, workers: int = 4, fresh: bool 
 
     if todo:
         with ProcessPoolExecutor(workers) as pool:
-            futures = {pool.submit(worker, named[n]): n for n in todo}
+            futures = {pool.submit(worker, named[n] | {"_job_name": n}): n for n in todo}
             for fut in as_completed(futures):
                 name = futures[fut]
                 try:
-                    results[name] = fut.result() | {"job": name, "code": code, "binary": binary_id(),
-                                                    "inputs": input_hashes(named[name])}
-                    _write(done_dir / f"{name}.json", results[name])
+                    result = fut.result()
+                    inputs = inputs_by_name[name]
+                    if input_hashes(named[name]) != inputs:
+                        raise RuntimeError("study inputs changed while the job was running")
+                    result |= {"job": name, "code": code, "binary": binary, "inputs": inputs}
+                    _write(done_dir / f"{name}.json", result)
+                    results[name] = result
                     (failed_dir / f"{name}.json").unlink(missing_ok=True)
                 except Exception as e:  # noqa: BLE001 - recorded with its traceback, and the others go on
                     _write(failed_dir / f"{name}.json", {"job": name, "settings": named[name],

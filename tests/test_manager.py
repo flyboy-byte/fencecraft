@@ -174,6 +174,8 @@ def test_a_failed_rotation_read_is_unavailable_not_none_and_a_cut_log_line_is_sk
     m = M.Manager(call, str(log), act=True)
     assert "k1" in m.mem.done
     assert m.tick() == [] and ("POST", "rotation") not in calls
+    m.write({"do": "wait", "key": "after_crash", "t": T0})
+    assert "after_crash" in M.Manager(call, str(log)).mem.done
 
 
 @pytest.mark.parametrize("applied", [True, False])
@@ -198,3 +200,12 @@ def test_c2_an_unanswered_write_is_settled_from_the_ranch_before_anything_else(t
     assert row["do"] == "reconciled" and row["applied"] is applied and row["action"] == first[0]["action"]
     assert again.mem.rotation_started == (T0 + 5 if applied else None) and not again.mem.pending
     assert len(posts) == 1  # not sent twice by the look that settled it
+
+
+def test_a_journal_is_only_replayed_for_its_bound_ranch(tmp_path):
+    log = str(tmp_path / "m.jsonl")
+    manager = M.Manager(lambda *_: None, log, journal_id="mine")
+    manager.write({"do": "wait", "key": "test", "t": T0})
+    assert "test" in M.Manager(lambda *_: None, log, journal_id="mine").mem.done
+    with pytest.raises(ValueError, match="another ranch"):
+        M.Manager(lambda *_: None, log, journal_id="live")

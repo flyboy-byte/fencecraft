@@ -19,6 +19,7 @@ Commands are below, unchanged.
 | `opsim/cattle/stepcheck.py` | F6: the cows at 1 s against 5 s steps, pooled over seeds |
 | `opsim/devices.py` | F14: the collar boundary. Any collar firmware in the same world (`drive()`); the cows get only its sounds and pulses. `python -m opsim.devices --collar opencollar` |
 | `opsim/opencollar.py`, `opencollar/oc_bank.c` | F14: OpenCollar's unchanged C core (pinned checkout in `runs/`, never committed; `python -m opsim.opencollar --clone`), one core and flash per collar. Not their board, radio or buzzer; ours can't talk to it. Tests: `tests/test_opencollar.py` |
+| `opsim/peer_replay.py` | F3 first slice. Run `python -m opsim.peer_replay` from the repo with the native library and pinned OpenCollar checkout. Both cores receive the same fixes from the licensed OpenPasture fixture, including a position gap and a restart. Output distinguishes core state from simulated base reports. Cue feedback is disabled while comparing delivery. |
 | `weather/` | weather traces a run can replay (F27); four synthetic scenes so far |
 
 ## Talks to

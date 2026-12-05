@@ -68,9 +68,12 @@ class FencecraftBank:
         self._now = self.t0
         self.backend = SimBackend(self._sim, self.pasture, self.ids, FenceBook(), lambda: self._now)
 
-    def set_fence(self, rings: list, zone_m: float):
+    def set_fence(self, rings: list, zone_m: float, effective_at: int | None = None):
         """Over our radio, as the base sends it."""
-        self.backend.submit(rings, zone_m, self._now)
+        return self.backend.submit(rings, zone_m, self._now if effective_at is None else effective_at)
+
+    def reboot(self, i: int):
+        self._sim.inp["reboot"][i] = 1
 
     def step(self, now: int, samples: list[Sample]) -> list[Actuation]:
         self._now = now
@@ -142,6 +145,9 @@ class OpenCollarDevices:
     def fence_version(self, i: int) -> int:
         r = self.bank.last[i]
         return int(r["version"]) if r and r["fenced"] else 0
+
+    def reboot(self, i: int):
+        self.bank.boot(i)
 
     def close(self):
         self.bank.close()

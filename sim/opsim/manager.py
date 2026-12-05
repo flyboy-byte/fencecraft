@@ -22,8 +22,9 @@ then is taken as its own, otherwise it was not applied.
 
 It never moves a cow, chooses where cows go (#97), closes a move by force or accepts warnings.
 
-    OP_PASSWORD=... python -m opsim.manager --url http://127.0.0.1:5763 --log runs/manager.jsonl          # shadow
-    OP_PASSWORD=... python -m opsim.manager --url ... --act [--sandbox-cookie op_sbx=...]                  # acts
+    OP_PASSWORD=... python -m opsim.manager --ranch live --url http://127.0.0.1:5763    # shadow
+    python -m opsim.manager --ranch mine --sandbox-cookie op_sbx=... --act              # sandbox
+Use a fresh journal when upgrading a journal that was created before ranch binding.
 """
 from __future__ import annotations
 
@@ -172,18 +173,42 @@ def decide(obs: dict, mem: Memory) -> list[dict]:
 class Manager:
     """Looks, decides, acts through the API and logs. `call(method, path, body)` -> (status, json)."""
 
-    def __init__(self, call, log_path: str, act: bool = False, sandbox: bool = False):
+    def __init__(self, call, log_path: str, act: bool = False, sandbox: bool = False, *, journal_id: str | None = None):
         self.call, self.log_path, self.act, self.sandbox = call, log_path, act, sandbox
         self.mem = Memory()
-        if os.path.exists(log_path):  # a restart carries on from its own log
-            with open(log_path) as f:
-                for line in f:
-                    if not line.strip():
-                        continue
-                    try:
-                        self.mem.apply(json.loads(line))
-                    except json.JSONDecodeError:  # a line cut by a crash mid-write (Codex #68 P2): the act it
-                        continue                  # records is reconciled from the ranch's own state next look
+        if os.path.exists(log_path):
+            self.load_journal(journal_id)
+        if journal_id and (not os.path.exists(log_path) or not os.path.getsize(log_path)):
+            self.write({"journal": journal_id})
+
+    def load_journal(self, journal_id: str | None):
+        with open(self.log_path, "rb+") as journal:
+            first = True
+            for line in iter(journal.readline, b""):
+                offset = journal.tell() - len(line)
+                if not line.strip():
+                    if not line.endswith(b"\n"):
+                        journal.truncate(offset)
+                    continue
+                try:
+                    row = json.loads(line)
+                except (ValueError, UnicodeError):
+                    if line.endswith(b"\n"):
+                        raise ValueError(f"Invalid record in manager journal {self.log_path}") from None
+                    journal.truncate(offset)
+                    break
+                if first and journal_id and row.get("journal") != journal_id:
+                    raise ValueError(f"Manager journal {self.log_path} belongs to another ranch or predates ranch binding")
+                first = False
+                if "journal" not in row:
+                    self.mem.apply(row)
+                if not line.endswith(b"\n"):  # the full record reached disk but its delimiter did not
+                    journal.write(b"\n")
+                    break
+            if first:  # only whitespace or an incomplete first record
+                journal.truncate(0)
+            journal.flush()
+            os.fsync(journal.fileno())
 
     def ask(self, method: str, path: str, body=None):
         """`call`, with an unreachable ranch as code None: the result is unknown, not a failure."""
@@ -289,7 +314,7 @@ def web(url: str, password: str | None, cookie: str | None = None, ranch: str = 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--url", default=os.environ.get("OP_URL", "http://127.0.0.1:5763"))
-    ap.add_argument("--log", default="runs/manager.jsonl")
+    ap.add_argument("--log", help="manager journal (default: one file per target ranch)")
     ap.add_argument("--every", type=float, default=60, help="wall seconds between looks")
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--act", action="store_true", help="carry its decisions out (default: shadow, log only)")
@@ -298,16 +323,22 @@ def main(argv=None):
     ap.add_argument("--sandbox-cookie", help="the sandbox's cookie (with --ranch mine): field visits can see and refit collars")
     ap.add_argument("--resume", action="store_true", help="take over again after a person stepped in")
     a = ap.parse_args(argv)
-    os.makedirs(os.path.dirname(a.log) or ".", exist_ok=True)
+    journal_id = digest({"url": a.url.rstrip("/"), "ranch": a.ranch,
+                         "sandbox": a.sandbox_cookie if a.ranch == "mine" else None})
+    log_path = a.log or f"runs/manager-{a.ranch}-{journal_id}.jsonl"
+    os.makedirs(os.path.dirname(log_path) or ".", exist_ok=True)
     password = os.environ.get("OP_PASSWORD") if a.ranch == "live" else None
     if a.ranch == "live" and not password:
         raise SystemExit("the live ranch needs OP_PASSWORD")
-    m = Manager(web(a.url, password, a.sandbox_cookie, a.ranch), a.log, a.act, a.ranch == "mine")
+    try:
+        m = Manager(web(a.url.rstrip("/"), password, a.sandbox_cookie, a.ranch), log_path, a.act, a.ranch == "mine",
+                    journal_id=journal_id)
+    except ValueError as error:
+        ap.error(str(error))
     if a.resume and m.mem.paused:
         row = {"do": "resume", "key": f"resume:{time.time():.0f}", "why": "told to resume", "t": None}
         m.mem.apply(row)
-        with open(a.log, "a") as f:
-            f.write(json.dumps(row) + "\n")
+        m.write(row)
     while True:
         for row in m.tick():
             print(row["do"], row["why"], flush=True)

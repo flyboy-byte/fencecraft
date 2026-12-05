@@ -6,14 +6,17 @@ fence behind the virtual one:
 - settle (1 d): collars on, **sound only** (the collar's training setting): they hear the tone at the line, no pulse.
 - exposure (2 d): full cues: each cow should hear the sound and then feel a pulse at least once.
 - control (4 d): full cues; pulses should fall as they learn to turn on the sound.
-Done after the week. The phases change the ranch's collar settings (training on, then off) through the normal config
-path, so the collars get them like any setting. The firmware's hard limits are untouched (pulse never sent by air).
+The phases change the ranch's collar settings through the normal config path. The settling and exposure clocks
+wait for application acknowledgements. The firmware's hard limits are untouched (pulse never sent by air).
 Per cow, from what collars report since the start: warnings (`report.warnings`) and PULSE events.
 """
 from __future__ import annotations
 
+from fastapi import HTTPException
+from opcodec import ACK_OK, DG_CONFIG, Config
+
 from .db import get_meta, ranch_now, set_meta
-from . import fences
+from . import fences, moves
 
 KEY = "training"
 D = 86400
@@ -26,59 +29,94 @@ def _settings(conn) -> dict:
     cfg = fences.current_config(conn)
     if cfg:
         return dict(cfg["settings"])
-    from opcodec import Config
     c = Config(1)
     return {k: getattr(c, k) for k in ("audio_scale_s", "level", "training", "report_interval_min", "fix_interval_min")}
 
 
-def _set_training(conn, on: bool):
-    s = _settings(conn)
-    if bool(s.get("training")) != on:
-        fences.set_config(conn, {**s, "training": on})
+def active(conn) -> bool:
+    return (get_meta(conn, KEY) or {}).get("state") == "running"
 
 
-def phase_at(plan: dict, now: int) -> tuple[int, int | None]:
-    """(index of the phase at `now`, when it ends); index len(PHASES) once the week is over."""
-    t = plan["started"]
-    for i, (_, days, _) in enumerate(PHASES):
-        t += days * D
-        if now < t:
-            return i, t
-    return len(PHASES), None
+def _eligible(conn) -> list[dict]:
+    return conn.execute("SELECT id, name FROM collar WHERE NOT retired AND fence_off_at IS NULL ORDER BY id").fetchall()
+
+
+def _request_phase(conn, plan: dict, phase: int):
+    plan.update(phase=phase, phase_started=None,
+                config_version=fences.set_config(conn, {**_settings(conn), "training": phase == 0}))
+
+
+def _roster(conn, plan: dict) -> list[dict]:
+    return plan["cohort"] if "cohort" in plan else _eligible(conn)
+
+
+def _pending_collars(conn, plan: dict, roster: list[dict]) -> list[dict]:
+    if plan.get("config_version") is None:
+        return roster
+    confirmed = {row["collar_id"] for row in conn.execute(
+        "SELECT collar_id FROM delivery WHERE grp=%s AND version=%s AND status=%s",
+        (DG_CONFIG, plan["config_version"], ACK_OK))}
+    return [cow for cow in roster if cow["id"] not in confirmed]
 
 
 def start(conn) -> dict:
-    now = ranch_now(conn)
-    if (cur := get_meta(conn, KEY)) and cur.get("state") == "running":
+    moves.lock(conn)
+    if active(conn):
         return status(conn)
-    set_meta(conn, KEY, {"state": "running", "started": now, "phase": 0, "was_training": bool(_settings(conn).get("training"))})
-    _set_training(conn, True)
+    move = moves.running(conn) or {}
+    settings = _settings(conn)
+    if settings.get("ttl_q") or move.get("lag_report_min"):
+        raise HTTPException(409, "Finish the move with faster collar reports before starting training")
+    roster = _eligible(conn)
+    if not roster:
+        raise HTTPException(409, "Training needs at least one collar on fence")
+    plan = {"state": "running", "started": ranch_now(conn), "was_training": bool(settings.get("training")),
+            "cohort": roster}
+    _request_phase(conn, plan, 0)
+    set_meta(conn, KEY, plan)
     return status(conn)
 
 
 def stop(conn) -> dict:
+    moves.lock(conn)
     plan = get_meta(conn, KEY)
-    if plan and plan.get("state") == "running":
+    if plan and plan["state"] == "running":
         plan.update(state="stopped", ended=ranch_now(conn))
+        fences.set_config(conn, {**_settings(conn), "training": plan.get("was_training", False)})
         set_meta(conn, KEY, plan)
-        _set_training(conn, False)
     return status(conn)
 
 
 def advance(conn):
-    """The job: move to the next phase when its days are up (settings change once, at the boundary)."""
+    """Time in a phase starts only once the requested config has been acknowledged."""
+    if not active(conn):
+        return
+    moves.lock(conn)
     plan = get_meta(conn, KEY)
     if not plan or plan.get("state") != "running":
         return
     now = ranch_now(conn)
-    i, _ = phase_at(plan, now)
-    if i == plan["phase"]:
+    phase = plan["phase"]
+    if "config_version" not in plan:  # Existing in-flight weeks did not record delivery evidence.
+        plan["cohort"] = _eligible(conn)
+        _request_phase(conn, plan, phase)
+    elif plan["phase_started"] is None:
+        roster = _roster(conn, plan)
+        if not roster or _pending_collars(conn, plan, roster):
+            return
+        plan["phase_started"] = now
+        if phase == 0:
+            plan["settled_at"] = now
+        if phase == 1:
+            plan["exposure_at"] = now
+    elif now < plan["phase_started"] + PHASES[phase][1] * D:
         return
-    if plan["phase"] == 0 and i >= 1:
-        _set_training(conn, False)  # exposure: pulses allowed (within the firmware's limits)
-    plan["phase"] = i
-    if i >= len(PHASES):
-        plan.update(state="done", ended=now)
+    elif phase == 0:
+        _request_phase(conn, plan, 1)
+    elif phase == 1:
+        plan.update(phase=2, phase_started=now)
+    else:
+        plan.update(state="done", phase=len(PHASES), ended=now)
     set_meta(conn, KEY, plan)
 
 
@@ -88,21 +126,27 @@ def status(conn) -> dict | None:
         return None
     now = ranch_now(conn)
     end = plan.get("ended") or now
-    since = plan["started"]
-    i, phase_end = phase_at(plan, now) if plan["state"] == "running" else (plan.get("phase", 0), None)
-    exposure = since + PHASES[0][1] * D
+    i = plan["phase"]
+    running = plan["state"] == "running"
+    phase_start = plan.get("phase_started")
+    phase_end = phase_start + PHASES[i][1] * D if running and phase_start is not None else None
+    delivery_pending = running and phase_start is None
+    since = plan.get("settled_at", end + 1 if running or "config_version" in plan else plan["started"])
+    exposure = plan.get("exposure_at", end + 1 if running or "config_version" in plan else since + D)
     warns = {r["collar_id"]: int(r["n"]) for r in conn.execute(
         "SELECT collar_id, sum(warnings) AS n FROM report WHERE time >= to_timestamp(%s) AND time <= to_timestamp(%s) "
         "GROUP BY collar_id", (since, end))}
     pulses = {r["collar_id"]: int(r["n"]) for r in conn.execute(
         "SELECT collar_id, count(*) AS n FROM event WHERE name='PULSE' AND time >= to_timestamp(%s) "
         "AND time <= to_timestamp(%s) GROUP BY collar_id", (exposure, end))}
+    roster = _roster(conn, plan)
     cows = []
-    for c in conn.execute("SELECT id, name FROM collar WHERE NOT retired AND fence_off_at IS NULL ORDER BY id"):
+    for c in roster:
         w, p = warns.get(c["id"], 0), pulses.get(c["id"], 0)
         cows.append({"id": c["id"], "name": c["name"], "warnings": w, "pulses": p, "heard": w > 0, "felt": p > 0})
     return {**plan, "now": now, "phase": i, "phase_end": phase_end,
             "phases": [{"name": n, "days": d, "what": what} for n, d, what in PHASES],
-            "ends": since + sum(d for _, d, _ in PHASES) * D,
+            "ends": end if not running else None,
+            "delivery_pending": delivery_pending, "pending_collars": _pending_collars(conn, plan, roster) if delivery_pending else [],
             "total": len(cows), "heard": sum(c["heard"] for c in cows), "felt": sum(c["felt"] for c in cows),
             "cows": cows}

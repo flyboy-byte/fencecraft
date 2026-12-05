@@ -60,6 +60,8 @@ class Radio:
     def loss_at(self, d_m: float) -> float:
         """Share of frames lost to range at d_m (the shadowing pushes the frame below sensitivity)."""
         pl = self.pl_1m_db + 10 * self.pl_exp * math.log10(max(d_m, 1.0))
+        if not self.shadow_db:
+            return float(pl > self.budget_db)
         return NormalDist().cdf((pl - self.budget_db) / self.shadow_db)
 
     def reach_m(self, loss: float) -> float:

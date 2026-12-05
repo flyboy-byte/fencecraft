@@ -24,7 +24,7 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from trial_jobs import run_jobs  # noqa: E402
+from trial_jobs import job_name, run_jobs  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 # Season: (start date in the year, weather, days of the year it stands for). Spring and autumn share the "mild" weather.
@@ -53,7 +53,7 @@ FAULT_REBOOTS_PER_DAY = 0.05       # random collar resets per collar per day
 
 def season_job(settings: dict) -> dict:
     """One season with the real firmware: opsim.run into its own folder, then the numbers the report needs."""
-    out = Path(settings["work"]) / (settings["season"] + ("-faults" if settings.get("faults") else ""))
+    out = Path(settings["work"]) / "artifacts" / (settings.get("_job_name") or job_name(settings))
     start, weather, _ = SEASONS[settings["season"]]
     run_days = settings["days"] + settings.get("warmup_days", 0)
     cmd = [sys.executable, "-m", "opsim.run", "--days", str(run_days), "--seed", str(settings["seed"]),
@@ -128,16 +128,27 @@ def clean_rows(seasons: list[dict]) -> list[dict]:
     return [s for s in seasons if "error" not in s and s.get("season") in SEASONS and not s.get("faults")]
 
 
-def evidence(seasons: list[dict], requested: list[str]) -> dict:
-    """complete: every requested season ran; incomplete: some did; failed: none did (Codex audit #68 P1). A failed
-    job stays in the list with its error, so a report can't read as if it never existed."""
-    got = {s["season"] for s in clean_rows(seasons)}
-    failed = sorted({(s.get("settings") or {}).get("season", "?") + (" (faults)" if (s.get("settings") or {}).get("faults")
-                                                                    else "") for s in seasons if "error" in s})
-    missing = [k for k in requested if k not in got]
+def evidence(seasons: list[dict], requested: list[str], faults: bool = False) -> dict:
+    """Record which runs finished and whether their invariant checks passed."""
+    wanted = {(season, faulted) for season in requested for faulted in ([False, True] if faults else [False])}
+    completed = {(row["season"], bool(row.get("faults"))): row for row in seasons if "error" not in row}
+    got = set(completed) & wanted
+
+    def label(key):
+        return key[0] + (" (faults)" if key[1] else "")
+
+    failed = sorted({label(((row.get("settings") or {}).get("season", "?"),
+                            bool((row.get("settings") or {}).get("faults")))) for row in seasons if "error" in row})
+    missing = sorted(label(key) for key in wanted - got)
     state = "complete" if not missing and not failed else "failed" if not got else "incomplete"
-    return {"state": state, "requested": list(requested), "ran": sorted(got, key=list(SEASONS).index),
-            "missing": missing, "failed": failed}
+    violations = {label(key): completed[key]["safety_violations"] for key in sorted(got)
+                  if completed[key].get("safety_violations")}
+    unchecked = sorted(label(key) for key in got if completed[key].get("safety_violations") is None)
+    verdict = "failed" if violations else "inconclusive" if state != "complete" or unchecked else "passed"
+    return {"state": state, "requested": list(requested), "ran": sorted(
+            (season for season, faulted in got if not faulted), key=list(SEASONS).index),
+            "missing": missing, "failed": failed, "verdict": verdict,
+            "violations": violations, "unchecked": unchecked}
 
 
 def year(seasons: list[dict]) -> dict:
@@ -222,6 +233,11 @@ def report(seasons: list[dict], y: dict, ranch: list[str], sets: list[str] | Non
         + (f"; missing {', '.join(ev['missing'])}" if ev["missing"] else "")
         + (f"; failed {', '.join(ev['failed'])}" if ev["failed"] else "")
         + ". The numbers below cover only the seasons that ran.", ""]
+    if ev["violations"]:
+        failures = ", ".join(f"{season}: {count}" for season, count in ev["violations"].items())
+        banner += [f"> **Safety check failed.** Recorded invariant violations in {failures}.", ""]
+    elif ev["unchecked"]:
+        banner += [f"> **Safety check inconclusive.** No invariant count for {', '.join(ev['unchecked'])}.", ""]
     if not y:
         return "\n".join([f"# Ranch year ({date.today():%Y-%m-%d}): {', '.join(ranch) or 'default ranch'}", "",
                           *banner, "No season ran, so there is no year to report."]) + "\n"
@@ -246,28 +262,33 @@ def report(seasons: list[dict], y: dict, ranch: list[str], sets: list[str] | Non
     ]).rstrip() + "\n"
 
 
-def bases_line(ranch: list[str], cows: int | None) -> str | None:
-    """One line from tools/bases_needed.py, from the same resolved herd and field as the trial: later ranch files win,
-    as in opsim's merge, and --cows wins over all (Codex audit #68 P1). Reach sites and the capacity count are said
-    apart: the second has no sites or channel plan."""
-    import tomllib
-
-    from bases_needed import bases_needed
+def bases_line(ranch: list[str], cows: int | None, settings: list[str] = ()) -> str:
+    """Estimate reach and capacity using the simulator's resolved land, herd and radio settings."""
+    from bases_needed import Radio, bases_needed
+    from opsim.run import parse_args
+    from opsim.world import Pasture
     from shapely.geometry import box
-    width = height = file_cows = None
-    for f in ranch:
-        d = tomllib.loads(Path(f).read_text())
-        p = d.get("pasture", {})
-        width, height = p.get("width", width), p.get("height", height)
-        file_cows = d.get("run", {}).get("cows", file_cows)
-    n = cows or file_cows or 10
-    r = bases_needed(box(0, 0, float(width or 600), float(height or 400)), int(n))
+
+    flags = [part for file in ranch for part in ("--ranch", file)]
+    flags += [part for value in settings for part in ("--set", value)]
+    if cows is not None:
+        flags += ["--cows", str(cows)]
+    args = parse_args(flags)
+    params = {name: float(value) for name, value in (setting.split("=", 1) for setting in args.set)}
+    radio_defaults = Radio()
+    radio_values = {name: params[name] for name in Radio.__dataclass_fields__ if name != "tx_dbm" and name in params}
+    radio = Radio(tx_dbm=min(params.get("tx_dbm_collar", radio_defaults.tx_dbm),
+                            params.get("tx_dbm_base", radio_defaults.tx_dbm)), **radio_values)
+    land = box(0, 0, args.pasture_kw.get("width", Pasture.width), args.pasture_kw.get("height", Pasture.height))
+    r = bases_needed(land, args.cows, report_min=args.report_min, radio=radio,
+                     sf=int(params.get("sf", 8)), bw=int(params.get("bw_hz", 250_000)))
     sites = f"{r['bases_for_reach']} placed for reach ({r['reach_m']} m at 5 % loss)"
     cap = (f"{r['bases_for_collars']} needed for {r['cows']} collars at {r['collars_per_base']} a base "
            f"({r['move_report_min']:g}-min move reports, {100 * r['max_load']:g} % channel; count only, no sites or "
            "channel plan)")
     return (f"**{r['bases']}** for {r['land_ha']} ha and {r['cows']} collars: {sites}; {cap}; limited by "
-            f"{r['limited_by']}. The simulator runs one.")
+            f"{r['limited_by']}. Radio SF{r['sf']}, {r['bw'] / 1000:g} kHz, {args.report_min:g}-min regular reports. "
+            "The simulator runs one base.")
 
 
 def main(argv=None):
@@ -294,12 +315,12 @@ def main(argv=None):
         jobs += [j | {"faults": True} for j in jobs]
     seasons = run_jobs(a.out, jobs, season_job, a.jobs, fresh=a.fresh)
     y = year(seasons)
-    ev = evidence(seasons, a.seasons)
-    text = report(seasons, y, a.ranch, a.set, bases_line(a.ranch, a.cows), ev)
+    ev = evidence(seasons, a.seasons, faults=a.faults)
+    text = report(seasons, y, a.ranch, a.set, bases_line(a.ranch, a.cows, a.set), ev)
     (a.out / "year.json").write_text(json.dumps({"evidence": ev, "seasons": seasons, "year": y}, indent=1))
     (a.out / "report.md").write_text(text)
     print(text)
-    return 0 if ev["state"] == "complete" else 1  # a study that lacks what was asked for doesn't pass
+    return 0 if ev["verdict"] == "passed" else 1
 
 
 if __name__ == "__main__":
