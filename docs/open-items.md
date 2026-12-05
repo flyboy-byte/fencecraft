@@ -121,4 +121,5 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O53 | Codex #76: a late FENCE_ACTIVE (or older STATUS) rolled back the running fence; evidence now ordered by collar time (`collar.fence_seen_at`) | 2026-12-04 |
 | O54 | Codex #76: a report alone (escaped, fix outside) raised no alert; the newest report now decides, against the fence that report names; a late older ESCAPE changes nothing; unknown fix or fence says so | 2026-12-04 |
 | O55 | Codex #76: more than five phone alerts were bundled with an escape left out of the body but marked sent; escapes go alone, the bundle names every alert (`alerts.bundle`). Muted vs sent still share one marker | 2026-12-04 |
+| O56 | Codex #74: a GPS gap was a straight walk on the cow's page and map and 0 m in the herd report; every view now breaks after a no-fix report or 3 report intervals of silence and counts covered stretches only | 2026-12-04 |
 | O49 | HANDOFF replaced with a short current one | 2026-12-04 |

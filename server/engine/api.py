@@ -98,6 +98,12 @@ HISTORY_FENCES = 200
 HISTORY_SEED_S = 2 * 3600  # how far back to look for where an animal was when a playback stretch begins
 MAX_PULSES = 5000
 SESSION_EPOCH_KEY = "session_epoch"
+GAP_REPORTS = 3  # Codex #74: a track breaks after a report with no fix, or this many report intervals with no report
+
+
+def gap_s(conn) -> int:
+    cfg = fences.current_config(conn)
+    return GAP_REPORTS * 60 * int(cfg["settings"]["report_interval_min"] if cfg else Config(1).report_interval_min)
 
 
 def create_app(settings: Settings) -> FastAPI:
@@ -849,15 +855,25 @@ def create_app(settings: Settings) -> FastAPI:
             since = until - int(hours * 3600)
             rows = conn.execute(
                 "SELECT extract(epoch FROM time)::bigint AS t, ST_Y(geom) AS lat, ST_X(geom) AS lon, state, warnings "
-                "FROM report WHERE collar_id=%s AND time>%s AND time<=%s AND geom IS NOT NULL ORDER BY time",
+                "FROM report WHERE collar_id=%s AND time>%s AND time<=%s ORDER BY time",
                 (cid, when(since), when(until))).fetchall()
             shocks = [p for p in pulses(conn, since, cid) if p["t"] <= until]
-        return {"points": [[r["t"], r["lat"], r["lon"], r["state"], r["warnings"]] for r in rows], "pulses": shocks}
+            gap = gap_s(conn)
+        # Each point: [t, lat, lon, state, warnings, starts a new piece]. A piece breaks after a report with no fix or a
+        # long silence, so the map never draws a straight walk across a gap (Codex #74).
+        points, prev = [], None
+        for r in rows:
+            if r["lat"] is not None:
+                new = prev is None or prev["lat"] is None or r["t"] - prev["t"] > gap
+                points.append([r["t"], r["lat"], r["lon"], r["state"], r["warnings"], int(new and bool(points))])
+            prev = r
+        return {"points": points, "pulses": shocks, "gap_s": gap}
 
     @app.get("/api/collars/{cid}/days", dependencies=app_api)
     def collar_days(cid: int, days: int = 14, d: Database | SandboxDatabase = Depends(ranch_db)):
         """Per ranch day (same day boundary as the collar's own counts), oldest first: warnings, pulses, metres walked.
-        Distance sums straight lines between fixes, so GPS jitter adds a little (about 1-2 m per report)."""
+        Distance sums straight lines between consecutive fixes, so GPS jitter adds a little (about 1-2 m per report);
+        across a report with no fix or a long silence nothing is counted (Codex #74), so it reads low after gaps."""
         days = min(max(days, 1), 31)
         with d.connection() as conn:
             now = ranch_now(conn)
@@ -868,9 +884,10 @@ def create_app(settings: Settings) -> FastAPI:
             for r in conn.execute(
                     "SELECT (extract(epoch FROM time)::bigint / 86400) * 86400 AS day, sum(warnings)::int AS w, "
                     "sum(step)::float AS m, count(geom)::int AS fixes FROM ("
-                    "  SELECT time, warnings, geom, ST_Distance(geom::geography, "
-                    "    lag(geom) OVER (PARTITION BY geom IS NULL ORDER BY time)::geography) AS step "
-                    "  FROM report WHERE collar_id=%s AND time>=%s) x GROUP BY 1", (cid, when(first - 3600))):
+                    "  SELECT time, warnings, geom, CASE WHEN time - lag(time) OVER w <= make_interval(secs => %s) "
+                    "    THEN ST_Distance(geom::geography, (lag(geom) OVER w)::geography) END AS step "
+                    "  FROM report WHERE collar_id=%s AND time>=%s WINDOW w AS (ORDER BY time)) x GROUP BY 1",
+                    (gap_s(conn), cid, when(first - 3600))):
                 if r["day"] in out:
                     out[r["day"]].update(warnings=r["w"] or 0, m=round(r["m"] or 0.0, 1), fixes=r["fixes"])
             for r in conn.execute(
@@ -1077,8 +1094,9 @@ def create_app(settings: Settings) -> FastAPI:
         with d.connection() as conn:
             since = when(ranch_now(conn) - int(hours * 3600))
             return conn.execute(
-                "WITH r AS (SELECT collar_id, warnings, batt, geom, lag(geom) OVER (PARTITION BY collar_id "
-                "  ORDER BY time) AS prev FROM report WHERE time>%(since)s), "
+                "WITH r AS (SELECT collar_id, warnings, batt, geom, CASE WHEN time - lag(time) OVER w "
+                "  <= make_interval(secs => %(gap)s) THEN lag(geom) OVER w END AS prev FROM report WHERE time>%(since)s "
+                "  WINDOW w AS (PARTITION BY collar_id ORDER BY time)), "
                 "s AS (SELECT collar_id, sum(warnings)::int AS warnings, min(batt)::int AS batt_min, "
                 "  coalesce(sum(ST_DistanceSphere(geom, prev)),0)::int AS distance_m "
                 "  FROM r GROUP BY collar_id), "
@@ -1087,7 +1105,7 @@ def create_app(settings: Settings) -> FastAPI:
                 "SELECT c.id, c.name, coalesce(s.warnings,0) AS warnings, coalesce(e.pulses,0) AS pulses, "
                 " coalesce(e.escapes,0) AS escapes, s.batt_min, coalesce(s.distance_m,0) AS distance_m "
                 "FROM collar c LEFT JOIN s ON s.collar_id=c.id LEFT JOIN e ON e.collar_id=c.id "
-                "WHERE NOT c.retired ORDER BY pulses DESC, warnings DESC, c.id", {"since": since}).fetchall()
+                "WHERE NOT c.retired ORDER BY pulses DESC, warnings DESC, c.id", {"since": since, "gap": gap_s(conn)}).fetchall()
 
     @app.get("/api/fleet/health", dependencies=app_api)  # not under /collars/: {cid} would catch it
     def collar_health(d: Database | SandboxDatabase = Depends(ranch_db)):

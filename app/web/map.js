@@ -297,9 +297,11 @@ export class RanchMap {
     this.map.easeTo({ center: point, zoom: Math.max(this.map.getZoom(), zoom ?? 0), offset: [0, -covered / 2] });
   }
 
+  // Pieces break where the engine marks a gap (p[5]: no fix or a long silence before it), so a gap isn't drawn as a walk.
   track(points) {
-    const coords = points.map((p) => [p[2], p[1]]);
-    this.set("track", coords.length > 1 ? [feature({ type: "LineString", coordinates: coords }),
+    const coords = points.map((p) => [p[2], p[1]]), pieces = [];
+    points.forEach((p, i) => { if (!pieces.length || p[5]) pieces.push([]); pieces.at(-1).push(coords[i]); });
+    this.set("track", coords.length > 1 ? [feature({ type: "MultiLineString", coordinates: pieces.filter((x) => x.length > 1) }),
       ...coords.map((c) => feature({ type: "Point", coordinates: c }))] : []);
   }
 

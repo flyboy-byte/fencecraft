@@ -52,7 +52,7 @@ ${pulsed.length ? `<h2>Pulsed most</h2><table>${row(["Animal", "Warnings", "Puls
 <h2>Alerts</h2><p>${Object.entries(byType).map(([k, n]) => `${esc(ALERT_TITLES[k] ?? k)} ×${n}`).join(" · ") || "None."}</p>
 <h2>Collars to look at</h2><p>${health.error ? `Couldn't check collar health (${esc(health.error)}).` : low.map((c) => `${esc(c.name)} (${c.batt ?? "?"} %${c.days_left ? `, ~${Math.round(c.days_left)} d left` : ""})`).join(", ") || "None: every battery is holding."}</p>
 ${paddocks.length ? `<h2>Paddocks</h2><p>${paddocks.join(" · ")}</p>` : ""}
-<p class="muted">Counts come from collar reports; distance is point to point between reports, so it reads low.</p>`;
+<p class="muted">Counts come from collar reports; distance is point to point between reports and skips stretches with no GPS fix, so it reads low.</p>`;
   tab.document.open();
   tab.document.write(html);
   tab.document.close();

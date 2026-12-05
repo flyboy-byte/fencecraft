@@ -844,3 +844,20 @@ def test_a_big_batch_of_alerts_never_hides_an_escape():
     assert sorted(ids) == [i for i in range(1, 13) if i != 9] and title == "11 alerts" and prio == 3
     assert body.count("\n") == 8 and "…and 3 more: 3 " in body  # every alert in the bundle is said
     assert len(alerts.bundle(rows[:5])) == 5
+
+
+def test_a_gps_gap_is_neither_a_walk_nor_a_zero_on_any_screen(app):
+    """Codex #74: two fixes 6 h and ~1.8 km apart with a no-fix report between were one straight walk on the cow's
+    page and map, and 0 m on the herd report. Now every view breaks at the gap and counts only covered stretches."""
+    h, feed = login(app), Feed(app)
+    feed.send(feed.status(1000, T0, lon=-106.8985), feed.status(1000, T0 + 600, lon=-106.8980))  # ~46 m, covered
+    feed.send(feed.status(1000, T0 + 1200, valid=False))  # no fix
+    feed.send(feed.status(1000, T0 + 6 * 3600, lon=-106.8780), feed.status(1000, T0 + 6 * 3600 + 600, lon=-106.8775))
+    with app.app.state.db.connection() as conn:
+        from engine.db import set_ranch_clock
+        set_ranch_clock(conn, T0 + 7 * 3600, paused=True)
+    pts = app.get("/api/collars/1000/track?hours=24", headers=h).json()["points"]
+    assert [p[5] for p in pts] == [0, 0, 1, 0]  # a new piece after the gap
+    day_m = sum(d["m"] for d in app.get("/api/collars/1000/days", headers=h).json()["days"])
+    herd_m = {a["id"]: a["distance_m"] for a in app.get("/api/stats/animals?hours=24", headers=h).json()}[1000]
+    assert 80 < day_m < 110 and 80 < herd_m < 110  # the two covered steps (~46 m each), not the 1.8 km jump
