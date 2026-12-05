@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field
 
 from opcodec import Config
 
-from . import alerts, fences, groups, learning, marks, moves, paddocks, research, rotation, sandbox, strips, training
+from . import alerts, fences, groups, swap, learning, marks, moves, paddocks, research, rotation, sandbox, strips, training
 from .config import Settings
 from .db import VISITOR_FENCED, Database, RanchMissing, SandboxDatabase, get_meta, ranch_now, set_meta
 from .exports import CSV_SLOTS, RanchCSV
@@ -80,6 +80,10 @@ class ConfigIn(BaseModel):
     training: bool
     report_interval_min: int
     fix_interval_min: int
+
+
+class SpareIn(BaseModel):
+    spare_id: int
 
 
 class CollarIn(BaseModel):
@@ -813,9 +817,26 @@ def create_app(settings: Settings) -> FastAPI:
                                "WHERE collar_id=%s AND time>%s", (cid, when(now - 86400))).fetchone()
             day["pulses"] = conn.execute("SELECT count(*) AS n FROM event WHERE collar_id=%s AND name='PULSE' "
                                          "AND time>%s", (cid, when(now - 86400))).fetchone()["n"]
-            rec = conn.execute("SELECT tag, class AS animal_class, born::text AS born, notes FROM collar WHERE id=%s",
-                               (cid,)).fetchone()
-        return {**c, **rec, "events": events, "last24h": day, "ranch_time": now}
+            rec = conn.execute("SELECT tag, class AS animal_class, born::text AS born, notes, replaces, replaced_by "
+                               "FROM collar WHERE id=%s", (cid,)).fetchone()
+            earlier = swap.chain(conn, cid)
+        return {**c, **rec, "earlier_collars": earlier, "events": events, "last24h": day, "ranch_time": now}
+
+    @app.get("/api/spares", dependencies=app_api)
+    def list_spares(d: Database | SandboxDatabase = Depends(ranch_db)):
+        """Collars heard here that carry no animal yet: what a dead collar can be swapped for."""
+        with d.connection() as conn:
+            return swap.spares(conn)
+
+    @app.post("/api/collars/{cid}/replace", dependencies=edit_api)
+    def replace_collar(cid: int, body: SpareIn, request: Request, d: Database | SandboxDatabase = Depends(ranch_db)):
+        if isinstance(d, Database) and not is_owner(request):
+            raise HTTPException(403, "Only the owner can swap a collar")
+        with d.connection() as conn:
+            out = swap.replace(conn, cid, body.spare_id)
+        if isinstance(d, Database):
+            state["rev"] += 1
+        return out
 
     @app.post("/api/collars/{cid}", dependencies=edit_api)
     def set_collar(cid: int, body: CollarIn, request: Request, d: Database | SandboxDatabase = Depends(ranch_db)):

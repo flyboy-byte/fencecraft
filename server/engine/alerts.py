@@ -85,6 +85,8 @@ def not_moving(conn, now: int):
 
 
 def raise_alert(conn, kind: str, message: str, collar: int | None = None, t: int | None = None) -> bool:
+    if collar is not None and conn.execute("SELECT 1 FROM collar WHERE id=%s AND retired", (collar,)).fetchone():
+        return False  # a retired collar (one swapped off a cow, say) still reports into history, never into alerts
     row = conn.execute(
         "INSERT INTO alert (collar_id, type, message, raised_ranch) VALUES (%s,%s,%s,%s) "
         "ON CONFLICT (coalesce(collar_id, 0), type) WHERE cleared_at IS NULL DO NOTHING RETURNING id",

@@ -861,3 +861,25 @@ def test_a_gps_gap_is_neither_a_walk_nor_a_zero_on_any_screen(app):
     day_m = sum(d["m"] for d in app.get("/api/collars/1000/days", headers=h).json()["days"])
     herd_m = {a["id"]: a["distance_m"] for a in app.get("/api/stats/animals?hours=24", headers=h).json()}[1000]
     assert 80 < day_m < 110 and 80 < herd_m < 110  # the two covered steps (~46 m each), not the 1.8 km jump
+
+
+def test_a_spare_collar_takes_the_cow_and_her_record(app):
+    """Codex #74: a replacement used to start as a blank #id while the cow's tag, notes and group stayed on the dead one."""
+    h, feed = login(app), Feed(app)
+    feed.send(feed.status(1000, T0), feed.status(1001, T0), feed.status(2000, T0 + 60))  # 2000: a spare, switched on
+    app.post("/api/collars/1000", json={"name": "Daisy", "tag": "207", "notes": "kicks"}, headers=h)
+    app.post("/api/collars/1001", json={"name": "Bess"}, headers=h)  # a named collar is on a cow: not a spare
+    g = app.post("/api/groups", json={"name": "Sick pen", "collars": [1000]}, headers=h)
+    assert g.status_code in (200, 201), g.text
+    assert [s["id"] for s in app.get("/api/spares", headers=h).json()] == [2000]
+    assert app.post("/api/collars/1000/replace", json={"spare_id": 1001}, headers=h).status_code == 409  # an animal
+    r = app.post("/api/collars/1000/replace", json={"spare_id": 2000}, headers=h)
+    assert r.status_code == 200 and r.json()["name"] == "Daisy"
+    new = app.get("/api/collars/2000", headers=h).json()
+    assert (new["name"], new["tag"], new["notes"], new["replaces"]) == ("Daisy", "207", "kicks", 1000)
+    assert [x["id"] for x in new["earlier_collars"]] == [1000]
+    live = {c["id"]: c for c in app.get("/api/state", headers=h).json()["collars"]}
+    assert live[1000]["retired"] and live[2000]["group_id"] == g.json()["id"] and live[1000]["group_id"] is None
+    feed.send(feed.event(1000, T0 + 120, 1, 1))  # a late ESCAPE from the old collar: history, not an alert
+    assert ("escape", 1000) not in open_alerts(app, h)
+    assert app.post("/api/collars/1000/replace", json={"spare_id": 2000}, headers=h).status_code == 409

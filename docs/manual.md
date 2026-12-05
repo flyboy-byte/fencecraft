@@ -64,6 +64,7 @@ These are compile-time constants. Nothing sent over the air can change them.
   `active_from`. Each switch sends FENCE_ACTIVE at once (the app doesn't wait for the next report).
 - Zone width: 15 m for cattle by default (5-50 m allowed).
 - **Off fence:** the collar drops both fences and goes to SAFE (no fence) until **Back on** sends one.
+- **Put a spare collar on her** (cow page, 2026-12-04, `engine/swap.py`): pick a collar heard on the ranch with no name, tag or group. Her name, tag, class, birth date, notes, group and own fence move to it; the old collar is retired and linked ("now wears collar #N" / "earlier collar"). The spare gets her fence at its next report.
 
 ## 3. Fences in the engine
 *Source: `server/engine/fences.py`, `alerts.py`*
@@ -71,7 +72,7 @@ These are compile-time constants. Nothing sent over the air can change them.
 ### 3a. Which fence is a collar meant to hold?
 | Collar | Holds |
 |---|---|
-| Retired | nothing |
+| Retired | nothing (a retired collar's reports go into its history, never into alerts) |
 | Off fence | nothing (sent "off") |
 | In a group with its own fence | the group's fence |
 | Otherwise | the newest **herd** fence |

@@ -629,6 +629,28 @@ export async function animalSheet(app, id) {
     h("h2", {}, "Latest events"),
     h("ul", { class: "plain" }, c.events.slice(0, 12).map((e) =>
       h("li", {}, h("span", { class: "muted" }, `${when(e.t)} `), e.name.toLowerCase().replaceAll("_", " ")))),
+    // Spare collars (Codex #74): her record moves to the spare; earlier collars stay one tap away.
+    c.replaced_by && h("div", { class: "row" }, h("span", { class: "grow muted" }, `This cow now wears collar #${c.replaced_by}.`),
+      h("button", { onclick: () => app.show(c.replaced_by) }, "Open")),
+    c.earlier_collars?.length > 0 && h("div", { class: "row" }, h("span", { class: "grow muted" },
+      `Earlier collar${c.earlier_collars.length > 1 ? "s" : ""}: ${c.earlier_collars.map((x) => `#${x.id}`).join(", ")}`),
+    h("button", { onclick: () => app.show(c.earlier_collars[0].id) }, "Its history")),
+    !viewOnly() && !c.replaced_by && h("button", { onclick: async () => {
+      let list;
+      try { list = await api("spares"); } catch (e) { toast(e.message); return; }
+      const shown = list.slice(0, 12).map((s) => `#${s.id}${s.last_rx ? `, heard ${when(s.last_rx)}` : ""}`).join("\n");
+      const pick = prompt(`Put a spare collar on ${c.name}. Her name, tag, notes, group and fence move to it, and this `
+        + `collar is retired. Switch the spare on near the base first.\n\nNumber of the spare:${shown ? `\n${shown}` : " (none heard yet)"}`,
+      list[0] ? String(list[0].id) : "");
+      const spare = Number(String(pick ?? "").replace("#", "").trim());
+      if (!spare) return;
+      try {
+        await api(`collars/${id}/replace`, { spare_id: spare });
+        toast(`${c.name} now wears collar #${spare}. It shows as waiting until it reports with her fence.`);
+        app.show(spare);
+        app.refresh(true);
+      } catch (e) { toast(e.message); }
+    } }, "Put a spare collar on her"),
     !viewOnly() && h("button", { onclick: async () => {
       if (!c.retired && !confirm(`Retire ${c.name}? It stops getting fences and alerts.`)) return;
       await api(`collars/${id}`, { retired: !c.retired });
