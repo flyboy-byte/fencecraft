@@ -12,6 +12,12 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | # | Item | Added |
 |---|---|---|
 | M1 | **Gallagher is the benchmark.** "~300 per collar, 2 bucks a month, amazing warranty, accuracy around 3 feet. I have no idea how to match or be equal to that" ([notes](interviews/2026-12-04-gallagher-user.md)). "This needs to be addressed" | 2026-12-04 |
+| M2 | "GPS accuracy... Can we even do that with mesh? And how do we get accuracy? Gallagher apparently is about 3 feet and how do we compete with that" | 2026-12-04 |
+
+**M2, answer so far (PROPOSED, Claude, 2026-12-04):** the radio (mesh or not) doesn't set accuracy; the GPS part does.
+Ours (L76K, single band) is unmeasured; its family's datasheets give about 2.5 m CEP in open sky (REP). Gallagher's FAQ
+claims ±1 m within 20 m of the fence (REP). Next: (a) sim runs at 1 / 1.5 / 3 m error to see what accuracy changes
+for cattle; (b) when there is money, L76K beside a dual-band module on a surveyed point. RTK only if both fall short.
 
 ## Release and server
 | # | Item | Notes | Basis |
