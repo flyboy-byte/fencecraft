@@ -328,6 +328,26 @@ def test_reports_the_base_dropped_are_said_once(app):
     assert app.get("/api/state", headers=h).json()["base"]["dropped"] == 500
 
 
+def test_log_out_everywhere_ends_every_session_and_survives_a_restart(fresh_db):
+    """O8: a lost phone's session can be ended; old-format tokens stop too once it has been used."""
+    settings = Settings(db=fresh_db, password="ranch-password", agent_token="agent-token-123", tick_s=3600)
+    with TestClient(create_app(settings)) as c:
+        phone, laptop = login(c), login(c)
+        c.cookies.clear()
+        assert c.get("/api/state", headers=phone).status_code == 200
+        assert c.post("/api/logout/everywhere").status_code == 401  # only the owner
+        assert c.post("/api/logout/everywhere", headers=laptop).status_code == 200
+        c.cookies.clear()
+        assert c.get("/api/state", headers=phone).status_code == 401
+        assert c.get("/api/state", headers=laptop).status_code == 401
+        again = login(c)
+        c.cookies.clear()
+        assert c.get("/api/state", headers=again).status_code == 200
+    with TestClient(create_app(settings)) as c:  # an engine restart doesn't bring the old sessions back
+        assert c.get("/api/state", headers=phone).status_code == 401
+        assert c.get("/api/state", headers=again).status_code == 200
+
+
 def test_odd_token_is_refused_not_a_crash(app):
     assert app.get("/api/state", headers={"Authorization": "Bearer \u00b2.x".encode()}).status_code == 401
 

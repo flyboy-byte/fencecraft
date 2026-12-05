@@ -25,7 +25,7 @@ from opcodec import Config
 
 from . import alerts, fences, groups, learning, marks, moves, paddocks, research, rotation, sandbox, strips, training
 from .config import Settings
-from .db import VISITOR_FENCED, Database, RanchMissing, SandboxDatabase, ranch_now, set_meta
+from .db import VISITOR_FENCED, Database, RanchMissing, SandboxDatabase, get_meta, ranch_now, set_meta
 from .exports import CSV_SLOTS, RanchCSV
 from .ingest import ingest, when
 from .limits import WindowLimit
@@ -97,12 +97,13 @@ HISTORY_POINTS = 1000   # positions per animal in one playback
 HISTORY_FENCES = 200
 HISTORY_SEED_S = 2 * 3600  # how far back to look for where an animal was when a playback stretch begins
 MAX_PULSES = 5000
+SESSION_EPOCH_KEY = "session_epoch"
 
 
 def create_app(settings: Settings) -> FastAPI:
     settings.check()
     secret = (settings.secret or hashlib.sha256(b"op-session:" + settings.password.encode()).hexdigest()).encode()
-    state = {"rev": 0, "research_prune_at": 0.0, "sandbox_prune_at": 0.0}
+    state = {"rev": 0, "research_prune_at": 0.0, "sandbox_prune_at": 0.0, "epoch": 0}
     login_attempts = WindowLimit(60)
     visitors = Visitors(settings)
     csv_slots = BoundedSemaphore(CSV_SLOTS)
@@ -111,6 +112,8 @@ def create_app(settings: Settings) -> FastAPI:
     async def lifespan(app: FastAPI):
         app.state.db = Database(settings.db)
         app.state.db.ensure_partitions({int(time.time())})
+        with app.state.db.connection() as conn:  # O8: "log out everywhere" survives a restart
+            state["epoch"] = int(get_meta(conn, SESSION_EPOCH_KEY) or 0)
         job = asyncio.create_task(jobs(app.state.db))
         try:
             yield
@@ -180,12 +183,19 @@ def create_app(settings: Settings) -> FastAPI:
         return JSONResponse({"detail": "no sandbox"}, status_code=404)
 
     # ---- auth ----
-    def sign(expires: int) -> str:
-        return f"{expires}.{hmac.new(secret, str(expires).encode(), hashlib.sha256).hexdigest()}"
+    # O8 (2026-12-04): a session names the ranch's session epoch; "Log out on every device" raises the epoch, so every
+    # session signed before it stops working. Tokens from before this change (expires.mac) count as epoch 0.
+    def sign(expires: int, epoch: int | None = None) -> str:
+        epoch = state["epoch"] if epoch is None else epoch
+        body = f"{expires}.{epoch}" if epoch else str(expires)
+        return f"{body}.{hmac.new(secret, body.encode(), hashlib.sha256).hexdigest()}"
 
     def valid(token: str) -> bool:
-        expires = token.split(".", 1)[0]
-        return expires.isascii() and expires.isdecimal() and int(expires) > time.time() and hmac.compare_digest(sign(int(expires)), token)
+        parts = token.split(".")
+        if len(parts) not in (2, 3) or not all(p.isascii() and p.isdecimal() for p in parts[:-1]):
+            return False
+        expires, epoch = int(parts[0]), int(parts[1]) if len(parts) == 3 else 0
+        return expires > time.time() and epoch == state["epoch"] and hmac.compare_digest(sign(expires, epoch), token)
 
     def bearer(headers) -> str:
         h = headers.get("authorization", "")
@@ -308,6 +318,15 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.post("/api/logout")
     def logout(response: Response):
+        response.delete_cookie(COOKIE)
+        return {"ok": True}
+
+    @app.post("/api/logout/everywhere", dependencies=[Depends(owner)])
+    def logout_everywhere(response: Response, d: Database = Depends(db)):
+        """O8: every owner session on every device ends, this one too; the password logs in again."""
+        with d.connection() as conn:
+            state["epoch"] = int(get_meta(conn, SESSION_EPOCH_KEY) or 0) + 1
+            set_meta(conn, SESSION_EPOCH_KEY, state["epoch"])
         response.delete_cookie(COOKIE)
         return {"ok": True}
 

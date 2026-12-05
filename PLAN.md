@@ -288,7 +288,7 @@ new mode.
 | Fence takes up to ~10 min to reach every collar (one report interval) | demo | expected by design; say so in the app |
 | Events before the first GPS fix are stamped 0 | slot-timing scope | welfare log gap |
 | No firmware version in STATUS; no remote update path | firmware-update scope | blocks any fleet |
-| Session tokens can't be revoked; OP_SECRET optional in compose (R2) | repo audit | security, before multi-user |
+| ~~Session tokens can't be revoked~~ ("Log out everywhere", 2026-12-04); OP_SECRET optional in compose (R2) | repo audit | security, before multi-user |
 | Agent's SQLite buffer has no size cap; no data retention job | engine.md | ops |
 | Never run on a Pi; arm64 never built | engine.md | blocks Scale 1 base |
 | Repeater forwarding, timing and loops unspecified | repeater scope | before any repeater |

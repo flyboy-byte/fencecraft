@@ -35,7 +35,7 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O5 | An unwatched ranch resting has not been seen live | covered by a test; takes 3 of its own days (3 real days at 1x), so look after 2026-12-07. 2026-12-04: 4 running, 6 queued, 3 finished, none resting | checked |
 | O6 | New private-ranch features not tried on the live site | drills aimed at one cow, "Add a trial trough" (#72) | checked |
 | O7 | Longer soak: disk growth, load, rate limits shared by all visitors | one address can only make a few ranches a day | as recorded |
-| O8 | Session tokens can't be revoked; `OP_SECRET` optional in compose | needed before more than one user | as recorded (compose checked) |
+| O8 | `OP_SECRET` optional in compose | without it the session key comes from the password; revocation is done (Closed) | as recorded (compose checked) |
 | O9 | No data retention job in the engine database | the agent's buffer cap is done (Closed) | as recorded |
 
 ## Product (app)
@@ -115,4 +115,5 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O51 | Saved lanes show orange on the map and in each paddock's sheet, with Delete (`DELETE /api/lanes/a/b`). Seen in a browser; not deployed | 2026-12-04 |
 | O48 | PLAN §4b: F6, F7, F11, F20, F22, F27, F29 marked done, each with the commit that built it | 2026-12-04 |
 | O9a | Base agent buffer capped at 200,000 messages; drops oldest routine reports, keeps events and acks; engine alerts once per loss (not deployed) | 2026-12-04 |
+| O8a | Sessions can be ended on every device (More tab, `POST /api/logout/everywhere`); survives a restart (not deployed) | 2026-12-04 |
 | O49 | HANDOFF replaced with a short current one | 2026-12-04 |

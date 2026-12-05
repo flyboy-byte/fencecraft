@@ -766,6 +766,11 @@ export async function moreView(app) {
     !sandboxPage && h("div", { class: "row" }, h("button", { onclick: async () => {
       try { localStorage.removeItem("fencecraft-last-ranch"); } catch { /* nothing kept */ }
       await api("logout", {}); location.reload(); } },
-      "Log out")),
+      "Log out"),
+    h("button", { class: "ghost bad", onclick: async () => {
+      if (!confirm("Log out on every device, this one too? Use it if a phone with the ranch on it is lost. The password logs in again.")) return;
+      try { localStorage.removeItem("fencecraft-last-ranch"); } catch { /* nothing kept */ }
+      try { await api("logout/everywhere", {}); } catch (e) { toast(e.message); return; }
+      location.reload(); } }, "Log out everywhere")),
   ];
 }
