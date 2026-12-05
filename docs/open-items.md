@@ -99,7 +99,7 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | Q10 | Pick for the Gallagher user (G4): the five questions in the interview notes | not asked |
 | Q11 | G1b: with 3 m GPS error a cow well inside a strip gets ~25 warnings a day she can't make sense of. Worth a firmware change (smoothing, or judging by the error estimate) before buying better GPS? Touches cue rules (#33) | no change; better GPS is the cleaner fix |
 | Q12 | Install `docker-buildx` and `qemu-user-static` on the laptop so the Pi (arm64) images can really be built here? Or build on the Pi 4 you have | not installed |
-| Q13 | GPS mode 1 doubles winter battery life but raised pulses 22 % and escapes 3 → 9 in the ranch-year run. Make it the firmware default (#33), keep it simulator-only, or first try a faster fix rate in the outer band? | firmware default stays 0; the simulated ranches use 1 (your 2026-12-04 call) |
+| Q13 | GPS mode 1 doubles winter battery life (2 seeds); escapes rose 8 → 18 over both, extra pulses not established. Make it the firmware default (#33), keep it simulator-only, or first try a faster fix rate in the outer band? | firmware default stays 0; the simulated ranches use 1 (your 2026-12-04 call) |
 
 ## For later, not now
 - **Contributing to OpenPasture** (owner, 2026-12-04: prep only). Notes in
@@ -138,5 +138,5 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O34 | Events queued before the first GPS fix are dated by that fix (firmware `date_untimed`; 50 firmware tests pass). Still undated: one already sent, ones from before a reset | 2026-12-05 |
 | O33a | Each collar says its firmware build in its BOOT event (`kFirmwareVersion`, now 2); the cow page shows it (not deployed) | 2026-12-05 |
 | O19 | Paddock chips that would overlap hide until you zoom in (herd's first, then bigger paddocks); seen in a browser on the live paddocks (not deployed) | 2026-12-05 |
-| O28 | GPS mode 1, ranch year: worst winter collar 8 → 16 days from full, net charging outside winter; but pulses +22 % and escapes 3 → 9 (one seed). Table: firmware/docs/battery-estimate.md | 2026-12-05 |
+| O28 | GPS mode 1, ranch year, 2 seeds: worst winter collar 8 → 16 and 9 → 20 days from full, net charging outside winter. Pulses +22 % / +9.6 % (not established); escapes 8 → 18 over both seeds. Table: firmware/docs/battery-estimate.md | 2026-12-05 |
 | O49 | HANDOFF replaced with a short current one | 2026-12-04 |

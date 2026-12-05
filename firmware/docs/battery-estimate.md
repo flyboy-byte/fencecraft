@@ -84,7 +84,19 @@ only every 10 s or more in the outer band, a cow walking in is first seen deeper
 a pulse. One seed; escapes are few. Firmware default stays mode 0 (#33, owner's call: Q13).
 
 Checked: not a dead-battery effect. No collar fell below 45 % in mode 0 (lowest 0.448) and none was in SAFE at the end
-of any season. **Seed 2 running (rule written first):** if mode 1 again shows 10 % or more extra pulses, the effect is real.
+of any season. **Seed 2 (rule written first: 10 % or more extra pulses again means the effect is real):**
+
+| Seed 2 | Mode 0 | Mode 1 |
+|---|---|---|
+| Worst winter collar from full | 9 days | 20 days |
+| Net mAh/cow/day, winter / spring / summer / autumn | 207 / 72 / 20 / 102 | 84 / -49 / -39 / -22 |
+| Pulses a head a year | 408 | 447 (+9.6 %) |
+| Escapes in the samples | 5 | 9 |
+| Worst season inside | 0.943 | 0.963 |
+
+Verdict over two seeds: **the battery gain holds** (winter worst collar doubles: 8 → 16 and 9 → 20 days). **Extra pulses:
+not established** (+22 % on seed 1, +9.6 % on seed 2, just under the bar). **Escapes rose on both seeds** (3 → 9, 5 → 9;
+8 → 18 in all), small counts. Inside is mixed. Q13 stays the owner's call.
 
 ## Not covered
 Cold-weather capacity loss (Li-ion loses a lot below 0 °C and the charge is gated to 0-45 °C by design), self-discharge,
