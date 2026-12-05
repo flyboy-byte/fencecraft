@@ -1,6 +1,6 @@
 # HANDOFF — Fencecraft
 
-Written 2026-12-04 (late), Claude. Direction: [ROADMAP.md](ROADMAP.md). Plan: [PLAN.md](PLAN.md) §3.
+Written 2026-12-05 (morning), Claude. Direction: [ROADMAP.md](ROADMAP.md). Plan: [PLAN.md](PLAN.md) §3.
 **Everything open, with the owner's own list at the top: [docs/open-items.md](docs/open-items.md).**
 The day's release-by-release history: this file [at `39b79d8`](https://github.com/flyboy-byte/fencecraft/blob/39b79d8/HANDOFF.md).
 
@@ -16,9 +16,17 @@ The day's release-by-release history: this file [at `39b79d8`](https://github.co
   map, deletable (O17, O51); hand move during a rotation no longer stalls it (O18); agent outbox cap (O9); log out
   everywhere (O8); fence evidence by collar time (O53); phone bundles never hide an escape (O55); tracks break at GPS
   gaps (O56); spare collar swap (O57). Codex audits #74-#76 drove O52-O57.
-- Full check on `7f128e3`: **368 passed, none skipped**, firmware 49, board built. Ready to release when the owner says.
-- Codex PRs #74-#76 (audit reports) still open: their findings are fixed (O52-O57); merging was left to the owner.
-- Owner's items still open: G2 (money), G4 (ask the Gallagher user), G5 (warranty answer; the swap now works).
+- **Also not deployed, built 2026-12-05** (owner: "anything with questions move to open, keep going"): phone status
+  per alert and fence confirmation age (O58); grazing record export (O13); firmware dates pre-fix events (O34) and
+  says its build at boot (O33); overlapping paddock chips hide (O19); manual tab by tab, glossary, alerts and exports;
+  rancher demo kit (`docs/business/rancher-walkthrough.md`); `tools/gps_sweep.py` and the G1b result (strip width
+  matters on its own; GPS error drives false warnings, not containment); arm64 readiness checked (O35).
+- Full check on `f1dca88`: **370 passed, none skipped**, firmware 50, board built. After it only the O19 chip change
+  (JS) and docs. Run `tools/release.sh --check-only` once more, then release when the owner says (Q1).
+- **Questions for the owner: `docs/open-items.md` "Waiting on your answer", Q1-Q12**, each with the default in use.
+- Running at 08:00Z: two ranch-year battery runs, GPS mode 0 vs 1 (O28, expectation written first):
+  `runs/ranch-year-gnss-{0,1}-2026-12-05.txt`. Write the result into O28 and firmware/docs/battery-estimate.md.
+- Look after ~09:30Z: the live 10x private ranch `sbx_57e40993917bb2ee` should go to "resting" (O5).
 
 ## To release
 `tools/release.sh "what changed"` (about 11 minutes; `--check-only` first if unsure). Needs a clean `main` level with
