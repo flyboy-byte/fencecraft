@@ -31,7 +31,7 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O1 | Block a deploy without a passing check | `ship.sh` only warns today. Say whether to allow an emergency override | checked; owner: later |
 | O2 | Practise restoring a backup into a throwaway database | never done | checked; owner: later |
 | O3 | Database dumps hold visitor IPs | three newest kept; the standing rule is old `pre-*` dumps gone by 2026-12-30 | checked |
-| O4 | Visitors wait when the four sandbox slots are full | 6 ranches were queued, 4 running. Nobody has measured the live ranch's freshness under that load | checked |
+| O4 | Visitors wait when the four sandbox slots are full | 6 ranches queued, 4 running. Measured 2026-12-04: see Closed; a visitor in the queue still waits | checked |
 | O5 | An unwatched ranch resting has not been seen live | covered by a test; takes 3 of its own days (3 real days at 1x), so look after 2026-12-07. 2026-12-04: 4 running, 6 queued, 3 finished, none resting | checked |
 | O6 | New private-ranch features not tried on the live site | drills aimed at one cow, "Add a trial trough" (#72) | checked |
 | O7 | Longer soak: disk growth, load, rate limits shared by all visitors | one address can only make a few ranches a day | as recorded |
@@ -116,4 +116,5 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O48 | PLAN §4b: F6, F7, F11, F20, F22, F27, F29 marked done, each with the commit that built it | 2026-12-04 |
 | O9a | Base agent buffer capped at 200,000 messages; drops oldest routine reports, keeps events and acks; engine alerts once per loss (not deployed) | 2026-12-04 |
 | O8a | Sessions can be ended on every device (More tab, `POST /api/logout/everywhere`); survives a restart (not deployed) | 2026-12-04 |
+| O4a | Live ranch freshness with 4 sandboxes running (2026-12-04 night, 2 min, read only): base heard every 1-12 s, median collar report 4-5 min old, oldest 16 min (10-min reports); server load 0.15-0.3, 5.6 GB memory free. Fresh | 2026-12-04 |
 | O49 | HANDOFF replaced with a short current one | 2026-12-04 |
