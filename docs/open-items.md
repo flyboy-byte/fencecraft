@@ -81,7 +81,7 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O40 | Before any real-ranch trial | bench tests, safety and welfare review, site survey, a named person for stop and recovery | as recorded |
 | O41 | Unknowns only the outside world answers | hide impedance, collar loss rates, NRCS payment, tariffs, escape liability, neck sizes, GPS under brush (PLAN §4c) | as recorded |
 
-## Waiting on your answer (older)
+## Waiting on your answer
 | # | Question | Default until answered |
 |---|---|---|
 | O42 | Which safety rules are "dumb", and why (#30-#35) | rules unchanged |
@@ -90,6 +90,16 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O45 | Sandbox rules: keep history on reset, lifetime, speed, daily moves (#66) | as built |
 | O46 | How long to keep the visitor IP log | 30 days |
 | O47 | Rest target of 30 days (Claude's guess) | 30, a ranch setting |
+| Q1 | Release tonight's batch (O8-O57, check passed on `7f128e3`)? | not deployed until you say |
+| Q2 | Merge Codex audit PRs #74, #75, #76 (report files; findings already fixed) | left open |
+| Q3 | Remove the 5 leftover `openpasture-test-*` database containers on the laptop | left running |
+| Q4 | How long the engine keeps collar reports (no retention job, O9) | keep everything |
+| Q5 | Which collars count as spares: today any collar with no name, tag or group (an unnamed cow's collar looks the same) | that rule; the owner picks by number |
+| Q6 | Do you want herd data offline on the phone (O11)? | no |
+| Q7 | Shared ranch roles and invites (O10)? | one owner login |
+| Q8 | Who should get which alerts (O12)? | every pushed alert to the one ntfy topic |
+| Q9 | The warranty answer (G5): spare with the herd, owner swaps, parts at cost? | not offered |
+| Q10 | Pick for the Gallagher user (G4): the five questions in the interview notes | not asked |
 
 ## For later, not now
 - **Contributing to OpenPasture** (owner, 2026-12-04: prep only). Notes in
