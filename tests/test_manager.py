@@ -1,6 +1,8 @@
 """F29 slices A-C: the simulated ranch manager (sim/opsim/manager.py)."""
 import json
 
+import pytest
+
 from conftest import fresh_db, postgres  # noqa: F401
 from test_engine import T0, Feed, app, login, square  # noqa: F401
 
@@ -172,3 +174,27 @@ def test_a_failed_rotation_read_is_unavailable_not_none_and_a_cut_log_line_is_sk
     m = M.Manager(call, str(log), act=True)
     assert "k1" in m.mem.done
     assert m.tick() == [] and ("POST", "rotation") not in calls
+
+
+@pytest.mark.parametrize("applied", [True, False])
+def test_c2_an_unanswered_write_is_settled_from_the_ranch_before_anything_else(tmp_path, applied):
+    log = tmp_path / "m.jsonl"
+    posts, rotation = [], [None]
+
+    def call(method, path, body):
+        if path == "state":
+            return 200, state(T0, [(1, T0 - 60), (2, T0 - 60)])
+        if method == "GET":
+            return 200, rotation[0]
+        posts.append(body)
+        if applied:
+            rotation[0] = {"state": "running", "started": T0 + 5, "steps": body["steps"]}
+        raise TimeoutError("no answer")
+
+    first = M.Manager(call, str(log), act=True).tick()
+    assert first[0]["unknown"] and first[0]["action"]
+    again = M.Manager(call, str(log), act=True)  # restarted before it knew
+    [row] = again.tick()
+    assert row["do"] == "reconciled" and row["applied"] is applied and row["action"] == first[0]["action"]
+    assert again.mem.rotation_started == (T0 + 5 if applied else None) and not again.mem.pending
+    assert len(posts) == 1  # not sent twice by the look that settled it

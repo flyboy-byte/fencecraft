@@ -36,7 +36,7 @@ Previous handoff with the engine timeline: [at `2afe9e2`](https://github.com/fly
 - UI leftovers done 2026-12-04: desktop (tabs down the left, centred pages), settings help text, herd rows.
 - Not deployed since `4eef5f9`: A6 doc rows, `forage_by_intake` (off by default) and the on/off ranch setting fix.
   No full check on them. No background runs left.
-- C2 rest: reconcile an unknown manager write by action id.
+- C2 and D4 done 2026-12-04.
 - F: OpenPasture paddock fixture, OpenCollar timed sounds, two-core replay.
 - Product questions for the owner from #68's parity table: shared ranch roles/invites, offline herd data.
 

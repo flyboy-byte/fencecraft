@@ -16,6 +16,10 @@ work that takes ranch time. It sits beside the scripted stress owner (`scenario.
   the cow would) and puts a collar that came off back on; elsewhere it asks a person. Tasks live in the log, so a
   restart neither repeats nor skips one.
 
+A write is logged with an action id before it is sent. If the answer never comes (timeout, crash), the next look
+settles it from the ranch's own state before anything else is decided: a rotation of the same paddocks started since
+then is taken as its own, otherwise it was not applied.
+
 It never moves a cow, chooses where cows go (#97), closes a move by force or accepts warnings.
 
     OP_PASSWORD=... python -m opsim.manager --url http://127.0.0.1:5763 --log runs/manager.jsonl          # shadow
@@ -69,12 +73,21 @@ class Memory:
     paused: str | None = None                    # why it stepped back (a person took over), None when running
     tasks: list = field(default_factory=list)    # field tasks: {"id", "collar", "due", "state"}
     retry_at: dict = field(default_factory=dict)  # request key -> ranch time it may be tried again
+    pending: dict | None = None                  # a write sent with no known result yet (its "intent" row)
 
     def apply(self, row: dict):
         """Replay one log row into memory."""
-        self.done.add(row["key"])
         do = row["do"]
-        if do == "start_rotation" and row.get("ok"):
+        if do == "intent":
+            self.pending = row
+            return
+        self.done.add(row["key"])
+        if do in ("start_rotation", "reconciled") and not row.get("unknown"):
+            self.pending = None
+        if do == "reconciled":
+            if row["applied"]:
+                self.rotation_started = row["started"]
+        elif do == "start_rotation" and row.get("ok"):
             self.rotation_started = row.get("started")
         elif do == "start_rotation" and row.get("retry_at"):
             self.retry_at[row["key"]] = row["retry_at"]
@@ -94,6 +107,13 @@ def decide(obs: dict, mem: Memory) -> list[dict]:
     """Pure: the decisions for this look. Each has "do", "key" (stops a repeat) and "why"."""
     out: list[dict] = []
     t = obs["t"]
+    if mem.pending:  # settle the unanswered write first; nothing else is decided on top of it
+        sent, rot = mem.pending, obs["rotation"]
+        wanted = [s["paddock_id"] for s in sent["body"]["steps"]]
+        applied = bool(rot and rot["paddocks"] == wanted and rot["started"] is not None and rot["started"] >= sent["t"])
+        return [{"do": "reconciled", "key": sent["key"], "action": sent["action"], "applied": applied,
+                 "started": rot["started"] if applied else None,
+                 "why": "the unanswered rotation request " + ("took effect" if applied else "did not take effect")}]
     new = lambda d: out.append(d) if d["key"] not in mem.done else None  # noqa: E731
 
     # Field work first: a visit that is due is finished whatever else is going on.
@@ -165,11 +185,24 @@ class Manager:
                     except json.JSONDecodeError:  # a line cut by a crash mid-write (Codex #68 P2): the act it
                         continue                  # records is reconciled from the ranch's own state next look
 
+    def ask(self, method: str, path: str, body=None):
+        """`call`, with an unreachable ranch as code None: the result is unknown, not a failure."""
+        try:
+            return self.call(method, path, body)
+        except (OSError, ValueError):  # refused, timed out, reset, or half an answer
+            return None, None
+
+    def write(self, row: dict):
+        with open(self.log_path, "a") as f:
+            f.write(json.dumps(row) + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+
     def look(self) -> dict | None:
-        code, state = self.call("GET", "state", None)
+        code, state = self.ask("GET", "state")
         if code != 200:
             return None
-        code, rot = self.call("GET", "rotation", None)
+        code, rot = self.ask("GET", "rotation")
         if code != 200:  # unavailable is not "no rotation": deciding on it could start a second one (Codex #68 P2)
             return None
         return observe(state, rot)
@@ -183,16 +216,22 @@ class Manager:
             # The request goes in the log with the decision, so a run can be replayed and an unknown result checked.
             row = dict(d) | {"t": obs["t"], "saw": digest(obs), "shadow": not self.act}
             if self.act:
+                if d["do"] == "start_rotation":
+                    row["action"] = f"{d['key']}@{obs['t']}"
+                    intent = row | {"do": "intent"}
+                    self.write(intent)
+                    self.mem.apply(intent)
                 row |= self.carry_out(d, obs)
             self.mem.apply(row)
-            with open(self.log_path, "a") as f:
-                f.write(json.dumps(row) + "\n")
+            self.write(row)
             rows.append(row)
         return rows
 
     def carry_out(self, d: dict, obs: dict) -> dict:
         if d["do"] == "start_rotation":
-            code, out = self.call("POST", "rotation", d["body"])
+            code, out = self.ask("POST", "rotation", d["body"])
+            if code is None or code >= 500:
+                return {"unknown": True}
             if code in (200, 201):
                 return {"ok": True, "started": out.get("started")}
             if code == 409 and isinstance(out, dict) and out.get("warnings"):  # never accepted for you
@@ -206,13 +245,14 @@ class Manager:
         """At the cow. A sandbox lets it see the collar itself; anywhere else a person has to."""
         if not self.sandbox:
             return {"found": None, "ask_person": f"collar {collar}: go and look"}
-        code, movement = self.call("GET", "sandbox/movement", None)
+        code, movement = self.ask("GET", "sandbox/movement")
         seen = ((movement or {}).get("truth") or {}).get("collars", {}).get(str(collar)) if code == 200 else None
         if not seen:
             return {"found": "couldn't find it"}
         if not seen.get("on_cow", True):
-            code, _ = self.call("POST", "sandbox/drill", {"kind": "refit", "collar_id": collar})
-            return {"found": "collar off, in the grass", "fixed": code < 300}
+            code, _ = self.ask("POST", "sandbox/drill", {"kind": "refit", "collar_id": collar})
+            # unknown (None): the collar stays unheard if it didn't happen, and the next silence sends a new visit
+            return {"found": "collar off, in the grass", "fixed": None if code is None else code < 300}
         return {"found": {k: seen.get(k) for k in ("battery", "gps", "safe", "faults", "base_m")}}
 
 
