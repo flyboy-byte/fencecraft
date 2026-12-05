@@ -1,6 +1,6 @@
 # Rancher readiness, public parity, and OpenPasture contribution audit
 
-Reviewed 2026-12-05. Fencecraft main was `74872c5`. The handoff records `aa2d36c` live with 345 passing checks, and [PR #72](https://github.com/flyboy-byte/fencecraft/pull/72) was open at `6a9c638`. OpenPasture app main was `115e8e8`; its latest published release was `v0.2.2`. OpenCollar main and the tested Fencecraft pin were both `de11033`. The three repositories are public. [Fencecraft handoff](../../HANDOFF.md) · [OpenPasture releases](https://github.com/open-pasture/openpasture/releases) · [OpenCollar](https://github.com/open-pasture/opencollar)
+Reviewed 2026-12-05. Fencecraft code was reviewed at `74872c5`. Main advanced to the docs-only `52b58a9`, which records `74872c5` deployed, and [PR #72](https://github.com/flyboy-byte/fencecraft/pull/72) was open at `6a9c638`. OpenPasture app main was `115e8e8`; its latest published release was `v0.2.2`. OpenCollar main and the tested Fencecraft pin were both `de11033`. The three repositories are public. [Fencecraft handoff](../../HANDOFF.md) · [OpenPasture releases](https://github.com/open-pasture/openpasture/releases) · [OpenCollar](https://github.com/open-pasture/opencollar)
 
 ## Which earlier plans still apply
 
