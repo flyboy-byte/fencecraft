@@ -100,6 +100,7 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 ## For later, not now
 - **Contributing to OpenPasture** (owner, 2026-12-04: prep only). Notes in
   [audit #73](audits/codex-rancher-and-openpasture-readiness-2026-12-05.md). Send nothing.
+  First fix drafted and rechecked 2026-12-04: [prep note](research/openpasture-first-contribution-prep.md).
 
 ## Doc cleanup
 | # | Item | Notes |

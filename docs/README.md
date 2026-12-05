@@ -43,6 +43,7 @@ Tests: `tests/` (Python, all rooms) and `firmware/common/tests/` (C++).
 | [sim-prior-art-2026-12-01.md](research/sim-prior-art-2026-12-01.md) | Other livestock, grazing, LoRa and device simulators: what to borrow (Renode, movement-model fitting, intake equations, radio checks); mostly unverified |
 | [competitor-openpasture-2026-12-01.md](research/competitor-openpasture-2026-12-01.md) | openpasture / OpenCollar: who, collar prototype, $249 target and reservations, their simulator read in source against ours |
 | [welfare-and-stimulus.md](../hardware/docs/welfare-and-stimulus.md) | Welfare and stimulus design evidence |
+| [openpasture-first-contribution-prep.md](research/openpasture-first-contribution-prep.md) | Their quickstart mismatch, rechecked, with a draft fix; not sent |
 | [regulations.md](research/regulations.md) | Regulatory scope (PARKED) |
 | [regulatory-and-ip.md](research/regulatory-and-ip.md) | Regulatory and IP digest |
 | [ref/](research/ref/) | Competitor collar data and the owner's Monil photo |
