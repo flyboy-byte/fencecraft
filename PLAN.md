@@ -107,7 +107,7 @@ restarted from North-east (NE, SE, SW, NW, 2 d each; moves now guided, #109), 68
 | # | Item | Done when |
 |---|---|---|
 | F1 | One OpenPasture paddock in the sandbox | a licensed fixture of their paddock geometry, source and coordinates kept, previewed with our fence checks; bad geometry refused without sending **Done 2026-12-04:** `tests/fixtures/openpasture/` (their Apache-2.0 `op-geo` paddock with pond and barn; their app is AGPL now), tests/test_openpasture_paddock.py |
-| F2 | Timed sounds for OpenCollar (old F14 gate 4) | their timed beeps modelled before any cow comparison |
+| F2 | Timed sounds for OpenCollar (old F14 gate 4) | their timed beeps modelled before any cow comparison **Looked at 2026-12-04, not done:** `devices.drive` already counts each beeped second as sound, so repeats make one episode. How much weaker a 300 ms beep (volume rising, no rising pitch) is than our tone has no data behind it; picking a number would decide the comparison. Needs a source or the owner |
 | F3 | One world, two cores | same land, herd, seed and time on our collar and theirs (each in its own process until C4); command, what each core applied and what the operator saw; one late report and one restart |
 
 ### Paused (engine; resume only when the owner asks)
