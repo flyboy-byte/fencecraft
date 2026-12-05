@@ -6,6 +6,15 @@ import json
 import sqlite3
 import uuid
 
+from opcodec import MT_EVENT
+
+# O9 (2026-12-04): the outbox is capped, so an engine down for weeks can't fill the Pi's card. A message is ~200 bytes,
+# so 200,000 is ~40 MB: about two weeks of 100 collars reporting every 10 minutes. Over the cap the oldest routine
+# messages go first (collar reports, base status); collar events (escapes, pulses: the welfare record) and fence
+# acknowledgements are kept. What was dropped is counted and reported.
+OUTBOX_CAP = 200_000
+CHECK_EVERY = 1000
+
 
 class Store:
     def __init__(self, path: str):
@@ -25,6 +34,8 @@ class Store:
             self.db.execute("ALTER TABLE downlink ADD COLUMN attempt INTEGER NOT NULL DEFAULT 0")
         if self.get("store_id") is None:
             self.set("store_id", uuid.uuid4().hex)
+        self.cap, self.pushes = OUTBOX_CAP, 0
+        self.trim()
 
     def close(self):
         self.db.close()
@@ -47,6 +58,25 @@ class Store:
     # ---- uplinks waiting for the engine ----
     def push(self, msg: dict):
         self.db.execute("INSERT INTO outbox(msg) VALUES(?)", (json.dumps(msg, separators=(",", ":")),))
+        self.pushes += 1
+        if self.pushes % CHECK_EVERY == 0:
+            self.trim()
+
+    def trim(self) -> int:
+        """Over the cap: drop the oldest routine messages down to 90 % of it. Returns how many went."""
+        over = self.backlog() - self.cap
+        if over <= 0:
+            return 0
+        n = over + self.cap // 10
+        gone = self.db.execute(
+            "DELETE FROM outbox WHERE seq IN (SELECT seq FROM outbox WHERE NOT (json_extract(msg, '$.kind') = 'uplink' "
+            "AND json_extract(msg, '$.type') = ?) AND json_extract(msg, '$.kind') <> 'downlink_acked' "
+            "ORDER BY seq LIMIT ?)", (MT_EVENT, n)).rowcount
+        self.set("outbox_dropped", self.get("outbox_dropped", 0) + gone)
+        return gone
+
+    def dropped(self) -> int:
+        return self.get("outbox_dropped", 0)
 
     def peek(self, limit: int = 500) -> list[tuple[int, dict]]:
         return [(s, json.loads(m)) for s, m in

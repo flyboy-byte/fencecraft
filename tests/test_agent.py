@@ -146,3 +146,23 @@ def test_a_brand_new_base_reserves_a_counter_range_too(tmp_path):
         store.close()
         store, agent, sent = make(tmp_path / "a.db")
     assert starts[1] - starts[0] >= FC_MARGIN
+
+
+def test_a_full_outbox_drops_the_oldest_reports_and_keeps_events_and_acks(tmp_path):
+    """O9: an engine down for weeks can't fill the Pi's card; the welfare record and fence acks stay."""
+    store = Store(str(tmp_path / "a.db"))
+    store.cap = 100
+    with store:
+        for i in range(150):
+            kind = "event" if i % 5 == 0 else "ack" if i % 7 == 0 else "status"
+            msg = ({"kind": "uplink", "type": MT_EVENT, "i": i} if kind == "event" else
+                   {"kind": "downlink_acked", "i": i} if kind == "ack" else {"kind": "uplink", "type": 1, "i": i})
+            store.push(msg)
+        gone = store.trim()
+    left = [m for _, m in store.peek(1000)]
+    assert len(left) == 90 and gone == 60 and store.dropped() == 60
+    kept = {m["i"] for m in left}
+    assert all(i in kept for i in range(150) if i % 5 == 0 or i % 7 == 0)  # every event and ack
+    assert min(m["i"] for m in left if m["kind"] == "uplink" and m["type"] == 1) > 60  # the oldest reports went first
+    store.close()
+    assert Store(str(tmp_path / "a.db")).dropped() == 60  # the count survives a restart

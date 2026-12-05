@@ -124,5 +124,5 @@ class Agent:
 
     def stats(self) -> dict:
         d = self.store.downlinks().values()
-        return {"backlog": self.store.backlog(), "bad_usb_frames": self.deframer.bad,
+        return {"backlog": self.store.backlog(), "dropped": self.store.dropped(), "bad_usb_frames": self.deframer.bad,
                 "downlinks_waiting": sum(not x["acked"] for x in d), "base_status": self.base_status}

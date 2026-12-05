@@ -216,7 +216,7 @@ export const KINDS = {
   off: { label: "Off fence", color: "#a8a29a" },
 };
 export const ALERT_TITLES = {
-  escape: "Escaped", escape_at_line: "Cues stopped at the line", outside_fence: "Outside the new fence", stim_fault: "Pulse board fault", misfire: "Misfire",
+  escape: "Escaped", escape_at_line: "Cues stopped at the line", base_dropped: "Base dropped old reports", outside_fence: "Outside the new fence", stim_fault: "Pulse board fault", misfire: "Misfire",
   collar_off: "Collar off", overtemp: "Too hot", low_battery: "Low battery", gps_lost: "No GPS",
   many_pulses: "Many pulses", collar_silent: "Not heard", base_offline: "Base station offline",
   radio_offline: "Base radio unplugged", herd_silent: "No collar heard", fence_behind: "Fence not on every collar",

@@ -23,7 +23,7 @@ KINDS = {
     "stim_fault": ("Pulse board fault", 4), "misfire": ("Pulse misfire", 3), "collar_off": ("Collar off", 4),
     "overtemp": ("Collar too hot", 3), "low_battery": ("Low battery", 3), "gps_lost": ("No GPS", 2),
     "many_pulses": ("Many pulses today", 4), "collar_silent": ("Collar not heard", 3),
-    "base_offline": ("Base station offline", 5), "radio_offline": ("Base radio unplugged", 5),
+    "base_offline": ("Base station offline", 5), "base_dropped": ("Base dropped old reports", 3), "radio_offline": ("Base radio unplugged", 5),
     "herd_silent": ("No collar heard", 5),
     "fence_behind": ("Fence not on every collar", 3), "move_waiting": ("Not everyone has moved", 3),
     "not_moving": ("Hasn't moved", 4), "rotation_waiting": ("Rotation needs you", 3),

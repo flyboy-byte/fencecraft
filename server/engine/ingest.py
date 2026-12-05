@@ -182,6 +182,12 @@ def ingest(db, base_id: str, store_id: str, stats: dict, items: list[dict], *, s
         elif clock:
             set_ranch_clock(conn, clock)
         alerts.note_heard(conn, heard)
+        # O9: the agent dropped old routine reports while its outbox was full; say so once per new loss.
+        before = (b["stats"] or {}).get("dropped", 0) if b["store_id"] == store_id else 0
+        if (stats or {}).get("dropped", 0) > before:
+            alerts.raise_alert(conn, "base_dropped", f"The base dropped {stats['dropped'] - before} old collar reports "
+                               "while the engine couldn't be reached (its store was full). Escapes, pulses and fence "
+                               "confirmations were kept.")
         conn.execute("UPDATE base_station SET store_id=%s, last_seq=%s, last_seen=now(), stats=%s WHERE id=%s",
                      (store_id, done, json.dumps(stats), base_id))
     return done

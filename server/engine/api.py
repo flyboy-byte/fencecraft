@@ -482,7 +482,8 @@ def create_app(settings: Settings) -> FastAPI:
                 "report_interval_min": cfg["settings"]["report_interval_min"] if cfg else Config(1).report_interval_min,
                 "base": {"online": online, "seen_s_ago": base["ago"] if base else None,
                          "radio_connected": bool(base and base["stats"].get("radio_connected")),
-                         "backlog": base["stats"].get("backlog", 0) if base else 0}}
+                         "backlog": base["stats"].get("backlog", 0) if base else 0,
+                         "dropped": base["stats"].get("dropped", 0) if base else 0}}
 
     # ---- marks: water, gates and the like. On the live ranch only the owner changes them. ----
     @app.get("/api/marks", dependencies=app_api)

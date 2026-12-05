@@ -48,7 +48,7 @@ The app is meant for real time. The simulator can run faster (`--speed 60`); the
 |---|---|
 | Agent killed or power cut | Events heard while it was away were never ACKed, so collars send them again. Stored ones are on disk before the radio is told to ACK |
 | Base radio restarts or is replugged | Agent sends back the time, the frame counters it kept and every unfinished download |
-| Internet or engine down | Agent buffers in SQLite (no size cap yet) and uploads in order afterwards |
+| Internet or engine down | Agent buffers in SQLite and uploads in order afterwards. Capped at 200,000 messages (~40 MB, about two weeks of 100 collars, `base/agent/store.py`, 2026-12-04): over it the oldest collar reports and base status go first; collar events and fence acknowledgements are kept; the engine raises "Base dropped old reports" |
 | Same batch uploaded twice | Engine skips sequence numbers it has; a collar's resent event is stored once |
 | One unreadable message | Logged and skipped, so it can't block the queue |
 | Simulator restarts | `--resume`: collar flash, cows, grass and fences come back from `state.npz` (saved every sim minute) |

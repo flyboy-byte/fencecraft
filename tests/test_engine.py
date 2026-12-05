@@ -313,6 +313,21 @@ def test_radio_unplugged_only_after_a_while(app):
     assert open_alerts(app, h) == {("radio_offline", None)}
 
 
+def test_reports_the_base_dropped_are_said_once(app):
+    """O9: the agent's outbox was full and it dropped old reports; one alert per new loss, not one per batch."""
+    h, feed = login(app), Feed(app)
+    post = lambda n: app.post("/api/agent/ingest", headers=AGENT,  # noqa: E731
+                              json={"store_id": feed.store, "stats": {"radio_connected": True, "dropped": n}, "items": []})
+    post(0)
+    assert ("base_dropped", None) not in open_alerts(app, h)
+    post(500)
+    got = [a for a in app.get("/api/alerts", headers=h).json() if a["type"] == "base_dropped"]
+    assert len(got) == 1 and "500 old collar reports" in got[0]["message"]
+    post(500)
+    assert len([a for a in app.get("/api/alerts", headers=h).json() if a["type"] == "base_dropped"]) == 1
+    assert app.get("/api/state", headers=h).json()["base"]["dropped"] == 500
+
+
 def test_odd_token_is_refused_not_a_crash(app):
     assert app.get("/api/state", headers={"Authorization": "Bearer \u00b2.x".encode()}).status_code == 401
 
