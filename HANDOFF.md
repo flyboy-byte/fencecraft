@@ -22,9 +22,13 @@ The day's release-by-release history: this file [at `39b79d8`](https://github.co
   rancher demo kit (`docs/business/rancher-walkthrough.md`); `tools/gps_sweep.py` and the G1b result (strip width
   matters on its own; GPS error drives false warnings, not containment); arm64 readiness checked (O35).
 - Full check on `797a69f`: **370 passed, none skipped**, firmware 50, board built. Ready: `tools/release.sh "note"` when the owner says (Q1).
-- **Questions for the owner: `docs/open-items.md` "Waiting on your answer", Q1-Q12**, each with the default in use.
+- **Questions for the owner: `docs/open-items.md` "Waiting on your answer", Q1-Q14**, each with the default in use.
 - O28 done (2 seeds): GPS mode 1 doubles winter battery life; escapes up on both seeds; owner's call Q13.
 - O5 seen live: the 10x private ranch went to "resting" by 09:31Z.
+- 2026-12-05 midday: O59 built (private ranches: "Collar dies", "Fit a spare collar"; native `opsim_collar_kill`,
+  collar ids kept in the checkpoint). Two tests passed: `test_one_world.py -k spare`, `test_sandbox_runner.py -k spare`.
+  Not in a browser, not deployed; the full check needs a rerun before release (native and sandbox code changed after 797a69f).
+  Codex #74's cost table checked against the extension primer and added to the business plan. Q14 (sandbox limits) added.
 
 ## To release
 `tools/release.sh "what changed"` (about 11 minutes; `--check-only` first if unsure). Needs a clean `main` level with
