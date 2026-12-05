@@ -147,11 +147,15 @@ def status(conn) -> dict | None:
     pulses = {r["collar_id"]: int(r["n"]) for r in conn.execute(
         "SELECT collar_id, count(*) AS n FROM event WHERE name='PULSE' AND time >= to_timestamp(%s) "
         "AND time <= to_timestamp(%s) GROUP BY collar_id", (exposure, end))}
+    # Warnings since full cues began: only those could end in a pulse, so only they say who turns back on the sound.
+    cued = {r["collar_id"]: int(r["n"]) for r in conn.execute(
+        "SELECT collar_id, sum(warnings) AS n FROM report WHERE time > to_timestamp(%s) AND time <= to_timestamp(%s) "
+        "GROUP BY collar_id", (exposure, end))}
     roster = _roster(conn, plan)
     cows = []
     for c in roster:
         w, p = warns.get(c["id"], 0), pulses.get(c["id"], 0)
-        cows.append({"id": c["id"], "name": c["name"], "warnings": w, "pulses": p, "heard": w > 0, "felt": p > 0})
+        cows.append({"id": c["id"], "name": c["name"], "warnings": w, "pulses": p, "cue_warnings": cued.get(c["id"], 0), "heard": w > 0, "felt": p > 0})
     return {**plan, "now": now, "phase": i, "phase_end": phase_end,
             "phases": [{"name": n, "days": d, "what": what} for n, d, what in PHASES],
             "ends": end if not running else None,

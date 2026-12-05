@@ -130,6 +130,9 @@ function trainingCard(app) {
   const ph = tr.phases[tr.phase] ?? tr.phases.at(-1);
   const controlsLocked = app.snapshotStale || app.sandboxWaiting();
   const behind = tr.cows.filter((c) => !c.heard || (tr.phase > 0 && !c.felt));
+  // Per cow, since full cues began: pulses against warnings (counts per report, not each warning's outcome).
+  const cued = tr.cows.filter((c) => c.cue_warnings > 0)
+    .sort((a, b) => b.pulses / b.cue_warnings - a.pulses / a.cue_warnings || a.id - b.id);
   const meter = (n, label) => h("div", { class: "meter" }, h("div", { class: "row", style: "margin:0" },
     h("span", { class: "grow" }, label), h("b", {}, `${n} of ${tr.total}`)),
   h("div", { class: "bar" }, h("i", { style: `flex:${n};background:var(--accent)` }), h("i", { style: `flex:${tr.total - n}` })));
@@ -149,7 +152,11 @@ function trainingCard(app) {
     meter(tr.felt, tr.phase === 0 ? "Felt a pulse (from day 2)" : "Felt a pulse"),
     behind.length > 0 && tr.phase > 0 && h("div", { class: "digest-row" }, h("span", { class: "muted" }, "Still to meet both"),
       h("div", { class: "chips" }, behind.slice(0, 12).map((c) => h("button", { onclick: () => app.show(c.id) }, c.name,
-        h("span", { class: "n" }, !c.heard ? "no sound" : "no pulse"))))));
+        h("span", { class: "n" }, !c.heard ? "no sound" : "no pulse"))))),
+    cued.length > 0 && h("details", {}, h("summary", {}, "Turning back on the sound, cow by cow"),
+      h("p", { class: "muted small" }, "Warnings and pulses since full cues began. Fewer pulses for the warnings means she turns back on the sound."),
+      h("div", { class: "chips" }, cued.map((c) => h("button", { onclick: () => app.show(c.id) }, c.name,
+        h("span", { class: "n" }, `${c.cue_warnings} warned, ${c.pulses} pulsed`))))));
 }
 
 // Groups with their own fence (A4). Choosing members: tap animals in the list, then Save.

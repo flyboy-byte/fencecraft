@@ -57,6 +57,8 @@ def test_a_training_week_sets_sound_only_then_full_cues_and_says_who_met_both(ap
     who = {c["id"]: (c["heard"], c["felt"]) for c in st["cows"]}
     assert who == {1000: (True, True), 1001: (True, False), 1002: (False, False)}
     assert (st["heard"], st["felt"]) == (2, 1)
+    # 1001's one warning was during settling, so it says nothing about turning back on the sound
+    assert {c["id"]: (c["cue_warnings"], c["pulses"]) for c in st["cows"]} == {1000: (5, 1), 1001: (0, 0), 1002: (0, 0)}
 
     at(app, settle + 3 * D + 60)
     at(app, settle + 7 * D + 60)
