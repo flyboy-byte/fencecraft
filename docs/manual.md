@@ -179,7 +179,7 @@ newer report showing her inside opens nothing.
 
 | Alert | Raised when | Closes when |
 |---|---|---|
-| Escaped | ESCAPE from a collar with her fix outside the fence she runs (or no fence or fix to check) | she's back inside |
+| Escaped | ESCAPE, or her newest report in the escaped state, with her fix outside the fence that report names (or no fence or fix to check). An ESCAPE older than her newest report changes nothing (2026-12-05) | she's back inside |
 | Cues stopped at the line | ESCAPE with her fix inside that fence: the collar gave up after three warning rounds, and GPS is a few metres off at the line (`alerts.escape_alert`, 2026-12-04). Not always pushed; becomes Escaped if a report shows her outside while still given up | she's back to normal |
 | Outside the new fence | a fence switched on with her outside | she's inside |
 | Pulse board fault / misfire / collar off | that event | you mark it seen |
@@ -190,10 +190,13 @@ newer report showing her inside opens nothing.
 | Not heard | 45 min / 4 intervals while others are heard (not for off-fence cows) | heard |
 | No collar heard | nothing from any collar that long | anything heard |
 | Base offline / radio unplugged | 3 min | back |
+| Base dropped old reports | the base's store was full while the engine couldn't be reached; it dropped the oldest routine reports (escapes, pulses and fence confirmations are kept) | you mark it seen |
 | Fence not on every collar | around a fence's start, a collar isn't running it (re-sent to her, see 3b) | all are |
 | Not everyone has moved | move late 24 h, a silent cow, guided stall or give-up | move ends (or the next guided step) |
 | Hasn't moved | still 8 h while 85 % of the herd moved 100 m+ | she moves |
-| Rotation needs you | a step can't start (no lane, move under way) | it starts |
+| Rotation needs you | a step can't start (no lane, move under way), or the herd was moved by hand during a stay to a paddock that isn't next | it starts |
+
+Retired collars never raise alerts. On the phone: up to five alerts go one by one; more go as one message that lists the most urgent first and names the rest by kind, with escapes always on their own. Each alert in the app says if it was switched off for phones, couldn't reach them, or is still sending (`alerts.bundle`, 2026-12-05).
 
 ## 6. The map dot
 *Source: `app/web/ui.js` `kind`, worst wins, in this order*
