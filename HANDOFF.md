@@ -24,7 +24,7 @@ The day's release-by-release history: this file [at `39b79d8`](https://github.co
 - Full check on `797a69f`: **370 passed, none skipped**, firmware 50, board built. Ready: `tools/release.sh "note"` when the owner says (Q1).
 - **Questions for the owner: `docs/open-items.md` "Waiting on your answer", Q1-Q12**, each with the default in use.
 - O28 done (2 seeds): GPS mode 1 doubles winter battery life; escapes up on both seeds; owner's call Q13.
-- Look after ~09:30Z: the live 10x private ranch `sbx_57e40993917bb2ee` should go to "resting" (O5).
+- O5 seen live: the 10x private ranch went to "resting" by 09:31Z.
 
 ## To release
 `tools/release.sh "what changed"` (about 11 minutes; `--check-only` first if unsure). Needs a clean `main` level with
