@@ -1,0 +1,99 @@
+# Open items
+
+The one list of what is still open. Started 2026-12-04. Pick by number ("do O3"). When an item closes, move it to
+"Closed" with the date; don't delete it. Detail and history stay in [PLAN.md](../PLAN.md).
+
+**Checked** = looked at in the code or on the server on 2026-12-04. **As recorded** = copied from an older doc and not
+re-checked.
+
+## Owner's list
+Yours, in your words. Add anything; an agent logs it here before working on it.
+
+| # | Item | Added |
+|---|---|---|
+| | *(nothing yet)* | |
+
+## Release and server
+| # | Item | Notes | Basis |
+|---|---|---|---|
+| O1 | Block a deploy without a passing check | `ship.sh` only warns today. Say whether to allow an emergency override | checked; owner: later |
+| O2 | Practise restoring a backup into a throwaway database | never done | checked; owner: later |
+| O3 | Database dumps hold visitor IPs | three newest kept; the standing rule is old `pre-*` dumps gone by 2026-12-30 | checked |
+| O4 | Visitors wait when the four sandbox slots are full | 6 ranches were queued, 4 running. Nobody has measured the live ranch's freshness under that load | checked |
+| O5 | An unwatched ranch resting has not been seen live | covered by a test only; takes 3 of its own days | checked |
+| O6 | New private-ranch features not tried on the live site | drills aimed at one cow, "Add a trial trough" (#72) | checked |
+| O7 | Longer soak: disk growth, load, rate limits shared by all visitors | one address can only make a few ranches a day | as recorded |
+| O8 | Session tokens can't be revoked; `OP_SECRET` optional in compose | needed before more than one user | as recorded (compose checked) |
+| O9 | Base agent's buffer has no size cap; no data retention job | | as recorded |
+
+## Product (app)
+| # | Item | Notes | Basis |
+|---|---|---|---|
+| O10 | Shared ranch roles and invites | one owner login today; do you want it? (#68, #73) | checked |
+| O11 | Herd data with no signal | the app opens offline, ranch data does not; do you want it? | checked |
+| O12 | Alerts to the right people | notification delivery is thin as a daily workflow (#73) | as recorded |
+| O13 | A shareable paddock or exception record | #73's suggested first step before any compliance records | as recorded |
+| O14 | False "escaped / outside" alerts from GPS error near the line | rancher-facing | as recorded |
+| O15 | Training card: no per-cow "turns back on sound" line | | as recorded |
+| O16 | Snapping never seen in a browser; lanes in Move herd don't snap | | as recorded |
+| O17 | A rotation needing a lane waits unless one was drawn before; no lane editor in the plan | | as recorded |
+| O18 | Rotation when you take over a move by hand is untested | audit #68 | as recorded |
+| O19 | Many paddocks may crowd the map (no clustering) | | as recorded |
+| O20 | Android app: no package ID or signing key yet; not tried across phones | | as recorded |
+| O21 | Manual rework: app screen by screen, glossary, how to check each table | | as recorded |
+
+## Simulator and cows (engine work is paused)
+| # | Item | Notes | Basis |
+|---|---|---|---|
+| O22 | Warnings still rise over a week; cows avoid the strip by the line | eating-speed setting fixes the first on one seed, worsens the second; needs seeds 1-3 before adopting | checked (2026-12-04 runs) |
+| O23 | Guided-move gate not passed | one cow loose on seed 3 (2026-12-02); never tried with calves, a night start or a radio outage | as recorded |
+| O24 | Move system v7 and move-time report rates | sandbox only until their gates pass | checked |
+| O25 | Cows with calves and yearlings never scored | a third of the demo herd is pairs | as recorded |
+| O26 | Remaining score misses (rest hours, lying bouts, distance, hour pattern) | | as recorded |
+| O27 | OpenCollar's short beeps vs our tone | no data on how cows respond; needs a source or your call | checked |
+| O28 | Battery: no ranch-year number for the new GPS mode | on in the simulator, off by default in firmware; an overnight run | checked |
+| O29 | Radio loss 5.8 % at 100 collars | | as recorded |
+
+## Firmware, base and hardware (paused)
+| # | Item | Basis |
+|---|---|---|
+| O30 | Never run on a board; none bought | checked |
+| O31 | Pulse board unbuilt and unmeasured: the go/no-go (#50) | checked |
+| O32 | A stuck charger switch leaves the capacitor at 250 V; no supply cut designed | as recorded |
+| O33 | No firmware version in status and no remote update path | as recorded (no version field found) |
+| O34 | Events before the first GPS fix are stamped 0 | as recorded |
+| O35 | Never run on a Raspberry Pi; arm64 never built | as recorded |
+| O36 | Repeater behaviour unspecified; BW250 radio setting needs a regulatory-fit choice | as recorded |
+| O37 | Activity message never sent (blocks heat and calving alerts) | as recorded |
+| O38 | Pulse energy: docs and code disagree (R7) | as recorded |
+
+## Ranchers and business
+| # | Item | Notes | Basis |
+|---|---|---|---|
+| O39 | **No rancher has seen it** (0 interviews; target 5, plus 2 pilot sites) | #73 has a three-task, 15-minute session; questions in PLAN §5 | checked |
+| O40 | Before any real-ranch trial | bench tests, safety and welfare review, site survey, a named person for stop and recovery | as recorded |
+| O41 | Unknowns only the outside world answers | hide impedance, collar loss rates, NRCS payment, tariffs, escape liability, neck sizes, GPS under brush (PLAN §4c) | as recorded |
+
+## Waiting on your answer (older)
+| # | Question | Default until answered |
+|---|---|---|
+| O42 | Which safety rules are "dumb", and why (#30-#35) | rules unchanged |
+| O43 | What "believable cows" must cover (#77) | warnings flat plus on-screen oddities |
+| O44 | What "really autonomous" must cover on the live ranch (#69) | recover a bad fence, say when down, backups |
+| O45 | Sandbox rules: keep history on reset, lifetime, speed, daily moves (#66) | as built |
+| O46 | How long to keep the visitor IP log | 30 days |
+| O47 | Rest target of 30 days (Claude's guess) | 30, a ranch setting |
+
+## For later, not now
+- **Contributing to OpenPasture** (owner, 2026-12-04: prep only). Notes in
+  [audit #73](audits/codex-rancher-and-openpasture-readiness-2026-12-05.md). Send nothing.
+
+## Doc cleanup
+| # | Item | Notes |
+|---|---|---|
+| O48 | PLAN §4b still shows finished rows as open | e.g. pulse availability, fence-number reuse, step size, water memory, weather traces, ranch manager |
+| O49 | HANDOFF has grown into a stack of releases | it should be replaced, not appended |
+
+## Closed
+| # | Item | Date |
+|---|---|---|

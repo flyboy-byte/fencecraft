@@ -133,6 +133,8 @@ both resume with the same `--out`, but D1 should land first. F8 cow refit, colla
 support load and cost per head (Phase 3), Renode (Phase 2). Detail: the history file above.
 
 ## 4. Open items, all in one place
+**Since 2026-12-04 the list is [docs/open-items.md](docs/open-items.md).** What follows is the detail behind older rows;
+some finished ones are not struck through here.
 
 ### 4a. Open with the owner
 Product and demo (these affect current work):

@@ -48,6 +48,8 @@ Tests: `tests/` (Python, all rooms) and `firmware/common/tests/` (C++).
 | [ref/](research/ref/) | Competitor collar data and the owner's Monil photo |
 
 ## audits/ — current reviews (older ones: [history/audits/](history/audits/))
+Everything still open, in one list: [open-items.md](open-items.md).
+
 Auditing? Start at [audits/README.md](audits/README.md): how to check things and what is unproven.
 | Doc | By | What |
 |---|---|---|

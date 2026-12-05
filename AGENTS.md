@@ -35,7 +35,7 @@ Authoritative for all agents (Claude, Codex, others). `CLAUDE.md` imports this f
 ## Where state lives (keep these current; a stale one is a bug)
 | When this happens | Update |
 |---|---|
-| Anything ships, breaks or is found | `PLAN.md` (status, §3 steps, §4 open items: strike through when done, with the date) |
+| Anything ships, breaks or is found | `PLAN.md` (status, §3 steps) and `docs/open-items.md` (add it, or move it to Closed with the date) |
 | A session pauses | `HANDOFF.md` (replace, don't append) and offer the paste-back |
 | A decision is made or changes | `docs/decisions.md` row with status and Why, and the "Live now" list if it steers work; `SPEC.md` if it changes the system |
 | A new doc | in its room's `docs/`, with a row in that room's README (cross-room docs: `docs/README.md`) |
@@ -119,4 +119,5 @@ docs/             cross-room only: decisions, business, research, audits, histor
 - Commit style: short imperative subject.
 
 ## Open items
-`PLAN.md` §4 holds them all. Older plans and roadmaps: `docs/history/`.
+[docs/open-items.md](docs/open-items.md) is the one list (owner's own list at the top); PLAN §4 has the detail behind
+older rows. Older plans and roadmaps: `docs/history/`.
