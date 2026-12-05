@@ -167,9 +167,20 @@ and gives a cow left behind her own closing fence instead of waiting for her. No
 | Settling | The enrolled collars acknowledged the sound-only setting and the settling clock has started. |
 | Exposure or control | The next setting was acknowledged. The card shows the tracked sound and pulse observations. |
 | Stop | Ends the week and sends the previous training setting again. |
+| Turning back on the sound, cow by cow | Each cow's warnings and pulses since full cues began, as counts (no ranking). "Around the switch": warnings in a report that also covers the sound-only day, so not credited to either (2026-12-05) |
 
 A phase clock advances after confirmation from the enrolled collars. Individual collars can receive the setting earlier.
 Changing collar settings or using temporary move report rates waits until the training week is stopped or finished.
+
+## 4f. Records to share (More tab)
+| Export | What's in it |
+|---|---|
+| Positions and health (CSV) | every collar report: time, place, battery, state, fence, warnings |
+| Events (CSV) | escapes, pulses, faults, boots, with place |
+| Fences (GeoJSON) | every fence sent, for a mapping program |
+| Grazing record (CSV, 2026-12-05) | one row per stay of the herd in each paddock: in and out (UTC), days, days rested before, head, warnings, pulses, escapes, water marked, notes. Also per paddock from its page. From collar reports, so a silent collar isn't counted |
+
+Distances everywhere skip a stretch with no GPS fix or a silence of more than 3 report intervals, so they read low after gaps.
 
 ## 5. Alerts
 *Source: `server/engine/alerts.py`*
