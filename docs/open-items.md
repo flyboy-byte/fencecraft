@@ -57,7 +57,7 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O25 | Cows with calves and yearlings never scored | a third of the demo herd is pairs | as recorded |
 | O26 | Remaining score misses (rest hours, lying bouts, distance, hour pattern) | | as recorded |
 | O27 | OpenCollar's short beeps vs our tone | no data on how cows respond; needs a source or your call | checked |
-| O28 | Battery: no ranch-year number for the new GPS mode | on in the simulator, off by default in firmware; an overnight run | checked |
+| O28 | Battery: no ranch-year number for the new GPS mode | running 2026-12-05 (`runs/ranch-year-gnss-{0,1}-2026-12-05`), both modes on one commit. **Expected (written before):** mode 1 cuts net mAh per cow-day by 30-50 % in every season and lifts the worst winter collar from ~8 days to 12-16 days from full; inside and pulses change by under 1 point. **Would change the plan:** under 15 % saving (then the band rule isn't where the power goes) | checked |
 | O29 | Radio loss 5.8 % at 100 collars | | as recorded |
 
 ## Firmware, base and hardware (paused)
