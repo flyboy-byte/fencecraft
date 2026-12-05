@@ -5,7 +5,7 @@ Written 2026-12-04 (night), Claude. Direction: [ROADMAP.md](ROADMAP.md); the pla
 Previous handoff with the engine timeline: [at `2afe9e2`](https://github.com/flyboy-byte/fencecraft/blob/2afe9e20eb44343f5246f077271a4dbfd4f89004/HANDOFF.md).
 
 ## Where things stand
-- **Live `10f87c7`** (2026-12-04 evening, check 344 passed). Private ranches now start with the herd inside the
+- **Live `aa2d36c`** (2026-12-04 evening, check 345 passed). Earlier `10f87c7`: Private ranches now start with the herd inside the
   paddock (Big rangeland and Colorado yearlings did not): fresh ones of both read back with 0 outside alerts.
 - **Live `48d1647`** (deployed 2026-12-04, check 340 passed, none skipped). Everything below dated earlier that says
   "not deployed" is now live.

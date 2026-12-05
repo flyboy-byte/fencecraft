@@ -1,6 +1,6 @@
 # PLAN — where Fencecraft is on the road, and what's next
 
-Status: **audits and UI** (plan redone 2026-12-04, owner); engine work paused. Road: [ROADMAP.md](ROADMAP.md) Phase 1. Live release `10f87c7` (2026-12-04: year-long private ranches that start with the herd inside, desktop layout, phone walk; check 344 passed, none skipped)
+Status: **audits and UI** (plan redone 2026-12-04, owner); engine work paused. Road: [ROADMAP.md](ROADMAP.md) Phase 1. Live release `aa2d36c` (2026-12-04: unwatched private ranches rest, GPS battery mode in the simulated ranches, herd starts inside; check 345 passed, none skipped)
 at https://ranch.flyboybyte.com with sandboxes at `/mine`; deploy with `deploy/vps/ship.sh`. Board chosen:
 Wio Tracker L1 (#101), none bought; hardware paused. Last updated 2026-12-04.
 
