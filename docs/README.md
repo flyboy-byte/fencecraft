@@ -68,6 +68,7 @@ Auditing? Start at [audits/README.md](audits/README.md): how to check things and
 | [codex-adapter-scope-rancher-readiness-2026-12-02.md](audits/codex-adapter-scope-rancher-readiness-2026-12-02.md) | Codex | Actual OpenCollar adapter slices/contracts/gates; rancher workflows, state-trust gaps and live demo evidence |
 | [where-it-stands-2026-12-01.md](audits/where-it-stands-2026-12-01.md) | Claude | Is it useful yet: software half live, no collar, pulse board unbuilt, 0 interviews |
 | [monil-rancher-audit-2026-12-01.md](audits/monil-rancher-audit-2026-12-01.md) | Claude | What a Monil user expects against our app; the paddock build tried in a real sandbox; ordered proposals |
+| [codex-gallagher-parity-2026-12-05.md](audits/codex-gallagher-parity-2026-12-05.md) | Codex | Gallagher accuracy, pricing and warranty evidence, with reproduced replacement-collar and track-gap findings |
 | [codex-rancher-and-openpasture-readiness-2026-12-05.md](audits/codex-rancher-and-openpasture-readiness-2026-12-05.md) | Codex | Rancher rollout gates, parity, release checks, and verified OpenPasture contribution opportunities |
 | [codex-december-update-2026-12-05.md](audits/codex-december-update-2026-12-05.md) | Codex | December update audit covering training, trial evidence, manager recovery, sandbox lifecycle and OpenPasture |
 | [codex-intent-readiness-parity-2026-12-04.md](audits/codex-intent-readiness-parity-2026-12-04.md) | Codex | Product intent, parity, the 34-commit implementation batch, and release and field evidence gaps |
