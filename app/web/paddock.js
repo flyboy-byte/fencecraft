@@ -26,6 +26,22 @@ function inside([x, y], ring) {
   return n;
 }
 
+// O51: the saved lanes from this paddock (orange on the map), each with a delete.
+function laneRows(app, p) {
+  const names = new Map((app.state.paddocks ?? []).map((x) => [x.id, x.name]));
+  const mine = (app.state.lanes ?? []).filter((l) => l.from_id === p.id || l.to_id === p.id);
+  if (!mine.length) return [];
+  return [h("h2", {}, "Lanes"), h("ul", { class: "plain" }, mine.map((l) => {
+    const other = l.from_id === p.id ? l.to_id : l.from_id;
+    return h("li", { class: "row" }, h("span", { class: "grow" }, `To ${names.get(other) ?? "a paddock"}`),
+      !viewOnly() && h("button", { class: "small ghost bad", onclick: async () => {
+        if (!confirm(`Delete the lane between ${p.name} and ${names.get(other)}? A rotation step between them will wait for a new one.`)) return;
+        try { await api(`lanes/${l.from_id}/${l.to_id}`, undefined, "DELETE"); toast("Lane deleted"); await app.refresh(true); paddockSheet(app, p.id); }
+        catch (e) { toast(e.message); }
+      } }, "Delete"));
+  }))];
+}
+
 export async function paddockSheet(app, id) {
   const p = await api(`paddocks/${id}`);
   if (app.paddock !== id) return;
@@ -73,6 +89,7 @@ export async function paddockSheet(app, id) {
       act("Edit shape", () => { app.openPaddock(null); app.setTab("fence");
         fence.start(structuredClone(p.rings), p.zone_width_m, { mode: "paddock", paddock: p, name: p.name }); })),
     moving && h("div", { class: "muted" }, "A move is under way: new moves wait until it ends."),
+    ...laneRows(app, p),
     h("h2", {}, "Notes"), notes,
     !viewOnly() && h("button", { onclick: async () => {
       try { await api(`paddocks/${id}/notes`, { notes: notes.value }); toast("Notes saved"); }

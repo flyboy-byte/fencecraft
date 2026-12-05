@@ -102,6 +102,9 @@ def test_o17_a_lane_drawn_for_the_plan_is_checked_saved_and_clears_the_warning(a
     steps = [{"paddock_id": b, "days": 1}, {"paddock_id": far, "days": 1}]
     r = app.post("/api/rotation", json={"steps": steps, "loop": True}, headers=h)
     assert r.status_code == 201, r.text  # the lane serves both ways, so the loop back needs none either
+    assert [(x["from_id"], x["to_id"]) for x in app.get("/api/state", headers=h).json()["lanes"]] == [(b, far)]
+    assert app.delete(f"/api/lanes/{far}/{b}", headers=h).status_code == 200  # either order
+    assert app.get("/api/state", headers=h).json()["lanes"] == []
     r = app.post("/api/rotation", json={"steps": steps, "accept_warnings": True}, headers=h)
     assert r.status_code == 201 and r.json()["state"] == "running"
 

@@ -153,6 +153,23 @@ def save_lane(conn, body: LaneIn) -> dict:
     return {"from_id": body.from_id, "to_id": body.to_id, "warnings": warnings}
 
 
+def listed_lanes(conn) -> list[dict]:
+    """O51: saved lanes, once per pair of paddocks that still exist: [{from_id, to_id, ring}]."""
+    lanes = get_meta(conn, LANES_KEY) or {}
+    ids = {r["id"] for r in conn.execute("SELECT id FROM paddock")}
+    out = []
+    for key, ring in lanes.items():
+        a, b = (int(x) for x in key.split(">"))
+        if a < b and a in ids and b in ids:
+            out.append({"from_id": a, "to_id": b, "ring": ring})
+    return out
+
+
+def delete_lane(conn, a: int, b: int):
+    lanes = get_meta(conn, LANES_KEY) or {}
+    set_meta(conn, LANES_KEY, {k: v for k, v in lanes.items() if k not in (f"{a}>{b}", f"{b}>{a}")})
+
+
 def prepare(conn, body: MoveIn) -> dict:
     """Check a move without storing anything. Returns the shapes to send and what to warn about, or raises."""
     now = ranch_now(conn)

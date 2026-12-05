@@ -165,6 +165,7 @@ const app = {
     // While drawing: outlines stay (corners snap to them), chips go (they'd catch the taps).
     this.map.paddocks((s.paddocks ?? []).map((p) => ({ ...p, chip: paddockChip(p, s.ranch_time) })),
       (id) => this.openPaddock(id), !this.fence.draft && !this.fence.herdMove.draft);
+    this.map.lanes(s.lanes);
     this.drawMarks();
     this.map.animals(animals, this.selected);
     // While drawing a paddock the map buttons go: at phone width a corner tap landed on them (audit 2026-12-02).

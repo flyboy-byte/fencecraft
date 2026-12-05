@@ -45,7 +45,6 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O11 | Herd data with no signal | the app opens offline, ranch data does not; do you want it? | checked |
 | O12 | Alerts to the right people | notification delivery is thin as a daily workflow (#73) | as recorded |
 | O13 | A shareable paddock or exception record | #73's suggested first step before any compliance records | as recorded |
-| O51 | Saved lanes aren't shown on the map; there is no way to see or delete one | found 2026-12-04 with O17 | checked |
 | O18 | Rotation when you take over a move by hand is untested | audit #68 | as recorded |
 | O19 | Many paddocks may crowd the map (no clustering) | | as recorded |
 | O20 | Android app: no package ID or signing key yet; not tried across phones | | as recorded |
@@ -114,4 +113,5 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O16 | Snapping seen in a browser on the live paddocks: corner and edge snap, a far tap doesn't. Lane corners in Move herd now snap too (not deployed) | 2026-12-04 |
 | O50 | Training card ran off the right edge on a phone (Stop and the counts hidden); fixed, not deployed | 2026-12-04 |
 | O17 | The rotation plan offers **Draw lane** for each pair that needs one; checked like a move's lane, saved both ways (`POST /api/lanes`). Seen in a browser; not deployed | 2026-12-04 |
+| O51 | Saved lanes show orange on the map and in each paddock's sheet, with Delete (`DELETE /api/lanes/a/b`). Seen in a browser; not deployed | 2026-12-04 |
 | O49 | HANDOFF replaced with a short current one | 2026-12-04 |

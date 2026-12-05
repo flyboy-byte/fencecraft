@@ -88,7 +88,7 @@ export class RanchMap {
 
   layers() {
     const m = this.map;
-    for (const id of ["heat", "land", "paddocks", "groups", "fence", "next", "zone", "dest", "then", "draft", "track", "marks", "across", "truth-links", "truth", "guide", "animals",
+    for (const id of ["heat", "land", "lanes", "paddocks", "groups", "fence", "next", "zone", "dest", "then", "draft", "track", "marks", "across", "truth-links", "truth", "guide", "animals",
       "selected", "shocks"]) m.addSource(id, { type: "geojson", data: EMPTY });
     for (const kind of Object.keys(MARK_KINDS)) m.addImage(`mark-${kind}`, markIcon(kind), { pixelRatio: 2 });
     const add = (id, type, source, paint, extra = {}) => m.addLayer({ id, type, source, paint, ...extra });
@@ -97,6 +97,9 @@ export class RanchMap {
       "line-dasharray": [2, 1] });
     // Saved paddocks: tinted by where they are in the rotation (herd in, ready, resting, never grazed), with a name
     // chip each (HTML markers: the map has no text font). The herd's own paddock is drawn as the fence anyway.
+    // Saved lanes between paddocks (O51): what a rotation walks the herd through.
+    add("lane-fill", "fill", "lanes", { "fill-color": "#e07b24", "fill-opacity": 0.12 });
+    add("lane-line", "line", "lanes", { "line-color": "#e07b24", "line-width": 2, "line-dasharray": [1, 1.5] });
     add("paddock-fill", "fill", "paddocks", { "fill-color": ["get", "color"], "fill-opacity": 0.13 });
     add("paddocks", "line", "paddocks", { "line-color": ["get", "color"], "line-width": 2, "line-opacity": 0.9,
       "line-dasharray": [3, 2] });
@@ -174,6 +177,10 @@ export class RanchMap {
   // Each group's own fence: [{rings, color}].
   groupFences(list) {
     this.set("groups", list.map((g) => feature({ type: "Polygon", coordinates: g.rings.map(closed) }, { color: g.color })));
+  }
+
+  lanes(list) {
+    this.set("lanes", (list ?? []).map((l) => feature({ type: "Polygon", coordinates: [closed(l.ring)] }, {})));
   }
 
   // Saved paddocks: [{id, name, rings, status, chip}]; a tap on a chip calls onPick(id).

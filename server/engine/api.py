@@ -469,13 +469,14 @@ def create_app(settings: Settings) -> FastAPI:
             marked = marks.listed(conn)
             herd_groups = groups.listed(conn)
             saved = paddocks.listed(conn, now)
+            lanes = moves.listed_lanes(conn)
             move = moves.status(conn)
             strip = strips.status(conn)
             rot = rotation.status(conn)
             trained = training.status(conn)
             land = marks.land(conn)
         online = bool(base) and base["ago"] is not None and base["ago"] <= settings.base_offline_s
-        return {"ranch_time": now, "collars": collars, "fence": fence, "marks": marked, "paddocks": saved, "move": move, "strip": strip, "rotation": rot,
+        return {"ranch_time": now, "collars": collars, "fence": fence, "marks": marked, "paddocks": saved, "lanes": lanes, "move": move, "strip": strip, "rotation": rot,
                 "training": trained, "groups": herd_groups,
                 "land": land, "alerts_open": n_alerts,
                 "report_interval_min": cfg["settings"]["report_interval_min"] if cfg else Config(1).report_interval_min,
@@ -534,6 +535,12 @@ def create_app(settings: Settings) -> FastAPI:
     def add_lane(body: moves.LaneIn, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
             return moves.save_lane(conn, body)
+
+    @app.delete("/api/lanes/{a}/{b}", dependencies=edit_api)
+    def delete_lane(a: int, b: int, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            moves.delete_lane(conn, a, b)
+        return {}
 
     @app.post("/api/paddocks", status_code=201, dependencies=edit_api)
     def add_paddock(body: paddocks.PaddockIn, d: Database | SandboxDatabase = Depends(ranch_db)):
