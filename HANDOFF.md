@@ -29,6 +29,8 @@ The day's release-by-release history: this file [at `39b79d8`](https://github.co
   collar ids kept in the checkpoint). Two tests passed: `test_one_world.py -k spare`, `test_sandbox_runner.py -k spare`.
   Not in a browser, not deployed; the full check needs a rerun before release (native and sandbox code changed after 797a69f).
   Codex #74's cost table checked against the extension primer and added to the business plan. Q14 (sandbox limits) added.
+  Then: "Put a spare collar on her" is a tap list (newest first) and "Put a group here" a tap dialog (`choose` in
+  ui.js), both seen in a browser at 390 px. SW cache `pasture-89`.
 
 ## To release
 `tools/release.sh "what changed"` (about 11 minutes; `--check-only` first if unsure). Needs a clean `main` level with
