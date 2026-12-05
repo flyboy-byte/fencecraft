@@ -28,7 +28,20 @@ worse. The Wio Tracker L1's other upgrade paths are in
 | | Figure | Evidence |
 |---|---|---|
 | eShepherd | ±1 m when within 20 m of a virtual fence | REP, [Gallagher FAQ](https://am.gallagher.com/solutions/eshepherd/faq). Whether it is dual band: not found |
-| eShepherd ES-1, independent test | half of fixes within 2.5 m, 95 % within 5.3 m | UNCHECKED (Codex cites a published study; get the paper before quoting) |
+| ES-1 audio warning | starts within 5 m of the virtual boundary (ours: 15 m zone) | REP, same Nebraska paper |
+| eShepherd ES-1 neckband | 2.5 m CEP50, 5.3 m CEP95 | REP: a University of Nebraska [paper](https://academic.oup.com/tas/article/doi/10.1093/tas/txag138/8790346) (2026) says the neckbands were "preliminarily tested" to this; no method, tester or citation given. Not an accuracy study |
+
+## Price and power of dual band (G6, looked up 2026-12-04)
+All REP: search-tool readings of maker and shop pages, not opened and checked.
+
+| Part | Dual band | Price | Tracking current |
+|---|---|---|---|
+| L76K (ours) | no | on the board | 29 mA, GPS+BeiDou ([hardware design](https://files.waveshare.com/upload/d/db/Quectel_L76K_Hardware_Design_V1.0.pdf)); other listings 18-41 mA |
+| Quectel LC79H (AL), module | L1+L5 | about $11 ([Techship](https://techship.com/product/quectel-lc79h-al-gnss-smt/?variant=001)) | 33 mA ([spec](https://www.quectel.com/content/uploads/2024/03/Quectel_LC79HAL_GNSS_Specification_V1.3-3.pdf?wpId=114202)) |
+| Heltec Wireless Tracker V2, whole board (ESP32-S3, UC6580) | L1+L5 | about $35-37 ([listing](https://hexaspot.com/products/heltec-wireless-tracker-v2)) | not checked |
+
+So dual band need not cost much in money or GPS current (INF). What isn't known: the antenna it needs, its fix quality on a
+neck, and an ESP32-S3 board's much higher idle draw than the chosen nRF52840.
 
 ## Where accuracy matters (INF, not tested)
 Our warning zone is 15 m, so a few metres should change little on open pasture, and more on narrow lanes, thin strips
@@ -42,7 +55,7 @@ nothing about a real part.
 | Yearly fee | ~$2 a month (contact); $18 / $24 a neckband in the same sheet; other reports up to $4.50-6.50 a month | none | Keep: no required fee |
 | Base station | $5,000-6,000 if needed; [cellular neckbands avoid it](https://am.gallagher.com/en/News/eShepherd-cellular-connectivity) (REP) | ~$300 | Our widest gap in our favour; range never tested (T5) |
 | Position accuracy | ±1 m near the fence (REP) | unmeasured | Simulate, then bench (below) |
-| Warranty | "amazing" (contact); 3 years on neckbands and base stations (UNCHECKED) | none | Test the offer: spare collar with the herd, owner swaps it, parts at cost |
+| Warranty | "amazing" (contact); 3 years typical on neckbands and base stations, defects only (DOC, [policy](https://am.gallagher.com/Warranty)) | none | Test the offer: spare collar with the herd, owner swaps it, parts at cost |
 | Battery | solar, 7-10 years (vendor, same sheet) | paper and simulator only | Bench T3; ranch-year run with the new GPS mode |
 | Proven on cattle | sold and in use | never on an animal | Hardware first |
 | Try before buying | not found | live public ranch and private sandboxes | Ours |
@@ -55,6 +68,21 @@ Five-year cost table: [business plan §3](../business/business-plan.md). It leav
    escapes. Says whether 3 ft is worth paying for. Free.
 2. Bench, when there is money: L76K beside a dual-band module on a surveyed point, open sky and under trees; 50 %, 95 %
    and worst error, age of fixes, current drawn.
-3. Get the independent ES-1 study and Gallagher's warranty page; read them.
+3. ~~Get the independent ES-1 study and Gallagher's warranty page; read them.~~ Done 2026-12-04, below.
+
+## Gallagher's warranty (read 2026-12-04)
+[Customer Warranty Policy](https://am.gallagher.com/Warranty), updated 2023-12-01, North America. DOC for the first two
+rows; the claim terms come from a fetch tool's summary of the rest of the page, so check before quoting.
+
+| | Terms |
+|---|---|
+| Length | eShepherd neckbands and base stations: 3 years typical, from purchase; the packaging states the exact period |
+| Covers | defects in workmanship or materials. Not software or services. Excludes theft, acts of God, misuse, water beyond the IP rating, wear and tear, data loss |
+| Claim (summary) | through the reseller or Gallagher, within 20 days, with proof of purchase; the customer pays their own claim costs |
+| Remedy (summary) | repair, replace or refund, Gallagher's choice; no turnaround stated |
+
+Animal damage, shipping and labour are not mentioned in the part read. A separate study with a stated method was not
+found; an [MDPI paper](https://www.mdpi.com/2076-2615/16/17/2732) reported by a search as measuring about 1 m mean
+deviation on three collars refused the fetch (UNCHECKED).
 4. Ask the contact the questions in the interview notes.
 5. RTK only if 1 and 2 show we need it.

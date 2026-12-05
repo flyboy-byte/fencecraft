@@ -12,8 +12,8 @@ month for subscription. I have no idea how to match or be equal to that."
 | Neckband | $250-300, by herd size | [University comparison, June 2026](https://rangelandsgateway.org/sites/default/files/2026-06/VF-Comparison-06-2026.pdf) (read by extraction; table layout partly inferred) |
 | Yearly per neckband | $18 / $24 appear in that sheet, matching ~$2 a month; other reports say up to $4.50-6.50 a month | same; press, 2025 |
 | Base station | $5,000-6,000, "if necessary"; a cellular neckband avoids it | same; [Gallagher](https://am.gallagher.com/en/News/eShepherd-cellular-connectivity) |
-| Warranty | not confirmed here. Codex reports 3 years on neckbands and base stations against defects | [Gallagher](https://am.gallagher.com/Warranty), not read |
-| Accuracy | not confirmed here. Codex reports Gallagher claims about 1 m within 20 m of the fence; a published ES-1 test found half of fixes within 2.5 m, 95 % within 5.3 m | Codex, not checked |
+| Warranty | 3 years typical on neckbands and base stations, against defects | [Gallagher](https://am.gallagher.com/Warranty), read 2026-12-04 |
+| Accuracy | not confirmed here. Gallagher claims about 1 m within 20 m of the fence; a Nebraska paper says ES-1 neckbands were preliminarily tested at 2.5 m CEP50, 5.3 m CEP95, method not given | [FAQ](https://am.gallagher.com/solutions/eshepherd/faq), [paper](https://academic.oup.com/tas/article/doi/10.1093/tas/txag138/8790346) |
 
 ## Ask them next
 1. Do you run a base station or cellular neckbands, and what did you pay for the whole setup?

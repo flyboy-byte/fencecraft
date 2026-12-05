@@ -21,10 +21,8 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 |---|---|---|
 | G1 | Simulate 1 / 1.5 / 3 m GPS error, with a lane or strip | free; not started |
 | G2 | Bench L76K against a dual-band module on a surveyed point | needs money |
-| G3 | Read the independent ES-1 accuracy study and Gallagher's warranty page | passed on from Codex, unread |
 | G4 | Ask the Gallagher user the five questions | the owner; [notes](interviews/2026-12-04-gallagher-user.md) |
 | G5 | Decide the warranty answer: spare collar with the herd, owner swaps, parts at cost | owner's call |
-| G6 | Price and power of a dual-band part or board | not checked |
 | G7 | Radio range never tested; our cheap base is only an advantage if it reaches | bench T5 |
 | G8 | RTK corrections over our radio | only if G1 and G2 fall short |
 
@@ -111,4 +109,6 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 ## Closed
 | # | Item | Date |
 |---|---|---|
+| G3 | Gallagher's warranty page read (3 years, defects only). No ES-1 study with a method found; see the research doc | 2026-12-04 |
+| G6 | Dual band looked up: module about $11 and 33 mA (ours 29 mA); antenna and real accuracy unknown | 2026-12-04 |
 | O49 | HANDOFF replaced with a short current one | 2026-12-04 |
