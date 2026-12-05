@@ -125,7 +125,8 @@ def test_phone_move_card_distinguishes_arrival_delivery_and_silence(width, path)
                 return
             route.fulfill(content_type="text/html", body=(
                 '<meta name="viewport" content="width=device-width, initial-scale=1">'
-                '<link rel="stylesheet" href="/app.css"><main></main>'
+                # the app's panel padding: the pinned buttons reach out over it
+                '<link rel="stylesheet" href="/app.css"><main style="padding:8px 16px 32px"></main>'
             ))
 
         def failed_cancel(route):
