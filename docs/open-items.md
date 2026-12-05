@@ -92,8 +92,8 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | # | Item | Notes |
 |---|---|---|
 | O48 | PLAN §4b still shows finished rows as open | e.g. pulse availability, fence-number reuse, step size, water memory, weather traces, ranch manager |
-| O49 | HANDOFF has grown into a stack of releases | it should be replaced, not appended |
 
 ## Closed
 | # | Item | Date |
 |---|---|---|
+| O49 | HANDOFF replaced with a short current one | 2026-12-04 |

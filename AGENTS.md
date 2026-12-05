@@ -23,6 +23,8 @@ Authoritative for all agents (Claude, Codex, others). `CLAUDE.md` imports this f
   snapshots), the older cow plans in `sim/docs/` (on hold under #102).
 
 ## How to work here
+- To release: `tools/release.sh "what changed"` (checks HEAD in a clean worktree, then deploys; `--check-only` to skip
+  the deploy). Deploy only when the owner asks.
 - Build, commit straight to `main`, no PRs; deploy with `deploy/vps/ship.sh` after `tools/check.sh` passes for that commit (it writes the receipt ship.sh
   looks for; #99, F26). **Testing rule (owner, 2026-12-04): reason first, test last.** While building, run at most the one test file you touched, and only when you can say what result would change your next step. No suite runs, trials or sims mid-work. A failure in code you did not touch is not your task: one line in PLAN §4b, move on. The full `tools/check.sh` runs once, before a deploy the owner asked for.
 - **Do, don't just record.** New direction is one line in ROADMAP.md or a decisions row, never a new direction doc.
