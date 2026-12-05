@@ -3,7 +3,7 @@ from conftest import fresh_db, postgres  # noqa: F401
 from test_engine import T0, Feed, app, login  # noqa: F401
 
 from engine import fences, training
-from engine.db import set_ranch_clock
+from engine.db import set_meta, set_ranch_clock
 from opcodec import DG_CONFIG
 
 D = 86400
@@ -86,3 +86,30 @@ def test_training_prevents_a_config_override_and_stop_restores_the_prior_mode(ap
     assert app.post("/api/config", headers=h, json=settings | {"training": False}).status_code == 409
     assert app.post("/api/training/stop", headers=h).status_code == 200
     assert collars_training(app)
+
+
+def test_a_collar_taken_off_the_fence_does_not_hold_the_week(app):
+    h, feed = login(app), Feed(app)
+    feed.send(*[feed.status(c, T0) for c in (1000, 1001)])
+    at(app, T0)
+    plan = app.post("/api/training/start", headers=h).json()
+    ack(feed, plan["config_version"], 1000)
+    at(app, T0 + 60)
+    assert app.get("/api/training", headers=h).json()["delivery_pending"]
+    with app.app.state.db.connection() as conn:
+        conn.execute("UPDATE collar SET retired=true WHERE id=1001")
+    at(app, T0 + 120)
+    now = app.get("/api/training", headers=h).json()
+    assert not now["delivery_pending"] and now["total"] == 1
+
+
+def test_a_week_already_in_exposure_keeps_counting_after_the_upgrade(app):
+    h, feed = login(app), Feed(app)
+    feed.send(feed.status(1000, T0))
+    at(app, T0)
+    with app.app.state.db.connection() as conn:  # a plan as the earlier code saved it
+        set_meta(conn, training.KEY, {"state": "running", "started": T0, "phase": 1, "was_training": False})
+    feed.send(feed.status(1000, T0 + D + 600, audio=4), feed.event(1000, T0 + D + 700, 3, 1))
+    at(app, T0 + D + 800)
+    [cow] = app.get("/api/training", headers=h).json()["cows"]
+    assert cow["heard"] and cow["felt"]

@@ -47,7 +47,12 @@ def _request_phase(conn, plan: dict, phase: int):
 
 
 def _roster(conn, plan: dict) -> list[dict]:
-    return plan["cohort"] if "cohort" in plan else _eligible(conn)
+    """The collars that began the week and are still on a fence: one retired or taken off must not hold the clock."""
+    eligible = _eligible(conn)
+    if "cohort" not in plan:
+        return eligible
+    still = {cow["id"] for cow in eligible}
+    return [cow for cow in plan["cohort"] if cow["id"] in still]
 
 
 def _pending_collars(conn, plan: dict, roster: list[dict]) -> list[dict]:
@@ -99,6 +104,9 @@ def advance(conn):
     phase = plan["phase"]
     if "config_version" not in plan:  # Existing in-flight weeks did not record delivery evidence.
         plan["cohort"] = _eligible(conn)
+        if phase >= 1:  # past settling: count from its start, as it did, or its cows read as never having heard
+            plan.setdefault("settled_at", plan["started"])
+            plan.setdefault("exposure_at", plan["started"] + PHASES[0][1] * D)
         _request_phase(conn, plan, phase)
     elif plan["phase_started"] is None:
         roster = _roster(conn, plan)
@@ -108,7 +116,7 @@ def advance(conn):
         if phase == 0:
             plan["settled_at"] = now
         if phase == 1:
-            plan["exposure_at"] = now
+            plan.setdefault("exposure_at", now)
     elif now < plan["phase_started"] + PHASES[phase][1] * D:
         return
     elif phase == 0:
