@@ -98,6 +98,7 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | Q8 | Who should get which alerts (O12)? | every pushed alert to the one ntfy topic |
 | Q9 | The warranty answer (G5): spare with the herd, owner swaps, parts at cost? | not offered |
 | Q10 | Pick for the Gallagher user (G4): the five questions in the interview notes | not asked |
+| Q11 | G1b: with 3 m GPS error a cow well inside a strip gets ~25 warnings a day she can't make sense of. Worth a firmware change (smoothing, or judging by the error estimate) before buying better GPS? Touches cue rules (#33) | no change; better GPS is the cleaner fix |
 
 ## For later, not now
 - **Contributing to OpenPasture** (owner, 2026-12-04: prep only). Notes in
