@@ -10,11 +10,14 @@ The day's release-by-release history: this file [at `39b79d8`](https://github.co
 - Shipped 2026-12-04: UI redesign and desktop layout, training week, audit #68 fixes, phone walk, year-long private
   ranches that start with the herd inside and rest when unwatched, GPS battery mode in the simulated ranches,
   Codex #71-#73 merged (with fixes), deploys that fail on a dead service.
-- Next: the owner's items (`docs/open-items.md`, "Owner's list": M1 Gallagher, M2 GPS accuracy).
-  - Done 2026-12-04, night: G3 (warranty read), G6 (dual-band price and power), OpenPasture prep note (not sent), stale
-    facts fixed in README, PLAN and AGENTS.
-  - G1 done: results in the GPS research doc. Next free step is the owner's pick; G2 needs hardware money.
-- `/tmp` (7.5 GB) filled on 2026-12-04 with session files and broke 9 runs: put long run output in `runs/`.
+- **Not deployed, built 2026-12-04 night** (owner: "keep going in a big way"), each in `docs/open-items.md` Closed:
+  escape alert checks her fix against the fence (O14, O54); lane corners snap (O16); training card per cow, credited
+  only after the switch (O15, O52) and kept on a phone screen (O50); lanes drawn from the rotation plan, shown on the
+  map, deletable (O17, O51); hand move during a rotation no longer stalls it (O18); agent outbox cap (O9); log out
+  everywhere (O8); fence evidence by collar time (O53); phone bundles never hide an escape (O55); tracks break at GPS
+  gaps (O56); spare collar swap (O57). Codex audits #74-#76 drove O52-O57.
+- Full check: see `runs/check-2026-12-04-night.log` (it ran on `e207c4c`; later commits need one more check).
+- Owner's items still open: G2 (money), G4 (ask the Gallagher user), G5 (warranty answer; the swap now works).
 
 ## To release
 `tools/release.sh "what changed"` (about 11 minutes; `--check-only` first if unsure). Needs a clean `main` level with
