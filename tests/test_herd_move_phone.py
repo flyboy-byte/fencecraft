@@ -197,3 +197,42 @@ def test_phone_move_card_distinguishes_arrival_delivery_and_silence(width, path)
             expect(page.get_by_text("Simulation settings", exact=True)).to_have_count(0)
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         assert not errors, errors
+
+
+def test_a_named_opening_that_has_slipped_to_another_day_is_shown_again_before_sending():
+    playwright = pytest.importorskip("playwright.sync_api")
+    chromium = shutil.which("chromium")
+    if chromium is None:
+        pytest.skip("install Chromium for the phone move card")
+    with playwright.sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=chromium)
+        page = browser.new_page()
+        sent = []
+
+        def load_app(route):
+            url = route.request.url
+            if url.endswith("/api/move"):
+                sent.append(route.request.post_data)
+                route.fulfill(status=201, json={})
+            elif url.endswith(".js"):
+                route.fulfill(path=str(WEB / url.rsplit("/", 1)[-1]))
+            else:
+                route.fulfill(content_type="text/html", body="<main></main><div id=toast></div>")
+
+        page.route("https://fencecraft.test/**", load_app)
+        page.goto("https://fencecraft.test/")
+        again = page.evaluate("""async () => {
+            const {MoveHerd} = await import("/move.js");
+            // 5:39 AM Mountain standard time; reports every 10 minutes, so 6 AM needs 20 minutes' notice.
+            const app = {state: {ranch_time: Date.UTC(2026, 11, 4, 12, 39) / 1000, report_interval_min: 10}};
+            const move = new MoveHerd(app, {render: () => {}});
+            let again = 0;
+            move.changed = () => { again++; };
+            move.draft = {paddock: {id: 1, name: "East"}, delay: -6, lane: [], mode: "open", share: .9};
+            move.draft.opensAt = app.state.ranch_time + move.body().delay_s;
+            app.state.ranch_time += 120;
+            await move.send(false);
+            return again;
+        }""")
+        assert again == 1 and not sent
+        browser.close()

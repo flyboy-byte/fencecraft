@@ -245,6 +245,8 @@ export class MoveHerd {
       const r = await api("move/preview", body);
       if (this.draft !== d || this.previewRequest !== preview) return;
       d.check = r;
+      // A named time is a moment, shown now: remember which, so Start can't send a different day's.
+      d.opensAt = d.delay < 0 ? this.app.state.ranch_time + body.delay_s : null;
       this.app.map.thenFence(r.ok ? { rings: r.open } : null);
       this.tab.render();
     } catch (error) {
@@ -255,9 +257,15 @@ export class MoveHerd {
   async send(accept) {
     const d = this.draft;
     if (this.sending) return;
+    const body = this.body();
+    if (d.delay < 0 && this.app.state.ranch_time + body.delay_s !== d.opensAt) {
+      toast("It's too late for that opening time now. Check the new one, then start.");
+      this.changed();
+      return;
+    }
     this.sending = true;
     try {
-      await api("move", { ...this.body(), accept_warnings: accept });
+      await api("move", { ...body, accept_warnings: accept });
       toast(`Moving to ${d.paddock.name}: the opened fence is on its way`);
       this.stop();
       this.app.panel.scrollTop = 0;

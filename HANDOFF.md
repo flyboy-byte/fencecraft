@@ -5,6 +5,8 @@ Written 2026-12-04 (night), Claude. Direction: [ROADMAP.md](ROADMAP.md); the pla
 Previous handoff with the engine timeline: [at `2afe9e2`](https://github.com/flyboy-byte/fencecraft/blob/2afe9e20eb44343f5246f077271a4dbfd4f89004/HANDOFF.md).
 
 ## Where things stand
+- **#72 merged 2026-12-04 (Codex)** plus one fix: a named opening time ("at 6 AM") that has slipped past its notice
+  cutoff is previewed again instead of silently sending the next day.
 - **Live `74872c5`** (2026-12-04 late, check 354 passed). **#71 merged (Codex)** plus two fixes (retired cohort collar no longer holds training; a week already in
   exposure keeps its counts). Note: any new commit now reruns a resumed trial from scratch; old manager journals are
   refused (use a fresh one).
