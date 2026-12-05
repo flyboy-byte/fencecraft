@@ -48,6 +48,35 @@ Our warning zone is 15 m, so a few metres should change little on open pasture, 
 and paddock corners. The simulator's GPS error is an assumption (about 1.5 m per axis), so its containment results say
 nothing about a real part.
 
+## Simulated GPS error (G1, run 2026-12-04)
+40 cows, 3 days, seeds 1-3, 15 m warning zone, static paddock. Slow GPS error 0.8 / 1.5 / 2.1 / 3.0 m per axis, about
+1.1 / 1.9 / 2.5 / 3.6 m CEP50 with the unchanged fix-to-fix noise (INF). Means per cow per day; escapes are per run.
+Raw results and script: `runs/g1-gps-2026-12-04/` on the owner's laptop (not committed).
+
+| Layout, error | Warnings | Warnings with the cow truly over 15 m inside | over 18 m inside | Pulses | Escapes (3 days) | Inside |
+|---|---|---|---|---|---|---|
+| Open 300 x 390 m, 0.8 | 13.0 | 4.0 | 0.1 | 0.79 | 0.3 | 99.99 % |
+| 1.5 | 14.2 | 5.1 | 0.6 | 0.79 | 0.3 | 100 % |
+| 2.1 | 15.0 | 6.2 | 1.4 | 0.74 | 1.0 | 99.97 % |
+| 3.0 | 13.3 | 6.6 | 3.2 | 0.66 | 1.0 | 100 % |
+| Strip 60 x 390 m, 0.8 | 272 | 58 | 1.5 | 10.8 | 42 | 97.9 % |
+| 1.5 | 269 | 69 | 6.4 | 10.6 | 48 | 97.7 % |
+| 2.1 | 277 | 78 | 15 | 11.0 | 47 | 97.9 % |
+| 3.0 | 279 | 88 | 29 | 10.5 | 45 | 98.2 % |
+
+**Against what was written down first:**
+- Open paddock, as expected for escapes, pulses and containment: no difference beyond seed spread. Warnings did rise
+  from 0.8 to 2.1 m (13 to 15 a cow a day, seed ranges apart).
+- Strip, **not as expected:** warnings, pulses, escapes and containment did not get worse with more error.
+- Warnings given well inside the line rise steadily with error in both, as expected, but are not "small" in the strip.
+  "Over 15 m inside" has a floor even at 0.8 m (timing and a warning carrying on), so read "over 18 m" for GPS.
+
+**What it means (INF, simulator only):** better GPS mostly buys fewer warnings that a cow can't make sense of, not
+better containment. Layout matters far more: the strip had about 13 times the pulses of the open paddock at any error.
+**Limits:** the GPS error model and the cows' response are assumptions; no trees, corners or lanes; the strip also holds
+the same herd on a fifth of the ground, so width and crowding are mixed; nothing here shows how a real cow learns from a
+false warning, which is the likely cost.
+
 ## Parity with eShepherd
 | Area | eShepherd | Fencecraft today | Gap and what to do |
 |---|---|---|---|
@@ -64,7 +93,7 @@ nothing about a real part.
 Five-year cost table: [business plan §3](../business/business-plan.md). It leaves out spares, repairs and support.
 
 ## Next steps
-1. Simulator: the same herd and fence at 1, 1.5 and 3 m of GPS error (and a lane or strip); count false cues, pulses and
+1. ~~Simulator~~ (done, above): the same herd and fence at 1, 1.5 and 3 m of GPS error (and a lane or strip); count false cues, pulses and
    escapes. Says whether 3 ft is worth paying for. Free.
 2. Bench, when there is money: L76K beside a dual-band module on a surveyed point, open sky and under trees; 50 %, 95 %
    and worst error, age of fixes, current drawn.

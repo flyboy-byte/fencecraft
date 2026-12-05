@@ -13,8 +13,8 @@ The day's release-by-release history: this file [at `39b79d8`](https://github.co
 - Next: the owner's items (`docs/open-items.md`, "Owner's list": M1 Gallagher, M2 GPS accuracy).
   - Done 2026-12-04, night: G3 (warranty read), G6 (dual-band price and power), OpenPasture prep note (not sent), stale
     facts fixed in README, PLAN and AGENTS.
-  - **G1 running:** 24 sim runs; script, written expectation and results in the session scratchpad `g1/`. Write them up
-    in the GPS research doc; if the scratchpad is gone, rerun (2 layouts x 4 errors x 3 seeds, 3 days, 40 cows).
+  - G1 done: results in the GPS research doc. Next free step is the owner's pick; G2 needs hardware money.
+- `/tmp` (7.5 GB) filled on 2026-12-04 with session files and broke 9 runs: put long run output in `runs/`.
 
 ## To release
 `tools/release.sh "what changed"` (about 11 minutes; `--check-only` first if unsure). Needs a clean `main` level with
