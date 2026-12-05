@@ -51,7 +51,7 @@ nothing about a real part.
 ## Simulated GPS error (G1, run 2026-12-04)
 40 cows, 3 days, seeds 1-3, 15 m warning zone, static paddock. Slow GPS error 0.8 / 1.5 / 2.1 / 3.0 m per axis, about
 1.1 / 1.9 / 2.5 / 3.6 m CEP50 with the unchanged fix-to-fix noise (INF). Means per cow per day; escapes are per run.
-Raw results and script: `runs/g1-gps-2026-12-04/` on the owner's laptop (not committed).
+Raw results: `runs/g1-gps-2026-12-04/` on the owner's laptop (not committed). Rerun with `tools/gps_sweep.py` (2026-12-05), which also logs the error each run produced (Codex #74): at sigma 1.5 one short strip run gave radial p50 2.0 m, p95 4.6 m.
 
 | Layout, error | Warnings | Warnings with the cow truly over 15 m inside | over 18 m inside | Pulses | Escapes (3 days) | Inside |
 |---|---|---|---|---|---|---|

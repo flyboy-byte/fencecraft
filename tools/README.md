@@ -11,6 +11,7 @@
   last 24 sim hours of what the herd did and why. Saves to `runs/fleet/`. Runs `engine.fleet` there over ssh (#99).
 - `research-export.py`: archive authorized demo observations and daily totals in SQLite ([runbook](../deploy/docs/demo-operations.md#data-collection)).
 - `research-coverage.py`: check a private demo archive and summarize observed and missing ranch hours.
+- `gps_sweep.py`: G1, the same herd and fence at several GPS errors; warnings deep inside the line, pulses, escapes, and the error each run actually produced (radial p50/p95, across the line, wrong side). Writes `manifest.json` and `summary.md`; output under `runs/`.
 - `ranch_year.py`: a ranch-year report (Phase 3, first cut): four season samples with the real firmware (own date,
   own weather; first day not counted), weighted into a year: cues and pulses per head, containment, battery by season
   (days on battery for the worst collar), uplink loss split into range and collisions, the bases the land needs.
