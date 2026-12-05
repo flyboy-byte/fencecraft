@@ -905,17 +905,19 @@ def create_app(settings: Settings) -> FastAPI:
             now = ranch_now(conn)
             collar_or_404(conn, cid)
             first = (now // 86400 - days + 1) * 86400
-            out = {first + i * 86400: {"t": first + i * 86400, "warnings": 0, "pulses": 0, "m": 0.0, "fixes": 0}
+            out = {first + i * 86400: {"t": first + i * 86400, "warnings": 0, "pulses": 0, "m": None, "fixes": 0}
                    for i in range(days)}
             for r in conn.execute(
                     "SELECT (extract(epoch FROM time)::bigint / 86400) * 86400 AS day, sum(warnings)::int AS w, "
-                    "sum(step)::float AS m, count(geom)::int AS fixes FROM ("
+                    "sum(step)::float AS m, count(step)::int AS steps, count(geom)::int AS fixes FROM ("
                     "  SELECT time, warnings, geom, CASE WHEN time - lag(time) OVER w <= make_interval(secs => %s) "
                     "    THEN ST_Distance(geom::geography, (lag(geom) OVER w)::geography) END AS step "
                     "  FROM report WHERE collar_id=%s AND time>=%s WINDOW w AS (ORDER BY time)) x GROUP BY 1",
                     (gap_s(conn), cid, when(first - 3600))):
                 if r["day"] in out:
-                    out[r["day"]].update(warnings=r["w"] or 0, m=round(r["m"] or 0.0, 1), fixes=r["fixes"])
+                    # O61 (Codex #77): no covered step that day is "not enough data", not 0 m walked
+                    out[r["day"]].update(warnings=r["w"] or 0, m=round(r["m"], 1) if r["steps"] else None,
+                                         fixes=r["fixes"])
             for r in conn.execute(
                     "SELECT (extract(epoch FROM time)::bigint / 86400) * 86400 AS day, count(*)::int AS n FROM event "
                     "WHERE collar_id=%s AND name='PULSE' AND time>=%s GROUP BY 1", (cid, when(first))):

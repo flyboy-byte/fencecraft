@@ -46,7 +46,6 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O20 | Android app: no package ID or signing key yet; not tried across phones | | as recorded |
 | O21 | Manual rework: glossary and "how to check each table" | a tab-by-tab section (§0) and tonight's features added 2026-12-05 | as recorded |
 | O60 | A deleted paddock's stays drop out of the grazing record (deleting clears the fences' paddock link; Codex #77) | keep a deleted paddock's name for history | checked |
-| O61 | Daily distance shows 0 m where nothing was covered; Codex #77 asks for "not enough data" | | checked |
 
 ## Simulator and cows (engine work is paused)
 | # | Item | Notes | Basis |
@@ -141,5 +140,7 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O19 | Paddock chips that would overlap hide until you zoom in (herd's first, then bigger paddocks); seen in a browser on the live paddocks (not deployed) | 2026-12-05 |
 | O28 | GPS mode 1, ranch year, 2 seeds: worst winter collar 8 → 16 and 9 → 20 days from full, net charging outside winter. Pulses +22 % / +9.6 % (not established); escapes 8 → 18 over both seeds. Table: firmware/docs/battery-estimate.md | 2026-12-05 |
 | O59 | Spare-collar drill in private ranches: "Collar dies" stops a collar for good; "Fit a spare collar" puts a new one (next number, blank, full battery) on the same cow, which then shows under Put a spare collar on her. Tested end to end (sandbox → spare → swap → herd fence on the spare); not seen in a browser; not deployed | 2026-12-05 |
+| O61 | A day with no covered step reads "not enough positions to tell distance", not 0 km (Codex #77) | 2026-12-05 |
+| O62 | Codex #77 (audit at `dc6b1ad`), all 8 findings acted on, not deployed: a late older ESCAPE after a RETURN changes nothing; an outside-on-activation report raises its notice alone; a fix after an unplaced escape says where she is; urgent phone alerts go first (urgency before the 200 cap), cleared-before-sent says so, switching a kind back on sends its open ones; a spare keeps her off-fence state and her place in the training week; the training card says counts, not turn-backs; the rotation checks the walk from the herd's paddock to step 1 and "Start without them" really starts; the spare drill only replaces a dead collar and every spare is listed; track gaps use the longest interval ever set, a lone fix shows; grazing CSV columns say what they measure (O60 left: deleted paddocks) | 2026-12-05 |
 | O5 | An unwatched private ranch rests live: the 10x one (`sbx_57e40993917bb2ee`) went to "resting" by 09:31Z, as expected | 2026-12-05 |
 | O49 | HANDOFF replaced with a short current one | 2026-12-04 |

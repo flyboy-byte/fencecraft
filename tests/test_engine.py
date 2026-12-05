@@ -127,7 +127,7 @@ def test_ingest_once_and_live_state(app):
     assert app.get("/api/collars/1000", headers=h).json()["notes"] is None and rec["tag"] == "B-17"
     health = {c["id"]: c for c in app.get("/api/fleet/health", headers=h).json()["collars"]}
     assert health[1000]["last_rx"] and health[1000]["per_day"] is None  # under a day of reports: no trend yet
-    assert all(x["m"] >= 0 for x in days) and sum(x["fixes"] for x in days) == len(track)  # the same fixes as the track
+    assert all(x["m"] is None or x["m"] >= 0 for x in days) and sum(x["fixes"] for x in days) == len(track)  # the same fixes as the track
     stats = app.get("/api/stats/animals", headers=h).json()[0]
     assert stats["warnings"] == 3 and stats["pulses"] == 1
     assert sum(x["warnings"] for x in app.get("/api/stats/hourly?hours=2", headers=h).json()["hours"]) == 3
@@ -699,8 +699,10 @@ def test_rotation_plan_moves_the_herd_on_when_its_days_are_up(app):
         assert get_meta(conn, "rotation")["state"] == "complete"
     # Water marked in B (where the herd is) but none in A: the plan won't shut the herd away from water on its own.
     app.post("/api/marks", json={"kind": "water", "name": "B tank", "lon": -106.8955, "lat": 34.0515}, headers=h)
-    st = app.post("/api/rotation", json={"steps": [{"paddock_id": a, "days": 1}]}, headers=h).json()
-    assert st["state"] == "running" and "no water marked" in st["reason"]
+    first = app.post("/api/rotation", json={"steps": [{"paddock_id": a, "days": 1}]}, headers=h)
+    assert first.status_code == 409 and "no water marked in A" in first.json()["warnings"][0]  # said up front (Codex #77)
+    st = app.post("/api/rotation", json={"steps": [{"paddock_id": a, "days": 1}], "accept_warnings": True}, headers=h).json()
+    assert st["state"] == "running" and "no water marked" in st["reason"], st
     with app.app.state.db.connection() as conn:
         assert not moves.running(conn)
     # Mark A's water and the plan carries on at its next look.
@@ -712,7 +714,9 @@ def test_rotation_plan_moves_the_herd_on_when_its_days_are_up(app):
         moves.cancel(conn)
     app.post("/api/rotation/stop", headers=h)
     # Paddocks that don't touch and no lane used before: the plan waits and says so.
-    app.post("/api/rotation", json={"steps": [{"paddock_id": far, "days": 1}]}, headers=h)
+    r = app.post("/api/rotation", json={"steps": [{"paddock_id": far, "days": 1}]}, headers=h)
+    assert r.status_code == 409 and r.json()["needs_lane"]  # said before it starts (Codex #77)
+    app.post("/api/rotation", json={"steps": [{"paddock_id": far, "days": 1}], "accept_warnings": True}, headers=h)
     st = app.get("/api/rotation", headers=h).json()
     assert st["state"] == "running" and "Move the herd there by hand" in st["reason"]
     assert ("rotation_waiting", None) in open_alerts(app, h)
@@ -938,7 +942,9 @@ def test_a_gps_gap_is_neither_a_walk_nor_a_zero_on_any_screen(app):
         set_ranch_clock(conn, T0 + 7 * 3600, paused=True)
     pts = app.get("/api/collars/1000/track?hours=24", headers=h).json()["points"]
     assert [p[5] for p in pts] == [0, 0, 1, 0]  # a new piece after the gap
-    day_m = sum(d["m"] for d in app.get("/api/collars/1000/days", headers=h).json()["days"])
+    got_days = app.get("/api/collars/1000/days", headers=h).json()["days"]
+    day_m = sum(d["m"] or 0 for d in got_days)
+    assert got_days[0]["m"] is None  # O61: a day with no covered step is unknown, not 0 m
     herd_m = {a["id"]: a["distance_m"] for a in app.get("/api/stats/animals?hours=24", headers=h).json()}[1000]
     assert 80 < day_m < 110 and 80 < herd_m < 110  # the two covered steps (~46 m each), not the 1.8 km jump
     # Codex #77: fixes 20 min apart are one piece at 10-minute reports, and stay one after the interval drops to 5

@@ -30,7 +30,11 @@ The day's release-by-release history: this file [at `39b79d8`](https://github.co
   Not in a browser, not deployed; the full check needs a rerun before release (native and sandbox code changed after 797a69f).
   Codex #74's cost table checked against the extension primer and added to the business plan. Q14 (sandbox limits) added.
   Then: "Put a spare collar on her" is a tap list (newest first) and "Put a group here" a tap dialog (`choose` in
-  ui.js), both seen in a browser at 390 px. SW cache `pasture-89`.
+  ui.js), both seen in a browser at 390 px.
+- **Deployed `4dcceda` 2026-12-05 midday** (owner: "deploy it"). After it, not deployed: Codex #77's 8 findings fixed
+  (O62 in open-items), O61, dead collars marked in sandbox truth. SW cache `pasture-93`. Touched test files pass
+  (test_engine, test_w2, test_one_world -k spare, test_manager, test_audit_2026_12_02, phone walk/herd move);
+  full check not rerun.
 
 ## To release
 `tools/release.sh "what changed"` (about 11 minutes; `--check-only` first if unsure). Needs a clean `main` level with
