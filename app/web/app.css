@@ -614,6 +614,9 @@ ul.exports a { display: block; padding: 13px 16px; text-decoration: none; }
 
 /* ---- training week ---- */
 .card.training { display: grid; gap: 8px; }
+/* A grid column grows to its widest child; long chip rows must scroll inside the card instead. */
+.card.training { grid-template-columns: minmax(0, 1fr); }
+.card.training > *, .digest-row > * { min-width: 0; }
 .card.training .card-title { margin: 0; }
 ol.phases { list-style: none; padding: 0; margin: 4px 0 0; display: grid; grid-template-columns: 1fr 2fr 4fr; gap: 4px; }
 ol.phases li { border-radius: 8px; padding: 6px 8px; background: var(--grid); display: grid; gap: 0; min-width: 0;

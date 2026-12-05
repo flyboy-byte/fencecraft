@@ -165,6 +165,10 @@ export class MoveHerd {
     this.draft = { paddock, lane: [], selected: null, history: [], delay: 0, share: 0.9, check: null, confirm: null,
       mode: "open", version: 6, report: 0 };
     this.app.map.fit(paddock.rings[0].concat(this.app.state?.fence?.current?.rings[0] ?? []));
+    // O16: lane corners stick to the paddocks it joins (all saved ones, the herd's fence) and the land boundary.
+    const st = this.app.state;
+    this.app.map.snapTo = [...(st?.paddocks ?? []).map((p) => p.rings[0]), ...(st?.fence?.current ? [st.fence.current.rings[0]] : []),
+      ...(st?.land ? [st.land] : [])];
     this.changed();
     this.app.panel.scrollTop = 0;
   }
@@ -188,7 +192,7 @@ export class MoveHerd {
     if (!d.lane.length && d.check?.ok) { toast("These paddocks touch: no lane needed"); return true; }
     if (d.lane.length >= 64) { toast("64 corners is the most a collar holds"); return true; }
     this.remember();
-    d.lane.push(point);
+    d.lane.push(this.app.map.snap(point));
     this.changed();
     return true;
   }
