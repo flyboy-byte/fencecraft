@@ -5,6 +5,9 @@ Written 2026-12-04 (night), Claude. Direction: [ROADMAP.md](ROADMAP.md); the pla
 Previous handoff with the engine timeline: [at `2afe9e2`](https://github.com/flyboy-byte/fencecraft/blob/2afe9e20eb44343f5246f077271a4dbfd4f89004/HANDOFF.md).
 
 ## Where things stand
+- **Not deployed:** on Big rangeland and Colorado yearlings a private ranch started with the herd outside its fence
+  (owner hit it, 2026-12-04). Fixed: the starting paddock sits around the main trough and the herd starts inside
+  (`sandbox_runner.fit_start`, tests/test_sandbox_start.py). Existing ranches keep their layout until Start over.
 - **Live `48d1647`** (deployed 2026-12-04, check 340 passed, none skipped). Everything below dated earlier that says
   "not deployed" is now live.
 - **Watch: sandbox disk.** A 60-day, 50-cow ranch is ~60-100 MB; with the year cap an unwatched one keeps running in a

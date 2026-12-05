@@ -74,8 +74,8 @@ class FencePlan:
     `submit(rings_local, zone_w, active_from) -> version` like an owner using the app."""
     name = "static"
 
-    def __init__(self, pasture, rng, move_days=2.0, zone_w=15.0, lead_s=1800, size=1.0, **_):
-        self.p, self.rng = pasture, rng
+    def __init__(self, pasture, rng, move_days=2.0, zone_w=15.0, lead_s=1800, size=1.0, fence_y=200.0, **_):
+        self.p, self.rng, self.fence_y = pasture, rng, fence_y
         self.move_s, self.zone_w, self.lead, self.size = move_days * 86400, zone_w, lead_s, size
         self.next_move = None
         self.log: list[dict] = []
@@ -84,7 +84,7 @@ class FencePlan:
     def box(self):
         """Paddock box scaled by size, on the west side where the water is."""
         w, h = 300 * self.size, 390 * self.size
-        x0, y0 = 5.0, max(5.0, 200 - h / 2)
+        x0, y0 = 5.0, max(5.0, min(self.fence_y - h / 2, self.p.height - 5 - h))
         return x0, y0, min(x0 + w, self.p.width - 5), min(y0 + h, self.p.height - 5)
 
     def rings(self):

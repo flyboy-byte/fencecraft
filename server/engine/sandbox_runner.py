@@ -22,6 +22,8 @@ from opsim import state
 from opsim.bridge import BridgeBackend
 from opsim.native import find_lib
 from opsim.run import Runner, parse_args
+from opsim.scenario import FencePlan
+from opsim.world import Pasture
 
 from . import alerts, fences, marks, moves, paddocks, research, rotation, strips, training
 from .config import Settings
@@ -70,6 +72,17 @@ class LocalRadio:
     def drop(self):
         self.out.clear()
         self.agent.radio_connected()
+
+
+def fit_start(args, chosen_box: bool = False):
+    """A visitor's ranch starts with its paddock around the main trough and the herd inside it (found 2026-12-04: on
+    Big rangeland and Colorado yearlings the herd began outside the fence). `chosen_box`: the visitor set where the
+    herd starts, so it stays."""
+    pasture = Pasture(**args.pasture_kw)
+    args.fence_y = pasture.water[1]
+    x0, y0, x1, y1 = FencePlan(pasture, None, size=args.size, fence_y=args.fence_y).box()
+    if not chosen_box:  # clear of the warning zone
+        args.start_box = [x0 + 20, y0 + 20, x1 - 100 * args.size, y1 - 20]
 
 
 class RanchCommands:
@@ -144,6 +157,7 @@ class Session:
         if args.cows > COW_LIMIT and "=" in args.cattle:
             raise ValueError("sandbox preset exceeds the herd limit")
         args.cows = min(args.cows, COW_LIMIT)
+        fit_start(args, "start_box" in (row["overrides"] or {}).get("herd", {}))
         self.store = Store(str(out / "agent.db"))
         commands = RanchCommands(db)
 

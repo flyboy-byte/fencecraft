@@ -107,7 +107,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--keep-going", action="store_true", help="don't stop at the first safety violation")
     ap.add_argument("--set", action="append", default=[], metavar="NAME=VALUE",
                     help="firmware simulator setting: radio, power, GNSS, battery, pulse board")
-    ap.set_defaults(pasture_kw={}, gps_kw={}, start_box=None, weather_custom=None)
+    ap.set_defaults(pasture_kw={}, gps_kw={}, start_box=None, weather_custom=None, fence_y=200.0)
     return ap
 
 
@@ -254,7 +254,7 @@ class Runner:
         if cfg != Config(1) and not self.resumed:
             self.backend.send_config(cfg)
         self.owner = PLANS[a.plan](self.pasture, owner_rng, move_days=a.move_days, edits_per_week=a.edits_per_week,
-                                   size=a.size, zone_w=a.zone_w, shift_m=a.shift_m)
+                                   size=a.size, zone_w=a.zone_w, shift_m=a.shift_m, fence_y=a.fence_y)
         self.hourly_warnings: list[int] = []
         self.last_audio = 0
         # Every start, resumed too: the engine keeps only the first, so an existing ranch gets its troughs once.
