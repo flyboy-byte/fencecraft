@@ -76,6 +76,7 @@ class Collar {
   uint32_t frame_counter() const { return fc_; }
   uint8_t event_queue_depth() const { return evq_.n; }
   uint32_t events_dropped() const { return evq_.dropped; }
+  const EventQueue& events() const { return evq_; }
   const PulseHistory& pulse_history() const { return hist_; }
   uint32_t uplinks_sent() const { return uplinks_; }
   bool stim_faulted() const { return seq_.faulted(); }
@@ -119,6 +120,14 @@ class Collar {
   GnssFix fix_;
   FenceEval fe_;
   bool have_time_ = false;
+  // O34 (2026-12-05): events queued this boot before the first fix carry time 0. Their uptime is kept here so the
+  // first fix can date them; RAM only (an event from before a reset can't be dated and stays 0).
+  struct Untimed { uint16_t seq; uint64_t ms; };
+  Untimed untimed_[EventQueue::kCap] = {};
+  uint8_t n_untimed_ = 0;
+  bool aired_ = false;      // an event has been sent at least once: this one (only the queue's head is ever sent)
+  uint16_t aired_seq_ = 0;
+  void date_untimed();
   bool gnss_on_ = false;
   uint64_t gnss_on_since_ = 0, next_fix_at_ = 0, last_good_fix_ms_ = 0, last_motion_ms_ = 0;
   bool gps_lost_sent_ = false;

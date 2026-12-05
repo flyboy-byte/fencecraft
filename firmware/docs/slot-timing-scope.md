@@ -46,7 +46,7 @@ Status: **PROPOSED** (Claude). Research and gap list only. Tags: **DOC** = datas
 
 ## 6. Gaps and risks (not decisions)
 1. **Time is not cue-neutral.** The spec says TIME_BEACON "carries nothing that affects cues", but time drives `active_from`, so a forged or wrong beacon could change when a fence moves. The beacon key's scope (one per ranch?) is not stated (INF from spec and code).
-2. **Events before the first fix are stamped 0** (CODE), which breaks the welfare-log purpose in G14 for the first minutes after boot or after any reset.
+2. **Events before the first fix are stamped 0** (CODE), which breaks the welfare-log purpose in G14 for the first minutes after boot or after any reset. **Mostly fixed 2026-12-05:** the first fix dates this boot's untimed events from their uptime (`Collar::date_untimed`, test `collar_dates_events_queued_before_the_first_fix`). Still 0: one already sent (a resend must repeat its time) and ones from before a reset; the engine stamps those with the time the base heard them.
 3. **A collar that never gets a fix never gets a slot,** it falls back to interval-plus-jitter, which is fine, but nothing tells the base that time is missing beyond `SF_GPS_VALID`.
 4. **Clock drift while sleeping is untested** and the HAL's behaviour across deep sleep is unknown.
 5. **The 2.7% benefit at 100 collars** has never been compared against the cost of the time dependency; the sim could run that (collisions with and without slots, with realistic time error).

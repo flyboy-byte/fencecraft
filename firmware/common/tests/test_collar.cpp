@@ -360,6 +360,34 @@ TEST(collar_unsent_alerts_survive_a_reset) {
   CHECK_EQ(int(r.c.event_queue_depth()), before + 1);  // the old ones plus this boot's
 }
 
+// O34 (2026-12-05): events queued before the first fix used to keep time 0, and the base stamped them when it heard
+// them. The first fix now dates the ones not yet on the air from their uptime.
+TEST(collar_dates_events_queued_before_the_first_fix) {
+  static Run r;
+  r.h.store_fence(NV_FENCE, 100, 1, 0);
+  r.h.dropout = true;  // no fix for a while: BOOT goes on the air undated
+  r.boot();
+  r.go(20);
+  r.h.batt = 9;  // LOW_BATT queues while there is still no clock
+  r.go(5);
+  const uint64_t low_at_s = r.h.now / 1000;
+  r.go(20);  // still no fix: 20 s pass before the clock arrives
+  r.h.dropout = false;
+  r.go(10);
+  const EventQueue& q = r.c.events();
+  int dated = 0;
+  for (uint8_t k = 0; k < q.n; ++k) {
+    const Event& e = q.e[(q.head + k) % EventQueue::kCap];
+    if (e.code == EV_LOW_BATT) {
+      CHECK(e.time_s != 0);
+      CHECK(e.time_s + 6 >= 1000000 + uint32_t(low_at_s) && e.time_s <= 1000000 + uint32_t(low_at_s));
+      ++dated;  // dated to when it happened (within the 5 s it was queued in), not to the fix 30 s later
+    }
+    if (k == 0 && e.code == EV_BOOT) CHECK_EQ(e.time_s, 0u);  // on the air before the fix: a resend must match
+  }
+  CHECK_EQ(dated, 1);
+}
+
 // Found on the live demo (2026-11-28): after a reboot the first STATUS says SAFE (no fix yet), and the base showed
 // "Check collar" for a whole report interval. The collar now reports again within a minute once SAFE clears.
 TEST(collar_reports_soon_after_leaving_safe) {

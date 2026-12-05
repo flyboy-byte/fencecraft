@@ -67,7 +67,6 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O31 | Pulse board unbuilt and unmeasured: the go/no-go (#50) | checked |
 | O32 | A stuck charger switch leaves the capacitor at 250 V; no supply cut designed | as recorded |
 | O33 | No firmware version in status and no remote update path | as recorded (no version field found) |
-| O34 | Events before the first GPS fix are stamped 0 | as recorded |
 | O35 | Never run on a Raspberry Pi; arm64 never built | as recorded |
 | O36 | Repeater behaviour unspecified; BW250 radio setting needs a regulatory-fit choice | as recorded |
 | O37 | Activity message never sent (blocks heat and calving alerts) | as recorded |
@@ -134,4 +133,5 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O57 | Codex #74: a spare collar started as a blank animal; now "Put a spare collar on her" moves her record, group and fence to it, retires and links the old one (not deployed; API tested, not seen in a browser) | 2026-12-04 |
 | O13 | A grazing record to share: `export/grazing.csv` (More tab, and per paddock on its page): every stay with in/out, days, rest before, head, warnings, pulses, escapes, water, notes. Not a compliance form (not deployed) | 2026-12-05 |
 | O58 | Phone status per alert (muted / failed / sending) and fence confirmation age on the cow page (Codex #76 leftovers; not deployed) | 2026-12-05 |
+| O34 | Events queued before the first GPS fix are dated by that fix (firmware `date_untimed`; 50 firmware tests pass). Still undated: one already sent, ones from before a reset | 2026-12-05 |
 | O49 | HANDOFF replaced with a short current one | 2026-12-04 |

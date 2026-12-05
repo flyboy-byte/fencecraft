@@ -137,6 +137,7 @@ void Collar::queue_event(uint8_t code, uint8_t value, uint64_t now) {
   e.value = value;
   e.seq = evq_.next_seq++;
   if (evq_.next_seq == 0) evq_.next_seq = 1;
+  if (!have_time_ && n_untimed_ < EventQueue::kCap) untimed_[n_untimed_++] = {e.seq, now};
   e.lat_e7 = fix_.lat_e7;
   e.lon_e7 = fix_.lon_e7;
   evq_.push(e);
@@ -146,6 +147,25 @@ void Collar::queue_event(uint8_t code, uint8_t value, uint64_t now) {
     uint64_t t = now + 200 + hal_->rand32() % 2000;  // random backoff (protocol-spec §3)
     if (next_event_try_ == 0 || t < next_event_try_) next_event_try_ = t;
   }
+}
+
+// The first fix gives the time: date the events queued before it from their uptime. Never one already on the air: a
+// resend must repeat the same time, or the base would take it for a new event (engine dedup, ingest.apply_event).
+void Collar::date_untimed() {
+  bool changed = false;
+  for (uint8_t k = 0; k < evq_.n; ++k) {
+    Event& e = evq_.e[(evq_.head + k) % EventQueue::kCap];
+    if (e.time_s != 0 || (aired_ && e.seq == aired_seq_)) continue;
+    for (uint8_t i = 0; i < n_untimed_; ++i) {
+      if (untimed_[i].seq != e.seq) continue;
+      const uint64_t ago_ms = fix_.at_ms > untimed_[i].ms ? fix_.at_ms - untimed_[i].ms : 0;
+      e.time_s = fix_.time_s - uint32_t(ago_ms / 1000);
+      changed = true;
+      break;
+    }
+  }
+  n_untimed_ = 0;
+  if (changed) save_events();
 }
 
 void Collar::save_events() {
@@ -189,7 +209,9 @@ void Collar::handle_gnss(uint64_t now) {
   bool fresh = hal_->gnss_poll(f);
   if (fresh && f.valid) {
     fix_ = f;
+    const bool first = !have_time_;
     have_time_ = true;
+    if (first) date_untimed();
     if (f.hdop < 5.0f) {
       last_good_fix_ms_ = now;
       gps_lost_sent_ = false;
@@ -427,6 +449,8 @@ void Collar::handle_tx(uint64_t now) {
     if (send(MT_EVENT, F_ACK_REQ, p, n)) {
       awaiting_ack_ = true;
       awaiting_seq_ = e->seq;
+      aired_ = true;
+      aired_seq_ = e->seq;
     }
     return;
   }
