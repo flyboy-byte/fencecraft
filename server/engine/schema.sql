@@ -123,6 +123,8 @@ CREATE TABLE IF NOT EXISTS alert (
   sent_at timestamptz,
   send_tries int NOT NULL DEFAULT 0
 );
+-- Switched off for the phone by the owner: listed in the app, never pushed. Not the same as sent (Codex #76).
+ALTER TABLE alert ADD COLUMN IF NOT EXISTS muted boolean NOT NULL DEFAULT false;
 CREATE UNIQUE INDEX IF NOT EXISTS alert_open ON alert (coalesce(collar_id, 0), type) WHERE cleared_at IS NULL;
 CREATE INDEX IF NOT EXISTS alert_recent ON alert (raised_at DESC);
 

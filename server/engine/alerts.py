@@ -363,8 +363,8 @@ def send_pending(db, settings, client: httpx.Client | None = None):
     with db.connection() as conn:
         off = list(push_off(conn))
         if off:  # switched off for the phone: listed in the app, never pushed
-            conn.execute("UPDATE alert SET sent_at=now() WHERE sent_at IS NULL AND type = ANY(%s)", (off,))
-        rows = conn.execute("SELECT id, type, message FROM alert WHERE sent_at IS NULL AND send_tries < 20 "
+            conn.execute("UPDATE alert SET muted=true WHERE sent_at IS NULL AND NOT muted AND type = ANY(%s)", (off,))
+        rows = conn.execute("SELECT id, type, message FROM alert WHERE sent_at IS NULL AND NOT muted AND send_tries < 20 "
                             "AND cleared_at IS NULL ORDER BY id LIMIT 200").fetchall()
     if not rows:
         return

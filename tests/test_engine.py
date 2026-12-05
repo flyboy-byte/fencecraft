@@ -419,6 +419,13 @@ def test_ntfy(app):
     alerts.send_pending(db, app.settings, client)  # sent once it worked
     assert got == [("Animal escaped", "#1000's collar stopped cueing (escaped). Where she is isn't confirmed: no fix or fence to check.")] * 2
     assert "34.0" not in got[0][1]
+    phone = {a["type"]: a["phone"] for a in app.get("/api/alerts", headers=h).json()}
+    assert phone["escape"] == "sent"
+    app.post("/api/alerts/settings", json={"off": ["low_battery"]}, headers=h)
+    feed.send(feed.status(1000, T0 + 700, batt=8), feed.event(1000, T0 + 701, 6, 12, 8))
+    alerts.send_pending(db, app.settings, client)
+    phone = {a["type"]: a["phone"] for a in app.get("/api/alerts", headers=h).json()}
+    assert phone["low_battery"] == "muted" and len(got) == 2  # switched off: listed, never pushed, not "sent"
 
 
 def test_public_demo(fresh_db):

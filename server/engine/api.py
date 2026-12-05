@@ -975,8 +975,12 @@ def create_app(settings: Settings) -> FastAPI:
         with d.connection() as conn:
             return conn.execute(
                 "SELECT id, collar_id, type, message, raised_ranch AS t, cleared_at IS NOT NULL AS cleared, "
-                "acked_at IS NOT NULL AS acked, sent_at IS NOT NULL AS sent FROM alert "
-                "ORDER BY (cleared_at IS NULL AND acked_at IS NULL) DESC, raised_at DESC LIMIT 200").fetchall()
+                "acked_at IS NOT NULL AS acked, sent_at IS NOT NULL AS sent, "
+                # Where it stands for the phone (Codex #76): off (no ntfy set up), muted, sent, failed, retrying, waiting.
+                "CASE WHEN NOT %s THEN 'off' WHEN muted THEN 'muted' WHEN sent_at IS NOT NULL THEN 'sent' "
+                " WHEN send_tries >= 20 THEN 'failed' WHEN send_tries > 0 THEN 'retrying' ELSE 'waiting' END AS phone "
+                "FROM alert ORDER BY (cleared_at IS NULL AND acked_at IS NULL) DESC, raised_at DESC LIMIT 200",
+                (bool(settings.ntfy_url),)).fetchall()
 
     @app.get("/api/alerts/settings", dependencies=app_api)
     def alert_settings(d: Database | SandboxDatabase = Depends(ranch_db)):

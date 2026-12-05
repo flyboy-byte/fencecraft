@@ -68,6 +68,9 @@ function groupedAlerts(app, open, row) {
   });
 }
 
+// Where each alert stands for the phone (Codex #76); "off" (no phone push set up) and "sent" say nothing.
+const PHONE = { muted: " · not sent to phones (switched off)", failed: " · couldn't reach phones", retrying: " · sending to phones…" };
+
 export async function alertsView(app) {
   const from = lookedFrom(app);
   const hours = Math.min(Math.max((app.state.ranch_time - from) / 3600, 1), 744);
@@ -80,7 +83,7 @@ export async function alertsView(app) {
     return h("div", { class: `item alert${done ? " done" : ""}` },
       h("span", { class: `lead tag ${tone}` }, icon(ALERT_ICON[a.type] ?? "alerts")),
       h("span", { class: "title" }, grouped ? a.message : ALERT_TITLES[a.type] ?? a.type),
-      h("span", { class: "sub" }, `${grouped ? "" : `${a.message} · `}${ago(a.t, now)}${a.cleared ? " · over" : a.acked ? " · seen" : ""}`),
+      h("span", { class: "sub" }, `${grouped ? "" : `${a.message} · `}${ago(a.t, now)}${a.cleared ? " · over" : a.acked ? " · seen" : ""}${PHONE[a.phone] ?? ""}`),
       h("span", { class: "end" },
         a.collar_id !== null && h("button", { class: "ghost", "aria-label": `Show ${a.message} on the map`,
           onclick: () => app.show(a.collar_id) }, "Map"),
