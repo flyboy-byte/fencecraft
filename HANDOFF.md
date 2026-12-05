@@ -6,11 +6,16 @@ The day's release-by-release history: this file [at `39b79d8`](https://github.co
 
 ## Where things stand
 - **Live `8b6bb91`** (check 355 passed, none skipped). After it, `main` has only docs, one test
-  (`tests/test_ship.py`) and `tools/release.sh`: nothing the server runs.
+  (`tests/test_ship.py`) and `tools/release.sh` (check-only run on `7462efa`: 358 passed): nothing the server runs.
 - Shipped 2026-12-04: UI redesign and desktop layout, training week, audit #68 fixes, phone walk, year-long private
   ranches that start with the herd inside and rest when unwatched, GPS battery mode in the simulated ranches,
   Codex #71-#73 merged (with fixes), deploys that fail on a dead service.
-- Next: the owner's items (`docs/open-items.md`, "Owner's list").
+- Next: the owner's items (`docs/open-items.md`, "Owner's list": M1 Gallagher, M2 GPS accuracy). The owner said "let's
+  move some stuff along"; G1 and G3 were being set up and **stopped for compaction: neither has run**.
+  - G1 setup found: GPS error is the ranch file's `[gps] sigma_m` (default 1.5; also `tau_s`, `white_m`); static
+    paddock via `--plan static --size/--zone-w`; `summary.json` `decision` has audio, pulses, escapes, containment;
+    a sim hour takes ~6 s at 40 cows, 12 cores. Write the expected result down before running.
+  - G3: read Gallagher's warranty page and find the independent ES-1 study (both still unread).
 
 ## To release
 `tools/release.sh "what changed"` (about 11 minutes; `--check-only` first if unsure). Needs a clean `main` level with
