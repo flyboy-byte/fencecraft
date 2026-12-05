@@ -100,7 +100,6 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 ## Doc cleanup
 | # | Item | Notes |
 |---|---|---|
-| O48 | PLAN §4b still shows finished rows as open | e.g. pulse availability, fence-number reuse, step size, water memory, weather traces, ranch manager |
 
 ## Closed
 | # | Item | Date |
@@ -114,4 +113,5 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O50 | Training card ran off the right edge on a phone (Stop and the counts hidden); fixed, not deployed | 2026-12-04 |
 | O17 | The rotation plan offers **Draw lane** for each pair that needs one; checked like a move's lane, saved both ways (`POST /api/lanes`). Seen in a browser; not deployed | 2026-12-04 |
 | O51 | Saved lanes show orange on the map and in each paddock's sheet, with Delete (`DELETE /api/lanes/a/b`). Seen in a browser; not deployed | 2026-12-04 |
+| O48 | PLAN §4b: F6, F7, F11, F20, F22, F27, F29 marked done, each with the commit that built it | 2026-12-04 |
 | O49 | HANDOFF replaced with a short current one | 2026-12-04 |
