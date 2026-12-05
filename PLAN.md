@@ -287,7 +287,7 @@ new mode.
 | GPS error near the line raises false "escaped / outside" alerts | engine.md soak | **rancher-facing** |
 | Fence takes up to ~10 min to reach every collar (one report interval) | demo | expected by design; say so in the app |
 | ~~Events before the first GPS fix are stamped 0~~ dated by the first fix (2026-12-05) except one already sent and ones from before a reset | slot-timing scope | welfare log gap |
-| No firmware version in STATUS; no remote update path | firmware-update scope | blocks any fleet |
+| ~~No firmware version~~ (BOOT event carries the build, 2026-12-05); no remote update path | firmware-update scope | blocks any fleet |
 | ~~Session tokens can't be revoked~~ ("Log out everywhere", 2026-12-04); OP_SECRET optional in compose (R2) | repo audit | security, before multi-user |
 | Agent's SQLite buffer has no size cap; no data retention job | engine.md | ops |
 | Never run on a Pi; arm64 never built | engine.md | blocks Scale 1 base |

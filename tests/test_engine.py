@@ -922,3 +922,12 @@ def test_the_grazing_record_lists_every_stay_to_share(app):
     assert [r["paddock"] for r in rows] == ["A", "A", "B"]
     one = list(csv.DictReader(io.StringIO(app.get(f"/api/export/grazing.csv?paddock={b}", headers=h).text)))
     assert len(one) == 1 and one[0]["water_marked"] == "no" and one[0]["head"] == "1"
+
+
+def test_the_collar_says_its_firmware_build_at_boot(app):
+    """O33: the BOOT event's value is the firmware build; the newest boot wins whatever order they arrive in."""
+    h, feed = login(app), Feed(app)
+    feed.send(feed.status(1000, T0), feed.event(1000, T0 + 600, 12, 5, 2))
+    assert app.get("/api/collars/1000", headers=h).json()["firmware"] == 2
+    feed.send(feed.event(1000, T0 + 100, 12, 4, 1))  # an older boot, late
+    assert app.get("/api/collars/1000", headers=h).json()["firmware"] == 2

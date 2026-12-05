@@ -164,6 +164,9 @@ ALTER TABLE collar ADD COLUMN IF NOT EXISTS fence_on_at bigint;
 -- late can't roll it back (Codex #76).
 ALTER TABLE collar ADD COLUMN IF NOT EXISTS fence_seen_at bigint;
 -- A spare put on a cow (engine/swap.py): the old collar is replaced_by the new one, which replaces it.
+-- The firmware build the collar last booted (its BOOT event's value; 0: older than the field, O33).
+ALTER TABLE collar ADD COLUMN IF NOT EXISTS firmware smallint;
+ALTER TABLE collar ADD COLUMN IF NOT EXISTS firmware_at bigint;
 ALTER TABLE collar ADD COLUMN IF NOT EXISTS replaces bigint;
 ALTER TABLE collar ADD COLUMN IF NOT EXISTS replaced_by bigint;
 ALTER TABLE paddock ADD COLUMN IF NOT EXISTS notes text;  -- the paddock page (2026-12-01)

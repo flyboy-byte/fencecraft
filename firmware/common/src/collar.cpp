@@ -87,7 +87,7 @@ void Collar::boot(CollarHal* hal, const CollarIdentity& id) {
     if (evq_.n) next_event_try_ = now + 5000 + hal_->rand32() % 5000;
   }
   evq_.next_seq = uint16_t(fc_) ? uint16_t(fc_) : 1;
-  queue_event(EV_BOOT, 0, now);
+  queue_event(EV_BOOT, kFirmwareVersion, now);
 }
 
 void Collar::load_config() {

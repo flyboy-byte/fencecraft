@@ -105,6 +105,8 @@ def apply_event(conn, m: dict, e: Event):
             " (SELECT count(DISTINCT d.version) FROM delivery d WHERE d.collar_id=c.id AND d.grp=0 "
             "  AND d.version %% 256 = %(v)s) = 1)", {"v": e.value, "c": cid, "t": t})
     if e.name == "BOOT":
+        conn.execute("UPDATE collar SET firmware=%s, firmware_at=%s WHERE id=%s AND coalesce(firmware_at, 0) <= %s",
+                     (e.value, t, cid, t))  # O33: the newest boot's build, whatever order boots arrive in
         temp = conn.execute(
             "SELECT 1 FROM config c WHERE (c.settings->>'ttl_q')::int > 0 AND c.version = coalesce("
             " (SELECT version FROM collar_config WHERE collar_id=%s), "

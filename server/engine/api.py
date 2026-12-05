@@ -460,7 +460,7 @@ def create_app(settings: Settings) -> FastAPI:
     COLLAR = ("id, name, retired, lat, lon, state, zone, batt, temp, solar_mv, speed, flags, last_rx, last_fix, "
               "last_status, fence_running, audio_today, pulse_today, rssi, snr, "
               "(SELECT a.version FROM collar_fence a WHERE a.collar_id=collar.id) AS own_fence, group_id, tag, fence_off_at, fence_on_at, "
-              "fence_seen_at")
+              "fence_seen_at, firmware")
 
     @app.get("/api/state", dependencies=app_api)
     def get_state(d: Database | SandboxDatabase = Depends(ranch_db)):
