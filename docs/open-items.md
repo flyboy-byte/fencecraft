@@ -117,4 +117,8 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O8a | Sessions can be ended on every device (More tab, `POST /api/logout/everywhere`); survives a restart (not deployed) | 2026-12-04 |
 | O4a | Live ranch freshness with 4 sandboxes running (2026-12-04 night, 2 min, read only): base heard every 1-12 s, median collar report 4-5 min old, oldest 16 min (10-min reports); server load 0.15-0.3, 5.6 GB memory free. Fresh | 2026-12-04 |
 | O18 | A hand move during a rotation stay used to stall the plan silently (still "running", never moving on). Now: into the next paddock carries on, anywhere else pauses with the reason (not deployed) | 2026-12-04 |
+| O52 | Codex #75: the training card credited sound-only warnings to full cues when a report spanned the switch; now only reports wholly after it count, the rest shown as "around the switch"; counts, no ranking | 2026-12-04 |
+| O53 | Codex #76: a late FENCE_ACTIVE (or older STATUS) rolled back the running fence; evidence now ordered by collar time (`collar.fence_seen_at`) | 2026-12-04 |
+| O54 | Codex #76: a report alone (escaped, fix outside) raised no alert; the newest report now decides, against the fence that report names; a late older ESCAPE changes nothing; unknown fix or fence says so | 2026-12-04 |
+| O55 | Codex #76: more than five phone alerts were bundled with an escape left out of the body but marked sent; escapes go alone, the bundle names every alert (`alerts.bundle`). Muted vs sent still share one marker | 2026-12-04 |
 | O49 | HANDOFF replaced with a short current one | 2026-12-04 |

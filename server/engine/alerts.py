@@ -104,16 +104,24 @@ def name_of(conn, collar: int) -> str:
     return row["name"] if row else f"#{collar}"
 
 
-def where(conn, collar: int, lat_e7: int, lon_e7: int) -> tuple[bool, float] | None:
-    """(inside, metres to the line) for this fix against the fence her collar runs; None if either is unknown."""
+def where(conn, collar: int, lat_e7: int, lon_e7: int, version: int | None = None) -> tuple[bool, float] | None:
+    """(inside, metres to the line) for this fix against `version` (default: the fence her collar runs now); None if
+    the fix or the fence is unknown."""
     if not (lat_e7 or lon_e7):
         return None
     row = conn.execute(
         "SELECT ST_Covers(f.geom, p) AS inside, ST_Distance(ST_Boundary(f.geom)::geography, p::geography) AS m "
-        "FROM collar c JOIN fence f ON f.version = c.fence_running, "
+        "FROM collar c JOIN fence f ON f.version = coalesce(%s, c.fence_running), "
         " ST_SetSRID(ST_MakePoint(%s, %s), 4326) AS p WHERE c.id = %s",
-        (lon_e7 / 1e7, lat_e7 / 1e7, collar)).fetchone()
+        (version, lon_e7 / 1e7, lat_e7 / 1e7, collar)).fetchone()
     return (bool(row["inside"]), float(row["m"])) if row else None
+
+
+def fence_at(conn, collar: int, t: int) -> int | None:
+    """The fence her collar reported running at collar time t (Codex #76: not the one running when the news arrives)."""
+    row = conn.execute("SELECT fence_version FROM report WHERE collar_id=%s AND time <= to_timestamp(%s) "
+                       "ORDER BY time DESC LIMIT 1", (collar, t)).fetchone()
+    return row["fence_version"] if row and row["fence_version"] else None
 
 
 def escape_alert(conn, collar: int, at: tuple[bool, float] | None) -> tuple[str, str]:
@@ -124,7 +132,9 @@ def escape_alert(conn, collar: int, at: tuple[bool, float] | None) -> tuple[str,
         return ("escape_at_line", f"{n}'s collar stopped cueing after three warning rounds, but her fix was "
                 f"{at[1]:.0f} m inside the fence. GPS is a few metres off near the line, so she may still be in. "
                 "It clears when her collar is back to normal, and becomes an escape if a report shows her outside.")
-    return ("escape", f"{n} went past the fence" + (f", {at[1]:.0f} m out" if at else ""))
+    if at is None:
+        return ("escape", f"{n}'s collar stopped cueing (escaped). Where she is isn't confirmed: no fix or fence to check.")
+    return ("escape", f"{n} went past the fence, {at[1]:.0f} m out")
 
 
 def on_event(conn, collar: int, t: int, e):
@@ -142,10 +152,14 @@ def on_event(conn, collar: int, t: int, e):
     elif e.name in simple:
         kind, msg = simple[e.name]
         if kind == "escape":
-            kind, msg = escape_alert(conn, collar, where(conn, collar, e.lat_e7, e.lon_e7))
+            kind, msg = escape_alert(conn, collar, where(conn, collar, e.lat_e7, e.lon_e7, fence_at(conn, collar, t)))
         # F15 (Codex #60 O1): by collar time, not arrival order. An old ESCAPE that arrives after a newer report
-        # showing her inside is history, not news.
-        if kind in ("escape", "escape_at_line", "outside_fence") and conn.execute(
+        # showing her inside is history, not news. One after a newer report still escaped is history too: that report
+        # already decided the alert from a newer fix (Codex #76).
+        if kind in ("escape", "escape_at_line") and conn.execute(
+                "SELECT 1 FROM report WHERE collar_id=%s AND time > to_timestamp(%s) LIMIT 1", (collar, t)).fetchone():
+            return
+        if kind == "outside_fence" and conn.execute(
                 "SELECT 1 FROM report WHERE collar_id=%s AND time > to_timestamp(%s) AND state NOT IN (%s, %s) LIMIT 1",
                 (collar, t, ESCAPED, OUTSIDE_ON_ACTIVATION)).fetchone():
             return
@@ -157,12 +171,17 @@ def on_status(conn, collar: int, t: int, s, valid: bool):
     if s.state != ESCAPED:
         for kind in ("escape", "escape_at_line"):
             clear(conn, kind, collar, before=t - 60)
-    elif valid and conn.execute("SELECT 1 FROM alert WHERE collar_id=%s AND type='escape_at_line' AND cleared_at IS NULL "
-                                "AND raised_ranch <= %s", (collar, t)).fetchone():
-        at = where(conn, collar, s.lat_e7, s.lon_e7)
-        if at and not at[0]:  # still given up, and now her fix is outside: an escape after all
+    else:  # her newest report says escaped: it decides the alert, with or without the ESCAPE event (Codex #76)
+        open_now = {r["type"] for r in conn.execute(
+            "SELECT type FROM alert WHERE collar_id=%s AND type IN ('escape', 'escape_at_line') AND cleared_at IS NULL",
+            (collar,))}
+        at = where(conn, collar, s.lat_e7, s.lon_e7, s.fence_version or None) if valid else None
+        kind, msg = escape_alert(conn, collar, at)
+        if kind == "escape" and "escape" not in open_now:  # outside (or can't tell): an escape, even after "at the line"
             clear(conn, "escape_at_line", collar)
-            raise_alert(conn, *escape_alert(conn, collar, at), collar, t)
+            raise_alert(conn, kind, msg, collar, t)
+        elif kind == "escape_at_line" and not open_now:
+            raise_alert(conn, kind, msg, collar, t)
     if s.state != OUTSIDE_ON_ACTIVATION:
         clear(conn, "outside_fence", collar, before=t - 60)
     if s.batt_pct >= 20:
@@ -309,6 +328,32 @@ def fence_behind(conn, now: int, grace: int, base_ok: bool, interval_s: int = 60
             conn.execute("UPDATE alert SET message=%s WHERE type='fence_behind' AND cleared_at IS NULL", (text,))
 
 
+def bundle(rows: list[dict]) -> list[tuple[list[int], str, int, str]]:
+    """[(alert ids, title, priority, body)] for the phone. Up to 5 alerts go one by one. More is a herd-wide problem:
+    the most urgent (priority 5, at most 5) still go one by one, and the rest go as one message that lists the most
+    urgent first and names every other one by kind, so nothing is marked sent without being said (Codex #76: an escape
+    used to be marked sent behind eight low-battery lines)."""
+    prio = lambda r: KINDS.get(r["type"], (r["type"], 3))[1]  # noqa: E731
+    one = lambda r: ([r["id"]], *KINDS.get(r["type"], (r["type"], 3)), r["message"])  # noqa: E731
+    if len(rows) <= 5:
+        return [one(r) for r in rows]
+    rows = sorted(rows, key=lambda r: (-prio(r), r["id"]))
+    alone = [r for r in rows if prio(r) >= 5][:5]
+    rest = [r for r in rows if r not in alone]
+    out = [one(r) for r in alone]
+    if rest:
+        shown, more = rest[:8], rest[8:]
+        body = "\n".join(r["message"] for r in shown)
+        if more:
+            kinds: dict[str, int] = {}
+            for r in more:
+                title = KINDS.get(r["type"], (r["type"], 3))[0]
+                kinds[title] = kinds.get(title, 0) + 1
+            body += f"\n…and {len(more)} more: " + ", ".join(f"{n} {k.lower()}" for k, n in kinds.items())
+        out.append(([r["id"] for r in rest], f"{len(rest)} alerts", prio(rest[0]), body))
+    return out
+
+
 def send_pending(db, settings, client: httpx.Client | None = None):
     """Push new alerts to ntfy. A message holds names and numbers, never positions."""
     if not settings.ntfy_url:
@@ -318,15 +363,10 @@ def send_pending(db, settings, client: httpx.Client | None = None):
         if off:  # switched off for the phone: listed in the app, never pushed
             conn.execute("UPDATE alert SET sent_at=now() WHERE sent_at IS NULL AND type = ANY(%s)", (off,))
         rows = conn.execute("SELECT id, type, message FROM alert WHERE sent_at IS NULL AND send_tries < 20 "
-                            "AND cleared_at IS NULL ORDER BY id LIMIT 100").fetchall()
+                            "AND cleared_at IS NULL ORDER BY id LIMIT 200").fetchall()
     if not rows:
         return
-    if len(rows) > 5:  # a herd-wide problem: one message, not a hundred
-        top = max(rows, key=lambda r: KINDS.get(r["type"], ("", 3))[1])
-        batches = [([r["id"] for r in rows], f"{len(rows)} alerts",
-                    KINDS.get(top["type"], ("", 3))[1], "\n".join(r["message"] for r in rows[:8]))]
-    else:
-        batches = [([r["id"]], *KINDS.get(r["type"], (r["type"], 3)), r["message"]) for r in rows]
+    batches = bundle(rows)
     headers = {"Authorization": f"Bearer {settings.ntfy_token}"} if settings.ntfy_token else {}
     http = client or httpx.Client(timeout=10)
     try:

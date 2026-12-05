@@ -71,9 +71,10 @@ def apply_status(conn, m: dict, s: Status):
         return
     conn.execute(
         "UPDATE collar SET last_status=%s, batt=%s, temp=%s, solar_mv=%s, state=%s, zone=%s, speed=%s, flags=%s, "
-        "fence_running=%s, audio_today=%s, pulse_today=%s, "
+        "fence_running=CASE WHEN %s >= coalesce(fence_seen_at, 0) THEN %s ELSE fence_running END, "
+        "fence_seen_at=greatest(coalesce(fence_seen_at, 0), %s), audio_today=%s, pulse_today=%s, "
         "no_fix_since=CASE WHEN %s THEN NULL ELSE coalesce(no_fix_since, %s) END WHERE id=%s",
-        (t, s.batt_pct, s.temp_c, s.solar_mv, s.state, s.zone, s.speed_dms / 10, s.flags, s.fence_version,
+        (t, s.batt_pct, s.temp_c, s.solar_mv, s.state, s.zone, s.speed_dms / 10, s.flags, t, s.fence_version, t,
          s.audio_today, s.pulse_today, bool(valid), t, cid))
     if valid:
         conn.execute("UPDATE collar SET lat=%s, lon=%s, last_fix=%s WHERE id=%s", (lat, lon, t, cid))
@@ -98,9 +99,9 @@ def apply_event(conn, m: dict, e: Event):
         # Codex audit R3 (2026-12-02): only a fence sent to *this* collar counts, and only when the low byte names
         # one of them; 0 from a collar taken off fencing (#106) means no fence. Otherwise wait for the full STATUS.
         conn.execute(
-            "UPDATE collar c SET fence_running = CASE WHEN %(v)s = 0 AND c.fence_off_at IS NOT NULL THEN 0 ELSE "
+            "UPDATE collar c SET fence_seen_at = %(t)s, fence_running = CASE WHEN %(v)s = 0 AND c.fence_off_at IS NOT NULL THEN 0 ELSE "
             " (SELECT min(d.version) FROM delivery d WHERE d.collar_id=c.id AND d.grp=0 AND d.version %% 256 = %(v)s) END "
-            "WHERE c.id=%(c)s AND coalesce(c.last_status, 0) <= %(t)s AND ((%(v)s = 0 AND c.fence_off_at IS NOT NULL) OR "
+            "WHERE c.id=%(c)s AND greatest(coalesce(c.last_status, 0), coalesce(c.fence_seen_at, 0)) <= %(t)s AND ((%(v)s = 0 AND c.fence_off_at IS NOT NULL) OR "
             " (SELECT count(DISTINCT d.version) FROM delivery d WHERE d.collar_id=c.id AND d.grp=0 "
             "  AND d.version %% 256 = %(v)s) = 1)", {"v": e.value, "c": cid, "t": t})
     if e.name == "BOOT":

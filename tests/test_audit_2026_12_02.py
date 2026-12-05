@@ -147,3 +147,23 @@ def test_fence_active_counts_only_a_fence_sent_to_that_collar(app):
     feed.send(feed.event(1000, T0 + 40, 13, 3, 0))
     running = {c["id"]: c["fence_running"] for c in app.get("/api/state", headers=h).json()["collars"]}
     assert running[1000] == 0
+
+
+def test_a_late_fence_active_cannot_roll_back_the_running_fence(app):
+    """Codex #76: arrival order used to win between two FENCE_ACTIVE events, and an older one rolled the fence back."""
+    h, feed = login(app), Feed(app)
+    feed.send(feed.status(1000, T0, fence=0))
+    with app.app.state.db.connection() as conn:
+        v1 = fences.create(conn, square(), [], 15, None, 0, "", True)["version"]
+        v2 = fences.create(conn, square(d=0.0035), [], 15, None, 0, "", True)["version"]
+    for v in (v1, v2):
+        feed.send({"kind": "downlink_acked", "collar": 1000, "group": 0, "tag": v, "status": 0, "time": T0 + 10})
+    running = lambda: {c["id"]: c["fence_running"] for c in app.get("/api/state", headers=h).json()["collars"]}[1000]  # noqa: E731
+    feed.send(feed.event(1000, T0 + 900, 13, 1, v2))
+    assert running() == v2
+    feed.send(feed.event(1000, T0 + 500, 13, 2, v1))  # older, arrives late
+    assert running() == v2
+    feed.send(feed.status(1000, T0 + 700, fence=v1))  # a STATUS older than the activation can't either
+    assert running() == v2
+    feed.send(feed.status(1000, T0 + 1200, fence=v1))  # a newer STATUS can
+    assert running() == v1

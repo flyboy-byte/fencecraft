@@ -230,6 +230,15 @@ def test_an_escape_with_her_fix_inside_the_fence_waits_for_a_report_outside(app)
     feed.send(feed.event(1001, T0 + 1300, 1, 2, lon=edge - 0.0001), feed.status(1001, T0 + 1400, state=0, fence=v))
     assert ("escape", 1001) not in open_alerts(app, h)
 
+    # Codex #76: a report alone (escaped, fix outside) raises the escape; a late inside-the-line event older than it
+    # changes nothing.
+    feed.send(feed.status(1002, T0, fence=v), feed.status(1002, T0 + 600, state=3, fence=v, lon=edge + 0.0003))
+    got = open_alerts(app, h)
+    assert ("escape", 1002) in got
+    feed.send(feed.event(1002, T0 + 100, 1, 1, lon=edge - 0.00003))
+    got = open_alerts(app, h)
+    assert ("escape", 1002) in got and ("escape_at_line", 1002) not in got
+
 
 def test_config(app):
     h, feed = login(app), Feed(app)
@@ -408,7 +417,7 @@ def test_ntfy(app):
     status[0] = 200
     alerts.send_pending(db, app.settings, client)
     alerts.send_pending(db, app.settings, client)  # sent once it worked
-    assert got == [("Animal escaped", "#1000 went past the fence")] * 2
+    assert got == [("Animal escaped", "#1000's collar stopped cueing (escaped). Where she is isn't confirmed: no fix or fence to check.")] * 2
     assert "34.0" not in got[0][1]
 
 
@@ -822,3 +831,16 @@ def test_guided_concave_ground_preserves_the_cow_in_the_other_arm(app):
     assert p["dest"] and p["state"] == "running" and p["stage"] == "closing"
     reports(T0 + 11400, 600, lower=False, fence=p["dest"])
     assert advance()["state"] == "complete"
+
+
+def test_a_big_batch_of_alerts_never_hides_an_escape():
+    """Codex #76: eight low-battery alerts and one escape used to make one message that listed only the batteries."""
+    rows = [{"id": i, "type": "low_battery", "message": f"#{i}: battery 15 %"} for i in range(1, 9)]
+    rows.append({"id": 9, "type": "escape", "message": "#9 went past the fence, 30 m out"})
+    rows += [{"id": 10 + i, "type": "collar_silent", "message": f"#{10 + i} not heard"} for i in range(3)]
+    out = alerts.bundle(rows)
+    assert out[0] == ([9], "Animal escaped", 5, "#9 went past the fence, 30 m out")  # on its own, first
+    ids, title, prio, body = out[1]
+    assert sorted(ids) == [i for i in range(1, 13) if i != 9] and title == "11 alerts" and prio == 3
+    assert body.count("\n") == 8 and "…and 3 more: 3 " in body  # every alert in the bundle is said
+    assert len(alerts.bundle(rows[:5])) == 5

@@ -158,4 +158,7 @@ ALTER TABLE collar ADD COLUMN IF NOT EXISTS notes text;
 -- Off fence (#106): trailer, barn, vet. Her collar is sent FENCE_OFF and goes quiet; fence_on_at: when she was put back.
 ALTER TABLE collar ADD COLUMN IF NOT EXISTS fence_off_at bigint;
 ALTER TABLE collar ADD COLUMN IF NOT EXISTS fence_on_at bigint;
+-- Collar time of the newest evidence behind fence_running (a STATUS or a FENCE_ACTIVE): older evidence arriving
+-- late can't roll it back (Codex #76).
+ALTER TABLE collar ADD COLUMN IF NOT EXISTS fence_seen_at bigint;
 ALTER TABLE paddock ADD COLUMN IF NOT EXISTS notes text;  -- the paddock page (2026-12-01)
