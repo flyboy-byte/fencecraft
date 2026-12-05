@@ -641,27 +641,13 @@ export async function animalSheet(app, id) {
     h("ul", { class: "plain" }, c.events.slice(0, 12).map((e) =>
       h("li", {}, h("span", { class: "muted" }, `${when(e.t)} `), e.name.toLowerCase().replaceAll("_", " ")))),
     // Spare collars (Codex #74): her record moves to the spare; earlier collars stay one tap away.
+    h("h2", {}, "Collar"),
     c.replaced_by && h("div", { class: "row" }, h("span", { class: "grow muted" }, `This cow now wears collar #${c.replaced_by}.`),
       h("button", { onclick: () => app.show(c.replaced_by) }, "Open")),
     c.earlier_collars?.length > 0 && h("div", { class: "row" }, h("span", { class: "grow muted" },
       `Earlier collar${c.earlier_collars.length > 1 ? "s" : ""}: ${c.earlier_collars.map((x) => `#${x.id}`).join(", ")}`),
     h("button", { onclick: () => app.show(c.earlier_collars[0].id) }, "Its history")),
-    !viewOnly() && !c.replaced_by && h("button", { onclick: async () => {
-      let list;
-      try { list = await api("spares"); } catch (e) { toast(e.message); return; }
-      const shown = list.slice(0, 12).map((s) => `#${s.id}${s.last_rx ? `, heard ${when(s.last_rx)}` : ""}`).join("\n");
-      const pick = prompt(`Put a spare collar on ${c.name}. Her name, tag, notes, group and fence move to it, and this `
-        + `collar is retired. Switch the spare on near the base first.\n\nNumber of the spare:${shown ? `\n${shown}` : " (none heard yet)"}`,
-      list[0] ? String(list[0].id) : "");
-      const spare = Number(String(pick ?? "").replace("#", "").trim());
-      if (!spare) return;
-      try {
-        await api(`collars/${id}/replace`, { spare_id: spare });
-        toast(`${c.name} now wears collar #${spare}. It shows as waiting until it reports with her fence.`);
-        app.show(spare);
-        app.refresh(true);
-      } catch (e) { toast(e.message); }
-    } }, "Put a spare collar on her"),
+    !viewOnly() && !c.replaced_by && sparePicker(app, c, id),
     !viewOnly() && h("button", { onclick: async () => {
       if (!c.retired && !confirm(`Retire ${c.name}? It stops getting fences and alerts.`)) return;
       await api(`collars/${id}`, { retired: !c.retired });
@@ -670,6 +656,37 @@ export async function animalSheet(app, id) {
     } }, c.retired ? "Bring back" : "Retire collar"),
   ].filter(Boolean));  // null/false parts (visitor-only buttons, empty cards) aren't text
   app.sheet.hidden = false;
+}
+
+// Spare collars (O57, O59): tap the button, then tap the spare from a list of collars heard with no cow on record.
+function sparePicker(app, c, id) {
+  const open = app.spares?.for === id ? app.spares : null;
+  const toggle = async () => {
+    if (open) app.spares = null;
+    else try { app.spares = { for: id, list: await api("spares") }; } catch (e) { toast(e.message); return; }
+    await animalSheet(app, id);
+    if (app.spares) document.querySelector(".spare-picker .card")?.scrollIntoView({ block: "nearest" });
+  };
+  const put = async (spare) => {
+    if (!confirm(`Put collar #${spare} on ${c.name}? Her name, tag, notes, group and fence move to it, and #${id} is retired.`)) return;
+    try {
+      await api(`collars/${id}/replace`, { spare_id: spare });
+      app.spares = null;
+      toast(`${c.name} now wears collar #${spare}. It shows as waiting until it reports with her fence.`);
+      app.show(spare);
+      app.refresh(true);
+    } catch (e) { toast(e.message); }
+  };
+  return h("div", { class: "spare-picker" },
+    h("button", { "aria-expanded": String(Boolean(open)), onclick: toggle }, open ? "Cancel spare collar" : "Put a spare collar on her"),
+    open && h("div", { class: "card" },
+      h("div", { class: "muted small" }, "Switch the spare on near the base; it shows here once heard, newest first. "
+        + `Unnamed cows' collars are listed too. Tap the spare to move ${c.name} onto it.`),
+      open.list.length === 0 ? h("p", { class: "muted" }, "No spare heard yet. Try again after its first report.")
+        : h("div", { class: "list" }, open.list.slice(0, 12).map((s, k) => h("button", { class: "item", onclick: () => put(s.id) },
+          h("span", { class: "title" }, `#${s.id}`, k === 0 && open.list.length > 1
+            ? h("span", { class: "muted" }, " · newest") : null),
+          h("span", { class: "sub" }, s.last_rx ? `heard ${when(s.last_rx)}` : "not heard yet"))))));
 }
 
 // Collar health (A8): worst first. Battery trend over 3 days; signal from the base's last frame (RSSI dBm, SNR dB).
