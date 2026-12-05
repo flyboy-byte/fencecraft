@@ -407,7 +407,8 @@ class Runner:
                 "power": {"used_mah": round(cell[1], 2), "solar_mah": round(cell[2], 2),
                           "leak_ma": round(float(leak[i]), 2)},
                 "gps": bool(o["gnss_on"][i]), "safe": bool(o["safe"][i]), "fence": int(o["fence_version"][i]),
-                "margin_m": round(float(o["margin_m"][i])), "faults": broken.get(i, []), "on_cow": bool(on[i]),
+                "margin_m": round(float(o["margin_m"][i])), "faults": broken.get(i, []) + (["dead"] if self.dead[i] else []),
+                "on_cow": bool(on[i]),
                 "base_m": round(math.hypot(x - bx, y - by)), "warnings": int(o["audio_cues"][i]), "pulses": int(o["pulses"][i]),
                 "at": [round(v, 6) for v in to(x, y)]}  # where the collar really is: lon, lat
         return {"base_off": bool(self.faults.base_down(now)), "base": [round(v, 6) for v in to(bx, by)],

@@ -432,7 +432,7 @@ function offFenceCard(app, c) {
 const CUE_NAMES = ["Quiet, inside its fence", "Sounding a warning", "Pulsing", "Escaped (stopped cueing)",
   "Outside a new fence (not cued)", "Safe mode (no cues)"];
 const FAULT_NAMES = { gps_off: "GPS blocked", pulse_fault: "pulse board broken", muddy_panel: "muddy panel",
-  failing_battery: "battery failing" };
+  failing_battery: "battery failing", dead: "collar dead (no reports)" };
 export function collarTruth(truth, id) {
   const t = truth?.collars?.[id];
   if (!t) return null;
