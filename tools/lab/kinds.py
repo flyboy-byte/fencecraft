@@ -16,7 +16,8 @@ import random
 import shutil
 from pathlib import Path
 
-RANCHES = ["demo", "nm-dry-cows", "live", "gps-poor", "radio-hilly", "cper-yearlings", "collar-heltec-bench"]
+RANCHES = ["demo", "nm-dry-cows", "live", "gps-poor", "radio-hilly", "cper-yearlings", "collar-heltec-bench", "big-rangeland"]
+ORIGINS = ["34.3,-104.95", "35.2,-101.8", "32.0,-102.1", "40.0,-103.5"]  # NM, panhandle, Midland, Colorado plains
 SEASONS = ["summer", "hot", "plains", "mild", "wet", "winter"]
 FAULTS = ["base_off", "gps_off", "pulse_fault", "muddy_panel", "failing_battery"]
 SF = [7, 8, 8, 8, 9, 10]
@@ -50,6 +51,17 @@ def sim_spec(rng: random.Random, n: int, **fixed) -> dict:
     outages = [f"{round(rng.uniform(1, max(1.5, days * 24 - 3)), 1)}:{rng.choice([0.5, 1, 2, 6])}"
                for _ in range(rng.choice([0, 0, 1, 2]))] if days >= 0.5 else []
     reboots = [round(rng.uniform(1, max(1.5, days * 24 - 1)), 1)] if rng.random() < 0.15 else []
+    r2 = random.Random(f"lab2-sim-{n}")  # the wider settings (2026-12-06) draw from their own stream
+    f.update({"batt_mah": r2.choice([1500, 3000, 3000, 5000]), "soc0": r2.choice([0.3, 0.85, 0.85, 1.0]),
+              "i_gnss": r2.choice([15, 25, 25, 40]), "bw_hz": r2.choice([125000, 250000, 250000, 500000]),
+              "shadow_db": r2.choice([3, 6, 6, 10]), "capture_db": r2.choice([3, 6, 10]),
+              "chg_w": r2.choice([0.5, 1, 1, 2]), "cap_meas_sigma": r2.choice([0.02, 0.02, 0.1]),
+              "tau_s": r2.choice([30, 120, 300]), "white_m": r2.choice([0.2, 0.5, 1.5]),
+              "bad_every_h": r2.choice([2, 6, 6, 24]), "bad_factor": r2.choice([2, 3, 6]),
+              "drop_every_h": r2.choice([3, 12, 12, 48]), "origin": r2.choice(ORIGINS),
+              "start_month": r2.choice([1, 3, 5, 6, 7, 9, 11])})
+    if f["ranch"] == "big-rangeland":
+        cows, days = r2.choice([10, 20]), r2.choice([0.5, 1, 2])
     spec = {"kind": "sim", "n": n, "cows": cows, "days": days, "seed": rng.randrange(1, 10**6), "factors": f,
             "faults": faults, "outages": outages, "base_reboots": reboots,
             "cow_perturb": {"seed": rng.randrange(10**6), "count": rng.choice([0, 0, 1, 2, 4]), "lo": 0.7, "hi": 1.3}}
@@ -212,9 +224,9 @@ def peer_cmd(job: Path, spec: dict, py: str) -> list[str]:
 
 
 # What a good run of each regression kind must say; an exit code alone has fooled us once (a pipe hid ASan's failure).
-MUST = {"fw": r"\d+ tests, 0 failed checks", "fwasan": r"\d+ tests, 0 failed checks", "native": r"\d+ passed",
+MUST = {"pytest": r"\d+ passed", "fuzz": r'"fuzz_ok"', "fw": r"\d+ tests, 0 failed checks", "fwasan": r"\d+ tests, 0 failed checks", "native": r"\d+ passed",
         "peer": r'"core_versions"'}
-MUST_NOT = {"fwasan": r"runtime error|AddressSanitizer|Assertion|LeakSanitizer", "fw": r"runtime error|Assertion",
+MUST_NOT = {"pytest": r"\d+ failed|\d+ error", "fuzz": r'"unexpected": [1-9]|"slow": [1-9]|"roundtrip_fail": [1-9]', "fwasan": r"runtime error|AddressSanitizer|Assertion|LeakSanitizer", "fw": r"runtime error|Assertion",
             "native": r"\d+ failed|\d+ error"}
 
 
@@ -231,6 +243,53 @@ def exit_judge(job: Path, spec: dict, rc: int) -> dict:
     if flags:
         flags.append(log.strip()[-200:])
     return {"status": "ok", "metrics": {"exit": rc}, "flags": flags, "why": []}
+
+
+def pytest_cmd(job: Path, spec: dict, py: str) -> list[str]:
+    return [py, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-m", "not browser"]
+
+
+def fuzz_spec(rng, n, **fixed):
+    return {"kind": "fuzz", "n": n, "seed": rng.randrange(10**9), "iterations": 300000, "factors": {}, **fixed}
+
+
+def fuzz_cmd(job: Path, spec: dict, py: str) -> list[str]:
+    return [py, str(Path(__file__).with_name("fuzzjob.py")), str(job / "spec.json")]
+
+
+def herdmove_spec(rng, n, **fixed):
+    spec = {"kind": "herdmove", "n": n, "seed": rng.randrange(1, 10**5), "cows": rng.choice([20, 30, 50]),
+            "grazed": rng.choice([0.25, 0.5, 1.0]), "water": rng.choice(["back", "front"]),
+            "mode": rng.choice(["open", "guide"]), "guide_version": rng.choice([6, 7]), "factors": {}}
+    spec["factors"] = {k: spec[k] for k in ("cows", "grazed", "water", "mode", "guide_version")}
+    spec.update(fixed)
+    return spec
+
+
+def herdmove_cmd(job: Path, spec: dict, py: str) -> list[str]:
+    return [py, "tools/herd_move_trial.py", "--seeds", str(spec["seed"]), "--grazed", str(spec["grazed"]), "--cows", str(spec["cows"]),
+            "--modes", spec["mode"], "--guide-version", str(spec["guide_version"]), "--water", spec["water"], "--jobs", "1",
+            "--out", str(job / "hm"), "--fresh"]
+
+
+def herdmove_judge(job: Path, spec: dict, rc: int) -> dict:
+    p = job / "hm" / "results.json"
+    failed = list((job / "hm" / "failed").glob("*.json")) if (job / "hm" / "failed").exists() else []
+    if not p.exists() or not json.loads(p.read_text()):
+        return {"status": "invalid", "metrics": {}, "flags": [f"{len(failed)} failed trial files"] if failed else [],
+                "why": [f"no result (exit {rc})"]}
+    r = json.loads(p.read_text())[0]
+    m = {k: v for k, v in r.items() if _num(v)}
+    flags = []
+    if r.get("move_state") != "complete":
+        flags.append(f"move ended {r.get('move_state')}")
+    if r.get("truly_outside_new_at_end"):
+        flags.append(f"{r['truly_outside_new_at_end']} cows outside the new fence at the end")
+    if r.get("violations"):
+        flags.append(f"{r['violations']} safety violations")
+    if r.get("loose_longest_min", 0) > 240:
+        flags.append(f"a cow loose for {r['loose_longest_min']} min")
+    return {"status": "ok", "metrics": m, "flags": flags, "why": []}
 
 
 def noop_clean(job: Path):
@@ -258,7 +317,11 @@ KINDS = {k.name: k for k in [
          needs=("opencollar",)),
     Kind("engine", engine_spec, engine_cmd, engine_judge, engine_clean, weight=10, timeout=3 * 3600, rss_gb=6.0,
          slots=2, needs=("docker",)),
+    Kind("herdmove", herdmove_spec, herdmove_cmd, herdmove_judge, weight=6, timeout=2 * 3600, rss_gb=4.0, slots=2,
+         needs=("docker",)),
     # regression kinds: scheduled every N jobs, not drawn at random
+    Kind("pytest", _plain_spec("pytest"), pytest_cmd, exit_judge, every=100, timeout=2400, rss_gb=4.0, slots=2, needs=("docker",)),
+    Kind("fuzz", fuzz_spec, fuzz_cmd, exit_judge, every=40, timeout=1200),
     Kind("fw", _plain_spec("fw"), fw_cmd, exit_judge, every=30, timeout=900),
     Kind("fwasan", _plain_spec("fwasan"), fwasan_cmd, exit_judge, every=120, timeout=1800),
     Kind("native", _plain_spec("native"), native_cmd, exit_judge, every=60, timeout=1800),

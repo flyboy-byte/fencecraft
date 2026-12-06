@@ -13,15 +13,22 @@ job = spec_path.parent
 f = spec["factors"]
 code = Path(os.environ.get("LAB_CODE", Path(__file__).resolve().parents[2]))
 
-(job / "ranch-override.toml").write_text(f"[gps]\nsigma_m = {f['sigma_m']}\n")
+gps = {k: f[k] for k in ("sigma_m", "tau_s", "white_m", "bad_every_h", "bad_factor", "drop_every_h") if k in f}
+(job / "ranch-override.toml").write_text("[gps]\n" + "".join(f"{k} = {v}\n" for k, v in gps.items()))
 a = ["--ranch", str(code / "sim/ranches" / f"{f['ranch']}.toml"), "--ranch", str(job / "ranch-override.toml"),
      "--cows", spec["cows"], "--days", spec["days"], "--seed", spec["seed"], "--out", job / "out", "--track-s", 0,
      "--keep-going", "--speed", 0, "--cow-response", f["response"], "--motion", f["motion"], "--weather", f["season"],
      "--cattle", f["cattle"], "--level", f["level"], "--audio-scale", f["audio_scale"], "--zone-w", f["zone_w"],
      "--report-min", f["report_min"], "--plan", f["plan"], "--move-days", f["move_days"],
      "--edits-per-week", f["edits_per_week"], "--reboots-per-day", f["reboots_per_day"]]
-for k in ("gnss_mode", "sf", "tx_dbm_collar", "pl_exp"):
-    a += ["--set", f"{k}={f[k]}"]
+for k in ("gnss_mode", "sf", "tx_dbm_collar", "pl_exp", "batt_mah", "soc0", "i_gnss", "bw_hz", "shadow_db", "capture_db", "chg_w",
+          "cap_meas_sigma"):
+    if k in f:
+        a += ["--set", f"{k}={f[k]}"]
+if "origin" in f:
+    a += ["--origin", f["origin"]]
+if "start_month" in f:
+    a += ["--start", f"2026-{f['start_month']:02d}-15T13:00:00"]
 for x in spec["faults"]:
     a += ["--fault", x]
 for x in spec["outages"]:

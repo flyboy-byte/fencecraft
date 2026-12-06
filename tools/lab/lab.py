@@ -648,13 +648,12 @@ class Lab:
     def report(self) -> dict:
         with self.lock:
             done = list(self.done)
-        good = [r for r in done if r["status"] == "ok" and r["kind"] in ("sim", "compare", "engine") and r["canary_ok_at_start"]]
+        good = [r for r in done if r["status"] == "ok" and r["kind"] in ("sim", "compare", "engine", "herdmove") and r["canary_ok_at_start"]]
         out: dict = {"jobs": {k: sum(1 for r in done if r["kind"] == k) for k in {r["kind"] for r in done}}}
         out["suspect_jobs"] = sum(1 for r in done if not r["canary_ok_at_start"] and r["kind"] in ("sim", "compare", "engine"))
         sims = [r for r in good if r["kind"] == "sim"]
         tables = {}
-        for fac in ("ranch", "response", "motion", "season", "cattle", "level", "audio_scale", "zone_w", "report_min", "plan",
-                    "move_days", "edits_per_week", "gnss_mode", "sf", "sigma_m", "tx_dbm_collar", "pl_exp", "reboots_per_day", "faults"):
+        for fac in sorted({k for r in sims for k in r["factors"]}):
             g: dict = defaultdict(list)
             for r in sims:
                 if fac in r["factors"]:
