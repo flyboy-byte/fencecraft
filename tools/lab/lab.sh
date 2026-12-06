@@ -66,6 +66,8 @@ Description=Fencecraft lab night-watch (one hourly check)
 Type=oneshot
 WorkingDirectory=$ROOT
 Environment=LAB_OUT=$OUT
+Environment=CLAUDE_BIN=$(command -v claude || echo "$HOME/.local/bin/claude")
+Environment=PATH=$PATH
 ExecStart=$ROOT/tools/lab/watch.sh
 TimeoutStartSec=900
 EOF

@@ -62,7 +62,7 @@ def run_side(side: str) -> dict:
             for i, a, b in gaps:
                 if a <= t < b:
                     fixes[i] = replace(fixes[i], fix=replace(fixes[i].fix, valid=False))
-            for s in fixes if t <= 60 else ():  # same start for both; later the cows answer each collar's own cues
+            for s in fixes if t <= 1 else ():  # same start for both; from then on the cows answer each collar's own cues
                 trace.update(f"{s.fix.lat_deg:.7f},{s.fix.lon_deg:.7f},{int(s.fix.valid)}\n".encode())
             acts = bank.step(world.now, fixes)
             heard = sorted({x.collar for x in acts if x.kind == "audio"})

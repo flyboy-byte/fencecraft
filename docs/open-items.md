@@ -47,6 +47,7 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O21 | Manual rework: glossary and "how to check each table" | a tab-by-tab section (§0) and tonight's features added 2026-12-05 | as recorded |
 | O60 | A deleted paddock's stays drop out of the grazing record (deleting clears the fences' paddock link; Codex #77) | keep a deleted paddock's name for history | checked |
 | O63 | The firmware tests fail under ASan/UBSan (lab, 2026-12-06, job fwasan): `firmware/common/tests/test_core.cpp:39` passes a null pointer to memcpy-style code, then a Debug build aborts on `std::normal_distribution` with stddev 0 (a sim noise setting of 0 somewhere). Test-side or real? Find out. | read the two lines, fix or document | `lab.sh report` findings, `runs/lab/jobs/*fwasan*` |
+| O64 | `--motion track` (#54) pulses animals that are standing still: the lab's first night, 64 of 98 random sim runs had `pulse_on_standing_animal` safety violations with track, 2 of 183 with doppler. Core rule says pulse only while heading outward. Find why (track window vs standing cows at the line?) before track is used anywhere | look at `runs/lab/jobs/000008-sim-2/out/summary.json`, rerun with `lab.sh repro` | lab, 2026-12-06 |
 
 ## Simulator and cows (engine work is paused)
 | # | Item | Notes | Basis |

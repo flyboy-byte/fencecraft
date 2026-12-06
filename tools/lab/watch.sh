@@ -27,11 +27,16 @@ if [ "$rc" -eq 0 ] && [ "$(cat "$seen" 2>/dev/null)" = "$sig" ] && [ "$(date +%H
 fi
 echo "$sig" > "$seen"
 [ "${1:-}" = "--no-llm" ] && { printf '\n## %s\n%s\n' "$(date +%H:%M)" "$st" >> "$note"; exit 0; }
-claude -p "You are the lab's night-watch. Follow tools/lab/RUNBOOK.md exactly. Time now: $(date '+%F %H:%M'). \
-Write your note to $note (append). Current 'lab.sh status' output:
+CLAUDE="${CLAUDE_BIN:-$(command -v claude || echo "$HOME/.local/bin/claude")}"
+[ -x "$CLAUDE" ] || { printf '\n## %s\nnight-watch: the claude command was not found (set CLAUDE_BIN); plain status: %s\n' "$(date +%H:%M)" "$(printf '%s' "$st" | head -1)" >> "$note"; exit 0; }
+reply=$("$CLAUDE" -p "You are the lab's night-watch. Follow tools/lab/RUNBOOK.md. Time now: $(date '+%F %H:%M'). \
+Do NOT write or edit any file: reply with the note text only, 3-8 lines, no heading (the script adds the time heading and saves it). \
+Put every NEEDS OWNER item on its own line starting with 'NEEDS OWNER:'. Current 'lab.sh status' output:
 $st" \
   --model haiku --permission-mode dontAsk --max-budget-usd 0.30 --no-session-persistence --disable-slash-commands --strict-mcp-config \
-  --allowedTools "Read" "Write($OUT/notes/*)" "Edit($OUT/notes/*)" "Bash(tools/lab/lab.sh status:*)" "Bash(tools/lab/lab.sh doctor:*)" \
-    "Bash(tools/lab/lab.sh report:*)" "Bash(tools/lab/lab.sh repro:*)" "Bash(tools/lab/lab.sh pause:*)" "Bash(tail:*)" "Bash(grep:*)" "Bash(ls:*)" \
-  --disallowedTools "Bash(git:*)" "Bash(rm:*)" "Bash(sudo:*)" "Bash(ssh:*)" "Bash(curl:*)" "Bash(systemctl:*)" \
-  >> "$OUT/notes/watch-model.log" 2>&1 || printf '\n## %s\nnight-watch model call failed (credits or network?); plain status: %s\n' "$(date +%H:%M)" "$(printf '%s' "$st" | head -1)" >> "$note"
+  --allowedTools "Read" "Bash(tools/lab/lab.sh status:*)" "Bash(tools/lab/lab.sh doctor:*)" "Bash(tools/lab/lab.sh report:*)" \
+    "Bash(tools/lab/lab.sh repro:*)" "Bash(tools/lab/lab.sh pause:*)" "Bash(tail:*)" "Bash(grep:*)" "Bash(ls:*)" \
+  --disallowedTools "Write" "Edit" "Bash(git:*)" "Bash(rm:*)" "Bash(sudo:*)" "Bash(ssh:*)" "Bash(curl:*)" "Bash(systemctl:*)" \
+  2>>"$OUT/notes/watch-model.log")
+if [ -n "$reply" ]; then printf '\n## %s\n%s\n' "$(date +%H:%M)" "$reply" >> "$note"
+else printf '\n## %s\nnight-watch model call failed (see watch-model.log; credits, network or login); plain status: %s\n' "$(date +%H:%M)" "$(printf '%s' "$st" | head -1)" >> "$note"; fi
