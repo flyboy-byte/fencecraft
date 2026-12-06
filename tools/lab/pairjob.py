@@ -6,6 +6,7 @@ break somewhere in the space. Each level runs through simjob.py in its own folde
 numbers and the lab turns them into paired differences."""
 import json
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 import sys
 from pathlib import Path
 
@@ -17,7 +18,9 @@ spec_path = Path(sys.argv[1])
 spec = json.loads(spec_path.read_text())
 job = spec_path.parent
 out = {"axis": spec["axis"], "levels": {}}
-for lv in spec["levels"]:
+
+
+def run_level(lv):
     d = job / f"L-{lv}"
     d.mkdir(exist_ok=True)
     s = json.loads(json.dumps(spec["base"]))
@@ -27,7 +30,12 @@ for lv in spec["levels"]:
                        timeout=spec["level_timeout_s"])
     (d / "log.txt").write_text((p.stdout + p.stderr)[-20000:])
     j = kinds.sim_judge(d, s, p.returncode)
-    out["levels"][str(lv)] = {"status": j["status"], "metrics": j["metrics"], "flags": j["flags"], "why": j["why"]}
     for f in list(d.glob("out/*.npz")) + list(d.glob("out/track*.csv")):
         f.unlink(missing_ok=True)
+    return str(lv), {"status": j["status"], "metrics": j["metrics"], "flags": j["flags"], "why": j["why"]}
+
+
+with ThreadPoolExecutor(max_workers=2) as pool:  # the job holds two scheduler slots: two levels at a time
+    res = dict(pool.map(run_level, spec["levels"]))
+out["levels"] = {str(lv): res[str(lv)] for lv in spec["levels"]}  # in level order: the first is the baseline
 (job / "result.json").write_text(json.dumps(out, indent=1, default=str))
