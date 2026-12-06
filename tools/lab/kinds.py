@@ -279,6 +279,8 @@ def herdmove_judge(job: Path, spec: dict, rc: int) -> dict:
         return {"status": "invalid", "metrics": {}, "flags": [f"{len(failed)} failed trial files"] if failed else [],
                 "why": [f"no result (exit {rc})"]}
     r = json.loads(p.read_text())[0]
+    if "error" in r:  # the trial itself crashed: not a result
+        return {"status": "invalid", "metrics": {}, "flags": [], "why": ["trial raised: " + str(r["error"])[:200]]}
     m = {k: v for k, v in r.items() if _num(v)}
     flags = []
     if r.get("move_state") != "complete":

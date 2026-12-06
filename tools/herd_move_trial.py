@@ -218,7 +218,7 @@ def _one_db(admin: str, args: dict, fn) -> dict:
         c.execute(f"CREATE DATABASE {name}")
     try:
         with tempfile.TemporaryDirectory(dir=args["work"]) as work:
-            args = {k: v for k, v in args.items() if k != "work"}
+            args = {k: v for k, v in args.items() if k not in ("work", "_job_name")}  # _job_name: trial_jobs' label, not a trial setting
             return fn(make_conninfo(admin, dbname=name), Path(work), **args)
     finally:
         with psycopg.connect(admin, autocommit=True) as c:
