@@ -190,9 +190,20 @@ class Lab:
         self.check_prereqs()
         self.recover()
         self.serve()
+        self.keep_awake()
         sd_notify("READY=1")
         log.info("lab started: pid %s, commit %s, code %s, out %s, workers %s, ui http://127.0.0.1:%s", os.getpid(),
                  self.commit, self.code, self.out, self.workers, self.port)
+
+    def keep_awake(self):
+        """Hold a sleep/idle inhibitor for as long as this process lives (the helper exits when we do)."""
+        if shutil.which("systemd-inhibit") and shutil.which("tail"):
+            try:
+                subprocess.Popen(["systemd-inhibit", "--what=sleep:idle", "--who=Fencecraft lab", "--why=long test run",
+                                  "tail", f"--pid={os.getpid()}", "-f", "/dev/null"], stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL, start_new_session=True)
+            except OSError as e:
+                self.error(f"could not hold a sleep inhibitor: {e}")
 
     def setup_logging(self):
         fmt = logging.Formatter("%(asctime)s %(levelname)s %(message)s")
