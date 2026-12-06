@@ -667,7 +667,7 @@ class Lab:
     def report(self) -> dict:
         with self.lock:
             done = list(self.done)
-        good = [r for r in done if r["status"] == "ok" and r["kind"] in ("sim", "compare", "engine", "herdmove") and r["canary_ok_at_start"]]
+        good = [r for r in done if r["status"] == "ok" and r["kind"] in ("sim", "compare", "engine", "herdmove", "pair") and r["canary_ok_at_start"]]
         out: dict = {"jobs": {k: sum(1 for r in done if r["kind"] == k) for k in {r["kind"] for r in done}}}
         out["suspect_jobs"] = sum(1 for r in done if not r["canary_ok_at_start"] and r["kind"] in ("sim", "compare", "engine"))
         sims = [r for r in good if r["kind"] == "sim"]
@@ -720,6 +720,7 @@ class Lab:
                                      "opencollar_more_inside": sum(1 for r in pair if r["metrics"]["fencecraft_inside"] < r["metrics"]["opencollar_inside"]),
                                      "pulses_total": {"fencecraft": sum(r["metrics"]["fencecraft_pulses"] for r in pair), "opencollar": sum(r["metrics"]["opencollar_pulses"] for r in pair)},
                                      "one_side_failed": sum(1 for r in comps if r["flags"] and any("failed" in f for f in r["flags"]))}
+        out["pair_effects"] = self.pair_effects([r for r in good if r["kind"] == "pair"])
         sig: dict = defaultdict(list)
         for r in done:
             if r["status"] in ("failed", "invalid", "poison") or r["flags"]:
@@ -729,6 +730,59 @@ class Lab:
         out["canary"] = self.canary
         return out
 
+    @staticmethod
+    def pair_effects(pairs: list) -> dict:
+        """Same herd and seed, one setting changed: the paired difference of each level from the first (baseline) level."""
+        import math
+        out: dict = {}
+        by_axis: dict = defaultdict(list)
+        for r in pairs:
+            by_axis[r["factors"]["axis"]].append(r)
+        for axis, rs in sorted(by_axis.items()):
+            lvls = [k.split("@", 1)[1] for k in rs[0]["metrics"] if k.startswith("containment@")]
+            base = lvls[0]
+            res = {"baseline": base, "n": len(rs), "levels": {}, "baseline_mean": {}}
+            for m in ("containment", "escapes_per_cow_day", "pulses_per_cow_day", "audio_cues_per_cow_day", "soc_min", "violations_n"):
+                v = [r["metrics"].get(f"{m}@{base}") for r in rs if r["metrics"].get(f"{m}@{base}") is not None]
+                if v:
+                    res["baseline_mean"][m] = round(sum(v) / len(v), 4)
+            for lv in lvls[1:]:
+                row = {}
+                for m in ("containment", "escapes_per_cow_day", "pulses_per_cow_day", "audio_cues_per_cow_day", "soc_min", "violations_n"):
+                    d = [r["metrics"][f"{m}@{lv}"] - r["metrics"][f"{m}@{base}"] for r in rs
+                         if f"{m}@{lv}" in r["metrics"] and f"{m}@{base}" in r["metrics"]]
+                    if len(d) >= 2:
+                        mean = sum(d) / len(d)
+                        sd = math.sqrt(sum((x - mean) ** 2 for x in d) / (len(d) - 1))
+                        row[m] = {"mean": round(mean, 4), "se": round(sd / math.sqrt(len(d)), 4), "n": len(d),
+                                  "lower": sum(1 for x in d if x < 0), "higher": sum(1 for x in d if x > 0)}
+                res["levels"][lv] = row
+            out[axis] = res
+        return out
+
+    def write_dataset(self):
+        """One row per finished job, flat: factors.* and metrics.* columns. For any analysis or model to load directly.
+        Data dictionary: tools/lab/DATA.md."""
+        import csv
+        with self.lock:
+            done = list(self.done)
+        rows = []
+        for r in done:
+            row = {"id": r["id"], "seq": r["seq"], "kind": r["kind"], "status": r["status"], "commit": r["commit"],
+                   "t_end": iso(r["t_end"]), "wall_s": r["wall_s"], "rss_max_mb": r["rss_max_mb"], "cows": r.get("cows"),
+                   "days": r.get("days"), "canary_ok_at_start": r["canary_ok_at_start"], "flag_count": len(r["flags"]),
+                   "flags": " | ".join(r["flags"])[:300], "why": " | ".join(r["why"])[:300]}
+            row.update({f"factor.{k}": v for k, v in r["factors"].items()})
+            row.update({f"metric.{k}": v for k, v in r["metrics"].items() if isinstance(v, (int, float, str))})
+            rows.append(row)
+        cols = list(dict.fromkeys(k for row in rows for k in row))
+        tmp = self.out / "dataset.csv.tmp"
+        with open(tmp, "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=cols)
+            w.writeheader()
+            w.writerows(rows)
+        os.replace(tmp, self.out / "dataset.csv")
+
     def report_md(self) -> str:
         r = self.report()
         L = [f"# Lab report {iso()}", "", f"Commit {self.commit}. Jobs: {r['jobs']}. Suspect (started while the canary was bad): {r['suspect_jobs']}.",
@@ -736,6 +790,17 @@ class Lab:
         if r["findings"]:
             L += ["## Findings (flags, invalid runs, crashes), most common first", ""]
             L += [f"- {f['count']}x {f['what']}  e.g. {', '.join(f['examples'])}" for f in r["findings"]] + [""]
+        if r.get("pair_effects"):
+            L += ["## Paired effects: same herd, seed and ranch, one setting changed (decision-grade; difference from the first level)", "",
+                  "Each cell: mean difference ± standard error (n pairs; how many pairs went lower / higher). A difference smaller than 2 standard errors is not distinguishable from luck.", ""]
+            for axis, e in r["pair_effects"].items():
+                L += [f"### {axis} (baseline {e['baseline']}, {e['n']} pairs; baseline means {e['baseline_mean']})", "",
+                      "| level | containment | escapes/cow-day | pulses/cow-day | audio/cow-day | min soc | violations |", "|---|---|---|---|---|---|---|"]
+                for lv, row in e["levels"].items():
+                    cells = [f"{row[m]['mean']:+} ± {row[m]['se']} ({row[m]['n']}; {row[m]['lower']}↓ {row[m]['higher']}↑)" if m in row else "-"
+                             for m in ("containment", "escapes_per_cow_day", "pulses_per_cow_day", "audio_cues_per_cow_day", "soc_min", "violations_n")]
+                    L.append(f"| {lv} | " + " | ".join(cells) + " |")
+                L.append("")
         if r.get("compare_paired"):
             L += ["## Fencecraft against OpenCollar's core, same world, paired", "", "```", json.dumps(r["compare_paired"], indent=1), "```", ""]
         for fac, rows in r["compare_by_factor"].items():
@@ -875,6 +940,7 @@ class Lab:
                     last_snap = t
                 if t - last_report > 600:
                     atomic(self.out / "report.md", self.report_md())
+                    self.write_dataset()
                     last_report = t
                 if t - last_prune > 300:
                     self.prune()
@@ -916,6 +982,7 @@ class Lab:
         self.snapshot = json.dumps({**json.loads(self.snapshot or "{}"), "state": "stopped"})
         atomic(self.out / "status.json", self.snapshot)
         atomic(self.out / "report.md", self.report_md())
+        self.write_dataset()
         (self.out / "STOP").unlink(missing_ok=True)
         self.pid_file.unlink(missing_ok=True)
         log.info("lab stopped")

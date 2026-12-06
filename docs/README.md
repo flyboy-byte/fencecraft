@@ -52,6 +52,7 @@ Tests: `tests/` (Python, all rooms) and `firmware/common/tests/` (C++).
 ## audits/ — current reviews (older ones: [history/audits/](history/audits/))
 Everything still open, in one list: [open-items.md](open-items.md).
 GPS accuracy and Gallagher parity: [research/gps-and-gallagher-parity-2026-12-04.md](research/gps-and-gallagher-parity-2026-12-04.md).
+The test lab's first day (what the long runs found, what they can and can't decide, what to measure first): [research/lab-first-day-2026-12-06.md](research/lab-first-day-2026-12-06.md); its data dictionary: `tools/lab/DATA.md`.
 
 Auditing? Start at [audits/README.md](audits/README.md): how to check things and what is unproven.
 | Doc | By | What |

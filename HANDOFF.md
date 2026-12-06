@@ -23,6 +23,8 @@ Earlier versions of this file (each day's detail): git history.
   five-year costs checked against the UC extension primer ([business-plan](docs/business/business-plan.md)).
   Rancher demo kit: [rancher-walkthrough](docs/business/rancher-walkthrough.md). No rancher has tried it yet (O39).
 
+- **The lab** (2026-12-06, `tools/lab/`): a long-running test supervisor that runs as a systemd user service (`tools/lab/lab.sh status`, UI http://127.0.0.1:8765, hourly Haiku notes in `runs/lab/notes/`). Pinned to one commit, validates every result. First findings: [lab-first-day](docs/research/lab-first-day-2026-12-06.md); open from it O63-O67 (track mode pulses standing cattle is the big one). Runbook: `tools/lab/RUNBOOK.md`.
+
 ## To release
 `tools/release.sh "what changed"` (about 11 minutes; `--check-only` first if unsure). Needs a clean `main` level with
 origin, `.venv`, Docker, `runs/zephyr`, `runs/opencollar-de11033`, and `ssh flyboybyte`. Then verify: the site, the

@@ -26,7 +26,8 @@ select{background:#2b3038;color:var(--ink);border:1px solid #3a404a;border-radiu
 <h2>Needs a look (flags, invalid, crashed)</h2><div id=flags></div>
 <h2>Latest jobs <select id=kindsel onchange=jobs()><option value="">all kinds</option><option>sim</option><option>compare</option><option>engine</option><option>canary</option><option>fw</option><option>fwasan</option><option>native</option><option>peer</option></select></h2><div id=jobs></div>
 <h2>Fencecraft vs OpenCollar (paired, same world)</h2><div id=paired></div>
-<h2>What each setting did (sim)</h2><div id=fac></div>
+<h2>Paired effects (same herd, one setting changed; difference from the first level)</h2><div id=pairs></div>
+<h2>What each setting did (random sims)</h2><div id=fac></div>
 <h2 id=jt></h2><pre id=jd style=display:none></pre>
 <script>
 const T="__TOKEN__";let S={};
@@ -61,6 +62,8 @@ async function job(id){const d=await (await fetch('/api/job/'+id)).json();$('jt'
  p.textContent=d.cmd+'\n'+JSON.stringify(d.record&&{...d.record,tail:undefined},null,1)+'\n--- log tail ---\n'+d.log_tail;p.scrollIntoView({block:'nearest'})}
 async function rep(){const R=await (await fetch('/api/report')).json();
  const p=R.compare_paired;$('paired').innerHTML=p?'<pre style="max-height:none">'+JSON.stringify(p,null,1)+'</pre>':'<span class=mut>no paired runs yet</span>';
+ let ph='';for(const [a,e] of Object.entries(R.pair_effects||{})){ph+='<h2 style="margin-top:12px">'+a+' <span class=mut>baseline '+e.baseline+', '+e.n+' pairs</span></h2>'+tbl(['level','containment','escapes/cow-day','pulses/cow-day','audio/cow-day','min soc','violations'],Object.entries(e.levels).map(([lv,row])=>[lv].concat(['containment','escapes_per_cow_day','pulses_per_cow_day','audio_cues_per_cow_day','soc_min','violations_n'].map(m=>row[m]?(row[m].mean>=0?'+':'')+row[m].mean+' ± '+row[m].se+' ('+row[m].n+')':'-'))))}
+ $('pairs').innerHTML=ph||'<span class=mut>no finished pairs yet</span>';
  let h='';for(const [f,rows] of Object.entries(R.sim_by_factor))h+='<h2 style="margin-top:12px">'+f+'</h2>'+tbl(['value','jobs','cow-days','contain','esc/cow-day','pulses/cow-day','audio/cow-day','viol','flagged'],rows.map(x=>[x.value,x.jobs,x.cow_days,x.containment,x.escapes_per_cow_day,x.pulses_per_cow_day,x.audio_per_cow_day,x.violations,x.flagged]));
  $('fac').innerHTML=h||'<span class=mut>no finished sim jobs yet</span>'}
 load();jobs();rep();setInterval(load,3000);setInterval(jobs,15000);setInterval(rep,60000);
