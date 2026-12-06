@@ -21,7 +21,9 @@ if [ "$rc" -ne 0 ] && printf '%s' "$st" | grep -qE 'NOT RUNNING|STALE'; then
     printf '\n## %s\nlab was down; restarted it. Now: %s\n' "$(date +%H:%M)" "$(printf '%s' "$st" | head -1)" >> "$note"
   fi
 fi
-if [ "$rc" -eq 0 ] && [ "$(cat "$seen" 2>/dev/null)" = "$sig" ] && [ "$(date +%H)" != 23 ]; then
+h=$((10#$(date +%H)))
+# Credits: the model reads only on a real problem (status exit 1), every third hour when flags changed, and at 23:00.
+if [ "$rc" -eq 0 ] && { [ "$(cat "$seen" 2>/dev/null)" = "$sig" ] || [ $((h % 3)) -ne 0 ]; } && [ "$h" -ne 23 ]; then
   printf '\n## %s\n%s\n' "$(date +%H:%M)" "$(printf '%s' "$st" | sed -n '1p;3p')" >> "$note"   # all well, nothing new: no model call
   exit 0
 fi
@@ -33,7 +35,7 @@ reply=$("$CLAUDE" -p "You are the lab's night-watch. Follow tools/lab/RUNBOOK.md
 Do NOT write or edit any file: reply with the note text only, 3-8 lines, no heading (the script adds the time heading and saves it). \
 Put every NEEDS OWNER item on its own line starting with 'NEEDS OWNER:'. Current 'lab.sh status' output:
 $st" \
-  --model haiku --permission-mode dontAsk --max-budget-usd 0.30 --no-session-persistence --disable-slash-commands --strict-mcp-config \
+  --model haiku --permission-mode dontAsk --max-budget-usd 0.15 --no-session-persistence --disable-slash-commands --strict-mcp-config \
   --allowedTools "Read" "Bash(tools/lab/lab.sh status:*)" "Bash(tools/lab/lab.sh doctor:*)" "Bash(tools/lab/lab.sh report:*)" \
     "Bash(tools/lab/lab.sh repro:*)" "Bash(tools/lab/lab.sh pause:*)" "Bash(tail:*)" "Bash(grep:*)" "Bash(ls:*)" \
   --disallowedTools "Write" "Edit" "Bash(git:*)" "Bash(rm:*)" "Bash(sudo:*)" "Bash(ssh:*)" "Bash(curl:*)" "Bash(systemctl:*)" \

@@ -13,6 +13,13 @@ when something looks wrong, and what never to do. Everything goes through `tools
 - A finding is written down, never "fixed". Fixes are for the owner and Claude (a model with the repo open).
 - Don't invent. If a number isn't in `status`, `report` or `jobs.jsonl`, don't quote it.
 
+## What the kinds are (so a note can name them)
+sim (whole ranch simulator, random settings) · compare (our firmware vs OpenCollar's core, same world) · engine (radio, base,
+engine, database) · herdmove (a herd move through the real engine) · fw / fwasan (firmware tests, plain / sanitizers) ·
+native, pytest (Python suites) · fuzz (radio and serial parsers) · peer (OpenCollar paddock replay) · ocunit (OpenCollar's own
+tests under sanitizers) · ocpower (power cut during an OpenCollar fence update) · canary (fixed settings; must repeat
+exactly). Findings about OpenCollar stay in our notes: nothing is sent to them.
+
 ## Each check (hourly): read `lab.sh status`, then
 | What you see | Do |
 |---|---|

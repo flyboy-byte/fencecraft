@@ -224,9 +224,9 @@ def peer_cmd(job: Path, spec: dict, py: str) -> list[str]:
 
 
 # What a good run of each regression kind must say; an exit code alone has fooled us once (a pipe hid ASan's failure).
-MUST = {"pytest": r"\d+ passed", "fuzz": r'"fuzz_ok"', "fw": r"\d+ tests, 0 failed checks", "fwasan": r"\d+ tests, 0 failed checks", "native": r"\d+ passed",
+MUST = {"ocunit": r"herd: all tests passed", "ocpower": r"\"ocpower_ok\"", "pytest": r"\d+ passed", "fuzz": r'"fuzz_ok"', "fw": r"\d+ tests, 0 failed checks", "fwasan": r"\d+ tests, 0 failed checks", "native": r"\d+ passed",
         "peer": r'"core_versions"'}
-MUST_NOT = {"pytest": r"\d+ failed|\d+ error", "fuzz": r'"unexpected": [1-9]|"slow": [1-9]|"roundtrip_fail": [1-9]', "fwasan": r"runtime error|AddressSanitizer|Assertion|LeakSanitizer", "fw": r"runtime error|Assertion",
+MUST_NOT = {"ocunit": r"runtime error|ERROR: AddressSanitizer|FAIL|failed", "ocpower": r'"bad": [1-9]', "pytest": r"\d+ failed|\d+ error", "fuzz": r'"unexpected": [1-9]|"slow": [1-9]|"roundtrip_fail": [1-9]', "fwasan": r"runtime error|AddressSanitizer|Assertion|LeakSanitizer", "fw": r"runtime error|Assertion",
             "native": r"\d+ failed|\d+ error"}
 
 
@@ -292,6 +292,24 @@ def herdmove_judge(job: Path, spec: dict, rc: int) -> dict:
     return {"status": "ok", "metrics": m, "flags": flags, "why": []}
 
 
+def ocpower_spec(rng, n, **fixed):
+    return {"kind": "ocpower", "n": n, "seed": rng.randrange(10**6), "trials": 150, "factors": {}, **fixed}
+
+
+def ocpower_cmd(job: Path, spec: dict, py: str) -> list[str]:
+    return [py, str(Path(__file__).with_name("ocjob.py")), str(job / "spec.json")]
+
+
+def ocunit_cmd(job: Path, spec: dict, py: str) -> list[str]:
+    fw = job / "fw"
+    return ["bash", "-c", f"set -eo pipefail; cp -r \"$OPENCOLLAR_SRC/firmware\" {fw}; "
+            f"ASAN_OPTIONS=detect_leaks=0 make -C {fw}/tests/host CC='cc -fsanitize=address,undefined -fno-omit-frame-pointer' test 2>&1 | tail -30"]
+
+
+def ocunit_clean(job: Path):
+    shutil.rmtree(job / "fw", ignore_errors=True)
+
+
 def noop_clean(job: Path):
     shutil.rmtree(job / "asan-build", ignore_errors=True)
 
@@ -321,6 +339,8 @@ KINDS = {k.name: k for k in [
          needs=("docker",)),
     # regression kinds: scheduled every N jobs, not drawn at random
     Kind("pytest", _plain_spec("pytest"), pytest_cmd, exit_judge, every=100, timeout=2400, rss_gb=4.0, slots=2, needs=("docker",)),
+    Kind("ocpower", ocpower_spec, ocpower_cmd, exit_judge, every=60, timeout=900, needs=("opencollar",)),
+    Kind("ocunit", _plain_spec("ocunit"), ocunit_cmd, exit_judge, ocunit_clean, every=150, timeout=1200, needs=("opencollar",)),
     Kind("fuzz", fuzz_spec, fuzz_cmd, exit_judge, every=40, timeout=1200),
     Kind("fw", _plain_spec("fw"), fw_cmd, exit_judge, every=30, timeout=900),
     Kind("fwasan", _plain_spec("fwasan"), fwasan_cmd, exit_judge, every=120, timeout=1800),
