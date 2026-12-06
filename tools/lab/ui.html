@@ -44,7 +44,7 @@ async function load(){
  $('banner').textContent=(S.alarms.length?S.alarms.join(' · ')+' · ':'')+S.state;
  $('sub').textContent='commit '+S.commit+' · up '+S.uptime_h+' h · pid '+S.pid;
  const r=S.resources,c=S.canary;
- $('cards').innerHTML=[['finished',S.finished,S.per_hour+'/h · '+S.per_24h+'/24h'],['running',S.running.length+' / '+S.workers,'slots '+S.slots_used],
+ $('cards').innerHTML=[['finished',S.finished,S.per_hour+'/h · '+S.per_24h+'/24h'],['slots in use',S.slots_used+' / '+S.workers,S.running.length+' jobs (pairs use 2 slots)'],
   ['flagged 24h',S.flagged_24h,'failed '+S.failed_24h+' · invalid '+S.invalid_24h],['canary',c.ok?'ok':'MISMATCH',c.checked+' checks · '+c.mismatches+' bad'],
   ['disk free',r.disk_free_gb+' GB','lab '+r.lab_gb+' GB'],['memory free',r.mem_avail_gb+' GB','of '+r.mem_total_gb],['load',r.load1,r.cpus+' cpus'],
   ['battery',r.battery?r.battery[1]+'%':'—',r.battery?r.battery[0]:'mains']].map(([a,b,d])=>`<div class=card><div class=mut>${a}</div><div class="big ${a=='canary'&&!c.ok?'bad':''}">${b}</div><div class=mut>${d}</div></div>`).join('');

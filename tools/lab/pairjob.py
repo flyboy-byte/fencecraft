@@ -26,8 +26,12 @@ def run_level(lv):
     s = json.loads(json.dumps(spec["base"]))
     s["factors"][spec["axis"]] = lv
     (d / "spec.json").write_text(json.dumps(s))
-    p = subprocess.run([sys.executable, str(HERE / "simjob.py"), str(d / "spec.json")], capture_output=True, text=True,
-                       timeout=spec["level_timeout_s"])
+    try:
+        p = subprocess.run([sys.executable, str(HERE / "simjob.py"), str(d / "spec.json")], capture_output=True, text=True,
+                           timeout=spec["level_timeout_s"])
+    except subprocess.TimeoutExpired as e:  # one slow level must not lose the others: record it, the pair is then invalid
+        (d / "log.txt").write_text(f"timed out after {spec['level_timeout_s']} s\n" + str(e.stdout or "")[-3000:])
+        return str(lv), {"status": "invalid", "metrics": {}, "flags": [], "why": [f"level timed out after {spec['level_timeout_s']} s"]}
     (d / "log.txt").write_text((p.stdout + p.stderr)[-20000:])
     j = kinds.sim_judge(d, s, p.returncode)
     for f in list(d.glob("out/*.npz")) + list(d.glob("out/track*.csv")):

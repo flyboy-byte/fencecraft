@@ -321,14 +321,15 @@ def ocunit_clean(job: Path):
 PAIR_AXES = {  # axis: (levels, days, cows, extra base settings). The first level is the baseline.
     "gnss_mode": ([0, 1], 3, 30, {}), "motion": (["doppler", "track"], 3, 30, {}), "sigma_m": ([0.5, 1.5, 3, 6], 3, 30, {}),
     "level": ([1, 2, 3], 3, 30, {}), "zone_w": ([5, 15, 25, 50], 3, 30, {}), "response": (["normal", "poor"], 3, 30, {}),
-    "batt_mah": ([1500, 3000, 5000], 21, 20, {"i_gnss": 25}), "i_gnss": ([15, 25, 40], 21, 20, {"batt_mah": 3000}),
-    "report_min": ([5, 10, 15, 30], 14, 20, {}), "sf": ([7, 8, 9, 10], 2, 60, {"report_min": 5}),
+    "batt_mah": ([1500, 3000, 5000], 12, 10, {"i_gnss": 25}), "i_gnss": ([15, 25, 40], 12, 10, {"batt_mah": 3000}),
+    "report_min": ([5, 10, 15, 30], 8, 10, {}), "sf": ([7, 8, 9, 10], 2, 60, {"report_min": 5}),
     "tx_dbm_collar": ([14, 17, 20, 22], 2, 60, {"report_min": 5}), "pl_exp": ([2.5, 2.9, 3.3], 2, 60, {"report_min": 5}),
     "drop_every_h": ([48, 12, 3], 3, 30, {}), "bad_factor": ([2, 3, 6], 3, 30, {}),
 }
 PAIR_RANCHES = ["demo", "nm-dry-cows", "live", "gps-poor", "radio-hilly", "collar-heltec-bench"]
 
 
+# level timeout: measured about 6 s per cow-day at load 8, so 25 s per cow-day is margin
 def pair_spec(rng, n, **fixed):
     axis = fixed.pop("axis", None) or sorted(PAIR_AXES)[n % len(PAIR_AXES)]  # rotates: every axis gets its turn
     levels, days, cows, extra = PAIR_AXES[axis]
@@ -338,7 +339,7 @@ def pair_spec(rng, n, **fixed):
                            cattle=rng.choice(["dry", "dry", "mixed"]))
     base["factors"].update({"start_month": rng.choice([1, 4, 7, 10]), "origin": "34.3,-104.95"})
     spec = {"kind": "pair", "n": n, "axis": axis, "levels": levels, "base": base, "cows": cows, "days": days,
-            "level_timeout_s": int(1800 + days * cows * 4), "factors": {"axis": axis, "ranch": base["factors"]["ranch"],
+            "level_timeout_s": int(900 + days * cows * 25), "factors": {"axis": axis, "ranch": base["factors"]["ranch"],
                                                                      "season": base["factors"]["season"]}}
     spec.update(fixed)
     return spec
@@ -394,11 +395,11 @@ KINDS = {k.name: k for k in [
     Kind("compare", compare_spec, compare_cmd, compare_judge, compare_clean, weight=15, timeout=2 * 3600, rss_gb=2.0,
          needs=("opencollar",)),
     Kind("engine", engine_spec, engine_cmd, engine_judge, engine_clean, weight=6, timeout=3 * 3600, rss_gb=6.0,
-         slots=2, needs=("docker",)),
-    Kind("herdmove", herdmove_spec, herdmove_cmd, herdmove_judge, weight=4, timeout=2 * 3600, rss_gb=4.0, slots=2,
+         slots=1, needs=("docker",)),
+    Kind("herdmove", herdmove_spec, herdmove_cmd, herdmove_judge, weight=4, timeout=2 * 3600, rss_gb=4.0, slots=1,
          needs=("docker",)),
     # regression kinds: scheduled every N jobs, not drawn at random
-    Kind("pytest", _plain_spec("pytest"), pytest_cmd, exit_judge, every=100, timeout=2400, rss_gb=4.0, slots=2, needs=("docker",)),
+    Kind("pytest", _plain_spec("pytest"), pytest_cmd, exit_judge, every=100, timeout=2400, rss_gb=4.0, slots=1, needs=("docker",)),
     Kind("ocpower", ocpower_spec, ocpower_cmd, exit_judge, every=60, timeout=900, needs=("opencollar",)),
     Kind("ocunit", _plain_spec("ocunit"), ocunit_cmd, exit_judge, ocunit_clean, every=150, timeout=1200, needs=("opencollar",)),
     Kind("fuzz", fuzz_spec, fuzz_cmd, exit_judge, every=40, timeout=1200),

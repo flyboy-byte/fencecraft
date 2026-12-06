@@ -167,7 +167,9 @@ class Lab:
         self.hold = ""
         self.snapshot = "{}"
         self.token = secrets.token_hex(8)
-        self.workers = a.workers
+        wf = self.out / "workers.txt"  # the UI's last setting survives restarts and reboots
+        self.workers = a.workers if a.workers is not None else (int(wf.read_text()) if wf.exists() and wf.read_text().strip().isdigit()
+                                                                 else min(8, max(1, (os.cpu_count() or 2) * 2 // 3)))
         self.canary = {"ok": True, "mismatches": 0, "checked": 0, "last": None}
         self.last_seq_by_kind: dict[str, int] = {}
         self.next_n: dict[str, int] = defaultdict(int)
@@ -203,12 +205,21 @@ class Lab:
                  self.commit, self.code, self.out, self.workers, self.port)
 
     def keep_awake(self):
-        """Hold a sleep/idle inhibitor for as long as this process lives (the helper exits when we do)."""
+        """Hold a sleep/idle inhibitor for as long as this process lives (the helper exits when we do). Checked every
+        minute and taken again if it is gone (after a reboot the service can start before the login session is ready)."""
+        p = getattr(self, "awake", None)
+        if p is not None and p.poll() is None:
+            return
+        if p is not None:
+            err = (self.out / "inhibit.err").read_text(errors="replace")[-200:].strip() if (self.out / "inhibit.err").exists() else ""
+            if not getattr(self, "awake_warned", False):
+                self.error(f"sleep inhibitor ended ({p.returncode}): {err or 'no message'}; retrying every minute")
+                self.awake_warned = True
         if shutil.which("systemd-inhibit") and shutil.which("tail"):
             try:
-                subprocess.Popen(["systemd-inhibit", "--what=sleep:idle", "--who=Fencecraft lab", "--why=long test run",
-                                  "tail", f"--pid={os.getpid()}", "-f", "/dev/null"], stdout=subprocess.DEVNULL,
-                                 stderr=subprocess.DEVNULL, start_new_session=True)
+                self.awake = subprocess.Popen(["systemd-inhibit", "--what=sleep:idle", "--who=Fencecraft lab", "--why=long test run",
+                                               "tail", f"--pid={os.getpid()}", "-f", "/dev/null"], stdout=subprocess.DEVNULL,
+                                              stderr=open(self.out / "inhibit.err", "w"), start_new_session=True)
             except OSError as e:
                 self.error(f"could not hold a sleep inhibitor: {e}")
 
@@ -881,6 +892,7 @@ class Lab:
                         (lab.out / "PAUSE").unlink(missing_ok=True)
                     elif u.path == "/api/workers":
                         lab.workers = max(0, min(int(q["n"][0]), (os.cpu_count() or 4)))
+                        atomic(lab.out / "workers.txt", str(lab.workers))
                     elif u.path == "/api/stop":
                         (lab.out / "STOP").touch()
                     else:
@@ -942,6 +954,9 @@ class Lab:
                     atomic(self.out / "report.md", self.report_md())
                     self.write_dataset()
                     last_report = t
+                if t - getattr(self, "last_awake", 0) > 60:
+                    self.keep_awake()
+                    self.last_awake = t
                 if t - last_prune > 300:
                     self.prune()
                     last_prune = t
@@ -1035,7 +1050,7 @@ def cmd_status(a):
     print(f"{'OK' if not problems else 'PROBLEM: ' + '; '.join(problems)}")
     print(f"state {s['state']} | up {s['uptime_h']} h | commit {s['commit']} | ui {s['ui']}")
     print(f"jobs finished {s['finished']} | last hour {s['per_hour']} | 24h {s['per_24h']} (flagged {s['flagged_24h']}, failed {s['failed_24h']}, invalid {s['invalid_24h']})")
-    print(f"running {len(s['running'])}/{s['workers']} workers: " + ", ".join(f"{j['id']} {j['age_s'] // 60}m {j['rss_mb']}MB" for j in s["running"]))
+    print(f"running {len(s['running'])} jobs, {s['slots_used']}/{s['workers']} slots: " + ", ".join(f"{j['id']} {j['age_s'] // 60}m {j['rss_mb']}MB" for j in s["running"]))
     print(f"disk free {r['disk_free_gb']} GB (lab {r['lab_gb']} GB) | mem free {r['mem_avail_gb']}/{r['mem_total_gb']} GB | load {r['load1']}/{r['cpus']} | battery {r['battery']}")
     print(f"canary {s['canary']}")
     for k, v in s["disabled"].items():
@@ -1127,7 +1142,7 @@ def main():
     ap.add_argument("--out", default=str(ROOT / "runs/lab"))
     sub = ap.add_subparsers(dest="cmd")
     r = sub.add_parser("run", help="supervise (default)")
-    r.add_argument("--workers", type=int, default=min(8, max(1, (os.cpu_count() or 2) * 2 // 3)))
+    r.add_argument("--workers", type=int, help="job slots (default: the last number set in the UI, else two thirds of the cores, at most 8)")
     r.add_argument("--port", type=int, default=8765)
     r.add_argument("--kinds", help="only these kinds, comma separated (sim,compare,engine)")
     r.add_argument("--hours", type=float, help="stop after this long (default: never)")
