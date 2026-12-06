@@ -22,8 +22,8 @@ if [ "$rc" -ne 0 ] && printf '%s' "$st" | grep -qE 'NOT RUNNING|STALE'; then
   fi
 fi
 h=$((10#$(date +%H)))
-# Credits: the model reads only on a real problem (status exit 1), every third hour when flags changed, and at 23:00.
-if [ "$rc" -eq 0 ] && { [ "$(cat "$seen" 2>/dev/null)" = "$sig" ] || [ $((h % 3)) -ne 0 ]; } && [ "$h" -ne 23 ]; then
+# Credits (owner 2026-12-06: Haiku is cheap, hourly is fine): the model reads every hour something changed, on any problem, and at 23:00.
+if [ "$rc" -eq 0 ] && [ "$(cat "$seen" 2>/dev/null)" = "$sig" ] && [ "$h" -ne 23 ]; then
   printf '\n## %s\n%s\n' "$(date +%H:%M)" "$(printf '%s' "$st" | sed -n '1p;3p')" >> "$note"   # all well, nothing new: no model call
   exit 0
 fi
