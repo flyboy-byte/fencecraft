@@ -179,6 +179,7 @@ class Lab:
         self.code: Path = ROOT
         self.commit = ""
         self.pid_file = self.out / "lab.pid"
+        self.docker_keep: set = set()  # containers that existed when the lab started: not ours to remove
 
     # ----- startup
     def start(self):
@@ -188,6 +189,12 @@ class Lab:
         self.load()
         self.pin_code()
         self.check_prereqs()
+        kp = self.out / "docker-keep.json"  # what existed before the lab's first start; fixed from then on, so our own leaks are never "kept"
+        if kp.exists():
+            self.docker_keep = set(json.loads(kp.read_text()))
+        else:
+            self.docker_keep = {n for n in self.docker_names() if not n.startswith("op-soak-")}
+            atomic(kp, json.dumps(sorted(self.docker_keep)))
         self.recover()
         self.serve()
         self.keep_awake()
@@ -329,7 +336,7 @@ class Lab:
                 continue
             self.pending.append(a)
             log.warning("re-running %s (attempt %d): it was running when the lab stopped", a["id"], a["attempt"])
-        if any(a["kind"] == "engine" for a in active) and shutil.which("docker"):
+        if any(a["kind"] in self.DOCKER_KINDS for a in active) and shutil.which("docker"):
             self.docker_sweep(set())
 
     # ----- picking jobs
@@ -455,8 +462,8 @@ class Lab:
             self.write_active()
             log.info("interrupted by shutdown, will run again: %s", j.id)
             return  # stays in active.json
-        if j.kind == "engine":
-            self.docker_sweep(j.docker_before)
+        if j.kind in self.DOCKER_KINDS:
+            self.docker_sweep(set())
         if j.killed:
             res = {"status": "failed", "metrics": {}, "flags": [], "why": [j.killed]}
         else:
@@ -532,12 +539,24 @@ class Lab:
                 lg.write_text(lg.read_text(errors="replace")[-20000:])
 
     # ----- docker
+    DOCKER_KINDS = ("engine", "pytest", "herdmove")
+    DOCKER_PREFIXES = ("op-soak-", "openpasture-test-")
+
     def docker_names(self) -> set:
-        r = sh("docker", "ps", "-a", "--filter", "name=op-soak-", "--format", "{{.Names}}") if shutil.which("docker") else None
-        return set(r.stdout.split()) if r and r.returncode == 0 else set()
+        if not shutil.which("docker"):
+            return set()
+        out: set = set()
+        for pre in self.DOCKER_PREFIXES:
+            r = sh("docker", "ps", "-a", "--filter", f"name={pre}", "--format", "{{.Names}}")
+            if r.returncode == 0:
+                out |= set(r.stdout.split())
+        return out
 
     def docker_sweep(self, keep: set):
-        for n in self.docker_names() - keep:
+        """Remove test containers left by jobs that were killed or interrupted: only when no docker-using job is running."""
+        if any(j.kind in self.DOCKER_KINDS for j in self.running.values()):
+            return
+        for n in self.docker_names() - keep - self.docker_keep:
             sh("docker", "rm", "-f", "-v", n)
             log.info("removed leftover container %s", n)
 
