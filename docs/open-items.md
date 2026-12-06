@@ -46,6 +46,7 @@ Yours, in your words. Add anything; an agent logs it here before working on it.
 | O20 | Android app: no package ID or signing key yet; not tried across phones | | as recorded |
 | O21 | Manual rework: glossary and "how to check each table" | a tab-by-tab section (§0) and tonight's features added 2026-12-05 | as recorded |
 | O60 | A deleted paddock's stays drop out of the grazing record (deleting clears the fences' paddock link; Codex #77) | keep a deleted paddock's name for history | checked |
+| O63 | The firmware tests fail under ASan/UBSan (lab, 2026-12-06, job fwasan): `firmware/common/tests/test_core.cpp:39` passes a null pointer to memcpy-style code, then a Debug build aborts on `std::normal_distribution` with stddev 0 (a sim noise setting of 0 somewhere). Test-side or real? Find out. | read the two lines, fix or document | `lab.sh report` findings, `runs/lab/jobs/*fwasan*` |
 
 ## Simulator and cows (engine work is paused)
 | # | Item | Notes | Basis |

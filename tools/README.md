@@ -4,6 +4,7 @@
 
 - `twa-assetlinks.py`: generate a Digital Asset Links document from an Android package and public certificate.
 - `local-ranch.sh`: database, engine, agent and a simulated ranch on this computer, in the background.
+- `lab/`: the long-running test lab (2026-12-06): a supervisor that runs sim, OpenCollar-comparison, engine and regression jobs for days, on a pinned commit, with a canary, validation, resource guards, a localhost UI and an hourly Haiku night-watch. Start: `tools/lab/lab.sh setup` then `install-service`; `tools/lab/lab.sh status`; recipes and boundaries in `tools/lab/RUNBOOK.md`.
 - `soak.py`: leaves a whole simulated ranch running, injects restarts and outages if asked, then reports crashes,
   lost events, memory and disk growth, and every alert checked against where the cows really were.
 - `vps-pull.sh`: copies the live demo's data from the VPS and reports on it (sim/README.md).

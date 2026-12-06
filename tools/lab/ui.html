@@ -1,0 +1,67 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Fencecraft lab</title>
+<style>
+:root{--bg:#14161a;--panel:#1d2026;--ink:#e6e8eb;--mut:#8b929c;--ok:#4cc38a;--bad:#ef5b5b;--warn:#e8b04a;--line:#2a2e36}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif;padding:16px;max-width:1300px;margin:auto}
+h1{font-size:18px;margin:0 0 12px}h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:18px 0 6px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-width:150px}
+.big{font-size:22px;font-weight:600}.mut{color:var(--mut)}.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+table{border-collapse:collapse;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+th,td{padding:5px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--mut);font-weight:500;font-size:12px}
+td.w{white-space:normal}button{background:#2b3038;color:var(--ink);border:1px solid #3a404a;border-radius:6px;padding:5px 12px;cursor:pointer}
+button:hover{background:#353b45}.banner{padding:10px 14px;border-radius:8px;margin-bottom:10px;font-weight:600}
+.banner.ok{background:#173a2b}.banner.bad{background:#4a1d1d}.banner.warn{background:#463a17}
+a{color:#7fb2ff;cursor:pointer}pre{background:#0e1013;padding:10px;border-radius:8px;overflow:auto;max-height:340px;font-size:12px}
+select{background:#2b3038;color:var(--ink);border:1px solid #3a404a;border-radius:6px;padding:4px}
+</style>
+<h1>Fencecraft lab <span id=sub class=mut></span></h1>
+<div id=banner class="banner ok">loading…</div>
+<div class=row id=cards></div>
+<div class=row style="margin-top:10px;align-items:center;gap:8px">
+ <button onclick="post('pause')">pause</button><button onclick="post('resume')">resume</button>
+ <button onclick="workers(-1)">workers −</button><button onclick="workers(1)">workers +</button>
+ <button onclick="if(confirm('Stop the lab? Running jobs end and run again at the next start.'))post('stop')">stop</button>
+ <a href="/report.md" target=_blank>report.md</a><span class=mut id=upd></span></div>
+<h2>Running</h2><div id=running></div>
+<h2>Needs a look (flags, invalid, crashed)</h2><div id=flags></div>
+<h2>Latest jobs <select id=kindsel onchange=jobs()><option value="">all kinds</option><option>sim</option><option>compare</option><option>engine</option><option>canary</option><option>fw</option><option>fwasan</option><option>native</option><option>peer</option></select></h2><div id=jobs></div>
+<h2>Fencecraft vs OpenCollar (paired, same world)</h2><div id=paired></div>
+<h2>What each setting did (sim)</h2><div id=fac></div>
+<h2 id=jt></h2><pre id=jd style=display:none></pre>
+<script>
+const T="__TOKEN__";let S={};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function dur(s){return s>=3600?(s/3600).toFixed(1)+' h':s>=60?Math.round(s/60)+' m':s+' s'}
+async function post(p,q=''){await fetch('/api/'+p+'?token='+T+q,{method:'POST'});load()}
+function workers(d){post('workers','&n='+Math.max(0,S.workers+d))}
+function tbl(h,rows){return '<table><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table>'}
+async function load(){
+ try{S=await (await fetch('/api/status')).json()}catch(e){$('banner').className='banner bad';$('banner').textContent='cannot reach the lab: '+e;return}
+ const bad=S.alarms.length||S.state.startsWith('holding')||S.state=='stopping'||S.state=='stopped';
+ $('banner').className='banner '+(S.alarms.length?'bad':bad?'warn':'ok');
+ $('banner').textContent=(S.alarms.length?S.alarms.join(' · ')+' · ':'')+S.state;
+ $('sub').textContent='commit '+S.commit+' · up '+S.uptime_h+' h · pid '+S.pid;
+ const r=S.resources,c=S.canary;
+ $('cards').innerHTML=[['finished',S.finished,S.per_hour+'/h · '+S.per_24h+'/24h'],['running',S.running.length+' / '+S.workers,'slots '+S.slots_used],
+  ['flagged 24h',S.flagged_24h,'failed '+S.failed_24h+' · invalid '+S.invalid_24h],['canary',c.ok?'ok':'MISMATCH',c.checked+' checks · '+c.mismatches+' bad'],
+  ['disk free',r.disk_free_gb+' GB','lab '+r.lab_gb+' GB'],['memory free',r.mem_avail_gb+' GB','of '+r.mem_total_gb],['load',r.load1,r.cpus+' cpus'],
+  ['battery',r.battery?r.battery[1]+'%':'—',r.battery?r.battery[0]:'mains']].map(([a,b,d])=>`<div class=card><div class=mut>${a}</div><div class="big ${a=='canary'&&!c.ok?'bad':''}">${b}</div><div class=mut>${d}</div></div>`).join('');
+ $('running').innerHTML=S.running.length?tbl(['id','age','rss','what'],S.running.map(j=>[`<a onclick="job('${j.id}')">${j.id}</a>`,dur(j.age_s),j.rss_mb+' MB (max '+j.rss_max_mb+')',esc(Object.entries(j.factors).map(([k,v])=>k+'='+v).join(' ')+' '+(j.cows||'')+' cows '+(j.days?j.days+' d':j.seconds?dur(j.seconds):''))])):'<span class=mut>nothing right now'+(S.state.startsWith('holding')?' ('+esc(S.state)+')':'')+'</span>';
+ $('flags').innerHTML=S.recent_flags.length?tbl(['job','status','what'],S.recent_flags.slice().reverse().map(f=>[`<a onclick="job('${f.id}')">${f.id}</a>`,f.status,'<span style="white-space:normal">'+esc(f.flags.join(' | ').slice(0,300))+'</span>'])):'<span class=mut>none</span>';
+ const dis=Object.entries(S.disabled).map(([k,v])=>'<div class=warn>disabled '+esc(k)+': '+esc(v)+'</div>').join('')+S.errors.map(e=>'<div class=bad>'+esc(e)+'</div>').join('');
+ $('upd').textContent=' updated '+S.now_iso;if(dis)$('flags').innerHTML+=dis;
+}
+async function jobs(){const k=$('kindsel').value;const j=await (await fetch('/api/jobs?limit=40'+(k?'&kind='+k:''))).json();
+ $('jobs').innerHTML=tbl(['id','status','wall','mem','result','flags'],j.map(r=>{const m=r.metrics||{};
+  return [`<a onclick="job('${r.id}')">${r.id}</a>`,`<span class="${r.status=='ok'?'ok':'bad'}">${r.status}</span>`,dur(r.wall_s),r.rss_max_mb+' MB',
+  m.containment!==undefined?'contain '+m.containment+' · esc '+m.escapes+' · pulses '+m.pulses:m.fencecraft_inside!==undefined?'inside fc '+m.fencecraft_inside.toFixed(4)+(m.opencollar_inside!==undefined?' oc '+m.opencollar_inside.toFixed(4):''):'',
+  '<span style="white-space:normal">'+esc((r.flags.concat(r.why)).join(' | ').slice(0,160))+'</span>']}))}
+async function job(id){const d=await (await fetch('/api/job/'+id)).json();$('jt').textContent='job '+id;const p=$('jd');p.style.display='block';
+ p.textContent=d.cmd+'\n'+JSON.stringify(d.record&&{...d.record,tail:undefined},null,1)+'\n--- log tail ---\n'+d.log_tail;p.scrollIntoView({block:'nearest'})}
+async function rep(){const R=await (await fetch('/api/report')).json();
+ const p=R.compare_paired;$('paired').innerHTML=p?'<pre style="max-height:none">'+JSON.stringify(p,null,1)+'</pre>':'<span class=mut>no paired runs yet</span>';
+ let h='';for(const [f,rows] of Object.entries(R.sim_by_factor))h+='<h2 style="margin-top:12px">'+f+'</h2>'+tbl(['value','jobs','cow-days','contain','esc/cow-day','pulses/cow-day','audio/cow-day','viol','flagged'],rows.map(x=>[x.value,x.jobs,x.cow_days,x.containment,x.escapes_per_cow_day,x.pulses_per_cow_day,x.audio_per_cow_day,x.violations,x.flagged]));
+ $('fac').innerHTML=h||'<span class=mut>no finished sim jobs yet</span>'}
+load();jobs();rep();setInterval(load,3000);setInterval(jobs,15000);setInterval(rep,60000);
+</script>
