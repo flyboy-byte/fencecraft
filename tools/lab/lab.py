@@ -1127,7 +1127,7 @@ def main():
     ap.add_argument("--out", default=str(ROOT / "runs/lab"))
     sub = ap.add_subparsers(dest="cmd")
     r = sub.add_parser("run", help="supervise (default)")
-    r.add_argument("--workers", type=int, default=min(6, max(1, (os.cpu_count() or 2) // 2)))
+    r.add_argument("--workers", type=int, default=min(8, max(1, (os.cpu_count() or 2) * 2 // 3)))
     r.add_argument("--port", type=int, default=8765)
     r.add_argument("--kinds", help="only these kinds, comma separated (sim,compare,engine)")
     r.add_argument("--hours", type=float, help="stop after this long (default: never)")
