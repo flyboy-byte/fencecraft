@@ -7,8 +7,7 @@ description: Start or resume a Fencecraft (open-pasture) session - read the 60-s
 
 Read, in this order and no more unless the task needs it:
 1. `AGENTS.md`, the "In 60 seconds" section.
-2. `HANDOFF.md` (in progress and trip-wires).
-3. `PLAN.md` §3 (the current phase's steps).
+2. `PLAN.md`, all of it (the one state file: next items, decided, live, last session).
 4. The "Live now" list at the top of `docs/decisions.md`. Older rows are history; don't act on them alone.
 
 Check, don't assume (read-only):
@@ -23,8 +22,8 @@ Then tell the owner, in five short lines:
 1. The live commit and whether `main` is ahead (and by what: code or docs only).
 2. All four services up, or which isn't.
 3. The phase and the next step (PLAN §3).
-4. Anything in HANDOFF marked in progress or not to deploy.
+4. Anything in PLAN marked not live or in progress.
 5. Anything new: open PRs, new audit files, a test or deploy that failed.
 
 Don't start work and don't write a paste-back; ask what to do next if the owner hasn't said. Don't re-raise anything in
-HANDOFF's trip-wires or the "Live now" list.
+PLAN's "Decided" section or the "Live now" list.

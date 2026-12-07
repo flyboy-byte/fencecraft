@@ -8,12 +8,12 @@ Authoritative for all agents (Claude, Codex, others). `CLAUDE.md` imports this f
   anything pushed is published. (Code paths still say open-pasture; the product is Fencecraft.)
 - **Built (software only):** collar firmware core (C++, 50 tests; builds for the Wio L1 under Zephyr, never run on a board), base agent, engine, ranch app with paddocks,
   rotations, moves, alerts and history, and a simulated ranch that runs all of it. Live: https://ranch.flyboybyte.com,
-  private sandboxes at `/mine`. Live release: [PLAN.md](PLAN.md) §2.
+  private sandboxes at `/mine`. Live release: [PLAN.md](PLAN.md).
 - **Not built:** any hardware. Board chosen (Seeed Wio Tracker L1, #101), none bought. Pulse board on paper only; it is
   the project's go/no-go (#50). **No rancher has tried it** (one
   second-hand conversation, a Gallagher user).
 - **Where we are:** [ROADMAP.md](ROADMAP.md) Phase 1 (one engine, #102) has its engine pieces built; since 2026-12-04 the
-  work is **audits and UI** and engine tuning is paused (owner). The plan: [PLAN.md](PLAN.md) §3.
+  work is **audits and UI** and engine tuning is paused (owner). Where it stands and what's next: [PLAN.md](PLAN.md), the one state file (2026-12-07).
 - **Repo shape:** rooms (`firmware/` collar, `base/`, `server/` engine, `app/`, `sim/`, `hardware/` pulse board,
   `deploy/`), each with its code, its own `docs/` and a README in one shape. Website: `site/` (GitHub Pages,
   https://flyboy-byte.github.io/fencecraft/, rebuilt by `.github/workflows/pages.yml` on push). Cross-room docs only in `docs/`.
@@ -38,18 +38,18 @@ Authoritative for all agents (Claude, Codex, others). `CLAUDE.md` imports this f
 ## Where state lives (keep these current; a stale one is a bug)
 | When this happens | Update |
 |---|---|
-| Anything ships, breaks or is found | `PLAN.md` (status, §3 steps) and `docs/open-items.md` (add it, or move it to Closed with the date) |
-| A session pauses | `HANDOFF.md` (replace, don't append) and offer the paste-back |
-| A decision is made or changes | `docs/decisions.md` row with status and Why, and the "Live now" list if it steers work; `SPEC.md` if it changes the system |
+| Anything ships, breaks, is found or decided | `PLAN.md`, the one state file (2026-12-07, owner): no other plan, handoff or open list |
+| A decision is made or changes | also a `docs/decisions.md` row with status and Why; `SPEC.md` if it changes the system |
+| A session pauses | `PLAN.md` "Last session", and offer the paste-back |
 | A new doc | in its room's `docs/`, with a row in that room's README (cross-room docs: `docs/README.md`) |
-| Live demo changes (deploy, restart, settings) | `PLAN.md` §2 and the VPS's `~/security/hardening-log.md` for box-level changes |
-| Owner feedback from ranchers | `docs/interviews/` (no names unless they agree); summary line in `PLAN.md` §5 |
+| Live demo changes (deploy, restart, settings) | `PLAN.md` and the VPS's `~/security/hardening-log.md` for box-level changes |
+| Owner feedback from ranchers | `docs/interviews/` (no names unless they agree) |
+**Questions for the owner go through the question tool** (2-4 options, recommended first), never as a list in a reply or a doc.
 Test counts, scores and dates quoted in these files must match the code; check before writing them.
 
 ## Read first (#80)
-1. `HANDOFF.md`: where the last session stopped
 2. `ROADMAP.md`: the road, phase by phase, and the rules of the road (#102)
-3. `PLAN.md`: where we are on it, the next steps of the current phase, every open item
+3. `PLAN.md`: where we are, what's next in order, and where the last session stopped
 4. `SPEC.md`: one-page system spec (source of truth)
 5. `docs/decisions.md`: the "Live now" list first; the rest is the why behind past choices. Nothing is locked
 
@@ -75,7 +75,7 @@ Outdated, don't build from these: `docs/history/background/` (predates #22, Mesh
 - **The pulse is never commanded over the air.** Air can only change fences/settings within hard limits.
 - **Hard limits are compile-time constants** (pulse per event/day, min interval, level ceiling per species). Never make them OTA-settable.
 - **Pulse only after full audio escalation, only while heading outward.** Escape state after 3 zones; an escaped animal heading further away is guided home with the same sound-then-pulse (#112, owner 2026-12-07). Safe state on fault, low battery, bad GPS or no valid fence.
-- **Stimulus has a hardware energy cap** firmware cannot exceed. Stay far below IEC 60335-2-76 limits (5 J / 1 Hz / 10 ms); targets ~0.34 J sheep, ~0.7 J cattle; must be measured.
+- **Stimulus has a hardware energy cap** firmware cannot exceed. Stay far below IEC 60335-2-76 limits (5 J / 1 Hz / 10 ms); targets ~0.34 J sheep; cattle 1-2 J (owner, 2026-12-07); must be measured.
 - **No dog-collar 433 MHz triggering.** Purpose-built large-animal stimulus stage.
 - **Cows choose their own movement** (#97, owner, 2026-11-30). A virtual-fence move changes the enclosure and collar cues, never cow destinations or attraction toward the requested paddock.
 - **Reuse first** (decision #29): check `docs/research/prior-art-github.md` and reuse/integrate where licenses allow. Watch license compatibility (AGPL/GPL/CC-NC code can't be pasted in casually).
@@ -122,5 +122,5 @@ docs/             cross-room only: decisions, business, research, audits, histor
 - Commit style: short imperative subject.
 
 ## Open items
-[docs/open-items.md](docs/open-items.md) is the one list (owner's own list at the top); PLAN §4 has the detail behind
+[PLAN.md](PLAN.md) "Next" and "Later". The old full list (owner's M1-M2 at its top): [docs/history/open-items-to-2026-12-07.md](docs/history/open-items-to-2026-12-07.md). Older detail behind
 older rows. Older plans and roadmaps: `docs/history/`.

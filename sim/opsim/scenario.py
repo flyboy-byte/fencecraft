@@ -13,7 +13,7 @@ from shapely.geometry import Polygon
 from opcodec import FenceSpec
 
 STATE_PULSING, STATE_ESCAPED = 2, 3
-CEILING_J = {0: 0.34, 1: 0.45}  # stored-energy ceiling per species (0 sheep, 1 cattle)
+CEILING_J = {0: 0.34, 1: 2.0}  # cattle 1-2 J (owner 2026-12-07, #113)  # stored-energy ceiling per species (0 sheep, 1 cattle)
 
 
 @dataclass

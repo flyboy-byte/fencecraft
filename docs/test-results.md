@@ -68,4 +68,4 @@ Earlier herd-move trials agree it's slow: 6-24 h per move across 18 campaigns; t
 
 ## For an outside audit
 Start with this page, then [the lab audit](audits/opus-lab-2026-12-07.md), then the archive's data card. File findings
-as `docs/audits/<model>-<topic>-<date>.md` (see AGENTS.md). Open work lives in [open-items.md](open-items.md).
+as `docs/audits/<model>-<topic>-<date>.md` (see AGENTS.md). Open work lives in [PLAN.md](../PLAN.md).

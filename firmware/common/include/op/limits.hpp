@@ -59,7 +59,7 @@ constexpr uint32_t RETURN_TURN_MS = 3000;
 
 // Stimulus energy ceilings per species variant, millijoules (hardware sets the real cap; firmware only goes lower).
 constexpr uint16_t ENERGY_CEILING_MJ_SHEEP = 340;
-constexpr uint16_t ENERGY_CEILING_MJ_CATTLE = 450;
+constexpr uint16_t ENERGY_CEILING_MJ_CATTLE = 2000;  // owner 2026-12-07: 1-2 J for cattle (was 450)
 constexpr uint16_t LEVEL_ENERGY_MJ[LEVEL_MAX + 1] = {0, 100, 200, 300};
 
 // Pulse sequencing (stimulus-scope §8, hardware/stimulus/DESIGN.md §4).

@@ -429,8 +429,7 @@ def _guide(conn, plan: dict, now: int) -> bool:
         return False
     try:
         sent = fences.create(conn, out["rings"][0], out["rings"][1:], out.get("zone_width_m", plan["zone_width_m"]),
-                             None, 0, guide.fence_name(plan), True,
-                             outer=plan["opened_rings"][0] if out.get("wrap") else None)
+                             None, 0, guide.fence_name(plan), True, outer=plan["opened_rings"][0])  # #111: every step
     except fences.Invalid as e:
         plan.update(reason=f"Couldn't make the next smaller fence ({'; '.join(e.errors)}): waiting.", last_step=now)
         return False
@@ -454,7 +453,8 @@ def _push(conn, plan: dict, now: int, out: dict) -> bool:
             plan.update(open=plan["dest"], stage="closing", final_sent_at=now, herd_rings=plan["destination"],
                         back_m=v["back_m"])
         else:
-            sent = fences.create(conn, v["herd"][0], v["herd"][1:], zone, None, 0, guide.fence_name(plan), True)
+            sent = fences.create(conn, v["herd"][0], v["herd"][1:], zone, None, 0, guide.fence_name(plan), True,
+                                 outer=plan["opened_rings"][0])
             plan.update(open=sent["version"], back_m=v["back_m"], steps=plan["steps"] + 1, last_step=now, moved_at=now,
                         herd_rings=v["herd"])
     sent_versions = plan.setdefault("own_versions", {})
@@ -465,7 +465,8 @@ def _push(conn, plan: dict, now: int, out: dict) -> bool:
             for shape in (rings, plan["opened_rings"]):  # a shape a collar refuses: she gets the whole opened ground
                 try:
                     sent_versions[str(cid)] = fences.create(conn, shape[0], shape[1:], zone, None, 0,
-                                                            f"Catching up ({cid})", True, [cid])["version"]
+                                                            f"Catching up ({cid})", True, [cid],
+                                                            outer=plan["opened_rings"][0])["version"]
                     break
                 except fences.Invalid:
                     continue

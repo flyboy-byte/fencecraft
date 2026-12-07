@@ -2,7 +2,7 @@
 
 **Reading path (#102):** [ROADMAP.md](../ROADMAP.md) (the road) → [PLAN.md](../PLAN.md) (where we are, what's next,
 open items) → the **room** you're working in. [SPEC.md](../SPEC.md) is what the system is; [decisions.md](decisions.md)
-every decision and why (its "Live now" list first); `HANDOFF.md` what is in progress right now;
+every decision and why (its "Live now" list first); `PLAN.md` where it stands, what's next and where the last session stopped;
 [CONTRIBUTING.md](../CONTRIBUTING.md) how to set up, where things go and how outside audits are filed.
 
 ## Rooms
@@ -51,7 +51,7 @@ Tests: `tests/` (Python, all rooms) and `firmware/common/tests/` (C++).
 | [ref/](research/ref/) | Competitor collar data and the owner's Monil photo |
 
 ## audits/ — current reviews (older ones: [history/audits/](history/audits/))
-Everything still open, in one list: [open-items.md](open-items.md).
+Everything open: [PLAN.md](../PLAN.md) (older full list in [history](history/open-items-to-2026-12-07.md)).
 GPS accuracy and Gallagher parity: [research/gps-and-gallagher-parity-2026-12-04.md](research/gps-and-gallagher-parity-2026-12-04.md).
 The test lab's first day (what the long runs found, what they can and can't decide, what to measure first): [research/lab-first-day-2026-12-06.md](research/lab-first-day-2026-12-06.md); its data dictionary: `tools/lab/DATA.md`.
 - **Every past test run, in one archive:** `python tools/runs_archive.py` builds `runs/archive/`: one SQLite database, a bundle of result files and a data card. Published copy (public, simulated data): [release runs-archive-2026-12-07](https://github.com/flyboy-byte/fencecraft/releases/tag/runs-archive-2026-12-07); get it with `gh release download runs-archive-2026-12-07`. What each run folder was for and whether it still counts: [tools/runs_catalog.toml](../tools/runs_catalog.toml).
