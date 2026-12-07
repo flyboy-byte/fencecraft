@@ -19,6 +19,8 @@ from pathlib import Path
 RANCHES = ["demo", "nm-dry-cows", "live", "gps-poor", "radio-hilly", "cper-yearlings", "collar-heltec-bench", "big-rangeland"]
 ORIGINS = ["34.3,-104.95", "35.2,-101.8", "32.0,-102.1", "40.0,-103.5"]  # NM, panhandle, Midland, Colorado plains
 SEASONS = ["summer", "hot", "plains", "mild", "wet", "winter"]
+STRESS_WEATHER = ["trace:overcast-3d", "trace:cold-no-charge", "trace:hot-clear", "trace:wet-windy"]  # sim/weather/ (made-up, harsh)
+BATTERY_WEATHER = ["trace:overcast-3d", "trace:cold-no-charge", "winter", "summer"]
 FAULTS = ["base_off", "gps_off", "pulse_fault", "muddy_panel", "failing_battery"]
 SF = [7, 8, 8, 8, 9, 10]
 BIG_RANCHES = ("big-rangeland", "cper-yearlings")
@@ -35,7 +37,7 @@ def sim_spec(rng: random.Random, n: int, **fixed) -> dict:
     cows = rng.choice([10, 10, 20, 50, 50, 100])
     days = rng.choice([0.5, 1, 1, 2, 3, 5]) if cows <= 50 else rng.choice([0.5, 1, 1, 2])
     f = {"ranch": rng.choice(RANCHES), "response": rng.choice(["normal", "normal", "poor"]),
-         "motion": rng.choice(["doppler"] * 9 + ["track"]), "season": rng.choice(SEASONS),
+         "motion": rng.choice(["doppler"] * 9 + ["track"]), "season": rng.choice(SEASONS + STRESS_WEATHER),
          "cattle": rng.choice(CATTLE), "level": rng.choice([1, 1, 2, 3]), "audio_scale": rng.choice([5, 10, 10, 15, 20]),
          "zone_w": rng.choice([5, 10, 15, 15, 25, 50]), "report_min": rng.choice([5, 10, 10, 15, 30]),
          "plan": rng.choice(["strip", "strip", "shift", "shapes", "static"]),
@@ -96,6 +98,10 @@ def sim_judge(job: Path, spec: dict, rc: int) -> dict:
     for k in ("pulses", "audio_cues", "escapes"):
         if _num(r.get(k)):
             m[f"{k}_per_cow_day"] = r[k] / cd
+    daily = [x for x in d.get("daily", []) if _num(x.get("mah_used_per_cow_day")) and x.get("days_covered", 1) >= 0.5]
+    if daily:  # directly comparable with firmware/docs/battery-estimate.md (paper: 39-142 mAh/day)
+        m["mah_used_per_cow_day"] = round(sum(x["mah_used_per_cow_day"] for x in daily) / len(daily), 1)
+        m["mah_solar_per_cow_day"] = round(sum(x.get("mah_solar_per_cow_day", 0) for x in daily) / len(daily), 1)
     out["metrics"] = m
     why = []
     for k in ("sim_h", "containment", "pulses", "audio_cues", "escapes", "violations"):
@@ -329,11 +335,12 @@ def ocunit_clean(job: Path):
 PAIR_AXES = {  # axis: (levels, days, cows, extra base settings). The first level is the baseline.
     "gnss_mode": ([0, 1], 3, 30, {}), "motion": (["doppler", "track"], 3, 30, {}), "sigma_m": ([0.5, 1.5, 3, 6], 3, 30, {}),
     "level": ([1, 2, 3], 3, 30, {}), "zone_w": ([5, 15, 25, 50], 3, 30, {}), "response": (["normal", "poor"], 3, 30, {}),
-    "batt_mah": ([1500, 3000, 5000], 12, 10, {"i_gnss": 25}), "i_gnss": ([15, 25, 40], 12, 10, {"batt_mah": 3000}),
-    "report_min": ([5, 10, 15, 30], 8, 10, {}), "sf": ([7, 8, 9, 10], 2, 60, {"report_min": 5}),
+    "batt_mah": ([1500, 3000, 5000], 12, 10, {"i_gnss": 25, "gnss_mode": 1}), "i_gnss": ([15, 25, 40], 12, 10, {"batt_mah": 3000, "gnss_mode": 1}),
+    "report_min": ([5, 10, 15, 30], 8, 10, {"gnss_mode": 1}), "sf": ([7, 8, 9, 10], 2, 60, {"report_min": 5}),
     "tx_dbm_collar": ([14, 17, 20, 22], 2, 60, {"report_min": 5}), "pl_exp": ([2.5, 2.9, 3.3], 2, 60, {"report_min": 5}),
     "drop_every_h": ([48, 12, 3], 3, 30, {}), "bad_factor": ([2, 3, 6], 3, 30, {}),
 }
+BATTERY_AXES = ("batt_mah", "i_gnss", "report_min")
 PAIR_RANCHES = ["demo", "nm-dry-cows", "live", "gps-poor", "radio-hilly", "collar-heltec-bench"]
 
 
@@ -343,7 +350,7 @@ def pair_spec(rng, n, **fixed):
     levels, days, cows, extra = PAIR_AXES[axis]
     base = json.loads(json.dumps(CANARY))
     base.update(cows=cows, days=days, seed=rng.randrange(1, 10**6))
-    base["factors"].update(extra, ranch=rng.choice(PAIR_RANCHES), season=rng.choice(SEASONS), plan="strip",
+    base["factors"].update(extra, ranch=rng.choice(PAIR_RANCHES), season=rng.choice(BATTERY_WEATHER if axis in BATTERY_AXES else SEASONS + STRESS_WEATHER), plan="strip",
                            cattle=rng.choice(["dry", "dry", "mixed"]))
     base["factors"].update({"start_month": rng.choice([1, 4, 7, 10]), "origin": "34.3,-104.95",
                             "biomass0": rng.choice([0.3, 0.6, 1.0])})  # hungry herds test the fence; at full grass nothing escapes
@@ -358,7 +365,7 @@ def pair_cmd(job: Path, spec: dict, py: str) -> list[str]:
     return [py, str(Path(__file__).with_name("pairjob.py")), str(job / "spec.json")]
 
 
-PAIR_METRICS = ("containment", "escapes_per_cow_day", "pulses_per_cow_day", "audio_cues_per_cow_day", "soc_min", "soc_mean",
+PAIR_METRICS = ("mah_used_per_cow_day", "mah_solar_per_cow_day", "containment", "escapes_per_cow_day", "pulses_per_cow_day", "audio_cues_per_cow_day", "soc_min", "soc_mean",
                 "violations_n", "events_dropped", "stim_faults", "safe", "on_latest")
 
 

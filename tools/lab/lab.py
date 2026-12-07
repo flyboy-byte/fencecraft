@@ -59,6 +59,9 @@ PAGE = os.sysconf("SC_PAGE_SIZE")
 log = logging.getLogger("lab")
 CONC = {"engine": 1, "fw": 1, "fwasan": 1, "native": 1, "peer": 1, "canary": 1}  # at most this many at once
 CANARY_EVERY = 40
+PAIR_COLS = ("containment", "escapes_per_cow_day", "pulses_per_cow_day", "audio_cues_per_cow_day", "mah_used_per_cow_day", "soc_min", "violations_n")
+PAIR_PRIORITY = {"sigma_m": 3, "gnss_mode": 3, "batt_mah": 3, "zone_w": 2, "level": 2, "report_min": 2, "i_gnss": 2, "sf": 1.5,
+                 "tx_dbm_collar": 1, "pl_exp": 1, "motion": 1, "response": 1, "drop_every_h": 1, "bad_factor": 1}
 GB = 1 << 30
 
 
@@ -382,6 +385,16 @@ class Lab:
             if not opts:
                 return None
             name = rng.choices([n for _, n in opts], [w for w, _ in opts])[0]
+            if name == "pair":  # the axis with the fewest pairs for its priority: decision axes first, then the rest, evenly
+                have = defaultdict(int)
+                for r in self.done:
+                    if r["kind"] == "pair" and r["status"] == "ok":
+                        have[r["factors"].get("axis")] += 1
+                for j in self.running.values():
+                    if j.kind == "pair":
+                        have[j.spec.get("axis")] += 1
+                axis = min(K.PAIR_AXES, key=lambda a: ((have[a] + 1) / PAIR_PRIORITY.get(a, 1), a))
+                return {"kind": name, "spec": K.make_spec(name, self.next_n[name], axis=axis), "attempt": 1}
             return {"kind": name, "spec": K.make_spec(name, self.next_n[name]), "attempt": 1}
 
     def _want(self, name: str) -> bool:
@@ -753,13 +766,13 @@ class Lab:
             lvls = [k.split("@", 1)[1] for k in rs[0]["metrics"] if k.startswith("containment@")]
             base = lvls[0]
             res = {"baseline": base, "n": len(rs), "levels": {}, "baseline_mean": {}}
-            for m in ("containment", "escapes_per_cow_day", "pulses_per_cow_day", "audio_cues_per_cow_day", "soc_min", "violations_n"):
+            for m in PAIR_COLS:
                 v = [r["metrics"].get(f"{m}@{base}") for r in rs if r["metrics"].get(f"{m}@{base}") is not None]
                 if v:
                     res["baseline_mean"][m] = round(sum(v) / len(v), 4)
             for lv in lvls[1:]:
                 row = {}
-                for m in ("containment", "escapes_per_cow_day", "pulses_per_cow_day", "audio_cues_per_cow_day", "soc_min", "violations_n"):
+                for m in PAIR_COLS:
                     d = [r["metrics"][f"{m}@{lv}"] - r["metrics"][f"{m}@{base}"] for r in rs
                          if f"{m}@{lv}" in r["metrics"] and f"{m}@{base}" in r["metrics"]]
                     if len(d) >= 2:
@@ -806,10 +819,10 @@ class Lab:
                   "Each cell: mean difference ± standard error (n pairs; how many pairs went lower / higher). A difference smaller than 2 standard errors is not distinguishable from luck.", ""]
             for axis, e in r["pair_effects"].items():
                 L += [f"### {axis} (baseline {e['baseline']}, {e['n']} pairs; baseline means {e['baseline_mean']})", "",
-                      "| level | containment | escapes/cow-day | pulses/cow-day | audio/cow-day | min soc | violations |", "|---|---|---|---|---|---|---|"]
+                      "| level | containment | escapes/cow-day | pulses/cow-day | audio/cow-day | mAh used/cow-day | min soc | violations |", "|---|---|---|---|---|---|---|---|"]
                 for lv, row in e["levels"].items():
                     cells = [f"{row[m]['mean']:+} ± {row[m]['se']} ({row[m]['n']}; {row[m]['lower']}↓ {row[m]['higher']}↑)" if m in row else "-"
-                             for m in ("containment", "escapes_per_cow_day", "pulses_per_cow_day", "audio_cues_per_cow_day", "soc_min", "violations_n")]
+                             for m in PAIR_COLS]
                     L.append(f"| {lv} | " + " | ".join(cells) + " |")
                 L.append("")
         if r.get("compare_paired"):
