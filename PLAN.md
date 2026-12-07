@@ -43,6 +43,10 @@ Feature by feature: [features.md](app/docs/features.md).
 | ❌ | Customer validation | No rancher has tried it; one second-hand conversation (§5). Target 5+ interviews, 2+ pilot sites | [validation.md](docs/business/validation.md) |
 
 ## 3. Now: audits and UI (plan redone 2026-12-04, owner)
+**Week of 2026-12-07 (owner picked all four; more detail coming from him):** app polish to show a rancher; collar
+firmware clean (drop track mode, O63-O65); moves that finish (O100); sim cows that push the fence (O71). The last two
+lift the engine pause for those items only. Results so far: [docs/test-results.md](docs/test-results.md).
+
 **Why:** the engine push turned into long runs and trials instead of visible progress (owner, 2026-12-04: "find a
 stopping point so I can start doing the audits again and work on UI"). Engine and sim tuning is **paused**: no long runs
 or trials unless the owner asks. The old Phase 1 queue (E1-E4, items 1-16) is kept whole in
