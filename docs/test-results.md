@@ -41,7 +41,7 @@ A guided move of 50 cows from "Money" (168 ha) back to "Starting paddock" (12 ha
   and heading to new water don't need it. Check: rerun the three gate seeds; expect the same pulses and no cow loose,
   and a shorter move. This is engine tuning, which is paused (2026-12-04): your call.
 
-Earlier herd-move trials agree it's slow: 6-24 h per move across 18 campaigns, and every v7 run left a cow loose
+Earlier herd-move trials agree it's slow: 6-24 h per move across 18 campaigns; the v7 gate and front-water runs left cows loose (the two v7 smoke runs did not)
 (see [guided-move.md](../sim/docs/guided-move.md)).
 
 ## What each kind of test is
