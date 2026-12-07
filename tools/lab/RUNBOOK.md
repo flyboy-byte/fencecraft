@@ -24,7 +24,7 @@ exactly). Findings about OpenCollar stay in our notes: nothing is sent to them.
 | What you see | Do |
 |---|---|
 | `OK` and nothing new in "recent" | write one line to today's note (time, jobs finished, jobs/h). Nothing else. |
-| `NOT RUNNING` / `STALE` | `systemctl --user restart fencecraft-lab`; wait 60 s; `lab.sh status`. Note what `runs/lab/lab.log` and `supervisor-restarts.log` end with. Still down: write it in the note under **NEEDS OWNER** and stop. |
+| `NOT RUNNING` / `STALE` | If the log ends with `lab stopped`, someone stopped it: leave it. Otherwise `systemctl --user restart fencecraft-lab`; wait 60 s; `lab.sh status`. Note what `runs/lab/lab.log` and `supervisor-restarts.log` end with. Still down: write it in the note under **NEEDS OWNER** and stop. |
 | `HOLDING: low disk` | `lab.sh doctor`; note free space and `lab` size. It resumes by itself. Do not delete anything. If free space is under 15 GB for 2 checks in a row: `lab.sh pause` and write **NEEDS OWNER**. |
 | `HOLDING: low memory`, `on battery`, `machine busy` | note it; it resumes by itself. |
 | `PAUSED` | someone paused it on purpose. Note it. Don't resume. |

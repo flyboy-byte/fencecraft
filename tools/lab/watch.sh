@@ -10,8 +10,9 @@ note="$OUT/notes/$(date +%F).md"
 st=$(tools/lab/lab.sh status 2>&1); rc=$?
 seen="$OUT/notes/.last-flag-state"
 sig=$(printf '%s\n' "$st" | grep -E '^(recent|internal error|disabled)' | md5sum | cut -d' ' -f1)
-if [ "$rc" -ne 0 ] && printf '%s' "$st" | grep -qE 'NOT RUNNING|STALE'; then
-  # the one repair that needs no judgment: the lab is down, start it again (at most twice an hour)
+if [ "$rc" -ne 0 ] && printf '%s' "$st" | grep -qE 'NOT RUNNING|STALE' \
+   && [ "$(systemctl --user show -p Result --value fencecraft-lab 2>/dev/null)" != success ]; then  # a clean stop stays stopped (O72)
+  # the one repair that needs no judgment: the lab died (not stopped on purpose), start it again (at most twice an hour)
   stamp="$OUT/notes/.restarts"; recent=$(find "$stamp" -mmin -60 2>/dev/null | wc -l)
   n=$(cat "$stamp" 2>/dev/null | awk -v t="$(date +%s)" 't-$1<3600' | wc -l)
   if [ "$n" -lt 2 ]; then
