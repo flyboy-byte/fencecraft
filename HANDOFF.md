@@ -1,19 +1,44 @@
 # HANDOFF — Fencecraft
 
-Written 2026-12-05 (evening), lab section 2026-12-07, Claude. Direction: [ROADMAP.md](ROADMAP.md). Plan: [PLAN.md](PLAN.md) §3.
+Written 2026-12-07 (before a compaction), Claude. Direction: [ROADMAP.md](ROADMAP.md). Plan: [PLAN.md](PLAN.md) §3.
 **Everything open, with the owner's own list at the top: [docs/open-items.md](docs/open-items.md).**
 Earlier versions of this file (each day's detail): git history.
 
+## Next (start here)
+- **Owner tries the wrapping fence** (move v8) in a private ranch: Guide the herd, Simulation settings, "Trial: fence
+  wraps the herd". Built and unit-checked, **not trialled** against v6 (he stopped long runs; O102).
+- **App polish** (O101): polish, not a redesign. Map screen first step done; then every screen at phone size.
+- openpasture both ways is built ([opencollar](sim/docs/opencollar.md)). Their 20-minute move had not finished (6-7 of
+  12 across), not looked into. Next there: the contribution. **Send nothing to openpasture without the owner's OK.**
+- **Testing (owner, again 2026-12-07):** short checks only; no long sims or trials unless he asks.
+
+## This week (owner, 2026-12-07; PLAN §3)
+App ready to send to anyone (owner has no specific list; walk every screen at phone size); sim fully working with
+openpasture; a bigger openpasture contribution and a write-up studying it; the project in three parts (FOSS /
+openpasture / business: a **leaning**, #110); enclosures, fastening and form factor research by Saturday. Owner's order
+for now: **collar and sim first**. Hardware waits for money; the GPS log waits for the board (Q15).
+
+## Done 2026-12-07 (committed and pushed, NOT deployed)
+- Track mode fixed, not dropped (the Wio L1 has no IMU and runs it): GPS Doppler must agree, and outward movement in the
+  last 10 s (O64). Two lab jobs re-run: pulse-on-standing 7 → 0. Sanitizer and decoder fixes (O63, O65).
+- Guided move says "Holding behind the old water..." and the 6 h alert matches (O100). The hold itself stays: passing
+  the trough early sent thirsty cows back (2026-12-02 trial). **Don't re-propose releasing it.**
+- `opsim.run --grazed-inside` makes cattle lean on the fence; lab pressure pairs use it (O71). One check: escapes
+  0 → 46, pulses 49 → 800 (a stress setting).
+- [docs/test-results.md](docs/test-results.md): every test on one page, for an outside audit.
+- **Not checked:** board build (`tools/build_collar.sh`) since the collar change; full `tools/check.sh`; only
+  firmware tests (51), `test_fence_fixtures.py` and the stall-alert test ran.
+- Owner's phone sandbox data pulled to `runs/phone-sandbox-2026-12-07/` (local; not in the run catalog yet).
+
 ## Where things stand
-- **Live `0b0297a`** (deployed 2026-12-05 evening, owner: "merge and deploy"). Check on that commit: 375 passed, none
-  skipped, firmware 50, board built. Live after: four services active, 30 collars reporting, base online, site 200.
-  `main` is ahead only by docs. Earlier today: `4dcceda` (midday). Before: `8b6bb91` (2026-12-04).
+- **Live `0b0297a`** (deployed 2026-12-05 evening). `main` is ahead by **code** (collar, sim, move message, decoder)
+  and docs. Deploy only when the owner asks.
 - **What's in it** (all in open-items Closed, O5-O62): escapes checked against the fence; lanes; training card counts;
   rotation fixes and the up-front walk-to-step-1 check; agent outbox cap; log out everywhere; fence evidence by collar
   time; phone alerts urgent-first with delivery status; tracks that break at gaps; spare-collar swap (tap list) and the
   private-ranch "Collar dies / Fit a spare" drills; grazing record CSV; firmware build at boot; group picker dialog.
 - **Codex audits #74-#77 merged**, every finding acted on. Open from them: **O60** (a deleted paddock's stays leave the
-  grazing record). No open PRs at writing.
+  grazing record). No open PRs on 2026-12-05 (recheck).
 - **Owner's questions:** open-items "Waiting on your answer". Q1 (release) and Q2 (merge) done. Still open: Q3-Q14,
   each with the default in use; key ones Q13 (GPS mode 1 as firmware default), Q11 (firmware change for false warnings
   near the line), Q14 (private-ranch limits: 5 new a day per address; owner pass?).
@@ -29,8 +54,8 @@ Earlier versions of this file (each day's detail): git history.
   tokens first). What each folder means lives in git, in `tools/runs_catalog.toml`.
 - **The lab is OFF** (owner, 2026-12-07) and must stay off: units disabled and moved to `runs/lab/systemd-disabled/`.
   **Audited 2026-12-07:** [opus-lab](docs/audits/opus-lab-2026-12-07.md) (brief: [lab-audit-brief](docs/research/lab-audit-brief-2026-12-07.md)). Data
-  is local in `runs/lab/` (sorted in `runs/lab/audit/`). Top items: track mode pulses standing cattle (firmware, O64);
-  low grass and compare paddocks were lab bugs; the cow model has no pulse strength. Owner picks fixes; lab stays off.
+  is local in `runs/lab/` (sorted in `runs/lab/audit/`). Track mode and the low-grass bug are fixed (above); still open: compare paddocks (O74), no pulse
+  strength in the cow model (O70), O76 short-audio pulses, more GPS error leaving more charge. Lab stays off.
 
 ## To release
 `tools/release.sh "what changed"` (about 11 minutes; `--check-only` first if unsure). Needs a clean `main` level with

@@ -116,3 +116,24 @@ def test_move_mode_reports_lapse_on_the_collar_and_in_the_engine_and_a_reboot_ge
         assert fences.current_config(conn)["settings"]["report_interval_min"] == 10
         assert not fences.current_config(conn)["settings"].get("ttl_q")
         assert get_meta(conn, "herd_move")["state"] == "running"  # the move itself carries on
+
+
+def test_a_wrapping_move_sends_smaller_fences_and_keeps_them(app):
+    """v8 (wrap.py) through the engine: the fence it sends is stored, so the next step only shrinks it."""
+    h, feed = login(app), Feed(app)
+    ids = list(range(1000, 1010))
+    lat = lambda i: 34.0505 + 0.00005 * (i % 10)  # noqa: E731
+    feed.send(*[feed.status(c, T0, lat=lat(c), lon=-106.8990) for c in ids])
+    app.post("/api/fences", json={"inclusion": square(-106.9, 34.05, 0.003), "name": "West", "accept_warnings": True},
+             headers=h)
+    begin = start_trial(app, {"inclusion": square(-106.897, 34.05, 0.003), "name": "East", "mode": "guide",
+                              "guide_version": 8, "accept_warnings": True})["begin"]
+    for k in range(1, 12):  # the herd walks east, a report every 10 min
+        t = begin + 600 * k
+        feed.send(*[feed.status(c, t, lat=lat(c), lon=min(-106.8955, -106.8990 + 0.0003 * k)) for c in ids])
+        with app.app.state.db.connection() as conn:
+            moves.advance(conn)
+            plan = get_meta(conn, "herd_move")
+        if plan["steps"] or plan["dest"] is not None:
+            break
+    assert plan["steps"] >= 1 and plan["wrap_rings"], plan.get("reason")
