@@ -135,8 +135,9 @@ both resume with the same `--out`, but D1 should land first. F8 cow refit, colla
 support load and cost per head (Phase 3), Renode (Phase 2). Detail: the history file above.
 
 ## 4. Open items, all in one place
-**Since 2026-12-04 the list is [docs/open-items.md](docs/open-items.md).** What follows is the detail behind older rows;
-some finished ones are not struck through here.
+**Since 2026-12-04 the list is [docs/open-items.md](docs/open-items.md); since 2026-12-07 it is the whole backlog**
+(every piece of work, grouped by area, not yet ordered into goals; the PLAN §4b rows still open are in it as O85-O99).
+What follows is the detail behind older rows; some finished ones are not struck through here.
 **Test lab (off since 2026-12-07):** its findings are in open-items "Test lab findings" (O63-O84). Biggest: track
 motion mode pulses standing cattle (O64); low grass and compare setups were lab bugs (O71, O74); the cow model has no
 pulse strength (O70). Audit: [docs/audits/opus-lab-2026-12-07.md](docs/audits/opus-lab-2026-12-07.md).
