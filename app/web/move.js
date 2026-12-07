@@ -323,7 +323,7 @@ export class MoveHerd {
       sandboxPage && d.mode === "guide" && h("details", { class: "advanced", open: d.advanced,
         ontoggle: (e) => { if (e.target.isConnected) d.advanced = e.target.open; } },
       h("summary", {}, "Simulation settings"),
-      select("Back of the fence", [[6, "Wait for the rearmost cow"], [7, "Trial: separate fences for cows behind"]],
+      select("Back of the fence", [[6, "Wait for the rearmost cow"], [7, "Trial: separate fences for cows behind"], [8, "Trial: fence wraps the herd"]],
         d.version, (v) => { d.version = v; }),
       select("Reports during the move", [[0, "As usual"], [3, "Every 3 min (uses more battery)"], [2, "Every 2 min (uses more battery)"]],
         d.report, (v) => { d.report = v; })),

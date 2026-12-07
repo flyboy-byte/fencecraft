@@ -212,6 +212,11 @@ def _cut(plan: dict, line_m: float) -> list | None:
     part = area.difference(way(plan).behind(line_m, area.bounds)).union(dest)
     if not isinstance(part, Polygon) or not part.is_valid:
         return None  # never throw away occupied ground or the route to the destination
+    return _rings(part, back)
+
+
+def _rings(part: Polygon, back) -> list:
+    """A polygon in local metres as fence rings a collar will take."""
     tol = 0.5
     while len(part.exterior.coords) - 1 > MAX_VERTS and tol < 50:
         part = part.simplify(tol)
@@ -381,6 +386,12 @@ def step(conn, plan: dict, now: int, cows: list[dict], interval: int, most_acros
         out = push.step(conn, plan, now, cows, trend, interval, zone, most_across)
         plan["view"]["line_next"] = _across(plan, out["back_m"]) if out["herd"] and not out["final"] else None
         return {"v7": out, "zone_width_m": zone}
+    if plan.get("v") == 8:  # the wrapping fence (wrap.py): its own shape; the holds and give-up above still apply
+        from . import wrap  # noqa: PLC0415 (wrap imports this module)
+        if back_ids:
+            zone = min(zone + ZONE_EXTRA_M, 50.0)
+        plan["view"].update(zone_m=zone, line_now=None, line_next=None)  # no straight back line to draw
+        return wrap.step(conn, plan, now, cows, trend, interval, zone, most_across)
     # Where each cow could be, at worst, by the time this fence reaches her (a report from now): back along her trend,
     # and back by SPREAD_MPS for every second her fix is older than the latest report.
     def worst(c):

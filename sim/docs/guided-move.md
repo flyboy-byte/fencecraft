@@ -432,3 +432,14 @@ do. #97 holds, because only the enclosure and the collar cues change.*
 | Always the nearest trough | the old-water rule stays. The line passes old water only when the cows have drunk recently: last near a trough, from positions, time-limited. Preflight requires water in the new paddock (F12) | F7: a trough she was warned on the way to costs more (her own memory), so she uses the new one | no stall at old water in a hot-afternoon seed (v3 seed 1's 482-pulse case) |
 | No real move timings | — | — | published studies first (owner): moving virtual-fence herding trials (e.g. Campbell et al., CSIRO/eShepherd, reported to herd cattle by moving the line: **to verify**) give the bands, fixed before tuning |
 
+## Move system v8: the wrapping fence (built 2026-12-07, trial)
+Owner, 2026-12-07: the shrinking fence "needs to be more dynamic, shrinking in more areas". v6 closes one straight line
+behind the rearmost cow, so one slow cow holds the whole width and empty ground at the sides stays open. v8
+(`server/engine/wrap.py`, shape PROPOSED, Claude) keeps, for each cow, room around where she is and could be when the
+fence lands, plus a way from there to the new paddock, and to the old water while the water hold applies. Everything
+else closes. The fence only shrinks. Same holds, give-up and pulse rules as v6; a step never leaves a cow or her
+predicted position outside. openpasture's sweep also bends its back edge around the animals; the code here is ours.
+
+Private ranches only ("Trial: fence wraps the herd"); `tools/herd_move_trial.py --modes guide --guide-version 6 8`.
+**Gate (set before the first run):** against v6 on the same seeds, no cow loose, no escape, pulses no higher, and
+either done sooner or clearly less ground left open along the way.

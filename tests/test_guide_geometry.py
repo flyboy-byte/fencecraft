@@ -162,3 +162,25 @@ def test_a_cow_just_inside_the_new_back_edge_is_not_held_with_the_margin():
     trend = {1: (105.0, 0.0, 0.0, 0.0)}
     assert guide._contains(step, [cow], trend, 1000, 120, to, back, previous=opened)
     assert not guide._contains(step, [cow], trend, 1000, 120, to, back, margin=guide.BACK_MARGIN_M, previous=opened)
+
+
+def test_the_wrapping_fence_closes_empty_ground_and_keeps_every_cow():
+    """v8: a straggler keeps her own way forward; the empty sides and back close, which v6's line leaves open."""
+    to, back = guide._frame(-105, 34)
+    ring = lambda pts: [back(p) for p in pts]
+    opened = [ring([(0, 0), (800, 0), (800, 400), (0, 400)])]
+    dest = [ring([(600, 0), (800, 0), (800, 400), (600, 400)])]
+    spots = [(150, 200)] + [(500, 180 + 10 * i) for i in range(8)]
+    cows = [{"id": 1000 + i, "lon": back(p)[0], "lat": back(p)[1], "last_fix": 10000} for i, p in enumerate(spots)]
+    plan = guide.setup(opened, dest, cows)
+    plan.update(opened_rings=opened, destination=dest, zone_width_m=15, begin=8000, name="East", v=8)
+    out = guide.step(StationaryReports(cows), plan, 10000, cows, 600)
+    assert out["wrap"]
+    fences.check(out["rings"][0], out["rings"][1:], 15, 10)
+    area = guide._poly(out["rings"], to)
+    for p in spots:
+        assert area.buffer(-15).covers(Point(p))                      # nobody even in her warning zone
+    assert not area.covers(Point(150, 30)) and not area.covers(Point(150, 370))  # empty corners beside the straggler
+    assert not area.covers(Point(60, 200))                            # and the ground behind her
+    plan["wrap_rings"] = out["rings"]
+    assert guide.step(StationaryReports(cows), plan, 10000 + 1200, cows, 600) is None  # nothing new to close

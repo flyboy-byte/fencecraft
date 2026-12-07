@@ -48,7 +48,7 @@ class MoveIn(BaseModel):
     close_at: float = Field(default=CLOSE_AT, ge=0.5, le=1)
     accept_warnings: bool = False
     mode: str = Field(default="open", pattern="^(open|guide)$")  # guide: close in behind the herd (guide.py, #100)
-    guide_version: int = Field(default=6, ge=6, le=7)            # 7: the push fence (push.py), until its gate passes
+    guide_version: int = Field(default=6, ge=6, le=8)  # 7: push (push.py), 8: wrap (wrap.py): trials, private only
     report_min: int | None = Field(default=None, ge=1, le=60)    # report interval during the move (#108: a setting)
     lag_report_min: int | None = Field(default=None, ge=1, le=60)  # v7: and for a cow behind the push fence
 
@@ -433,6 +433,8 @@ def _guide(conn, plan: dict, now: int) -> bool:
     except fences.Invalid as e:
         plan.update(reason=f"Couldn't make the next smaller fence ({'; '.join(e.errors)}): waiting.", last_step=now)
         return False
+    if out.get("wrap"):
+        plan["wrap_rings"] = out["rings"]
     plan.update(open=sent["version"], back_m=out["back_m"], steps=plan["steps"] + 1, last_step=now, moved_at=now,
                 reason=f"Closing in behind the herd: step {plan['steps'] + 1}.")
     if plan.pop("guide_alert", False):  # walking on again: the stall is over

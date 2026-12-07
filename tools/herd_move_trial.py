@@ -235,7 +235,7 @@ def main(argv=None):
     ap.add_argument("--close-at", type=float, default=0.9)
     ap.add_argument("--modes", nargs="+", default=["open"], choices=["open", "guide"])  # guide: #100
     ap.add_argument("--jobs", type=int, default=4)
-    ap.add_argument("--guide-version", type=int, nargs="+", default=[6], choices=[6, 7])  # 7: the push fence
+    ap.add_argument("--guide-version", type=int, nargs="+", default=[6], choices=[6, 7, 8])  # 7: push, 8: wrap
     ap.add_argument("--report-min", type=int, help="report interval during a guided move")
     ap.add_argument("--lag-report-min", type=int, help="v7: for a cow behind the push fence")
     ap.add_argument("--water", default="back", choices=sorted(OLD_WATER_X), help="where the old paddock's trough is")
