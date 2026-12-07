@@ -69,7 +69,7 @@ All results are simulated: directions, not real-world numbers.
 | O26 | Remaining cow-score misses: rest hours (A2), lying bouts (A4), mothers walk no less (C3), held-out distance, resting step, hour pattern (E2, E5, E8); seeds 2-3 of F2; E not re-run since the 19 L water change | scoreboard 72/81 | M; paused |
 | O27 | OpenCollar's short timed beeps against our rising tone: how much weaker? (F2 of §3F) | no data; needs a source or your call; also blocks a fair compare | owner |
 | O87 | Finish one world, two cores (F3): OpenCollar timed-sound calibration, a late end-to-end transport report, app transport | PLAN §3 "December 5 audit follow-up" | M |
-| O29 | Radio loss 5.8 % at 100 collars, mostly collisions despite slots; measure again at move-mode rates (F24c) | matters at scale | M, as recorded |
+| O29 | Radio loss at 100 collars: 11-16 % uplinks, ~30 % downlinks in W4 (2026-12-02, 2-10 min reports; older 5.8 % figure out of date), mostly collisions despite slots | matters at scale | M, as recorded |
 | O88 | Radio fidelity, later (F28): more than one base, a fixed repeater, flash writes that fail, mixed firmware | Phase 2 | L |
 
 ### 4. The business in the engine (ROADMAP phase 3)

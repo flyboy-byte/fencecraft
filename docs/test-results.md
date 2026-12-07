@@ -12,7 +12,7 @@ Raw data: the public release [runs-archive-2026-12-07](https://github.com/flyboy
 | # | Result | Strength | What it changes now |
 |---|---|---|---|
 | 1 | Track motion mode pulses cows that are standing still (any head movement counts as walking) | SEEN, 1050 pulses, firmware logic | Keep doppler mode only; fix or drop track (O64, Q16) |
-| 2 | GPS mode 1 roughly halves collar energy; worst winter collar 8 → 16 days | SEEN, sim currents, 2 seeds + 5-7 lab pairs | Mode 1 is the plan; measure the real GNSS current (Q15) |
+| 2 | GPS mode 1 roughly halves collar energy (worst winter collar 8 → 16 days, seed 2: 9 → 20) **but more escapes and pulses** (escapes 3 → 9 and 5 → 9, pulses +22 % and +10 %) | SEEN, sim currents, 2 seeds; the lab pairs could not see escapes (row 10) | Mode 1 trades containment for battery; decide with real GNSS current and GPS (Q13, Q15) |
 | 3 | Escapes and false warnings climb steeply once GPS error passes ~3 m | SEEN, G1/G1b sweeps | Board choice must hold ≤ 3 m; a cow well inside a strip at 3 m gets ~25 warnings/day (Q11) |
 | 4 | Very wide warning zones (50 m) cost escapes, pulses and battery against 5 m | SEEN, 4 of 4 pairs | Keep zones narrow |
 | 5 | Against OpenCollar's open-source core: same share inside, fewer escapes (2.2 vs 3.3 a run), 45 % less audio | SEEN, 93 clean runs; ours pulses, theirs can't | Not yet a fair test: needs ours with pulse off (O67) |
@@ -22,14 +22,15 @@ Raw data: the public release [runs-archive-2026-12-07](https://github.com/flyboy
 | 9 | Firmware and decoders: one sanitizer abort, one decoder crash found by fuzzing | SEEN | Fix list O63, O65 |
 | 10 | **The cattle questions are unanswered**: in the sim, cows almost never push the fence, so GPS error, pulse level, cow learning and fence plans show nothing | SEEN; low-grass test was built wrong (A1) | Fix the lab's pressure test before trusting any cue-design result (O71) |
 | 11 | Pulse strength has no effect on simulated cows (the cow model ignores it) | SEEN in code | Pulse level can't be tuned in the sim; it's a hardware/real-cow question (O70, Q17) |
-| 12 | Radio loss 5.8 % at 100 collars, mostly collisions | SEEN, one batch | Matters at scale only (O29) |
+| 12 | Radio loss at 100 collars is 11-16 % of uplinks and about 30 % of downlinks (W4, 6 h at 2-10 min reports), mostly collisions; the older 5.8 % figure is out of date | SEEN, one seed per rate | Matters at scale; the fence doesn't depend on it, but alerts and moves are slower (O29) |
 
 Not tested at all: a real board, real GPS, a real cow, the pulse board (#50, the go/no-go), a real rancher using the app.
 
 ## Your phone's sandbox move (big-rangeland, 2026-12-07)
 A guided move of 50 cows from "Money" (168 ha) back to "Starting paddock" (12 ha). Pulled read-only from the server.
-- 24 h in, 11 steps, the fence is down from 168 to 96 ha. 39 of 50 cows are in the new paddock. **No pulses, no
-  escapes.** So the shrinking works and it's gentle.
+- 24 h in, 11 steps, the fence is down from 168 to 96 ha. 39 of 50 cows are in the new paddock. **No escapes; 15
+  pulses on 14 cows**, 12 of them in hours 10-16 while the fence sat at steps 9-10 (where on the fence is not
+  checked yet). So the shrinking works, with some pressure on the way.
 - **Why it stopped (SEEN):** since hour 16 every step waits. The back fence sits exactly at the old-water limit
   (`guide.py:395`): the back may not pass a trough that's in the old ground until 9 in 10 cows are in the new paddock.
   The 11 cows still out are all *past* that trough, 200-230 m toward the new paddock, grazing. They have 400 m of
@@ -38,8 +39,14 @@ A guided move of 50 cows from "Money" (168 ha) back to "Starting paddock" (12 ha
 - **Proposed fix (PROPOSED, Claude; O100):** release the old-water hold once every cow is past the trough by a margin
   (e.g. the zone + 50 m) and the new paddock has its own water. The rule exists so cows can still drink while they
   need the old trough (a 2026-12-01 trial closed past it on a hot afternoon and got escapes); cows already past it
-  and heading to new water don't need it. Check: rerun the three gate seeds; expect the same pulses and no cow loose,
-  and a shorter move. This is engine tuning, which is paused (2026-12-04): your call.
+  and heading to new water don't need it. The new paddock does have water (mark 4 is inside it; troughs 1-3 are not).
+  Without the hold, the next step could move the back about 190 m at once (rearmost cow at -556 m, back at -775 m).
+  Check: rerun the three gate seeds; expect a shorter move and no cow loose. Pulses may rise, since closing in is
+  what pushes cows (UNKNOWN until run). This is engine tuning, which is paused (2026-12-04): your call.
+
+Other sandboxes: a second guided move (a sandbox asleep since 2026-12-04) took 15.9 h to finish and once was cancelled
+at 17.8 h; its third move is still open. Open moves elsewhere took 0.6-12 h, and two much longer (229 h, 398 h of ranch
+time). Ranch time there may include sped-up stretches, so those two are not comparable.
 
 Earlier herd-move trials agree it's slow: 6-24 h per move across 18 campaigns; the v7 gate and front-water runs left cows loose (the two v7 smoke runs did not)
 (see [guided-move.md](../sim/docs/guided-move.md)).
