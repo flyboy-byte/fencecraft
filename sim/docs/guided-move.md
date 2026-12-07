@@ -443,3 +443,9 @@ predicted position outside. openpasture's sweep also bends its back edge around 
 Private ranches only ("Trial: fence wraps the herd"); `tools/herd_move_trial.py --modes guide --guide-version 6 8`.
 **Gate (set before the first run):** against v6 on the same seeds, no cow loose, no escape, pulses no higher, and
 either done sooner or clearly less ground left open along the way.
+
+**Outer ring (2026-12-07).** Owner: v8 "should have [been] designed ... so that if the cows got out they still are
+guided in and are still in the larger fence", with pulses allowed on the moving line. Before this, a cow behind any
+moving fence was left with no fence: the collar stops cueing once she is out. Now every v8 step carries the opened
+ground as an outer ring and the collar falls back to it by itself (`Collar::fall_back`). Pulse conditions and hard
+limits are unchanged; the event's pulse count carries across lines.

@@ -5,12 +5,10 @@ Written 2026-12-07 (before a compaction), Claude. Direction: [ROADMAP.md](ROADMA
 Earlier versions of this file (each day's detail): git history.
 
 ## Next (start here)
-- **Owner tries the wrapping fence** (move v8) in a private ranch: Guide the herd, Simulation settings, "Trial: fence
-  wraps the herd". Built and unit-checked, **not trialled** against v6 (he stopped long runs; O102).
-- **App polish** (O101): polish, not a redesign. Map screen first step done; then every screen at phone size.
-- openpasture both ways is built ([opencollar](sim/docs/opencollar.md)). Their 20-minute move had not finished (6-7 of
-  12 across), not looked into. Next there: the contribution. **Send nothing to openpasture without the owner's OK.**
-- **Testing (owner, again 2026-12-07):** short checks only; no long sims or trials unless he asks.
+**The week plan is PLAN.md §3** (written 2026-12-07): day by day, items A-F with "done when", and the owner's questions
+in §3.8. Start with **A1** (make collar firmware 3 shippable: sim monitor, BEHIND in the app, docs), then ship when the
+owner says. Testing: short checks only; the owner tries things in his phone sandbox and we read what happened.
+**Send nothing to openpasture without the owner's OK.**
 
 ## This week (owner, 2026-12-07; PLAN §3)
 App ready to send to anyone (owner has no specific list; walk every screen at phone size); sim fully working with
