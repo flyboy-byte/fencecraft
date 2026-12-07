@@ -61,7 +61,7 @@ CONC = {"engine": 1, "fw": 1, "fwasan": 1, "native": 1, "peer": 1, "canary": 1} 
 CANARY_EVERY = 40
 PAIR_COLS = ("containment", "escapes_per_cow_day", "pulses_per_cow_day", "audio_cues_per_cow_day", "mah_used_per_cow_day", "soc_min", "violations_n")
 PAIR_PRIORITY = {"sigma_m": 3, "gnss_mode": 3, "batt_mah": 3, "zone_w": 2, "level": 2, "report_min": 2, "i_gnss": 2, "sf": 1.5,
-                 "tx_dbm_collar": 1, "pl_exp": 1, "biomass0": 2, "cattle": 1.5, "audio_scale": 1.5, "plan": 1, "motion": 1, "response": 1, "drop_every_h": 1, "bad_factor": 1}
+                 "tx_dbm_collar": 1, "pl_exp": 1, "biomass0": 2, "cow_assoc_mean": 2, "cow_weak_share": 1.5, "cattle": 1.5, "audio_scale": 1.5, "plan": 1, "motion": 1, "response": 1, "drop_every_h": 1, "bad_factor": 1}
 GB = 1 << 30
 
 

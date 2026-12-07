@@ -44,6 +44,9 @@ if cp["count"]:
     names = [x.name for x in dataclasses.fields(Params) if isinstance(getattr(base, x.name), float) and getattr(base, x.name) > 0]
     for name in rng.sample(names, cp["count"]):
         a += ["--cow", f"{name}={getattr(base, name) * rng.uniform(cp['lo'], cp['hi']):.6g}"]
+for k, v in f.items():  # cow_<param>: a cow-model setting (sim/opsim/cattle/params.py), used by the paired axes
+    if k.startswith("cow_"):
+        a += ["--cow", f"{k[4:]}={v}"]
 argv = [str(x) for x in a]
 (job / "argv.txt").write_text(" ".join(argv) + "\n")
 from opsim import run  # noqa: E402

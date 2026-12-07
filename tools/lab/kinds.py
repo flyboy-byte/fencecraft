@@ -342,7 +342,12 @@ PAIR_AXES = {  # axis: (levels, days, cows, extra base settings). The first leve
     # how hard the herd pushes the fence: grass left, kind of cattle, how fast the audio escalates, which fence plan
     "biomass0": ([1.0, 0.6, 0.3], 3, 30, {}), "cattle": (["dry", "mixed", "yearlings", "pairs"], 3, 30, {}),
     "audio_scale": ([10, 5, 20], 3, 30, {}), "plan": (["strip", "static", "shift"], 3, 30, {}),
+    # the cow's side of the cue: the poor/normal switch was found to change nothing (O69), so vary the real knobs
+    "cow_assoc_mean": ([0.9, 0.7, 0.5], 3, 30, {}), "cow_weak_share": ([0.1, 0.3, 0.5], 3, 30, {}),
 }
+# axes about whether the fence holds animals: run them with hungry cattle, or no setting can show an effect (floor effect, O71)
+PRESSURE_AXES = ("sigma_m", "gnss_mode", "zone_w", "level", "response", "audio_scale", "motion", "plan", "cattle", "biomass0",
+                 "cow_assoc_mean", "cow_weak_share", "bad_factor", "drop_every_h")
 BATTERY_AXES = ("batt_mah", "i_gnss", "report_min")
 PAIR_RANCHES = ["demo", "nm-dry-cows", "live", "gps-poor", "radio-hilly", "collar-heltec-bench"]
 
@@ -356,7 +361,7 @@ def pair_spec(rng, n, **fixed):
     base["factors"].update(extra, ranch=rng.choice(PAIR_RANCHES), season=rng.choice(BATTERY_WEATHER if axis in BATTERY_AXES else SEASONS + STRESS_WEATHER), plan="strip",
                            cattle=rng.choice(["dry", "dry", "mixed"]))
     base["factors"].update({"start_month": rng.choice([1, 4, 7, 10]), "origin": "34.3,-104.95",
-                            "biomass0": rng.choice([0.3, 0.6, 1.0])})  # hungry herds test the fence; at full grass nothing escapes
+                            "biomass0": rng.choice([0.15, 0.25, 0.35] if axis in PRESSURE_AXES else [0.3, 0.6, 1.0])})  # hungry herds test the fence; at full grass nothing escapes
     spec = {"kind": "pair", "n": n, "axis": axis, "levels": levels, "base": base, "cows": cows, "days": days,
             "level_timeout_s": int(900 + days * cows * 25), "factors": {"axis": axis, "ranch": base["factors"]["ranch"],
                                                                      "season": base["factors"]["season"]}}
