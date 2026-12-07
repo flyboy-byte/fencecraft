@@ -42,7 +42,7 @@ Feature by feature: [features.md](app/docs/features.md).
 | ⏸ | Collar board, base hardware, mechanics, field tests | Board chosen: Wio Tracker L1 (#101), none bought; Pi 4 on hand; nothing run | [docs index "Paused hardware"](docs/README.md) |
 | ❌ | Customer validation | No rancher has tried it; one second-hand conversation (§5). Target 5+ interviews, 2+ pilot sites | [validation.md](docs/business/validation.md) |
 
-## 3. This week: 2026-12-07 to 12-13 (written 2026-12-07, Claude, from the owner's goals and the day's conversation)
+## 3. This week (from 2026-12-07; written by Claude from the owner's goals and the day's conversation)
 The phase is still Phase 1 under audits and UI, but the owner's week goals steer it. Earlier §3 tables (A-F, all done or
 superseded): [history/plan-queue-to-2026-12-07.md](docs/history/plan-queue-to-2026-12-07.md).
 
@@ -56,16 +56,19 @@ superseded): [history/plan-queue-to-2026-12-07.md](docs/history/plan-queue-to-20
 - **Pulses are part of the design** (owner: "Stop resisting pulsing animals"). The hard limits stay compile-time; the
   rest is his to set.
 
-### 3.1 The week at a glance
-| Day | Main work | Owner |
-|---|---|---|
-| Mon 12-07 | **Done:** track mode fixed, decoder/sanitizer fixes, move water message, sim cows that push, test-results page, runs archive, openpasture both ways, phone polish step 1, wrapping fence (v8), collar firmware 3 (outer ring, way home, turn memory). Live `7e7c917` (no firmware 3 yet) | |
-| Tue 12-08 | **A** ship firmware 3 properly (monitor, app, docs); **B1** v8 into the phone sandbox; **C1** walk every screen and list what's wrong | answer 3.8 Q1-Q4; try v8 and an escape drill |
-| Wed 12-09 | **C2-C3** fix the map, move card, Herd tab, cow sheet; **D2** why their move stalled; **F1** gather enclosure sources | look at the screen list |
-| Thu 12-10 | **C4** Fence tab and move screens; **A6-A7** road sides and urgent alerts (if yes); **D3** openpasture study write-up; **D4** draft the issue | |
-| Fri 12-11 | **C5** the rest of the screens and a newcomer walk; **F2** write the enclosure research; **E1** three-part index draft; ship | OK the openpasture issue (or not); say ship |
-| Sat 12-12 | **F** enclosure write-up due; send the app to someone | read F; pick who gets the link |
-| Sun 12-13 | buffer; handoff; plan next week | |
+### 3.1 Order of work (no days: take the next open item)
+1. **A1-A4** collar firmware 3 made shippable, then shipped when the owner says (the owner then tries v8 and an escape: B1).
+2. **C** app polish, screen by screen: the main thread of the week; pick it up between the others.
+3. **G, H, I** hardware, circuits and business (owner, 2026-12-07: "more work on collar hardware, business, circuits"):
+   design and paper work that needs no money. Each runs alongside C. G1 (the enclosure write-up) is due by the end of
+   the week (owner's goal).
+4. **D** openpasture: the study, why their move stalled, and the issue draft for the owner's OK.
+5. **A6-A8** road sides, urgent alerts and the escape drill; **B2-B3** once the owner has run v8.
+6. **E** the three-part proposal.
+
+Done on 2026-12-07: track mode fixed, decoder and sanitizer fixes, move water message, sim cows that push, test-results
+page, runs archive, openpasture both ways, phone polish step 1, wrapping fence (v8), collar firmware 3 (outer ring, way
+home, turn memory; not live). Live `7e7c917`.
 
 ### 3.2 A. Collar and fence safety: firmware 3 (owner's ideas, 2026-12-07)
 Built and committed (`c0179e5`), 54 collar tests pass, **not live**. What it does: a moving fence carries the opened
@@ -127,27 +130,62 @@ FOSS idea / working with openpasture / the business. For now one public repo.
 | E1 | A proposal, no moves | the README gets three short sections pointing at what exists (the system; `sim/docs/opencollar.md` + openpasture research; `docs/business/`); a questionnaire for the owner on folders | S |
 | E2 | Ask: should business plans stay public? | owner answers | owner |
 
-### 3.7 F. Enclosures, fastening and form factor: research write-up, due Sat 12-12
-Goal: the owner knows a lot more about end products. File: `hardware/docs/collar-enclosure-research.md`.
+### 3.7 G. Collar hardware (no money needed until an order)
+The collar as planned (PROPOSED, [hardware-options](firmware/docs/hardware-options.md)): Wio Tracker L1 (nRF52840,
+SX1262, L76K GPS, charger; **no IMU**), one 18650, a ~0.5 W panel, a piezo, the pulse board, in a top box with
+electrodes and counterweight on the strap. Targets: cattle ≤ 1.0 kg all-in, ~$100 a collar (#47).
 | # | Item | Done when | Size |
 |---|---|---|---|
-| F1 | Sources | commercial cattle collars (Nofence, Gallagher eShepherd, Halter, Vence), openpasture's collar docs (CC-BY-4.0: V1-DESIGN, MATERIALS-AND-STRAP, BOTTOM-BAY, assembly), our [collar-fit-scope](firmware/docs/collar-fit-scope.md) and the Monil collar notes; claims tagged DOCUMENTED / REPORTED / INFERRED | S-M |
-| F2 | The write-up | how cattle collars are built (top unit and bottom weight, strap, buckle), sizes and weights, sealing (IP67/68, gasket vs weld vs potting), UV and cold, where the GPS and LoRa antennas, buzzer port, solar and pulse contacts go, fastening and tamper, repair for a buy-once collar, small-batch routes (printing, vacuum casting, moulding) and their costs; a recommended first form factor for the Wio L1, battery and pulse board; questions to ask a maker | M |
-| F3 | Stretch | a rough enclosure model in SolidCraft sized to the Wio L1 and a battery | M |
+| G1 | **Enclosure, fastening and form factor research** (owner's goal, by the end of the week): `hardware/docs/collar-enclosure-research.md` | how cattle collars are built (Nofence, Gallagher eShepherd, Halter, Vence, openpasture's OpenCollar docs under CC-BY-4.0, our [collar-fit-scope](firmware/docs/collar-fit-scope.md), the Monil notes): top unit and bottom weight, strap and buckle, sizes and weights, sealing (IP67/68; gasket, weld or potting), UV and cold, where antennas, buzzer port, panel and pulse contacts go, tamper, repair for a buy-once collar, small-batch routes (printing, vacuum casting, moulding) with costs; a recommended first form factor; questions for a maker. Claims tagged DOCUMENTED / REPORTED / INFERRED | M |
+| G2 | **Real sizes and weights** | the Wio L1's outline, mounting and connectors from Seeed's drawings; the 18650, panel, piezo and pulse board placed in a size table (mm and in); the weight table in hardware-options refreshed with sourced numbers | S |
+| G3 | **Electrodes and contacts** | how the pulse reaches a cow through hair (studs, chain, plates; spacing; where on the neck), what commercial collars do, and the choice for the first prototype, PROPOSED | S-M |
+| G4 | **First prototype shopping list** (not ordered) | every part for 1 collar and for 5, with links, stock and price, so "money arrives" is one order; feeds I2 | S |
+| G5 | **A rough collar model** in SolidCraft: the top box holding the Wio L1, cell, pulse board and panel; strap slots; a fit-check picture for the owner | the box encloses the parts with room for seals; volume and outside size stated | M |
+| G6 | Motion without an IMU | the L1 has none, so track mode runs (O64 fixed). Price an accelerometer on the carrier (H5) against staying with GPS only; PROPOSED answer | S |
 
-### 3.8 Questions for the owner (default until answered)
+### 3.8 H. Circuits (pcb-design workflow; ordering is the money gate)
+State: the pulse board ([hardware/stimulus/STATE.md](hardware/stimulus/STATE.md)) is at stage 0/1. The design v0 is
+PROPOSED ([DESIGN.md](hardware/stimulus/DESIGN.md): LT3750 charger, 250 V, 10 µF cattle cap at ≤ 0.45 J, BT151 SCR, hardware
+interlock, active dump, two dividers). The owner's bench: multimeter and iron, no scope or bench supply.
+| # | Item | Done when | Size |
+|---|---|---|---|
+| H1 | **Requirements answered** (stage 1) | each PROPOSED row of `REQUIREMENTS.md` put to the owner on a phone page (accept or change); the risk probes answered; T1-T10 agreed. Settles O38: one energy ceiling (code says 0.45 J, older docs 0.7 J) | S; owner |
+| H2 | **Parts** (stage 2) | every part in `parts_research.md` with pinout, footprint, -40 °C rating, JLC/LCSC stock and price (pcbparts tools); hand-fitted parts through-hole; the bench transformer (a small-engine CDI coil) picked | M |
+| H3 | **Perfboard proof plan** (stage 0) | a perfboard layout, a parts list to buy (priced, not bought), a current-limited first power-up without a bench supply, and tests a multimeter can do; T10 (the pulse shape) needs a scope: borrow, buy or lab is the owner's call | S-M |
+| H4 | **Schematic as code** (stage 3) | KiCad schematic generated from code; netlist self-check passes; the interlock, dump and OV cut traced on paper against DESIGN.md | M |
+| H5 | **Carrier board** (new, PROPOSED) | does the collar need one board joining the Wio L1, pulse board, cell, panel, piezo (and maybe an accelerometer, G6), or a harness? Wio L1 pins checked for ARM, FIRE, VCAP sense and the buzzer; a one-page answer, then scaffold it with the skill if yes | S-M |
+| H6 | **Fit check** (stage 4) | a to-scale picture of pulse board and carrier inside G5's box, approved by the owner | S |
+| H7 | Base station check | the base is a Pi and a second Wio L1 on USB: confirm no custom board is needed; the antenna and mast parts priced (feeds I2) | S |
+
+### 3.9 I. Business
+Docs: [business-plan](docs/business/business-plan.md) (prices are INFERRED or REPORTED), [validation](docs/business/validation.md),
+[rancher-walkthrough](docs/business/rancher-walkthrough.md). The owner has talked to some ranchers ("people are interested").
+| # | Item | Done when | Size |
+|---|---|---|---|
+| I1 | **Answer Gallagher** (owner's M1, M2): one page, "how Fencecraft competes" | price over 5 years by herd size (from the business plan), accuracy (the [GPS parity research](docs/research/gps-and-gallagher-parity-2026-12-04.md): what 3 ft takes and what we'd get), warranty (Q9), what they have that we don't, said plainly | S-M |
+| I2 | **Cost of goods from real parts** | collar and base cost at 1, 50 and 500 from G4, H2, H7 (LCSC/JLC and retail prices, dated), replacing the INFERRED lines; the ~$100 target checked | S |
+| I3 | **Price and model** | kit price, spare and repair prices, the optional hosted service, support time per ranch; next to Nofence, Halter, Gallagher and openpasture; PROPOSED for the owner | S-M |
+| I4 | **The ranchers he talked to** | their words in `docs/interviews/` (no names unless they agree); what each wants; who would try the app (C6) and who might pilot (O39); the five Gallagher questions (G4 in open-items) ready to send | S; owner |
+| I5 | Road and liability | what happens if a collar-fenced cow is hit on a road (who is liable, what a rancher must still fence); a short note from public sources; feeds the "not a road fence" line | S |
+| I6 | The business part of the three-part split | what stays public and what doesn't (E2) | owner |
+
+### 3.10 Questions for the owner (default until answered)
 | # | Question | Default |
 |---|---|---|
 | Q1 | Outer ring on today's guided move and rotations too (A2)? | **yes** (recommended) |
 | Q2 | Fresh warnings on the outer line (A3)? | **yes** |
 | Q3 | Way-home numbers: 2 pulses per escape, 30 min, 2 warned turns, 3 s a turn (A5)? | these |
-| Q4 | Road sides and urgent alerts this week (A6-A7)? | build Thu |
+| Q4 | Road sides and urgent alerts this week (A6-A7)? | yes, after C's map work |
+| Q7 | Pulse energy ceiling for cattle: 0.45 J (code, DESIGN.md) or about 0.7 J (older docs) (H1, O38)? | 0.45 J |
+| Q8 | Scope for the pulse test T10: borrow, buy, or a lab (H3)? | not decided |
 | Q5 | Which openpasture contribution (D4)? | the issue offering the bridge, plus the README fix |
-| Q6 | Who gets the app link on Saturday (C)? | the owner's cousin and the ranchers he talked to |
+| Q6 | Who gets the app link once C is done? | the owner's cousin and the ranchers he talked to |
 
-### 3.9 Not this week
-Hardware (needs money); GPS log (waits for the board, Q15); the test lab (off); cow-model work (O70, O79, O22); GPS mode
+### 3.11 Not this week
+Buying hardware (needs money); GPS log (waits for the board, Q15); the test lab (off); cow-model work (O70, O79, O22); GPS mode
 default (Q13) and false warnings near the line (Q11) unless the owner raises them; the 3-part folder moves.
+
+The old §3.7 F (enclosure research) is G1 now.
 
 ## 4. Open items, all in one place
 **Since 2026-12-04 the list is [docs/open-items.md](docs/open-items.md); since 2026-12-07 it is the whole backlog**

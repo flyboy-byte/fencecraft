@@ -5,8 +5,8 @@ Written 2026-12-07 (before a compaction), Claude. Direction: [ROADMAP.md](ROADMA
 Earlier versions of this file (each day's detail): git history.
 
 ## Next (start here)
-**The week plan is PLAN.md §3** (written 2026-12-07): day by day, items A-F with "done when", and the owner's questions
-in §3.8. Start with **A1** (make collar firmware 3 shippable: sim monitor, BEHIND in the app, docs), then ship when the
+**The week plan is PLAN.md §3** (written 2026-12-07): an order of work, items A-I with "done when", and the owner's questions
+in §3.10. Start with **A1** (make collar firmware 3 shippable: sim monitor, BEHIND in the app, docs), then ship when the
 owner says. Testing: short checks only; the owner tries things in his phone sandbox and we read what happened.
 **Send nothing to openpasture without the owner's OK.**
 
