@@ -53,7 +53,7 @@ Tests: `tests/` (Python, all rooms) and `firmware/common/tests/` (C++).
 Everything still open, in one list: [open-items.md](open-items.md).
 GPS accuracy and Gallagher parity: [research/gps-and-gallagher-parity-2026-12-04.md](research/gps-and-gallagher-parity-2026-12-04.md).
 The test lab's first day (what the long runs found, what they can and can't decide, what to measure first): [research/lab-first-day-2026-12-06.md](research/lab-first-day-2026-12-06.md); its data dictionary: `tools/lab/DATA.md`.
-- **Every past test run, in one archive:** `python tools/runs_archive.py` builds `runs/archive/` (local, gitignored): one SQLite database and a data card (`runs/archive/README.md`). What each run folder was for and whether it still counts: [tools/runs_catalog.toml](../tools/runs_catalog.toml).
+- **Every past test run, in one archive:** `python tools/runs_archive.py` builds `runs/archive/`: one SQLite database, a bundle of result files and a data card. Published copy (public, simulated data): [release runs-archive-2026-12-07](https://github.com/flyboy-byte/fencecraft/releases/tag/runs-archive-2026-12-07); get it with `gh release download runs-archive-2026-12-07`. What each run folder was for and whether it still counts: [tools/runs_catalog.toml](../tools/runs_catalog.toml).
 - **[Lab audit brief](research/lab-audit-brief-2026-12-07.md)** (2026-12-07, lab now off; audited the same day): what to audit, results so far, where the data is, traps in it.
 - [Lab preliminary triage](research/lab-preliminary-triage-2026-12-06.md): what looks real and what looks like a sim problem (O69-O71).
 

@@ -25,7 +25,8 @@ Earlier versions of this file (each day's detail): git history.
 
 - **Run archive** (2026-12-07): all of `runs/` (the lab and every earlier sim, trial, score and ranch-year) is in
   `runs/archive/fencecraft-runs.sqlite` with a data card `runs/archive/README.md`; rebuild with `python tools/runs_archive.py`.
-  Local only (runs/ is gitignored); what each folder means lives in git, in `tools/runs_catalog.toml`.
+  Published as release `runs-archive-2026-12-07` (owner chose public, 2026-12-07; checked for paths, IPs, emails and
+  tokens first). What each folder means lives in git, in `tools/runs_catalog.toml`.
 - **The lab is OFF** (owner, 2026-12-07) and must stay off: units disabled and moved to `runs/lab/systemd-disabled/`.
   **Audited 2026-12-07:** [opus-lab](docs/audits/opus-lab-2026-12-07.md) (brief: [lab-audit-brief](docs/research/lab-audit-brief-2026-12-07.md)). Data
   is local in `runs/lab/` (sorted in `runs/lab/audit/`). Top items: track mode pulses standing cattle (firmware, O64);
