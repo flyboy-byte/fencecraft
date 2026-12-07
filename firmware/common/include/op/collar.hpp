@@ -34,7 +34,7 @@ struct CollarIdentity {
 
 // O33 (2026-12-05): the firmware build, sent as the BOOT event's value so the ranch can see which collars run which
 // build. Raise it with any change to what the collar does; 0 means a build from before this existed.
-constexpr uint8_t kFirmwareVersion = 2;
+constexpr uint8_t kFirmwareVersion = 3;
 
 enum NvKey : uint8_t { NV_FC = 1, NV_PULSES = 2, NV_FENCE = 3, NV_FENCE_PENDING = 4, NV_CONFIG = 5, NV_BASE_FC = 6, NV_EVENTS = 7 };
 
@@ -64,6 +64,7 @@ class Collar {
   uint8_t zone() const { return cue_.zone(); }
   uint16_t event_id() const { return cue_.event_id(); }
   uint8_t event_pulses() const { return cue_.event_pulses(); }
+  bool on_outer() const { return on_outer_; }
   uint16_t fence_version() const { return fence_.valid ? fence_.version : 0; }
   bool fence_pending() const { return pending_.valid; }
   const FenceEval& last_eval() const { return fe_; }
@@ -92,6 +93,8 @@ class Collar {
   void evaluate(uint64_t now);
   void maybe_switch_fence(uint64_t now);
   void run_cues(uint64_t now);
+  bool fall_back(uint64_t now);    // through the moving line: hold her on the outer ring instead
+  void check_return(uint64_t now);  // back inside the moving line
   void update_gps_bad(uint64_t now);
   void handle_rx(uint64_t now);
   void handle_tx(uint64_t now);
@@ -123,6 +126,7 @@ class Collar {
   EventQueue evq_;
   GnssFix fix_;
   FenceEval fe_;
+  bool on_outer_ = false;  // judged against the fence's outer ring (not saved: a reboot works it out again)
   bool have_time_ = false;
   // O34 (2026-12-05): events queued this boot before the first fix carry time 0. Their uptime is kept here so the
   // first fix can date them; RAM only (an event from before a reset can't be dated and stays 0).

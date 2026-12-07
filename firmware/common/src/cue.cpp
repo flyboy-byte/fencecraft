@@ -135,15 +135,71 @@ void CueEngine::start_audio(const CueInputs& in) {
   ++audio_cues_;
 }
 
-bool CueEngine::pulse_allowed(const CueInputs& in, const PulseHistory& hist) const {
+void CueEngine::enter_escaped(const CueInputs& in) {
+  state_ = CueState::ESCAPED;
+  armed_ = false;
+  escaped_at_ms_ = in.now_ms;
+  home_pulses_ = 0;
+  guiding_ = false;
+  away_turns_ = 0;
+}
+
+// She is out. Each turn further away starts the sound and each turn back or stop ends it, which is what tells her the
+// way. The warnings are remembered across turns: after RETURN_SOUND_TURNS of them, the next turn is a short beep and the
+// pulse. Only past RETURN_MARGIN_M outside, so GPS noise at the line never counts as being out.
+void CueEngine::guide_home(const CueInputs& in, const PulseHistory& hist, CueOutputs& out) {
+  if (!homing(in.now_ms) || in.fe.margin_m >= -limits::RETURN_MARGIN_M || !in.hd.outward || in.hd.stationary) {
+    if (armed_) out.stim_cmd = CMD_ABORT;
+    armed_ = false;
+    guiding_ = false;
+    return;
+  }
+  if (!guiding_) {
+    guiding_ = true;
+    turn_counted_ = false;
+    audio_start_ms_ = in.now_ms;
+    ++audio_cues_;
+  }
+  const uint32_t scale_ms = uint32_t(in.audio_scale_s) * 1000u;
+  const uint64_t el = in.now_ms - audio_start_ms_;
+  out.buzzer_hz = uint16_t(2000 + (el >= scale_ms ? 2000 : 2000 * el / scale_ms));
+  const uint8_t before = uint8_t(away_turns_ - (turn_counted_ ? 1 : 0));  // warned turns before this one
+  const uint32_t due_ms = before >= limits::RETURN_SOUND_TURNS ? limits::RETURN_TURN_MS : scale_ms;
+  const bool may = home_pulses_ < limits::PULSE_MAX_PER_EVENT && caps_allow(in, hist);
+  if (!armed_ && may && el + in.arm_lead_ms >= due_ms) {
+    armed_ = true;
+    out.stim_cmd = CMD_ARM;
+  }
+  if (!turn_counted_ && el >= limits::RETURN_TURN_MS) {
+    turn_counted_ = true;
+    if (away_turns_ < 200) ++away_turns_;
+  }
+  if (el < due_ms) return;
+  if (armed_ && may) {
+    if (home_pulses_ == 0) ++event_id_;  // the way home counts as its own event
+    state_ = CueState::PULSING;
+    fire_at_ms_ = in.now_ms;
+    out.stim_cmd = CMD_FIRE;
+  } else if (el >= scale_ms) {  // no pulse left or none allowed: the tone rises again, still the same turn
+    if (armed_) out.stim_cmd = CMD_ABORT;
+    armed_ = false;
+    audio_start_ms_ = in.now_ms;
+  }
+}
+
+bool CueEngine::caps_allow(const CueInputs& in, const PulseHistory& hist) const {
   if (in.training || in.level == 0 || in.level > limits::LEVEL_MAX) return false;
   if (in.safe != SAFE_NONE || !in.battery_ok_for_pulse || !in.pulse_grade_fix) return false;
   if (!in.hd.outward || in.hd.stationary) return false;
-  if (zone_ == 0 || zone_ >= limits::ZONES_MAX) return false;
-  if (event_pulses_ >= limits::PULSE_MAX_PER_EVENT) return false;
   if (hist.count_24h(in.time_s) >= limits::PULSE_MAX_PER_DAY) return false;
   if (hist.n && (hist.last() > in.time_s || in.time_s - hist.last() < limits::PULSE_MIN_INTERVAL_S)) return false;
   return true;
+}
+
+bool CueEngine::pulse_allowed(const CueInputs& in, const PulseHistory& hist) const {
+  if (zone_ == 0 || zone_ >= limits::ZONES_MAX) return false;
+  if (event_pulses_ >= limits::PULSE_MAX_PER_EVENT) return false;
+  return caps_allow(in, hist);
 }
 
 void CueEngine::on_fence_switch(const FenceEval& fe) {
@@ -154,8 +210,26 @@ void CueEngine::on_fence_switch(const FenceEval& fe) {
   state_ = (fe.ok && fe.margin_m < 0) ? CueState::OUTSIDE_ON_ACTIVATION : CueState::IDLE;
 }
 
+void CueEngine::change_line(uint64_t now_ms) {
+  armed_ = false;
+  if (state_ == CueState::SAFE) return;
+  state_ = CueState::IDLE;
+  idle_since_ms_ = now_ms;
+}
+
 void CueEngine::on_pulse_result(bool fired, uint32_t time_s, PulseHistory& hist) {
   if (state_ != CueState::PULSING) return;
+  if (guiding_) {  // a way-home pulse: still escaped, and the next one gets its own full sound first
+    if (fired) {
+      hist.add(time_s);
+      ++home_pulses_;
+      away_turns_ = 0;  // the next one is earned the same way: warnings first
+    }
+    armed_ = false;
+    guiding_ = false;
+    state_ = CueState::ESCAPED;
+    return;
+  }
   if (fired) {
     hist.add(time_s);
     ++event_pulses_;
@@ -201,7 +275,7 @@ CueOutputs CueEngine::step(const CueInputs& in, PulseHistory& hist) {
         event_pulses_ = 0;
       }
       if (in.fe.margin_m < escape) {
-        state_ = CueState::ESCAPED;
+        enter_escaped(in);
         out.event = EV_ESCAPE;
         break;
       }
@@ -222,8 +296,7 @@ CueOutputs CueEngine::step(const CueInputs& in, PulseHistory& hist) {
       const uint64_t el = in.now_ms - audio_start_ms_;
       if (in.fe.margin_m < escape) {
         if (armed_) out.stim_cmd = CMD_ABORT;
-        armed_ = false;
-        state_ = CueState::ESCAPED;
+        enter_escaped(in);
         out.event = EV_ESCAPE;
         break;
       }
@@ -240,8 +313,7 @@ CueOutputs CueEngine::step(const CueInputs& in, PulseHistory& hist) {
       if (el >= scale_ms) {
         if (zone_ >= limits::ZONES_MAX) {
           if (armed_) out.stim_cmd = CMD_ABORT;
-          armed_ = false;
-          state_ = CueState::ESCAPED;
+          enter_escaped(in);
           out.event = EV_ESCAPE;
           out.buzzer_hz = 0;
         } else if (armed_ && pulse_allowed(in, hist)) {
@@ -268,8 +340,12 @@ CueOutputs CueEngine::step(const CueInputs& in, PulseHistory& hist) {
       // Clearly back inside, past the zone. The event is kept until EVENT_RESET_MS of calm, so an animal that ran
       // all three zones gets audio only (zone 3) if it pushes again straight away: no fresh pulses from a loop.
       if (in.fe.margin_m >= w + limits::RETURN_MARGIN_M) {
+        if (armed_) out.stim_cmd = CMD_ABORT;
+        guiding_ = false;
         enter_idle(in, true);
         out.event = EV_RETURN;
+      } else {
+        guide_home(in, hist, out);
       }
       break;
     case CueState::OUTSIDE_ON_ACTIVATION:

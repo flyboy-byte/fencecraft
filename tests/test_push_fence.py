@@ -137,3 +137,9 @@ def test_a_wrapping_move_sends_smaller_fences_and_keeps_them(app):
         if plan["steps"] or plan["dest"] is not None:
             break
     assert plan["steps"] >= 1 and plan["wrap_rings"], plan.get("reason")
+    from opcodec import MT_FENCE_CHUNK, decode_fence_blob
+    with app.app.state.db.connection() as conn:  # what the collars get: the moving ring, with the opened ground outside
+        row = conn.execute("SELECT version, frames FROM fence WHERE herd ORDER BY seq DESC LIMIT 1").fetchone()
+    blob = b"".join(bytes.fromhex(p)[4:] for t, p in row["frames"] if t == MT_FENCE_CHUNK)
+    spec = decode_fence_blob(row["version"], blob)
+    assert spec.outer and len(spec.outer) >= 3 and not spec.exclusions

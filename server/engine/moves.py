@@ -429,7 +429,8 @@ def _guide(conn, plan: dict, now: int) -> bool:
         return False
     try:
         sent = fences.create(conn, out["rings"][0], out["rings"][1:], out.get("zone_width_m", plan["zone_width_m"]),
-                             None, 0, guide.fence_name(plan), True)
+                             None, 0, guide.fence_name(plan), True,
+                             outer=plan["opened_rings"][0] if out.get("wrap") else None)
     except fences.Invalid as e:
         plan.update(reason=f"Couldn't make the next smaller fence ({'; '.join(e.errors)}): waiting.", last_step=now)
         return False

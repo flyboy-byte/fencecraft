@@ -47,6 +47,15 @@ constexpr uint32_t MOTION_QUIET_MS = 3000;  // accelerometer still this long = s
 constexpr uint8_t ESCAPE_ZONES = 3;            // more than 3 x zone width outside -> ESCAPED
 constexpr float RETURN_MARGIN_M = 5.0f;        // back inside by this much to clear ESCAPED / OUTSIDE_ON_ACTIVATION
 constexpr uint32_t EVENT_RESET_MS = 60000;     // calm this long (or back out of the zone) ends a cue event
+// Guiding an escaped animal home (#112, owner 2026-12-07): while she is out and heading further away, sound and then a
+// pulse, silent as soon as she turns back; at most PULSE_MAX_PER_EVENT pulses for the whole escape, under the daily cap.
+// For this long after the escape, with the GPS on every second (PROPOSED, Claude).
+constexpr uint32_t RETURN_GUIDE_MAX_MS = 30u * 60u * 1000u;
+// The warnings are remembered across her turns (owner's description, 2026-12-07): after RETURN_SOUND_TURNS turns away
+// that were sound only, the next one is a RETURN_TURN_MS beep and then the pulse. A turn counts once it has lasted
+// RETURN_TURN_MS, so GPS jitter is not a turn. Walking straight off pulses at the end of the full rising tone.
+constexpr uint8_t RETURN_SOUND_TURNS = 2;
+constexpr uint32_t RETURN_TURN_MS = 3000;
 
 // Stimulus energy ceilings per species variant, millijoules (hardware sets the real cap; firmware only goes lower).
 constexpr uint16_t ENERGY_CEILING_MJ_SHEEP = 340;

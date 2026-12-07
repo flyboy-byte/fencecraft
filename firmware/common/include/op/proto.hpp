@@ -77,6 +77,7 @@ struct Status {  // 28 bytes
 enum EventCode : uint8_t {
   EV_ESCAPE = 1, EV_RETURN = 2, EV_PULSE = 3, EV_WARN = 4, EV_FAULT = 5, EV_LOW_BATT = 6, EV_COLLAR_OFF = 7,
   EV_GPS_LOST = 8, EV_OUTSIDE_ON_ACTIVATION = 9, EV_OVERTEMP = 10, EV_MISFIRE = 11, EV_BOOT = 12, EV_FENCE_ACTIVE = 13,
+  EV_BEHIND = 14,  // through the moving line, now held by the outer ring
 };
 struct Event {  // 16 bytes
   uint32_t time_s = 0;

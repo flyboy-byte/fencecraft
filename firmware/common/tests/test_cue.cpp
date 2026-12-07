@@ -412,3 +412,46 @@ TEST(track_filter_ignores_drift_on_a_standing_cow) {
     o = w.update(uint64_t(s) * 1000, Vec2{4.0f * s / 45.0f, 0}, out, true, 45000, 3.0f, Vec2{0.09f, 0.02f});
   CHECK(o.outward);
 }
+
+// #112: an escaped cow heading further away hears the sound and may get the pulse; turning back is silence at once; two
+// pulses at most for the whole escape, and nothing after RETURN_GUIDE_MAX_MS.
+TEST(cue_guides_an_escaped_cow_home) {
+  Sim s;
+  s.run(-45, true, true, 1000);  // more than 3 zones out
+  CHECK(s.cue.state() == CueState::ESCAPED);
+  CHECK_EQ(s.pulses, 0);
+  s.run(-50, true, true, 4000);  // walking further off: sound, no pulse yet
+  CHECK_EQ(s.pulses, 0);
+  const uint32_t heard = s.cue.audio_cues();
+  CHECK(heard > 0);
+  s.run(-50, false, true, 20000);  // turned back: silent, nothing more
+  CHECK_EQ(s.pulses, 0);
+  CHECK_EQ(s.cue.audio_cues(), heard);
+  s.run(-60, true, true, 60000);  // off again, for a minute
+  CHECK_EQ(s.pulses, 2);
+  CHECK(s.cue.state() == CueState::ESCAPED);
+  s.run(-60, true, true, limits::RETURN_GUIDE_MAX_MS);
+  const uint32_t at_end = s.cue.audio_cues();
+  s.run(-60, true, true, 30000);
+  CHECK_EQ(s.cue.audio_cues(), at_end);  // given up: quiet until she is back
+  CHECK_EQ(s.pulses, 2);
+}
+
+// The owner's example (2026-12-07): north is away. N: sound. S, E: quiet. N: sound. W: quiet. N: beep, then the pulse.
+TEST(cue_remembers_warnings_across_her_turns_away) {
+  Sim s;
+  s.run(-45, true, true, 1000);
+  CHECK(s.cue.state() == CueState::ESCAPED);
+  s.run(-45, true, true, 4000);    // north
+  s.run(-45, false, true, 20000);  // south, east
+  s.run(-45, true, true, 4000);    // north
+  s.run(-45, false, true, 10000);  // west
+  CHECK_EQ(s.pulses, 0);
+  s.run(-45, true, true, 2000);    // north a third time: still the beep
+  CHECK_EQ(s.pulses, 0);
+  s.run(-45, true, true, 1500);
+  CHECK_EQ(s.pulses, 1);
+  s.run(-45, false, true, 20000);
+  s.run(-45, true, true, 4000);    // after a pulse the warnings come first again
+  CHECK_EQ(s.pulses, 1);
+}

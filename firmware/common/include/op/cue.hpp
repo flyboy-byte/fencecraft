@@ -101,6 +101,13 @@ class CueEngine {
   void on_pulse_result(bool fired, uint32_t time_s, PulseHistory& hist);
   // New fence switched in: animal outside -> OUTSIDE_ON_ACTIVATION.
   void on_fence_switch(const FenceEval& fe);
+  // The line she is judged against changes (outer ring and back): quiet again, but the event's zone and pulse count
+  // stay, so changing lines never gives fresh pulses.
+  void change_line(uint64_t now_ms);
+  // Escaped recently enough that she is still being guided home (the GPS stays on).
+  bool homing(uint64_t now_ms) const {
+    return (state_ == CueState::ESCAPED) && now_ms - escaped_at_ms_ < limits::RETURN_GUIDE_MAX_MS;
+  }
 
   CueState state() const { return state_; }
   uint8_t zone() const { return zone_; }
@@ -113,6 +120,9 @@ class CueEngine {
  private:
   void enter_idle(const CueInputs& in, bool keep_event);
   void start_audio(const CueInputs& in);
+  void enter_escaped(const CueInputs& in);
+  void guide_home(const CueInputs& in, const PulseHistory& hist, CueOutputs& out);
+  bool caps_allow(const CueInputs& in, const PulseHistory& hist) const;  // everything but the zone and event rules
 
   CueState state_ = CueState::IDLE;
   uint8_t zone_ = 0;  // current zone in this event, 1..ZONES_MAX (0 = no event)
@@ -123,6 +133,11 @@ class CueEngine {
   bool armed_ = false;
   uint64_t fire_at_ms_ = 0;
   uint32_t audio_cues_ = 0;
+  uint64_t escaped_at_ms_ = 0;
+  uint8_t home_pulses_ = 0;  // this escape
+  bool guiding_ = false;     // a way-home cue is sounding (or its pulse is firing)
+  uint8_t away_turns_ = 0;   // turns away that were warned, since the last way-home pulse
+  bool turn_counted_ = false;
 };
 
 }  // namespace op

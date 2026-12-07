@@ -412,3 +412,55 @@ TEST(collar_reports_soon_after_leaving_safe) {
     if (r.h.sent[i] >= ok_at && r.h.sent[i] < ok_at + 75000) soon = true;
   CHECK(soon);
 }
+
+// A moving fence (has_outer): through the moving line she is not escaped; the outer ring holds her, and she goes back
+// to the moving line once 5 m inside it. Through the outer ring is a real escape.
+TEST(collar_moving_fence_holds_her_on_the_outer_ring) {
+  static Run r;
+  static Fence f;
+  f = Fence();
+  f.origin_lat = LAT0;
+  f.origin_lon = LON0;
+  f.zone_width_dm = 150;
+  f.n_polys = 1;
+  f.has_outer = true;
+  const int32_t half[] = {500, 3000};  // moving ring 50 m, outer ring 300 m (dm)
+  for (int k = 0; k < 2; ++k) {
+    const int32_t h = half[k], xs[] = {-h, h, h, -h}, ys[] = {-h, -h, h, h};
+    f.poly[k].n = 4;
+    for (int i = 0; i < 4; ++i) { f.poly[k].x_dm[i] = xs[i]; f.poly[k].y_dm[i] = ys[i]; }
+  }
+  f.frame.init(LAT0, LON0);
+  f.valid = true;
+  std::vector<uint8_t> b(8 + kMaxFenceBlob);
+  const size_t n = fence_encode(f, b.data() + 8, kMaxFenceBlob);
+  static Fence back;
+  CHECK(fence_decode(b.data() + 8, n, 1, back));
+  CHECK(back.has_outer);
+  CHECK_EQ(back.n_polys, 1);
+  put_u16(b.data(), 1);
+  put_u16(b.data() + 2, uint16_t(n));
+  put_u32(b.data() + 4, crc32(b.data() + 8, n));
+  b.resize(8 + n);
+  r.h.nv[NV_FENCE] = b;
+  r.boot();
+  r.go(60);
+  CHECK(!r.c.on_outer());
+
+  r.h.x_m = 140;  // 90 m past the moving ring, well inside the outer one
+  r.go(120);
+  CHECK(r.c.on_outer());
+  CHECK(r.c.state() == CueState::IDLE);
+  CHECK(r.c.last_eval().margin_m > 100);
+  CHECK_EQ(r.c.pulses_total(), 0u);
+
+  r.h.x_m = 0;  // walked back in
+  r.go(120);
+  CHECK(!r.c.on_outer());
+
+  r.h.x_m = 140;
+  r.go(120);
+  r.h.x_m = 400;  // and out through the outer ring
+  r.go(120);
+  CHECK(r.c.state() == CueState::ESCAPED);
+}

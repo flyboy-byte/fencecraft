@@ -49,7 +49,7 @@ collar keeps its last fence and keeps working.
 | IDLE | Inside, nothing happening | no | no | green "OK" |
 | WARN | In the boundary zone and heading out: rising sound (5-20 s) | yes | no | amber "Cued" |
 | PULSING | The sound ran its whole scale and she still headed out: one pulse | after it | **one** | amber "Cued" |
-| ESCAPED | More than 3 zones out, or the third zone's sound ran out: all cues stop | no | no | red "Outside" + alert |
+| ESCAPED | More than 3 zones out, or the third zone's sound ran out. More than 5 m outside and heading further away, for 30 min: guided home (sound, then a pulse; silent as soon as she turns; 2 pulses at most per escape) | when guiding | when guiding | red "Outside" + alert |
 | OUTSIDE_ON_ACTIVATION | A new fence switched on while she was outside it: no cues until she is 5 m inside | no | no | red "Outside" + alert |
 | SAFE | Something is wrong (below): no cues at all | no | no | purple "Check collar" (or blue while waiting for GPS/fence) |
 
@@ -144,6 +144,17 @@ After 24 h, "Not everyone has moved" names who isn't across. A cow given the new
 | Stalled | back line unmoved 6 h: an alert stays open until the next step |
 | Final | sends the new paddock; "closing" until every collar runs it |
 **It needs a water mark in the new paddock**, or the old-water rule holds the back line.
+
+### 4b-2. Trial: the wrapping fence (v8, private ranches only)
+| Part | Rule |
+|---|---|
+| Shape | each cow keeps room and a way to the new paddock (and to the old water until 9 in 10 are across); empty ground closes; it only shrinks |
+| Two rings on the collar | the moving fence, and the opened ground as an **outer ring** |
+| Through the moving line | the same sound-then-pulse rules as any line; if she keeps going she is **not escaped**: the outer ring holds her (event BEHIND), without waiting for the radio |
+| Back in | 5 m inside the moving line it applies to her again. Changing lines never gives fresh pulses |
+| Through the outer ring | a real escape, as always |
+| A cow behind | doesn't stop the herd's fence; the final fence still waits for her |
+Needs collar firmware 3: an older collar refuses such a fence and keeps the one it has. Not trialled against v6.
 
 **How good is it?** In the 2026-12-02 trial (3 simulated runs, against an open move on the same cows) it did as well or
 better on two and failed one: a cow got out 11 h after the move had finished, with her collar in safe mode. It was

@@ -24,15 +24,16 @@ Vec2 LocalFrame::to_local(int32_t lat_e7, int32_t lon_e7) const {
 
 size_t fence_encode(const Fence& f, uint8_t* out, size_t max) {
   size_t need = 15;
-  for (int p = 0; p < f.n_polys; ++p) need += 9 + size_t(f.poly[p].n - 1) * 4;
+  const int total = f.n_polys + (f.has_outer ? 1 : 0);
+  for (int p = 0; p < total; ++p) need += 9 + size_t(f.poly[p].n - 1) * 4;
   if (need > max) return 0;
   put_u32(out, f.active_from);
   put_i32(out + 4, f.origin_lat);
   put_i32(out + 8, f.origin_lon);
   put_u16(out + 12, f.zone_width_dm);
-  out[14] = f.n_polys;
+  out[14] = uint8_t(total | (f.has_outer ? 0x80 : 0));
   size_t o = 15;
-  for (int p = 0; p < f.n_polys; ++p) {
+  for (int p = 0; p < total; ++p) {
     const Polygon& g = f.poly[p];
     out[o++] = g.n;
     put_i32(out + o, g.x_dm[0]);
@@ -57,11 +58,13 @@ bool fence_decode(const uint8_t* in, size_t len, uint16_t version, Fence& f) {
   f.origin_lat = get_i32(in + 4);
   f.origin_lon = get_i32(in + 8);
   f.zone_width_dm = get_u16(in + 12);
-  f.n_polys = in[14];
-  if (f.n_polys < 1 || f.n_polys > kMaxPolys) return false;
+  f.has_outer = (in[14] & 0x80) != 0;
+  const int total = in[14] & 0x7F;
+  if (total < (f.has_outer ? 2 : 1) || total > kMaxPolys) return false;
+  f.n_polys = uint8_t(total - (f.has_outer ? 1 : 0));
   if (f.zone_width_dm < limits::ZONE_MIN_DM || f.zone_width_dm > limits::ZONE_MAX_DM) return false;
   size_t o = 15;
-  for (int p = 0; p < f.n_polys; ++p) {
+  for (int p = 0; p < total; ++p) {
     if (o + 9 > len) return false;
     Polygon& g = f.poly[p];
     g.n = in[o++];
@@ -124,12 +127,12 @@ Vec2 unit_or(Vec2 v, Vec2 fallback) {
 
 }  // namespace
 
-FenceEval fence_evaluate(const Fence& f, Vec2 p) {
+FenceEval fence_evaluate(const Fence& f, Vec2 p, bool outer) {
   FenceEval e;
   if (!f.valid) return e;
   e.ok = true;
   // Inclusion: + inside. Outward = toward and through the boundary.
-  PolyDist in = poly_distance(f.poly[0], p);
+  PolyDist in = poly_distance(f.poly[outer && f.has_outer ? f.n_polys : 0], p);
   e.margin_m = in.inside ? in.dist : -in.dist;
   e.outward = in.inside ? unit_or(in.nearest - p, in.edge_normal) : unit_or(p - in.nearest, in.edge_normal);
   for (int k = 1; k < f.n_polys; ++k) {

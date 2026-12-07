@@ -226,7 +226,8 @@ def _free_version(conn, last: int, now: int) -> int:
 
 
 def create(conn, inclusion, exclusions, zone_w: float, active_from: int | None, delay_s: int, name: str,
-           accept_warnings: bool, collars: list[int] | None = None, paddock_id: int | None = None) -> dict:
+           accept_warnings: bool, collars: list[int] | None = None, paddock_id: int | None = None,
+           outer: list | None = None) -> dict:
     """Validate and store a new fence. Returns {"version", "warnings"} or {"needs_confirmation": warnings}.
 
     Without `collars` it is the herd fence: every collar gets it, and any fence of their own ends. With `collars` it is
@@ -252,6 +253,8 @@ def create(conn, inclusion, exclusions, zone_w: float, active_from: int | None, 
                            marks.waters(conn), land=marks.land(conn))
     if warnings and not accept_warnings:
         return {"needs_confirmation": warnings}
+    if outer:  # a moving fence (move v8): sent to the collars; the ranch records and draws the moving ring
+        spec.outer = [tuple(p) for p in outer]
     rings = [spec.inclusion] + spec.exclusions
     outer = [list(p) for p in spec.inclusion]
     holes = [[list(p) for p in r] for r in spec.exclusions]

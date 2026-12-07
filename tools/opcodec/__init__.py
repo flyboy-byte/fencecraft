@@ -19,7 +19,7 @@ F_ACK_REQ, F_IS_ACK, F_REPEATED, F_MORE = 1, 2, 4, 8
 
 EVENT_NAMES = {
     1: "ESCAPE", 2: "RETURN", 3: "PULSE", 4: "WARN", 5: "FAULT", 6: "LOW_BATT", 7: "COLLAR_OFF", 8: "GPS_LOST",
-    9: "OUTSIDE_ON_ACTIVATION", 10: "OVERTEMP", 11: "MISFIRE", 12: "BOOT", 13: "FENCE_ACTIVE",
+    9: "OUTSIDE_ON_ACTIVATION", 10: "OVERTEMP", 11: "MISFIRE", 12: "BOOT", 13: "FENCE_ACTIVE", 14: "BEHIND",
 }
 STATE_NAMES = {0: "IDLE", 1: "WARN", 2: "PULSING", 3: "ESCAPED", 4: "OUTSIDE_ON_ACTIVATION", 5: "SAFE"}
 ACK_OK, ACK_BAD_CRC, ACK_REJECTED, ACK_MISSING_CHUNKS = 0, 1, 2, 3
@@ -155,6 +155,7 @@ class FenceSpec:
     zone_width_m: float = 15.0
     active_from: int = 0
     origin: tuple[int, int] | None = None  # (lat_e7, lon_e7); default: inclusion centroid
+    outer: list[tuple[float, float]] | None = None  # a moving fence: the ring that holds a cow through the inclusion
 
     def frame(self) -> LocalFrame:
         if self.origin is None:
@@ -166,7 +167,7 @@ class FenceSpec:
     def rings_dm(self) -> list[list[tuple[int, int]]]:
         f = self.frame()
         out = []
-        for ring in [self.inclusion] + list(self.exclusions):
+        for ring in [self.inclusion] + list(self.exclusions) + ([self.outer] if self.outer else []):
             pts = []
             for lon, lat in ring:
                 x, y = f.to_local(lat * 1e7, lon * 1e7)
@@ -182,7 +183,7 @@ class FenceSpec:
         if not ZONE_MIN_DM <= zdm <= ZONE_MAX_DM:
             raise ValueError("zone width out of the hard limits")
         lat0, lon0 = self.origin
-        b = bytearray(struct.pack("<IiiHB", self.active_from, lat0, lon0, zdm, len(rings)))
+        b = bytearray(struct.pack("<IiiHB", self.active_from, lat0, lon0, zdm, len(rings) | (0x80 if self.outer else 0)))
         for ring in rings:
             if not 3 <= len(ring) <= MAX_VERTS:
                 raise ValueError("each ring needs 3-64 vertices")
@@ -216,7 +217,8 @@ def decode_fence_blob(version: int, blob: bytes) -> FenceSpec:
 
 def _decode_fence_blob(version: int, blob: bytes) -> FenceSpec:
     active_from, lat0, lon0, zdm, nrings = struct.unpack_from("<IiiHB", blob, 0)
-    if nrings == 0:
+    has_outer, nrings = bool(nrings & 0x80), nrings & 0x7F
+    if nrings < (2 if has_outer else 1):
         raise ValueError("fence blob has no rings")
     frame, o, rings = LocalFrame(lat0, lon0), 15, []
     for _ in range(nrings):
@@ -231,7 +233,8 @@ def _decode_fence_blob(version: int, blob: bytes) -> FenceSpec:
         rings.append([(b / 1e7, a / 1e7) for a, b in (frame.to_global(px / 10, py / 10) for px, py in pts)])
     if o != len(blob):
         raise ValueError("fence blob length does not match its rings")
-    return FenceSpec(version, rings[0], rings[1:], zdm / 10, active_from, origin=(lat0, lon0))
+    outer = rings.pop() if has_outer else None
+    return FenceSpec(version, rings[0], rings[1:], zdm / 10, active_from, origin=(lat0, lon0), outer=outer)
 
 
 # ---- USB link to the base radio (COBS + CRC16) ----

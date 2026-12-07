@@ -44,7 +44,7 @@ A fully open-source virtual fencing and herd management system for **cattle** fi
 | Species | Cattle first, sheep later (#73; was both from the start). Two collar variants, shared electronics and firmware |
 | Openness | FOSS; commercial use allowed. The public repo is GPL-3.0-or-later (LICENSE, README) |
 | Fence logic | Runs on the collar. The network is never in the cue loop |
-| Cues | Rising audio warning, then pulse only if the animal keeps heading out. Escape state after 3 zones, re-enabled when back inside |
+| Cues | Rising audio warning, then pulse only if the animal keeps heading out. Escape state after 3 zones, re-enabled when back inside. Escaped and heading further away: guided home with sound then pulse, silent once she turns back (#112) |
 | Stimulus | Real pulse planned with the hardware (ROADMAP Phase 5). Purpose-built for large animals (not a dog collar, no 433 MHz remote triggering). Hard energy cap in hardware; per-event and per-day pulse caps |
 | Energy envelope | Far below IEC 60335-2-76 energizer limits (5 J, 1 Hz, 10 ms). Reference targets: ~0.34 J sheep, ~0.7 J cattle (Nofence). Must be measured. The IEC limit is for fence energizers and does not by itself show a wearable pulse is safe; the commercial figures' measurement basis (stored vs delivered) isn't recorded |
 | Radio | LoRa, US 915 MHz, **own firmware and protocol** (not Meshtastic): star + 1-2 repeater hops, time-slotted uplinks, AES-128-CCM authenticated |

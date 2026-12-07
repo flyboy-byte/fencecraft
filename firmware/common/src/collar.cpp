@@ -176,6 +176,7 @@ bool Collar::need_continuous_gnss() const {
   if (!fence_.valid) return false;
   CueState s = cue_.state();
   if (s == CueState::WARN || s == CueState::PULSING || seq_.busy()) return true;
+  if (cue_.homing(hal_->now_ms()) && fe_.ok && fe_.margin_m < -limits::RETURN_MARGIN_M) return true;  // guiding home
   if (s == CueState::ESCAPED || s == CueState::OUTSIDE_ON_ACTIVATION || s == CueState::SAFE) return false;
   if (!fe_.ok) return true;
   const float zone = fence_.zone_width_m();
@@ -218,7 +219,8 @@ void Collar::handle_gnss(uint64_t now) {
     }
     if (fence_.valid) {
       Vec2 p = fence_.frame.to_local(f.lat_e7, f.lon_e7);
-      fe_ = fence_evaluate(fence_, p);
+      fe_ = fence_evaluate(fence_, p, on_outer_);
+      check_return(now);
       if (id_.motion_mode == 1) {
         const float rad = f.course_deg * 3.14159265f / 180.0f;
         trk_.update(now, p, fe_.outward, now - last_motion_ms_ < limits::MOTION_QUIET_MS, id_.track_window_ms,
@@ -247,11 +249,38 @@ void Collar::handle_gnss(uint64_t now) {
   }
 }
 
+// A moving fence (has_outer): through its line, or left outside by a new one, she is not escaped. She is held by the
+// outer ring until she is back inside the moving line. The pulse rules and hard limits are the same on either line.
+bool Collar::fall_back(uint64_t now) {
+  if (!fence_.has_outer || on_outer_ || !fix_.valid) return false;
+  const FenceEval out = fence_evaluate(fence_, fence_.frame.to_local(fix_.lat_e7, fix_.lon_e7), true);
+  if (!out.ok || out.margin_m < 0) return false;  // outside the outer ring too: a real escape
+  on_outer_ = true;
+  fe_ = out;
+  if (seq_.busy()) seq_.abort(now);
+  cue_.change_line(now);
+  hd_.reset();
+  trk_.reset();
+  queue_event(EV_BEHIND, uint8_t(fence_.version), now);
+  return true;
+}
+
+void Collar::check_return(uint64_t now) {
+  if (!on_outer_ || cue_.state() != CueState::IDLE) return;  // never mid-warning
+  const FenceEval in = fence_evaluate(fence_, fence_.frame.to_local(fix_.lat_e7, fix_.lon_e7));
+  if (!in.ok || in.margin_m < limits::RETURN_MARGIN_M) return;
+  on_outer_ = false;
+  fe_ = in;
+  cue_.change_line(now);
+  queue_event(EV_RETURN, 0, now);
+}
+
 void Collar::maybe_switch_fence(uint64_t now) {
   if (!pending_.valid || !have_time_) return;
   if (now_time_s(now) < pending_.active_from) return;
   fence_ = pending_;
   pending_.valid = false;
+  on_outer_ = false;
   save_fence(NV_FENCE, fence_);
   save_fence(NV_FENCE_PENDING, pending_);
   hd_.reset();
@@ -261,7 +290,7 @@ void Collar::maybe_switch_fence(uint64_t now) {
   if (seq_.busy()) seq_.abort(now);
   cue_.on_fence_switch(fe_);
   queue_event(EV_FENCE_ACTIVE, uint8_t(fence_.version), now);
-  if (cue_.state() == CueState::OUTSIDE_ON_ACTIVATION) queue_event(EV_OUTSIDE_ON_ACTIVATION, 0, now);
+  if (cue_.state() == CueState::OUTSIDE_ON_ACTIVATION && !fall_back(now)) queue_event(EV_OUTSIDE_ON_ACTIVATION, 0, now);
 }
 
 // GPS bad: no usable fix for 30 s while the fence needs 1 Hz (counted from when it started needing it), or for longer
@@ -340,6 +369,7 @@ void Collar::run_cues(uint64_t now) {
     default:
       break;
   }
+  if ((o.event == EV_ESCAPE || o.event == EV_OUTSIDE_ON_ACTIVATION) && fall_back(now)) o.event = 0;
   if (o.event) queue_event(o.event, o.event_value, now);
   seq_.tick(now);
   StimResult r = seq_.take_result();

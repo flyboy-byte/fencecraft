@@ -6,6 +6,10 @@ and a way from there to the new paddock (and to the old water while that is held
 back, the empty sides, the corners. The fence only ever shrinks. The idea of a back edge that follows the animals is
 also how openpasture sweeps a herd; this is our own code.
 
+Each smaller fence goes out with the opened ground as its outer ring (owner, 2026-12-07: a cow that gets out must
+still be inside the larger fence): through the moving line her collar holds her on the outer ring, without waiting for
+the radio, so a slow cow is never fenceless and no longer stops the move.
+
 Nothing here cues a cow or sends her anywhere (#97). The holds, the give-up and the collar's pulse rules are the
 guided move's own (guide.py).
 """
@@ -59,11 +63,17 @@ def step(conn, plan: dict, now: int, cows: list[dict], trend: dict, interval: in
     to, back = guide._frame(*plan["origin"])
     if guide._contains(plan["destination"], cows, trend, now, interval, to, back, previous=plan["opened_rings"]):
         return {"final": True}
+    # A cow already through the line is held by the outer ring (the opened ground, on her collar): she doesn't stop the
+    # herd's fence. She is free to walk back in, and the final fence still waits for her.
+    current = guide._poly(plan.get("wrap_rings") or plan["opened_rings"], to)
+    cows = [c for c in cows if current.buffer(0.5).covers(Point(to((c["lon"], c["lat"]))))]
+    if not cows:
+        plan["reason"] = "Waiting for cows behind the line to walk back in."
+        return None
     part = kept(plan, cows, trend, now, interval, zone, held=not most_across)
     if part is None:
         plan["reason"] = "Waiting: this step would disconnect the ground or the route to the new paddock."
         return None
-    current = guide._poly(plan.get("wrap_rings") or plan["opened_rings"], to)
     if current.area - part.area < max(MIN_GAIN_M2, min(0.03 * current.area, 20_000.0)):
         plan["reason"] = ("Holding the way to the old water until the herd is across." if not most_across else
                           "Waiting for the back of the herd to walk on.")

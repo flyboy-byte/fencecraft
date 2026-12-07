@@ -34,7 +34,8 @@ struct Polygon {
   int32_t y_dm[kMaxVerts];
 };
 
-// poly[0] is the inclusion area, poly[1..] are exclusions.
+// poly[0] is the inclusion area, poly[1..n_polys-1] are exclusions. With has_outer, poly[n_polys] is a second, larger
+// inclusion ring that holds a cow who is through poly[0] (a moving fence: poly[0] guides, the outer ring holds).
 struct Fence {
   bool valid = false;
   uint16_t version = 0;
@@ -43,13 +44,15 @@ struct Fence {
   int32_t origin_lat = 0, origin_lon = 0;
   uint16_t zone_width_dm = 0;
   uint8_t n_polys = 0;
+  bool has_outer = false;  // the outer ring counts toward the kMaxPolys limit
   Polygon poly[kMaxPolys];
   LocalFrame frame;
   float zone_width_m() const { return zone_width_dm / 10.0f; }
 };
 
 // Wire blob: active_from u32, origin lat i32, origin lon i32, zone_width_dm u16, n_polys u8, then per polygon:
-// n u8, first vertex i32 x, i32 y (dm), then n-1 deltas i16 dx, dy (dm).
+// n u8, first vertex i32 x, i32 y (dm), then n-1 deltas i16 dx, dy (dm). n_polys bit 7: the last polygon is the outer
+// ring (an older collar refuses such a fence and keeps the one it has).
 size_t fence_encode(const Fence& f, uint8_t* out, size_t max);
 bool fence_decode(const uint8_t* in, size_t len, uint16_t version, Fence& f);
 
@@ -59,7 +62,7 @@ struct FenceEval {
   Vec2 outward;        // unit vector in the direction that leaves the allowed area fastest
   bool in_exclusion = false;
 };
-FenceEval fence_evaluate(const Fence& f, Vec2 p);
+FenceEval fence_evaluate(const Fence& f, Vec2 p, bool outer = false);  // outer: against the outer ring, if any
 
 // Collects FENCE_CHUNKs for one version and checks FENCE_COMMIT.
 class FenceAssembler {
