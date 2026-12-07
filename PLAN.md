@@ -43,9 +43,18 @@ Feature by feature: [features.md](app/docs/features.md).
 | ❌ | Customer validation | No rancher has tried it; one second-hand conversation (§5). Target 5+ interviews, 2+ pilot sites | [validation.md](docs/business/validation.md) |
 
 ## 3. Now: audits and UI (plan redone 2026-12-04, owner)
-**Week of 2026-12-07 (owner picked all four; more detail coming from him):** app polish to show a rancher; collar
-firmware clean (drop track mode, O63-O65); moves that finish (O100); sim cows that push the fence (O71). The last two
-lift the engine pause for those items only. Results so far: [docs/test-results.md](docs/test-results.md).
+**Week of 2026-12-07 (owner's goals, in his order):**
+1. **App ready to send to anyone:** fix every UI bug, polish (section 5 of [open-items](docs/open-items.md)).
+2. **Sim fully capable with openpasture, both ways (owner):** their OpenCollar logic in our world (the lab's compare,
+   finished and documented), and our herd driving their server over their collar protocol.
+3. **A bigger contribution to openpasture** than the README fix (owner: "something bigger"), e.g. our herd for their
+   collar-sim; study openpasture more and write it up here.
+4. **The project in three parts, one public repo (owner):** the FOSS idea (Fencecraft, independent), working with
+   openpasture, and the business. Folders and README sections, nothing moves to private.
+5. **Enclosures, fastening, form factor:** a research write-up by Saturday.
+6. Also picked: collar firmware clean (drop track mode, O63-O65); moves that finish (O100); sim cows that push (O71).
+   These lift the engine pause for those items only.
+Results so far: [docs/test-results.md](docs/test-results.md).
 
 **Why:** the engine push turned into long runs and trials instead of visible progress (owner, 2026-12-04: "find a
 stopping point so I can start doing the audits again and work on UI"). Engine and sim tuning is **paused**: no long runs
