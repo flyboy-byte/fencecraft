@@ -392,7 +392,9 @@ def step(conn, plan: dict, now: int, cows: list[dict], interval: int, most_acros
         zone = min(zone + ZONE_EXTRA_M, 50.0)
     plan["view"]["zone_m"] = zone
     target = min(rear - BACK_MARGIN_M - zone, plan["dest_m"])
+    water_held = False
     if plan.get("water_m") is not None and not most_across:  # keep the old water in reach, with room around it
+        water_held = plan["water_m"] - zone - BACK_MARGIN_M < target
         target = min(target, plan["water_m"] - zone - BACK_MARGIN_M)
     if target >= plan["dest_m"] - 1:
         _, back = _frame(*plan["origin"])
@@ -406,10 +408,17 @@ def step(conn, plan: dict, now: int, cows: list[dict], interval: int, most_acros
     plan["view"]["line_next"] = _across(plan, target) if target > plan["back_m"] else None
     if target - plan["back_m"] < MIN_STEP_M:
         since = plan["moved_at"] or plan["begin"]
-        plan["reason"] = "Waiting for the back of the herd to walk on."
+        # Held at the old water (O100, phone sandbox 2026-12-07): say so, not "waiting for the herd", which read as a
+        # stall. The hold stays: passing the trough early sent thirsty cows back across the line (2026-12-02 trial).
+        share = f"{round(plan.get('close_at', 0.9) * 10)} in 10"
+        plan["reason"] = (f"Holding behind the old water until {share} are in the new paddock, so those still on the "
+                          "way can drink." if water_held else "Waiting for the back of the herd to walk on.")
         if now - since > STALL_S:
-            alerts.raise_alert(conn, "move_waiting", f"Move to {plan['name']}: the back of the herd hasn't moved on "
-                               f"for {STALL_S // 3600} h. Have a look, or finish the move by hand.", t=now)
+            what = (f"the fence has held behind the old water for {STALL_S // 3600} h, waiting for {share} to reach "
+                    "the new paddock" if water_held else
+                    f"the back of the herd hasn't moved on for {STALL_S // 3600} h")
+            alerts.raise_alert(conn, "move_waiting", f"Move to {plan['name']}: {what}. Have a look, or finish the move "
+                               "by hand.", t=now)
             plan["guide_alert"] = True  # moves.advance leaves it open until the next step
         return None
     rings = _cut(plan, target)

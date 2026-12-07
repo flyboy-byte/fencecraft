@@ -18,6 +18,14 @@ using namespace op;
 
 namespace {
 
+// A normal draw that allows sigma 0 (a noise setting switched off): std::normal_distribution requires sigma > 0, and a
+// Debug libstdc++ aborts on 0 (O63, lab sanitizer jobs).
+template <class R>
+double gauss(R& rng, double sigma) {
+  if (!(sigma > 0)) return 0.0;
+  return std::normal_distribution<double>(0.0, sigma)(rng);
+}
+
 struct Params {
   // Radio (US915, SX1262). Log-distance path loss with per-frame log-normal shadowing.
   double sf = 8, bw_hz = 250000;
@@ -188,10 +196,9 @@ struct World {
   OpSimStats st{};
 
   double link_rssi(double tx_dbm, double d_m) {
-    std::normal_distribution<double> sh(0.0, P.shadow_db);
     if (d_m < 1) d_m = 1;
     double pl = P.pl_1m_db + 10.0 * P.pl_exp * std::log10(d_m);
-    return tx_dbm + P.gain_collar_dbi + P.gain_base_dbi - pl + sh(rng);
+    return tx_dbm + P.gain_collar_dbi + P.gain_base_dbi - pl + gauss(rng, P.shadow_db);
   }
   uint32_t airtime(size_t len) { return lora_airtime_ms(len, uint8_t(P.sf), uint32_t(P.bw_hz)); }
   void resolve(uint64_t t);
@@ -428,8 +435,7 @@ void opsim_collar_init(void* h, uint32_t idx, uint32_t collar_id, uint8_t specie
   hal->now = w.now;
   hal->rng.seed(w.rng());
   hal->soc = hal->soc_origin = w.P.soc0;
-  std::normal_distribution<double> err(0.0, w.P.cap_meas_sigma);
-  hal->board.c = double(cap_nf) * 1e-9 * (1.0 + err(w.rng));  // true C vs the value measured at provisioning
+  hal->board.c = double(cap_nf) * 1e-9 * (1.0 + gauss(w.rng, w.P.cap_meas_sigma));  // true C vs the value measured at provisioning
   hal->board.t = w.now;
   CollarIdentity id;
   id.id = collar_id;

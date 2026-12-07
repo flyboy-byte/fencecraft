@@ -219,11 +219,13 @@ void Collar::handle_gnss(uint64_t now) {
     if (fence_.valid) {
       Vec2 p = fence_.frame.to_local(f.lat_e7, f.lon_e7);
       fe_ = fence_evaluate(fence_, p);
-      if (id_.motion_mode == 1)
+      if (id_.motion_mode == 1) {
+        const float rad = f.course_deg * 3.14159265f / 180.0f;
         trk_.update(now, p, fe_.outward, now - last_motion_ms_ < limits::MOTION_QUIET_MS, id_.track_window_ms,
-                    id_.track_dist_m);
-      else
+                    id_.track_dist_m, Vec2{f.speed_mps * std::sin(rad), f.speed_mps * std::cos(rad)});
+      } else {
         hd_.update(now, f.speed_mps, f.course_deg, fe_.outward);
+      }
     }
     if (gnss_on_ && !need_continuous_gnss()) {
       hal_->gnss_power(false);

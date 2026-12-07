@@ -80,3 +80,14 @@ def test_fixtures_match_the_engine():
     if os.environ.get("OP_WRITE_FIXTURES"):
         FILE.write_text(made)
     assert FILE.read_text() == made, "the engine now encodes fences differently: check why, then rewrite the fixtures"
+
+
+def test_malformed_fence_blob_raises_value_error():
+    """O65 (lab fuzz, 2026-12-07): a blob with no rings raised a bare IndexError; a short one a struct.error."""
+    import struct
+
+    import pytest
+
+    for blob in (bytes.fromhex("2cae77bc6c32e66698c25ee0e20a00"), b"", b"\x01\x02", struct.pack("<IiiHB", 0, 0, 0, 10, 1)):
+        with pytest.raises(ValueError):
+            decode_fence_blob(1, blob)

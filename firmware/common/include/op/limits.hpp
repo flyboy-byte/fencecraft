@@ -33,6 +33,14 @@ constexpr uint32_t TRACK_WINDOW_MS = 45000;
 constexpr float TRACK_DIST_M = 3.0f;
 constexpr uint32_t TRACK_SHORT_MS = 10000;
 constexpr float TRACK_BACK_M = 0.5f;
+// The window's mean Doppler velocity outward must be at least this share of the track's outward speed (O64, 2026-12-07,
+// PROPOSED, Claude). 0.5 lets a cow creeping out at 0.07 m/s through 0.07 m/s Doppler noise pass easily (45 fixes average
+// the noise to ~0.01 m/s) while drift with no real movement averages to ~0.
+constexpr float TRACK_DOPPLER_FRACTION = 0.5f;
+// Mean Doppler velocity outward over the last TRACK_SHORT_MS must be at least this: still going out now, not 30 s ago
+// (PROPOSED, Claude, 2026-12-07). 10 fixes average 0.07 m/s noise to ~0.02, so a standing cow passes ~1 % of the time
+// and a cow creeping out at 0.1 m/s nearly always.
+constexpr float TRACK_NOW_MPS = 0.05f;
 constexpr uint32_t MOTION_QUIET_MS = 3000;  // accelerometer still this long = stopped
 
 // Escape and return.

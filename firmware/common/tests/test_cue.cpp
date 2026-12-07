@@ -362,19 +362,53 @@ TEST(sequencer_overshoot_drains_then_fires_or_faults) {
 // #54 track strategy: a grazing cow creeping out at 0.1 m/s is seen as heading out; a stopped one is not.
 TEST(track_filter_sees_slow_grazing_and_stops) {
   TrackFilter f;
-  Vec2 out{1, 0};
+  Vec2 out{1, 0}, still{0, 0};
   HeadingFilter::Out o;
-  for (int s = 0; s <= 60; ++s) o = f.update(uint64_t(s) * 1000, Vec2{0.1f * s, 0}, out, true, 45000, 3.0f);
+  for (int s = 0; s <= 60; ++s) {
+    // Doppler as a cheap receiver gives it: the true 0.1 m/s plus +-0.07 m/s noise, east and north.
+    Vec2 v{0.1f + ((s * 37) % 15 - 7) * 0.01f, ((s * 53) % 15 - 7) * 0.01f};
+    o = f.update(uint64_t(s) * 1000, Vec2{0.1f * s, 0}, out, true, 45000, 3.0f, v);
+  }
   CHECK(o.outward);
   CHECK(!o.stationary);
-  o = f.update(61000, Vec2{6.1f, 0}, out, false, 45000, 3.0f);  // accelerometer still: stopped
+  o = f.update(61000, Vec2{6.1f, 0}, out, false, 45000, 3.0f, still);  // accelerometer still: stopped
   CHECK(!o.outward);
   CHECK(o.stationary);
   TrackFilter g;  // turned around: clears even though the long window still points out
-  for (int s = 0; s <= 50; ++s) g.update(uint64_t(s) * 1000, Vec2{0.1f * s, 0}, out, true, 45000, 3.0f);
-  for (int s = 51; s <= 60; ++s) o = g.update(uint64_t(s) * 1000, Vec2{5.0f - 0.3f * (s - 50), 0}, out, true, 45000, 3.0f);
+  for (int s = 0; s <= 50; ++s) g.update(uint64_t(s) * 1000, Vec2{0.1f * s, 0}, out, true, 45000, 3.0f, Vec2{0.1f, 0});
+  for (int s = 51; s <= 60; ++s)
+    o = g.update(uint64_t(s) * 1000, Vec2{5.0f - 0.3f * (s - 50), 0}, out, true, 45000, 3.0f, Vec2{-0.3f, 0});
   CHECK(!o.outward);
   TrackFilter n;  // standing still with GPS wander of +-1 m: never outward
-  for (int s = 0; s <= 60; ++s) o = n.update(uint64_t(s) * 1000, Vec2{(s % 7) * 0.3f - 1.0f, 0}, out, true, 45000, 3.0f);
+  for (int s = 0; s <= 60; ++s)
+    o = n.update(uint64_t(s) * 1000, Vec2{(s % 7) * 0.3f - 1.0f, 0}, out, true, 45000, 3.0f, still);
   CHECK(!o.outward);
+}
+
+// O64 (2026-12-07 lab audit A2): a cow standing still, head working in the grass (IMU busy every second, or a board with
+// no IMU), while the position drifts 4 m outward over 45 s. The old rule pulsed her; the Doppler stays near zero.
+TEST(track_filter_ignores_drift_on_a_standing_cow) {
+  TrackFilter f;
+  Vec2 out{1, 0};
+  HeadingFilter::Out o;
+  bool ever = false;
+  for (int s = 0; s <= 120; ++s) {
+    Vec2 v{((s * 37) % 15 - 7) * 0.01f, ((s * 53) % 15 - 7) * 0.01f};  // Doppler noise only, mean ~0
+    o = f.update(uint64_t(s) * 1000, Vec2{4.0f * s / 45.0f, 0.5f}, out, true, 45000, 3.0f, v);
+    ever = ever || o.outward;
+  }
+  CHECK(!ever);
+  // Walked out for 35 s, then stopped for 12 s: not heading out any more, though the long window is mostly walking.
+  TrackFilter st;
+  for (int s = 0; s <= 47; ++s) {
+    const bool walking = s <= 35;
+    o = st.update(uint64_t(s) * 1000, Vec2{0.15f * (walking ? s : 35), 0}, out, true, 45000, 3.0f,
+                  Vec2{walking ? 0.15f : 0.0f, 0});
+  }
+  CHECK(!o.outward);
+  // The same drift with the cow truly walking out at 0.09 m/s: heading out.
+  TrackFilter w;
+  for (int s = 0; s <= 60; ++s)
+    o = w.update(uint64_t(s) * 1000, Vec2{4.0f * s / 45.0f, 0}, out, true, 45000, 3.0f, Vec2{0.09f, 0.02f});
+  CHECK(o.outward);
 }

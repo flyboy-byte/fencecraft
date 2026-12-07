@@ -31,7 +31,7 @@ Until it is provisioned it stays off the air.
 ## What this board doesn't have (stated in `board_hal.hpp`)
 - **No pulse stage** (it is separate hardware, `hardware/stimulus`): the sequencer latches a fault on the first try and
   the collar runs audio-only.
-- **No IMU:** movement comes from the GPS track (motion mode 1, #54); `imu_moved()` always says yes, so the GPS is never
+- **No IMU:** movement comes from the GPS track (motion mode 1, #54), checked against the GPS Doppler velocity so drift alone never reads as walking (O64, 2026-12-07); `imu_moved()` always says yes, so the GPS is never
   left off for want of motion.
 - **No solar voltage sense:** 5000 mV while charging, 0 otherwise (as the simulator does).
 - Battery percent is linear 3.30-4.15 V until the cell is measured (bench T3).

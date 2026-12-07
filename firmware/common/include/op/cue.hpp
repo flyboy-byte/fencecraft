@@ -28,17 +28,23 @@ class HeadingFilter {
 };
 
 // Movement from where the animal actually went (#54, a strategy under test in the sim). Heading out = steady progress
-// toward the boundary over a window, however slow, while the accelerometer says it is moving. Stopped = accelerometer
-// still for MOTION_QUIET_MS. Shares HeadingFilter::Out so the cue engine doesn't care which one runs.
+// toward the boundary over a window, however slow, while the accelerometer says it is moving, and the receiver's own
+// Doppler velocity, averaged over the same window, agrees (2026-12-07, O64: position drift alone reached 3 m in 45 s on
+// standing cattle, and a board with no IMU reports motion all the time; Doppler noise is independent of position
+// drift and averages out). Stopped = accelerometer still for MOTION_QUIET_MS. Shares HeadingFilter::Out so the cue
+// engine doesn't care which one runs.
 class TrackFilter {
  public:
   void reset() { *this = TrackFilter(); }
-  HeadingFilter::Out update(uint64_t t_ms, Vec2 pos, Vec2 outward, bool imu_recent, uint32_t window_ms, float dist_m);
+  // vel: the fix's Doppler velocity, east and north, m/s (speed and course from the receiver).
+  HeadingFilter::Out update(uint64_t t_ms, Vec2 pos, Vec2 outward, bool imu_recent, uint32_t window_ms, float dist_m,
+                            Vec2 vel);
   const HeadingFilter::Out& last() const { return out_; }
 
  private:
   static constexpr int kN = 64;
   Vec2 p_[kN];
+  Vec2 v_[kN];
   uint64_t t_[kN] = {0};
   uint8_t head_ = 0, n_ = 0;
   HeadingFilter::Out out_;

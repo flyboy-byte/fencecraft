@@ -49,8 +49,9 @@ const Vec2* TrackFilter::at_or_before(uint64_t t, uint64_t& found_t) const {
 }
 
 HeadingFilter::Out TrackFilter::update(uint64_t t, Vec2 pos, Vec2 outward, bool imu_recent, uint32_t window_ms,
-                                       float dist_m) {
+                                       float dist_m, Vec2 vel) {
   p_[head_] = pos;
+  v_[head_] = vel;
   t_[head_] = t;
   head_ = uint8_t((head_ + 1) % kN);
   if (n_ < kN) ++n_;
@@ -66,8 +67,29 @@ HeadingFilter::Out TrackFilter::update(uint64_t t, Vec2 pos, Vec2 outward, bool 
   const float out_long = dot(d, outward);
   out_.out_component = out_long / span;
   const float out_short = b ? dot(pos - *b, outward) : 0.0f;
+  // The receiver's Doppler velocity over the same window must agree: drift moves the position, not the Doppler.
+  // And she is still going out now: a cow that walked out and stopped keeps a long window full of walking for 45 s
+  // (sim re-run of lab job 000192, 2026-12-07: a second pulse 10 s after she stopped).
+  Vec2 vsum{0, 0}, vrecent{0, 0};
+  int vn = 0, rn = 0;
+  const uint64_t t_recent = t > limits::TRACK_SHORT_MS ? t - limits::TRACK_SHORT_MS : 0;
+  for (int k = 0; k < n_; ++k) {
+    int i = (head_ + kN - 1 - k) % kN;
+    if (t_[i] < t_long) break;
+    vsum = vsum + v_[i];
+    ++vn;
+    if (t_[i] >= t_recent) {
+      vrecent = vrecent + v_[i];
+      ++rn;
+    }
+  }
+  const float v_out = vn ? dot(vsum, outward) / float(vn) : 0.0f;
+  const float v_now = rn ? dot(vrecent, outward) / float(rn) : 0.0f;
+  const bool doppler_agrees = v_out >= limits::TRACK_DOPPLER_FRACTION * (dist_m / span) &&
+                              v_out >= limits::TRACK_DOPPLER_FRACTION * out_.out_component &&
+                              v_now >= limits::TRACK_NOW_MPS;
   // Not going back now (a cow that turned around clears within seconds, even with the long window still outward).
-  out_.outward = imu_recent && out_long >= dist_m && out_short >= -limits::TRACK_BACK_M;
+  out_.outward = imu_recent && out_long >= dist_m && out_short >= -limits::TRACK_BACK_M && doppler_agrees;
   return out_;
 }
 

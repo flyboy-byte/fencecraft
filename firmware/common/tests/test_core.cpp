@@ -36,7 +36,7 @@ TEST(cobs_roundtrip) {
     for (size_t i = 0; i < n; ++i) CHECK(enc[i] != 0);
     size_t m = cobs_decode(enc, n, dec, sizeof dec);
     CHECK_EQ(m, c.size());
-    CHECK(std::memcmp(dec, c.data(), c.size()) == 0);
+    if (!c.empty()) CHECK(std::memcmp(dec, c.data(), c.size()) == 0);  // memcmp with a null pointer is UB (O63)
   }
   uint8_t enc[8];
   uint8_t in[] = {0x11, 0x00, 0x22};

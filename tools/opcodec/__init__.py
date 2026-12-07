@@ -206,8 +206,18 @@ class FenceSpec:
 
 
 def decode_fence_blob(version: int, blob: bytes) -> FenceSpec:
-    """The reverse of FenceSpec.blob(): rings come back as lon/lat, rounded as the collar sees them."""
+    """The reverse of FenceSpec.blob(): rings come back as lon/lat, rounded as the collar sees them. A malformed blob
+    raises ValueError, as the other decoders do (O65: a blob with no rings raised a bare IndexError)."""
+    try:
+        return _decode_fence_blob(version, blob)
+    except struct.error as e:
+        raise ValueError(f"fence blob too short: {e}") from None
+
+
+def _decode_fence_blob(version: int, blob: bytes) -> FenceSpec:
     active_from, lat0, lon0, zdm, nrings = struct.unpack_from("<IiiHB", blob, 0)
+    if nrings == 0:
+        raise ValueError("fence blob has no rings")
     frame, o, rings = LocalFrame(lat0, lon0), 15, []
     for _ in range(nrings):
         n, x, y = struct.unpack_from("<Bii", blob, o)
