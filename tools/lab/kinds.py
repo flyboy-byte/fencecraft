@@ -162,7 +162,7 @@ def compare_judge(job: Path, spec: dict, rc: int) -> dict:
         return {"status": "invalid", "metrics": {}, "flags": [], "why": [f"no result.json (exit {rc})"]}
     d = json.loads(p.read_text())
     m, flags, why = {}, [], []
-    for side in ("fencecraft", "opencollar"):
+    for side in ("fencecraft", "fencecraft-audio", "opencollar"):
         s = d.get(side)
         if not s or "error" in s:
             flags.append(f"{side} failed: {(s or {}).get('error', 'no result')[:120]}")
@@ -171,9 +171,9 @@ def compare_judge(job: Path, spec: dict, rc: int) -> dict:
             if not _num(s.get(k)):
                 why.append(f"{side}.{k} missing")
             else:
-                m[f"{side}_{k}"] = s[k]
-        m[f"{side}_wall_s"] = s.get("wall_s", 0)
-        if _num(s.get("inside")) and s["inside"] < 0.95:
+                m[f"{side.replace('-', '_')}_{k}"] = s[k]
+        m[f"{side.replace('-', '_')}_wall_s"] = s.get("wall_s", 0)
+        if _num(s.get("inside")) and s["inside"] < 0.95 and side != "fencecraft-audio":
             flags.append(f"{side} inside {s['inside']:.3f}")
     if why:
         return {"status": "invalid", "metrics": m, "flags": flags, "why": why}

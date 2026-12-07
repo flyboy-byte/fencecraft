@@ -31,7 +31,7 @@ def run_side(side: str) -> dict:
     n = spec["cows"]
     w, h = spec["paddock_w"], spec["paddock_h"]
     box = [5, 5, 5 + w, 5 + h]
-    bank = (FencecraftBank(n, spec["seed"], world.now, world.pasture) if side == "fencecraft"
+    bank = (FencecraftBank(n, spec["seed"], world.now, world.pasture) if side.startswith("fencecraft")
             else OpenCollarDevices(n, world.pasture))
     plan = random.Random(f"compare-plan-{spec['seed']}")  # the same for both sides
     secs = spec["seconds"]
@@ -46,6 +46,10 @@ def run_side(side: str) -> dict:
     kinds = {}
     try:
         bank.set_fence([rect(*box)], float(spec["zone_w"]))
+        if side == "fencecraft-audio":  # our collar with the pulse off (training mode): the fair match for OpenCollar, which has none (O67)
+            from dataclasses import replace as _r
+            from opcodec import Config
+            bank.backend.send_config(_r(Config(1), training=1))
         for t in range(1, secs + 1):
             if t == move_at:
                 dx = 40 if box[2] + 40 < 595 else -40
@@ -94,7 +98,7 @@ if "--side" in sys.argv:
     sys.exit(0)
 
 out = {"spec_seed": spec["seed"], "trace_sha": {}}
-for side in ("fencecraft", "opencollar"):
+for side in ("fencecraft", "fencecraft-audio", "opencollar"):
     p = subprocess.run([sys.executable, __file__, str(spec_path), "--side", side], capture_output=True, text=True,
                        timeout=spec["seconds"] * 0.2 + 600)
     (job / f"{side}.stderr.txt").write_text(p.stderr[-20000:])
