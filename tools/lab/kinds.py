@@ -339,6 +339,9 @@ PAIR_AXES = {  # axis: (levels, days, cows, extra base settings). The first leve
     "report_min": ([5, 10, 15, 30], 8, 10, {"gnss_mode": 1}), "sf": ([7, 8, 9, 10], 2, 60, {"report_min": 5}),
     "tx_dbm_collar": ([14, 17, 20, 22], 2, 60, {"report_min": 5}), "pl_exp": ([2.5, 2.9, 3.3], 2, 60, {"report_min": 5}),
     "drop_every_h": ([48, 12, 3], 3, 30, {}), "bad_factor": ([2, 3, 6], 3, 30, {}),
+    # how hard the herd pushes the fence: grass left, kind of cattle, how fast the audio escalates, which fence plan
+    "biomass0": ([1.0, 0.6, 0.3], 3, 30, {}), "cattle": (["dry", "mixed", "yearlings", "pairs"], 3, 30, {}),
+    "audio_scale": ([10, 5, 20], 3, 30, {}), "plan": (["strip", "static", "shift"], 3, 30, {}),
 }
 BATTERY_AXES = ("batt_mah", "i_gnss", "report_min")
 PAIR_RANCHES = ["demo", "nm-dry-cows", "live", "gps-poor", "radio-hilly", "collar-heltec-bench"]
