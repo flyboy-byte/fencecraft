@@ -39,6 +39,9 @@ stay on the line, was not looked into.
 lost or late messages; perfect GPS (2 m, no noise); one core per process.
 
 ## Their collar in our world
+This compares two cue policies on simulated cows, not two collars: the cow response is ours and uncalibrated, and
+OpenCollar has no pulse by design. Read it as a test of our simulator, not a verdict on their collar.
+
 Three arms per seed, same land, cattle and starting positions: ours, ours with the pulse off (training mode, the fair
 match, since theirs has no pulse), and theirs. 20 cows, 300 x 390 m, 15 m warning zone, 6 h, 12 seeds, once with
 ample grass and once with the paddock grazed to 0.4 beside fresh grass so cattle lean on the fence. Means per run:
