@@ -533,6 +533,7 @@ question = "Spare-collar swap screenshots, 2026-12-05"
 [vendor-research-2026-11-30]
 kind = "research"
 status = "evidence"
+bundle = false  # app-store screenshots and listings of other companies: not ours to republish
 question = "Competitor app screens (images and notes)"
 docs = ["docs/research/commercial-app-screens.md"]
 

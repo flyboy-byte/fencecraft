@@ -20,6 +20,7 @@ import argparse
 import csv
 import datetime as dt
 import hashlib
+import io
 import json
 import os
 import pathlib
@@ -30,7 +31,9 @@ import tarfile
 import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-TEXT_EXT = {".json", ".jsonl", ".csv", ".md", ".txt", ".log", ".toml", ".err", ".sh", ".py", ".blob"}
+REPO_B = str(ROOT).encode()
+HOME_B = str(pathlib.Path.home()).encode()
+TEXT_EXT = {".json", ".jsonl", ".csv", ".md", ".txt", ".log", ".toml"}  # results only: no code copies
 BUNDLE_MAX = 2 * 1024 * 1024        # per file, into evidence.tar.gz
 REPORT_MAX = 300 * 1024             # per file, into the reports table
 HASH_MAX = 20 * 1024 * 1024         # files hashed in the manifest
@@ -199,8 +202,12 @@ def main():
         if rel.parts and rel.parts[0] in SKIP_WALK:
             dirnames[:] = []
             continue
-        if rel.parts[:2] == ("lab", "code") or "asan-build" in rel.parts or ".git" in rel.parts:
-            dirnames[:] = []  # the lab's pinned code copies and build trees are code, not results
+        if rel.parts[:2] == ("lab", "code") or "asan-build" in rel.parts or ".git" in rel.parts \
+                or (len(rel.parts) > 1 and "AGENTS.md" in filenames):
+            # copies of the repo (the lab's pinned code, deploy rehearsals) and build trees: code, not results
+            size = int(subprocess.run(["du", "-sb", dirpath], capture_output=True, text=True).stdout.split()[0])
+            touch(rel.parts[0], size, d.stat().st_mtime)
+            dirnames[:] = []
             continue
         for fn in filenames:
             p = d / fn
@@ -214,12 +221,17 @@ def main():
             touch(c, s.st_size, s.st_mtime)
             ext = p.suffix.lower()
             status = catalog.get(c, {}).get("status")
-            in_bundle = int(bundle is not None and ext in TEXT_EXT and s.st_size <= BUNDLE_MAX and status != "input")
+            code_copy = any(x in rel.parts for x in ("full-tests", "code", "site-packages", "node_modules"))
+            in_bundle = int(bundle is not None and ext in TEXT_EXT and s.st_size <= BUNDLE_MAX and status != "input"
+                            and not code_copy and catalog.get(c, {}).get("bundle", True))
             db.execute("INSERT INTO files VALUES (?,?,?,?,?,?,?)",
                        (c, relp, s.st_size, day, ext, sha(p) if s.st_size <= HASH_MAX else None, in_bundle))
-            if in_bundle:
-                bundle.add(p, arcname=relp, recursive=False)
-            if ext in (".md", ".txt", ".log") and s.st_size <= REPORT_MAX:
+            if in_bundle:  # this laptop's path written as <repo>, so the bundle is portable and names no home folder
+                data = p.read_bytes().replace(REPO_B, b"<repo>").replace(HOME_B, b"~")
+                info = tarfile.TarInfo(relp)
+                info.size, info.mtime = len(data), int(s.st_mtime)
+                bundle.addfile(info, io.BytesIO(data))
+            if ext in (".md", ".txt", ".log") and s.st_size <= REPORT_MAX and not code_copy:
                 db.execute("INSERT INTO reports VALUES (?,?,?,?)",
                            (c, relp, day, p.read_text(errors="replace")))
                 st(c)["rep"] += 1
@@ -292,7 +304,14 @@ def main():
             cat.get("trust"), json.dumps(cat.get("docs", [])), first, last, era_of(last) if last else None,
             commit_before(s["last"]) if s["last"] else None, round(s["size"] / 1e6, 1), s["files"], s["sim"],
             s["res"], s["rep"], int(c in catalog)))
+    for table, cols in (("sim_runs", ("args", "result")), ("results", ("json",)), ("reports", ("text",)),
+                        ("lab_jobs", ("flags", "why", "factors", "pair_base", "metrics"))):
+        for col in cols:
+            db.execute(f"UPDATE {table} SET {col} = replace({col}, ?, '<repo>')", (str(ROOT),))
+            db.execute(f"UPDATE {table} SET {col} = replace({col}, ?, '~')", (str(pathlib.Path.home()),))
+    db.execute("INSERT INTO reports_fts(reports_fts) VALUES ('rebuild')")
     db.commit()
+    db.execute("VACUUM")
     write_card(db, out, catalog, bundle is not None)
     sums = [f"{sha(out / n, 1 << 40)}  {n}" for n in ("fencecraft-runs.sqlite", "evidence.tar.gz") if (out / n).exists()]
     (out / "SHA256").write_text("\n".join(sums) + "\n")
