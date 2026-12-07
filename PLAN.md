@@ -49,8 +49,8 @@ Feature by feature: [features.md](app/docs/features.md).
    finished and documented), and our herd driving their server over their collar protocol.
 3. **A bigger contribution to openpasture** than the README fix (owner: "something bigger"), e.g. our herd for their
    collar-sim; study openpasture more and write it up here.
-4. **The project in three parts, one public repo (owner):** the FOSS idea (Fencecraft, independent), working with
-   openpasture, and the business. Folders and README sections, nothing moves to private.
+4. **The project in three parts (owner's leaning for now, not settled):** the FOSS idea (Fencecraft, independent), working with
+   openpasture, and the business. For now: folders and README sections in one public repo.
 5. **Enclosures, fastening, form factor:** a research write-up by Saturday.
 6. Also picked: collar firmware clean (drop track mode, O63-O65); moves that finish (O100); sim cows that push (O71).
    These lift the engine pause for those items only.
