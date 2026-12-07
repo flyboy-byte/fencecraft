@@ -38,8 +38,6 @@ Audit: [lab audit](audits/opus-lab-2026-12-07.md). Data local only: `runs/lab/` 
 All results are simulated: directions, not real-world numbers.
 | # | Work | Detail and next step | Size / needs |
 |---|---|---|---|
-| O74 | **Compare herds start outside small paddocks.** `comparejob.py` never passes `start_box`; the herd starts in the default 5-200 x 5-395 m box (`simulation.py:150`), the paddock is drawn from `kinds.py:145`. All 35 dead runs have a 150 m tall paddock. On the 93 clean runs inside is a **tie** (ours 0.989, OpenCollar core 0.981); ours has a third fewer escapes and 45% less audio, and pulses | pass `start_box` = the paddock shrunk 10 m; mark the 88 runs with a 150 m side invalid ([audit](audits/opus-lab-2026-12-07.md) A4) | S |
-| O67 | The fair OpenCollar arm (ours with pulses off) is built and works (0 pulses in 7 runs) but has only 7 runs | after O74, run it enough to compare escapes with theirs (lab) | S (runs) |
 | O80 | Judges pass bad setups silently (herd-move crash, fence plan sized for the wrong paddock, O74). Each kind needs a setup sanity check: herd starts inside, asked sim hours ran, all arms alive | add to `tools/lab/kinds.py` judges ([audit](audits/opus-lab-2026-12-07.md) A7) | S-M |
 | O81 | Records don't say which harness made them: `kinds.py` changed several times while running, so pairs of one setting mix conditions; pair base conditions are only in each job's `spec.json`, and per-level folders are deleted when a pair finishes | store a harness hash and the pair base in each record; keep per-level `summary.json` (brief "Traps") | S |
 | O73 | Injected faults on `big-rangeland` name a collar the run lacks, so the run is refused (8 runs) | draw the collar from the run's herd size (lab) | S |
@@ -76,6 +74,8 @@ All results are simulated: directions, not real-world numbers.
 ### 5. Ranch app and engine
 | # | Work | Detail and next step | Size / needs |
 |---|---|---|---|
+| O101 | **Polish pass at phone size** (owner, 2026-12-07: polish, not a redesign). Map screen first: header and demo bar stacked, big status card and dots, paddock label over the herd, first visit is a full screen of text; then every screen. openpasture's app is the finish bar (map gets the screen, moves drawn with closed ground darkened) | start: merge the top bars, shorten the welcome | M; week goal 1 |
+| O102 | **Wrapping fence (move v8, `wrap.py`)** (owner, 2026-12-07: "more dynamic, shrinking in more areas"). Each cow keeps room and a way forward; empty ground closes. Built, private ranches only; v6 stays the default | same-herd trial against v6: no cow loose, no more pulses, and faster or tighter ([guided-move](../sim/docs/guided-move.md)) | M; week of 2026-12-07 |
 | O10 | Shared ranch roles and invites (#68, #73) | one owner login today; do you want it? (Q7) | L; owner |
 | O11 | Herd data with no signal | the app opens offline, ranch data does not (Q6) | M; owner |
 | O12 | Alerts to the right people: delivery is thin as a daily workflow (#73) | Q8 | M, as recorded |
@@ -162,6 +162,8 @@ All of these are live since 2026-12-05 evening (`0b0297a`) unless a row says oth
 
 | # | Item | Date |
 |---|---|---|
+| O74 | Compare herds started outside small paddocks. **Fixed:** `comparejob.py` starts the herd 10 m inside the fence. The lab's old compare runs stay unusable for 150 m paddocks | 2026-12-07 |
+| O67 | Fair OpenCollar comparison (ours with the pulse off), 12 seeds x 2 grass settings: **a tie**; our fewer escapes come from the pulse ([opencollar](../sim/docs/opencollar.md), `tools/compare_collars.py`) | 2026-12-07 |
 | O64 | Track motion mode pulsed standing cattle (GPS drift + any head movement read as walking). **Fixed, not dropped:** the Wio L1 has no IMU and runs track mode (`firmware/collar/src/main.cpp:138`). Track now also needs the receiver's Doppler velocity, averaged over the window, to point outward, and outward movement in the last 10 s (`cue.cpp` TrackFilter, `TRACK_DOPPLER_FRACTION`, `TRACK_NOW_MPS`, PROPOSED, Claude). Two new firmware tests. Re-ran lab jobs 000192 and 000058 on the fix: pulse-on-standing violations 1 → 0 and 6 → 0; containment 0.9446 → 0.9948 on 000058. Not committed to the live demo yet. Q16 answered by this | 2026-12-07 |
 | O63 | Sanitizer aborts: the test's memcmp on an empty vector (`test_core.cpp`) and `normal_distribution` with sigma 0 in the sim HAL (now `gauss()`, zero-safe) | 2026-12-07 |
 | O65 | `decode_fence_blob` now raises ValueError on a blob with no rings or too short (`tests/test_fence_fixtures.py`) | 2026-12-07 |

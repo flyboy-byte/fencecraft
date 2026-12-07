@@ -37,7 +37,7 @@ TEXT_EXT = {".json", ".jsonl", ".csv", ".md", ".txt", ".log", ".toml"}  # result
 BUNDLE_MAX = 2 * 1024 * 1024        # per file, into evidence.tar.gz
 REPORT_MAX = 300 * 1024             # per file, into the reports table
 HASH_MAX = 20 * 1024 * 1024         # files hashed in the manifest
-SKIP_WALK = {"zephyr", "opencollar-de11033", "archive"}   # big inputs: one campaign row, no file walk
+SKIP_WALK = {"zephyr", "opencollar-de11033", "openpasture-v0.2.2", "openpasture-bin", "archive"}   # others' code, binaries and a server's database: no file walk
 ERAS = [  # dates that change what a number means
     ("before-cow-change", "2000-01-01", "cow model before walls C2 and missed-beep C3 (2026-12-02): cow-behaviour numbers superseded"),
     ("cow-model-2026-12-02", "2026-12-02", "cow model with C2/C3; gnss_mode 0 in the simulated ranches"),

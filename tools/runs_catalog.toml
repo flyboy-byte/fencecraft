@@ -556,6 +556,24 @@ status = "input"
 question = "OpenCollar checkout pinned at de11033 (their collar core, for comparisons)"
 docs = ["sim/opsim/opencollar.py"]
 
+[openpasture-v0.2.2]
+kind = "input"
+status = "input"
+question = "openpasture server source at release v0.2.2, read to build the collar bridge"
+docs = ["sim/docs/opencollar.md"]
+
+[openpasture-bin]
+kind = "input"
+status = "input"
+question = "openpasture 0.2.2 release server and its throwaway data folder (never bundled)"
+docs = ["sim/docs/opencollar.md"]
+
+[compare-collars]
+kind = "compare"
+status = "current"
+question = "Our collar, ours without the pulse and OpenCollar's core in the same paddock, herd starting inside (O67, O74)"
+docs = ["sim/docs/opencollar.md"]
+
 [_loose]
 kind = "ops"
 status = "tooling"

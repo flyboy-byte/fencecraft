@@ -24,13 +24,17 @@ job = spec_path.parent
 
 def run_side(side: str) -> dict:
     from opsim.devices import FencecraftBank, OpenCollarDevices, samples
+    from opsim.run import graze_inside
     from opsim.scenario import rect
     from opsim.simulation import Scenario, Simulation
     t0 = time.time()
-    world = Simulation(Scenario(cows=spec["cows"], cattle=spec["cattle"], seed=spec["seed"]))
     n = spec["cows"]
     w, h = spec["paddock_w"], spec["paddock_h"]
     box = [5, 5, 5 + w, 5 + h]
+    start = [box[0] + 10, box[1] + 10, box[2] - 10, box[3] - 10]  # the herd starts inside the fence (O74)
+    world = Simulation(Scenario(cows=n, cattle=spec["cattle"], seed=spec["seed"], start_box=start))
+    if spec.get("grazed_inside", 1.0) < 1:  # a grazed paddock beside fresh grass, so cattle lean on the fence
+        graze_inside(world.pasture, [rect(*box)], spec["grazed_inside"])
     bank = (FencecraftBank(n, spec["seed"], world.now, world.pasture) if side.startswith("fencecraft")
             else OpenCollarDevices(n, world.pasture))
     plan = random.Random(f"compare-plan-{spec['seed']}")  # the same for both sides
@@ -41,7 +45,7 @@ def run_side(side: str) -> dict:
     move_at = int(secs * 0.4) if spec["fence_move"] else -1
     restarted = {}
     trace = hashlib.sha256()
-    inside_s = total = audio = pulses = escapes = 0
+    inside_s = total = audio = pulses = escapes = far_out = 0
     was_in = [True] * n
     kinds = {}
     try:
@@ -81,6 +85,7 @@ def run_side(side: str) -> dict:
             xs, ys = world.herd.x, world.herd.y
             ins = (xs >= box[0]) & (xs <= box[2]) & (ys >= box[1]) & (ys <= box[3])
             inside_s += int(ins.sum())
+            far_out += int(((xs < box[0] - 10) | (xs > box[2] + 10) | (ys < box[1] - 10) | (ys > box[3] + 10)).sum())
             total += n
             for i in range(n):
                 if was_in[i] and not ins[i]:
@@ -88,7 +93,7 @@ def run_side(side: str) -> dict:
                 was_in[i] = bool(ins[i])
     finally:
         bank.close()
-    return {"inside": inside_s / total, "escape_events": escapes, "audio_cow_s": audio, "pulses": pulses, "cues": kinds,
+    return {"inside": inside_s / total, "escape_events": escapes, "far_out_cow_s": far_out, "audio_cow_s": audio, "pulses": pulses, "cues": kinds,
             "trace_sha": trace.hexdigest(), "wall_s": round(time.time() - t0, 1)}
 
 
