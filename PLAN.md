@@ -30,18 +30,23 @@ has used it yet; the owner has talked to some who are interested.
 6. The project in three parts (FOSS idea, working with openpasture, the business): a leaning, not decided.
 
 ## Next, in order (take the top open one)
+Reordered 2026-12-07 (owner, #115): evidence first. Why: [the three-part thesis](docs/audits/claude-three-part-thesis-2026-12-07.md).
 | # | Item | Done when |
 |---|---|---|
 | 1 | **Ship collar firmware 3** | The sim's safety monitor accepts a way-home pulse after remembered warnings (`sim/opsim/scenario.py:285` expects a full tone); the app shows a cow "behind the moving line, held by the outer fence" (event `BEHIND`); AGENTS, SPEC and the manual say warnings are remembered across her turns; the outer ring goes on every guided step (v6, v7, v8, rotations); then `tools/release.sh` on the owner's word |
-| 2 | **App polish, screen by screen** | Every screen walked at 390 and 412 px (screenshots to the owner), each problem fixed: map and move card (closed ground darkened like openpasture), Herd tab, cow sheet, Fence tab and Move herd, alerts, More, private-ranch start; a newcomer can make a ranch, draw a paddock and move the herd unaided |
-| 3 | **Enclosure research** (`hardware/docs/collar-enclosure-research.md`) | How cattle collars are built (Nofence, Gallagher, Halter, Vence, openpasture's CC-BY collar docs): top unit and weight, strap, buckle, sizes and weights, sealing, UV and cold, antennas, buzzer, panel, pulse contacts, tamper, repair, small-batch routes and costs; a recommended first form factor; claims tagged |
-| 4 | **Collar hardware on paper** | Real sizes and weights of the Wio L1, cell, panel and pulse board; how the pulse reaches the cow through hair; a priced shopping list for 1 and 5 collars (not ordered); a rough box in SolidCraft; accelerometer or not (the L1 has no IMU) |
-| 5 | **Pulse board to stage 4** (`hardware/stimulus/`, pcb-design skill) | Redesigned for **1-2 J** (owner, 2026-12-07; the v0 design was 0.31 J at 250 V); requirements put to the owner on a phone page; every part sourced with stock and price; a perfboard plan testable with a multimeter; schematic as code; a fit check. Also: one carrier board joining the Wio, pulse board, cell, panel and buzzer, or wires? |
-| 6 | **Business** | A one-page answer to Gallagher (price over 5 years, 3 ft accuracy, warranty); cost of goods at 1, 50 and 500 from real part prices; a proposed price and model; the ranchers he talked to written up in `docs/interviews/` without names |
-| 7 | **openpasture** | Why their 20-minute move stalled at 6-7 of 12 (read their sweep rules first); [their study](docs/research/competitor-openpasture-2026-12-01.md) updated; an issue drafted offering our cattle on their collar core over their protocol, for the owner's OK (their rule: an issue before anything bigger than a fix) |
-| 8 | **Wrapping fence (v8)** | The owner runs one in his private ranch after item 1 ships; we read it and change what it shows. It stays a private-ranch trial until he says |
-| 9 | **Road sides and urgent alerts** (owner: "more aggressive on largest borders") | An edge marked as road puts the collar's line 30 m inside it; a cow behind the moving line near a road, or out through a road side, is pushed at once as urgent; fresh warnings on the outer line |
-| 10 | **Three parts** | A README with three sections pointing at what exists; folders only when the owner decides |
+| 2 | **Ranchers see the demo** | 3-5 ranchers walked through it with `docs/business/rancher-walkthrough.md`, adding *buy outright, or pay for setup and service?* and *what would you not give up from your current system?*; each written up in `docs/interviews/` without names. The owner does the talking; we prepare the walkthrough and the questions |
+| 3 | **One Wio L1 tracker, no pulse** | A priced order for one Wio Tracker L1 + cell + panel for the owner to buy (money: his call); a firmware build that only logs GPS fixes, current and LoRa reception to flash; a test plan: static at a surveyed point, walked along a real fence, carried by hand at cow height; what each result changes in the sim (GPS error model, battery draw, range) |
+| 4 | **Pulse requirements, before any board** | Delivered vs stored energy (our 2 J is stored, ½CV²); what commercial collars publish (Nofence: up to 0.7 J cattle, 0.34 J sheep, its manual); what welfare review and standards a *sold* collar needs; a requirements page for the owner to set the target. Until then: no redesign, and the owner says whether `ENERGY_CEILING_MJ_CATTLE` (2000, `limits.hpp:62`) goes back to 450 meanwhile. The firmware's level table still tops out at 0.3 J |
+| 5 | **openpasture** | Why their 20-minute move stalled at 6-7 of 12 (read their sweep rules first); [their study](docs/research/competitor-openpasture-2026-12-01.md) updated; an issue drafted offering our sim with their core, the stalled move as a reproducible case, and a question about a shared device schema, for the owner's OK (their rule: an issue before anything bigger than a fix) |
+| 6 | **Device-message boundary, on paper** | `server/docs/device-messages.md`: one transport-free set of messages (position, status, event, fence ack, config) mapped from today's base-agent frames, and how an LTE collar or OpenCollar would arrive the same way. No code until openpasture answers or an LTE collar is on the table (owner, #115) |
+| 7 | **Enclosure research** (`hardware/docs/collar-enclosure-research.md`) | How cattle collars are built (Nofence, Gallagher, Halter, Vence, openpasture's CC-BY collar docs): top unit and weight, strap, buckle, sizes and weights, sealing, UV and cold, antennas, buzzer, panel, pulse contacts, tamper, repair, small-batch routes and costs; a recommended first form factor; claims tagged |
+| 8 | **Collar hardware on paper** | Real sizes and weights of the Wio L1, cell, panel and pulse board; how the pulse reaches the cow through hair; a priced shopping list for 1 and 5 collars (not ordered); a rough box in SolidCraft; accelerometer or not (the L1 has no IMU). Off-the-shelf boards through the first 5-10 collars; a carrier board only after hand-building 5 shows where wiring fails |
+| 9 | **Business** | A one-page answer to Gallagher (price over 5 years, 3 ft accuracy, warranty); cost of goods at 1, 50 and 500 from real part prices; service priced with site visits in it (one panhandle visit is a day); a proposed price and model, PROPOSED until ranchers (item 2) answer |
+| 10 | **App polish, screen by screen** | Aimed first at what item 2's ranchers see. Every screen walked at 390 and 412 px (screenshots to the owner), each problem fixed: map and move card (closed ground darkened like openpasture), Herd tab, cow sheet, Fence tab and Move herd, alerts, More, private-ranch start; a newcomer can make a ranch, draw a paddock and move the herd unaided |
+
+**Waiting for a real GPS track (item 3)**, not before: wrapping fence v8 (the owner may still try one in his private
+ranch), road sides and urgent alerts ("more aggressive on largest borders"), more cow-model work. **Waiting for the
+owner:** the three-part README and folders.
 
 ## Decided 2026-12-07 (owner)
 - Moving fences carry an **outer ring**: a cow through the moving line is held by the bigger fence (#111), on every
@@ -49,8 +54,10 @@ has used it yet; the owner has talked to some who are interested.
 - An **escaped cow is guided home** (#112): GPS every second, sound while she heads away, silence when she turns, the
   warnings remembered across her turns, then a pulse. Numbers PROPOSED: 2 pulses an escape, 30 min, 2 warned turns, a
   turn counts after 3 s.
-- **Cattle pulse ceiling 1-2 J** (was 0.45 J in code and design). Collar constant raised to 2 J; the pulse board is
-  redesigned for it; still far under the 5 J limit of IEC 60335-2-76.
+- ~~**Cattle pulse ceiling 1-2 J**~~ reopened the same day (#113): **requirements first**, no energy target until the
+  pulse requirements (Next 4) are in. The collar constant is still 2 J in code; the level table still stops at 0.3 J.
+- **Evidence first** (#115): Next reordered; business docs stay public; a device-message boundary designed now, built
+  later.
 - App: polish, not a redesign. The three-part split: a leaning.
 - **Subscriptions allowed for optional service** (#8 changed; owner: "the foss and business are different but can
   coexist"): self-hosting stays free; managed hosting, updates, setup
