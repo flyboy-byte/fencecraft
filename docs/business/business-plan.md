@@ -10,11 +10,11 @@ estimates (**INF**) or vendor claims (**REP**) unless a source says otherwise. M
 | | |
 |---|---|
 | Product | Virtual-fence collars for cattle (#73), a LoRa base for the ranch (#2), and the ranch app |
-| Model | **Hardware kits + an optional hosted service** (#8, owner). Self-hosting stays free and open (#1) |
+| Model | **Hardware kits + optional paid service** (#8, owner; subscriptions allowed for hosting, updates, setup and custom work since 2026-12-07). Self-hosting stays free and open (#1) |
 | End goal | Real collars to sell; the demo and sim are the proving ground (#70, owner) |
 | Cost target | ~$100 a collar (#47, owner) |
 | Where first | Texas panhandle south toward Midland, eastern New Mexico (#16) |
-| Pitch, one line | Virtual fencing you buy once: no per-head subscription, no cell coverage needed, repairable, and you can try the whole thing on a simulated ranch before you buy |
+| Pitch, one line | Virtual fencing you own: buy the collars once and self-host free, or pay us to run and support it; no cell coverage needed, repairable, and you can try the whole thing on a simulated ranch before you buy |
 
 ## 2. Who buys first (INFERRED until interviews say otherwise)
 - **Cow-calf and stocker operators with 50-500 head**, on pasture or rangeland where cross-fencing is expensive
@@ -39,7 +39,7 @@ Per collar, small batch, built on the Wio Tracker L1 (#101):
 What it means against the market (100 head, 5 years, hardware only for us):
 | | Year 1 | 5 years | Per head per year |
 |---|---|---|---|
-| Fencecraft at a **$199 collar price**, base $300, no subscription | ~$20,200 | ~$20,200 (+ repairs) | ~$40 |
+| Fencecraft at a **$199 collar price**, base $300, self-hosted | ~$20,200 | ~$20,200 (+ repairs) | ~$40 |
 | Nofence (~$289 collar + subscription, ~$97/head/yr all-in, REP) | | ~$48,500 | ~$97 |
 | Halter ($8/collar/month + towers, REP) | | ~$48,000 + towers | ~$96 + towers |
 | openpasture OpenCollar ($249 target, no stimulus yet, REP) | ~$24,900 + LTE-M data | ~$24,900 + data | ~$50 + data |
@@ -86,12 +86,14 @@ At a $199 price and ~$100 cost, the gross margin is about $100 a collar before s
 
 Hosted service (optional, #8): the engine already runs many ranches on one small VPS (sandboxes do it today). Proposed:
 free up to ~25 head (hobby), then a flat ~$10-20 a ranch a month or ~$0.50 a head a month, whichever reads simpler to
-ranchers. Cost to us is cents a ranch (ROADMAP Scale 3). Never required: self-host for free.
+ranchers (PROPOSED; ChatGPT's PR #79 models $20-50 a ranch a month with a support-hours break-even). Server cost is cents a
+ranch, but support, updates and custom work are the real cost of the service and must be priced in. Never required:
+self-host for free.
 
 ## 4. Why us (and what isn't true yet)
 | Claim | True today? |
 |---|---|
-| No subscription | By design, yes |
+| No required subscription | By design, yes: self-hosting is free; paid service is optional (#8, 2026-12-07) |
 | Works with no cell coverage | By design (LoRa + base), **range never tested** (T5) |
 | Try it before you buy | **Yes, live**: public ranch + own-ranch sandboxes; nobody else offers this |
 | Paddocks, rotations, guided moves, strip grazing in the app | Built and live, simulated collars only |

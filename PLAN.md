@@ -52,6 +52,10 @@ has used it yet; the owner has talked to some who are interested.
 - **Cattle pulse ceiling 1-2 J** (was 0.45 J in code and design). Collar constant raised to 2 J; the pulse board is
   redesigned for it; still far under the 5 J limit of IEC 60335-2-76.
 - App: polish, not a redesign. The three-part split: a leaning.
+- **Subscriptions allowed for optional service** (#8 changed; owner: "the foss and business are different but can
+  coexist"): self-hosting stays free; managed hosting, updates, setup
+  and custom work can be paid. No price approved. ChatGPT's PRs #78 (research brief) and #79 (commercial thesis) stay
+  open as context; arithmetic in #79 checked, its competitor prices not fetched.
 
 ## Live, and not
 - **Live:** everything up to `7e7c917`: phone polish step 1, the wrapping-fence trial, the track-mode fix, the move's
