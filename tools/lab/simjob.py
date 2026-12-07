@@ -22,6 +22,8 @@ a = ["--ranch", str(code / "sim/ranches" / f"{f['ranch']}.toml"), "--ranch", str
      "--cattle", f["cattle"], "--level", f["level"], "--audio-scale", f["audio_scale"], "--zone-w", f["zone_w"],
      "--report-min", f["report_min"], "--plan", f["plan"], "--move-days", f["move_days"],
      "--edits-per-week", f["edits_per_week"], "--reboots-per-day", f["reboots_per_day"]]
+if "grazed_inside" in f:
+    a += ["--grazed-inside", f["grazed_inside"]]
 for k in ("gnss_mode", "sf", "tx_dbm_collar", "pl_exp", "batt_mah", "soc0", "i_gnss", "bw_hz", "shadow_db", "capture_db", "chg_w",
           "cap_meas_sigma"):
     if k in f:

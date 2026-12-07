@@ -20,7 +20,7 @@ Raw data: the public release [runs-archive-2026-12-07](https://github.com/flyboy
 | 7 | The radio is not in the fence loop: SF, power and path loss don't change containment | SEEN, 2-3 pairs; by design | Nothing; confirms the design rule |
 | 8 | Engine pipeline survives restarts and outages; no missed real escape in soaks | SEEN, 2- and 3-day soaks | One false escape alert and one traceback to look at (soak) |
 | 9 | Firmware and decoders: one sanitizer abort, one decoder crash found by fuzzing | SEEN | Both fixed 2026-12-07 (O63, O65) |
-| 10 | **The cattle questions are unanswered**: in the sim, cows almost never push the fence, so GPS error, pulse level, cow learning and fence plans show nothing | SEEN; low-grass test was built wrong (A1) | Fix the lab's pressure test before trusting any cue-design result (O71) |
+| 10 | **The cattle questions are unanswered**: in the sim, cows almost never push the fence, so GPS error, pulse level, cow learning and fence plans show nothing | SEEN; low-grass test was built wrong (A1) | **Pressure test fixed 2026-12-07** (grazed paddock, fresh outside: escapes 0 → 46 in a 2-day check). The cue-design comparisons still need running (O71) |
 | 11 | Pulse strength has no effect on simulated cows (the cow model ignores it) | SEEN in code | Pulse level can't be tuned in the sim; it's a hardware/real-cow question (O70, Q17) |
 | 12 | Radio loss at 100 collars is 11-16 % of uplinks and about 30 % of downlinks (W4, 6 h at 2-10 min reports), mostly collisions; the older 5.8 % figure is out of date | SEEN, one seed per rate | Matters at scale; the fence doesn't depend on it, but alerts and moves are slower (O29) |
 

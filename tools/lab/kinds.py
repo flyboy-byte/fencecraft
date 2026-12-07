@@ -361,7 +361,9 @@ def pair_spec(rng, n, **fixed):
     base["factors"].update(extra, ranch=rng.choice(PAIR_RANCHES), season=rng.choice(BATTERY_WEATHER if axis in BATTERY_AXES else SEASONS + STRESS_WEATHER), plan="strip",
                            cattle=rng.choice(["dry", "dry", "mixed"]))
     base["factors"].update({"start_month": rng.choice([1, 4, 7, 10]), "origin": "34.3,-104.95",
-                            "biomass0": rng.choice([0.15, 0.25, 0.35] if axis in PRESSURE_AXES else [0.3, 0.6, 1.0])})  # hungry herds test the fence; at full grass nothing escapes
+                            "biomass0": rng.choice([0.6, 1.0])})
+    if axis in PRESSURE_AXES:  # pressure on the fence: the paddock grazed down, fresh grass outside (O71; scaling the
+        base["factors"]["grazed_inside"] = rng.choice([0.25, 0.4])  # grass everywhere took the pull away, audit A1)
     spec = {"kind": "pair", "n": n, "axis": axis, "levels": levels, "base": base, "cows": cows, "days": days,
             "level_timeout_s": int(900 + days * cows * 25), "factors": {"axis": axis, "ranch": base["factors"]["ranch"],
                                                                      "season": base["factors"]["season"]}}

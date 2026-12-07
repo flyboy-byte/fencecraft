@@ -45,6 +45,32 @@ SAVE_EVERY_S = 60  # sim seconds between saves of state.npz
 PANEL_PEAK_MA = 45.0
 
 
+
+def _in_ring(x: np.ndarray, y: np.ndarray, ring) -> np.ndarray:
+    """Even-odd rule, vectorised: which of the points (x, y) lie inside the polygon `ring`."""
+    inside = np.zeros(x.shape, dtype=bool)
+    n = len(ring)
+    for k in range(n):
+        (x1, y1), (x2, y2) = ring[k], ring[(k + 1) % n]
+        crosses = (y1 > y) != (y2 > y)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            xc = x1 + (y - y1) * (x2 - x1) / (y2 - y1)
+        inside ^= crosses & (x < xc)
+    return inside
+
+
+def graze_inside(pasture, rings, factor: float):
+    """Eat the grass inside the first fence down to `factor` of what it was; the land outside stays as it is (O71,
+    lab audit A1: scaling the grass everywhere took the pull off the fence)."""
+    nx, ny = pasture.grass.shape
+    gx, gy = np.meshgrid(np.arange(nx), np.arange(ny), indexing="ij")
+    x = (gx + 0.5) * pasture.cell - pasture.margin_used
+    y = (gy + 0.5) * pasture.cell - pasture.margin_used
+    inside = _in_ring(x, y, rings[0])
+    for hole in rings[1:]:
+        inside &= ~_in_ring(x, y, hole)
+    pasture.grass[inside] *= factor
+
 def _season(name: str) -> str:
     if name.startswith("trace:"):
         trace_path(name)  # raises ValueError if there is none
@@ -78,6 +104,9 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--shift-m", type=float, default=30.0, help="edge move for --plan shift")
     ap.add_argument("--move-days", type=float, default=2.0, help="days between fence moves")
     ap.add_argument("--edits-per-week", type=float, default=3.0, help="fake owner's fence edits (plan strip)")
+    ap.add_argument("--grazed-inside", type=float, default=1.0,
+                    help="multiply the grass inside the first fence by this at the start (O71: a grazed-down paddock "
+                         "beside fresh grass is what makes cattle lean on a fence; 1 leaves it)")
     ap.add_argument("--cow-response", choices=["normal", "poor"], default="normal",
                     help="poor: cows that respond to audio less and learn slower")
     ap.add_argument("--outage", action="append", default=[], metavar="START_H:HOURS", help="base radio off for a while")
@@ -285,6 +314,8 @@ class Runner:
                 self.owner.next_move = min(self.owner.next_move, self.now() + a.move_days * 86400)
         else:
             self.owner.initial(self.now(), self.backend.submit)
+            if a.grazed_inside < 1:
+                graze_inside(self.pasture, self.owner.rings(), a.grazed_inside)
         self.metrics = Metrics(n, self.species, a.audio_scale, str(self.out / "metrics.jsonl"), not a.keep_going)
         self.stop = False
         self.mark = self._totals()
