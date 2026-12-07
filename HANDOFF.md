@@ -24,9 +24,9 @@ Earlier versions of this file (each day's detail): git history.
   Rancher demo kit: [rancher-walkthrough](docs/business/rancher-walkthrough.md). No rancher has tried it yet (O39).
 
 - **The lab is OFF** (owner, 2026-12-07) and must stay off: units disabled and moved to `runs/lab/systemd-disabled/`.
-  **Next:** a larger model audits it, starting at [lab-audit-brief](docs/research/lab-audit-brief-2026-12-07.md). Data
-  is local in `runs/lab/` (sorted in `runs/lab/audit/`). Main gap: simulated cattle almost never leave the fence, so
-  cue, GPS-error and pulse-level questions are unanswered. Don't restart or retune the lab before the audit.
+  **Audited 2026-12-07:** [opus-lab](docs/audits/opus-lab-2026-12-07.md) (brief: [lab-audit-brief](docs/research/lab-audit-brief-2026-12-07.md)). Data
+  is local in `runs/lab/` (sorted in `runs/lab/audit/`). Top items: track mode pulses standing cattle (firmware, O64);
+  low grass and compare paddocks were lab bugs; the cow model has no pulse strength. Owner picks fixes; lab stays off.
 
 ## To release
 `tools/release.sh "what changed"` (about 11 minutes; `--check-only` first if unsure). Needs a clean `main` level with

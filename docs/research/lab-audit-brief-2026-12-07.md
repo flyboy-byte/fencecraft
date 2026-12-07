@@ -1,5 +1,7 @@
 # Lab audit brief (2026-12-07)
 
+**Audited the same day:** [opus-lab-2026-12-07](../audits/opus-lab-2026-12-07.md). It corrects the OpenCollar line below (a tie on inside, not +0.055).
+
 For a larger model auditing the test lab and its data. Written by Claude (Sonnet 5.5), who built the lab: treat every
 conclusion here as a claim to check. Evidence tags: **SEEN** (read in records, logs or code), **INFERRED**, **UNKNOWN**.
 
