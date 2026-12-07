@@ -30,11 +30,12 @@ def _num(x):
 
 
 # ------------------------------------------------------------------ sim: the whole ranch simulator, any flags
+# motion: track is known-bad (O64), so only 1 in 10 random runs use it, to keep watching
 def sim_spec(rng: random.Random, n: int, **fixed) -> dict:
     cows = rng.choice([10, 10, 20, 50, 50, 100])
     days = rng.choice([0.5, 1, 1, 2, 3, 5]) if cows <= 50 else rng.choice([0.5, 1, 1, 2])
     f = {"ranch": rng.choice(RANCHES), "response": rng.choice(["normal", "normal", "poor"]),
-         "motion": rng.choice(["doppler", "doppler", "track"]), "season": rng.choice(SEASONS),
+         "motion": rng.choice(["doppler"] * 9 + ["track"]), "season": rng.choice(SEASONS),
          "cattle": rng.choice(CATTLE), "level": rng.choice([1, 1, 2, 3]), "audio_scale": rng.choice([5, 10, 10, 15, 20]),
          "zone_w": rng.choice([5, 10, 15, 15, 25, 50]), "report_min": rng.choice([5, 10, 10, 15, 30]),
          "plan": rng.choice(["strip", "strip", "shift", "shapes", "static"]),
@@ -62,7 +63,7 @@ def sim_spec(rng: random.Random, n: int, **fixed) -> dict:
               "tau_s": r2.choice([30, 120, 300]), "white_m": r2.choice([0.2, 0.5, 1.5]),
               "bad_every_h": r2.choice([2, 6, 6, 24]), "bad_factor": r2.choice([2, 3, 6]),
               "drop_every_h": r2.choice([3, 12, 12, 48]), "origin": r2.choice(ORIGINS),
-              "start_month": r2.choice([1, 3, 5, 6, 7, 9, 11])})
+              "start_month": r2.choice([1, 3, 5, 6, 7, 9, 11]), "biomass0": r2.choice([0.3, 0.6, 1.0, 1.0])})
     if f["ranch"] == "big-rangeland":
         cows, days = r2.choice([10, 20]), r2.choice([0.5, 1, 2])
     spec = {"kind": "sim", "n": n, "cows": cows, "days": days, "seed": rng.randrange(1, 10**6), "factors": f,
@@ -109,13 +110,15 @@ def sim_judge(job: Path, spec: dict, rc: int) -> dict:
     if why:
         return {**out, "status": "invalid", "why": why}
     f = out["flags"]
+    out["known"] = []
     if m["violations_n"]:
-        f.append(f"{m['violations_n']} safety violations")
+        (out["known"] if f0.get("motion") == "track" else f).append(
+            f"{'O64: ' if f0.get('motion') == 'track' else ''}{m['violations_n']} safety violations")
     if r["containment"] < 0.98:
         f.append(f"containment {r['containment']}")
     for k in ("events_dropped", "stim_faults", "misfires"):
         if r.get(k):
-            f.append(f"{k} {r[k]}")
+            (out["known"] if k == "stim_faults" and r[k] <= 2 else f).append(f"{'O66: ' if k == 'stim_faults' else ''}{k} {r[k]}")
     return out
 
 
@@ -246,9 +249,14 @@ def exit_judge(job: Path, spec: dict, rc: int) -> dict:
         flags.append(f"{k}: expected output missing ({MUST[k]})")
     if k in MUST_NOT and (m := re.search(MUST_NOT[k], log)):
         flags.append(f"{k}: {m.group(0)}")
+    known = []
+    if k == "fwasan" and flags:
+        known, flags = [f"O63: {flags[0]}"], []
+    if k == "fuzz" and flags and "IndexError" in log and '"unexpected": 1,' in log:
+        known, flags = ["O65: decode_fence_blob IndexError"], []
     if flags:
         flags.append(log.strip()[-200:])
-    return {"status": "ok", "metrics": {"exit": rc}, "flags": flags, "why": []}
+    return {"status": "ok", "metrics": {"exit": rc}, "flags": flags, "why": [], "known": known}
 
 
 def pytest_cmd(job: Path, spec: dict, py: str) -> list[str]:
@@ -337,7 +345,8 @@ def pair_spec(rng, n, **fixed):
     base.update(cows=cows, days=days, seed=rng.randrange(1, 10**6))
     base["factors"].update(extra, ranch=rng.choice(PAIR_RANCHES), season=rng.choice(SEASONS), plan="strip",
                            cattle=rng.choice(["dry", "dry", "mixed"]))
-    base["factors"].update({"start_month": rng.choice([1, 4, 7, 10]), "origin": "34.3,-104.95"})
+    base["factors"].update({"start_month": rng.choice([1, 4, 7, 10]), "origin": "34.3,-104.95",
+                            "biomass0": rng.choice([0.3, 0.6, 1.0])})  # hungry herds test the fence; at full grass nothing escapes
     spec = {"kind": "pair", "n": n, "axis": axis, "levels": levels, "base": base, "cows": cows, "days": days,
             "level_timeout_s": int(900 + days * cows * 25), "factors": {"axis": axis, "ranch": base["factors"]["ranch"],
                                                                      "season": base["factors"]["season"]}}
@@ -361,13 +370,17 @@ def pair_judge(job: Path, spec: dict, rc: int) -> dict:
     bad = {lv: v["why"] for lv, v in d["levels"].items() if v["status"] != "ok"}
     if bad:
         return {"status": "invalid", "metrics": {}, "flags": [], "why": [f"level {lv}: {w}" for lv, w in list(bad.items())[:3]]}
-    m, flags = {}, []
+    m, flags, known = {}, [], []
     for lv, v in d["levels"].items():
         for k in PAIR_METRICS:
             if _num(v["metrics"].get(k)):
                 m[f"{k}@{lv}"] = v["metrics"][k]
-        flags += [f"@{lv}: {x}" for x in v["flags"]]
-    return {"status": "ok", "metrics": m, "flags": flags, "why": []}
+        for x in v["flags"]:
+            if "safety violations" in x and lv == "track" or x.startswith("stim_faults"):
+                known.append(f"@{lv}: {x}")
+            else:
+                flags.append(f"@{lv}: {x}")
+    return {"status": "ok", "metrics": m, "flags": flags, "why": [], "known": known}
 
 
 def noop_clean(job: Path):
@@ -390,13 +403,13 @@ def _plain_spec(name):
 
 
 KINDS = {k.name: k for k in [
-    Kind("sim", sim_spec, sim_cmd, sim_judge, sim_clean, weight=45, timeout=3 * 3600, rss_gb=3.0),
-    Kind("pair", pair_spec, pair_cmd, pair_judge, noop_clean, weight=30, timeout=4 * 3600, rss_gb=3.0, slots=2),
-    Kind("compare", compare_spec, compare_cmd, compare_judge, compare_clean, weight=15, timeout=2 * 3600, rss_gb=2.0,
+    Kind("sim", sim_spec, sim_cmd, sim_judge, sim_clean, weight=20, timeout=3 * 3600, rss_gb=3.0),
+    Kind("pair", pair_spec, pair_cmd, pair_judge, noop_clean, weight=55, timeout=4 * 3600, rss_gb=3.0, slots=2),
+    Kind("compare", compare_spec, compare_cmd, compare_judge, compare_clean, weight=12, timeout=2 * 3600, rss_gb=2.0,
          needs=("opencollar",)),
-    Kind("engine", engine_spec, engine_cmd, engine_judge, engine_clean, weight=6, timeout=3 * 3600, rss_gb=6.0,
+    Kind("engine", engine_spec, engine_cmd, engine_judge, engine_clean, weight=5, timeout=3 * 3600, rss_gb=6.0,
          slots=1, needs=("docker",)),
-    Kind("herdmove", herdmove_spec, herdmove_cmd, herdmove_judge, weight=4, timeout=2 * 3600, rss_gb=4.0, slots=1,
+    Kind("herdmove", herdmove_spec, herdmove_cmd, herdmove_judge, weight=3, timeout=2 * 3600, rss_gb=4.0, slots=1,
          needs=("docker",)),
     # regression kinds: scheduled every N jobs, not drawn at random
     Kind("pytest", _plain_spec("pytest"), pytest_cmd, exit_judge, every=100, timeout=2400, rss_gb=4.0, slots=1, needs=("docker",)),

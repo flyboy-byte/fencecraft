@@ -14,7 +14,8 @@ f = spec["factors"]
 code = Path(os.environ.get("LAB_CODE", Path(__file__).resolve().parents[2]))
 
 gps = {k: f[k] for k in ("sigma_m", "tau_s", "white_m", "bad_every_h", "bad_factor", "drop_every_h") if k in f}
-(job / "ranch-override.toml").write_text("[gps]\n" + "".join(f"{k} = {v}\n" for k, v in gps.items()))
+(job / "ranch-override.toml").write_text("[gps]\n" + "".join(f"{k} = {v}\n" for k, v in gps.items())
+                                         + (f"[pasture]\nbiomass0 = {f['biomass0']}\n" if "biomass0" in f else ""))
 a = ["--ranch", str(code / "sim/ranches" / f"{f['ranch']}.toml"), "--ranch", str(job / "ranch-override.toml"),
      "--cows", spec["cows"], "--days", spec["days"], "--seed", spec["seed"], "--out", job / "out", "--track-s", 0,
      "--keep-going", "--speed", 0, "--cow-response", f["response"], "--motion", f["motion"], "--weather", f["season"],

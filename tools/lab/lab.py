@@ -488,7 +488,7 @@ class Lab:
             k.clean(d)
         except Exception as e:
             self.error(f"clean {j.id}: {e}")
-        self.record(j, res["status"], res["metrics"], res["flags"], res["why"], rc)
+        self.record(j, res["status"], res["metrics"], res["flags"], res["why"], rc, res.get("known"))
         self.write_active()
 
     def judge_canary(self, res: dict) -> dict:
@@ -517,7 +517,7 @@ class Lab:
         self.canary["checked"] += 1
         return res
 
-    def record(self, j: Job, status: str, metrics: dict, flags: list, why: list, rc=None):
+    def record(self, j: Job, status: str, metrics: dict, flags: list, why: list, rc=None, known=None):
         d = self.out / "jobs" / j.id
         tail = ""
         if status != "ok" or flags:
@@ -529,7 +529,7 @@ class Lab:
              "wall_s": round(now() - j.t0, 1), "rss_max_mb": round(j.rss_max / 1e6), "attempt": j.attempt, "rc": rc,
              "commit": self.commit, "canary_ok_at_start": j.canary_ok, "factors": j.spec.get("factors", {}),
              "cows": j.spec.get("cows"), "days": j.spec.get("days"), "seconds": j.spec.get("seconds"),
-             "metrics": metrics, "flags": flags, "why": why, "tail": tail}
+             "metrics": metrics, "flags": flags, "known": known or [], "why": why, "tail": tail}
         if "canary" in metrics:
             r["canary"] = metrics.pop("canary")
         with self.lock:
@@ -781,7 +781,7 @@ class Lab:
         for r in done:
             row = {"id": r["id"], "seq": r["seq"], "kind": r["kind"], "status": r["status"], "commit": r["commit"],
                    "t_end": iso(r["t_end"]), "wall_s": r["wall_s"], "rss_max_mb": r["rss_max_mb"], "cows": r.get("cows"),
-                   "days": r.get("days"), "canary_ok_at_start": r["canary_ok_at_start"], "flag_count": len(r["flags"]),
+                   "days": r.get("days"), "canary_ok_at_start": r["canary_ok_at_start"], "flag_count": len(r["flags"]), "known_issue": " | ".join(r.get("known", []))[:200],
                    "flags": " | ".join(r["flags"])[:300], "why": " | ".join(r["why"])[:300]}
             row.update({f"factor.{k}": v for k, v in r["factors"].items()})
             row.update({f"metric.{k}": v for k, v in r["metrics"].items() if isinstance(v, (int, float, str))})
