@@ -137,6 +137,9 @@ support load and cost per head (Phase 3), Renode (Phase 2). Detail: the history 
 ## 4. Open items, all in one place
 **Since 2026-12-04 the list is [docs/open-items.md](docs/open-items.md).** What follows is the detail behind older rows;
 some finished ones are not struck through here.
+**Test lab (off since 2026-12-07):** its findings are in open-items "Test lab findings" (O63-O84). Biggest: track
+motion mode pulses standing cattle (O64); low grass and compare setups were lab bugs (O71, O74); the cow model has no
+pulse strength (O70). Audit: [docs/audits/opus-lab-2026-12-07.md](docs/audits/opus-lab-2026-12-07.md).
 
 ### 4a. Open with the owner
 Product and demo (these affect current work):

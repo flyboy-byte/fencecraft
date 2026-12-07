@@ -53,7 +53,7 @@ Tests: `tests/` (Python, all rooms) and `firmware/common/tests/` (C++).
 Everything still open, in one list: [open-items.md](open-items.md).
 GPS accuracy and Gallagher parity: [research/gps-and-gallagher-parity-2026-12-04.md](research/gps-and-gallagher-parity-2026-12-04.md).
 The test lab's first day (what the long runs found, what they can and can't decide, what to measure first): [research/lab-first-day-2026-12-06.md](research/lab-first-day-2026-12-06.md); its data dictionary: `tools/lab/DATA.md`.
-- **[Lab audit brief](research/lab-audit-brief-2026-12-07.md)** (2026-12-07, lab now off): what to audit, results so far, where the data is, traps in it.
+- **[Lab audit brief](research/lab-audit-brief-2026-12-07.md)** (2026-12-07, lab now off; audited the same day): what to audit, results so far, where the data is, traps in it.
 - [Lab preliminary triage](research/lab-preliminary-triage-2026-12-06.md): what looks real and what looks like a sim problem (O69-O71).
 
 Auditing? Start at [audits/README.md](audits/README.md): how to check things and what is unproven.

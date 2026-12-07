@@ -70,13 +70,8 @@ Buckets: 688 clean; flagged 232 (F1-F7; F7 needs a check, F4 has no numbers); th
 - Everything is simulated. The cow model is fitted to little real data; GPS error, radio loss and currents are
   assumptions. The one measurement that would help most is Q15 (a real GPS log).
 
-## Faults in the lab itself (SEEN)
-| # | Fault | State |
-|---|---|---|
-| O72 | A stop from the app did not stick: `Restart=always` brought the lab back in 16 s | fixed in `lab.sh`/`watch.sh`, not run since |
-| O73 | Injected faults on `big-rangeland` name a collar the run lacks; 8 runs refused | open |
-| O74 | Compare runs with a herd outside are judged ok | open |
-| O75 | A herd-move job cut off by a restart leaves its database container running (2 found, stopped, not removed) | open |
+## Faults in the lab itself
+All in [open-items](../open-items.md) "Test lab findings" (O71-O84 for the lab; O72 closed).
 
 ## Where to write
 One report, `docs/audits/<model>-lab-<YYYY-MM-DD>.md`, findings as proposals (`file:line`, what is wrong, how to
