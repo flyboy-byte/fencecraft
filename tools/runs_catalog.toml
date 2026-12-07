@@ -1,0 +1,561 @@
+# What each folder in runs/ is, and whether its numbers still count. Read by tools/runs_archive.py.
+# Written 2026-12-07 by Claude from the folders themselves and the docs that cite them; "question" says what the run was
+# for, "verdict" what it found (or "not recorded"). Edit freely; the archive rebuild picks it up.
+#
+# status:
+#   evidence    results still count for the question, with the caveats in `trust`
+#   superseded  the code or the cow model changed since; keep for history, don't quote
+#   smoke       a check that something runs; its numbers mean nothing
+#   tooling     not results: scripts, screenshots, logs, scratch
+#   input       data or code the runs use (real datasets, toolchains, other projects)
+#
+# Dates that change what a number means (see `eras` in tools/runs_archive.py):
+#   2026-12-02  cow model changed (walls C2, missed beep no longer teaches C3): cow-behaviour numbers before it are superseded
+#   2026-12-04  gnss_mode 1 on in the simulated ranches; firmware default stays 0 (Q13)
+#   2026-12-06  the test lab starts (runs/lab)
+
+[lab]
+kind = "lab"
+status = "evidence"
+question = "Long unattended lab, 2026-12-06 to 12-07: random sims, paired one-setting experiments, firmware/fuzz/sanitizer jobs, OpenCollar compare, engine soaks"
+verdict = "Track mode pulses standing cattle (O64); wide zones cost pulses and battery; gnss_mode 1 halves energy; ours ties OpenCollar's core on inside, fewer escapes, less audio. Cattle questions unanswered (O71)."
+trust = "Use only rows with use=yes in the lab tables. Low-grass pairs and 150 m compare paddocks are invalid setups (O71, O74). Simulated cows."
+docs = ["docs/audits/opus-lab-2026-12-07.md", "docs/research/lab-audit-brief-2026-12-07.md", "docs/research/lab-first-day-2026-12-06.md"]
+
+[lab-analysis]
+kind = "scratch"
+status = "tooling"
+question = "Claude's ad-hoc analysis scripts for the lab, 2026-12-06"
+
+[lab-oc]
+kind = "scratch"
+status = "smoke"
+question = "Smoke test of the three-arm OpenCollar compare job, 2026-12-06"
+
+[g1-gps-2026-12-04]
+kind = "batch"
+status = "evidence"
+question = "G1: how GPS error (sigma 0.8-6 m) changes escapes, pulses and warnings, open and strip layouts"
+verdict = "Escapes and warnings climb steeply above 3 m; the basis for the Gallagher parity table"
+trust = "GPS error model is assumed, not measured (Q15). Post cow-model change."
+docs = ["docs/research/gps-and-gallagher-parity-2026-12-04.md"]
+
+[g1b-gps-2026-12-05]
+kind = "batch"
+status = "evidence"
+question = "G1b: false warnings for a cow well inside a strip at 3 m GPS error"
+verdict = "About 25 warnings a day she can't make sense of (Q11)"
+trust = "Same GPS model caveat as G1."
+docs = ["docs/research/gps-and-gallagher-parity-2026-12-04.md", "docs/open-items.md"]
+
+[ranch-year-2026-12-04-nm]
+kind = "ranch-year"
+status = "evidence"
+question = "First ranch-year: NM dry cows, 600x400 m, 40 cows, four seasons"
+verdict = "250-380 mAh/collar/day; worst winter collar ~8 days: GPS on within 3 zones of the line sets battery life (PLAN 4b)"
+trust = "gnss_mode 0 (the costly mode); datasheet-class currents."
+docs = ["PLAN.md"]
+
+[ranch-year-gnss1-2026-12-04]
+kind = "ranch-year"
+status = "superseded"
+question = "Ranch-year with gnss_mode 1, first attempt (paused mid-way)"
+trust = "Incomplete; replaced by the 2026-12-05 gnss-0/gnss-1 seed pairs."
+docs = ["PLAN.md"]
+
+[ranch-year-gnss-0-2026-12-05]
+kind = "ranch-year"
+status = "evidence"
+question = "Q13: gnss_mode 0 against 1 over a ranch year, seed 1 (mode 0 arm)"
+verdict = "Worst winter collar 8 -> 16 days with mode 1; pulses +22 %; escapes 3 -> 9 (one seed)"
+trust = "Two seeds only; currents assumed."
+docs = ["firmware/docs/battery-estimate.md", "docs/open-items.md"]
+
+[ranch-year-gnss-0-seed2-2026-12-05]
+kind = "ranch-year"
+status = "evidence"
+question = "Q13 mode 0 arm, seed 2"
+docs = ["firmware/docs/battery-estimate.md"]
+
+[ranch-year-gnss-1-2026-12-05]
+kind = "ranch-year"
+status = "evidence"
+question = "Q13 mode 1 arm, seed 1"
+docs = ["firmware/docs/battery-estimate.md"]
+
+[ranch-year-gnss-1-seed2-2026-12-05]
+kind = "ranch-year"
+status = "evidence"
+question = "Q13 mode 1 arm, seed 2"
+docs = ["firmware/docs/battery-estimate.md"]
+
+[rescore-2026-12-02]
+kind = "scoring"
+status = "evidence"
+question = "F2: cow scoreboard after the C3 change (missed beep no longer teaches), seed 1"
+verdict = "23 of 28 pass; B2 1.82, B4 1.43, G1 0.153, A2 13.8 h, A4 6.44 miss"
+docs = ["sim/docs/cow-model.md", "PLAN.md"]
+
+[rescore-2026-12-02b]
+kind = "scoring"
+status = "evidence"
+question = "F2 rescore, seeds 2-3"
+docs = ["sim/docs/cow-model.md"]
+
+[rescore-2026-12-04]
+kind = "scoring"
+status = "evidence"
+question = "Cow scoreboard rerun 2026-12-04 (F8 work)"
+docs = ["docs/history/plan-queue-to-2026-12-04.md"]
+
+[score]
+kind = "scoring"
+status = "superseded"
+question = "Cow scoreboard against USDA steer collars (baseline and night-makeup variants), before the 2026-12-02 cow change"
+verdict = "72/81 scoreboard era"
+docs = ["sim/docs/cow-fitting.md", "sim/docs/standalone.md"]
+
+[calibrate-a]
+kind = "scoring"
+status = "superseded"
+question = "First cow calibration pass (behaviour and fence bands)"
+docs = ["sim/docs/cow-fitting.md"]
+
+[calibrate-b]
+kind = "scoring"
+status = "superseded"
+question = "Second cow calibration pass, 6 runs"
+docs = ["sim/docs/cow-fitting.md"]
+
+[calibrate-fit]
+kind = "scoring"
+status = "superseded"
+question = "Cow fit results 2026-11-27"
+docs = ["docs/history/audits/standalone-cattle-sim-assessment-2026-11-30.md"]
+
+[fence-fit]
+kind = "scoring"
+status = "superseded"
+question = "Fitting fence behaviour bands (B, G), 2026-11-27"
+docs = ["sim/docs/cow-fitting.md"]
+
+[f8-fit-2026-12-04]
+kind = "scoring"
+status = "evidence"
+question = "F8: refit fence behaviour off-band (B2, B4, G1), seed 4 runs"
+verdict = "Paused with the engine; not adopted (O22)"
+docs = ["docs/open-items.md"]
+
+[f8-reason-2026-12-04]
+kind = "scoring"
+status = "evidence"
+question = "F8: why warnings rise over a week (forage_by_intake trial)"
+verdict = "forage_by_intake fixes rising warnings on one seed, worsens strip avoidance; off by default (O22)"
+docs = ["HANDOFF.md"]
+
+[f6-2026-12-03]
+kind = "scoring"
+status = "evidence"
+question = "F6: cow model step size (1 s vs 5 s)"
+verdict = "Within 5 % pooled; done 2026-12-04"
+docs = ["docs/history/plan-queue-to-2026-12-04.md"]
+
+[f1-2026-12-02]
+kind = "trial"
+status = "evidence"
+question = "F1: guided-move gate on the changed cows"
+verdict = "Not passed: a cow loose on seed 3 (O23)"
+docs = ["sim/docs/guided-move.md"]
+
+[f1-seed3-why]
+kind = "trial"
+status = "evidence"
+question = "F1: why seed 3 left a cow loose"
+docs = ["sim/docs/guided-move.md"]
+
+[herd-move-2026-11-30]
+kind = "trial"
+status = "superseded"
+question = "First herd-move trials (open move), before guided moves"
+docs = ["docs/history/scopes/herd-move-scope.md"]
+
+[herd-move-trial-smoke]
+kind = "trial"
+status = "smoke"
+question = "Herd-move trial tool smoke test"
+
+[herd-move-open1]
+kind = "trial"
+status = "superseded"
+question = "Open move baseline for the guided-move comparison"
+docs = ["sim/docs/guided-move.md"]
+
+[herd-move-guide]
+kind = "trial"
+status = "superseded"
+question = "Guided move v1-v3 iterations"
+docs = ["sim/docs/guided-move.md"]
+
+[herd-move-guide2]
+kind = "trial"
+status = "superseded"
+question = "Guided move iteration"
+
+[herd-move-guide3]
+kind = "trial"
+status = "superseded"
+question = "Guided move iteration"
+
+[herd-move-guide-dbg]
+kind = "trial"
+status = "tooling"
+question = "Guided move debugging run"
+
+[herd-move-v4-e1]
+kind = "trial"
+status = "superseded"
+question = "Guided move v4 on the one engine (E1)"
+verdict = "v4 39/40/52 pulses on the old cows"
+docs = ["sim/docs/guided-move.md"]
+
+[herd-move-v4-e1-again]
+kind = "trial"
+status = "superseded"
+question = "Guided move v4 repeat"
+
+[herd-move-oldv4-s3]
+kind = "trial"
+status = "superseded"
+question = "Old v4 on seed 3, for comparison"
+
+[herd-move-v6]
+kind = "trial"
+status = "superseded"
+question = "Guided move v6, before the 2026-12-02 cow change"
+docs = ["sim/docs/guided-move.md", "docs/audits/claude-full-audit-2026-12-02.md"]
+
+[herd-move-v6-codex]
+kind = "trial"
+status = "superseded"
+question = "Guided move v6 as Codex ran it (audit cross-check)"
+docs = ["docs/audits/claude-full-audit-2026-12-02.md"]
+
+[v7-smoke]
+kind = "trial"
+status = "smoke"
+question = "Move system v7 smoke test"
+
+[v7-smoke2]
+kind = "trial"
+status = "smoke"
+question = "v7 smoke test"
+
+[v7-smoke3]
+kind = "trial"
+status = "smoke"
+question = "v7 smoke test"
+
+[v7-gate]
+kind = "trial"
+status = "evidence"
+question = "v7 gate attempt, 2026-12-02"
+docs = ["sim/docs/guided-move.md"]
+
+[v7-front-2026-12-04]
+kind = "trial"
+status = "evidence"
+question = "v7 with water at the front of the new paddock"
+docs = ["sim/docs/guided-move.md"]
+
+[v7-front-capped-2026-12-04]
+kind = "trial"
+status = "evidence"
+question = "v7 front-water with a capped report rate"
+docs = ["sim/docs/guided-move.md"]
+
+[v7-margin-2026-12-04]
+kind = "trial"
+status = "evidence"
+question = "v7 front-water gate rerun (paused mid-way, resumable with the same --out)"
+trust = "Incomplete; paused with the engine."
+docs = ["PLAN.md"]
+
+[live-trial-smoke]
+kind = "trial"
+status = "smoke"
+question = "Live-layout trial smoke test"
+
+[live-trial-2026-12-03]
+kind = "trial"
+status = "evidence"
+question = "Live-layout trial: moves on the live ranch's layout"
+docs = ["docs/history/plan-queue-to-2026-12-04.md"]
+
+[live-trial-2026-12-04]
+kind = "trial"
+status = "evidence"
+question = "Live-layout trials: fear-past, guided, new, on-the-way variants"
+docs = ["docs/history/plan-queue-to-2026-12-04.md"]
+
+[soak]
+kind = "trial"
+status = "evidence"
+question = "Engine soak: clean and disrupted (restarts, outages) through base, agent and engine"
+verdict = "Pipeline holds; backlog and false alerts recorded"
+docs = ["tools/soak.py"]
+
+[w4-loss]
+kind = "batch"
+status = "evidence"
+question = "W4 / F24c: radio loss at move-mode report rates, 100 collars"
+docs = ["docs/open-items.md"]
+
+[compare]
+kind = "batch"
+status = "superseded"
+question = "Movement strategies compared (doppler and others), 100 cows, 2026-11-26"
+docs = ["docs/history/sim/movement-strategies.md"]
+
+[knobs-big]
+kind = "sim"
+status = "superseded"
+question = "Early run with many knobs set, 80 cows"
+
+[first]
+kind = "sim"
+status = "superseded"
+question = "The first simulator run, 2026-11-26"
+
+[c100]
+kind = "sim"
+status = "superseded"
+question = "First 100-cow run (6 h)"
+
+[week10]
+kind = "sim"
+status = "superseded"
+question = "A week with 10 cows"
+
+[long100]
+kind = "sim"
+status = "superseded"
+question = "Two weeks with 100 cows"
+
+[fast100]
+kind = "sim"
+status = "superseded"
+question = "100 cows, normal response, a week (pairs with poor100)"
+
+[poor100]
+kind = "sim"
+status = "superseded"
+question = "100 cows, poor response, a week"
+verdict = "53 escapes against 25 for normal: response mattered in the old cow model (it doesn't now, O69)"
+
+[trained100]
+kind = "sim"
+status = "superseded"
+question = "100 trained cows, 3 days (pairs with reg100)"
+
+[reg100]
+kind = "sim"
+status = "superseded"
+question = "100 cows, regular, 3 days"
+
+[power]
+kind = "sim"
+status = "superseded"
+question = "Early battery/power run, 20 cows"
+
+[outage]
+kind = "sim"
+status = "superseded"
+question = "Base outage, 100 cows"
+
+[reboots]
+kind = "sim"
+status = "superseded"
+question = "Collar reboots, 20 cows"
+
+[dup]
+kind = "sim"
+status = "superseded"
+question = "Duplicate-message check, 20 cows"
+
+[shift]
+kind = "sim"
+status = "superseded"
+question = "Shift plan, 50 cows, 4 days"
+
+[uitest]
+kind = "ui"
+status = "smoke"
+question = "Viewer test run at 60x"
+
+[uitest2]
+kind = "ui"
+status = "smoke"
+question = "Viewer test run, static plan"
+
+[land-fix-2026-11-30]
+kind = "sim"
+status = "smoke"
+question = "Checks for the land/margin fix"
+docs = ["docs/history/scopes/sim-land-scope.md"]
+
+[gap-check-2026-11-30]
+kind = "scratch"
+status = "tooling"
+question = "Fence geometry gap check (C++ probe)"
+
+[engine-continuity-2026-12-01]
+kind = "trial"
+status = "evidence"
+question = "Engine continuity across restarts (E1-E4)"
+docs = ["sim/docs/guided-move.md"]
+
+[ranch]
+kind = "ops"
+status = "tooling"
+question = "The local ranch process's working folder"
+docs = ["server/docs/engine.md"]
+
+[live]
+kind = "ops"
+status = "tooling"
+question = "Live-ranch simulator working folder (local)"
+
+[vps]
+kind = "ops"
+status = "evidence"
+question = "Pulls from the live server (2026-11-28 to 11-30): reports, alerts, deliveries, feedback"
+trust = "Simulated herd on the live demo, not real cattle."
+docs = ["sim/opsim/vpsreport.py"]
+
+[fleet]
+kind = "ops"
+status = "evidence"
+question = "Fleet snapshots of the sandboxes, 2026-12-01"
+docs = ["tools/fleet.py"]
+
+[receipts]
+kind = "ops"
+status = "evidence"
+question = "Build receipts (what was built and checked)"
+docs = ["docs/build-sheets.md"]
+
+[release]
+kind = "ops"
+status = "tooling"
+question = "Release logs, 2026-12-05"
+
+[test-logs]
+kind = "ops"
+status = "tooling"
+question = "Test logs, 2026-11-30"
+
+[deploy-checks-2026-11-30]
+kind = "ops"
+status = "tooling"
+question = "Deploy rehearsals (reh5-reh7) and live checks; includes a 10-year ranch config"
+
+[pr-review-2026-11-30]
+kind = "scratch"
+status = "tooling"
+question = "PR review scratch (close-N error logs)"
+
+[standalone-pr46]
+kind = "scratch"
+status = "tooling"
+question = "Standalone sim PR #46 review"
+
+[standalone-audit-2026-11-30]
+kind = "scratch"
+status = "tooling"
+question = "Standalone audit scratch (empty)"
+
+[audit-cows-engine-2026-12-02]
+kind = "scratch"
+status = "tooling"
+question = "Audit probes for the cow/world engine (Codex #57)"
+
+[audit-recovery-2026-12-02]
+kind = "scratch"
+status = "tooling"
+question = "Audit probes for collar/base recovery (Codex #56)"
+
+[dbg]
+kind = "scratch"
+status = "tooling"
+question = "Debug run"
+
+[pt-full]
+kind = "ui"
+status = "tooling"
+question = "Phone tests on a full stack (screenshots, dbs)"
+
+[pt-move]
+kind = "ui"
+status = "tooling"
+question = "Phone test: move screen"
+
+[pt-sim]
+kind = "ui"
+status = "tooling"
+question = "Phone test scratch"
+
+[pt-sim2]
+kind = "ui"
+status = "tooling"
+question = "Phone test scratch"
+
+[pt-sim3]
+kind = "ui"
+status = "tooling"
+question = "Phone test scratch"
+
+[pt-sim4]
+kind = "ui"
+status = "tooling"
+question = "Phone test scratch"
+
+[phone-walk]
+kind = "ui"
+status = "evidence"
+question = "A5 phone walk W2 at 390 and 412 px: screenshots"
+docs = ["PLAN.md", "tests/test_phone_walk.py"]
+
+[spare-phone]
+kind = "ui"
+status = "tooling"
+question = "Spare-collar swap screenshots, 2026-12-05"
+
+[vendor-research-2026-11-30]
+kind = "research"
+status = "evidence"
+question = "Competitor app screens (images and notes)"
+docs = ["docs/research/commercial-app-screens.md"]
+
+[data]
+kind = "input"
+status = "input"
+question = "Real cattle GPS data (USDA CPER steer collars, CARM.csv) the cow model is fitted to"
+trust = "Real data. Keep; it is the only real animal data in the project."
+docs = ["sim/docs/cow-fitting.md", "sim/docs/cow-model.md"]
+
+[zephyr]
+kind = "input"
+status = "input"
+question = "Zephyr toolchain and the board build of the collar"
+docs = ["firmware/collar/README.md"]
+
+[opencollar-de11033]
+kind = "input"
+status = "input"
+question = "OpenCollar checkout pinned at de11033 (their collar core, for comparisons)"
+docs = ["sim/opsim/opencollar.py"]
+
+[_loose]
+kind = "ops"
+status = "tooling"
+question = "Loose logs at the top of runs/ not named after a folder (check runs, release checks, sweeps)"

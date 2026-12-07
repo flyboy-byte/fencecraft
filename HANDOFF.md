@@ -23,6 +23,9 @@ Earlier versions of this file (each day's detail): git history.
   five-year costs checked against the UC extension primer ([business-plan](docs/business/business-plan.md)).
   Rancher demo kit: [rancher-walkthrough](docs/business/rancher-walkthrough.md). No rancher has tried it yet (O39).
 
+- **Run archive** (2026-12-07): all of `runs/` (the lab and every earlier sim, trial, score and ranch-year) is in
+  `runs/archive/fencecraft-runs.sqlite` with a data card `runs/archive/README.md`; rebuild with `python tools/runs_archive.py`.
+  Local only (runs/ is gitignored); what each folder means lives in git, in `tools/runs_catalog.toml`.
 - **The lab is OFF** (owner, 2026-12-07) and must stay off: units disabled and moved to `runs/lab/systemd-disabled/`.
   **Audited 2026-12-07:** [opus-lab](docs/audits/opus-lab-2026-12-07.md) (brief: [lab-audit-brief](docs/research/lab-audit-brief-2026-12-07.md)). Data
   is local in `runs/lab/` (sorted in `runs/lab/audit/`). Top items: track mode pulses standing cattle (firmware, O64);
