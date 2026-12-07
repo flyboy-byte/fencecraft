@@ -45,6 +45,8 @@ Feature by feature: [features.md](app/docs/features.md).
 ## 3. Now: audits and UI (plan redone 2026-12-04, owner)
 **Week of 2026-12-07 (owner's goals, in his order):**
 1. **App ready to send to anyone:** fix every UI bug, polish (section 5 of [open-items](docs/open-items.md)).
+   **Polish, not a redesign** (owner, 2026-12-07, after seeing openpasture's app beside ours: ours is the better UI
+   underneath, theirs is better finished). Keep our layout and wording; give the map room; then every screen (O101).
 2. **Sim fully capable with openpasture, both ways (owner):** their OpenCollar logic in our world (the lab's compare,
    finished and documented), and our herd driving their server over their collar protocol.
 3. **A bigger contribution to openpasture** than the README fix (owner: "something bigger"), e.g. our herd for their
@@ -52,7 +54,7 @@ Feature by feature: [features.md](app/docs/features.md).
 4. **The project in three parts (owner's leaning for now, not settled):** the FOSS idea (Fencecraft, independent), working with
    openpasture, and the business. For now: folders and README sections in one public repo.
 5. **Enclosures, fastening, form factor:** a research write-up by Saturday.
-6. Also picked: collar firmware clean (drop track mode, O63-O65); moves that finish (O100); sim cows that push (O71).
+6. Also picked: collar firmware clean (track mode fixed, not dropped; O63-O65); moves that finish (O100); sim cows that push (O71).
    These lift the engine pause for those items only.
 Results so far: [docs/test-results.md](docs/test-results.md).
 

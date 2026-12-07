@@ -643,7 +643,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
 $("owner-login").addEventListener("click", () => { $("help").close(); showLogin(); });
 $("back-to-demo").addEventListener("click", () => start());
 $("demo-help").addEventListener("click", () => $("help").showModal());
-$("demo-feedback").addEventListener("click", () => $("feedback").showModal());
+$("demo-feedback").addEventListener("click", () => { $("help").close(); $("feedback").showModal(); });
 $("feedback-cancel").addEventListener("click", () => $("feedback").close());
 $("feedback-form").addEventListener("submit", async (e) => {
   e.preventDefault();

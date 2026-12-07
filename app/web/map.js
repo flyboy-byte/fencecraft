@@ -140,9 +140,9 @@ export class RanchMap {
       { filter: ["==", ["geometry-type"], "LineString"] });
     add("guide-ends", "circle", "guide", { "circle-radius": 3, "circle-color": ["get", "color"] },
       { filter: ["==", ["geometry-type"], "Point"] });
-    add("animals", "circle", "animals", { "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 4, 17, 8],
+    add("animals", "circle", "animals", { "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 3, 17, 6],
       "circle-color": ["get", "color"], "circle-stroke-color": ["get", "ring"],
-      "circle-stroke-width": ["case", ["==", ["get", "ring"], "#fff"], 2, 3] });
+      "circle-stroke-width": ["case", ["==", ["get", "ring"], "#fff"], 1.5, 2.5] });
     add("shocks", "circle", "shocks", { "circle-radius": ["case", ["get", "big"], 10, 5.5],
       "circle-color": "#e0197d", "circle-opacity": 0.9, "circle-stroke-color": "#1b0010", "circle-stroke-width": 1.5 });
   }
@@ -200,7 +200,9 @@ export class RanchMap {
       el.append(b, sub);
       el.addEventListener("click", (e) => { e.stopPropagation(); onPick?.(p.id); });
       el.dataset.rank = p.status === "herd" ? 0 : (p.size?.area_m2 ? 1 / p.size.area_m2 : 1);
-      return new maplibregl.Marker({ element: el }).setLngLat(centre(p.rings[0])).addTo(this.map);
+      // at the paddock's north edge, so the name doesn't sit on the cattle
+      const top = [centre(p.rings[0])[0], Math.max(...p.rings[0].map((c) => c[1]))];
+      return new maplibregl.Marker({ element: el, anchor: "top", offset: [0, 6] }).setLngLat(top).addTo(this.map);
     });
     if (!this.declutterOn) {  // O19: many paddocks: chips that would overlap hide until you zoom in
       this.declutterOn = true;
@@ -211,7 +213,8 @@ export class RanchMap {
 
   // Show chips herd first, then bigger paddocks first; one that overlaps a shown chip hides (its outline stays).
   declutter() {
-    const shown = [];
+    const card = document.getElementById("ranch-brief");  // a name half under the ranch card hides too
+    const shown = card && !card.hidden ? [card.getBoundingClientRect()] : [];
     const order = [...(this.chips ?? [])].sort((a, b) => a.getElement().dataset.rank - b.getElement().dataset.rank);
     for (const m of order) {
       const el = m.getElement();

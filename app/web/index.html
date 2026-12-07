@@ -45,14 +45,12 @@
       <span id="base" class="pill"></span>
       <span id="summary"></span>
       <span id="clock" class="muted"></span>
+      <div id="demo" hidden>
+        <button id="demo-help" type="button" aria-label="About this demo">Demo ⓘ</button>
+        <a id="make-ranch" href="/mine" aria-label="Make your own ranch" hidden>Make your own</a>
+      </div>
     </header>
     <div id="ranch-connection" role="status" hidden></div>
-    <div id="demo" hidden>
-      <button id="demo-help" type="button">Demo</button>
-      <span>Simulated herd, real collar software</span>
-      <button id="demo-feedback" type="button" class="ghost">Feedback</button>
-      <a id="make-ranch" href="/mine" aria-label="Make your own ranch" hidden>Make your own</a>
-    </div>
     <div id="sandbox-banner" hidden>
       <span id="sandbox-status" role="status"></span>
       <button id="sandbox-restart" type="button" class="primary" hidden>Start over</button>
@@ -61,19 +59,12 @@
     <dialog id="help" aria-labelledby="help-title">
       <div class="eyebrow">Demo ranch · eastern New Mexico</div>
       <h2 id="help-title">30 simulated cows, real collar software</h2>
-      <p class="lead">Each cow wears a collar running the same firmware a real one would. Reports come over a simulated
-        radio to a base station, in real time.</p>
       <ul class="how">
-        <li><b>The fence is virtual.</b> Green line: where they stay. Yellow band: the warning zone, where her collar
-          plays a rising tone. Keep walking out and she gets a mild pulse; turn back and nothing happens. Most cattle
-          learn to turn at the sound within days.</li>
-        <li><b>The herd moves itself.</b> The fence opens to the next paddock and closes behind them; a new fence reaches
-          every collar at its next report, within about 10 minutes.
-          <span id="help-draw">You can draw your own fence too (Fence tab).</span>
-          <span id="help-mine" hidden>This ranch is view only: <b>Make your own</b> gives you one to draw on, speed up
-          and break.</span></li>
-        <li><b>Tap anything.</b> A cow for her battery, track and every pulse; a paddock for its history; <b>History</b>
-          on the map to play the herd back.</li>
+        <li><b>The fence is virtual.</b> A cow near the line hears a tone, then gets a mild pulse if she keeps going.</li>
+        <li><b>The herd moves itself.</b> The fence walks them from paddock to paddock.
+          <span id="help-draw">You can draw your own fence (Fence tab).</span>
+          <span id="help-mine" hidden><b>Make your own</b> ranch to draw fences and break things.</span></li>
+        <li><b>Tap anything.</b> Any cow or paddock shows its story.</li>
       </ul>
       <div class="key">
         <span><i style="background:#1e8f4e"></i>Grazing inside</span>
@@ -82,8 +73,8 @@
         <span><i style="background:#8a4fd3"></i>Collar needs a look</span>
         <span><i style="background:#7d847f"></i>Not heard lately</span>
       </div>
-      <p class="muted small">Calves aren't collared. Collars report every 10 minutes to save battery, so dots move in
-        steps. Fencecraft is an open project building low-cost virtual fence collars; there's no hardware for sale.</p>
+      <p class="muted small">A simulation running the real collar firmware. No hardware for sale yet.
+        <button id="demo-feedback" type="button" class="link">Tell us what you think</button></p>
       <form method="dialog"><button id="owner-login" type="button" class="ghost">Owner log in</button>
         <button class="primary" autofocus>Explore the ranch</button></form>
     </dialog>
