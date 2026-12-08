@@ -209,8 +209,12 @@ uint32_t BoardHal::rand32() { return sys_rand32_get(); }
 int BoardHal::radio_mode(bool tx) {
   struct lora_modem_config c {};
   c.frequency = CONFIG_FC_LORA_FREQ_HZ;
-  c.bandwidth = BW_250_KHZ;  // protocol-spec: SF8, BW 250 kHz, CR 4/5, preamble 8, private sync word
-  c.datarate = SF_8;
+  // Spreading factor and bandwidth are build settings (Kconfig FC_LORA_SF, FC_LORA_BW_KHZ; default SF9/BW500, the
+  // FCC 500 kHz case); CR 4/5, preamble 8, private sync word as in the protocol spec. Collar and base must match.
+  static_assert(CONFIG_FC_LORA_BW_KHZ == 125 || CONFIG_FC_LORA_BW_KHZ == 250 || CONFIG_FC_LORA_BW_KHZ == 500,
+                "FC_LORA_BW_KHZ must be 125, 250 or 500");
+  c.bandwidth = CONFIG_FC_LORA_BW_KHZ == 500 ? BW_500_KHZ : CONFIG_FC_LORA_BW_KHZ == 250 ? BW_250_KHZ : BW_125_KHZ;
+  c.datarate = static_cast<enum lora_datarate>(CONFIG_FC_LORA_SF);
   c.coding_rate = CR_4_5;
   c.preamble_len = 8;
   c.tx_power = CONFIG_FC_LORA_TX_DBM;
@@ -229,7 +233,7 @@ bool BoardHal::send(const uint8_t* frame, size_t len) {
   k_poll_signal_reset(&tx_sig_);
   if (lora_send_async(kLora, tx_buf_, uint32_t(len), &tx_sig_)) return false;
   tx_busy_ = true;
-  tx_end_ = now_ms() + op::lora_airtime_ms(len, 8, 250000);  // when the frame leaves the air
+  tx_end_ = now_ms() + op::lora_airtime_ms(len, CONFIG_FC_LORA_SF, CONFIG_FC_LORA_BW_KHZ * 1000u);  // when the frame leaves the air
   rx_from_ = rx_until_ = tx_end_;                              // until listen_after_tx says otherwise
   return true;
 }

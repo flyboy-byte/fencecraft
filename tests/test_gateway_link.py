@@ -56,7 +56,7 @@ def test_an_event_through_a_gateway_is_acked_in_the_collars_window(tmp_path, mon
             assert fwd.recv(64) == b"\x02\x00\x01\x04"  # PULL_ACK
             tmst = 5_000_000
             frame = sealed_event(link.core, fc=7, seq=42)
-            rx = {"rxpk": [{"tmst": tmst, "freq": 915.0, "stat": 1, "modu": "LORA", "datr": "SF8BW250", "rssi": -97,
+            rx = {"rxpk": [{"tmst": tmst, "freq": 915.0, "stat": 1, "modu": "LORA", "datr": "SF9BW500", "rssi": -97,
                             "lsnr": 6.5, "size": len(frame), "data": base64.b64encode(frame).decode()}]}
             fwd.sendto(b"\x02\x00\x02\x00" + eui + json.dumps(rx).encode(), ("127.0.0.1", port))
             await asyncio.sleep(0.05)
@@ -72,7 +72,7 @@ def test_an_event_through_a_gateway_is_acked_in_the_collars_window(tmp_path, mon
             d = await loop.run_in_executor(None, fwd.recv, 2048)  # PULL_RESP, ~0.77 s later
             assert d[3] == 0x03
             tx = json.loads(d[4:])["txpk"]
-            assert tx["tmst"] == tmst + 1_020_000 and not tx["imme"] and tx["datr"] == "SF8BW250"
+            assert tx["tmst"] == tmst + 1_020_000 and not tx["imme"] and tx["datr"] == "SF9BW500"
             down = base64.b64decode(tx["data"])
             payload = (gw.ctypes.c_uint8 * 64)()
             n = link.core.L.opbase_open_as_collar(gw.buf(KEY), COW, gw.buf(down), len(down), 1, payload)

@@ -73,6 +73,12 @@ owner:** the three-part README and folders.
 ## Design review (2026-12-08)
 Owner and Claude walked every subsystem: [docs/design-review-2026-12-08.md](docs/design-review-2026-12-08.md). Leanings, not rulings: LoRa + base first (coverage varies by ranch), solar stays, a dead strip at the fence beats false beeps, fence or nothing (pulse is the critical path). Cheapest next tests are listed there. §8 adds the pulse-stage discussion with ChatGPT as reviewer: three kinds of failure, equipment accountability, open questions on panic and perimeter.
 
+## Radio: 500 kHz (2026-12-08)
+Collar and base now default to **SF9/BW500** (build settings `FC_LORA_SF`, `FC_LORA_BW_KHZ`; gateway `OP_DATR`), the FCC
+single-channel case; BW250 needed hopping. SF9 vs SF8 (OpenCollar's plan) is picked at the two-L1 range test (owner).
+Not yet: the simulator still models SF8/BW250 (82 vs 77 ms a status frame, receive sensitivity fixed at -124 dBm either
+way), `tools/battery_budget.py` likewise.
+
 ## Last session (2026-12-07)
 Strategy (ChatGPT PRs #78/#79, still open as context): FOSS, openpasture and business as three projects (#115);
 subscriptions allowed for optional service (#8); pulse energy reopened, requirements first (#113). Posted

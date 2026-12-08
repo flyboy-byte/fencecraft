@@ -112,7 +112,7 @@ What's next: [ROADMAP.md](ROADMAP.md), then [PLAN.md](PLAN.md) §3 (#102).
 |---|---|
 | Dev board | Seeed Wio Tracker L1 (#101, owner, 2026-12-01). The Heltec was a Claude pick, never the owner's |
 | Base power | Pi 4 on hand (owner, 2026-11-26). Open: is there power where the antenna goes, or does it need solar |
-| Report interval and LoRa params | 5/10/15 min; SF8/BW250 vs SF9/BW500 (same airtime, cleaner FCC path) after range tests |
+| Report interval and LoRa params | 5/10/15 min; BW500 chosen (2026-12-08, FCC single-channel case); SF9 (default) vs SF8 at the range test |
 | Pulse stage design | Topology OPEN; owner's proposal is an SCR capacitor-discharge fence charger, dialed back (#43, owner leaning). Also open: energy target per species, electrode design (chains for cattle, through-wool for sheep), measurement method |
 | Time commitment | Owner unsure |
 | Name | **Fencecraft** (#10). Code, paths, the demo and most docs still say Open Pasture, which is another project's name |

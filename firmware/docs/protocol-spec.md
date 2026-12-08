@@ -9,7 +9,7 @@ Own protocol over LoRa (replaces Meshtastic). Goals: tiny packets, predictable a
 
 ## 2. Radio parameters [default; tune in Phase 1]
 - US 902-928 MHz, SX1262.
-- Start: SF8, BW 250 kHz, CR 4/5, preamble 8, sync word private.
+- ~~Start: SF8, BW 250 kHz~~ (needs hopping to be legal). Now BW 500 kHz, the 15.247(a)(2) single-channel case: SF9 default (about the same airtime and link budget), SF8 (OpenCollar's plan, half the airtime) tried at the range test (owner, 2026-12-08). CR 4/5, preamble 8, sync word private. Build settings `FC_LORA_SF`, `FC_LORA_BW_KHZ`.
 - Range fallback profile: SF10 BW 250 kHz.
 - Note: US Part 15.247 rules depend on bandwidth/hopping. Plan for either 500 kHz-wide channels (digital modulation) or channel hopping before any sale (regs parked; see docs/research/regulations.md).
 

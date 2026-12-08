@@ -9,7 +9,7 @@ USB from a board, so nothing else changes:
     op-base-agent --radio 'udp://0.0.0.0:1700' ...          # gateway's forwarder pointed at this host, port 1700
 
 Settings (environment): OP_RANCH_KEY_FILE (16 raw bytes), OP_NET (hex, e.g. 4F50), OP_BASE_ID (hex), OP_FREQ_MHZ
-(915.0), OP_DATR (SF8BW250, the collar's setting), OP_TX_DBM (20).
+(915.0), OP_DATR (SF9BW500, the collar's default; SF8BW500 for the other range-test setting), OP_TX_DBM (20).
 
 Timing: the gateway stamps each packet with its own microsecond counter at the end of reception. The base logic runs on
 that clock (ms = counter / 1000, unwrapped), so "answer 1020 ms after her uplink" becomes "transmit at counter + 1020 ms",
@@ -86,7 +86,7 @@ def lora_airtime_ms(n: int, datr: str, cr_denom: int = 5, preamble: int = 8) -> 
 class BaseCore:
     """op::BaseRadio on the gateway's clock. Pure: no sockets, so tests can drive it directly."""
 
-    def __init__(self, net: int, base_id: int, ranch_key: bytes, datr: str = "SF8BW250"):
+    def __init__(self, net: int, base_id: int, ranch_key: bytes, datr: str = "SF9BW500"):
         self.L = load_lib()
         self.h = self.L.opbase_new(net, base_id, buf(ranch_key))
         self.datr = datr
@@ -235,7 +235,7 @@ async def open_gateway(url: str):
     host, port = url[6:].rsplit(":", 1)
     env = os.environ.get
     key = Path(env("OP_RANCH_KEY_FILE", "ranch.key")).read_bytes()[:16]
-    core = BaseCore(int(env("OP_NET", "4F50"), 16), int(env("OP_BASE_ID", "1"), 16), key, env("OP_DATR", "SF8BW250"))
+    core = BaseCore(int(env("OP_NET", "4F50"), 16), int(env("OP_BASE_ID", "1"), 16), key, env("OP_DATR", "SF9BW500"))
     core.L.opbase_set_time(core.h, int(time.time()))
     loop = asyncio.get_running_loop()
     _, link = await loop.create_datagram_endpoint(

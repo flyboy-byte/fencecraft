@@ -12,4 +12,19 @@ config FC_LORA_TX_DBM
 	help
 	  The simulator's collar value (tx_dbm_collar). The SX1262 tops out at +22 dBm.
 
+config FC_LORA_SF
+	int "LoRa spreading factor"
+	default 9
+	range 7 12
+	help
+	  SF9 with 500 kHz: about today's airtime and link budget, inside FCC 15.247(a)(2) (6 dB bandwidth >= 500 kHz,
+	  no hopping). SF8/500 is OpenCollar's plan: half the airtime, ~3 dB less link budget. Chosen at the range test
+	  (owner, 2026-12-08). Collar and base must match. Build with FC_LORA_SF=8 tools/build_collar.sh.
+
+config FC_LORA_BW_KHZ
+	int "LoRa bandwidth, kHz (125, 250 or 500)"
+	default 500
+	help
+	  500 is the single-channel FCC case. 250 (the old default) needs frequency hopping to be legal.
+
 source "Kconfig.zephyr"
