@@ -19,5 +19,28 @@
    "sim/system.py",
    "sim/charger.py"
   ]
+ },
+ {
+  "name": "schematic self-check: every variant's netlist (connectivity, required nets, LCSC)",
+  "cmd": [
+   "python3",
+   "gen/gen_sch.py"
+  ],
+  "files": [
+   "gen/gen_sch.py"
+  ]
+ },
+ {
+  "name": "system sim, D DIRECT variant (known fail: HIT 0.31 V < 0.5 V, options/D-direct.md)",
+  "cmd": [
+   "python3",
+   "sim/system.py",
+   "--variant",
+   "DIRECT"
+  ],
+  "files": [
+   "sim/system.py"
+  ],
+  "advisory": "D only; B, C, E, F, MARXE have no system sim yet"
  }
 ]

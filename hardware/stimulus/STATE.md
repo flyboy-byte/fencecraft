@@ -1,6 +1,6 @@
 # STATE — Open Pasture pulse board
 
-Status: Stage 1, **designing the collar pulse stage** (2026-12-08, #116): ~300 V single rail (one $0.96 TDK charger), ground-referenced SCR, 1:40 output transformer, 1 J per shock as 3-4 pulses of ~0.33 J. Next: firmware per-shock model, secondary clamp, dump/bleed, OV cut, trigger, then the schematic. Design: DESIGN.md (current only; history in archive/design-history-to-2026-12-08.md). Checks: sim/charger.py (0.85 s at 3.5 V) and sim/system.py (all blocks through 7 safety sequences, pass). Block-by-block spec with options: BLOCKS.md. Schematic as code: gen/gen_sch.py, six output variants (MARX, XFMR, DIRECT, HYBRID, SPLIT, CW), self-check passes; open: LCSC for passives, then KiCad files. Architecture stints: BLOCKS.md B9.
+Status (2026-12-08): Stage 1, collar pulse stage, **six output options + MARXE, none chosen, nothing built**. Where each option stands: `options/README.md` (start there). Shared front end and history: BLOCKS.md. Requirements: DESIGN.md (note: 1 J per shock vs per pulse is unresolved, see options/interface.md). Checks: `checks/checks.json` (charger, system sim for A, schematic self-check, D system sim advisory).
 Revision in progress: none yet   Revisions used (never reused): none
 Review pages: none yet
 

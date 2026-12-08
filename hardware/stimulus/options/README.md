@@ -40,7 +40,11 @@ a fault, for every option. Detail: [B-marx.md](B-marx.md), MARXE section.
 Cell (VBAT 3.0-4.2 V) -> flyback charger on a TDK ATB322524 (C249001, NRND, 641 in stock) -> 312 V store -> output stage.
 OV cut at 330 V (TLV7031 + LM4041), TVS backup (2 × SMBJ170A), dump FET held off only while ARM runs (CHG_SLOW),
 VCAP divider to the ADC, FIRE one-shot with an interlock (no fire while charging), Schmitt + follower gate drive
-(reworked 2026-12-08 after the cold-trigger finding), delivery shunt + peak hold to HIT. System sequences T1-T7:
+(reworked 2026-12-08 after the cold-trigger finding), delivery shunt + peak hold to HIT. **Shared single points:** the charger transformer (TDK ATB322524, NRND per Mouser, 641 at JLC) is a xenon-photoflash
+part, a shrinking product category. Nearest catalog sibling: ATB322515-0110 (C415291, same 3.2 × 2.5 mm footprint, 7 µH,
+1:10, 5,657 stock, "consumer grade"): current rating and temperature range not compared yet (doc to read). The BT151
+SCR is multi-sourced (low risk). Every option inherits the charger's 30-45 % efficiency near 300 V (sim).
+System sequences T1-T7:
 **sim pass** for A (`sim/system.py`) and D (`--variant DIRECT`, HIT signal low); B, C, E, F not yet run.
 
 ## The open question that sorts the options: what gets through hair

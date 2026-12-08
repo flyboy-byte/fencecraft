@@ -35,3 +35,25 @@ power system and firmware can be designed now and an option fitted later (or swa
   and field failures do.
 - **The stage can measure itself.** VCAP and HIT give stored voltage, delivered current and decay per pulse: into a few
   resistors (cents) a built module characterises itself; on an animal it logs every delivered pulse (welfare record).
+
+## Same pins, different behaviour (2026-12-08; prompted by the ChatGPT review: an identical interface doesn't make modules interchangeable)
+What firmware must know about the fitted module, from the sims and netlists (reason unless marked):
+| Behaviour | A XFMR | B MARX / MARXE | C CW | D DIRECT | E HYBRID | F SPLIT |
+|---|---|---|---|---|---|---|
+| Shorted switch -> DC into the animal | no | yes | no (redundant) | yes (sim 21.5 mA) | yes | no |
+| Needs the VCAP-rise rule for that fault | no | yes | no | yes | yes | no |
+| Delivered / stored, normal cow | ~0.4 | ~0.9 film; ~0.65-0.75 electrolytic warm | ~0.8 | ~1 | ~1 | ~0.45 |
+| HIT at 400 Ω means | secondary peak through a transformer | V/R (minus ESR) | V/R | V/R (weak: 0.31 V) | V/R | as A |
+| Stores energy between pulses | 1 cap | 10 caps | 18 caps, stages 2-9 undumped | 1 cap | 1 cap + trigger cap | 2 caps, 2 rails |
+| Charge time scales with | C | C (+ link RC) | ladder pumping (slower, not simulated) | C | C | C, 2 chargers |
+So one firmware can drive every module only if it knows which is fitted. **Proposal (Claude):** a module-ID strap on
+the connector (a resistor to GND read by the ADC) selecting the fault rules, HIT interpretation and charge-time
+limits. Cheap; one more pin (J1 is 6-pin today).
+
+## Charge time vs the firmware's timing (found 2026-12-08)
+Firmware `limits.hpp`: CHARGE_TIMEOUT_MS 3000, ARM_LEAD_MS 2000 (ARM starts 2 s before the audio scale ends). Charge
+time at 312 V scales with stored C (sim charger.json, warm cell): 0.33 J -> 0.62 / 0.77 / 1.11 s at 4.2 / 3.7 / 3.0 V;
+**1 J -> ~1.9 / 2.3 / 3.4 s**. So a 1 J-per-pulse store would arrive late after the 2 s lead and **time out (fault) at
+3.0 V**, before cold makes it worse. The 0.33 J-per-pulse design fits. Which one applies depends on whether 1 J is per
+pulse or per shock: DESIGN.md says per shock (3-4 × 0.33 J, #116 e); MARXE and the 2026-12-08 question treated it as per
+pulse. Not resolved; firmware's ceiling is per arm (½CV² of the store, `collar.cpp`), capped by the store voltage.

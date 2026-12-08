@@ -8,8 +8,14 @@ least dose that works. Firmware, later; recorded so the hardware doesn't rule it
 ## What the hardware already gives (reason)
 - **The dose knob exists:** firmware stops ARM at a VCAP target. E = ½CV², so 0.5 J is 71 % of the 1 J voltage.
   Regulate on measured VCAP, not charge time (charge time drifts 0.62-1.11 s with the cell, sim charger.json).
-- **The collar can measure the cow every pulse:** VCAP drop + HIT current give her load resistance at that moment
-  (wet, dry, loose collar). Better and offline compared with a regional weather feed; a server baseline is still
+- ~~**The collar can measure the cow every pulse:** VCAP drop + HIT current give her load resistance~~ **Overclaimed
+  (corrected 2026-12-08):** the VCAP sense has a ~10 ms filter (100 kΩ ∥ 11 MΩ with C11 100 nF), so it sees only
+  before/after, never the decay of a µs-ms pulse; HIT is a peak hold through a BAT54 (nonlinear, temperature-dependent
+  drop, ~100 ms hold). What they can give: energy that left the store (before/after) and a peak current. A load
+  resistance follows from the peak only for D and B (I_pk ≈ V/R, with a calibrated HIT and, for an electrolytic B,
+  a known ESR); for A and F the peak depends on the load through the transformer and would need a per-module model.
+  A dose controller keyed to "her resistance" therefore needs either a faster sense (an ADC sample burst on a less
+  filtered tap) or module-specific calibration, plus the accelerometer for the response. Better and offline compared with a regional weather feed; a server baseline is still
   allowed by the rules (air changes settings within hard limits; the pulse itself never commanded over the air).
 
 ## Which options it suits (sim numbers from the option files)
