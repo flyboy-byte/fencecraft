@@ -61,3 +61,21 @@ What stands out:
 
 ## Sources
 https://www.manula.com/manuals/nofence-as/master-user-guide/1/en/topic/safety-instructions · https://mlg2026.eaap.org/wp-content/uploads/2026/07/15_Grove.pdf · https://www.halterhq.com/en-au/animal-welfare-charter/system-overview · https://www.agriculture.gov.au/sites/default/files/documents/Addendum%20to%20the%20independent%20scientific%20literature%20review.pdf · https://www.utas.edu.au/tia/research/research-projects/project/livestock-production/behavioural-response-of-dairy-cows-to-virtual-fencing-training · https://www.agriculture.gov.au/sites/default/files/documents/Independent%20scientific%20literature%20review%20on%20animal%20welfare%20considerations%20for%20virtual%20fencing.pdf · https://rune.une.edu.au/web/handle/1959.11/15933 · https://www.frontiersin.org/articles/10.3389/fvets.2019.00445/full · https://www.merck-animal-health-usa.com/wp-content/uploads/sites/54/2025/06/10-Virtual-fences-are-not-more-stressful-than-conventional-electric-_2025_Range.pdf · https://pmc.ncbi.nlm.nih.gov/articles/PMC10889741/ · https://pmc.ncbi.nlm.nih.gov/articles/PMC5867519 · https://orgprints.org/31779/1/ability_of_ewes_with_lambs_to_learn_a_virtual_fencing_system.pdf · https://www.nmbu.no/en/node/57028 · https://doaj.org/article/ef1742ef59b643ed9f79cf0e26e81677 · https://www.frontiersin.org/journals/veterinary-science/articles/10.3389/fvets.2021.637709/xml · https://static.cambridge.org/content/id/urn:cambridge.org:id:article:S0962728600010150/resource/name/Grumett_Appendix.pdf · https://stud.epsilon.slu.se/19805/1/maximez-d-20240327.pdf · https://core.ac.uk/download/16498057.pdf · https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/8020522 · https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/6327999 · https://standards.iteh.ai/catalog/standards/iec/9bbc286a-d5cf-4c64-aeef-b9c7ebefc4b3/iec-60335-2-76-1997-amd1-1999 · https://gov.wales/integrated-natural-resource-scheme-project-delivery-guidance-using-virtual-fencing-systems-cattle-0 · https://assets.publishing.service.gov.uk/media/633ed5038fa8f52a63d40a78/awc-opinion-virtual-fencing-221005.pdf · https://www.agtechnavigator.com/Article/2026/02/11/nofence-pushes-back-on-welfare-concerns-as-it-tops-200000-collars-and-expands-into-sweden · https://www.premier.vic.gov.au/victoria-gives-virtual-fencing-green-light · https://pir.sa.gov.au/news/primary-industries/virtual-fencing-becomes-a-reality-in-sa · https://bbclatestnews.pages.dev/programmes/m002qryc · https://mattilsynet.no/dyr/forsoksdyr/soknader?bId=30908
+
+## Halter patent US20240156058A1 (read 2026-12-08; found by ChatGPT, read by a Claude fetch agent)
+"Electrical stimulus circuit", Halter USA Inc, priority 2021-05-26, filed 2023-11-17; Google Patents shows a notice of
+allowance (2026-08-06) and issue fee paid (2026-11-06), no grant number yet. **What a patent says, not what Halter
+ships.** Read verbatim: start and claims; the middle was summarised by the agent (marked *summary*).
+| Point | Value | Tag |
+|---|---|---|
+| Charger | battery → boost transformer → **600 V** (400-800 V range); LM5155 boost controller | DOC (patent text) |
+| Storage | electrolytic, **10 µF** preferred (8-12), banks switched to vary energy | DOC |
+| Output | caps discharged into an output transformer **run in saturation** (claim 1); 60-80 A primary, ~3 A secondary | DOC |
+| Voltage | 1-30 kV; example **12 kV** "to jump any reasonable air gap", collapsing to 1-3 kV on contact | DOC (their statement, not a measurement we have) |
+| Energy | **0.1 J delivered** (20-200 mJ range); claim 4: 0.1-0.15 J out of ~0.5 J in; 20-50 % efficiency | DOC |
+| Stimulus | 0.4-1.5 s, ~3 pulses per stimulus; 10 s between stimuli | DOC / *summary* for pulse width |
+| Cow load | "typical value of 400 Ω" (50-2000 Ω) | DOC (their estimate) |
+| Delivery check | shunt; counts as delivered above 2-6 A (4 A preferred), else resent | DOC |
+| Electrodes | strips following the neck, 50-300 mm apart, may lie on the hair | DOC |
+Owner, 2026-12-08: not a design input for now (#116). Also listed, not opened: WO2026120519A1 "Electrical stimulus system".
+

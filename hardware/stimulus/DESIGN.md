@@ -42,6 +42,9 @@ pulse transformer secondary (floating, HV wire) ──► 2 electrodes
 
 
 ## Charger for rev A (2026-12-08, PROPOSED (Claude); replaces D4's LT3750)
+> **Superseded the same day for 600 V (#116):** the ATB322524 is a ~300 V xenon-flash part (500 V rms insulation); at 600 V
+> it would see ~640 V. The sim and its lessons stand; the part choice is reopened (LT3751-family catalog transformer,
+> or a multiplier after the ATB, to be simulated). Everything below describes the 250-300 V design.
 **Why the change:** live JLC stock 2026-12-08: LT3750 3, LT3751 2,438 but needs VCC ≥ 4.75 V (a boost beside it),
 and every one-cell photoflash charger is gone (LT3468 0, LT3484 14, LT3585 8, LT3485 0). So a discrete flyback.
 

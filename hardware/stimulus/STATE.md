@@ -1,6 +1,6 @@
 # STATE — Open Pasture pulse board
 
-Status: Stage 1, sprint **day 1 in progress** (2026-12-08): charger chosen and simulated (DESIGN.md "Charger for rev A"), check passes; next: OV cut + dump + discharge sims, every remaining part with live stock. Scope: `SCOPE.md`; design `DESIGN.md` (v0, 2026-11-26, to refresh on sprint day 1).
+Status: Stage 1, **designing the collar pulse stage** (2026-12-08, #116): output transformer to kV, ~600 V storage. The 300 V charger simulated on day 1 no longer fits 600 V; next: the 600 V charger (catalog LT3751-family transformer, or a multiplier after the $1 TDK part, by simulation). Scope: `SCOPE.md`; design `DESIGN.md` (v0, 2026-11-26, to refresh on sprint day 1).
 Revision in progress: none yet   Revisions used (never reused): none
 Review pages: none yet
 
@@ -23,6 +23,9 @@ Mark a stage done only when its exit condition is true. Strike through, don't de
 | 11 | Bring-up | Bring-up tests from `REQUIREMENTS.md` run and recorded below; RISK items checked; lessons in `LESSONS.md` | |
 
 ## Decisions already made (do not re-ask)
+- **2026-12-08 (owner, #116):** the collar pulse stage, not a bench board; **output transformer to kV**; **~600 V storage**;
+  patents not a design input for now. OPEN: one pulse or a short train (hardware allows both); voltage multipliers
+  (charger to 600 V, or transformerless output) set aside on Claude's reasoning only, not ruled out.
 - **1 J stored for cattle** (owner, 2026-12-08, decisions #113): 33 µF at 250 V is the 1 J fit; caps swapped bigger or smaller
   from there. Firmware ceiling 1000 mJ. Cattle only: the sheep variant in `DESIGN.md` is dropped.
 - **Mechanical waits for hardware** (owner, 2026-12-08): enclosure, strap, electrodes and the board's place on the collar are
@@ -36,7 +39,7 @@ Mark a stage done only when its exit condition is true. Strike through, don't de
 
 - 2026-11-26 Owner leans hard toward SCR + storage cap with the §8 trigger, and delegated the detailed design to Claude ("keep deciding best design"). Claude's choices: `DESIGN.md` (PROPOSED, not owner choices).
 
-## Sprint: rev A bench board (planned 2026-12-08, PROPOSED (Claude))
+## ~~Sprint: rev A bench board (planned 2026-12-08, PROPOSED (Claude))~~ dropped 2026-12-08 (owner, #116): design the collar's real pulse stage, not a bench prototype. Kept below as history; the rules that still hold (HV clearances, fault-injection pads, current-limited charge, freezer run) carry into the collar design.
 **Goal:** fab files for a board that charges a swappable cap to 250 V from one Li-ion cell, driven by an L1's ARM and FIRE,
 and fires through an off-board transformer into a 500 Ω load or spark gap. A bench board, not the collar board.
 
