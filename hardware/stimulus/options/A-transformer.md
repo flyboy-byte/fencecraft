@@ -82,6 +82,12 @@ winder for a few units, not for 100. JLC stocks no ferrite cores or bobbins (sea
 the listing; ratio, size, weight, energy class unknown). Fence transformers are built for exactly this job (kV, potted,
 outdoor) but for a different store (their own cap and voltage). What to learn before any design: ratio, primary
 inductance, the store voltage it expects, size and mass. Desk route: maker manuals and teardown photos.
+Desk search 2026-12-08 (doc/reported): every energiser source found uses our topology (store -> SCR -> step-up
+transformer primary: patents US4394583, AU2003100627A4; ozvalveamps.org repair notes, which say lightning commonly
+kills the SCR). No commercial teardown with turns ratio, store value or charge voltage found. **Best lead:** Silicon
+Chip, April 1993, "A Solar-Powered Electric Fence", a published build whose EHT transformer is described in the
+article (siliconchip.com.au; paywalled, not read). Next: a specific energiser model's service manual or teardown
+(battery 0.5 J class: Patriot PBX50, Power Wizard 0.5 J), or measure a spare (owner's call; not a purchase suggestion).
 
 **At 1 J (the #113 cap), the store dominates A's size, whichever transformer:** A needs film (ESR, data round). PP film
 at 500 V is ~40-60 cm³ per joule (JURCC 6.8 µF: 31 × 16.5 × 28 mm for 0.33 J), so 1 J is ~43 cm³ (2.6 in³) of film,
