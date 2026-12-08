@@ -146,6 +146,21 @@ Proposed: D or B to get first numbers, A for collars; ask a winding house for a 
 Series L: as designed leakage (no part, but a controlled spec at the winding house) or a discrete air-core coil (~7.5 µH,
 a few turns, catalog-controllable): open.
 
+### B9 architectures, one stint each (owner, 2026-12-08: design every one we've gone round on, then choose)
+Same front end (B1-B8, B11). Each stint: circuit as a variant in `gen/gen_sch.py`, `sim/output_compare.py --only <X>`
+on the same five loads, sized for ~0.14 J into 400 Ω (what A gives), one row here.
+| # | Architecture | Stint | Into 400 Ω | Into 50 Ω (wet) | Into hair / air | Output parts | Status |
+|---|---|---|---|---|---|---|---|
+| A | 312 V store, 1:40 output transformer | done earlier | 0.136 J, 2.1 kV, µs | 0.022 J | 24 kV linear model (saturates) | 1 custom transformer | sim + netlist (XFMR) |
+| B | opto-triggered 10-stage Marx | done earlier | 0.147 J, 3.0 kV, µs | 0.126 J | 3.1 kV appears | ~90 catalog | sim + netlist (MARX) |
+| C | Cockcroft-Walton ladder | 4 | (0.27 J at 0.33 stored) | 0.27 J | 2.9 kV, stays charged | needs AC drive | compared only |
+| D | direct 312 V, no step-up | **1, done** | 0.160 J, 312 V, **1.3 ms** | 0.160 J | **nothing: 312 V can't cross hair (INF, unmeasured)** | none | sim + netlist (DIRECT) |
+| E | hybrid: kV trigger to break the hair, energy at 312 V | 2 | | | | | next |
+| F | 600 V split ±300 V + transformer | 3 | | | | | owner reversed (#116 c); designed for completeness |
+Dead, no stint: breakover-cascade Marx (failed, A1); a fence-energiser transformer (a sourcing route for A).
+D notes: simplest possible (no output parts at all); the pulse is ms long, not µs (IEC 60335-2-76 allows up to 10 ms,
+INF from memory of the standard, check); full energy into a wet animal, like B; useless if the hair gap needs kV.
+
 ### B9 alternatives: Marx and Cockcroft-Walton vs the transformer (`sim/output_compare.py`, 2026-12-08)
 Owner asked to test multipliers before writing the transformer spec (#116 f). All three store ~0.33 J at 312 V per stage;
 same loads; switches ideal plus a diode drop; parasitics guessed. A comparison, not a check, with no pass marks.

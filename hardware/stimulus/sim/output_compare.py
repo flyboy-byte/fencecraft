@@ -19,7 +19,9 @@ import json, os, re, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
 V0, E = 312.0, 0.33
-LOADS = {"400": "RL out 0 400", "50": "RL out 0 50", "2k": "RL out 0 2k", "open": "RL out 0 10Meg\nCL out 0 15p"}
+LOADS = {"400": "RL out 0 400", "50": "RL out 0 50", "2k": "RL out 0 2k", "open": "RL out 0 10Meg\nCL out 0 15p",
+         "hair": "RL out 0 100Meg\nCL out 0 50p"}   # hair: electrodes on hair, no breakdown modelled (unmeasured)
+RLV = {"400": 400, "50": 50, "2k": 2000, "open": 1e7, "hair": 1e8}
 SW = """.model SWM SW(Vt=2.5 Vh=0 Ron=0.05 Roff=1e10)
 .model DSW D(Is=1e-9 Rs=0.01 N=1.5 BV=5k)
 VTRIG trig 0 PWL(0 0 {tf} 0 {tf2} 5)"""
@@ -88,11 +90,26 @@ def cw(load, n=5, c=0.18e-6, f=50e3):
     return net, "i(LOUT)", tch + 400e-6, f"meas tran vtop find v(s{n}) at={tch*0.999}", dict(parts=f"{2*n} caps {c*1e6:.2f} uF rated {2*V0:.0f} V+ (film), {2*n} HV diodes, 1 switch blocking {2*n*V0/1e3:.1f} kV, an AC drive")
 
 
+def direct(load, c=3.3e-6):
+    """D (stint 1, 2026-12-08): no step-up. Store -> SCR -> electrodes. 3.3 uF x 312 V = 0.16 J stored, sized for
+    ~0.14 J into 400 ohm like the transformer. Low-side SCR on the board; modelled high-side (same load current)."""
+    net = f"""* direct
+CS hv 0 {c} IC={V0}
+DREV 0 hv DSW
+S1 hv a trig 0 SWM
+DS a b DSW
+LOUT b out 1u
+{LOADS[load]}
+{SW}
+"""
+    return net, "i(LOUT)", 20e-3, "meas tran vcend find v(hv) at=19.9m", dict(parts=f"1 cap {c*1e6:.1f} uF 450 V, 1 SCR (both shared with the other routes): no output parts")
+
+
 def run(kind, load):
-    net, isw, tstop, extra, info = {"XFMR": xfmr, "MARX": marx, "CW": cw}[kind](load)
+    net, isw, tstop, extra, info = {"XFMR": xfmr, "MARX": marx, "CW": cw, "DIRECT": direct}[kind](load)
     tf = 1e-6 if kind != "CW" else 2.0e-3 + 1e-6
-    rl = {"400": 400, "50": 50, "2k": 2000, "open": 1e7}[load]
-    step = "5n" if kind != "CW" else "20n"
+    rl = RLV[load]
+    step = {"CW": "20n", "DIRECT": "200n"}.get(kind, "5n")
     net = net.format(tf=tf, tf2=tf + 1e-8) + COMMON.format(step=step, tstop=tstop, tf=tf, rl=rl, tend=tstop * 0.999, isw=isw, extra=extra)
     with tempfile.NamedTemporaryFile("w", suffix=".cir", delete=False) as fh:
         fh.write(net); path = fh.name
@@ -110,15 +127,16 @@ def run(kind, load):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    rows = [run(k, l) for k in ("XFMR", "MARX", "CW") for l in ("400", "50", "2k", "open")]
+    kinds = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else ["XFMR", "MARX", "CW", "DIRECT"]
+    rows = [run(k, l) for k in kinds for l in ("400", "50", "2k", "open", "hair")]
     print(f"{'option':>5} {'load':>5} {'E load J':>8} {'Vpk kV':>7} {'I switch A':>10} {'left after':>11}")
     for r in rows:
         vp = max(abs(r["vpk"]), abs(r["vmin"]))
         left = r.get("vcend", r.get("vtop", r.get("vend", float("nan"))))
         print(f"{r['kind']:>5} {r['load']:>5} {r['eload']:8.3f} {vp/1e3:7.2f} {abs(r['isw']):10.1f} {left:9.0f} V  vend {r.get('vend', float('nan')):8.0f}")
-    for k in ("XFMR", "MARX", "CW"):
+    for k in kinds:
         print(f"{k}: {next(r['parts'] for r in rows if r['kind'] == k)}")
-    json.dump(rows, open(os.path.join(OUT, "output_compare.json"), "w"), indent=1, default=float)
+    json.dump(rows, open(os.path.join(OUT, f"output_compare_{'_'.join(kinds)}.json"), "w"), indent=1, default=float)
 
 
 if __name__ == "__main__":

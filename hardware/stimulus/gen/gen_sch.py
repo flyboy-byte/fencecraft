@@ -5,6 +5,7 @@ One board, two output stages by fitting (owner, #116 i):
   MARX  opto-triggered 10-stage Marx (BLOCKS.md B9, sim/marx_trigger.py A2); C_STORE not fitted, the stack is the store.
   XFMR  C_STORE 6.8 uF + an off-board output transformer on 4 pads (a fence-energiser part or hand-wound; #116 j: no
         custom-winding dependency); Marx stages 2-10 not fitted.
+  DIRECT 3.3 uF store, electrode 1 on the store, low-side SCR: no step-up (stint 1, 2026-12-08).
 Shared: B1 interface, B2 charger, B3 OV cut + TVS, B4 ARM detect, B5 dump, B6 VCAP sense, B7 FIRE one-shot, B8 output
 SCR, B11 delivery sense.
 
@@ -27,7 +28,7 @@ FP = {  # KiCad 10 standard library footprints (checked to exist 2026-12-08) or 
     "C1206": "Capacitor_SMD:C_1206_3216Metric", "SOT23": "Package_TO_SOT_SMD:SOT-23",
     "SOT235": "Package_TO_SOT_SMD:SOT-23-5", "DPAK": "Package_TO_SOT_SMD:TO-252-2",
     "SMA": "Diode_SMD:D_SMA", "SMB": "Diode_SMD:D_SMB", "SOD123": "Diode_SMD:D_SOD-123",
-    "ELEC10": "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm", "POLY": "Capacitor_SMD:CP_Elec_6.3x7.7",
+    "ELEC10": "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm", "ELEC8": "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm", "POLY": "Capacitor_SMD:CP_Elec_6.3x7.7",
     "FILM10": "Capacitor_THT:C_Rect_L13.0mm_W6.0mm_P10.00mm_FKS3_FKP3_MKS4",
     "OPTO": "Package_DIP:SMDIP-6_W9.53mm_Clearance8mm", "GH6": "Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal",
     "ATB": "fencecraft:TDK_ATB3225", "PAD4": "fencecraft:HV_Wire_4pad_P10mm", "PAD1": "fencecraft:HV_Wire_Pad",
@@ -35,7 +36,10 @@ FP = {  # KiCad 10 standard library footprints (checked to exist 2026-12-08) or 
 PARTS = []   # (ref, value, fp, lcsc, {pin: net}, block, why, variants, pinchk)
 
 
-def P(ref, value, fp, pins, block, why, lcsc="", variants=("MARX", "XFMR"), pinchk=False, dnf=False):
+VARIANTS = ("MARX", "XFMR", "DIRECT")
+
+
+def P(ref, value, fp, pins, block, why, lcsc="", variants=VARIANTS, pinchk=False, dnf=False):
     """dnf: footprint on the board and in the netlist, not in the BOM (an option fitted by hand)."""
     PARTS.append(dict(ref=ref, value=value, fp=FP[fp], lcsc=lcsc, pins=pins, block=block, why=why,
                       variants=list(variants), pinchk=pinchk, dnf=dnf))
@@ -132,7 +136,7 @@ P("Q8", "BT151D", "DPAK", {"1": "SCRK", "2": "SW", "3": "GO"}, "B8",
   lcsc="C967628")
 R("R33", "1k", "GO", "SCRK", "B8", "gate-cathode")
 C("C13", "10nF", "GO", "SCRK", "B8", "gate dv/dt")
-R("R34", "0", "SCRK", "RET", "B8", "MARX: SCR cathode through the shunt (load current = SCR current)", fp="2512", variants=("MARX",))
+R("R34", "0", "SCRK", "RET", "B8", "MARX, DIRECT: SCR cathode through the shunt (load current = SCR current)", fp="2512", variants=("MARX", "DIRECT"))
 R("R35", "0", "SCRK", "GND", "B8", "XFMR: SCR cathode to ground (primary current is not delivery)", fp="2512", variants=("XFMR",))
 # ---- B11 delivery sense
 R("R36", "0.1 1%", "RET", "GND", "B11", "shunt: 48 A (wet, sim) -> 4.8 V; 7.4 A (400 ohm) -> 0.74 V. Was 0.5 ohm in sim/system.py: 24 V at 48 A would kill the ADC", fp="2512")
@@ -144,7 +148,11 @@ D("D11", "BZT52C3V0", "GND", "HIT", "B11", "keeps HIT under 3.3 V for the MCU AD
 # ---- electrodes and the two output stages
 P("E1", "electrode 1", "PAD1", {"1": "OUT"}, "B9", "HV wire to electrode 1")
 P("E2", "electrode 2", "PAD1", {"1": "E2"}, "B9", "HV wire to electrode 2")
-R("R39", "0", "E2", "SW", "B9", "MARX: electrode 2 is the load return into the output SCR", fp="2512", variants=("MARX",))
+R("R39", "0", "E2", "SW", "B9", "MARX, DIRECT: electrode 2 is the load return into the output SCR", fp="2512", variants=("MARX", "DIRECT"))
+# DIRECT (stint 1, 2026-12-08): no step-up; electrode 1 on the store, the low-side SCR fires the store through the animal.
+P("C15", "3.3uF 450V", "ELEC8", {"1": "HV", "2": "GND"}, "B9-Direct", "0.16 J at 312 V: ~0.14 J into 400 ohm like the transformer (sim/output_compare.py --only DIRECT); Yunxing -40..105 C",
+  lcsc="C783491", variants=("DIRECT",))
+R("R204", "0", "HV", "OUT", "B9-Direct", "electrode 1 straight on the store", fp="2512", variants=("DIRECT",))
 R("R40", "0", "E2", "RET", "B9", "XFMR: electrode 2 returns through the shunt (secondary current = delivery)", fp="2512", variants=("XFMR",))
 P("T2", "output transformer (off board)", "PAD4", {"P1": "HV", "P2": "SW", "S1": "OUT", "S2": "E2"}, "B9",
   "XFMR: fence-energiser or hand-wound part on wire pads; S2 at the end that swings positive (sim/system.py note)",
@@ -201,7 +209,7 @@ def check(variant):
 def main():
     os.makedirs(OUT, exist_ok=True)
     bad = False
-    for v in ("MARX", "XFMR"):
+    for v in VARIANTS:
         nets, refs, errs, warn = check(v)
         parts = [p for p in PARTS if v in p["variants"]]
         json.dump(dict(variant=v, parts=parts, nets={k: sorted(x) for k, x in sorted(nets.items())}),
@@ -215,7 +223,7 @@ def main():
               f"{sum(not p['lcsc'] for p in parts)} without LCSC")
         for e in errs: print("  ERROR", e)
         bad |= bool(errs)
-    print("open before layout:", sorted({w for v in ("MARX", "XFMR") for w in check(v)[3]}))
+    print("open before layout:", sorted({w for v in VARIANTS for w in check(v)[3]}))
     print("FAIL schematic self-check" if bad else "PASS schematic self-check")
     sys.exit(1 if bad else 0)
 
