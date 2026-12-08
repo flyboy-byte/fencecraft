@@ -246,6 +246,34 @@ Read across: the kV routes (B, C) are about twice the board of the 312 V routes,
 development strip, not a collar board. That's the cost of carrying all six on one PCB (#116 k); a per-variant
 board is the alternative (a choice for the owner when it matters, not made here).
 
+### B9 barriers to a qualified, manufacturable module (2026-12-08; summary of rounds 1-4, no winner, #117)
+Evidence levels: **sim** (ngspice in this repo), **doc** (datasheet/standard), **reason** (worked by hand, INF), **—**
+(nothing yet), **phys** (only a built board, an animal or the field can settle it). ✓ = met at that level; ✗ = a known
+barrier; ? = open.
+| Criterion | A XFMR | B MARX | C CW | D DIRECT | E HYBRID | F SPLIT | Closes by |
+|---|---|---|---|---|---|---|---|
+| Energy into 50-3200 Ω | ✓ sim (rises 27× wet→dry) | ✓ sim (flat) | ✓ sim (flat, 0.11-0.13 J) | ✓ sim (flat) | ✓ sim (flat) | ✓ sim (rises) | phys |
+| Through hair | ✓ sim to 6 kV gaps | ✓ sim to 4 kV* | ✓ sim to 4 kV | ✗ sim above ~0.3 kV | ✓ sim to 4 kV | ✓ sim to 6 kV | **phys: V_bd unmeasured** |
+| Open-air voltage (insulation) | ✗ 21-24 kV off-board lead | ~3.1 kV on board | ~3.0 kV standing | 0.31 kV | 5.4 kV on board | ✗ 21-24 kV | doc (insulation parts) + phys |
+| Single fault → safe | ✓ reason (no DC) | ✗ reason (DC via charger) | ✓ reason (string redundant); stages 2-9 no dump | ✗ reason (DC) | ✗ reason (DC) | ✓ reason; − rail logic-sim only | firmware VCAP-rise rule (PROPOSED) + per-variant sim |
+| System safety sequences | ✓ sim (system.py is A-shaped) | — | — | — | — | — | sim (extend system.py) |
+| Hardware energy cap | ✓ reason (≤0.60 J at TVS) | ✓ (0.29) | ✓ | ✓ (0.29) | ✓ (0.29) | ✓ + rail; − rail via shared cut | reason ✓ |
+| Cold (-40 °C) triggering | ✓ doc+sim (25 °C models), cold by hand | same + opto drive | same + opto drive | same | same | same + opto drive | phys (cold soak) |
+| Switch stress in rating | ✓ sim 37 A/µs; µs surge beyond datasheet | ? models can't answer | ? same | ✓ reason with L1 | ✓ reason with L1 | ✓ sim 20 A/µs | B/C: vendor SPICE model or phys; A: phys |
+| Magnetics sourced | ✗ custom: N·Ae ≥ 100 turn·cm², ≥ 25 kV | none needed | none | none | ✗ trigger coil: no source found | ✗ custom: N·Ae ≥ 170 | sourcing / winding |
+| HV spacing values | ? IPC-2221B transcriptions disagree | same | same | same | same | same | doc (the standard itself) |
+| Supply depth (one JLC listing) | 131 (film) | 79 (film) | 50 (film) | 630 | 630 | 45 (film) | more makers compared; ATB charger 641 NRND behind all |
+| Assembly (THT parts) | 4 | 21 | 30 | 3 | 5 | 6 | doc ✓; films not reflow-safe |
+| Parts $ / board @1 | 4.55 | 9.72 | 9.10 | 4.34 | 4.95 | 6.57 | doc ✓ (LCSC 2026-12-08) |
+| Board (uncoated) | 62×53 mm | 62×136 | 62×143 | 62×43 | 62×89 | 62×71 | layout |
+| All parts -40 °C | ✗ J1 connector -25 °C (shared) | same | same | same | same | same | doc (another connector) |
+| Production test | — | — | — | — | — | — | design: self-test with VCAP + HIT into a fixture resistor |
+\* B through 6 kV gaps relies on model ringing (round 1 table). Shared by all six: the charger, OV cut, ARM detect,
+dump, VCAP sense, FIRE drive and delivery sense: **sim** (charger.py, system.py) for the logic, **phys** for everything.
+**Only physical evidence closes:** hair breakdown voltage and skin impedance; whether a given energy turns a cow; SCR µs
+surge; cold soak; moisture and potting; a real transformer's losses and breakdown. **Simulation can still close:**
+per-variant system sequences (B-F), the VCAP-rise firmware rule, B/C switch stress if a vendor SCR SPICE model exists.
+
 ### B9 depth round 2 (2026-12-08): faults, switch stress, cold triggering. Data, not choices
 **Single faults, per variant** (reasoning from the netlists, INF; nothing simulated unless stated). The question for
 each: what reaches the animal, and does anything stop it.
