@@ -71,7 +71,7 @@ owner:** the three-part README and folders.
 - **Built, never checked on anything real:** all of it. Results so far: [docs/test-results.md](docs/test-results.md).
 
 ## Design review (2026-12-08)
-Owner and Claude walked every subsystem: [docs/design-review-2026-12-08.md](docs/design-review-2026-12-08.md). Leanings, not rulings: LoRa + base first (coverage varies by ranch), solar stays, a dead strip at the fence beats false beeps, fence or nothing (pulse is the critical path). Cheapest next tests are listed there.
+Owner and Claude walked every subsystem: [docs/design-review-2026-12-08.md](docs/design-review-2026-12-08.md). Leanings, not rulings: LoRa + base first (coverage varies by ranch), solar stays, a dead strip at the fence beats false beeps, fence or nothing (pulse is the critical path). Cheapest next tests are listed there. §8 adds the pulse-stage discussion with ChatGPT as reviewer: three kinds of failure, equipment accountability, open questions on panic and perimeter.
 
 ## Last session (2026-12-07)
 Strategy (ChatGPT PRs #78/#79, still open as context): FOSS, openpasture and business as three projects (#115);

@@ -84,3 +84,32 @@ challenge. **OPEN (test)** / **OPEN (specialist)**: can't be settled on paper. P
 3. Dummy collar on a cow for a week (HTPLA + steel): ride, rotation, rubbing.
 4. Two Wio L1s ($58): real draw, GPS fix time after sleep, LoRa range.
 5. Specialists later: certification quote; welfare validation of the pulse.
+
+## 8. The pulse stage (later the same day, with ChatGPT reviewing)
+Reasoning, not rulings. The owner's actual calls from this discussion are recorded where they belong: 1 J stored
+(#113), slower current-limited charging and the rev A bench board (`hardware/stimulus/STATE.md`). Everything below is
+tentative. **ChatGPT (independent reviewer)** marks its ideas; nothing here is the owner's unless it says so.
+- **What the owner said:** 1 J stored, caps swapped up or down from there; a visible spark is enough bench evidence;
+  firmware limits are enough (no hardware rate limit); no welfare trial (the "independent validation" wording was
+  ChatGPT's); enclosure, strap and electrodes wait for real hardware; reliable, slower charge over a fast one.
+- **Evidence kept apart:** a spark (works), electrical characterisation (needs a scope), fault behaviour (only the
+  faults tested), field performance (cows). None proves another. (ChatGPT and Claude agreed.)
+- **Three kinds of failure** (ChatGPT): containment (she crossed), equipment (the collar or network didn't work),
+  conditioning (it worked, she didn't respond). The app half-sorts these today by accident (escape alerts, fault and
+  stale-GPS alerts, the training card). PROPOSED, not built.
+- **Equipment accountability:** a nightly self-test (charge a little, check, drain) reports "pulse electronics OK";
+  a current sense on the electrode side might report "current flowed" (OPEN (test): hypothesis). Never claim "the cow
+  received it". PROPOSED (Claude), tempered by ChatGPT.
+- **Panic vs pushing:** the firmware can't tell a frightened run from a deliberate push; there's a minimum speed for
+  "heading out" but no maximum. ChatGPT: running isn't panic, so no speed cutoff without understanding it. OPEN
+  (owner): how he'd want the two handled, from his livestock experience. Also OPEN (owner): could a virtual fence ever be
+  a ranch's outside boundary? `SPEC.md:98` says keep a physical perimeter, provenance not recorded.
+- **Conditioning records** (Claude, ChatGPT): telling a rancher about his cattle, not only where they are; competing
+  explanations (GPS error, faults, herd pressure, water) must be ruled out first. A question for ranchers.
+- **A separate pulse module** (Claude; ChatGPT: bigger than the topology): electrically neutral already (power, ARM,
+  FIRE, cap voltage). For: repairs, collar generations. Against: an extra sealed connector, cost. Physical interface not
+  decided (owner: waits for hardware).
+- **OpenPasture:** OpenCollar has a LoRa "Starling" collar and a "Protocol v2 draft for LoRa-first herds" (checked
+  2026-12-08), so LoRa isn't what sets us apart. Compatible products in one open ecosystem (ChatGPT) is an idea, not a
+  plan; a read-only protocol comparison is the first step.
+- **Reusable parts:** let modularity come from real reuse, not from maintaining speculative interfaces (agreed).
