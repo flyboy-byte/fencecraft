@@ -73,6 +73,13 @@ study found energy within its range didn't change behaviour. The 1 J stored cap 
 neck-plus-hair impedance can be ~10 kΩ, our 25-3200 Ω sweep stops too low: at 10 kΩ, D/E's RC pulse is ~68 ms
 (6.8 µF), and A/F's output voltage rises further. **Extending the sweep to 10 kΩ is the next sim.**
 
+## Competitor hardware evidence (lead, 2026-12-08)
+FCC filings carry public internal photos of US-sold collars: **Halter 2A9LG-P5** "Cow Collar" (internal photos
+2025-10-27, fccid.io/2A9LG-P5) and **Nofence 2A3V8C25** "C25 Cattle Collar" (internal photos 2023-09-05,
+fccid.io/2A3V8C25); block diagrams, schematics and operational descriptions are confidential. Automated fetches were
+refused (403); a person can download the PDFs. They would show whether competitors use a transformer, a multiplier or
+neither, the store size and potting: the most direct outside evidence for this whole comparison.
+
 ## Cross-option comparison
 The barriers matrix (16 criteria × 6 options, with evidence levels) is in `../BLOCKS.md`, "B9 barriers to a qualified,
 manufacturable module". Module numbers: `gen/module_metrics.py`. Board sizes: `gen/gen_pcb.py`. Capability:
