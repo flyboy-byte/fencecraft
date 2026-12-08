@@ -34,7 +34,22 @@ active fallback); AISHI EGD2WM100G16OT 10 µF 450 V Ø10 × 16 mm -40..105 °C C
 (basic, 1.5 M); SCR JieJie JCT151K-800R TO-252 C191693 (9,881, $0.23; 800 V on a 600 V stack is 75 %: look for 1 kV);
 switch HL2310A C7420347 (60 V, drain sees ≤ 33 V); PC817 for the trigger.
 
-**Open:** the output transformer (next: sim of linear vs saturated cores into 400 Ω and an arc; patents not an input,
+**Output stage sweep (`sim/output_stage.py`, 2026-12-08; linear transformer, Lm 2 mH, leakage 1 µH, secondary DCR
+2.5 Ω per unit of ratio, all guessed; sizing, not a check):** 1.0 J stored at ±316 V.
+| n | L series | 400 Ω: delivered, peak, width | SCR peak, di/dt | core N1·Ae (ΔB 0.3 T) |
+|---|---|---|---|---|
+| 1:10 | 10 µH | 0.90 J, 4.7 kV, 21 µs | 120 A, 57 A/µs | 406 cm²·turn |
+| 1:15 | 10 µH | 0.85 J, 5.2 kV, 17 µs | 197 A, 57 A/µs | 212 |
+| 1:20 | 10 µH | 0.76 J, 5.0 kV, 16 µs | 253 A, 57 A/µs | 146 |
+| 1:20 | 30 µH | 0.64 J, 3.6 kV, 26 µs | 181 A, 20 A/µs | 170 |
+| 1:30 | 10 µH | 0.52 J, 4.2 kV, 16 µs | 316 A, 57 A/µs | 84 |
+Open circuit (no contact), any ratio: ~62 mV·s, N1·Ae ≈ 2,000 cm²·turn: **no core stays out of saturation when the collar
+fires into air**, so saturation (and where its energy goes: series L, SCR, a clamp) must be designed for, whatever the
+patents say. At 1 J per pulse the SCR carries 120-320 A (JCT151K-800R: 132 A surge at 10 ms; di/dt rating to check)
+and the core is E55-class (INF). Delivered energy here is optimistic: no core loss, guessed winding resistance. Per-pulse
+energy drives both the core and the SCR current (width and volt-seconds scale with C at fixed voltage).
+
+**Open:** the output transformer (sweep above; patents not an input,
 #116); one pulse or a train (#116, hardware allows both); dump and bleed at ±300 V; OV-cut thresholds; the SCR's
 dv/dt immunity on a floating rail next to a switching flyback (gate R + C).
 
