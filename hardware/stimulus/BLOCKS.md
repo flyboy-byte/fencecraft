@@ -227,6 +227,24 @@ Every limit is one listing on one day; each film value has other makers at LCSC 
 transformer (641, NRND) sits behind all of them. **Temperature gap found:** the JST GH connector (and its clone) is
 rated -25 °C; the collar needs -40 °C (AGENTS.md outdoor rule): a -40 °C connector or soldered leads is open.
 
+**Board size** (`gen/gen_pcb.py`, 2026-12-08: every footprint packed by zone at a fixed 62 mm width, unrouted; a size
+estimate, not a layout. HV gaps between zones from IPC-2221B Table 6-1 as transcribed by Altair: B2 uncoated 2.5 mm
+for 301-500 V + 0.005 mm/V above; B4 coated 0.8 mm + 0.00305 mm/V. Transcriptions disagree (JLCPCB's blog gives B2 0.5 mm,
+B4 0.4 mm for 301-500 V): **confirm against the standard before layout**. Single-variant rows pack only that variant's
+fitted parts. Routing usually adds area (INF):
+| Board | Uncoated W × H | Coated W × H | Tallest part |
+|---|---|---|---|
+| D DIRECT | 62 × 42 mm (2.4 × 1.7 in) | 62 × 41 mm | 13 mm electrolytic |
+| A XFMR | 62 × 56 mm (2.4 × 2.2 in) | 62 × 54 mm | 28 mm film store |
+| F SPLIT | 62 × 63 mm (2.4 × 2.5 in) | 62 × 60 mm | 22.5 mm films |
+| E HYBRID | 62 × 64 mm (2.4 × 2.5 in) | 62 × 61 mm | 13 mm electrolytic |
+| B MARX | 62 × 135 mm (2.4 × 5.3 in) | 62 × 126 mm | film stack, 17.5 mm kV gap |
+| C CW | 62 × 142 mm (2.4 × 5.6 in) | 62 × 133 mm | same |
+| all six on one board | 62 × 320 mm (2.4 × 12.6 in) | 62 × 300 mm | - |
+Read across: the kV routes (B, C) are about twice the board of the 312 V routes, and the all-in-one board is a long
+development strip, not a collar board. That's the cost of carrying all six on one PCB (#116 k); a per-variant
+board is the alternative (a choice for the owner when it matters, not made here).
+
 ### B9 alternatives: Marx and Cockcroft-Walton vs the transformer (`sim/output_compare.py`, 2026-12-08)
 Owner asked to test multipliers before writing the transformer spec (#116 f). All three store ~0.33 J at 312 V per stage;
 same loads; switches ideal plus a diode drop; parasitics guessed. A comparison, not a check, with no pass marks.

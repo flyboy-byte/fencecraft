@@ -84,6 +84,9 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
   energiser also a reference to measure with the same fence tester. A scooter CDI coil (v0 pick) likely steps up too far.
 - Board size and place on the collar: waits for hardware (owner).
 
+- 2026-12-08: first board file `gen/gen_pcb.py` -> `gen/out/stimulus_all.kicad_pcb` (all six variants' 325 footprints, 248 nets,
+  zoned by voltage, unrouted; sizes in BLOCKS.md B9). Not a layout: no DRC check until routed.
+
 ## Checks
 <!-- checks:start -->
 | Check | Result | Summary | Date | Files (sha256/12) |
