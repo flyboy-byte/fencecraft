@@ -14,6 +14,16 @@ what is known about each so a reviewer (owner, ChatGPT, Codex, another model) ca
 | [F-split.md](F-split.md) | F SPLIT | ±312 V (624 V) store, 1:20 output transformer (custom) |
 | [interface.md](interface.md) | all | what the rest of the collar sees, whatever option is fitted |
 
+## How the owner frames the options (2026-12-08, LEANING (owner), not a choice)
+Each option is a **V1 collar pulse board** (the one that goes into the first collar), not a bench board. His set:
+1. **Transformer, self-wound** (A topology; the prototype route).
+2. **Transformer, commercial**, sourced from fence-energiser makers (A topology; e.g. Premier 1's spare transformer
+   for its Solar IntelliShock 30-180 line, $28.93, ratio and size unknown: doc of the listing only).
+3. **One or two diode-capacitor multipliers** (B Marx, C ladder): no engineered transformer to outsource.
+He leans toward the **kV options** and away from delivering at ~300 V (D): no competitor relies on skin contact.
+D stays on file, not developed further unless evidence changes. E (kV trigger + 312 V dose) is a kV-reach option.
+Adaptive dose (his theory): [adaptive-dose.md](adaptive-dose.md).
+
 ## Evidence levels (used in every file)
 - **phys**: measured on a built part, board or animal. *Nothing in these files is phys yet.*
 - **sim**: ngspice in `../sim/`, models stated; a sim number is about the model, not the world.

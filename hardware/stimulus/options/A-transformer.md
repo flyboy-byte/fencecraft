@@ -62,3 +62,28 @@ wet collar, little energy into a wet animal, model efficiency unknown until a re
 ## Research leads
 Battery energiser output transformers (Gallagher/Speedrite/Patriot spares, 0.1-0.5 J class); dog e-collar patents
 (US 6184790 "low impedance transformer"); flyback/ignition coil makers who wind to spec in low volume.
+
+## The two transformer routes the owner named (2026-12-08)
+**A1, self-wound (prototype route).** Turns follow from N_pri·Ae ≥ ~100 turn·cm² at 0.33 J (sim, xfmr_sat.py); at 1 J
+the pulse is ~1.7× longer (√3, reason), so ~170. Catalog ferrite E-cores (Ae from maker tables, to confirm: E25/13/7
+~0.52 cm², E32/16/9 ~0.83, ETD39 ~1.25, ETD44 ~1.73):
+| Core | Primary turns (0.33 J / 1 J) | Secondary at 1:40 (0.33 J / 1 J) |
+|---|---|---|
+| E25 | 190 / 330 | 7,700 / 13,000 |
+| E32 | 120 / 205 | 4,800 / 8,200 |
+| ETD39 | 80 / 135 | 3,200 / 5,400 |
+| ETD44 | 58 / 100 | 2,300 / 4,000 |
+Read (reason): thousands of fine secondary turns with layer insulation good for ~24 kV. Possible on a hand coil
+winder for a few units, not for 100. JLC stocks no ferrite cores or bobbins (searched 2026-12-08): DigiKey/Mouser
+(TDK/EPCOS, Ferroxcube). A gapped or bigger core trades turns for volume; a lower ratio (F's 1:20) halves secondary turns.
+
+**A2, commercial (fence-energiser) transformer.** Premier 1 lists a spare transformer for its Solar IntelliShock
+30/60/100/120/120X/180 energisers at $28.93; a buyer's note says a good one reads ~9 Ω (winding not stated) (doc of
+the listing; ratio, size, weight, energy class unknown). Fence transformers are built for exactly this job (kV, potted,
+outdoor) but for a different store (their own cap and voltage). What to learn before any design: ratio, primary
+inductance, the store voltage it expects, size and mass. Desk route: maker manuals and teardown photos.
+
+**At 1 J (the #113 cap), the store dominates A's size, whichever transformer:** A needs film (ESR, data round). PP film
+at 500 V is ~40-60 cm³ per joule (JURCC 6.8 µF: 31 × 16.5 × 28 mm for 0.33 J), so 1 J is ~43 cm³ (2.6 in³) of film,
+before the transformer. Paralleling SMD electrolytics doesn't rescue it: 10 × 2.2 µF at ~14.5 Ω each (Vishay listing)
+is ~1.5 Ω, and 1 Ω already cuts A's output 58 % (sim).
