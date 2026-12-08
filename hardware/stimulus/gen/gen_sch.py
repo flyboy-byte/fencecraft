@@ -46,8 +46,41 @@ VARIANTS = ("MARX", "XFMR", "DIRECT", "HYBRID", "SPLIT", "CW")
 
 def P(ref, value, fp, pins, block, why, lcsc="", variants=VARIANTS, pinchk=False, dnf=False):
     """dnf: footprint on the board and in the netlist, not in the BOM (an option fitted by hand)."""
+    lcsc = lcsc or GENERIC.get((value.split(" (")[0], fp), "")
     PARTS.append(dict(ref=ref, value=value, fp=FP[fp], lcsc=lcsc, pins=pins, block=block, why=why,
                       variants=list(variants), pinchk=pinchk, dnf=dnf))
+
+
+# Generic parts: one LCSC number per (value, footprint), looked up with jlc_search 2026-12-08 (snapshot stock in the
+# comment). Basic = no JLC loading fee. Picked: basic/preferred first, then the deepest stock with the rating the part needs.
+GENERIC = {
+    ("0", "2512"): "C2907567",           # FOJAN 0R 1 W, 273k; HV polarity/variant links
+    ("0.1 1%", "2512"): "C2960832",      # FOJAN 100 mR 1 W 1 %, 500 V rated, 61k; HIT shunt
+    ("0.75 1%", "1206"): "C2907360",     # FOJAN 750 mR 1 %, 100k; charger cut sense
+    ("1.1M", "1206"): "C3013238",        # FOJAN 1 %, 200 V, 29k; CW sharing halves (~174 V each), SPLIT bleed (104 V each)
+    ("2.49M", "1206"): "C2999533",       # FOJAN 1 %, 200 V, 19k; dump gate feed (4 in series, <= ~85 V each)
+    ("2.74M 1%", "1206"): "C488718",     # YAGEO 1 %, 200 V, 5k; OV and VCAP divider tops (4 in series)
+    ("1k", "1206"): "C4410",             # UNI-ROYAL basic
+    ("10k", "1206"): "C17902",           # UNI-ROYAL basic
+    ("22k", "1206"): "C2907375",         # FOJAN 1 %, 337k; RCD clamp bleed
+    ("1k 1W", "2512"): "C54315",         # UNI-ROYAL 1 W 1 %, 200 V, 43k; Marx charge-link halves (<= 156 V each)
+    ("100", "0805"): "C17408", ("100k", "0805"): "C149504", ("100k 1%", "0805"): "C149504", ("10k", "0805"): "C17414",
+    ("1M", "0805"): "C17514", ("1k", "0805"): "C17513", ("2.2k", "0805"): "C17520", ("22", "0805"): "C17561",
+    ("220k", "0805"): "C17556", ("4.7", "0805"): "C17675", ("47", "0805"): "C17714", ("47k", "0805"): "C17713",   # all UNI-ROYAL basic 1 %, 150 V
+    ("41.2k 1%", "0805"): "C2933440",    # FOJAN 1 %, 22k
+    ("100nF", "C0805"): "C49678", ("10nF", "C0805"): "C1710", ("1nF", "C0805"): "C46653", ("1uF", "C0805"): "C28323",   # basic X7R 50 V: low-voltage nodes only
+    ("1nF C0G", "C0805"): "C1791",       # Samsung C0G 50 V, 199k
+    ("22nF 100V", "C0805"): "C107137",   # YAGEO X7R 100 V, 79k; clamp cap
+    ("22uF 16V X5R", "C0805"): "C45783", # Samsung 22 uF 25 V X5R basic (better than the 16 V asked); loses capacitance at 3.7 V bias
+    ("220uF 6.3V polymer", "POLY"): "C46550458",   # jieerrui 220 uF 10 V polymer, 6.3 x 7.7, 28 mR, -55..105 C, 66k
+    ("0.15uF 630V film", "FILM10"): "C47279082",   # JURCC PP 630 V P10, 900 in stock (18 per CW board: 50 boards)
+    ("47nF 630V film", "FILM10"): "C47279025",     # JURCC PP 1 kV P10, 1.4k
+    ("US1M", "SMA"): "C412437",          # MDD basic, 1 kV 1 A, 30 A surge, 1.5M
+    ("BAT54", "SOD123"): "C7502705",     # BAT54W preferred, 102k
+    ("BZT52C15", "SOD123"): "C19077412", ("BZT52C3V0", "SOD123"): "C19077395",   # hongjiacheng preferred
+    ("MMBT3904", "SOT23"): "C20526",     # basic, 3.6M
+    ("JST GH 6p", "GH6"): "C133065",  # JST SM06B-GHS-TB, 27k. GAP: rated -25..85 C, collar needs -40 C (the XYECONN clone is also -25 C)
+}
 
 
 def R(ref, value, a, b, block, why, fp="0805", **k): P(ref, value, fp, {"1": a, "2": b}, block, why, **k)

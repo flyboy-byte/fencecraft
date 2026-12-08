@@ -18,7 +18,8 @@
   5. Anything stated as fact that is inference: claims are tagged DOC / INF / sim; flag any that aren't.
 - **Known and open (don't re-report as new):** hair breakdown voltage unmeasured; ATB charger transformer NRND, 641 in
   stock; ATB secondary polarity unknown (both options on 2512 links); SPLIT negative rail has no dump or OV cut; CW leaks ~0.14 mA DC through its
-  switch-string sharing resistors; B's film cap listing stocks ~79 boards; 128+ parts lack LCSC numbers; Marx opto
+  switch-string sharing resistors; B's film cap listing stocks ~79 boards; every placed part has an LCSC number (generic picks in gen_sch.py GENERIC, not
+  cross-checked against datasheets beyond the listing's ratings); J1 connector rated -25 °C only; Marx opto
   continuous isolation unchecked; open-circuit numbers for A and F are linear-model artefacts.
 - **Outside models:** write one report, `docs/audits/<model>-pulse-stage-<YYYY-MM-DD>.md`, findings as proposals
   (file:line, what's wrong, how to check). Don't edit decisions, ROADMAP or PLAN (AGENTS.md).

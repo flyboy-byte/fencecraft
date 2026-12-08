@@ -212,16 +212,20 @@ welfare and effectiveness question, not settled here. Hair breakdown voltage dec
 - **Supply depth** (JLC stock 2026-12-08): ATB charger transformer 641 (NRND) limits every variant; B's film cap
   (793 in stock, 10 per board) limits B to ~79 boards from one listing (other 0.33 µF 450 V films exist).
 
-**Module numbers** (`gen/module_metrics.py`; parts cost from LCSC prices where looked up, estimates INF for the rest,
-fees an upper bound; courtyard area is a floor, HV spacing comes on top; off-board magnetics not counted):
-| Variant | Parts | THT | Courtyard mm² | Parts $ @1 / @100 | Off-board | Stock limit |
+**Module numbers** (`gen/module_metrics.py`; every placed part has an LCSC number since 2026-12-08, prices from the JLC
+snapshot that day, 100-qty = 0.8 × for generics (INF); courtyard area is a floor, HV spacing comes on top; off-board
+magnetics not counted; stock limit = the scarcest listing ÷ how many a board uses):
+| Variant | Parts | THT | Courtyard mm² | Parts $ @1 / @100 | Off-board | Stock limit (boards) |
 |---|---|---|---|---|---|---|
-| D DIRECT | 81 | 3 | 1190 | 3.45 / 2.62 | - | 641 (ATB) |
-| A XFMR | 81 | 4 | 1856 | 4.26 / 3.45 | transformer | 131 (film store) |
-| F SPLIT | 89 | 6 | 2142 | 5.51 / 4.33 | transformer | 45 (film stores; 320 by the 2 ATB) |
-| E HYBRID | 102 | 5 | 1877 | 4.10 / 3.15 | trigger coil | 641 (ATB) |
-| B MARX | 170 | 21 | 4852 | 9.21 / 7.24 | - | 79 (film cap listing) |
-| C CW | 179 | 30 | 5180 | 10.06 / 7.91 | - | 641 (ATB) |
+| D DIRECT | 81 | 3 | 1190 | 3.70 / 2.82 | - | 630 (2.74 M divider resistor; other makers exist) |
+| E HYBRID | 102 | 5 | 1877 | 4.31 / 3.32 | trigger coil | 630 (same) |
+| A XFMR | 81 | 4 | 1856 | 4.49 / 3.63 | transformer | 131 (6.8 µF film store) |
+| F SPLIT | 89 | 6 | 2142 | 5.76 / 4.52 | transformer | 45 (3.3 µF film stores) |
+| C CW | 179 | 30 | 5180 | 9.04 / 7.09 | - | 50 (0.15 µF films, 18 a board) |
+| B MARX | 170 | 21 | 4852 | 9.63 / 7.57 | - | 79 (0.33 µF films, 10 a board) |
+Every limit is one listing on one day; each film value has other makers at LCSC not yet compared. The ATB charger
+transformer (641, NRND) sits behind all of them. **Temperature gap found:** the JST GH connector (and its clone) is
+rated -25 °C; the collar needs -40 °C (AGENTS.md outdoor rule): a -40 °C connector or soldered leads is open.
 
 ### B9 alternatives: Marx and Cockcroft-Walton vs the transformer (`sim/output_compare.py`, 2026-12-08)
 Owner asked to test multipliers before writing the transformer spec (#116 f). All three store ~0.33 J at 312 V per stage;
