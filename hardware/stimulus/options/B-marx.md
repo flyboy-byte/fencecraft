@@ -73,5 +73,11 @@ listing). A 450 V, 2.2 µF can at 25 °C is ~15-50 Ω across the pulse's kHz con
 - **Cold:** electrolytic ESR typically rises ~10× or more at -40 °C (class behaviour, INF; datasheets rarely state it).
   At ~150 Ω a stage, delivery into 400 Ω falls to ~20 %. **The compactness claim fails cold** unless a part's cold ESR
   is known to be low.
-Next: the -40 °C ESR or impedance curve for one candidate (datasheet, doc); larger cans (fewer µF per joule lost);
-a mixed stack is no help (every stage carries the full current).
+**Cold, checked against datasheets (doc, 2026-12-08):** 450 V series specify Z(-40 °C)/Z(20 °C) ≤ 10 (a Farnell-listed
+series, farnell.com/datasheets/2280836.pdf; an Arrow-hosted 400-450 V series) to ≤ 20 (TDK B43645), at 100-120 Hz;
+Z(-25 °C)/Z(20 °C) ≤ 5-10. These are limits, not typicals, and at low frequency, but they confirm the class behaviour:
+**at -40 °C an electrolytic Marx delivers a fraction of its warm output; at -25 °C, roughly half (reason from the
+divider rule).** Ways round it, none tested: heat the stack before a pulse (battery cost), film below a temperature
+(two stacks), a lower cold rating for the product (the -40 °C rule is AGENTS.md's outdoor rule; the Texas panhandle's
+record lows are around -25 to -30 °C, recalled, to check), or adaptive dose charging higher when cold (only up to the
+330 V cut). A mixed film/electrolytic stack is no help (every stage carries the full current).
