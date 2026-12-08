@@ -200,6 +200,29 @@ holds ~143 V on its own (the stages fall back in parallel when the SCRs drop out
   datasheet), opto turn-on spread (5 µs is a guess), SCR model (behavioural two-transistor), PCB spacing for 3 kV
   between stages (potting), temperature, and whether 10 stages fit the collar.
 
+### B9 as manufactured modules (2026-12-08; Claude/ChatGPT review, owner constraints #116 j)
+Every cell is INF unless marked; nothing here is built. Evidence level of each route: **simulated** at most (not
+characterised, not demonstrated).
+| | Transformer 1:40 | Opto-triggered Marx, 10 stages |
+|---|---|---|
+| Obtainable now | no: custom winding (a supplier, by hand, or a fence spare not in an open BOM) | yes: all catalog, JLC stock 2026-12-08 |
+| Parts in the output stage | 3 | ~65, ~20 through-hole |
+| Small-batch assembly | easy once the part exists | SMT + hand THT + potting; slower per unit |
+| Entry cost (first 5) | unknown (quote, minimum order) | ~$5 parts + PCB; finished, tested cost unknown |
+| Unit cost at ~1000 | probably lower (fewer parts, less potting) | probably higher |
+| Into a 50 Ω (wet) load, same 400 Ω delivery | limited (sim 0.022 J) | not limited (sim 0.126 J): energy limit must be stated as delivered |
+| Insulation | kV inside one winding; can't be inspected | 3 kV spread across the board; potting voids matter |
+| Retained energy, service | one cap | 10 caps inside potting |
+| Reproducible by others | no, unless a buyable part is found | yes |
+Service model: a sealed, replaceable module; the rancher needs "replace" vs "reseat", not the internal cause.
+Diagnostics (#116 g) report **observations, not causes**, and a sensing fault (shunt, peak hold, VCAP divider) can
+produce each one: current seen = output confirmed; no current with VCAP dropped = store discharged with no current
+through the load; no current with VCAP held = output did not switch; VCAP slow to reach target = charge fault. Both
+routes, no added parts; to be confirmed by fault injection on a real module.
+Simulation can settle: circuit logic, safety sequencing, stresses, sizing. Only measurement can settle: the voltage
+needed through hair, real transformer and opto behaviour, potting, finished cost, fault signatures, durability. Only
+supervised animal use (after review) can settle: whether the cue works and is humane.
+
 ## B10 Output clamp (off-skin pulse)
 **Must:** when the electrodes don't touch, keep the secondary voltage below what the winding and the collar's insulation
 take (linear model: 25 kV; a real core saturates first, by how much is unknown).
