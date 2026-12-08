@@ -326,7 +326,7 @@ turn·cm²). Then it delivers fully into a wet or normal animal and clips its ow
 air, a built-in voltage limit; when it saturates the primary current rises at <= 312 V / 7.5 µH = 42 A/µs (inside the
 BT151D's 50 A/µs). This replaces the open-circuit kV figures for A and F (linear-model artefacts) with a design
 choice. Example scale: Ae 1 cm² (an E30-class core) needs ~50-100 primary turns and 2,000-4,000 secondary at 1:40.
-Fence-energiser output transformers are this class of part (reported by owner-side sourcing talk, not checked).
+Fence-energiser output transformers are likely this class of part (INF: Claude's understanding, not checked against a datasheet).
 
 ### B9 alternatives: Marx and Cockcroft-Walton vs the transformer (`sim/output_compare.py`, 2026-12-08)
 Owner asked to test multipliers before writing the transformer spec (#116 f). All three store ~0.33 J at 312 V per stage;
