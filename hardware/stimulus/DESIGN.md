@@ -10,7 +10,7 @@ hardware validation and say nothing about use on animals.
 |---|---|---|
 | What this is | the collar's own pulse stage, not a bench prototype | owner, 2026-12-08 (#116) |
 | Energy | **1 J stored per shock, as 3-4 pulses**; each pulse capped in hardware at ~0.33 J stored | owner (#113, #116 e) |
-| Output | **output transformer to kV** at the electrodes | owner (#116 b) |
+| Output | **kV at the electrodes**; two output stages carried to the schematic, decided on measured numbers: 1:40 transformer and opto-triggered 10-stage Marx (BLOCKS.md B9) | owner (#116 b, i) |
 | Storage voltage | **~300 V, single rail** | owner (#116 c, reversed from 600 V the same day) |
 | Patents | not a design input for now | owner (#116 d) |
 | Safety rules | ARM wave needed to charge, FIRE edge to fire, dump when not armed, hardware energy cap, VCAP sense | `../docs/stimulus-scope.md` §8 (design rules in AGENTS.md) |

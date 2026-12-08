@@ -16,7 +16,7 @@ passes for audit and for `sim/system.py`.
 | B6 | VCAP sense | 11 MΩ / 100 kΩ to the ADC | drafted | — |
 | B7 | FIRE trigger and interlock | AC-coupled one-shot, blocked while charging | **system sim passes** | — |
 | B8 | Output switch | SCR, ground-referenced | **system sim passes** | SCR part |
-| B9 | Output transformer and series L | 1:40, ~7.5 µH series | **sourcing unresolved** (owner: open, #116 h) | **source route** |
+| B9 | Output stage | **two carried to the schematic** (owner, #116 i): 1:40 transformer (sourcing open, #116 h) and opto-triggered 10-stage Marx | both simulated | transformer source route |
 | B10 | Output clamp (off-skin pulse) | open | options only | **clamp route** |
 | B11 | Delivery sense ("did current flow") | secondary-return shunt + VCAP drop | **CHOSEN (owner, #116 g)** | — |
 | B12 | Layout, insulation, potting | 312 V rules on board, kV off board | notes | — |
