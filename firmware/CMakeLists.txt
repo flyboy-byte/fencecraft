@@ -25,3 +25,6 @@ add_test(NAME op_tests COMMAND op_tests)
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/sim/CMakeLists.txt)
   add_subdirectory(sim)
 endif()
+
+# Gateway base: the base radio's logic as a library for a Linux host behind an off-the-shelf LoRa gateway.
+add_subdirectory(gateway)

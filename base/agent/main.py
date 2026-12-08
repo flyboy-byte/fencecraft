@@ -133,7 +133,7 @@ class Runner:
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     env = os.environ.get
-    ap.add_argument("--radio", default=env("OP_RADIO", "/dev/ttyACM0"), help="serial port or tcp://host:port")
+    ap.add_argument("--radio", default=env("OP_RADIO", "/dev/ttyACM0"), help="serial port, tcp://host:port (simulator) or udp://0.0.0.0:1700 (a LoRa gateway)")
     ap.add_argument("--engine", default=env("OP_ENGINE_URL", "http://127.0.0.1:8000"))
     ap.add_argument("--db", default=env("OP_AGENT_DB", "base-agent.db"))
     ap.add_argument("--token", default=env("OP_AGENT_TOKEN"), help="prefer the OP_AGENT_TOKEN variable")

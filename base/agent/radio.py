@@ -1,4 +1,5 @@
-"""Open the base radio: a serial port (/dev/ttyACM0) or the simulator's TCP port (tcp://host:port)."""
+"""Open the base radio: a serial port (/dev/ttyACM0), the simulator's TCP port (tcp://host:port), or an off-the-shelf
+LoRa gateway's packet forwarder (udp://0.0.0.0:1700, see gateway.py)."""
 from __future__ import annotations
 
 import asyncio
@@ -16,6 +17,9 @@ class Link:
 
 
 async def open_link(url: str) -> Link:
+    if url.startswith("udp://"):
+        from .gateway import open_gateway
+        return await open_gateway(url)
     if url.startswith("tcp://"):
         host, port = url[6:].rsplit(":", 1)
         reader, writer = await asyncio.open_connection(host, int(port))
