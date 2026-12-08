@@ -212,17 +212,17 @@ welfare and effectiveness question, not settled here. Hair breakdown voltage dec
 - **Supply depth** (JLC stock 2026-12-08): ATB charger transformer 641 (NRND) limits every variant; B's film cap
   (793 in stock, 10 per board) limits B to ~79 boards from one listing (other 0.33 µF 450 V films exist).
 
-**Module numbers** (`gen/module_metrics.py`; every placed part has an LCSC number since 2026-12-08, prices from the JLC
+**Module numbers** (`gen/module_metrics.py`, rerun after depth round 2's L1 and drive rework; every placed part has an LCSC number since 2026-12-08, prices from the JLC
 snapshot that day, 100-qty = 0.8 × for generics (INF); courtyard area is a floor, HV spacing comes on top; off-board
 magnetics not counted; stock limit = the scarcest listing ÷ how many a board uses):
 | Variant | Parts | THT | Courtyard mm² | Parts $ @1 / @100 | Off-board | Stock limit (boards) |
 |---|---|---|---|---|---|---|
-| D DIRECT | 81 | 3 | 1190 | 3.70 / 2.82 | - | 630 (2.74 M divider resistor; other makers exist) |
-| E HYBRID | 102 | 5 | 1877 | 4.31 / 3.32 | trigger coil | 630 (same) |
-| A XFMR | 81 | 4 | 1856 | 4.49 / 3.63 | transformer | 131 (6.8 µF film store) |
-| F SPLIT | 89 | 6 | 2142 | 5.76 / 4.52 | transformer | 45 (3.3 µF film stores) |
-| C CW | 179 | 30 | 5180 | 9.04 / 7.09 | - | 50 (0.15 µF films, 18 a board) |
-| B MARX | 170 | 21 | 4852 | 9.63 / 7.57 | - | 79 (0.33 µF films, 10 a board) |
+| D DIRECT | 84 | 3 | 1271 | 4.34 / 3.34 | - | 630 (2.74 M divider resistor; other makers exist) |
+| E HYBRID | 105 | 5 | 1958 | 4.95 / 3.83 | trigger coil | 630 (same) |
+| A XFMR | 83 | 4 | 1876 | 4.55 / 3.68 | transformer | 131 (6.8 µF film store) |
+| F SPLIT | 90 | 6 | 2156 | 5.82 / 4.58 | transformer | 45 (3.3 µF film stores) |
+| C CW | 180 | 30 | 5194 | 9.10 / 7.14 | - | 50 (0.15 µF films, 18 a board) |
+| B MARX | 173 | 21 | 4886 | 9.72 / 7.65 | - | 79 (0.33 µF films, 10 a board) |
 Every limit is one listing on one day; each film value has other makers at LCSC not yet compared. The ATB charger
 transformer (641, NRND) sits behind all of them. **Temperature gap found:** the JST GH connector (and its clone) is
 rated -25 °C; the collar needs -40 °C (AGENTS.md outdoor rule): a -40 °C connector or soldered leads is open.
@@ -244,6 +244,45 @@ fitted parts. Routing usually adds area (INF):
 Read across: the kV routes (B, C) are about twice the board of the 312 V routes, and the all-in-one board is a long
 development strip, not a collar board. That's the cost of carrying all six on one PCB (#116 k); a per-variant
 board is the alternative (a choice for the owner when it matters, not made here).
+
+### B9 depth round 2 (2026-12-08): faults, switch stress, cold triggering. Data, not choices
+**Single faults, per variant** (reasoning from the netlists, INF; nothing simulated unless stated). The question for
+each: what reaches the animal, and does anything stop it.
+| Fault | A XFMR | B MARX | C CW | D DIRECT | E HYBRID | F SPLIT |
+|---|---|---|---|---|---|---|
+| Output switch shorted | one pulse as the store empties through the primary, then the transformer blocks DC: **animal sees no DC** | animal sits from the stack top to GND: store empties through the charge chain at 312 V, then **charger DC through the animal** while ARM runs | one switch of the 10-SCR string shorted: the other 9 still block (9 × 600 V) | animal straight on the store: one 312 V discharge, then **charger DC through the animal** while ARM runs | as D | transformer-coupled as A; the negative rail's own faults are unguarded (no dump/OV) |
+| What limits it | primary DC only loads the charger (current cut 0.8 A) | the charger's ~0.4 W average and firmware stopping ARM (it sees VCAP not rising and HIT current with no FIRE) | the string's redundancy | same as B | same as B | as A |
+| OV cut fails | TVS pair holds ~380-420 V: 0.60 J on 6.8 µF (vs 0.33) | 0.29 J on 3.3 µF of stages (stage 1 only is watched) | ladder stage 1 at ~350 V by design: OV threshold not yet reset for CW (known) | 0.29 J | 0.29 J | + rail as A; - rail **unbounded by its own parts** (tracks + rail through the shared switch only) |
+| Dump fails open | store bleeds through the two 11 MΩ dividers: tau ~37 s | ~18 s, stages bleed through the charge chain | stages 2-9 have no dump at all (known) | ~18 s | ~18 s | - rail 3.3 MΩ bleed, tau ~11 s |
+| FIRE stuck high | one pulse (edge-coupled C12) | same | same | same | same | same |
+Read across: **D, E and B are DC-coupled**: a shorted output switch lets the charger push DC through the animal until
+firmware stops ARM. A and F are transformer-coupled and fail to "no output". C's string is redundant against one short.
+Every variant stays under the 1 J stored cap (#113) even on the TVS backup. A DC-coupled variant could add a hardware
+stop (e.g. a series fuse or a DC-blocking output cap); not designed.
+
+**Switch stress, measured where the models allow:**
+- D, E: 312 V across ~1 µH of wiring is ~312 A/µs at Q8 turn-on, 6× the BT151D's 50 A/µs (FUXINSEMI datasheet). Fixed
+  in the netlist: L1 6.8 µH 8 A (Vishay IHLP-2525CZ, C506575, $0.59), ~40 A/µs. Its L/R time (0.14 µs at 50 Ω) is
+  negligible against the ms pulse (INF). A: the transformer leakage already sets ~37 A/µs.
+- B (Marx): two sweeps of output inductance 1-220 µH (scratch runs on sim/marx_trigger.py, with and without 50 nH per
+  stage loop). **Energy holds at 0.13-0.15 J** across them, so an output inductor costs nothing. **Switch peak current
+  and di/dt are not usable**: 60-220 A peaks into 400 Ω where the load can only take ~8 A, i.e. artefacts of the
+  behavioural SCR. Marx switch stress needs a vendor SPICE model or a bench measurement.
+- Trigger coil for E: not in the JLC catalog (searched "trigger", "high voltage" in Power Transformers: none). Leads:
+  Excelitas TR-180B (through-hole flash trigger transformer, listed at DigiKey, ratings not seen); Murata/Pulse MAX253
+  family is general-purpose. Still open.
+
+**Cold triggering (-40 °C), from the datasheet curves (scaled):**
+- BT151D Fig. 6: I_GT ×2.4 (24 mA max), I_L and I_H ×1.85. The old drive (emitter follower whose base was the decaying
+  FIRE edge, 47 Ω) gave ~31 mA at the start of the pulse, falling: under the 2 × I_GT di/dt test condition.
+- MOC3052 (UMW) Fig. 3: I_FT ×1.25 (12.5 mA max); Fig. 4: pulses under 100 µs need more (×2-3 at 10-30 µs); Fig. 1: LED
+  V_F ~1.45 V at -55 °C. The old LED drive (same follower, 100 Ω) gave ~10 mA for a few tens of µs: **Marx, CW and
+  SPLIT optos might not have fired at all** (marx_trigger.py drove them from ideal 5 V sources, so it never saw this).
+- **Reworked (gen_sch.py B7, all variants):** U5 Schmitt buffer on VBAT makes a clean ~120 µs pulse (LEDG) from the FIRE
+  edge; Q7 (now SS8050, C2150) follows it for the SCR gates through 22 Ω; Q11 (HL2310A) switches every opto LED cathode,
+  LEDs fed from VBAT through 68 Ω (27 mA cold at 3.3 V, 44 mA at 4.2 V; abs max 60 mA). sim/system.py runs the new
+  drive with a gate junction added to its SCR model: **71 mA peak, 137 µs above 48 mA per pulse at 3.7 V**, all 7
+  sequences still PASS. Cold low-battery corner by hand: ~55 mA (INF).
 
 ### B9 alternatives: Marx and Cockcroft-Walton vs the transformer (`sim/output_compare.py`, 2026-12-08)
 Owner asked to test multipliers before writing the transformer spec (#116 f). All three store ~0.33 J at 312 V per stage;

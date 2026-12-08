@@ -36,6 +36,7 @@ FP = {  # KiCad 10 standard library footprints (checked to exist 2026-12-08) or 
     "FILM27": "Capacitor_THT:C_Rect_L31.5mm_W17.0mm_P27.50mm_MKS4",   # JURCC F4 case 31 x 16.5 x 28 mm (datasheet)
     "FILM22": "Capacitor_THT:C_Rect_L26.5mm_W11.5mm_P22.50mm_MKS4",   # JURCC E7 case 24.5 x 12 x 22.5 mm: body 0.5 mm wider than the outline, courtyard covers it
     "OPTO": "Package_DIP:SMDIP-6_W9.53mm_Clearance8mm", "GH6": "Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal",
+    "IHLP2525": "Inductor_SMD:L_Vishay_IHLP-2525",
     "ATB": "fencecraft:TDK_ATB3225", "PAD4": "fencecraft:HV_Wire_4pad_P10mm", "PAD1": "fencecraft:HV_Wire_Pad",
 }
 PARTS = []   # (ref, value, fp, lcsc, {pin: net}, block, why, variants, pinchk)
@@ -67,7 +68,7 @@ GENERIC = {
     ("100", "0805"): "C17408", ("100k", "0805"): "C149504", ("100k 1%", "0805"): "C149504", ("10k", "0805"): "C17414",
     ("1M", "0805"): "C17514", ("1k", "0805"): "C17513", ("2.2k", "0805"): "C17520", ("22", "0805"): "C17561",
     ("220k", "0805"): "C17556", ("4.7", "0805"): "C17675", ("47", "0805"): "C17714", ("47k", "0805"): "C17713",   # all UNI-ROYAL basic 1 %, 150 V
-    ("41.2k 1%", "0805"): "C2933440",    # FOJAN 1 %, 22k
+    ("41.2k 1%", "0805"): "C2933440", ("470", "0805"): "C17710", ("68", "0805"): "C17802",   # UNI-ROYAL preferred; opto LEDs    # FOJAN 1 %, 22k
     ("100nF", "C0805"): "C49678", ("10nF", "C0805"): "C1710", ("1nF", "C0805"): "C46653", ("1uF", "C0805"): "C28323",   # basic X7R 50 V: low-voltage nodes only
     ("1nF C0G", "C0805"): "C1791",       # Samsung C0G 50 V, 199k
     ("22nF 100V", "C0805"): "C107137",   # YAGEO X7R 100 V, 79k; clamp cap
@@ -87,7 +88,7 @@ def R(ref, value, a, b, block, why, fp="0805", **k): P(ref, value, fp, {"1": a, 
 def C(ref, value, a, b, block, why, fp="C0805", **k): P(ref, value, fp, {"1": a, "2": b}, block, why, **k)
 def D(ref, value, anode, cathode, block, why, fp="SOD123", **k):   # pin 1 = cathode on KiCad diode footprints
     P(ref, value + " (K=1)", fp, {"1": cathode, "2": anode}, block, why, **k)
-def NPN(ref, b, e, c, block, why): P(ref, "MMBT3904", "SOT23", {"1": b, "2": e, "3": c}, block, why)
+def NPN(ref, b, e, c, block, why, **k): P(ref, "MMBT3904", "SOT23", {"1": b, "2": e, "3": c}, block, why, **k)
 
 
 # ---- B1 interface
@@ -166,11 +167,25 @@ C("C12", "10nF", "FIRE", "FT", "B7", "edge coupling: one edge, one pulse; a held
 R("R29", "10k", "FT", "GND", "B7", "one-shot tau 100 us")
 R("R30", "100k", "CHGF", "IB", "B7", "interlock base")
 NPN("Q6", "IB", "GND", "FT", "B7", "interlock: no FIRE while CHG_FAST is up")
-R("R31", "1k", "FT", "FB", "B7", "driver base")
-NPN("Q7", "FB", "TRIG", "VBAT", "B7", "emitter follower: TRIG ~ VBAT - 0.7 V for ~170 us")
+# FIRE drive, reworked 2026-12-08 (cold margins, BLOCKS.md B9 depth round 2): the FIRE edge through a Schmitt buffer on
+# VBAT gives a clean pulse at battery level (tau 10 nF x 10k; ends when FT falls through the buffer's lower threshold,
+# ~1 V: ~120 us, INF from typical thresholds). Before, the SCR gate and opto LEDs hung off an emitter follower whose base
+# was the decaying FIRE edge itself.
+P("U5", "74LVC1G17", "SOT235", {"1": "NC_U5", "2": "FT", "3": "GND", "4": "LEDG", "5": "VBAT"}, "B7",
+  "Schmitt buffer: clean ~120 us FIRE pulse at VBAT level; Q6 still holds FT low while CHG_FAST is up", lcsc="C52098145")
+R("R31", "470", "LEDG", "FB", "B7", "driver base: ~0.25 mA base at 50 mA (hFE 200) drops ~0.1 V", variants=("MARX", "XFMR", "DIRECT", "HYBRID"))
+P("Q7", "SS8050", "SOT23", {"1": "FB", "2": "TRIG", "3": "VBAT"}, "B7",
+  "emitter follower for SCR gates: TRIG ~ VBAT - 0.1 - Vbe (pins 1 B, 2 E, 3 C: EasyEDA C2150); 1.5 A part for 2 gates at ~130 mA hot",
+  lcsc="C2150", variants=("MARX", "XFMR", "DIRECT", "HYBRID"))
+# Opto LED drive (MARX, CW, SPLIT): Q11 switches every opto LED cathode on the same pulse. Why: from TRIG the LEDs got a
+# few tens of us at ~10 mA; the MOC3052 (UMW datasheet Fig. 3, 4, scaled) needs 10 mA x 1.25 at -40 C for pulses >= 100 us.
+OPTO = ("MARX", "CW", "SPLIT")
+P("Q11", "HL2310A", "SOT23", {"1": "LEDG", "2": "GND", "3": "LEDN"}, "B7",
+  "low-side switch for all opto LEDs (9 x 44 mA worst case ~0.4 A; 3 A part)", lcsc="C7420347", variants=OPTO)
+R("R271", "100k", "LEDG", "GND", "B7", "holds LEDG low when U5 is unpowered")
 # ---- B8 output SCR (both variants)
 NOSPLIT = ("MARX", "XFMR", "DIRECT", "HYBRID")   # SPLIT (Q10) and CW (QC string) have their own output switches
-R("R32", "47", "TRIG", "GO", "B8", "SCR gate current ~40 mA", variants=NOSPLIT)
+R("R32", "22", "TRIG", "GO", "B8", "SCR gate: ~60 mA at -40 C / 3.3 V (2 x IGT there, FUXINSEMI Fig. 6 x2.4, scaled: the di/dt test condition), ~130 mA at 4.2 V, 25 C; 0.13 W against PGM 1 W", variants=NOSPLIT)
 P("Q8", "BT151D", "DPAK", {"1": "SCRK", "2": "SW", "3": "GO"}, "B8",
   "output SCR: Marx load return / transformer primary switch (pins 1 K, 2 A tab, 3 G: EasyEDA C967628 = KiCad TO-252-2)",
   lcsc="C967628", variants=NOSPLIT)
@@ -194,7 +209,10 @@ P("C15", "3.3uF 450V", "ELEC8", {"1": "HV", "2": "GND"}, "B9-Direct", "0.16 J at
   lcsc="C783491", variants=("DIRECT", "HYBRID"))
 P("C18", "3.3uF 500V PP film", "FILM22", {"1": "HV", "2": "GND"}, "B9-Split", "positive store, film for low ESR into the transformer (as C6); JURCC E7 case, 90 in stock",
   lcsc="C47279117", variants=("SPLIT",))
-R("R204", "0", "HV", "OUT", "B9-Direct", "electrode 1 straight on the store", fp="2512", variants=("DIRECT",))
+P("L1", "6.8uH 8A", "IHLP2525", {"1": "HV", "2": "HVL"}, "B9-Direct",
+  "di/dt limit for Q8: 312 V / ~1 uH wiring would be ~312 A/us against the BT151D's 50 A/us (FUXINSEMI datasheet); 6.8 uH + 1 uH gives ~40 A/us. Peak 6 A at 50 ohm, under Isat 8 A (Vishay IHLP-2525CZ)",
+  lcsc="C506575", variants=("DIRECT", "HYBRID"))
+R("R204", "0", "HVL", "OUT", "B9-Direct", "electrode 1 on the store through L1", fp="2512", variants=("DIRECT",))
 R("R40", "0", "E2", "RET", "B9", "XFMR: electrode 2 returns through the shunt (secondary current = delivery)", fp="2512", variants=("XFMR",))
 P("T2", "output transformer (off board)", "PAD4", {"P1": "HV", "P2": "SW", "S1": "OUT", "S2": "E2"}, "B9",
   "XFMR: fence-energiser or hand-wound part on wire pads; S2 at the end that swings positive (sim/system.py note)",
@@ -216,9 +234,9 @@ P("T5", "output transformer 1:20 (off board)", "PAD4", {"P1": "HV", "P2": "SP", 
 P("Q10", "BT151D", "DPAK", {"1": "NEG", "2": "SP", "3": "GS"}, "B9-Split", "SCR between the rails (cathode at -312 V)", lcsc="C967628", variants=("SPLIT",))
 R("R215", "1k", "GS", "NEG", "B9-Split", "gate-cathode", variants=("SPLIT",))
 R("R216", "1k", "SP", "SA1", "B9-Split", "opto gate feed from the anode", fp="1206", variants=("SPLIT",))
-P("U4", "MOC3052SM", "OPTO", {"1": "SL", "2": "GND", "3": "NC_U4", "4": "GS", "5": "NC5_U4", "6": "SA1"}, "B9-Split",
+P("U4", "MOC3052SM", "OPTO", {"1": "SL", "2": "LEDN", "3": "NC_U4", "4": "GS", "5": "NC5_U4", "6": "SA1"}, "B9-Split",
   "floating trigger: LED at GND, output at -312 V", lcsc="C3014301", variants=("SPLIT",))
-R("R217", "100", "TRIG", "SL", "B9-Split", "opto LED", variants=("SPLIT",))
+R("R217", "68", "VBAT", "SL", "B9-Split", "opto LED from VBAT: 27 mA cold/low battery, 44 mA at 4.2 V (see U5)", variants=("SPLIT",))
 R("R218", "0", "E2", "RET", "B9-Split", "secondary return through the shunt, like XFMR", fp="2512", variants=("SPLIT",))
 # CW (stint 4, 2026-12-08): half-wave ladder fed straight from the flyback secondary (~-37..+312 V): ~350 V per stage,
 # 9 stages ~3.1 kV (sim/output_compare.py --only CWF). Stage 1's smoothing cap is HV (sense, dump, OV act on it).
@@ -240,22 +258,22 @@ for j in range(1, 11):   # output switch string: 10 x BT151, each blocks ~310 V,
     P(f"QC{j}", "BT151D", "DPAK", {"1": k_, "2": a, "3": f"CWG{j}"}, "B9-CW", "switch string stage", lcsc="C967628", variants=("CW",))
     R(f"R{219+5*(j-1)}", "1k", f"CWG{j}", k_, "B9-CW", "gate-cathode", variants=("CW",))
     R(f"R{220+5*(j-1)}", "1k", a, f"CWA{j}", "B9-CW", "opto gate feed", fp="1206", variants=("CW",))
-    P(f"UC{j}", "MOC3052SM", "OPTO", {"1": f"CWL{j}", "2": "GND", "3": f"NC_UC{j}", "4": f"CWG{j}", "5": f"NC5_UC{j}", "6": f"CWA{j}"},
+    P(f"UC{j}", "MOC3052SM", "OPTO", {"1": f"CWL{j}", "2": "LEDN", "3": f"NC_UC{j}", "4": f"CWG{j}", "5": f"NC5_UC{j}", "6": f"CWA{j}"},
       "B9-CW", "string opto", lcsc="C3014301", variants=("CW",))
-    R(f"R{221+5*(j-1)}", "100", "TRIG", f"CWL{j}", "B9-CW", "opto LED", variants=("CW",))
+    R(f"R{221+5*(j-1)}", "68", "VBAT", f"CWL{j}", "B9-CW", "opto LED from VBAT (see U5)", variants=("CW",))
     R(f"R{222+5*(j-1)}", "1.1M", a, f"CWM{j}", "B9-CW", "static sharing half (GAP: leaks into the animal)", fp="1206", variants=("CW",))
     R(f"R{223+5*(j-1)}", "1.1M", f"CWM{j}", k_, "B9-CW", "static sharing half", fp="1206", variants=("CW",))
 R("R270", "0", "E2", "RET", "B9-CW", "return through the shunt", fp="2512", variants=("CW",))
 # HYBRID (stint 2, 2026-12-08): a small kV trigger pulse breaks the hair, then the 3.3 uF store delivers through it.
 for i in range(8):   # main path: store -> 8 x US1M (8 kV) -> electrode 1; blocks the trigger pulse from the store
-    D(f"DH{i+1}", "US1M", "HV" if i == 0 else f"HM{i}", "OUT" if i == 7 else f"HM{i+1}", "B9-Hybrid",
+    D(f"DH{i+1}", "US1M", "HVL" if i == 0 else f"HM{i}", "OUT" if i == 7 else f"HM{i+1}", "B9-Hybrid",
       "main-path blocking string, 8 x 1 kV (trigger reaches ~5.4 kV into air)", fp="SMA", variants=("HYBRID",))
 R("R205", "10k", "HV", "TP", "B9-Hybrid", "charges the trigger cap with the store", fp="1206", variants=("HYBRID",))
 P("C16", "47nF 630V film", "FILM10", {"1": "TP", "2": "GND"}, "B9-Hybrid", "trigger energy 2.3 mJ at 312 V", variants=("HYBRID",))
 P("T3", "trigger coil 1:20 (off board)", "PAD4", {"P1": "TP", "P2": "TA", "S1": "TS", "S2": "GND"}, "B9-Hybrid",
   "xenon-style trigger coil; no catalog part found 2026-12-08 (source open); sim: Lp 20 uH, k 0.95", variants=("HYBRID",))
 P("Q9", "BT151D", "DPAK", {"1": "GND", "2": "TA", "3": "GT"}, "B9-Hybrid", "trigger SCR", lcsc="C967628", variants=("HYBRID",))
-R("R206", "47", "TRIG", "GT", "B9-Hybrid", "trigger SCR gate, same FIRE edge as Q8", variants=("HYBRID",))
+R("R206", "22", "TRIG", "GT", "B9-Hybrid", "trigger SCR gate, same pulse as Q8 (sized as R32)", variants=("HYBRID",))
 R("R207", "1k", "GT", "GND", "B9-Hybrid", "gate-cathode", variants=("HYBRID",))
 for i in range(8):   # trigger path: coil secondary -> 8 x US1M -> electrode 1
     D(f"DT{i+1}", "US1M", "TS" if i == 0 else f"TM{i}", "OUT" if i == 7 else f"TM{i+1}", "B9-Hybrid",
@@ -279,10 +297,10 @@ for k in range(1, N):
     P(f"QM{k}", "BT151D", "DPAK", {"1": cath, "2": T(k), "3": g}, "B9-Marx", f"stage {k} switch", lcsc="C967628", variants=("MARX",))
     R(f"R{r}", "1k", g, cath, "B9-Marx", "gate-cathode", variants=("MARX",)); r += 1
     R(f"R{r}", "1k", T(k), f"MA{k}", "B9-Marx", "opto gate feed from the stage's own anode", fp="1206", variants=("MARX",)); r += 1
-    P(f"UM{k}", "MOC3052SM", "OPTO", {"1": f"ML{k}", "2": "GND", "3": f"NC_UM{k}", "4": g, "5": f"NC5_UM{k}", "6": f"MA{k}"},
+    P(f"UM{k}", "MOC3052SM", "OPTO", {"1": f"ML{k}", "2": "LEDN", "3": f"NC_UM{k}", "4": g, "5": f"NC5_UM{k}", "6": f"MA{k}"},
       "B9-Marx", "opto triac: LED at GND, output fires this stage (5 kV rms test isolation; continuous rating to check)",
       lcsc="C3014301", variants=("MARX",))
-    R(f"R{r}", "100", "TRIG", f"ML{k}", "B9-Marx", "LED ~13 mA at VBAT 3.5 V", variants=("MARX",)); r += 1
+    R(f"R{r}", "68", "VBAT", f"ML{k}", "B9-Marx", "opto LED from VBAT: 27 mA at 3.3 V and -40 C (VF 1.45 V), 44 mA at 4.2 V (abs max 60 mA)", variants=("MARX",)); r += 1
 
 
 def check(variant):
@@ -305,7 +323,7 @@ def check(variant):
         elif len(pins) < 2:
             errs.append(f"net {net} has one pin only: {pins}")
     extra = {"SPLIT": ("SP", "NEG"), "CW": ("CWTOP",)}.get(variant, ("SW",))
-    for must in ("VBAT", "GND", "ARM", "FIRE", "VCAP_ADC", "HIT", "HV", "OUT", "E2", "TRIG", "CHGF", "CHGS") + extra:
+    for must in ("VBAT", "GND", "ARM", "FIRE", "VCAP_ADC", "HIT", "HV", "OUT", "E2", "CHGF", "CHGS") + extra + (("LEDN",) if variant in OPTO else ("TRIG",)):
         if must not in nets: errs.append(f"net {must} missing")
     return nets, refs, errs, warn
 

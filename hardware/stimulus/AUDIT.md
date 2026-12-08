@@ -13,9 +13,10 @@
      (strikes above V_bd, holds above 50 mA), electrolytic ESR left out except in the ESR sweep.
   2. The safety blocks B3-B7 (OV cut, ARM detect, dump, FIRE interlock) from first principles: can any single fault
      fire, hold charge, or exceed the energy cap? `sim/system.py` runs 7 sequences; what does it miss?
-  3. Part stress list in BLOCKS.md B9 (BT151 di/dt and µs surge, US1M ring-back, dump resistor pulse energy).
-  4. Pin numbers in gen_sch.py against datasheets (checked against EasyEDA symbols; ATB pins from the TDK drawing).
-  5. Anything stated as fact that is inference: claims are tagged DOC / INF / sim; flag any that aren't.
+  3. The FIRE drive rework (gen_sch.py B7: U5, Q7, Q11, R32) and the single-fault table (BLOCKS.md B9 depth round 2).
+  4. Part stress list in BLOCKS.md B9 (BT151 di/dt and µs surge, US1M ring-back, dump resistor pulse energy).
+  5. Pin numbers in gen_sch.py against datasheets (checked against EasyEDA symbols; ATB pins from the TDK drawing).
+  6. Anything stated as fact that is inference: claims are tagged DOC / INF / sim; flag any that aren't.
 - **Known and open (don't re-report as new):** hair breakdown voltage unmeasured; ATB charger transformer NRND, 641 in
   stock; ATB secondary polarity unknown (both options on 2512 links); SPLIT negative rail has no dump or OV cut; CW leaks ~0.14 mA DC through its
   switch-string sharing resistors; B's film cap listing stocks ~79 boards; every placed part has an LCSC number (generic picks in gen_sch.py GENERIC, not

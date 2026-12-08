@@ -68,16 +68,23 @@ RDMP vc dmp 20k
 RST vc adc 11Meg
 RSB adc 0 100k
 CSA adc 0 100n
-* ---- B7 FIRE one-shot, interlock, emitter-follower gate drive
+* ---- B7 FIRE one-shot, interlock, Schmitt buffer + emitter-follower gate drive (reworked 2026-12-08, gen_sch.py U5/Q7/R32)
 CF fire t 10n
 RT t 0 10k
 QI t bi 0 QN
 RBI chgf bi 100k
-RTB t bf 1k
-QF vb bf ef QN
-RGE ef g 47
+* Schmitt buffer U5 on VBAT (behavioural: high while FT > 1.0 V, the lower threshold; hysteresis left out, INF)
+BSCH lg 0 V = v(vb) * (v(t) > 1.0)
+RLG lg 0 100k
+RTB lg bf 470
+QF vb bf ef QS
+.model QS NPN(Is=1e-14 Bf=200 Vaf=50 Cjc=10p Cje=20p Tf=500p Rb=5)
+RGE ef g 22
 RGK g 0 1k
 CGK g 0 10n
+* gate-cathode junction (~1.0 V at 50 mA; INF typical for a 12 A SCR), so gate current is real, not set by RGK alone
+DGK g 0 DGKM
+.model DGKM D(Is=1e-10 N=2 Rs=2)
 .model QN NPN(Is=6.7e-15 Bf=150 Vaf=74 Cjc=3.6p Cje=4.5p Tf=300p Tr=200n Rb=10)
 * ---- B8 SCR (behavioural latch) in the primary return
 VSA pk scra DC 0
@@ -108,7 +115,7 @@ RHIT hit 0 1Meg
 .tran 2u {tstop} 0 20u UIC
 .control
 run
-wrdata {dat} v(vc) v(adc) v(chgf) v(chgs) v(g) i(VSA) v(shn) v(hit) v(armon) v(ov) v(s)
+wrdata {dat} v(vc) v(adc) v(chgf) v(chgs) v(g) i(VSA) v(shn) v(hit) v(armon) v(ov) v(s) v(ef)
 .endc
 .end
 """
@@ -137,13 +144,18 @@ def run(name, tstop, arm, fire, vbat=None, fw_stops=True):
     if not os.path.exists(dat):
         sys.exit(f"FAIL {name}: no data\n{res.stdout[-1500:]}{res.stderr[-800:]}")
     d = np.loadtxt(dat); os.unlink(dat)
-    cols = ["vc", "adc", "chgf", "chgs", "g", "iscr", "shn", "hit", "armon", "ov", "s"]
+    cols = ["vc", "adc", "chgf", "chgs", "g", "iscr", "shn", "hit", "armon", "ov", "s", "ef"]
     w = {"t": d[:, 0]}
     for i, c in enumerate(cols):
         w[c] = d[:, 1 + 2 * i]
     if w["t"][-1] < 0.99 * tstop:
         sys.exit(f"FAIL {name}: stopped at {w['t'][-1]:.4f} s of {tstop}")
     w["isec"] = w["shn"] / 0.5
+    ig = (w["ef"] - w["g"]) / 22.0   # SCR gate current through R32 (reported, no mark; the latch model fires on v(g) alone)
+    if ig.max() > 1e-3:
+        dt = np.diff(w["t"], prepend=w["t"][0])
+        print(f"  {name}: gate drive peak {ig.max() * 1e3:.0f} mA, {np.sum(dt[ig > 0.048]) * 1e6:.0f} us above 48 mA "
+              f"(2 x IGT at -40 C); 25 C transistor models; 20 us max step")
     return w
 
 
