@@ -8,6 +8,7 @@ One board, two output stages by fitting (owner, #116 i):
   DIRECT 3.3 uF store, electrode 1 on the store, low-side SCR: no step-up (stint 1, 2026-12-08).
   HYBRID kV trigger coil breaks the hair, the 3.3 uF store delivers through two 8 kV diode strings (stint 2, 2026-12-08).
   SPLIT  +-312 V on two flash chargers, 1:20 transformer, floating opto-triggered SCR (stint 3; owner reversed 600 V).
+  CW     9-stage ladder off the flyback secondary, 10-SCR opto-fired output string (stint 4).
 Shared: B1 interface, B2 charger, B3 OV cut + TVS, B4 ARM detect, B5 dump, B6 VCAP sense, B7 FIRE one-shot, B8 output
 SCR, B11 delivery sense.
 
@@ -38,7 +39,7 @@ FP = {  # KiCad 10 standard library footprints (checked to exist 2026-12-08) or 
 PARTS = []   # (ref, value, fp, lcsc, {pin: net}, block, why, variants, pinchk)
 
 
-VARIANTS = ("MARX", "XFMR", "DIRECT", "HYBRID", "SPLIT")
+VARIANTS = ("MARX", "XFMR", "DIRECT", "HYBRID", "SPLIT", "CW")
 
 
 def P(ref, value, fp, pins, block, why, lcsc="", variants=VARIANTS, pinchk=False, dnf=False):
@@ -83,7 +84,8 @@ R("R203", "0", "SB", "GND", "B2", "secondary polarity option B (not fitted)", fp
 D("D2", "US1M", "DRAIN", "CLP", "B2", "drain clamp diode", fp="SMA")
 C("C5", "22nF 100V", "CLP", "VBAT", "B2", "clamp cap")
 R("R5", "22k", "CLP", "VBAT", "B2", "clamp: 22k so it takes the leakage spike, not the flyback (sim/charger.py)", fp="1206")
-D("D3", "US1M", "SEC", "HV", "B2", "HV rectifier, 1 kV", fp="SMA")
+D("D3", "US1M", "SEC", "HV", "B2", "HV rectifier, 1 kV (CW: the ladder rectifies)", fp="SMA",
+  variants=("MARX", "XFMR", "DIRECT", "HYBRID", "SPLIT"))
 # ---- B3 storage and ceiling
 P("C6", "6.8uF 450V", "ELEC10", {"1": "HV", "2": "GND"}, "B3", "0.33 J at 312 V (#116 e); XFMR only: in MARX the stack stores",
   lcsc="C106335", variants=("XFMR",))
@@ -132,7 +134,7 @@ NPN("Q6", "IB", "GND", "FT", "B7", "interlock: no FIRE while CHG_FAST is up")
 R("R31", "1k", "FT", "FB", "B7", "driver base")
 NPN("Q7", "FB", "TRIG", "VBAT", "B7", "emitter follower: TRIG ~ VBAT - 0.7 V for ~170 us")
 # ---- B8 output SCR (both variants)
-NOSPLIT = ("MARX", "XFMR", "DIRECT", "HYBRID")   # SPLIT has its own floating SCR (Q10)
+NOSPLIT = ("MARX", "XFMR", "DIRECT", "HYBRID")   # SPLIT (Q10) and CW (QC string) have their own output switches
 R("R32", "47", "TRIG", "GO", "B8", "SCR gate current ~40 mA", variants=NOSPLIT)
 P("Q8", "BT151D", "DPAK", {"1": "SCRK", "2": "SW", "3": "GO"}, "B8",
   "output SCR: Marx load return / transformer primary switch (pins 1 K, 2 A tab, 3 G: EasyEDA C967628 = KiCad TO-252-2)",
@@ -181,6 +183,32 @@ P("U4", "MOC3052SM", "OPTO", {"1": "SL", "2": "GND", "3": "NC_U4", "4": "GS", "5
   "floating trigger: LED at GND, output at -312 V", lcsc="C3014301", variants=("SPLIT",))
 R("R217", "100", "TRIG", "SL", "B9-Split", "opto LED", variants=("SPLIT",))
 R("R218", "0", "E2", "RET", "B9-Split", "secondary return through the shunt, like XFMR", fp="2512", variants=("SPLIT",))
+# CW (stint 4, 2026-12-08): half-wave ladder fed straight from the flyback secondary (~-37..+312 V): ~350 V per stage,
+# 9 stages ~3.1 kV (sim/output_compare.py --only CWF). Stage 1's smoothing cap is HV (sense, dump, OV act on it).
+# OPEN for this variant: OV threshold (stage 1 sits at ~350 V, above the 330 V cut); no dump for stages 2-9 beyond the
+# output bleed; the switch string's sharing resistors leak ~0.14 mA DC into the animal while charged (a standing kV
+# behind the electrodes is inherent to a ladder).
+CWN = 9
+prev_o, prev_s = "SEC", "GND"
+for k in range(1, CWN + 1):
+    o, sk = f"CWO{k}", ("HV" if k == 1 else ("CWTOP" if k == CWN else f"CWS{k}"))
+    P(f"CC{k}", "0.15uF 630V film", "FILM10", {"1": prev_o, "2": o}, "B9-CW", "oscillating column", variants=("CW",))
+    P(f"CS{k}", "0.15uF 630V film", "FILM10", {"1": prev_s, "2": sk}, "B9-CW", "smoothing column", variants=("CW",))
+    D(f"DCA{k}", "US1M", prev_s, o, "B9-CW", "ladder diode (sees ~700 V)", fp="SMA", variants=("CW",))
+    D(f"DCB{k}", "US1M", o, sk, "B9-CW", "ladder diode", fp="SMA", variants=("CW",))
+    prev_o, prev_s = o, sk
+for j in range(1, 11):   # output switch string: 10 x BT151, each blocks ~310 V, each opto-fired from its own anode
+    a = "CWTOP" if j == 1 else f"CWN{j-1}"
+    k_ = "OUT" if j == 10 else f"CWN{j}"
+    P(f"QC{j}", "BT151D", "DPAK", {"1": k_, "2": a, "3": f"CWG{j}"}, "B9-CW", "switch string stage", lcsc="C967628", variants=("CW",))
+    R(f"R{219+5*(j-1)}", "1k", f"CWG{j}", k_, "B9-CW", "gate-cathode", variants=("CW",))
+    R(f"R{220+5*(j-1)}", "1k", a, f"CWA{j}", "B9-CW", "opto gate feed", fp="1206", variants=("CW",))
+    P(f"UC{j}", "MOC3052SM", "OPTO", {"1": f"CWL{j}", "2": "GND", "3": f"NC_UC{j}", "4": f"CWG{j}", "5": f"NC5_UC{j}", "6": f"CWA{j}"},
+      "B9-CW", "string opto", lcsc="C3014301", variants=("CW",))
+    R(f"R{221+5*(j-1)}", "100", "TRIG", f"CWL{j}", "B9-CW", "opto LED", variants=("CW",))
+    R(f"R{222+5*(j-1)}", "1.1M", a, f"CWM{j}", "B9-CW", "static sharing half (GAP: leaks into the animal)", fp="1206", variants=("CW",))
+    R(f"R{223+5*(j-1)}", "1.1M", f"CWM{j}", k_, "B9-CW", "static sharing half", fp="1206", variants=("CW",))
+R("R270", "0", "E2", "RET", "B9-CW", "return through the shunt", fp="2512", variants=("CW",))
 # HYBRID (stint 2, 2026-12-08): a small kV trigger pulse breaks the hair, then the 3.3 uF store delivers through it.
 for i in range(8):   # main path: store -> 8 x US1M (8 kV) -> electrode 1; blocks the trigger pulse from the store
     D(f"DH{i+1}", "US1M", "HV" if i == 0 else f"HM{i}", "OUT" if i == 7 else f"HM{i+1}", "B9-Hybrid",
@@ -239,7 +267,8 @@ def check(variant):
             if len(pins) != 1: errs.append(f"no-connect net {net} has {len(pins)} pins")
         elif len(pins) < 2:
             errs.append(f"net {net} has one pin only: {pins}")
-    for must in ("VBAT", "GND", "ARM", "FIRE", "VCAP_ADC", "HIT", "HV", "OUT", "E2", "TRIG", "CHGF", "CHGS") + (("SP", "NEG") if variant == "SPLIT" else ("SW",)):
+    extra = {"SPLIT": ("SP", "NEG"), "CW": ("CWTOP",)}.get(variant, ("SW",))
+    for must in ("VBAT", "GND", "ARM", "FIRE", "VCAP_ADC", "HIT", "HV", "OUT", "E2", "TRIG", "CHGF", "CHGS") + extra:
         if must not in nets: errs.append(f"net {must} missing")
     return nets, refs, errs, warn
 

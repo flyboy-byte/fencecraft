@@ -26,14 +26,14 @@ RLV = {"400": 400, "50": 50, "2k": 2000, "open": 1e7, "hair": 1e8}
 # (an arc), 1 ohm when on, 50 pF across it. VBD is the unmeasured number: run at 1, 2 and 4 kV.
 GAP = """CHG out 0 50p
 VGAP out g1 0
-SG g1 g2 m 0 SWG
+SG g1 g2 glm 0 SWG
 .model SWG SW(Vt=0.5 Vh=0.1 Ron=1 Roff=1e10)
 RSKIN g2 0 400
-BLAT 0 m I = 1e-3 * ((abs(v(out)) > {vbd}) - (abs(i(VGAP)) < 0.05) * (abs(v(out)) < {vbd}))
-CM m 0 10p
-DM1 m mh DLAT
-VMH mh 0 1
-DM0 0 m DLAT
+BLAT 0 glm I = 1e-3 * ((abs(v(out)) > {vbd}) - (abs(i(VGAP)) < 0.05) * (abs(v(out)) < {vbd}))
+CM glm 0 10p
+DM1 glm gmh DLAT
+VMH gmh 0 1
+DM0 0 glm DLAT
 .model DLAT D(Is=1e-12 N=0.5)"""
 for _v in (1000, 2000, 4000):
     LOADS[f"gap{_v//1000}k"] = GAP.format(vbd=_v)
@@ -171,11 +171,29 @@ CW out 0 15p
     return net, "i(LSER)", 400e-6, "meas tran vcend find v(pos,neg) at=399u", dict(parts=f"2 chargers, 2 caps {c*1e6:.1f} uF 450 V, 1 SCR with a floating trigger, 1 custom 1:{n} transformer")
 
 
+def cwf(load, n=9, c=0.15e-6, f=50e3, vlo=-37.0, vhi=312.0):
+    """C as designed (stint 4, 2026-12-08): half-wave CW ladder driven straight from the flyback secondary, which swings
+    ~-37 V (N x VBAT, primary on) to ~+312 V (flyback): ~350 V per stage, 9 stages ~3.1 kV, 18 x 0.15 uF film,
+    18 diodes. The flyback drive is modelled as that swing (a sine between vlo and vhi), not cycle by cycle.
+    Output switch: the stack's top sits at DC kV, so the load needs a switch blocking the full output (a string of
+    ~10 opto-triggered SCRs); modelled as one ideal switch."""
+    tch = 6e-3
+    mid, amp = (vhi + vlo) / 2, (vhi - vlo) / 2
+    lines = ["* cw from flyback", f"BAC ac 0 V = ({mid} + {amp} * sin(6.283185*{f}*time)) * (time < {tch})", "RAC ac a0 5", "CA0 a0 0 1n"]
+    prev_o, prev_s = "a0", "0"
+    for k in range(1, n + 1):
+        lines += [f"CO{k} {prev_o} o{k} {c}", f"DA{k} {prev_s} o{k} DHV", f"DB{k} o{k} s{k} DHV", f"CS{k} {prev_s} s{k} {c}"]
+        prev_o, prev_s = f"o{k}", f"s{k}"
+    lines += [f"S1 s{n} m trig 0 SWM", "DS m l DSW", "LOUT l lo 1u", "RO lo out 1", ".model DHV D(Is=1e-9 Rs=0.5 Cjo=5p Tt=50n BV=2k)"]
+    net = "\n".join(lines) + "\n" + LOADS[load] + "\n" + SW + "\n"
+    return net, "i(LOUT)", tch + 400e-6, f"meas tran vtop find v(s{n}) at={tch*0.999}", dict(parts=f"{2*n} film caps {c*1e6:.2f} uF 630 V, {2*n} US1M, output switch string ~10 SCR + 10 opto (blocks {n*(vhi-vlo)/1e3:.1f} kV)")
+
+
 def run(kind, load):
-    net, isw, tstop, extra, info = {"XFMR": xfmr, "MARX": marx, "CW": cw, "DIRECT": direct, "HYBRID": hybrid, "SPLIT": split}[kind](load)
-    tf = 1e-6 if kind != "CW" else 2.0e-3 + 1e-6
+    net, isw, tstop, extra, info = {"XFMR": xfmr, "MARX": marx, "CW": cw, "DIRECT": direct, "HYBRID": hybrid, "SPLIT": split, "CWF": cwf}[kind](load)
+    tf = {"CW": 2.0e-3 + 1e-6, "CWF": 6.0e-3 + 1e-6}.get(kind, 1e-6)
     rl = RLV[load]
-    step = {"CW": "20n", "DIRECT": "200n", "HYBRID": "20n"}.get(kind, "5n")
+    step = {"CW": "20n", "CWF": "20n", "DIRECT": "200n", "HYBRID": "20n"}.get(kind, "5n")
     pl = "v(g2)*v(g2)/400" if load.startswith("gap") else f"v(out)*v(out)/{rl}"
     net = net.format(tf=tf, tf2=tf + 1e-8) + COMMON.format(step=step, tstop=tstop, tf=tf, rl=rl, tend=tstop * 0.999, isw=isw, extra=extra, pl=pl)
     with tempfile.NamedTemporaryFile("w", suffix=".cir", delete=False) as fh:

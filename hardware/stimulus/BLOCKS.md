@@ -153,7 +153,7 @@ on the same five loads, sized for ~0.14 J into 400 Ω (what A gives), one row he
 |---|---|---|---|---|---|---|---|
 | A | 312 V store, 1:40 output transformer | done earlier | 0.136 J, 2.1 kV, µs | 0.022 J | 24 kV linear model (saturates) | 1 custom transformer | sim + netlist (XFMR) |
 | B | opto-triggered 10-stage Marx | done earlier | 0.147 J, 3.0 kV, µs | 0.126 J | 3.1 kV appears | ~90 catalog | sim + netlist (MARX) |
-| C | Cockcroft-Walton ladder | 4 | (0.27 J at 0.33 stored) | 0.27 J | 2.9 kV, stays charged | needs AC drive | compared only |
+| C | Cockcroft-Walton ladder off the flyback secondary | **4, done** | 0.129 J, 2.9 kV, µs | 0.126 J | through 1/2/4 kV gaps 0.128 J; 2.8 kV left on the stack into air | 18 film caps, 18 diodes, 10 SCR + 10 opto string | sim + netlist (CW) |
 | D | direct 312 V, no step-up | **1, done** | 0.160 J, 312 V, **1.3 ms** | 0.160 J | **nothing: 312 V can't cross hair (INF, unmeasured)** | none | sim + netlist (DIRECT) |
 | E | hybrid: kV trigger breaks the hair, energy at 312 V | **2, done** | 0.161 J, ms | 0.160 J | 5.4 kV into air; through 1/2/4 kV gaps: **0.160 J** | 1:20 trigger coil (**no catalog part found**), 2nd SCR, 47 nF, 16 × US1M | sim + netlist (HYBRID) |
 | F | 600 V split ±312 V + 1:20 transformer | **3, done** | 0.159 J, 2.4 kV, µs | 0.026 J | through 1/2/4 kV gaps 0.159 J | custom 1:20 transformer, 2nd charger, floating opto trigger | sim + netlist (SPLIT); owner reversed (#116 c) |
@@ -169,6 +169,11 @@ F notes: half A's SCR current (118 vs 213 A), otherwise A's trade-offs plus a se
 624 V spacing; still a custom transformer. Its negative rail has only a passive bleed (tau ~11 s): no dump, OV cut or
 sense there (level-shifted control, not designed). The linear transformer model gives nonsense into air (cap "left"
 at -8 kV): ignore A and F open-circuit numbers until saturation is modelled.
+C notes: no AC drive needed after all (the flyback secondary swings ~-37..+312 V, ~350 V per stage, as in CRT TVs),
+but it needs B's whole switch count again (10 SCR + 10 opto, blocking 3.1 kV) plus 36 ladder parts, and the stack top
+is a standing 3 kV: the switch string's sharing resistors leak ~0.14 mA DC into the animal while charged, and there is
+no dump for stages 2-9 beyond the bleed. Its OV cut needs re-setting (stage 1 sits at ~350 V). Dominated by B on every
+count found so far.
 D notes: simplest possible (no output parts at all); the pulse is ms long, not µs (IEC 60335-2-76 allows up to 10 ms,
 INF from memory of the standard, check); full energy into a wet animal, like B; useless if the hair gap needs kV.
 
