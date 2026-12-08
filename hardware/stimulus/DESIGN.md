@@ -1,4 +1,44 @@
-# Pulse board: proposed design v0 (2026-11-26)
+# Collar pulse stage v1 (2026-12-08): the current design
+Owner choices (#116): the collar's own pulse stage; output transformer to kV; ~600 V storage. Everything else here is
+PROPOSED (Claude) and open to audit. Sections further down (v0, "Charger for rev A") are history.
+
+```
+VBAT ─┬─ TDK ATB322524 #1 primary ─┐                 #1 secondary ─ US1M ─► +300 V ─ C+ 10 µF 450 V ─┐
+      └─ TDK ATB322524 #2 primary ─┴─ one NMOS       #2 secondary (reversed) ─ US1M ◄─ -300 V ─ C- 10 µF ─┤ midpoint = collar GND
+ARM (MCU PWM) ─ AC coupling + DC restore ─ Schmitt buffer ─ gate;  source sense → NPN peak-current cut (as v0 charger)
++300 V ─ output transformer primary ─ SCR (800 V) ─ -300 V;  secondary (kV, floating) ─► 2 electrodes
+SCR gate: floats at -300 V. Local gate supply = zener + cap fed from the midpoint (only alive while charged);
+          FIRE one-shot (logic side) ─ PC817 LED;  PC817 transistor switches the local supply into the gate.
+Sense: VCAP+ and VCAP- dividers to ADC (the - side through a divider to +3.3 V); per-side OV cut kills the gate drive.
+```
+**Why split rails:** catalog charger transformers stop at ~300 V (TDK ATB: xenon flash; Coilcraft DA2032 family: "charge a
+capacitor to 300 V", Document 510-1, 1500 Vrms; GA3459 500 V, 27.5 g). With ±300 V each $0.96 ATB stays in its rating
+and the windings never carry more than ~300 V to ground. A plain doubler after one flyback mostly adds the on-time swing
+(~40 V), not a doubling (INF). The cost: the SCR's gate floats at -300 V (PC817 trigger above). The other way, stacking
+0→300→600 V, puts 300 V DC across one transformer's insulation: 2 × Coilcraft DA2032 (~$14, 11.8 g) instead. A
+two-stage Marx (one 300 V charger, caps switched into series at fire) was considered, not simulated: extra SCR in the
+pulse path, same floating-gate problem.
+
+**Simulated (`sim/charger_split.py`, a check; same pass marks as `sim/charger.py`):**
+| Case | 3.5 V | 3.7 V | 4.2 V |
+|---|---|---|---|
+| matched parts, 2 × 12 µF to ±300 V (1.08 J) | 1.55 s | 1.34 s | 1.05 s |
+| worst (L -20/+20 %, C -20/+20 %, opposite) | 2.23 s, 300 + 292 V, 1.05 J | 2.05 s | 1.55 s |
+Peak current ≤ 1.01 A per transformer (TDK curve: ≥ 4.7 µH to 1.2 A), drain ≤ 33 V. Battery draw up to ~2.6 W while
+charging (0.6 A at 4.2 V): the collar needs a bulk cap and the cell must take it. The halves stay within ~10 V without a
+balancer. With the stocked 10 µF caps: 0.9 J at ±300 V, 1.0 J at ±316 V (inside the 450 V caps and, by INF, the ATB's
+~330 V flash use; check).
+
+**Parts so far (JLC live/snapshot 2026-12-08):** ATB322524 C249001 ×2 (641, $0.96, NRND at Mouser; DA2032 is the
+active fallback); AISHI EGD2WM100G16OT 10 µF 450 V Ø10 × 16 mm -40..105 °C C106328 ×2 (59,553, $0.11); US1M 1 kV C412437
+(basic, 1.5 M); SCR JieJie JCT151K-800R TO-252 C191693 (9,881, $0.23; 800 V on a 600 V stack is 75 %: look for 1 kV);
+switch HL2310A C7420347 (60 V, drain sees ≤ 33 V); PC817 for the trigger.
+
+**Open:** the output transformer (next: sim of linear vs saturated cores into 400 Ω and an arc; patents not an input,
+#116); one pulse or a train (#116, hardware allows both); dump and bleed at ±300 V; OV-cut thresholds; the SCR's
+dv/dt immunity on a floating rail next to a switching flyback (gate R + C).
+
+# Pulse board: proposed design v0 (2026-11-26) (history)
 
 > **Provenance.** The owner leans hard toward an **SCR + storage cap stage with the trigger rules in
 > `../docs/stimulus-scope.md` §8** ("lean hard scr and cap with the discussed trigger", 2026-11-26), and asked Claude to

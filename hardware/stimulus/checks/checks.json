@@ -1,1 +1,22 @@
-[{"name": "charger sim (ngspice)", "cmd": ["python3", "sim/charger.py"], "files": ["sim/charger.py"]}]
+[
+ {
+  "name": "charger sim (ngspice)",
+  "cmd": [
+   "python3",
+   "sim/charger.py"
+  ],
+  "files": [
+   "sim/charger.py"
+  ]
+ },
+ {
+  "name": "split +/-300 V charger sim (ngspice)",
+  "cmd": [
+   "python3",
+   "sim/charger_split.py"
+  ],
+  "files": [
+   "sim/charger_split.py"
+  ]
+ }
+]

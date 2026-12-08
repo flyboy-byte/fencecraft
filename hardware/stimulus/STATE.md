@@ -1,6 +1,6 @@
 # STATE — Open Pasture pulse board
 
-Status: Stage 1, **designing the collar pulse stage** (2026-12-08, #116): output transformer to kV, ~600 V storage. The 300 V charger simulated on day 1 no longer fits 600 V; next: the 600 V charger (catalog LT3751-family transformer, or a multiplier after the $1 TDK part, by simulation). Scope: `SCOPE.md`; design `DESIGN.md` (v0, 2026-11-26, to refresh on sprint day 1).
+Status: Stage 1, **designing the collar pulse stage** (2026-12-08, #116): output transformer to kV, ~600 V storage. The 300 V charger simulated on day 1 no longer fits 600 V; 600 V charger designed: split ±300 V on two $0.96 TDK flash transformers, sim passes (worst case 2.23 s at 3.5 V); SCR gate floats, PC817 trigger. Next: the output transformer. Design: DESIGN.md "Collar pulse stage v1". Scope: `SCOPE.md`; design `DESIGN.md` (v0, 2026-11-26, to refresh on sprint day 1).
 Revision in progress: none yet   Revisions used (never reused): none
 Review pages: none yet
 
@@ -89,8 +89,9 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
 | Check | Result | Summary | Date | Files (sha256/12) |
 | --- | --- | --- | --- | --- |
 | charger sim (ngspice) | PASS | PASS charger sim | 2026-12-08 | `charger.py` 0dacfac502c3 |
+| split +/-300 V charger sim (ngspice) | PASS | PASS split charger sim | 2026-12-08 | `charger_split.py` 70a861615085 |
 
-Written by `checks/run_all.py` at commit bf159e9. Don't edit by hand.
+Written by `checks/run_all.py` at commit 6b40ea4. Don't edit by hand.
 <!-- checks:end -->
 
 ## Bring-up results

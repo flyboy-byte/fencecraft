@@ -1,6 +1,6 @@
 {
  "date": "2026-12-08",
- "git_head": "bf159e9",
+ "git_head": "6b40ea4",
  "results": [
   {
    "name": "charger sim (ngspice)",
@@ -8,6 +8,14 @@
    "summary": "PASS charger sim",
    "files": {
     "sim/charger.py": "0dacfac502c3"
+   }
+  },
+  {
+   "name": "split +/-300 V charger sim (ngspice)",
+   "status": "pass",
+   "summary": "PASS split charger sim",
+   "files": {
+    "sim/charger_split.py": "70a861615085"
    }
   }
  ]
