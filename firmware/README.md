@@ -19,6 +19,7 @@ The simulator loads `firmware/build/sim/libopsim.so` (built by the same command)
 | `common/src/base_radio.cpp` | base-radio mode: USB link to the Pi |
 | `common/include/op/limits.hpp` | the hard limits (pulses a day, intervals, levels) |
 | `sim/` | the simulated board under the core (GPS, radio, battery, solar, pulse board) |
+| `web/` | the core as WebAssembly for the phone page "Walk the fence" ([web/README.md](web/README.md)) |
 | `collar/` | the core on the real board (Wio Tracker L1, Zephyr): `tools/build_collar.sh` ([README](collar/README.md)); built, not yet run on hardware or Renode |
 
 ## Talks to

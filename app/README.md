@@ -13,6 +13,7 @@ Open the engine's address (local: `tools/local-ranch.sh up 10`, then http://127.
 | `web/views.js`, `chart.js`, `report.js` | herd, alerts, more, cow page charts, weekly report |
 | `web/fence.js`, `paddock.js`, `move.js`, `marks.js` | paddocks, rotations, strips, moves, water and gates |
 | `web/ui.js`, `app.css`, `sw.js` | helpers, styles, offline cache |
+| `web/walk/` | "Walk the fence" (`/walk/`): the real collar firmware on the phone's GPS, you are the cow; saves walks for `tools/walk_replay.mjs` |
 
 ## Talks to
 - **Engine room:** everything through its API.

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Walk the fence · Fencecraft</title>
+  <meta name="theme-color" content="#1f3d2b">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="../app.css">
+  <link rel="stylesheet" href="walk.css">
+</head>
+<body>
+  <div id="map"></div>
+
+  <header class="w-top">
+    <a href="../" class="w-back" aria-label="Back to the ranch">‹</a>
+    <div>
+      <h1>Walk the fence</h1>
+      <p>You are the cow. The real collar firmware runs on this phone, on its GPS.</p>
+    </div>
+  </header>
+
+  <div id="flash" hidden><div><strong>PULSE</strong><span id="flash-j"></span><small>The collar would have pulsed here. This phone only vibrates.</small></div></div>
+
+  <section class="w-card" id="setup">
+    <h2>1 · Make a fence</h2>
+    <div class="w-row">
+      <button id="mark" class="primary" disabled>Mark a corner where I stand</button>
+      <button id="square" disabled>Square around me</button>
+    </div>
+    <div class="w-row w-small">
+      <label>Square <select id="square-m"><option>40</option><option selected>60</option><option>100</option><option>200</option></select> m</label>
+      <label>Warning zone <select id="zone-m"><option>5</option><option selected>10</option><option>15</option><option>20</option></select> m</label>
+      <button id="undo" disabled>Undo</button>
+      <button id="clear" disabled>Clear</button>
+    </div>
+    <p class="w-hint" id="setup-hint">Waiting for GPS…</p>
+    <button id="start" class="primary w-wide" disabled>2 · Put the collar on</button>
+  </section>
+
+  <section class="w-card" id="live" hidden>
+    <div class="w-state">
+      <span id="state-pill" class="w-pill">idle</span>
+      <span id="margin" class="w-big">–</span>
+    </div>
+    <dl class="w-grid">
+      <div><dt>Phone GPS</dt><dd id="acc">–</dd></div>
+      <div><dt>Collar GPS</dt><dd id="gnss">–</dd></div>
+      <div><dt>Heading</dt><dd id="heading">–</dd></div>
+      <div><dt>Tones · pulses</dt><dd id="counts">0 · 0</dd></div>
+    </dl>
+    <p class="w-hint" id="why"></p>
+    <div class="w-row">
+      <button id="stop">Take it off</button>
+      <button id="save" disabled>Save the walk</button>
+    </div>
+  </section>
+
+  <details class="w-card w-about">
+    <summary>What is real here, and what isn't</summary>
+    <ul>
+      <li><b>Real:</b> the collar firmware (the same C++ core as the board build, compiled to WebAssembly), its hard
+        limits, its warning tone and timing, when it decides to pulse, its GPS schedule (it turns its GPS off far
+        from the line, as a collar does to save battery), escape and guiding home.</li>
+      <li><b>Real:</b> your phone's GPS, with its errors. A collar's GPS (the L76K on the Wio Tracker L1) will be
+        different: worse or better, nobody has measured it yet.</li>
+      <li><b>Assumed:</b> the collar wants GPS quality as HDOP and satellites; a phone gives an accuracy radius. Here
+        HDOP ≈ accuracy ÷ 2.5 m, so the collar may pulse only when the phone says 5 m or better.</li>
+      <li><b>Not here:</b> the radio and base (the fence goes straight to the collar), the battery, and the pulse
+        board, which is modelled. A pulse is a vibration and a red screen.</li>
+      <li>Keep the screen on: phones stop GPS in background tabs. Save the walk to replay it later against new
+        firmware (<code>node tools/walk_replay.mjs walk.json</code>).</li>
+    </ul>
+  </details>
+
+  <script src="../vendor/maplibre-gl.js"></script>
+  <script type="module" src="walk.js"></script>
+</body>
+</html>

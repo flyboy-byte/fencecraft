@@ -1,0 +1,28 @@
+#pragma once
+// sqrt, fabs, ceil, floor and fmax are wasm instructions; sin, cos, atan2, log10 come from the page's Math.
+extern "C" {
+double op_js_sin(double) __attribute__((import_module("env"), import_name("sin")));
+double op_js_cos(double) __attribute__((import_module("env"), import_name("cos")));
+double op_js_atan2(double, double) __attribute__((import_module("env"), import_name("atan2")));
+}
+namespace std {
+inline double sqrt(double x) { return __builtin_sqrt(x); }
+inline float sqrt(float x) { return __builtin_sqrtf(x); }
+inline double fabs(double x) { return __builtin_fabs(x); }
+inline float fabs(float x) { return __builtin_fabsf(x); }
+inline double ceil(double x) { return __builtin_ceil(x); }
+inline float ceil(float x) { return __builtin_ceilf(x); }
+inline double floor(double x) { return __builtin_floor(x); }
+inline float floor(float x) { return __builtin_floorf(x); }
+inline double fmax(double a, double b) { return __builtin_fmax(a, b); }
+inline float fmax(float a, float b) { return __builtin_fmaxf(a, b); }
+inline double fmin(double a, double b) { return __builtin_fmin(a, b); }
+inline float fmin(float a, float b) { return __builtin_fminf(a, b); }
+inline double sin(double x) { return op_js_sin(x); }
+inline float sin(float x) { return float(op_js_sin(x)); }
+inline double cos(double x) { return op_js_cos(x); }
+inline float cos(float x) { return float(op_js_cos(x)); }
+inline double atan2(double y, double x) { return op_js_atan2(y, x); }
+inline float atan2(float y, float x) { return float(op_js_atan2(y, x)); }
+}
+using std::sqrt; using std::fabs;
