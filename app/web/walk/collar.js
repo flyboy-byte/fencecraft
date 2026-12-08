@@ -86,3 +86,54 @@ export function derivedMotion(prev, cur) {
   const heading = (Math.atan2(dx, dy) / rad + 360) % 360;
   return { speed: Math.hypot(dx, dy) / dt, heading };
 }
+
+// ---- evidence from a recorded walk (the page shows it; tools/walk_replay.mjs prints it) ----
+// Two tests a phone can do today, with no collar hardware:
+// - stand still for a few minutes: the scatter of fixes around their median is this GPS's error at that spot (CEP50 /
+//   CEP95), and it says how wide a warning zone must be before a standing cow is warned by noise alone;
+// - walk along a real fence (corners tapped on the aerial photo, not marked by the same GPS): the distance of each fix
+//   from the drawn line is the cross-track error a collar would see at that fence.
+const R = 6371008.8, RAD = Math.PI / 180;
+function local(lat0, lon0) {
+  const kx = R * RAD * Math.cos(lat0 * RAD), ky = R * RAD;
+  return (lat, lon) => [(lon - lon0) * kx, (lat - lat0) * ky];
+}
+const quantile = (xs, q) => {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.floor(q * s.length))];
+};
+function segDist([px, py], [ax, ay], [bx, by]) {
+  const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+  const t = L ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)) : 0;
+  return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+}
+
+export function evidence(walk) {
+  const fx = walk.fixes ?? [];
+  if (!fx.length) return null;
+  const lat0 = quantile(fx.map((f) => f.lat), 0.5), lon0 = quantile(fx.map((f) => f.lon), 0.5);
+  const to = local(lat0, lon0);
+  const pts = fx.map((f) => to(f.lat, f.lon));
+  const scatter = pts.map(([x, y]) => Math.hypot(x, y));
+  const ring = (walk.fence?.points ?? []).map(([lat, lon]) => to(lat, lon));
+  const toLine = ring.length >= 3 ? pts.map((p) => Math.min(...ring.map((a, i) => segDist(p, a, ring[(i + 1) % ring.length])))) : [];
+  const gaps = fx.slice(1).map((f, i) => (f.t - fx[i].t) / 1000);
+  const minutes = (fx.at(-1).t - fx[0].t) / 60000;
+  const round = (v, d = 1) => (v == null ? null : Math.round(v * 10 ** d) / 10 ** d);
+  return {
+    fixes: fx.length,
+    minutes: round(minutes),
+    medianGapS: round(quantile(gaps, 0.5)),
+    phoneAccuracyMedianM: round(quantile(fx.map((f) => f.accuracy), 0.5)),
+    // Meaningful when she stood still: error around one spot.
+    standing: round(quantile(scatter, 0.95)) < 25,
+    cep50M: round(quantile(scatter, 0.5)),
+    cep95M: round(quantile(scatter, 0.95)),
+    maxM: round(Math.max(...scatter)),
+    // Meaningful when walked along the drawn line: how far the fixes sat from it.
+    lineMedianM: round(quantile(toLine, 0.5)),
+    line95M: round(quantile(toLine, 0.95)),
+    cornersFrom: walk.fence?.cornersFrom ?? "unknown",
+  };
+}

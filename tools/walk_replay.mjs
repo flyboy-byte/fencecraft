@@ -10,7 +10,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { loadCollar } from "../app/web/walk/collar.js";
+import { loadCollar, evidence } from "../app/web/walk/collar.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -85,6 +85,7 @@ for (const e of events) {
 const end = lastT + 30000;  // let any sequence finish
 for (let t = lastT + 100; t <= end; t += 100) { collar.run(t); observe(t); }
 
+sum.evidence = evidence(walk);
 if (args.includes("--json")) {
   console.log(JSON.stringify(sum, null, 2));
 } else {
@@ -92,4 +93,5 @@ if (args.includes("--json")) {
   console.log(`\n${sum.fixes} fixes, ${sum.warnings} warnings, ${sum.toneSeconds.toFixed(0)} s of tone, ${sum.pulses} pulses` +
     (sum.pulses ? ` (${sum.pulseEnergiesJ.join(", ")} J stored)` : "") +
     `, closest ${sum.minMarginM?.toFixed(1)} m, ${sum.safeSeconds.toFixed(0)} s in safe state`);
+  console.log("GPS evidence:", JSON.stringify(sum.evidence));
 }

@@ -1,5 +1,5 @@
 // Walk the fence: the collar firmware (WebAssembly) on the phone's GPS. You are the cow.
-import { loadCollar, derivedMotion, SAFE_REASONS } from "./collar.js";
+import { loadCollar, derivedMotion, evidence, SAFE_REASONS } from "./collar.js";
 
 const $ = (id) => document.getElementById(id);
 const STATE_COLORS = { idle: "#1e8f4e", warning: "#e09a1a", pulsing: "#c8322a", escaped: "#c8322a",
@@ -10,6 +10,7 @@ let collar = null;
 let fix = null;          // latest phone fix
 let prevFix = null;
 let corners = JSON.parse(localStorage.getItem(KEY) || "[]");
+let cornersFrom = localStorage.getItem(KEY + "-from") || "unknown";  // photo | gps | square | mixed
 let walking = false;
 let audio = null, osc = null, gain = null, wakeLock = null;
 let record = null;
@@ -56,11 +57,12 @@ function drawFence() {
   else if (corners.length === 2) features.push({ type: "Feature", geometry: { type: "LineString", coordinates: ring } });
   src.setData({ type: "FeatureCollection", features });
   localStorage.setItem(KEY, JSON.stringify(corners));
+  localStorage.setItem(KEY + "-from", cornersFrom);
   $("undo").disabled = $("clear").disabled = walking || corners.length === 0;
   $("start").disabled = walking || corners.length < 3 || !collar;
   if (!fix) return;
   $("setup-hint").textContent = corners.length < 3
-    ? `${corners.length} corner${corners.length === 1 ? "" : "s"}. Walk to each corner of a real fence and mark it, or make a square around you.`
+    ? `${corners.length} corner${corners.length === 1 ? "" : "s"}. Tap the corners of a real fence on the photo (best: the photo doesn't share your phone's GPS error), mark them where you stand, or make a square.`
     : `${corners.length} corners. Stand inside, put the collar on, then walk toward a side.`;
 }
 
@@ -96,13 +98,22 @@ $("mark").onclick = () => {
   if (!fix) return;
   if (fix.accuracy > 10 && !confirm(`GPS is only good to ±${fix.accuracy.toFixed(0)} m here. Mark anyway?`)) return;
   corners.push([fix.lat, fix.lon]);
+  cornersFrom = corners.length === 1 || cornersFrom === "gps" ? "gps" : "mixed";
   drawFence();
 };
+// Corners from the aerial photo: an independent truth for "how far was the GPS from the real fence".
+map.on("click", (e) => {
+  if (walking) return;
+  corners.push([e.lngLat.lat, e.lngLat.lng]);
+  cornersFrom = corners.length === 1 || cornersFrom === "photo" ? "photo" : "mixed";
+  drawFence();
+});
 $("square").onclick = () => {
   if (!fix) return;
   const h = Number($("square-m").value) / 2;
   const mLat = 1 / 111195, mLon = 1 / (111195 * Math.cos(fix.lat * Math.PI / 180));
   corners = [[-h, -h], [-h, h], [h, h], [h, -h]].map(([y, x]) => [fix.lat + y * mLat, fix.lon + x * mLon]);
+  cornersFrom = "square";
   drawFence();
   map.fitBounds([[fix.lon - h * mLon * 1.6, fix.lat - h * mLat * 1.6], [fix.lon + h * mLon * 1.6, fix.lat + h * mLat * 1.6]]);
 };
@@ -150,7 +161,7 @@ $("start").onclick = async () => {
   } catch { /* no motion: the collar judges movement from GPS speed (its default), so nothing is lost */ }
   window.addEventListener("devicemotion", onMotion);
   record = { version: 1, app: "fencecraft-walk", startedAt: new Date().toISOString(), firmware: 3,
-    fence: { points: corners, zoneM }, motionMode: 0, fixes: [], motion: [], states: [] };
+    fence: { points: corners, zoneM, cornersFrom }, motionMode: 0, fixes: [], motion: [], states: [] };
   collar.boot(Date.now(), { species: 1, motionMode: 0 });
   lastPulses = 0;
   lastState = "";
@@ -177,18 +188,31 @@ $("stop").onclick = () => {
   $("mark").disabled = $("square").disabled = false;
   drawFence();
   if (record?.fixes.length) {
-    $("setup-hint").textContent = `${record.fixes.length} fixes recorded. Save the walk from the card above, or put the collar on again.`;
+    showEvidence(evidence(record));
     $("save").disabled = false;
     $("live").hidden = false;
     $("stop").hidden = true;
   }
 };
 
-$("save").onclick = () => {
+function showEvidence(e) {
+  const lines = [`${e.fixes} fixes over ${e.minutes} min, phone says ±${e.phoneAccuracyMedianM} m.`];
+  if (e.standing) lines.push(`Standing still: half the fixes within ${e.cep50M} m of the spot, 95 % within ${e.cep95M} m (worst ${e.maxM} m). A warning zone narrower than about ${e.cep95M} m would sound on a cow standing at its edge.`);
+  if (e.lineMedianM != null) lines.push(`From the drawn fence: median ${e.lineMedianM} m, 95 % within ${e.line95M} m` + (e.cornersFrom === "photo" ? " (corners from the photo: a real measure if you walked along the fence)." : " (corners not from the photo, so this mostly measures the walk, not the GPS)."));
+  lines.push("Save the walk and send it over: it becomes a test case for every later firmware.");
+  $("setup-hint").innerHTML = lines.map((l) => `<span style="display:block;margin-bottom:4px">${l}</span>`).join("");
+}
+
+$("save").onclick = async () => {
   const blob = new Blob([JSON.stringify(record)], { type: "application/json" });
+  const name = `walk-${record.startedAt.slice(0, 16).replace(/[:T]/g, "")}.json`;
+  const file = new File([blob], name, { type: "application/json" });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: "Fencecraft walk" }); return; } catch { /* cancelled: fall back to a download */ }
+  }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `walk-${record.startedAt.slice(0, 16).replace(/[:T]/g, "")}.json`;
+  a.download = name;
   a.click();
   URL.revokeObjectURL(a.href);
 };
