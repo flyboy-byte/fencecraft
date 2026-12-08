@@ -22,12 +22,12 @@ class Parts:
     fix_s: float = 5.0            # s on for a routine hot fix
     mcu_mah_day: float = 5.0      # mAh, MCU awake for fence checks and bookkeeping (typical day)
     i_tx: float = 118.0           # mA at +22 dBm
-    tx_s: float = 0.082           # s per STATUS frame (SF8/BW250)
+    tx_s: float = 0.077           # s per STATUS frame (SF9/BW500, the default since 2026-12-08; SF8/BW250 was 0.082)
     rx_mah_day: float = 0.3       # mAh, receive windows (fence downloads, acks)
     accel_mah_day: float = 0.3
     i_buzzer: float = 30.0        # mA
     cue_s: float = 10.0           # s of sound per cue
-    pulse_mah: float = 0.06       # per pulse at the cap (0.75 J from the cell)
+    pulse_mah: float = 0.06       # per pulse at the cap (0.75 J from the cell; a full 1 J pulse is ~0.10 mAh at ~75 % charger efficiency, est)
     panel_w: float = 0.5
     panel_eff: float = 0.5        # real-world: angle, dirt, charger loss, temperature gate
     vbat: float = 3.7

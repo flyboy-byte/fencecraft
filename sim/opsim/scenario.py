@@ -285,7 +285,9 @@ class Metrics:
             return
         self.pulses += 1
         self.energies.append(p.energy_j)
-        need_s = RETURN_TURN_S if p.homing else self.scale_s
+        # Against the warning length the collar was actually running: before the ranch config arrives it uses its
+        # built-in default, and pulsing on defaults is fine (owner, 2026-12-08; lab audit A3).
+        need_s = RETURN_TURN_S if p.homing else (p.audio_scale_s or self.scale_s)
         if p.audio_ms + 100 < need_s * 1000:
             self.violation("pulse_without_full_audio", collar=i, t=t_s, audio_ms=p.audio_ms, homing=bool(p.homing))
         if p.state != STATE_PULSING:

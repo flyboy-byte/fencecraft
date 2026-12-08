@@ -30,6 +30,8 @@ Mark a stage done only when its exit condition is true. Strike through, don't de
 - **No welfare trial, no "independent validation" gate** (owner, 2026-12-08: that wording was ChatGPT's). Bench evidence is a
   spark, a fence tester and stored energy from the cap voltage; no scope purchase.
 - **No hardware rate limit** (owner, 2026-12-08): firmware limits are enough; a frozen MCU stops the ARM wave, which stops charging.
+- **Levels 0.25 / 0.5 / 1.0 J** (owner, 2026-12-08), firmware `LEVEL_ENERGY_MJ`.
+- **Skip perfboard; rev A is a JLC-assembled bench PCB** (owner, 2026-12-08), replacing stage 0 (#48 LEANING).
 - Topology idea (SCR capacitor discharge, fence-charger style, dialed back) is the owner's leaning (#43 LEANING). Topology idea (SCR capacitor discharge, fence-charger style, dialed back) is the owner's leaning, **not a final choice** (`docs/decisions.md` #43 LEANING). Don't treat it as decided.
 
 - 2026-11-26 Owner leans hard toward SCR + storage cap with the §8 trigger, and delegated the detailed design to Claude ("keep deciding best design"). Claude's choices: `DESIGN.md` (PROPOSED, not owner choices).
@@ -70,9 +72,7 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
   stock (C671369, 2,438, $11.68, HTSSOP-20) but needs VCC ≥ 4.75 V, so a 5 V boost beside it. Third way: a discrete flyback
   whose MOSFET is driven by the AC-coupled ARM wave itself (no wave, no charging; cheapest; charge control in firmware,
   ceiling still in the cap + OV cut). Default: decide on day 1 by simulation, lean discrete if the sim is clean.
-- Perfboard stage 0 (#48 LEANING) is replaced by the rev A bench PCB: the charger chips are fine-pitch, the owner's bench is
-  iron-only, and JLC assembly costs about the same as a perfboard's parts. Owner may overrule.
-- Pulse transformer: the long-pole part. Default for the bench: a small battery fence energiser's output transformer, the
+- Pulse transformer: the long-pole part; owner unsure (2026-12-08, "idk"), so Claude picks on day 1 and says why. Default for the bench: a small battery fence energiser's output transformer, the
   energiser also a reference to measure with the same fence tester. A scooter CDI coil (v0 pick) likely steps up too far.
 - Board size and place on the collar: waits for hardware (owner).
 

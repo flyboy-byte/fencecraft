@@ -275,6 +275,7 @@ void World::record_pulse(SimHal& h, bool commanded, double v, double e) {
   p.heading_out = c.heading().outward;
   p.stationary = c.heading().stationary;
   p.homing = c.fired_home() ? 1 : 0;
+  p.audio_scale_s = c.config().audio_scale_s;
   pulses.push_back(p);
 }
 

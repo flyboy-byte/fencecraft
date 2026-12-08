@@ -55,7 +55,7 @@ owner:** the three-part README and folders.
   warnings remembered across her turns, then a pulse. Numbers PROPOSED: 2 pulses an escape, 30 min, 2 warned turns, a
   turn counts after 3 s.
 - ~~**Cattle pulse ceiling 1-2 J**~~ reopened the same day (#113): **requirements first**, no energy target until the
-  pulse requirements (Next 4) are in. The collar constant is still 2 J in code; the level table still stops at 0.3 J.
+  pulse requirements (Next 4) are in. ~~The collar constant is still 2 J in code; the level table still stops at 0.3 J.~~ Now 1 J, levels 0.25/0.5/1.0 J (2026-12-08).
 - **Evidence first** (#115): Next reordered; business docs stay public; a device-message boundary designed now, built
   later.
 - App: polish, not a redesign. The three-part split: a leaning.
@@ -102,10 +102,11 @@ perimeter, provenance unknown)? How should a frightened run differ from a delibe
   only the ceiling constant differs, so walks behave the same until the next release.
 - 1 safety violation, `000065-sim-9`: collar 13 pulsed after 10.18 s of a 15 s warning, 18 min in, fence active at
   626 s, before its config downlink. Same as lab audit A3's early cases: the collar runs its 10 s default until the
-  config arrives; the monitor compares with the commanded 15 s. Not from today's changes. Open: should a collar pulse
-  before it has its ranch config at all? (A3's proposal: monitor against the acked config.)
+  config arrives; the monitor compares with the commanded 15 s. Not from today's changes. ~~Open: pulse before the ranch config?~~ Owner (2026-12-08): pulsing on defaults is fine; the
+  sim's monitor now checks against the warning length the collar was running (`OpSimPulse.audio_scale_s`): the same
+  run's first hour re-run, same pulse, 0 violations.
 - Stim faults appear only where `pulse_fault` was injected (2 runs, 2 each); slow charging (0.5 W) at level 3 showed no
-  misfires. The sim's levels top at 0.3 J, so 1 J at a current-limited 2-3 s charge is not exercised:
+  misfires. That was at 0.3 J; levels now reach 1 J (2-3 s at a current-limited charge, est):
   `CHARGE_TIMEOUT_MS` 3000 is the arithmetic risk, already in `hardware/stimulus/STATE.md`.
 - Compare (our core vs OpenCollar's, 12 runs): inside 0.986 vs 0.991 mean; ours lower in 1 of 12 (0.832 vs 0.901).
   Pairs: a shorter warning sound (5 s) lowers containment in both audio-scale pairs; zone-width pairs disagree with each
