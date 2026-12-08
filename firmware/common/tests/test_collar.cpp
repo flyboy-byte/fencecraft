@@ -164,9 +164,11 @@ TEST(collar_gnss_by_time_to_the_line) {
 // spell) was judged for GPS power before the cues ran, while the state still said SAFE, so the receiver went off for
 // SAFE's 30 s instead of the fix rule's ~10 s (fix_interval_ms: a 1.5 m/s walker must not reach the near zone between
 // fixes). A cow 3 zones in at 2 m/s crossed the line unwarned and went straight to ESCAPED.
-static uint64_t off_after_first_good_fix(Run& r) {
-  // She stands 50 m from the edge (zone 15 m: just outside the 3-zone band, so the GPS may sleep ~10 s).
-  r.h.x_m = 50.0f;
+static uint64_t off_after_first_good_fix(Run& r, float x_m = 50.0f, float speed = 0.0f) {
+  // By default she stands 50 m from the edge (zone 15 m: just outside the 3-zone band, so the GPS may sleep ~10 s).
+  r.h.x_m = x_m;
+  r.h.speed = speed;
+  r.h.course = 90.0f;  // toward the east edge, held still so the gap is measured from one place
   r.h.moving = false;
   while (!r.h.gnss) r.go(1);
   while (r.h.gnss) r.go(1);  // first good fix taken, receiver off
@@ -195,6 +197,20 @@ TEST(collar_first_fix_after_a_gps_dropout_keeps_the_fix_rule) {
   r.h.dropout = false;
   CHECK(off_after_first_good_fix(r) <= 11000);
   CHECK_EQ(r.c.safe_reason(), SAFE_NONE);
+}
+
+// Owner 2026-12-07: the fix schedule assumed a cow walks at most 1.5 m/s; a trotting one (~3 m/s) reached the line
+// between fixes. The sleep now uses her own speed from the fix when it is faster.
+TEST(collar_fix_gap_follows_her_speed) {
+  static Run slow, fast;
+  slow.h.store_fence(NV_FENCE, 100, 1, 0);
+  fast.h.store_fence(NV_FENCE, 100, 1, 0);
+  slow.boot();
+  fast.boot();
+  const uint64_t gap_slow = off_after_first_good_fix(slow, 25.0f, 0.0f);  // 75 m from the edge: 30 m of room
+  const uint64_t gap_fast = off_after_first_good_fix(fast, 25.0f, 3.0f);
+  CHECK(gap_slow >= 19000 && gap_slow <= 21000);  // 30 m at 1.5 m/s
+  CHECK(gap_fast >= 9000 && gap_fast <= 11000);   // 30 m at 3 m/s
 }
 
 // Found by reading the sim's GPS_LOST count: SAFE changed which staleness limit applied, so it flapped.

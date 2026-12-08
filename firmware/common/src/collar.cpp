@@ -196,9 +196,11 @@ uint32_t Collar::fix_interval_ms() const {
   uint64_t now = hal_->now_ms();
   if (now - last_motion_ms_ > 30u * 60000u || hal_->battery_pct() < limits::BATT_LOW_PCT) base = limits::GPS_IDLE_INTERVAL_MS;
   if (fence_.valid && fe_.ok) {
-    // Never let a walking animal (1.5 m/s) cross into the near zone between fixes (PROPOSED).
+    // Never let a walking animal (1.5 m/s) cross into the near zone between fixes (PROPOSED), nor a faster one: her
+    // own speed from the fix when it is higher (owner 2026-12-07; a trotting cow is ~3 m/s).
     float room = fe_.margin_m - (id_.gnss_mode == 1 ? 2.0f : 3.0f) * fence_.zone_width_m();
-    uint32_t t = room > 0 ? uint32_t(room / 1.5f * 1000.0f) : 0;
+    const float pace = fix_.valid && fix_.speed_mps > 1.5f ? fix_.speed_mps : 1.5f;
+    uint32_t t = room > 0 ? uint32_t(room / pace * 1000.0f) : 0;
     if (t < 10000) t = 10000;
     if (t < base) base = t;
   }
