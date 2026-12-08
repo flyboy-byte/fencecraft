@@ -97,3 +97,5 @@ the shared OV cut (330 V) is 1.12× nominal energy and the TVS backup (~420 V) 1
 a 1 J nominal design doesn't. For "≤ 1 J in any single fault": nominal ≤ ~0.55 J with today's TVS, or ≤ ~0.89 J if
 the OV cut counts as the hardware cap, or a lower TVS (closer to 330 V, leaking at nominal: the CW problem). Whether
 the cap is nominal or worst-fault energy is the owner's to say (#113 says "1 J stored ... bench starting point").
+**Owner answered 2026-12-08: the 1 J is the normal charge** (#113 clarified); fault energy up to ~1.9 J on the TVS
+backup is accepted as the design stands (under IEC's 5 J).
