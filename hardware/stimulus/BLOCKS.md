@@ -308,6 +308,26 @@ stop (e.g. a series fuse or a DC-blocking output cap); not designed.
   flag a fault** (PROPOSED (Claude), not in firmware yet). Exposure until then: ~0.1 J as low-voltage DC (INF).
   A and F need no such rule for this fault (the transformer blocks DC), though the rule also catches other faults.
 
+### B9 off-board magnetics, what to source or wind (2026-12-08; INF from the sim models, no core picked)
+The models are linear, so they never saturate; these numbers say what core a real part needs. Core flux is set by the
+volt-seconds across the magnetising inductance, i.e. the secondary voltage referred to the primary, not the store voltage
+(the 7.5 µH series L drops most of the store voltage at 400 Ω).
+| | A XFMR 1:40 | F SPLIT 1:20 | E HYBRID trigger 1:20 |
+|---|---|---|---|
+| Primary drive | 6.8 µF at 312 V through 7.5 µH | 3.3 µF ×2 at ±312 V (624 V) through 30 µH | 47 nF at 312 V |
+| Pulse (half period, model) | ~24 µs | ~same order | ~1-2 µs |
+| Volt-seconds at 400 Ω | ~0.5 mV·s (53 V referred × ~15 µs) | ~1 mV·s | - |
+| Volt-seconds dry / open | up to ~5 mV·s (312 V × 24 µs × 2/π) | up to ~10 mV·s | ~0.6 mV·s |
+| N_pri × Ae at ΔB 0.3 T (ferrite, unipolar, hot) | 17 turn·cm² at 400 Ω; 170 for no saturation open | 34; 340 | ~20 |
+| Secondary insulation | output kV + margin: >= 10 kV | >= 10 kV | >= 6 kV |
+| Energy per pulse | 0.14 J delivered | 0.16 J | 2.3 mJ |
+**A useful choice the linear model hides:** size the core to saturate between the two rows (e.g. N·Ae ~ 50-100
+turn·cm²). Then it delivers fully into a wet or normal animal and clips its own voltage into a dry animal or open
+air, a built-in voltage limit; when it saturates the primary current rises at <= 312 V / 7.5 µH = 42 A/µs (inside the
+BT151D's 50 A/µs). This replaces the open-circuit kV figures for A and F (linear-model artefacts) with a design
+choice. Example scale: Ae 1 cm² (an E30-class core) needs ~50-100 primary turns and 2,000-4,000 secondary at 1:40.
+Fence-energiser output transformers are this class of part (reported by owner-side sourcing talk, not checked).
+
 ### B9 alternatives: Marx and Cockcroft-Walton vs the transformer (`sim/output_compare.py`, 2026-12-08)
 Owner asked to test multipliers before writing the transformer spec (#116 f). All three store ~0.33 J at 312 V per stage;
 same loads; switches ideal plus a diode drop; parasitics guessed. A comparison, not a check, with no pass marks.
