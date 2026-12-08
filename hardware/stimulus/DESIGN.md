@@ -49,6 +49,25 @@ patents say. At 1 J per pulse the SCR carries 120-320 A (JCT151K-800R: 132 A sur
 and the core is E55-class (INF). Delivered energy here is optimistic: no core loss, guessed winding resistance. Per-pulse
 energy drives both the core and the SCR current (width and volt-seconds scale with C at fixed voltage).
 
+
+**Per pulse, after the owner's choice (2026-12-08, #116): 1 J per shock as 3-4 pulses.** Sweep at 0.33 and 0.25 J stored
+per pulse (`python3 sim/output_stage.py --e 0.33`). Peak SCR current is set by the voltage and the impedance
+(series/leakage L, reflected load), not by the energy, so the series L carries the design:
+| 0.33 J/pulse, 400 Ω | delivered | loaded peak | width | SCR peak, di/dt | N1·Ae |
+|---|---|---|---|---|---|
+| 1:15, 10 µH | 0.27 J | 3.9 kV | 9 µs | 148 A, 57 A/µs | 85 |
+| **1:20, 30 µH (PROPOSED)** | **0.16 J** | **2.4 kV** | **15 µs** | **119 A, 20 A/µs** | **64** |
+| 1:30, 10 µH | 0.12 J | 2.7 kV | 9 µs | 204 A, 57 A/µs | 32 |
+**Proposed output stage:** 1:20, ~30 µH primary-referred series inductance **built into the transformer as leakage**
+(windings on separate bobbin sections; no extra part), N1 ≈ 40-60 on an E32-E42-class ferrite core (INF), N2 ≈ 800-1200.
+0.33 J stored per pulse = 3.3 µF per rail at 316 V; 3 pulses ≈ 0.5 J delivered per shock into 400 Ω (sim, optimistic),
+Halter's patent: 0.1-0.15 J per stimulus. With 30 µH, saturation into air limits at ~150 A (Z0 = √(30 µH / 1.65 µF)
+≈ 4.3 Ω). SCR: 119 A for 15 µs is far inside a 132 A / 10 ms surge rating (I²t ≈ 0.1 A²s, INF); di/dt 20 A/µs.
+Open-circuit voltage in the linear model is 25 kV: in a real core saturation limits it; a secondary spark gap or clamp
+(~10-12 kV) still needed so an off-skin pulse can't overstress the winding (open).
+**Firmware consequence (not done yet):** limits.hpp ceilings become per shock (1000 mJ) with a per-pulse hardware cap
+(~330 mJ nominal; ~430 mJ worst case at +20 % C and the 330 V OV cut, INF) and a pulses-per-shock cap (4).
+
 **Open:** the output transformer (sweep above; patents not an input,
 #116); one pulse or a train (#116, hardware allows both); dump and bleed at ±300 V; OV-cut thresholds; the SCR's
 dv/dt immunity on a floating rail next to a switching flyback (gate R + C).

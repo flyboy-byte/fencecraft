@@ -1,6 +1,6 @@
 # STATE — Open Pasture pulse board
 
-Status: Stage 1, **designing the collar pulse stage** (2026-12-08, #116): output transformer to kV, ~600 V storage. The 300 V charger simulated on day 1 no longer fits 600 V; 600 V charger designed: split ±300 V on two $0.96 TDK flash transformers, sim passes (worst case 2.23 s at 3.5 V); SCR gate floats, PC817 trigger. Next: the output transformer. Design: DESIGN.md "Collar pulse stage v1". Scope: `SCOPE.md`; design `DESIGN.md` (v0, 2026-11-26, to refresh on sprint day 1).
+Status: Stage 1, **designing the collar pulse stage** (2026-12-08, #116): output transformer to kV, ~600 V storage. The 300 V charger simulated on day 1 no longer fits 600 V; 600 V charger designed: split ±300 V on two $0.96 TDK flash transformers, sim passes (worst case 2.23 s at 3.5 V); SCR gate floats, PC817 trigger. Output stage sized by sweep: 1 J per shock as 3-4 pulses (owner), 0.33 J/pulse, 1:20 with ~30 µH leakage, E32-E42 core (INF). Next: secondary clamp, dump/bleed, OV cut, trigger, then the schematic. Design: DESIGN.md "Collar pulse stage v1". Scope: `SCOPE.md`; design `DESIGN.md` (v0, 2026-11-26, to refresh on sprint day 1).
 Revision in progress: none yet   Revisions used (never reused): none
 Review pages: none yet
 
@@ -24,7 +24,7 @@ Mark a stage done only when its exit condition is true. Strike through, don't de
 
 ## Decisions already made (do not re-ask)
 - **2026-12-08 (owner, #116):** the collar pulse stage, not a bench board; **output transformer to kV**; **~600 V storage**;
-  patents not a design input for now. OPEN: one pulse or a short train (hardware allows both); voltage multipliers
+  patents not a design input for now. 1 J per shock as 3-4 pulses (owner, after the output sweep); voltage multipliers
   (charger to 600 V, or transformerless output) set aside on Claude's reasoning only, not ruled out.
 - **1 J stored for cattle** (owner, 2026-12-08, decisions #113): 33 µF at 250 V is the 1 J fit; caps swapped bigger or smaller
   from there. Firmware ceiling 1000 mJ. Cattle only: the sheep variant in `DESIGN.md` is dropped.

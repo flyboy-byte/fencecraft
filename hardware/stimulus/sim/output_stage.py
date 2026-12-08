@@ -9,13 +9,14 @@ Loads: 400 ohm (Halter's "typical value ... for cows", patent text, DOC of their
 range), 500 ohm (IEC 60335-2-76 test load), open circuit (only the winding capacitance).
 Reports per case: delivered energy, peak secondary V, pulse width at half the peak, peak primary current and di/dt,
 primary volt-seconds and the N1*Ae it needs. No pass marks: this is a sizing sweep, not a check.
-Usage: python3 sim/output_stage.py
+Usage: python3 sim/output_stage.py [--e 0.33]   (stored energy per pulse, J; default 1.0)
 """
 import itertools, json, os, re, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-C_SIDE = 10e-6           # each rail cap (stocked AISHI 10 uF 450 V)
-V_SIDE = 316.0           # 1.0 J total
+V_SIDE = 316.0
+E_PULSE = float(sys.argv[sys.argv.index('--e') + 1]) if '--e' in sys.argv else 1.0   # J stored per pulse
+C_SIDE = 2 * 2 * E_PULSE / (2 * V_SIDE) ** 2   # two rail caps in series hold E_PULSE at 2 x V_SIDE
 LP = 2e-3                # magnetising inductance seen at the primary (guess; a gapped-free ferrite with ~60 turns)
 LLK = 1e-6               # leakage, primary side (guess)
 CW = 15e-12              # secondary winding self-capacitance (guess)
@@ -97,7 +98,7 @@ def main():
     for r in rows:
         load = "open" if r["rl"] > 1e6 else f"{r['rl']:.0f}"
         print(f"{r['n']:3d} {r['lser']*1e6:7.0f} {load:>6} {r['eload']:8.3f} {r['vpeak']/1e3:7.2f} {r['width']*1e6:8.1f} {r['ipk']:6.0f} {r['didtmax']/1e6:10.0f} {r['vt']*1e3:7.2f} {r['n1ae_cm2']:9.1f}")
-    json.dump(rows, open(os.path.join(HERE, "out", "output_stage.json"), "w"), indent=1, default=float)
+    json.dump(rows, open(os.path.join(HERE, "out", f"output_stage_{E_PULSE:.2f}J.json"), "w"), indent=1, default=float)
 
 
 if __name__ == "__main__":
