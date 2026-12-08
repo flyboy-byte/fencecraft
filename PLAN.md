@@ -79,6 +79,23 @@ single-channel case; BW250 needed hopping. SF9 vs SF8 (OpenCollar's plan) is pic
 Not yet: the simulator still models SF8/BW250 (82 vs 77 ms a status frame, receive sensitivity fixed at -124 dBm either
 way), `tools/battery_budget.py` likewise.
 
+## Last session (2026-12-08)
+Released item 1 (live `e566c15`; Postgres/PostGIS mismatch fixed on the box, install.sh now upgrades them together).
+Built: gateway base (Semtech UDP forwarder, `base/agent/gateway.py`), the ~$29 L1 base radio (`firmware/base_l1`), collar
+BOM + top-unit CAD + ranch quote (all unbuilt, unmeasured). Design review with the owner (`docs/design-review-2026-12-08.md`,
+§8 the pulse stage with ChatGPT reviewing; leanings, not rulings). Owner calls: **cattle pulse 1 J stored**, caps swapped
+from there (#113, constant 1000 mJ); slower current-limited charging; mechanical (enclosure, strap, electrodes) waits for
+real hardware; no welfare trial ("independent validation" was ChatGPT's wording); firmware limits enough, no hardware rate
+limit; **radio to 500 kHz**, SF9 default, SF9 vs SF8 at the range test (`963aebf`). Pulse board sprint planned, not started
+(`hardware/stimulus/STATE.md`: rev A bench board, 3 days to fab files; LT3750 found nearly out of stock). OpenCollar
+protocol v2 compared read-only: same principles, not compatible on the air; their fence-geometry vectors are a cheap
+check on ours. No contact with the openpasture author until he answers the emails or #35 (no replies, checked
+2026-12-08). Not run: a release (main is ahead of live; nothing user-visible changed).
+
+**Open for the owner:** could a virtual fence ever be a ranch's outside boundary (`SPEC.md:98` says keep a physical
+perimeter, provenance unknown)? How should a frightened run differ from a deliberate push? Both from ChatGPT's review,
+§8 of the design review. The welfare shut-off question (2026-12-07, "Idk") is related.
+
 ## Last session (2026-12-07)
 Strategy (ChatGPT PRs #78/#79, still open as context): FOSS, openpasture and business as three projects (#115);
 subscriptions allowed for optional service (#8); pulse energy reopened, requirements first (#113). Posted
