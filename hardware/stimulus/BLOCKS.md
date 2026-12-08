@@ -177,6 +177,48 @@ count found so far.
 D notes: simplest possible (no output parts at all); the pulse is ms long, not µs (IEC 60335-2-76 allows up to 10 ms,
 INF from memory of the standard, check); full energy into a wet animal, like B; useless if the hair gap needs kV.
 
+### B9 data round (2026-12-08): capability, part stress, module numbers. Data, not choices (owner: lock nothing)
+**Capability map** (`sim/capability.py`; energy into the animal, J; models as in output_compare.py, each at its stint size):
+| | 25 Ω | 50 | 100 | 200 | 400 | 800 | 1.6k | 3.2k | gap 0.3 kV | 0.5 | 1 | 2 | 3 | 4 | 6 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| A XFMR | 0.011 | 0.022 | 0.042 | 0.078 | 0.136 | 0.209 | 0.272 | 0.299 | 0.136 | 0.136 | 0.136 | 0.136 | 0.136 | 0.136 | 0.136 |
+| B MARX | 0.155 | 0.157 | 0.158 | 0.159 | 0.159 | 0.159 | 0.159 | 0.158 | 0.158 | 0.158 | 0.158 | 0.158 | 0.158 | 0.158 | 0.158* |
+| C CW | 0.123 | 0.126 | 0.127 | 0.128 | 0.129 | 0.129 | 0.129 | 0.129 | 0.128 | 0.128 | 0.128 | 0.128 | 0.128 | 0.128 | 0 |
+| D DIRECT | 0.159 | 0.160 | 0.160 | 0.160 | 0.160 | 0.160 | 0.160 | 0.156 | 0.159 | 0.159* | 0 | 0 | 0 | 0 | 0 |
+| E HYBRID | 0.160 | 0.160 | 0.160 | 0.160 | 0.161 | 0.161 | 0.161 | 0.158 | 0.159 | 0.159 | 0.160 | 0.160 | 0.160 | 0.160 | 0 |
+| F SPLIT | 0.014 | 0.026 | 0.051 | 0.093 | 0.159 | 0.238 | 0.299 | 0.318 | 0.159 | 0.159 | 0.159 | 0.159 | 0.159 | 0.159 | 0.159 |
+\* depends on 2× LC ringing in the model (1 µH, 50 pF): fragile, not a capability. Read across: A and F deliver
+**27× more into a dry animal than a wet one**; B-E are flat (same energy whatever the skin). Which is better is a
+welfare and effectiveness question, not settled here. Hair breakdown voltage decides D (≤ ~0.3 kV) and E (≤ ~5 kV).
+
+**Part stress found** (datasheet numbers DOC; the rest INF or sim):
+- **Storage-cap ESR kills A and F with an electrolytic.** Sim, 400 Ω: ESR 0/1/3/6 Ω gives A 0.135/0.057/0.024/0.013 J;
+  D 0.160/0.159/0.159/0.157 J. A 450 V electrolytic's ESR is ohms (INF: datasheets give tan δ at 120 Hz only). So A and
+  F need a polypropylene film store: 10 µF 500 V, KNSCHA C55250713, $0.85, 27.5 mm pitch (large). D and E keep
+  electrolytics. Netlist variants XFMR and SPLIT still show electrolytics: **to change**.
+- **BT151D** (FUXINSEMI datasheet, DOC): I_TSM 95 A (10 ms), I²t 45 A²s, di/dt 50 A/µs at I_G = 2 × I_GT, I_L 50 mA,
+  I_H 40 mA, dV/dt 200 V/µs. A: 213 A peak, 37 A/µs (74 % of di/dt), peak 2.2× the 10 ms surge figure for a 15 µs pulse
+  (the datasheet doesn't cover µs pulses: test). B, C, D, E: turn-on di/dt through ~1 µH of wiring is hundreds of A/µs
+  for the first ns, though peaks are only 1-50 A: a small series inductor (~6 µH at 312 V, more at 3 kV) would bring it
+  inside the rating, one part per switch (INF). Gate drive 40 mA = 4× I_GT: meets the di/dt test condition.
+- **Reverse clamp US1M on the store (A, F):** carries the ring-back current, tens to ~100 A for µs (INF) against a
+  30 A (8.3 ms) surge rating (typical for the class, INF): a bigger diode (3 A class) is the likely change.
+- **Dump resistors** (2 × 10 kΩ 2 W 2512): 0.08-0.17 J each per dump in ~0.1 s; the 2512 pulse curve isn't on the LCSC
+  listing: check the FOJAN datasheet, or split into more resistors.
+- **Supply depth** (JLC stock 2026-12-08): ATB charger transformer 641 (NRND) limits every variant; B's film cap
+  (793 in stock, 10 per board) limits B to ~79 boards from one listing (other 0.33 µF 450 V films exist).
+
+**Module numbers** (`gen/module_metrics.py`; parts cost from LCSC prices where looked up, estimates INF for the rest,
+fees an upper bound; courtyard area is a floor, HV spacing comes on top; off-board magnetics not counted):
+| Variant | Parts | THT | Courtyard mm² | Parts $ @1 / @100 | Off-board | Stock limit |
+|---|---|---|---|---|---|---|
+| D DIRECT | 81 | 3 | 1190 | 3.45 / 2.62 | - | 641 (ATB) |
+| A XFMR | 81 | 4 | 1296 (+ film store) | 3.47 / 2.64 (+0.85 film) | transformer | 641 (ATB) |
+| F SPLIT | 89 | 6 | 1494 (+ 2 film stores) | 4.71 / 3.50 | transformer | 320 (2 ATB) |
+| E HYBRID | 102 | 5 | 1877 | 4.10 / 3.15 | trigger coil | 641 (ATB) |
+| B MARX | 170 | 21 | 4852 | 9.21 / 7.24 | - | 79 (film cap listing) |
+| C CW | 179 | 30 | 5180 | 10.06 / 7.91 | - | 641 (ATB) |
+
 ### B9 alternatives: Marx and Cockcroft-Walton vs the transformer (`sim/output_compare.py`, 2026-12-08)
 Owner asked to test multipliers before writing the transformer spec (#116 f). All three store ~0.33 J at 312 V per stage;
 same loads; switches ideal plus a diode drop; parasitics guessed. A comparison, not a check, with no pass marks.

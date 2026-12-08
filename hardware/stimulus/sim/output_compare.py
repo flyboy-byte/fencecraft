@@ -194,7 +194,7 @@ def run(kind, load):
     tf = {"CW": 2.0e-3 + 1e-6, "CWF": 6.0e-3 + 1e-6}.get(kind, 1e-6)
     rl = RLV[load]
     step = {"CW": "20n", "CWF": "20n", "DIRECT": "200n", "HYBRID": "20n"}.get(kind, "5n")
-    pl = "v(g2)*v(g2)/400" if load.startswith("gap") else f"v(out)*v(out)/{rl}"
+    pl = "v(g2)*v(g2)/400" if "VGAP" in LOADS[load] else f"v(out)*v(out)/{rl}"   # gap loads: energy in the skin resistor only
     net = net.format(tf=tf, tf2=tf + 1e-8) + COMMON.format(step=step, tstop=tstop, tf=tf, rl=rl, tend=tstop * 0.999, isw=isw, extra=extra, pl=pl)
     with tempfile.NamedTemporaryFile("w", suffix=".cir", delete=False) as fh:
         fh.write(net); path = fh.name

@@ -1,13 +1,28 @@
 # Audit — Open Pasture pulse board
 
-## Hand-off (give this to each auditor with a read-only copy; not your conclusions)
-- Board: <what it does>
-- Commit and files: <hash>, <paths>
-- Changed since last audit: <list>
-- Check, in priority order: new circuits from first principles; power stages; layout of what moved;
-  fab files against the board; silkscreen.
-- Known and accepted (don't re-report): <list>
-- Report format below.
+## Hand-off (2026-12-08: design data round, nothing built, nothing chosen)
+- **What this is:** the Fencecraft collar pulse stage, designed six ways (output architectures A-F) on one shared front
+  end, to collect data for decisions. Owner: carry all six (#116 k); lock nothing. No KiCad schematic or layout yet.
+- **Read, in order:** `DESIGN.md` (requirements and provenance), `BLOCKS.md` (every block; B9: the six architectures,
+  the data round, module numbers), `../../docs/decisions.md` row #116 (a-k).
+- **Code:** `gen/gen_sch.py` (parts, pins, nets, reasons; six variants; self-check), `gen/module_metrics.py`,
+  `gen/gen_fp.py`; sims `sim/charger.py` and `sim/system.py` (the two checks), `sim/output_compare.py`,
+  `sim/capability.py`, `sim/marx_trigger.py`. Run: `python3 gen/gen_sch.py`, `python3 checks/run_all.py` (ngspice).
+- **Check first, highest value:**
+  1. Models that set conclusions: linear output transformer (no saturation), ideal switches, the hair-gap arc model
+     (strikes above V_bd, holds above 50 mA), electrolytic ESR left out except in the ESR sweep.
+  2. The safety blocks B3-B7 (OV cut, ARM detect, dump, FIRE interlock) from first principles: can any single fault
+     fire, hold charge, or exceed the energy cap? `sim/system.py` runs 7 sequences; what does it miss?
+  3. Part stress list in BLOCKS.md B9 (BT151 di/dt and µs surge, US1M ring-back, dump resistor pulse energy).
+  4. Pin numbers in gen_sch.py against datasheets (checked against EasyEDA symbols; ATB pins from the TDK drawing).
+  5. Anything stated as fact that is inference: claims are tagged DOC / INF / sim; flag any that aren't.
+- **Known and open (don't re-report as new):** hair breakdown voltage unmeasured; ATB charger transformer NRND, 641 in
+  stock; ATB secondary polarity unknown (both options on 2512 links); XFMR/SPLIT netlists still use an electrolytic
+  store though the ESR sweep says film; SPLIT negative rail has no dump or OV cut; CW leaks ~0.14 mA DC through its
+  switch-string sharing resistors; B's film cap listing stocks ~79 boards; 128+ parts lack LCSC numbers; Marx opto
+  continuous isolation unchecked; open-circuit numbers for A and F are linear-model artefacts.
+- **Outside models:** write one report, `docs/audits/<model>-pulse-stage-<YYYY-MM-DD>.md`, findings as proposals
+  (file:line, what's wrong, how to check). Don't edit decisions, ROADMAP or PLAN (AGENTS.md).
 
 Build the pack for an outside reviewer with `checks/audit_pack.py <rev> <fab files>`.
 
