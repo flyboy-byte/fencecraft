@@ -36,7 +36,7 @@ DOC). Every one-cell photoflash charger IC was out of stock at JLC on 2026-12-08
 8). Firmware sets the switching frequency from VCAP (boundary mode with margin); a wrong schedule costs efficiency, the
 hardware cut bounds the current and the cap bounds the energy.
 
-`sim/charger.py` (the only check, `checks/checks.json`), 0 → 0.33 J (312 V on 6.8 µF):
+`sim/charger.py` (a check, `checks/checks.json`; the other is `sim/system.py`), 0 → 0.33 J (312 V on 6.8 µF):
 | VBAT | 3.0 V | 3.5 V | 3.7 V | 4.2 V |
 |---|---|---|---|---|
 | charge time | 1.10 s | **0.85 s** (mark ≤ 1.0 s) | 0.77 s | 0.62 s |
@@ -65,6 +65,7 @@ A 3-pulse shock: ~3 × 0.85 s at 3.5 V, plus firing.
 | Result | Status |
 |---|---|
 | `sim/charger.py` at 0.33 J / 312 V | **current**; model, not hardware |
+| `sim/system.py`: blocks B3-B8, B11 through 7 safety sequences | **current**; a check; averaged charger, linear transformer |
 | `sim/output_stage.py` at 0.33 J, 300 V vs 600 V | **current**; sizing only; transformer values guessed |
 | open-circuit saturation (any energy) | **current** finding |
 | `sim/charger.py` at 1 J / 246 V (`acf04cd`) | superseded design; its drive circuit (current cut, DC restore, AC coupling) carries over |
@@ -79,6 +80,7 @@ A 3-pulse shock: ~3 × 0.85 s at 3.5 V, plus firing.
    energy ceiling; a shock is now 3-4 pulses. Needs one consistent model: energy per pulse (hardware), pulses and energy
    per shock, shocks per escape and per day, the escape/way-home rules (#112), and what gets logged.
 2. Output: secondary clamp for an off-skin pulse; series L as leakage or a part; saturation into air.
-3. Dump and bleed at 312 V; OV cut threshold; VCAP divider; FIRE one-shot and the interlock with ARM.
+3. ~~Dump, OV cut, VCAP sense, FIRE one-shot and interlock~~ first-pass circuits in [BLOCKS.md](BLOCKS.md), all 7 safety
+   sequences pass in `sim/system.py` (2026-12-08). Open there: B1 connector, B9 source, B10 clamp, B11 sense route.
 4. Parts: SCR di/dt; the ATB is NRND at Mouser (Coilcraft DA2032, 5.9 g, ~$7, rated to 300 V, is the active fallback).
 5. Then the schematic.

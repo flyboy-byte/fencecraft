@@ -1,12 +1,21 @@
 {
  "date": "2026-12-08",
- "git_head": "706bcb5",
+ "git_head": "2053fc0",
  "results": [
   {
    "name": "charger sim, current design: 0.33 J to ~312 V on 6.8 uF (ngspice)",
    "status": "pass",
    "summary": "PASS charger sim",
    "files": {
+    "sim/charger.py": "ecd197371331"
+   }
+  },
+  {
+   "name": "system sim: whole stage through 7 safety sequences (ngspice, averaged charger)",
+   "status": "pass",
+   "summary": "PASS system sim",
+   "files": {
+    "sim/system.py": "5961220bb6d6",
     "sim/charger.py": "ecd197371331"
    }
   }

@@ -8,5 +8,16 @@
   "files": [
    "sim/charger.py"
   ]
+ },
+ {
+  "name": "system sim: whole stage through 7 safety sequences (ngspice, averaged charger)",
+  "cmd": [
+   "python3",
+   "sim/system.py"
+  ],
+  "files": [
+   "sim/system.py",
+   "sim/charger.py"
+  ]
  }
 ]

@@ -1,0 +1,176 @@
+# Pulse stage: block spec (2026-12-08)
+
+The collar pulse stage, block by block. Each block: what it must do, options, the proposed pick (PROPOSED (Claude)
+unless marked owner), a first-pass circuit with values, parts (JLC stock 2026-12-08), how it is checked, open points.
+Requirements and the design summary: [DESIGN.md](DESIGN.md). Nothing here is built or measured; circuits are first
+passes for audit and for `sim/system.py`.
+
+## Index
+| # | Block | Proposed | Status | Owner choice needed |
+|---|---|---|---|---|
+| B1 | Interface and power in | 6-pin locking connector, local bulk cap | drafted | connector vs potted leads |
+| B2 | Charger | discrete flyback, TDK ATB322524 | **simulated, a check** | — |
+| B3 | Storage and energy ceiling | 6.8 µF 450 V, OV cut 330 V, TVS backup | **system sim passes** | — |
+| B4 | ARM detect (CHG_FAST / CHG_SLOW) | charge pump from the ARM wave, two time constants | **system sim passes** | — |
+| B5 | Dump and bleed | self-biased 600 V FET + 20 kΩ, held off while armed | **system sim passes** | — |
+| B6 | VCAP sense | 11 MΩ / 100 kΩ to the ADC | drafted | — |
+| B7 | FIRE trigger and interlock | AC-coupled one-shot, blocked while charging | **system sim passes** | — |
+| B8 | Output switch | SCR, ground-referenced | **system sim passes** | SCR part |
+| B9 | Output transformer and series L | 1:40, ~7.5 µH series | **sourcing unresolved** | **source route** |
+| B10 | Output clamp (off-skin pulse) | open | options only | **clamp route** |
+| B11 | Delivery sense ("did current flow") | secondary-return shunt | options only | **sense route** |
+| B12 | Layout, insulation, potting | 312 V rules on board, kV off board | notes | — |
+
+## Whole-stage check: `sim/system.py` (2026-12-08, marks written before the first run)
+Blocks B3-B8 and B11 as drawn below, charger averaged from `sim/charger.py` (VBAT 3.7 V), 1:40 into 400 Ω.
+| Case | Mark | Result |
+|---|---|---|
+| T1 one pulse (charge, ARM stops, FIRE 10 ms later) | 1 pulse, > 2 A, > 0.08 J, VCAP < 30 V after 1 s, HIT > 0.5 V | **pass**: 312 V before, 5.1 A secondary, 0.17 J into 400 Ω, ~0 V after, HIT 2.36 V |
+| T2 ARM stops, no FIRE | VCAP < 50 V within 1 s, no pulse | **pass**: 2.1 V |
+| T3 FIRE edge while charging | no pulse, VCAP keeps rising | **pass**: 0 A; 271 → 299 V |
+| T4 firmware never stops ARM | VCAP ≤ 340 V | **pass**: 329 V (OV cut) |
+| T5 FIRE stuck high, recharge, ARM stops | exactly 1 pulse | **pass**: 1; cap dumped after |
+| T6 train of 3 | 3 pulses | **pass**: 3, 0.51 J into 400 Ω in total |
+| T7 cell lost while charged | VCAP < 50 V within 1 s | **pass**: 2.1 V |
+Bugs the run caught in the first draft (netlist, not idea): TVS backup drawn forward across the cap; the secondary's
+polarity put the main lobe negative on the HIT shunt (the shunt goes at the winding end that swings positive: a
+build note for B9/B11). Not modelled: charger switching (its own check), SCR di/dt and gate details, transformer
+saturation, real TVS and comparator parts, temperature.
+
+## Safety rules each block serves (`../docs/stimulus-scope.md` §8, AGENTS.md design rules)
+| Rule | Blocks |
+|---|---|
+| Energy exists only while armed | B2 (no ARM wave, no switching), B4, B5 |
+| ARM is dynamic (DC, low or floating = safe) | B2 (AC coupling), B4 (charge pump) |
+| One pulse per FIRE edge; FIRE blocked while charging | B7 |
+| Hardware energy ceiling per pulse | B3 (C value, OV cut, TVS) |
+| The MCU can check before and after | B6, B11 |
+
+---
+## B1 Interface and power in
+**Must:** carry VBAT, GND, ARM, FIRE, VCAP, HIT between the collar MCU board and this stage; survive the charger's
+pulsed draw (up to ~1.0 A peaks at 450-560 kHz, ~0.5-1.2 W average for ~1 s per pulse) without browning out the MCU.
+| Option | For | Against |
+|---|---|---|
+| **A. 6-pin locking connector (JST-GH 1.25 mm)** | swap boards, probe, rework | a connector in a wet, vibrating collar; must be potted over or sealed |
+| B. Solder pads / flying leads into a potted module | most robust in the field | rework means cutting potting |
+| C. Pogo pads to the MCU board | no cable | mechanical design not decided (owner: waits for hardware) |
+Proposed: A now, B for field units. Pins: 1 VBAT, 2 GND, 3 ARM, 4 FIRE, 5 VCAP (0-3 V), 6 HIT (0-3 V peak hold).
+Power in: 2 × 22 µF X5R 0805 at the flyback primary + 220 µF polymer bulk; no reverse diode (the drop costs charge
+time; the connector is keyed). Open: the collar cell's own pulse capability (cell choice is in `hardware/collar/bom.py`).
+
+## B2 Charger (simulated, `sim/charger.py`, the check)
+Discrete flyback, TDK ATB322524 (1:10.2, 7 µH, C249001). ARM PWM → 1 nF / 2.2 kΩ AC coupling + BAT54 DC restore →
+74LVC1G17 Schmitt buffer on VBAT → HL2310A (60 V, C7420347) → 0.75 Ω sense → GND; NPN (MMBT3904) from sense (22 Ω)
+pulls the buffer input low at ~0.8 A. RCD clamp: US1M-class fast diode, 22 nF ∥ 22 kΩ to VBAT. Output US1M → C_STORE.
+Result: 0 → 0.33 J (312 V) in 0.85 s at 3.5 V; ≤ 1.0 A; drain ≤ 37 V; DC ARM: no switching. Options considered and
+dropped: LT3750/LT3751 (stock), split ±300 V (600 V dropped). Open: buffer part check at 3.0 V; ATB NRND (fallback
+Coilcraft DA2032, 300 V rated, ~$7).
+
+## B3 Storage and energy ceiling
+**Must:** hold one pulse (~0.33 J nominal); cap the stored energy in hardware whatever firmware does.
+Circuit:
+- C_STORE: AISHI EGD2WM6R8G12OTG 6.8 µF 450 V, Ø10 × 12 mm, -40..105 °C (C106335, 31,403, $0.08). Through-hole.
+- Reverse clamp: US1M across C_STORE (cathode to +), so a ringing discharge can't reverse the electrolytic.
+- OV cut: TLV7031 comparator (315 nA, C2869832) powered from CHG_FAST (B4: alive only while armed, zero idle current);
+  its own divider (independent of B6): 11 MΩ (4 × 2.74 MΩ 1206) / 41.2 kΩ → 330 V = 1.23 V against an LM4041-1.2
+  reference fed from CHG_FAST. Output high → pulls the B2 buffer input low (same node as the current cut): no switching.
+- Last backup: 2 × SMBJ170A in series (Vbr 209 V each, ~418 V; C41376104, 28,505) across C_STORE, under the cap's 450 V.
+Energy per pulse: nominal ½ × 6.8 µF × 312² = 0.33 J; worst case +20 % C at the 330 V cut = 0.44 J; if the OV cut failed
+too, the TVS at ~420 V: 0.72 J (all INF, arithmetic). Per shock (3-4 pulses) is a firmware limit (open, firmware model).
+| Option for the ceiling | For | Against |
+|---|---|---|
+| **C value + OV comparator + TVS (proposed)** | three independent layers | TVS conducts the charger's ~1 W if both other layers fail: it heats, check its steady rating |
+| C value + charger IC regulation | IC does it | no stocked IC (B2) |
+
+## B4 ARM detect: CHG_FAST and CHG_SLOW
+**Must:** tell the board "armed" from the ARM wave itself; a DC, low or floating ARM reads as not armed.
+Circuit: ARM → 100 nF → BAT54S doubler → **CHG_FAST**: 100 nF ∥ 10 kΩ (τ ≈ 1 ms; ~4-5 V while ARM runs at ≥ 40 kHz).
+CHG_FAST → BAT54 → **CHG_SLOW**: 1 µF ∥ 220 kΩ (τ ≈ 0.22 s).
+Uses: CHG_FAST powers the OV comparator and its reference (B3) and blocks FIRE (B7). CHG_SLOW holds the dump off (B5).
+Result: after ARM stops, FIRE is allowed after ~3-5 ms (charger certainly off) and the cap dumps after ~0.3-0.4 s if no
+FIRE came: the firmware fires inside that window, and a stopped or crashed MCU leaves the cap dumped within ~1 s.
+(v0 lesson, 2026-11-26: one shared CHG node meant a charged cap couldn't be held; two time constants fix it.)
+
+## B5 Dump and bleed
+**Must:** empty the cap whenever not armed, battery present or not.
+Circuit: BSS127S (600 V, 70 mA, C154890, 42,733) with 2 × 10 kΩ 2 W 2512 in series (FRP2512F1002TS, C52033501; each sees
+≤ 156 V, under its 200 V rating) from C_STORE+ to GND. Gate self-biased from C_STORE: 10 MΩ (4 × 2.49 MΩ 1206) → gate,
+15 V zener + 1 nF to GND (τ ≈ 10 ms). Hold-off: MMBT3904 from gate to GND, base from CHG_SLOW via 100 kΩ.
+Numbers (INF): τ = 20 kΩ × 6.8 µF = 0.14 s; 312 → 30 V in ~0.32 s; first-instant 4.9 W shared by two 2512s (check
+their pulse curve). Passive bleed with no dump: the two dividers and the gate feed in parallel, ~3.7 MΩ, τ ≈ 25 s.
+| Option | For | Against |
+|---|---|---|
+| **Self-biased FET dump (proposed)** | works with the cell removed | 31 µA through the gate feed while charged (seconds only) |
+| Passive bleed only | simplest | τ ≈ 25 s: a charged cap sits for a minute |
+| Dump through the output transformer (fire into the load) | no extra parts | a shock as the way to make safe: no |
+
+## B6 VCAP sense
+11 MΩ (4 × 2.74 MΩ 1206, each ≤ 85 V) / 100 kΩ → 312 V = 2.81 V, 330 V = 2.97 V; 100 nF at the ADC pin (MCU ADC needs a
+low source impedance). Independent of the OV divider (one failed resistor can't defeat both). Open: 1206 resistor
+working voltage and tolerance stack.
+
+## B7 FIRE trigger and interlock
+**Must:** one gate pulse per FIRE rising edge; no pulse from a DC level; no pulse while the charger can run.
+Circuit: FIRE → 10 nF → node T (10 kΩ to GND, τ 100 µs) → 1 kΩ → NPN Q_F (MMBT3904); Q_F collector ← VBAT via 47 Ω
+→ SCR gate (1 kΩ gate-cathode resistor, 10 nF gate-cathode cap for dv/dt). Gate current ≈ (3.5 - 0.2 - 1.3) / 47 ≈ 40 mA
+for ~170 µs (BT151 IGT ≤ 15 mA). Interlock: NPN Q_I from node T to GND, base from CHG_FAST via 100 kΩ: while armed, an
+edge on FIRE can't reach Q_F.
+| Option | For | Against |
+|---|---|---|
+| **Discrete one-shot + interlock (proposed)** | 4 parts, analysable | RC timing spreads with temperature |
+| 74LVC1G123 monostable | precise width | a powered IC that must be alive and correctly wired; a stuck output = repeated gate drive |
+
+## B8 Output switch
+**Must:** dump C_STORE into the transformer primary on a gate pulse; turn off after (current through it falls under
+I_H once the cap is empty, since the charger is off by the interlock).
+| Option | For | Against |
+|---|---|---|
+| **BT151D 600 V DPAK (C967628, 22,431, $0.20)** | 1.9× margin at 312 V, standard-gate noise immunity | di/dt rating to check against ~37 A/µs |
+| JieJie JCT151K-800R (C191693, 9,881) | 800 V | same class; not needed at 312 V |
+| IGBT / MOSFET | can turn off on command (cut a pulse short) | needs gate drive held for the pulse; a stuck gate = continuous conduction while charging |
+Peak ~214 A for ~15 µs into 400 Ω (sim): I²t ≈ 0.34 A²s against ~45 A²s for this class (INF): fine on heat; di/dt open.
+
+## B9 Output transformer and series L (sourcing unresolved)
+**Must:** step ~312 V to kV (1:40 proposed), carry ~0.33 J pulses of ~15 µs, survive saturation when firing into air,
+insulate kV secondary to primary and core.
+Target spec (first pass, INF): N1 ≈ 30, N2 ≈ 1200, Ae ≥ 1.2 cm², power ferrite, primary-referred series L ≈ 7.5 µH
+(leakage or discrete), secondary DCR ≤ ~100 Ω, hipot ≥ 15 kV secondary to primary/core, potted, -40..85 °C.
+| Option | For | Against | Fits 5 / 100 / 1000 |
+|---|---|---|---|
+| **A. Custom wound to our spec (winding house)** | the right part; repeatable | spec + samples + measurement; lead time and MOQ unknown | samples / yes / yes |
+| B. A battery fence energiser's output transformer (spare part or teardown, 0.1-0.5 J class) | made for exactly this pulse energy | heavy (tens of g, INF), ratio unknown, supply by SKU uncertain | yes / maybe / no |
+| C. Small-engine CDI ignition coil | cheap, everywhere | ~100 g+, ratio ~1:100, made for µs sparks | bench only |
+| D. Hand-wound on a catalog E-core + bobbin (Ae ~1.2 cm²) | owner can make 5; any ratio | 1200 secondary turns by hand; insulation by hand | yes / no / no |
+Proposed: D or B to get first numbers, A for collars; ask a winding house for a quote on the A spec now (lead time).
+Series L: as designed leakage (no part, but a controlled spec at the winding house) or a discrete air-core coil (~7.5 µH,
+a few turns, catalog-controllable): open.
+
+## B10 Output clamp (off-skin pulse)
+**Must:** when the electrodes don't touch, keep the secondary voltage below what the winding and the collar's insulation
+take (linear model: 25 kV; a real core saturates first, by how much is unknown).
+| Option | For | Against |
+|---|---|---|
+| A. Spark gap on the secondary (PCB or two electrodes, ~3-4 mm for ~10 kV, INF) | free; fence practice | needs air (can't pot it), drifts with humidity and wear |
+| B. Rely on core saturation | no parts | unmeasured; insulation must take whatever comes |
+| C. Primary-side clamp (limits reflected voltage, so secondary ≤ n × V_clamp) | on the low-voltage side; catalog TVS | dissipates the pulse in the clamp when off-skin; sizing open |
+| D. Electrode gap as the clamp (the electrodes themselves arc to each other) | no parts | depends on mechanical design, which waits for hardware |
+No proposal yet: needs the first transformer's measured open-circuit voltage.
+
+## B11 Delivery sense ("did current flow")
+**Must:** tell the MCU whether the pulse went through the animal (for logging, and so a pulse into air isn't counted
+as delivered). Halter's patent: secondary shunt, "delivered" above ~4 A (DOC of the patent text).
+| Option | For | Against |
+|---|---|---|
+| **A. Shunt in the secondary return (one electrode tied to collar GND through ~1 Ω), peak hold → HIT** | measures what reached the electrodes; open circuit reads ~0 | loses the floating secondary (the collar has no earth, so likely fine, INF) |
+| B. Shunt in the SCR cathode (primary) | ground-referenced, simple | firing into air saturates the core and draws a big primary current: reads "delivered" falsely |
+| C. VCAP drop only | no parts | says the energy left the cap, not where it went |
+Proposed: A + C. Peak hold: BAT54 + 100 nF + 1 MΩ to the ADC, clamped to 3.3 V.
+
+## B12 Layout, insulation, potting
+- 312 V nets (C_STORE, flyback secondary, SCR anode, dump, dividers' top) in one zone with an HV net class; clearance
+  and creepage from IPC-2221B for 301-500 V (values to look up, not from memory); a routed slot between HV and logic.
+- kV never on the PCB: the transformer secondary leaves on HV wire to the electrodes (or the transformer is off-board).
+- Board potted or conformally coated (a wet collar); a spark gap (B10 A) can't be potted.
+- Test pads: VCAP (through the divider), CHG_FAST, CHG_SLOW, gate, HIT; fault-injection jumpers (ARM held high, OV
+  divider open, dump FET open) from the sprint rules.
