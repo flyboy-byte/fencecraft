@@ -30,15 +30,15 @@ FP = {  # KiCad 10 standard library footprints (checked to exist 2026-12-08) or 
     "ELEC10": "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm", "POLY": "Capacitor_SMD:CP_Elec_6.3x7.7",
     "FILM10": "Capacitor_THT:C_Rect_L13.0mm_W6.0mm_P10.00mm_FKS3_FKP3_MKS4",
     "OPTO": "Package_DIP:SMDIP-6_W9.53mm_Clearance8mm", "GH6": "Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal",
-    "ATB": "CUSTOM:TDK_ATB322524 (footprint from datasheet; to draw)", "PAD4": "CUSTOM:4 x HV wire pads (off-board transformer)",
-    "PAD1": "CUSTOM:HV wire pad, 2 mm hole",
+    "ATB": "fencecraft:TDK_ATB3225", "PAD4": "fencecraft:HV_Wire_4pad_P10mm", "PAD1": "fencecraft:HV_Wire_Pad",
 }
 PARTS = []   # (ref, value, fp, lcsc, {pin: net}, block, why, variants, pinchk)
 
 
-def P(ref, value, fp, pins, block, why, lcsc="", variants=("MARX", "XFMR"), pinchk=False):
+def P(ref, value, fp, pins, block, why, lcsc="", variants=("MARX", "XFMR"), pinchk=False, dnf=False):
+    """dnf: footprint on the board and in the netlist, not in the BOM (an option fitted by hand)."""
     PARTS.append(dict(ref=ref, value=value, fp=FP[fp], lcsc=lcsc, pins=pins, block=block, why=why,
-                      variants=list(variants), pinchk=pinchk))
+                      variants=list(variants), pinchk=pinchk, dnf=dnf))
 
 
 def R(ref, value, a, b, block, why, fp="0805", **k): P(ref, value, fp, {"1": a, "2": b}, block, why, **k)
@@ -66,8 +66,14 @@ P("Q1", "HL2310A 60V", "SOT23", {"1": "GATE", "2": "SRC", "3": "DRAIN"}, "B2", "
 R("R3", "0.75 1%", "SRC", "GND", "B2", "current sense: NPN at ~0.6 V -> ~0.8 A cut (sim/charger.py)", fp="1206")
 R("R4", "22", "SRC", "QB", "B2", "base resistor of the cut")
 NPN("Q2", "QB", "GND", "ACIN", "B2", "peak-current cut: pulls the buffer input low at ~0.8 A")
-P("T1", "TDK ATB322524-0110", "ATB", {"P1": "VBAT", "P2": "DRAIN", "S1": "GND", "S2": "SEC"}, "B2",
-  "1:10.2 flash transformer; NRND at Mouser, fallback Coilcraft DA2032 (#116 j: size relaxed)", lcsc="C249001", pinchk=True)
+P("T1", "TDK ATB322524-0110", "ATB", {"1": "VBAT", "4": "DRAIN", "2": "SA", "3": "SB"}, "B2",
+  "1:10.2 flash transformer; primary 1-4, secondary 2-3 (datasheet circuit diagram); NRND at Mouser, fallback Coilcraft DA2032 (#116 j)",
+  lcsc="C249001")
+# Secondary polarity is not on the datasheet (no dots): both orientations on 2512 links, one pair fitted, confirmed on the first board.
+R("R200", "0", "SA", "GND", "B2", "secondary polarity option A (fitted): pin 2 to GND", fp="2512")
+R("R201", "0", "SB", "SEC", "B2", "secondary polarity option A (fitted): pin 3 to the rectifier", fp="2512")
+R("R202", "0", "SA", "SEC", "B2", "secondary polarity option B (not fitted)", fp="2512", dnf=True)
+R("R203", "0", "SB", "GND", "B2", "secondary polarity option B (not fitted)", fp="2512", dnf=True)
 D("D2", "US1M", "DRAIN", "CLP", "B2", "drain clamp diode", fp="SMA")
 C("C5", "22nF 100V", "CLP", "VBAT", "B2", "clamp cap")
 R("R5", "22k", "CLP", "VBAT", "B2", "clamp: 22k so it takes the leakage spike, not the flyback (sim/charger.py)", fp="1206")
@@ -179,7 +185,9 @@ def check(variant):
         for pin, net in p["pins"].items():
             nets[net].append(f"{p['ref']}.{pin}")
         if p["pinchk"]: warn.append(f"PINCHK {p['ref']} {p['value']}")
-        if p["fp"].startswith("CUSTOM"): warn.append(f"FOOTPRINT {p['ref']}: {p['fp']}")
+        if p["fp"].startswith("fencecraft:"):
+            fpf = os.path.join(HERE, "..", "lib", "fencecraft.pretty", p["fp"].split(":")[1] + ".kicad_mod")
+            if not os.path.exists(fpf): errs.append(f"{p['ref']}: footprint file missing {fpf}")
     for net, pins in nets.items():
         if net.startswith("NC"):
             if len(pins) != 1: errs.append(f"no-connect net {net} has {len(pins)} pins")
@@ -200,7 +208,8 @@ def main():
                   open(os.path.join(OUT, f"netlist_{v}.json"), "w"), indent=1)
         with open(os.path.join(OUT, f"bom_{v}.csv"), "w", newline="") as f:
             w = csv.writer(f); w.writerow(["ref", "value", "footprint", "lcsc", "block", "why"])
-            for p in parts: w.writerow([p["ref"], p["value"], p["fp"], p["lcsc"], p["block"], p["why"]])
+            for p in parts:
+                if not p["dnf"]: w.writerow([p["ref"], p["value"], p["fp"], p["lcsc"], p["block"], p["why"]])
         print(f"{v}: {len(parts)} parts, {len([n for n in nets if not n.startswith('NC')])} nets, "
               f"{len(errs)} errors, {sum(w.startswith('PINCHK') for w in warn)} pins to check, "
               f"{sum(not p['lcsc'] for p in parts)} without LCSC")

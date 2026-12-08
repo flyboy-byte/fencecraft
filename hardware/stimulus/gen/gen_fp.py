@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Project footprints (lib/fencecraft.pretty), generated: never hand-edit the .kicad_mod files.
+
+TDK_ATB3225       TDK ATB322524 flash transformer, land pattern from the TDK datasheet (trans_atb3225_en, 20190221,
+                  "recommended land pattern": pads 1.0 x 0.55 mm, inner gaps 2.0 / 1.22 mm, outer 4.0 / 2.32 mm).
+                  Pin positions from its top view: 2 3 above, 1 4 below. Matches the EasyEDA pads for C249001.
+HV_Wire_Pad       one through-hole pad for a silicone HV lead (drill 1.2 mm, pad 3.0 mm), to an electrode.
+HV_Wire_4pad_P10mm  four such pads at 10 mm pitch for an off-board output transformer: P1 P2 S1 S2.
+Usage: python3 gen/gen_fp.py
+"""
+import os
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+LIB = os.path.join(HERE, "..", "lib", "fencecraft.pretty")
+
+
+def text(kind, val, y, layer):
+    return (f'  (property "{kind}" "{val}" (at 0 {y} 0) (layer "{layer}")\n'
+            f'    (effects (font (size 1 1) (thickness 0.15))))\n')
+
+
+def rect(x0, y0, x1, y1, layer, w):
+    return (f'  (fp_rect (start {x0} {y0}) (end {x1} {y1}) (stroke (width {w}) (type solid)) (fill no) '
+            f'(layer "{layer}"))\n')
+
+
+def fp(name, desc, attr, body, ymax):
+    return (f'(footprint "{name}" (version 20241229) (generator "fencecraft_gen_fp") (generator_version "1")\n'
+            f'  (layer "F.Cu")\n  (descr "{desc}")\n' + text("Reference", "REF**", -ymax - 1.2, "F.SilkS")
+            + text("Value", name, ymax + 1.2, "F.Fab") + f"  (attr {attr})\n" + body + ")\n")
+
+
+def smd(num, x, y, w, h):
+    return f'  (pad "{num}" smd rect (at {x} {y}) (size {w} {h}) (layers "F.Cu" "F.Paste" "F.Mask"))\n'
+
+
+def tht(num, x, y, d=3.0, drill=1.2):
+    return f'  (pad "{num}" thru_hole circle (at {x} {y}) (size {d} {d}) (drill {drill}) (layers "*.Cu" "*.Mask"))\n'
+
+
+def main():
+    os.makedirs(LIB, exist_ok=True)
+    px, py, pw, ph = 1.5, 0.885, 1.0, 0.55        # centres: (2.0 + 4.0)/4, (1.22 + 2.32)/4; sizes (4.0-2.0)/2, (2.32-1.22)/2
+    body = "".join(smd(n, x, y, pw, ph) for n, x, y in (("1", -px, py), ("2", -px, -py), ("3", px, -py), ("4", px, py)))
+    body += rect(-1.6, -1.25, 1.6, 1.25, "F.Fab", 0.1) + rect(-2.25, -1.7, 2.25, 1.7, "F.CrtYd", 0.05)
+    for y in (-1.35, 1.35):   # silk only between the pad columns (pads span x 1.0-2.0)
+        body += f'  (fp_line (start -0.85 {y}) (end 0.85 {y}) (stroke (width 0.12) (type solid)) (layer "F.SilkS"))\n'
+    body += '  (fp_circle (center -2.3 1.6) (end -2.15 1.6) (stroke (width 0.12) (type solid)) (fill yes) (layer "F.SilkS"))\n'   # pin 1
+    out = {"TDK_ATB3225": fp("TDK_ATB3225", "TDK ATB3225 flash transformer, primary 1-4, secondary 2-3", "smd", body, 1.7)}
+    body = tht("1", 0, 0) + rect(-2.0, -2.0, 2.0, 2.0, "F.CrtYd", 0.05)
+    out["HV_Wire_Pad"] = fp("HV_Wire_Pad", "HV silicone lead pad, drill 1.2 mm", "through_hole", body, 2.0)
+    body = "".join(tht(n, 10 * i, 0) for i, n in enumerate(("P1", "P2", "S1", "S2")))
+    body += rect(-2.0, -2.0, 32.0, 2.0, "F.CrtYd", 0.05)
+    out["HV_Wire_4pad_P10mm"] = fp("HV_Wire_4pad_P10mm", "off-board transformer leads P1 P2 S1 S2, 10 mm pitch", "through_hole", body, 2.0)
+    for n, t in out.items():
+        open(os.path.join(LIB, n + ".kicad_mod"), "w").write(t)
+    print("wrote", ", ".join(out))
+
+
+if __name__ == "__main__":
+    main()
