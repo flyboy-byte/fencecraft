@@ -171,6 +171,35 @@ What the numbers say (INF unless marked):
   The transformer's open-circuit problem is saturation instead. All three need B10.
 - Not modelled: Marx switch jitter and stray capacitance (real Marxes misfire), cap ESR, saturation, temperature.
 
+### Marx triggering (`sim/marx_trigger.py`, 2026-12-08; owner asked for this before any change of output stage)
+10 stages × 0.33 µF at 312 V = **0.16 J stored**, sized to give a cow about what the transformer gives (0.14 J). Pass marks
+were written before the first run and haven't changed.
+- **A1, breakover cascade (one ground trigger, TVS breakover gates): FAILED, 0 of 9 stages fired.** Pulling the top of
+  the stack down drags the whole stack through the charge resistors, so each switch sees only ~347 V, not the ~470 V
+  breakover. A real Marx cascades on stray capacitance, and SCRs are too slow for that unless the charge resistors are so
+  large that charging takes minutes. With 10 kΩ, stages 3-10 never reached 95 % in 0.6 s.
+- **A2, every stage fired by its own opto triac (LED side at GND), stages up to 5 µs apart, 2 kΩ charge resistors:
+  PASSES.**
+
+| A2 | 50 Ω | 400 Ω | 2 kΩ | hair gap 50 pF | air 15 pF |
+|---|---|---|---|---|---|
+| stages fired | 9/9 | 9/9 | 9/9 | 8/9 | 8/9 |
+| last fired after FIRE | 3.2 µs | 3.4 µs | 4.0 µs | 4.8 µs | 5.0 µs |
+| delivered | 0.126 J | **0.147 J** (92 %) | 0.133 J | — | — |
+| peak | 2.4 kV, 48 A | 3.0 kV, 7.4 A | 3.1 kV | 3.1 kV | 3.1 kV |
+No FIRE, stack held at 330 V for 2 ms: nothing fires. Charging from 0 (312 V ramp over 0.3 s): every stage reaches 95 % by
+0.37 s. Into air, ~3.1 kV still appears at the electrodes (enough to arc through hair, INF), and afterwards each stage
+holds ~143 V on its own (the stages fall back in parallel when the SCRs drop out), so the 312 V dump still works.
+- Parts per collar (JLC 2026-12-08): 10 × film 0.33 µF 450 V P = 10 mm (JURCC JWMPP85-334K450VDCP10C3, C47279112, 793,
+  $0.09); 9 × MOC3052SM opto triac (600 V, random phase, 5 kV rms test isolation, C3014301, 24,909, $0.21); 10 × BT151
+  ($0.20); 18 × 2 kΩ charge + 9 × 1 kΩ gate + 9 × 1 kΩ gate-cathode resistors. About $5 in parts, ~65 parts, no custom
+  part. (The transformer stage is 1 SCR + 1 custom transformer + 1 cap.)
+- **Wet cow:** at 50 Ω the Marx puts in 0.126 J; the transformer, 0.022 J (its impedance limits low-ohm loads). So the
+  Marx gives a wet cow about the same as a dry one, the transformer far less. A difference in kind for the energy limit.
+- Not checked: the opto's *working* isolation at 3 kV (5 kV rms is a 1-minute test figure; the continuous rating is lower:
+  datasheet), opto turn-on spread (5 µs is a guess), SCR model (behavioural two-transistor), PCB spacing for 3 kV
+  between stages (potting), temperature, and whether 10 stages fit the collar.
+
 ## B10 Output clamp (off-skin pulse)
 **Must:** when the electrodes don't touch, keep the secondary voltage below what the winding and the collar's insulation
 take (linear model: 25 kV; a real core saturates first, by how much is unknown).

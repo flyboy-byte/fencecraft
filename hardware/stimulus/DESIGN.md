@@ -68,6 +68,7 @@ A 3-pulse shock: ~3 × 0.85 s at 3.5 V, plus firing.
 | `sim/system.py`: blocks B3-B8, B11 through 7 safety sequences | **current**; a check; averaged charger, linear transformer |
 | `sim/output_stage.py` at 0.33 J, 300 V vs 600 V | **current**; sizing only; transformer values guessed |
 | open-circuit saturation (any energy) | **current** finding |
+| `sim/marx_trigger.py` A2: opto-triggered 10-stage Marx, 0.16 J stored | **current**; exploration, not a check; all marks pass (BLOCKS.md). A1 breakover cascade failed |
 | `sim/output_compare.py`: transformer vs Marx vs CW at 0.33 J | **current**; comparison, not a check; transformer delivers 41 %, Marx 99 % (BLOCKS.md B9) |
 | `sim/charger.py` at 1 J / 246 V (`acf04cd`) | superseded design; its drive circuit (current cut, DC restore, AC coupling) carries over |
 | `sim/charger_split.py` ±300 V (`db23d62`) | superseded (600 V dropped); kept, not a check |
