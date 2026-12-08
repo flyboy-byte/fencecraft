@@ -53,3 +53,25 @@ to fail, opto working isolation at 3 kV continuous not confirmed (5 kV rms is a 
 | Does it misfire (one stage late or early) | bench (phys); the sim guessed 5 µs spread |
 | DC fault current | `sim/system.py --variant MARX` (sim, to write) |
 | Is 3 kV enough | the hair question (shared) |
+
+## Electrolytic stages for compactness (2026-12-08, `sim/marx_esr.py`; owner: multipliers should be more compact)
+Same Marx, each stage cap with series ESR; 0.33 J and 1 J stored give the same fractions (sim):
+| ESR per stage | 50 Ω | 400 Ω | 2 kΩ | 2 kV hair gap |
+|---|---|---|---|---|
+| 0 (film) | 98 % | 99 % | 99 % | 99 % |
+| 0.5 Ω | 89 % | 98 % | 99 % | 98 % |
+| 2 Ω | 70 % | 95 % | 98 % | 94 % |
+| 6 Ω | 45 % | 86 % | 96 % | 86 % |
+| 20 Ω | 20 % | 66 % | 90 % | 66 % |
+It follows a plain divider: delivered ≈ R / (R + 10 × ESR) (reason, matches every row). ESR turns the Marx into a
+source with an output resistance: a wet cow gets less, like the transformer.
+**What ESR the candidate parts have** (doc + reason): JVL450V2R2M6X10 (C53446704: 2.2 µF 450 V, SMD 6.3 × 10.5 mm,
+-40..105 °C, $0.11, 7,433 stock) lists no ESR; Vishay MAL215299701E3 (same value) lists 14.5 Ω (frequency not on the
+listing). A 450 V, 2.2 µF can at 25 °C is ~15-50 Ω across the pulse's kHz content (reason from typical tan δ). So:
+- **Warm (25 °C):** ~65-75 % into 400 Ω. 10 × 2.2 µF stores 1.07 J in ~3.3 cm³ (0.2 in³) vs ~43 cm³ of film: the
+  compactness claim **holds when warm**, at a ~30 % energy cost.
+- **Cold:** electrolytic ESR typically rises ~10× or more at -40 °C (class behaviour, INF; datasheets rarely state it).
+  At ~150 Ω a stage, delivery into 400 Ω falls to ~20 %. **The compactness claim fails cold** unless a part's cold ESR
+  is known to be low.
+Next: the -40 °C ESR or impedance curve for one candidate (datasheet, doc); larger cans (fewer µF per joule lost);
+a mixed stack is no help (every stage carries the full current).

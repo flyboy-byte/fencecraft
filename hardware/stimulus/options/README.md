@@ -23,6 +23,8 @@ Each option is a **V1 collar pulse board** (the one that goes into the first col
 He leans toward the **kV options** and away from delivering at ~300 V (D): no competitor relies on skin contact.
 D stays on file, not developed further unless evidence changes. E (kV trigger + 312 V dose) is a kV-reach option.
 Adaptive dose (his theory): [adaptive-dose.md](adaptive-dose.md).
+**Compactness at 1 J (sim + reason, 2026-12-08):** film costs ~43 cm³ per joule; an electrolytic Marx stores 1 J in ~3.3 cm³
+and delivers ~65-75 % warm, ~20 % at -40 °C (cold ESR, INF): [B-marx.md](B-marx.md). Transformer options can't use electrolytics.
 
 ## Evidence levels (used in every file)
 - **phys**: measured on a built part, board or animal. *Nothing in these files is phys yet.*
