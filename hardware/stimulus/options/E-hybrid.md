@@ -46,3 +46,9 @@ capacitive load, not a cow.
 | Does a 312 V store follow a kV-struck arc through hair | bench on a hair sample or animal (phys); literature on arc sustain voltage in air (~tens of V once struck, doc to find) |
 | TR-180B ratings (kV out, primary V, energy) | the Excelitas datasheet (doc) |
 | DC fault, two-SCR sequencing | `sim/system.py --variant HYBRID` (sim, to write) |
+
+## System sequences (2026-12-08, `sim/system.py --variant HYBRID`; energy path only: store 3.3 µF + 47 nF trigger store
+on the HV node, its kV path into a resistive load left out)
+T1-T7 as D: one pulse, 0.162 J into 400 Ω, dump, interlock, OV cut (T4), FIRE stuck, train of 3, cell lost: pass;
+**HIT 0.30 V fails the 0.5 V mark** (as D). **T8, shorted output SCR: 21.5 mA DC through the animal, VCAP held at
+8.6 V**, caught by the proposed VCAP-rise rule at 0.3 s. Not covered: the trigger SCR, the coil, the arc.

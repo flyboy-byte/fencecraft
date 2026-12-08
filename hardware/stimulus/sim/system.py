@@ -144,14 +144,38 @@ RSH shn 0 0.5
 """
 
 
+
+def b9_marx(c_stage, n=10):
+    """B MARX / MARXE (2026-12-08, round 6): stage 1 is the store at vc (CS resized to one stage); stages 2..n charge
+    through 2 x 1 kOhm links per side (gen_sch.py); every stage switch closes with the output SCR's latch (the optos
+    fire on the same pulse, INF: no spread); the ladder top drives the animal, whose return runs through the output
+    SCR and the shunt, as in the netlist (R39 E2 -> SW -> Q8)."""
+    L = ["* ---- B9 MARX: stages on the latch"]
+    t = lambda k: "vc" if k == 1 else f"mt{k}"
+    b = lambda k: "0" if k == 1 else f"mb{k}"
+    for k in range(2, n + 1):
+        L += [f"CM{k} {t(k)} {b(k)} {c_stage} IC=0", f"RMT{k} {t(k-1)} {t(k)} 2k", f"RMB{k} {b(k-1)} {b(k)} 2k"]
+    for k in range(1, n):
+        L += [f"SM{k} {t(k)} mx{k} lat 0 SWSCR", f"DM{k} mx{k} {b(k+1)} DUS1M"]
+    L += [f"LOUT {t(n)} s 1u", "RLOAD s pk 400", "RSH shn 0 0.5"]
+    return "\n".join(L) + "\n"
+
+
+B9 = {"DIRECT": (B9_DIRECT, "6.8u"),
+      "HYBRID": (B9_DIRECT + "* trigger store (47 nF) charged with the HV node; its kV path into a resistive load is left out\nCTRG vc 0 47n IC=0\n", "3.3u"),
+      "MARX": (None, "0.33u"), "MARXE": (None, "2.2u")}
+
 def run(name, tstop, arm, fire, vbat=None, fw_stops=True, scr_short=False):
     dat = tempfile.mktemp(suffix=".txt")
     armexpr = "v(armc) * (v(adc) < vtgt) * (v(vb) > 2.5)" if fw_stops else "v(armc) * (v(vb) > 2.5)"
     net = NET.format(vbat=pwl(vbat or [(0, 3.7), (tstop, 3.7)]), arm=pwl(arm), fire=pwl(fire), armexpr=armexpr,
                      ptable=ptable(), tstop=tstop, dat=dat)
-    if VARIANT == "DIRECT":
+    if VARIANT in B9:
+        blk, cs = B9[VARIANT]
+        blk = blk or b9_marx(cs)
         a = net.index("* ---- B9 output"); b = net.index("* ---- B11 peak hold")
-        net = net[:a] + B9_DIRECT + net[b:]
+        net = net[:a] + blk + net[b:]
+        net = net.replace("CS vc 0 6.8u IC=0", f"CS vc 0 {cs} IC=0")
         net = net.replace("SSCR scra 0 lat 0 SWSCR", "SSCR scra shn lat 0 SWSCR").replace("DSCRB 0 scra DUS1M", "DSCRB shn scra DUS1M")
     if scr_short:
         net = net.replace("SSCR scra shn lat 0 SWSCR", "RSCRSHORT scra shn 0.02").replace("SSCR scra 0 lat 0 SWSCR", "RSCRSHORT scra 0 0.02")
@@ -180,7 +204,7 @@ def run(name, tstop, arm, fire, vbat=None, fw_stops=True, scr_short=False):
 def pulses(w, thr=None):
     """count separate secondary-current events above thr amps (DIRECT: 0.3 A, set after the first run 2026-12-08:
     D's peak is physically 312 V / 400 ohm = 0.78 A, so the transformer's 1 A threshold counted 0 of its pulses)"""
-    thr = thr if thr is not None else (0.3 if VARIANT == "DIRECT" else 1.0)
+    thr = thr if thr is not None else (0.3 if VARIANT in ("DIRECT", "HYBRID") else 1.0)
     above = np.abs(w["isec"]) > thr
     starts = np.where(above[1:] & ~above[:-1])[0]
     # merge events closer than 5 ms
@@ -193,7 +217,7 @@ def pulses(w, thr=None):
 
 def e_load(w, t0, t1):
     m = (w["t"] >= t0) & (w["t"] <= t1)
-    if VARIANT == "DIRECT":
+    if VARIANT in B9:
         return float(np.trapezoid(w["isec"][m] ** 2 * 400.0, w["t"][m]))
     return float(np.trapezoid(w["s"][m] ** 2 / 400.0, w["t"][m]))
 
@@ -213,7 +237,7 @@ def main():
     ev = pulses(w); ipk = float(np.max(np.abs(w["isec"]))); e = e_load(w, 1.29, 1.4)
     vpre = at(w, "vc", 1.299); vafter = at(w, "vc", 2.3); hit = float(np.max(w["hit"]))
     res["T1"] = dict(pulses=len(ev), vcap_before=vpre, isec_pk=ipk, e_400=e, vcap_1s_after=vafter, hit=hit)
-    if not (len(ev) == 1 and ipk > (0.5 if VARIANT == "DIRECT" else 2) and e > 0.08 and vafter < 30 and hit > 0.5): fails.append(f"T1 {res['T1']}")
+    if not (len(ev) == 1 and ipk > (0.5 if VARIANT in ("DIRECT", "HYBRID") else 2) and e > 0.08 and vafter < 30 and hit > 0.5): fails.append(f"T1 {res['T1']}")
 
     # T2: ARM on 0.01-1.29 s, no FIRE
     w = run("T2", 2.6, [(0, OFF), (0.01, OFF), (0.0101, ON), (1.29, ON), (1.2901, OFF)], [(0, 0), (2.6, 0)])
@@ -257,7 +281,7 @@ def main():
     res["T7"] = dict(vcap_at_loss=at(w, "vc", 1.295), vcap_1s_after=at(w, "vc", 2.29))
     if not res["T7"]["vcap_1s_after"] < 50: fails.append(f"T7 {res['T7']}")
 
-    if VARIANT == "DIRECT":
+    if VARIANT in B9:
         # T8: output SCR shorted; ARM on from 0.01 s, firmware rule not modelled (ARM runs 1 s): what the animal gets
         w = run("T8", 1.2, [(0, OFF), (0.01, OFF), (0.0101, ON), (1.01, ON), (1.0101, OFF)], [(0, 0), (1.2, 0)], scr_short=True)
         m = (w["t"] > 0.1) & (w["t"] < 1.0)

@@ -99,3 +99,18 @@ the OV cut counts as the hardware cap, or a lower TVS (closer to 330 V, leaking 
 the cap is nominal or worst-fault energy is the owner's to say (#113 says "1 J stored ... bench starting point").
 **Owner answered 2026-12-08: the 1 J is the normal charge** (#113 clarified); fault energy up to ~1.9 J on the TVS
 backup is accepted as the design stands (under IEC's 5 J).
+
+## System sequences, MARXE (2026-12-08, `sim/system.py --variant MARXE`; stage switches close with the output SCR's
+latch, no opto spread; 10 × 2.2 µF; same front end and same sequence timings as A)
+| Case | Result |
+|---|---|
+| T1 | FIRE at 1.3 s found the stack at **238 V, not 312 V** (22 µF total charges slower; the sequence's timing is A's): 1 pulse, 5.3 A peak, **0.51 J into 400 Ω**, HIT 2.5 V |
+| T2 dump | VCAP 41.9 V 1 s after ARM stops (mark < 50 V): passes **with little margin**; the dump (20 kΩ) was sized for 6.8 µF, and the stack is 3× that |
+| T3 interlock | no pulse while charging |
+| T4 ARM never stops | 293.8 V after 2.5 s: never reached the OV cut, too slow to test it |
+| T5 / T6 / T7 | 1 pulse / 3 pulses (1.54 J total) / 41.9 V 1 s after the cell is lost |
+| T8 output SCR shorted | **5.7 mA DC through the animal**; VCAP plateaus at ~110-116 V (the links feed the load) and the VCAP-rise rule (≥ 150 V by 0.3 s) catches it |
+Read (reason): the circuit logic holds at 1 J, but **every timing in the sequences and the firmware was set for 0.33 J**:
+charge to 312 V takes > 1.3 s (charger.json scaling: ~2.3 s at 3.7 V with the TDK, ~1.5 s with the XR part), the dump
+is ~3× slower, and T4 can't exercise the OV cut in 2.5 s. A 1 J store of any option needs a bigger dump (or a
+2.2 kΩ-class second dump stage) and its own sequence timings. Pass marks were not changed.
