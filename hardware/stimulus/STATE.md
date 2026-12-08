@@ -48,6 +48,12 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
   between the HV and logic sides.
 - Logic header to the L1: VBAT, GND, ARM, FIRE, VCAP_SENSE. Multimeter pads: VCAP through a safe divider, CHG, DONE.
 - A "charged" LED on the cap side (bench safety).
+- **Charge current limited so the collar never browns out** (owner, 2026-12-08: "reliable, slower charge" over a fast one):
+  ~2-3 s to 1 J est, plus a bulk cap on the collar supply. Firmware timing must follow the measured charge time:
+  `ARM_LEAD_MS` 2000 + `FIRE_GRACE_MS` 1500 and `CHARGE_TIMEOUT_MS` 3000 (`limits.hpp`) would fault a 3 s charge.
+- Solder jumpers and pads to inject faults without cutting traces (ARM held high, feedback open, cap out, SCR shorted):
+  every fault must end in no pulse and a firmware fault, never a bigger pulse (T3-T9).
+- Bench procedure includes a freezer run (~-18 °C): charge time and spark, cold vs warm.
 - JLC places the SMD parts; the owner fits the cap, terminals and header (owner profile).
 
 **Days:**
