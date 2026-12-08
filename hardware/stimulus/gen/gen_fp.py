@@ -6,6 +6,9 @@ TDK_ATB3225       TDK ATB322524 flash transformer, land pattern from the TDK dat
                   Pin positions from its top view: 2 3 above, 1 4 below. Matches the EasyEDA pads for C249001.
 HV_Wire_Pad       one through-hole pad for a silicone HV lead (drill 1.2 mm, pad 3.0 mm), to an electrode.
 HV_Wire_4pad_P10mm  four such pads at 10 mm pitch for an off-board output transformer: P1 P2 S1 S2.
+OPTO_SMD4_LS10.3  4-pin SMD phototransistor opto (PC817C GOODWORK, C3025164): pads 2.5 x 1.5 mm at x +-4.3, y +-1.27,
+                  from the EasyEDA footprint for C3025164 (OPTO-SMD-4_L4.6-W6.5-P2.54-LS10.3); KiCad's SMDIP-4_W9.53mm
+                  sits 0.46 mm wider. Pins: 1 anode, 2 cathode, 3 emitter, 4 collector (GOODWORK datasheet block diagram).
 Usage: python3 gen/gen_fp.py
 """
 import os
@@ -52,6 +55,12 @@ def main():
     body = "".join(tht(n, 10 * i, 0) for i, n in enumerate(("P1", "P2", "S1", "S2")))
     body += rect(-2.0, -2.0, 32.0, 2.0, "F.CrtYd", 0.05)
     out["HV_Wire_4pad_P10mm"] = fp("HV_Wire_4pad_P10mm", "off-board transformer leads P1 P2 S1 S2, 10 mm pitch", "through_hole", body, 2.0)
+    body = "".join(smd(n, x, y, 2.5, 1.5) for n, x, y in (("1", -4.3, -1.27), ("2", -4.3, 1.27), ("3", 4.3, 1.27), ("4", 4.3, -1.27)))
+    body += rect(-2.3, -3.25, 2.3, 3.25, "F.Fab", 0.1) + rect(-5.8, -3.5, 5.8, 3.5, "F.CrtYd", 0.05)
+    for y in (-3.35, 3.35):
+        body += f'  (fp_line (start -2.3 {y}) (end 2.3 {y}) (stroke (width 0.12) (type solid)) (layer "F.SilkS"))\n'
+    body += '  (fp_circle (center -5.4 -2.6) (end -5.25 -2.6) (stroke (width 0.12) (type solid)) (fill yes) (layer "F.SilkS"))\n'
+    out["OPTO_SMD4_LS10.3"] = fp("OPTO_SMD4_LS10.3", "4-pin SMD phototransistor opto, 2.54 mm pitch, 10.3 mm lead span", "smd", body, 3.5)
     for n, t in out.items():
         open(os.path.join(LIB, n + ".kicad_mod"), "w").write(t)
     print("wrote", ", ".join(out))

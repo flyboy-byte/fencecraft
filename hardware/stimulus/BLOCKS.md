@@ -220,27 +220,27 @@ magnetics not counted; stock limit = the scarcest listing ÷ how many a board us
 | D DIRECT | 84 | 3 | 1271 | 4.34 / 3.34 | - | 630 (2.74 M divider resistor; other makers exist) |
 | E HYBRID | 105 | 5 | 1958 | 4.95 / 3.83 | trigger coil | 630 (same) |
 | A XFMR | 83 | 4 | 1876 | 4.55 / 3.68 | transformer | 131 (6.8 µF film store) |
-| F SPLIT | 90 | 6 | 2156 | 5.82 / 4.58 | transformer | 45 (3.3 µF film stores) |
+| F SPLIT | 112 | 6 | 2479 | 6.57 / 5.18 | transformer | 45 (3.3 µF film stores) |
 | C CW | 180 | 30 | 5194 | 9.10 / 7.14 | - | 50 (0.15 µF films, 18 a board) |
 | B MARX | 173 | 21 | 4886 | 9.72 / 7.65 | - | 79 (0.33 µF films, 10 a board) |
 Every limit is one listing on one day; each film value has other makers at LCSC not yet compared. The ATB charger
 transformer (641, NRND) sits behind all of them. **Temperature gap found:** the JST GH connector (and its clone) is
 rated -25 °C; the collar needs -40 °C (AGENTS.md outdoor rule): a -40 °C connector or soldered leads is open.
 
-**Board size** (`gen/gen_pcb.py`, 2026-12-08: every footprint packed by zone at a fixed 62 mm width, unrouted; a size
+**Board size** (`gen/gen_pcb.py`, 2026-12-08, rerun after depth round 3: every footprint packed by zone at a fixed 62 mm width, unrouted; a size
 estimate, not a layout. HV gaps between zones from IPC-2221B Table 6-1 as transcribed by Altair: B2 uncoated 2.5 mm
 for 301-500 V + 0.005 mm/V above; B4 coated 0.8 mm + 0.00305 mm/V. Transcriptions disagree (JLCPCB's blog gives B2 0.5 mm,
 B4 0.4 mm for 301-500 V): **confirm against the standard before layout**. Single-variant rows pack only that variant's
 fitted parts. Routing usually adds area (INF):
 | Board | Uncoated W × H | Coated W × H | Tallest part |
 |---|---|---|---|
-| D DIRECT | 62 × 42 mm (2.4 × 1.7 in) | 62 × 41 mm | 13 mm electrolytic |
+| D DIRECT | 62 × 43 mm (2.4 × 1.7 in) | 62 × 41 mm | 13 mm electrolytic |
 | A XFMR | 62 × 56 mm (2.4 × 2.2 in) | 62 × 54 mm | 28 mm film store |
-| F SPLIT | 62 × 63 mm (2.4 × 2.5 in) | 62 × 60 mm | 22.5 mm films |
+| F SPLIT | 62 × 71 mm (2.4 × 2.8 in) | 62 × 67 mm | 22.5 mm films |
 | E HYBRID | 62 × 64 mm (2.4 × 2.5 in) | 62 × 61 mm | 13 mm electrolytic |
-| B MARX | 62 × 135 mm (2.4 × 5.3 in) | 62 × 126 mm | film stack, 17.5 mm kV gap |
-| C CW | 62 × 142 mm (2.4 × 5.6 in) | 62 × 133 mm | same |
-| all six on one board | 62 × 320 mm (2.4 × 12.6 in) | 62 × 300 mm | - |
+| B MARX | 62 × 136 mm (2.4 × 5.4 in) | 62 × 127 mm | film stack, 17.5 mm kV gap |
+| C CW | 62 × 143 mm (2.4 × 5.6 in) | 62 × 134 mm | same |
+| all six on one board | 62 × 330 mm (2.4 × 13.0 in) | 62 × 310 mm | - |
 Read across: the kV routes (B, C) are about twice the board of the 312 V routes, and the all-in-one board is a long
 development strip, not a collar board. That's the cost of carrying all six on one PCB (#116 k); a per-variant
 board is the alternative (a choice for the owner when it matters, not made here).
@@ -283,6 +283,30 @@ stop (e.g. a series fuse or a DC-blocking output cap); not designed.
   LEDs fed from VBAT through 68 Ω (27 mA cold at 3.3 V, 44 mA at 4.2 V; abs max 60 mA). sim/system.py runs the new
   drive with a gate junction added to its SCR model: **71 mA peak, 137 µs above 48 mA per pulse at 3.7 V**, all 7
   sequences still PASS. Cold low-battery corner by hand: ~55 mA (INF).
+
+### B9 depth round 3 (2026-12-08): gaps closed or bounded. Data, not choices
+- **F SPLIT negative rail: dump and OV cut designed** (gen_sch.py R273-R287, Q12, Q13, U6, U7, D13, D14, C19). A
+  BSS127S dump with its source at NEG, gate fed from GND through 4 × 2.49 MΩ and clamped 15 V, held off by a PC817C
+  (GOODWORK C3025164, 5 kV rms, CTR >= 200 %, -55..110 °C) whose LED runs from VBAT only while CHG_SLOW is up: no
+  battery or no charging = dump on. OV: 4 × 2.74 MΩ from NEG to a node tied to VREF by 41.2 kΩ crosses 0 V at
+  -326 V; a second TLV7031 (IN+ GND, IN- that node) ORs into the existing cut transistor Q3. A logic check (scratch
+  ngspice, ideal opto as a current source of 2 × LED current): dump gate 0 V while charging, 14.9 V otherwise; cut low
+  at -330 V, high at -340 V; LED 0.73-1.13 mA (opto sinks ~50 × the 31 µA gate feed). Footprint OPTO_SMD4_LS10.3
+  generated from the EasyEDA land pattern (KiCad's SMDIP-4_W9.53mm sits 0.46 mm wider). Sense on this rail: still none.
+- **C CW OV threshold: not a fault, a choice.** Stage 1 is the HV node, so the 330 V cut simply stops it at 330 V:
+  ladder top ~2.97 kV instead of ~3.1 kV, ~0.114 J instead of 0.128 J (energy ∝ V², INF). Raising the cut to ~370 V
+  would need the TVS backup raised too: 349 V is already above two SMBJ170A's 340 V stand-off, so the TVS leaks at the
+  ladder's normal point (DOC stand-off, effect INF). Either is a recorded option.
+- **Dump resistors: within rating.** FOJAN FRP2512 datasheet: 2 W, 200 V working, 400 V overload; short-time overload
+  test 5 × rated (10 W) for 5 s. A dump puts <= 0.17 J in each resistor, peak ~2.4 W for ms, 156 V each (210 V each
+  if the TVS backup holds 420 V: above working, under overload).
+- **DC-coupled variants (B, D, E) after a shorted output switch: only firmware can stop it.** The charger is a
+  constant-power source (~0.4 W): into 400 Ω that is ~12 V, ~32 mA through the animal while ARM runs (INF). The HIT
+  shunt sees 3 mV (0.1 Ω): below the ADC's use. A fuse can't tell 32 mA from normal. A DC-blocking output cap would
+  need ~10 × the store to pass 90 % of the energy (C_b/(C_s+C_b)): 30 µF at 312 V, impractical. What works is a
+  firmware rule: **VCAP must reach ~150 V within ~0.3 s of ARM starting (T3 reaches 271 V by 0.49 s), else stop ARM and
+  flag a fault** (PROPOSED (Claude), not in firmware yet). Exposure until then: ~0.1 J as low-voltage DC (INF).
+  A and F need no such rule for this fault (the transformer blocks DC), though the rule also catches other faults.
 
 ### B9 alternatives: Marx and Cockcroft-Walton vs the transformer (`sim/output_compare.py`, 2026-12-08)
 Owner asked to test multipliers before writing the transformer spec (#116 f). All three store ~0.33 J at 312 V per stage;

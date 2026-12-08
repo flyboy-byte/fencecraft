@@ -36,7 +36,7 @@ FP = {  # KiCad 10 standard library footprints (checked to exist 2026-12-08) or 
     "FILM27": "Capacitor_THT:C_Rect_L31.5mm_W17.0mm_P27.50mm_MKS4",   # JURCC F4 case 31 x 16.5 x 28 mm (datasheet)
     "FILM22": "Capacitor_THT:C_Rect_L26.5mm_W11.5mm_P22.50mm_MKS4",   # JURCC E7 case 24.5 x 12 x 22.5 mm: body 0.5 mm wider than the outline, courtyard covers it
     "OPTO": "Package_DIP:SMDIP-6_W9.53mm_Clearance8mm", "GH6": "Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal",
-    "IHLP2525": "Inductor_SMD:L_Vishay_IHLP-2525",
+    "IHLP2525": "Inductor_SMD:L_Vishay_IHLP-2525", "OPTO4": "fencecraft:OPTO_SMD4_LS10.3",
     "ATB": "fencecraft:TDK_ATB3225", "PAD4": "fencecraft:HV_Wire_4pad_P10mm", "PAD1": "fencecraft:HV_Wire_Pad",
 }
 PARTS = []   # (ref, value, fp, lcsc, {pin: net}, block, why, variants, pinchk)
@@ -228,7 +228,31 @@ R("R211", "0", "NB", "GND", "B9-Split", "polarity option B", fp="2512", variants
 D("D12", "US1M", "NEG", "NSEC", "B9-Split", "negative rectifier", fp="SMA", variants=("SPLIT",))
 P("C17", "3.3uF 500V PP film", "FILM22", {"1": "GND", "2": "NEG"}, "B9-Split", "negative store, film (as C18)", lcsc="C47279117", variants=("SPLIT",))
 for i, (a, b) in enumerate([("GND", "NB1"), ("NB1", "NB2"), ("NB2", "NEG")]):
-    R(f"R{212+i}", "1.1M", a, b, "B9-Split", "negative-rail passive bleed, tau ~11 s. GAP: no dump, OV cut or sense on this rail (needs level-shifted control; not designed)", fp="1206", variants=("SPLIT",))
+    R(f"R{212+i}", "1.1M", a, b, "B9-Split", "negative-rail passive bleed, tau ~11 s (the dump and OV cut below are the active safety; sense on this rail still none)", fp="1206", variants=("SPLIT",))
+# SPLIT negative-rail safety (designed 2026-12-08, depth round 3; was a recorded GAP): a dump and an OV cut mirroring
+# B5 and B3, referenced to NEG. The hold-off crosses from GND to -312 V through a phototransistor opto.
+for i, (a, b) in enumerate([("GND", "NGF1"), ("NGF1", "NGF2"), ("NGF2", "NGF3"), ("NGF3", "NDG")]):
+    R(f"R{273+i}", "2.49M", a, b, "B9-Split", "negative dump gate feed from GND (gate pulled above NEG), 4 x 1206", fp="1206", variants=("SPLIT",))
+D("D13", "BZT52C15", "NEG", "NDG", "B9-Split", "gate clamp 15 V above NEG", variants=("SPLIT",))
+C("C19", "1nF", "NDG", "NEG", "B9-Split", "gate tau ~10 ms, as C10", variants=("SPLIT",))
+P("Q12", "BSS127S 600V", "SOT23", {"1": "NDG", "2": "NEG", "3": "NDM"}, "B9-Split",
+  "negative dump FET: source at NEG, on unless held off (fail-safe: no battery, no hold-off, dump on)", lcsc="C154890", variants=("SPLIT",))
+R("R277", "10k 2W", "NDM", "NDM1", "B9-Split", "negative dump resistor 1 of 2 (as R16)", fp="2512", lcsc="C52033501", variants=("SPLIT",))
+R("R278", "10k 2W", "NDM1", "GND", "B9-Split", "negative dump resistor 2 of 2", fp="2512", lcsc="C52033501", variants=("SPLIT",))
+P("U7", "PC817C", "OPTO4", {"1": "NHA", "2": "NHK", "3": "NEG", "4": "NDG"}, "B9-Split",
+  "negative dump hold-off across the 312 V gap (5 kV rms isolation, CTR >= 200 %, -55..110 C: GOODWORK listing); output only has to sink the ~31 uA gate feed",
+  lcsc="C3025164", variants=("SPLIT",))
+R("R279", "2.2k", "VBAT", "NHA", "B9-Split", "hold-off LED ~1 mA while charging only (CTR 200 % -> 2 mA sink, 60 x the gate feed)", variants=("SPLIT",))
+R("R280", "100k", "CHGS", "NHB", "B9-Split", "hold-off base from CHG_SLOW, as R22", variants=("SPLIT",))
+NPN("Q13", "NHB", "GND", "NHK", "B9-Split", "switches the hold-off LED while CHG_SLOW is up", variants=("SPLIT",))
+for i, (a, b) in enumerate([("NEG", "NOV1"), ("NOV1", "NOV2"), ("NOV2", "NOV3"), ("NOV3", "NOVD")]):
+    R(f"R{281+i}", "2.74M 1%", a, b, "B9-Split", "negative OV divider, 4 x 1206 (as R6-R9)", fp="1206", variants=("SPLIT",))
+R("R285", "41.2k 1%", "VREF", "NOVD", "B9-Split", "NOVD = VREF - (VREF - NEG) x 41.2k/11M: crosses 0 V at NEG = -326 V (same cut as + rail)", variants=("SPLIT",))
+D("D14", "BAT54", "NOVD", "GND", "B9-Split", "keeps NOVD from going more than ~0.2 V below GND past the threshold (TLV7031 input range)", variants=("SPLIT",))
+P("U6", "TLV7031", "SOT235", {"1": "NOVOUT", "2": "GND", "3": "GND", "4": "NOVD", "5": "CHGF"}, "B9-Split",
+  "negative OV comparator: IN+ GND, IN- NOVD; high when NEG passes -326 V", lcsc="C2869832", variants=("SPLIT",))
+R("R286", "10k", "NOVOUT", "QOVB", "B9-Split", "ORs into the OV cut transistor Q3 with R12 (0.3 mA base with U2 low)", variants=("SPLIT",))
+R("R287", "47k", "CHGF", "VREF", "B9-Split", "extra reference bias: the negative divider draws up to 30 uA from VREF", variants=("SPLIT",))
 P("T5", "output transformer 1:20 (off board)", "PAD4", {"P1": "HV", "P2": "SP", "S1": "OUT", "S2": "E2"}, "B9-Split",
   "custom 1:20, 30 uH series (sim/output_compare.py --only SPLIT)", variants=("SPLIT",))
 P("Q10", "BT151D", "DPAK", {"1": "NEG", "2": "SP", "3": "GS"}, "B9-Split", "SCR between the rails (cathode at -312 V)", lcsc="C967628", variants=("SPLIT",))
@@ -240,7 +264,8 @@ R("R217", "68", "VBAT", "SL", "B9-Split", "opto LED from VBAT: 27 mA cold/low ba
 R("R218", "0", "E2", "RET", "B9-Split", "secondary return through the shunt, like XFMR", fp="2512", variants=("SPLIT",))
 # CW (stint 4, 2026-12-08): half-wave ladder fed straight from the flyback secondary (~-37..+312 V): ~350 V per stage,
 # 9 stages ~3.1 kV (sim/output_compare.py --only CWF). Stage 1's smoothing cap is HV (sense, dump, OV act on it).
-# OPEN for this variant: OV threshold (stage 1 sits at ~350 V, above the 330 V cut); no dump for stages 2-9 beyond the
+# OV: the 330 V cut stops stage 1 at 330 V (top ~2.97 kV, BLOCKS.md depth round 3; raising it needs the TVS raised).
+# OPEN for this variant: no dump for stages 2-9 beyond the
 # output bleed; the switch string's sharing resistors leak ~0.14 mA DC into the animal while charged (a standing kV
 # behind the electrodes is inherent to a ladder).
 CWN = 9

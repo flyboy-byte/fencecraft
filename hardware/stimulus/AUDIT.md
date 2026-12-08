@@ -18,7 +18,7 @@
   5. Pin numbers in gen_sch.py against datasheets (checked against EasyEDA symbols; ATB pins from the TDK drawing).
   6. Anything stated as fact that is inference: claims are tagged DOC / INF / sim; flag any that aren't.
 - **Known and open (don't re-report as new):** hair breakdown voltage unmeasured; ATB charger transformer NRND, 641 in
-  stock; ATB secondary polarity unknown (both options on 2512 links); SPLIT negative rail has no dump or OV cut; CW leaks ~0.14 mA DC through its
+  stock; ATB secondary polarity unknown (both options on 2512 links); SPLIT negative rail's dump and OV cut are designed and logic-checked only (not in sim/system.py); CW leaks ~0.14 mA DC through its
   switch-string sharing resistors; B's film cap listing stocks ~79 boards; every placed part has an LCSC number (generic picks in gen_sch.py GENERIC, not
   cross-checked against datasheets beyond the listing's ratings); J1 connector rated -25 °C only; Marx opto
   continuous isolation unchecked; open-circuit numbers for A and F are linear-model artefacts.
