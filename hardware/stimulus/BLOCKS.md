@@ -227,7 +227,8 @@ Every limit is one listing on one day; each film value has other makers at LCSC 
 transformer (641, NRND) sits behind all of them. **Temperature gap found:** the JST GH connector (and its clone) is
 rated -25 °C; the collar needs -40 °C (AGENTS.md outdoor rule): a -40 °C connector or soldered leads is open.
 
-**Board size** (`gen/gen_pcb.py`, 2026-12-08, rerun after depth round 3: every footprint packed by zone at a fixed 62 mm width, unrouted; a size
+**Board size** (`gen/gen_pcb.py`, 2026-12-08, rerun after depth round 4: A/F hot lead off the board, hybrid zone gap
+for its 5.4 kV open-air output (27 mm uncoated / 15.7 mm coated); every footprint packed by zone at a fixed 62 mm width, unrouted; a size
 estimate, not a layout. HV gaps between zones from IPC-2221B Table 6-1 as transcribed by Altair: B2 uncoated 2.5 mm
 for 301-500 V + 0.005 mm/V above; B4 coated 0.8 mm + 0.00305 mm/V. Transcriptions disagree (JLCPCB's blog gives B2 0.5 mm,
 B4 0.4 mm for 301-500 V): **confirm against the standard before layout**. Single-variant rows pack only that variant's
@@ -235,12 +236,12 @@ fitted parts. Routing usually adds area (INF):
 | Board | Uncoated W × H | Coated W × H | Tallest part |
 |---|---|---|---|
 | D DIRECT | 62 × 43 mm (2.4 × 1.7 in) | 62 × 41 mm | 13 mm electrolytic |
-| A XFMR | 62 × 56 mm (2.4 × 2.2 in) | 62 × 54 mm | 28 mm film store |
+| A XFMR | 62 × 53 mm (2.4 × 2.1 in) | 62 × 51 mm | 28 mm film store |
 | F SPLIT | 62 × 71 mm (2.4 × 2.8 in) | 62 × 67 mm | 22.5 mm films |
-| E HYBRID | 62 × 64 mm (2.4 × 2.5 in) | 62 × 61 mm | 13 mm electrolytic |
+| E HYBRID | 62 × 89 mm (2.4 × 3.5 in) | 62 × 76 mm | 13 mm electrolytic |
 | B MARX | 62 × 136 mm (2.4 × 5.4 in) | 62 × 127 mm | film stack, 17.5 mm kV gap |
 | C CW | 62 × 143 mm (2.4 × 5.6 in) | 62 × 134 mm | same |
-| all six on one board | 62 × 330 mm (2.4 × 13.0 in) | 62 × 310 mm | - |
+| all six on one board | 62 × 377 mm (2.4 × 14.8 in) | 62 × 338 mm | - |
 Read across: the kV routes (B, C) are about twice the board of the 312 V routes, and the all-in-one board is a long
 development strip, not a collar board. That's the cost of carrying all six on one PCB (#116 k); a per-variant
 board is the alternative (a choice for the owner when it matters, not made here).
@@ -319,7 +320,7 @@ volt-seconds across the magnetising inductance, i.e. the secondary voltage refer
 | Volt-seconds at 400 Ω | ~0.5 mV·s (53 V referred × ~15 µs) | ~1 mV·s | - |
 | Volt-seconds dry / open | up to ~5 mV·s (312 V × 24 µs × 2/π) | up to ~10 mV·s | ~0.6 mV·s |
 | N_pri × Ae at ΔB 0.3 T (ferrite, unipolar, hot) | 17 turn·cm² at 400 Ω; 170 for no saturation open | 34; 340 | ~20 |
-| Secondary insulation | open-air ~21-24 kV (round 4): >= 25 kV or a clamp | same | ~12.5 kV open-air (INF, 2 × 312 V × 20) |
+| Secondary insulation | open-air ~21-24 kV (round 4): >= 25 kV or a clamp | same | ~5.4 kV open-air (sim) |
 | Energy per pulse | 0.14 J delivered | 0.16 J | 2.3 mJ |
 ~~**A useful choice the linear model hides:** size the core to saturate ... a built-in voltage limit~~ **Withdrawn
 2026-12-08 (round 4, sim/xfmr_sat.py):** saturation does not limit the open-air voltage. Into open air the pulse is a
@@ -346,9 +347,12 @@ both starves a dry animal and spikes the SCR. Example: Ae 1 cm² means >= 100 pr
 **Open-air voltage is an architecture property** (sim where stated, else INF from the topology):
 | D DIRECT | B MARX | C CW | E HYBRID | A XFMR | F SPLIT |
 |---|---|---|---|---|---|
-| 0.31 kV (the store) | ~3.1 kV (N × V0, bounded by stage count) | ~3.0 kV (ladder top) | ~12.5 kV (trigger coil 2 × 312 × 20, INF) | 21-24 kV (sim, winding C 15-500 pF) | 21-24 kV (sim) |
+| 0.31 kV (the store) | ~3.1 kV (N × V0, bounded by stage count) | ~3.0 kV (ladder top) | ~5.4 kV (sim, output_compare HYBRID open; my first estimate 12.5 kV was wrong) | 21-24 kV (sim, winding C 15-500 pF) | 21-24 kV (sim) |
 It sets insulation, creepage, connector, lead wire and enclosure for each, and what a person touching the electrodes in
-air feels (energy-limited by the store either way). A/F would need >= 25 kV-rated secondary, leads and electrode
+air feels (energy-limited by the store either way). **Netlist change (2026-12-08):** in A and F the hot secondary lead
+(S1) no longer lands on the board: on a PCB 24 kV needs ~72 mm coated / ~120 mm uncoated (IPC-2221B as transcribed,
+B4/B2). Electrode 1 is the transformer's lead; only the return (S2 -> shunt) comes back. E's 5.4 kV and B/C's ~3 kV
+stay on the board in their zones. A/F would need >= 25 kV-rated secondary, leads and electrode
 insulation, or a secondary clamp (spark gap or TVS stack, not designed) that trades away part of the hair-gap reach.
 
 **IEC 60335-2-76 impulse duration (challenge to my own concern).** D and E's pulse is RC: 1.3 ms at 400 Ω, 10.6 ms at

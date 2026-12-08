@@ -37,7 +37,7 @@ FP = {  # KiCad 10 standard library footprints (checked to exist 2026-12-08) or 
     "FILM22": "Capacitor_THT:C_Rect_L26.5mm_W11.5mm_P22.50mm_MKS4",   # JURCC E7 case 24.5 x 12 x 22.5 mm: body 0.5 mm wider than the outline, courtyard covers it
     "OPTO": "Package_DIP:SMDIP-6_W9.53mm_Clearance8mm", "GH6": "Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal",
     "IHLP2525": "Inductor_SMD:L_Vishay_IHLP-2525", "OPTO4": "fencecraft:OPTO_SMD4_LS10.3",
-    "ATB": "fencecraft:TDK_ATB3225", "PAD4": "fencecraft:HV_Wire_4pad_P10mm", "PAD1": "fencecraft:HV_Wire_Pad",
+    "ATB": "fencecraft:TDK_ATB3225", "PAD4": "fencecraft:HV_Wire_4pad_P10mm", "PAD3": "fencecraft:HV_Wire_3pad_P10mm", "PAD1": "fencecraft:HV_Wire_Pad",
 }
 PARTS = []   # (ref, value, fp, lcsc, {pin: net}, block, why, variants, pinchk)
 
@@ -201,7 +201,7 @@ C("C14", "100nF", "HPK", "GND", "B11", "peak hold")
 R("R38", "1M", "HPK", "GND", "B11", "hold decay ~0.1 s")
 D("D11", "BZT52C3V0", "GND", "HIT", "B11", "keeps HIT under 3.3 V for the MCU ADC")
 # ---- electrodes and the two output stages
-P("E1", "electrode 1", "PAD1", {"1": "OUT"}, "B9", "HV wire to electrode 1")
+P("E1", "electrode 1", "PAD1", {"1": "OUT"}, "B9", "HV wire to electrode 1. Not in XFMR/SPLIT: their electrode 1 is ~21-24 kV in open air (sim/xfmr_sat.py), so the transformer's hot lead goes straight to the electrode and never lands on the board", variants=("MARX", "DIRECT", "HYBRID", "CW"))
 P("E2", "electrode 2", "PAD1", {"1": "E2"}, "B9", "HV wire to electrode 2")
 R("R39", "0", "E2", "SW", "B9", "MARX, DIRECT: electrode 2 is the load return into the output SCR", fp="2512", variants=("MARX", "DIRECT", "HYBRID"))
 # DIRECT (stint 1, 2026-12-08): no step-up; electrode 1 on the store, the low-side SCR fires the store through the animal.
@@ -214,7 +214,7 @@ P("L1", "6.8uH 8A", "IHLP2525", {"1": "HV", "2": "HVL"}, "B9-Direct",
   lcsc="C506575", variants=("DIRECT", "HYBRID"))
 R("R204", "0", "HVL", "OUT", "B9-Direct", "electrode 1 on the store through L1", fp="2512", variants=("DIRECT",))
 R("R40", "0", "E2", "RET", "B9", "XFMR: electrode 2 returns through the shunt (secondary current = delivery)", fp="2512", variants=("XFMR",))
-P("T2", "output transformer (off board)", "PAD4", {"P1": "HV", "P2": "SW", "S1": "OUT", "S2": "E2"}, "B9",
+P("T2", "output transformer (off board)", "PAD3", {"P1": "HV", "P2": "SW", "S2": "E2"}, "B9",
   "XFMR: fence-energiser or hand-wound part on wire pads; S2 at the end that swings positive (sim/system.py note)",
   variants=("XFMR",))
 # SPLIT (stint 3, 2026-12-08; owner reversed 600 V, #116 c, designed for completeness): +-312 V, 624 V across a
@@ -253,7 +253,7 @@ P("U6", "TLV7031", "SOT235", {"1": "NOVOUT", "2": "GND", "3": "GND", "4": "NOVD"
   "negative OV comparator: IN+ GND, IN- NOVD; high when NEG passes -326 V", lcsc="C2869832", variants=("SPLIT",))
 R("R286", "10k", "NOVOUT", "QOVB", "B9-Split", "ORs into the OV cut transistor Q3 with R12 (0.3 mA base with U2 low)", variants=("SPLIT",))
 R("R287", "47k", "CHGF", "VREF", "B9-Split", "extra reference bias: the negative divider draws up to 30 uA from VREF", variants=("SPLIT",))
-P("T5", "output transformer 1:20 (off board)", "PAD4", {"P1": "HV", "P2": "SP", "S1": "OUT", "S2": "E2"}, "B9-Split",
+P("T5", "output transformer 1:20 (off board)", "PAD3", {"P1": "HV", "P2": "SP", "S2": "E2"}, "B9-Split",
   "custom 1:20, 30 uH series (sim/output_compare.py --only SPLIT)", variants=("SPLIT",))
 P("Q10", "BT151D", "DPAK", {"1": "NEG", "2": "SP", "3": "GS"}, "B9-Split", "SCR between the rails (cathode at -312 V)", lcsc="C967628", variants=("SPLIT",))
 R("R215", "1k", "GS", "NEG", "B9-Split", "gate-cathode", variants=("SPLIT",))
@@ -348,7 +348,7 @@ def check(variant):
         elif len(pins) < 2:
             errs.append(f"net {net} has one pin only: {pins}")
     extra = {"SPLIT": ("SP", "NEG"), "CW": ("CWTOP",)}.get(variant, ("SW",))
-    for must in ("VBAT", "GND", "ARM", "FIRE", "VCAP_ADC", "HIT", "HV", "OUT", "E2", "CHGF", "CHGS") + extra + (("LEDN",) if variant in OPTO else ("TRIG",)):
+    for must in ("VBAT", "GND", "ARM", "FIRE", "VCAP_ADC", "HIT", "HV", "E2", "CHGF", "CHGS") + (() if variant in ("XFMR", "SPLIT") else ("OUT",)) + extra + (("LEDN",) if variant in OPTO else ("TRIG",)):
         if must not in nets: errs.append(f"net {must} missing")
     return nets, refs, errs, warn
 

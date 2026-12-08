@@ -13,7 +13,8 @@ Zones (block -> zone; voltages from BLOCKS.md and the sims):
 Gaps between zones, IPC-2221B Table 6-1 as transcribed by Altair (help.altair.com Pollex "IPC Material"; other
 transcriptions disagree, see BLOCKS.md; to confirm against the standard): B2 external uncoated 2.5 mm for 301-500 V
 +0.005 mm/V above 500 V; B4 external coated 0.8 mm +0.00305 mm/V. Used here, uncoated (the conservative case):
-  LV <-> HV 2.5 mm; 624 V zone 3.1 mm; kV zones (3.5 kV peak) 17.5 mm. Coated they would be 0.8 / 1.2 / 10 mm.
+  LV <-> HV 2.5 mm; 624 V zone 3.1 mm; Marx/CW zones (3.5 kV peak) 17.5 mm; hybrid zone (5.4 kV open air, sim) 27 mm.
+  Coated: 0.8 / 1.2 / 10 / 15.7 mm. A/F's 21-24 kV secondary lead is off the board (gen_sch.py E1, T2, T5).
 Usage: python3 gen/gen_pcb.py   (run gen/gen_sch.py first) -> gen/out/stimulus_all.kicad_pcb, gen/out/board_size.json
 """
 import glob, json, os, sys
@@ -26,8 +27,8 @@ PROJ_FP = os.path.join(HERE, "..", "lib", "fencecraft.pretty")
 ZONE = {"B1": "LV", "B2": "LV", "B4": "LV", "B7": "LV", "B8": "LV", "B11": "LV",
         "B3": "HV", "B5": "HV", "B6": "HV", "B9": "HV", "B9-Direct": "HV",
         "B9-Hybrid": "HYBRID", "B9-Split": "SPLIT", "B9-Marx": "MARX", "B9-CW": "CW"}
-GAP_UNCOATED = {"LV": 2.5, "HV": 2.5, "HYBRID": 2.5, "SPLIT": 3.1, "MARX": 17.5, "CW": 17.5}   # mm around each zone
-GAP_COATED = {"LV": 0.8, "HV": 0.8, "HYBRID": 0.8, "SPLIT": 1.2, "MARX": 10.0, "CW": 10.0}
+GAP_UNCOATED = {"LV": 2.5, "HV": 2.5, "HYBRID": 27.0, "SPLIT": 3.1, "MARX": 17.5, "CW": 17.5}   # mm around each zone
+GAP_COATED = {"LV": 0.8, "HV": 0.8, "HYBRID": 15.7, "SPLIT": 1.2, "MARX": 10.0, "CW": 10.0}
 VARIANT_ZONES = {"XFMR": [], "DIRECT": [], "HYBRID": ["HYBRID"], "SPLIT": ["SPLIT"], "MARX": ["MARX"], "CW": ["CW"]}
 WIDTH = 60.0       # mm, zone packing width (a collar board strip; INF, to compare variants, not a requirement)
 SPACE = 0.5        # mm between courtyards inside a zone
