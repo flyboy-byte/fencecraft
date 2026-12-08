@@ -319,14 +319,44 @@ volt-seconds across the magnetising inductance, i.e. the secondary voltage refer
 | Volt-seconds at 400 Ω | ~0.5 mV·s (53 V referred × ~15 µs) | ~1 mV·s | - |
 | Volt-seconds dry / open | up to ~5 mV·s (312 V × 24 µs × 2/π) | up to ~10 mV·s | ~0.6 mV·s |
 | N_pri × Ae at ΔB 0.3 T (ferrite, unipolar, hot) | 17 turn·cm² at 400 Ω; 170 for no saturation open | 34; 340 | ~20 |
-| Secondary insulation | output kV + margin: >= 10 kV | >= 10 kV | >= 6 kV |
+| Secondary insulation | open-air ~21-24 kV (round 4): >= 25 kV or a clamp | same | ~12.5 kV open-air (INF, 2 × 312 V × 20) |
 | Energy per pulse | 0.14 J delivered | 0.16 J | 2.3 mJ |
-**A useful choice the linear model hides:** size the core to saturate between the two rows (e.g. N·Ae ~ 50-100
-turn·cm²). Then it delivers fully into a wet or normal animal and clips its own voltage into a dry animal or open
-air, a built-in voltage limit; when it saturates the primary current rises at <= 312 V / 7.5 µH = 42 A/µs (inside the
-BT151D's 50 A/µs). This replaces the open-circuit kV figures for A and F (linear-model artefacts) with a design
-choice. Example scale: Ae 1 cm² (an E30-class core) needs ~50-100 primary turns and 2,000-4,000 secondary at 1:40.
-Fence-energiser output transformers are likely this class of part (INF: Claude's understanding, not checked against a datasheet).
+~~**A useful choice the linear model hides:** size the core to saturate ... a built-in voltage limit~~ **Withdrawn
+2026-12-08 (round 4, sim/xfmr_sat.py):** saturation does not limit the open-air voltage. Into open air the pulse is a
+fast ring (~1.4 µs) whose volt-seconds never reach saturation, so A and F reach ~21-24 kV whatever the core; the
+earlier "linear-model artefact" label was also wrong: it is real resonant step-up (2 × 312 V × 40), limited only by
+losses, winding capacitance (15-500 pF: 24 -> 21 kV) and, physically, breakdown in air or insulation. What core size
+does decide is energy into a dry animal and SCR stress: see round 4. Insulation for A and F must be rated for the
+open-air voltage, not 10 kV.
+
+### B9 depth round 4 (2026-12-08): saturating core, open-air voltage, the standard's load. Data, not choices
+**Saturating output transformer** (`sim/xfmr_sat.py`; flux-linkage model, B_sat 0.3 T, Lm 2 mH, no hysteresis or loss;
+checked against output_compare.py: A linear at 400 Ω 0.142 J / 218 A / 37 A/µs vs 0.136 / 213 / 37):
+| N_pri·Ae (turn·cm²) | A: 400 Ω | A: 3.2 kΩ | A: open, SCR di/dt | F: 400 Ω | F: 3.2 kΩ | F: open, SCR di/dt |
+|---|---|---|---|---|---|---|
+| 17 | 0.133 J* | 0.079 J | 94 A/µs | 0.069 J | 0.029 J | 54 A/µs |
+| 50 | 0.142 | 0.226 | 61 | 0.148 | 0.105 | 47 |
+| 100 | 0.142 | 0.303 | 37 | 0.149 | 0.205 | 31 |
+| 170 | 0.142 | 0.305 | 37 | 0.149 | 0.283 | 20 |
+| linear | 0.142 | 0.305 | 37 | 0.149 | 0.305 | 20 |
+\* through a 2 kV hair gap; into plain 400 Ω the same. Read: **A needs N·Ae >= ~100 turn·cm², F >= ~170** to keep
+full energy into a dry animal and keep the SCR under its 50 A/µs when the electrodes are in air. An undersized core
+both starves a dry animal and spikes the SCR. Example: Ae 1 cm² means >= 100 primary turns (A), 4,000 secondary.
+
+**Open-air voltage is an architecture property** (sim where stated, else INF from the topology):
+| D DIRECT | B MARX | C CW | E HYBRID | A XFMR | F SPLIT |
+|---|---|---|---|---|---|
+| 0.31 kV (the store) | ~3.1 kV (N × V0, bounded by stage count) | ~3.0 kV (ladder top) | ~12.5 kV (trigger coil 2 × 312 × 20, INF) | 21-24 kV (sim, winding C 15-500 pF) | 21-24 kV (sim) |
+It sets insulation, creepage, connector, lead wire and enclosure for each, and what a person touching the electrodes in
+air feels (energy-limited by the store either way). A/F would need >= 25 kV-rated secondary, leads and electrode
+insulation, or a secondary clamp (spark gap or TVS stack, not designed) that trades away part of the hair-gap reach.
+
+**IEC 60335-2-76 impulse duration (challenge to my own concern).** D and E's pulse is RC: 1.3 ms at 400 Ω, 10.6 ms at
+3.2 kΩ, so a dry animal could see > 10 ms. But the standard measures duration in **its 500 Ω standard load**
+(IEC 60335-2-76:1997/AMD1:1999, iteh.ai preview: "the impulse duration of the impulse in the 500 Ω component of the
+standard load shall not exceed 10 ms"; 2018 edition not checked): there D's RC is 1.65 ms, under 10 ms by any
+definition up to ~6 RC. Not a compliance issue under that edition; a longer pulse in a dry animal is a welfare
+question for the owner, not settled here. Same amendment: 5 J per impulse in 500 Ω (all variants far under).
 
 ### B9 alternatives: Marx and Cockcroft-Walton vs the transformer (`sim/output_compare.py`, 2026-12-08)
 Owner asked to test multipliers before writing the transformer spec (#116 f). All three store ~0.33 J at 312 V per stage;

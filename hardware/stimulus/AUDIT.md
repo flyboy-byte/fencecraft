@@ -21,7 +21,7 @@
   stock; ATB secondary polarity unknown (both options on 2512 links); SPLIT negative rail's dump and OV cut are designed and logic-checked only (not in sim/system.py); CW leaks ~0.14 mA DC through its
   switch-string sharing resistors; B's film cap listing stocks ~79 boards; every placed part has an LCSC number (generic picks in gen_sch.py GENERIC, not
   cross-checked against datasheets beyond the listing's ratings); J1 connector rated -25 °C only; Marx opto
-  continuous isolation unchecked; open-circuit numbers for A and F are linear-model artefacts.
+  continuous isolation unchecked; A and F reach ~21-24 kV in open air (sim/xfmr_sat.py: real resonant step-up, not an artefact as first written; breakdown not modelled).
 - **Outside models:** write one report, `docs/audits/<model>-pulse-stage-<YYYY-MM-DD>.md`, findings as proposals
   (file:line, what's wrong, how to check). Don't edit decisions, ROADMAP or PLAN (AGENTS.md).
 
