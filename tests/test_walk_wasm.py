@@ -25,4 +25,4 @@ def test_a_walk_out_through_the_fence_warns_then_pulses():
     s = json.loads(out)
     assert s["warnings"] >= 1
     assert 1 <= s["pulses"] <= 4  # 2 in the zones, at most 2 guiding her home (limits.hpp)
-    assert all(e <= 2.0 for e in s["pulseEnergiesJ"])
+    assert all(e <= 1.0 for e in s["pulseEnergiesJ"])  # ENERGY_CEILING_MJ_CATTLE (limits.hpp)

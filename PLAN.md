@@ -96,6 +96,21 @@ check on ours. No contact with the openpasture author until he answers the email
 perimeter, provenance unknown)? How should a frightened run differ from a deliberate push? Both from ChatGPT's review,
 §8 of the design review. The welfare shut-off question (2026-12-07, "Idk") is related.
 
+**Overnight lab (`runs/lab-2026-12-08`, pinned `8624be8`, ~6 h, 74 jobs, 0 failed, canary matching):**
+- Walk page carried stale firmware (`test_committed_collar_wasm_is_todays_firmware`) after the 1 J change: rebuilt,
+  test now checks pulses ≤ 1.0 J (fixed the next morning, commit after `8624be8`). The live walk page is still the old build, but
+  only the ceiling constant differs, so walks behave the same until the next release.
+- 1 safety violation, `000065-sim-9`: collar 13 pulsed after 10.18 s of a 15 s warning, 18 min in, fence active at
+  626 s, before its config downlink. Same as lab audit A3's early cases: the collar runs its 10 s default until the
+  config arrives; the monitor compares with the commanded 15 s. Not from today's changes. Open: should a collar pulse
+  before it has its ranch config at all? (A3's proposal: monitor against the acked config.)
+- Stim faults appear only where `pulse_fault` was injected (2 runs, 2 each); slow charging (0.5 W) at level 3 showed no
+  misfires. The sim's levels top at 0.3 J, so 1 J at a current-limited 2-3 s charge is not exercised:
+  `CHARGE_TIMEOUT_MS` 3000 is the arithmetic risk, already in `hardware/stimulus/STATE.md`.
+- Compare (our core vs OpenCollar's, 12 runs): inside 0.986 vs 0.991 mean; ours lower in 1 of 12 (0.832 vs 0.901).
+  Pairs: a shorter warning sound (5 s) lowers containment in both audio-scale pairs; zone-width pairs disagree with each
+  other (one run's worst is 50 m, the other's 5 m): noise at one pair each. Simulated cows are uncalibrated (A5).
+
 ## Last session (2026-12-07)
 Strategy (ChatGPT PRs #78/#79, still open as context): FOSS, openpasture and business as three projects (#115);
 subscriptions allowed for optional service (#8); pulse energy reopened, requirements first (#113). Posted
