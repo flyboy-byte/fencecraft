@@ -146,6 +146,31 @@ Proposed: D or B to get first numbers, A for collars; ask a winding house for a 
 Series L: as designed leakage (no part, but a controlled spec at the winding house) or a discrete air-core coil (~7.5 µH,
 a few turns, catalog-controllable): open.
 
+### B9 alternatives: Marx and Cockcroft-Walton vs the transformer (`sim/output_compare.py`, 2026-12-08)
+Owner asked to test multipliers before writing the transformer spec (#116 f). All three store ~0.33 J at 312 V per stage;
+same loads; switches ideal plus a diode drop; parasitics guessed. A comparison, not a check, with no pass marks.
+| Option | 400 Ω delivered | 400 Ω peak | 50 Ω delivered | Switch peak (400 Ω) | Into air (open) |
+|---|---|---|---|---|---|
+| **Transformer 1:40** (current) | 0.136 J (41 %) | 2.1 kV | 0.022 J | 213 A, one SCR at ground | 24 kV linear model (a real core saturates); the cap rings back to -305 V |
+| **Marx, 10 stages** | 0.328 J (99 %) | 3.1 kV | 0.324 J | 7.8 A per switch | 9.9 kV spike; **3.1 kV left on the stack** |
+| **Cockcroft-Walton, 5 stages** | 0.274 J | 2.9 kV | 0.265 J | 7.2 A, one switch | **2.9 kV left on the stack** |
+What the numbers say (INF unless marked):
+- **The transformer wastes most of the pulse in this model:** ~0.1 J rings back into the cap as reverse voltage and
+  ~20 % goes in the guessed 100 Ω secondary. A better-wound part would do better; how much is unknown until one is measured.
+- **Marx and CW put almost all the stored energy into any load**, 50 Ω included, at a flat ~3 kV. So the same 0.33 J
+  stored is ~2.4× the energy into a cow. Compared at **equal delivered** energy (~0.14 J into 400 Ω), a Marx stores only
+  ~0.14 J: 10 × ~0.29 µF. The hard limit (#113) is written in stored energy; if the output changed it would have to be
+  restated as delivered energy. A safety point, not a detail.
+- **Marx:** every part is catalog (film 0.68 µF 450 V, P = 10 mm, e.g. JURCC JWMPP85-684K450VDCP10C5, C47279135, 660 in
+  stock, $0.15; BT151 SCRs; resistors). Each switch carries only ~8 A, which is easy. The hard part is **triggering 10 switches
+  together, 9 of them floating up to 3 kV**: isolated gate drive, or self-breakover (spark gaps can't be potted;
+  breakover diodes: none found at JLC). No SIDAC listed at JLC on 2026-12-08.
+- **CW:** needs an **AC drive** (the flyback makes DC now), 10 caps at ≥ 624 V (film 0.22 µF 1 kV, P = 22.5 mm, C280722,
+  309 in stock, $0.47: big) and **one switch that blocks the full 3 kV**. Worst of the three for size and switch.
+- **Off-skin:** both multipliers keep ~3 kV on a stack after firing into air, so the dump must work at kV, not 312 V.
+  The transformer's open-circuit problem is saturation instead. All three need B10.
+- Not modelled: Marx switch jitter and stray capacitance (real Marxes misfire), cap ESR, saturation, temperature.
+
 ## B10 Output clamp (off-skin pulse)
 **Must:** when the electrodes don't touch, keep the secondary voltage below what the winding and the collar's insulation
 take (linear model: 25 kV; a real core saturates first, by how much is unknown).
