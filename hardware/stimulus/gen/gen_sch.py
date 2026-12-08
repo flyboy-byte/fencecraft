@@ -31,7 +31,7 @@ FP = {  # KiCad 10 standard library footprints (checked to exist 2026-12-08) or 
     "C1206": "Capacitor_SMD:C_1206_3216Metric", "SOT23": "Package_TO_SOT_SMD:SOT-23",
     "SOT235": "Package_TO_SOT_SMD:SOT-23-5", "DPAK": "Package_TO_SOT_SMD:TO-252-2",
     "SMA": "Diode_SMD:D_SMA", "SMB": "Diode_SMD:D_SMB", "SOD123": "Diode_SMD:D_SOD-123",
-    "ELEC10": "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm", "ELEC8": "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm", "POLY": "Capacitor_SMD:CP_Elec_6.3x7.7",
+    "ELEC10": "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm", "ELEC8": "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm", "POLY": "Capacitor_SMD:CP_Elec_6.3x7.7", "ELECSMD63": "Capacitor_SMD:CP_Elec_6.3x9.9",
     "FILM10": "Capacitor_THT:C_Rect_L13.0mm_W6.0mm_P10.00mm_FKS3_FKP3_MKS4",
     "FILM27": "Capacitor_THT:C_Rect_L31.5mm_W17.0mm_P27.50mm_MKS4",   # JURCC F4 case 31 x 16.5 x 28 mm (datasheet)
     "FILM22": "Capacitor_THT:C_Rect_L26.5mm_W11.5mm_P22.50mm_MKS4",   # JURCC E7 case 24.5 x 12 x 22.5 mm: body 0.5 mm wider than the outline, courtyard covers it
@@ -42,7 +42,7 @@ FP = {  # KiCad 10 standard library footprints (checked to exist 2026-12-08) or 
 PARTS = []   # (ref, value, fp, lcsc, {pin: net}, block, why, variants, pinchk)
 
 
-VARIANTS = ("MARX", "XFMR", "DIRECT", "HYBRID", "SPLIT", "CW")
+VARIANTS = ("MARX", "XFMR", "DIRECT", "HYBRID", "SPLIT", "CW", "MARXE")
 
 
 def P(ref, value, fp, pins, block, why, lcsc="", variants=VARIANTS, pinchk=False, dnf=False):
@@ -326,6 +326,18 @@ for k in range(1, N):
       "B9-Marx", "opto triac: LED at GND, output fires this stage (5 kV rms test isolation; continuous rating to check)",
       lcsc="C3014301", variants=("MARX",))
     R(f"R{r}", "68", "VBAT", f"ML{k}", "B9-Marx", "opto LED from VBAT: 27 mA at 3.3 V and -40 C (VF 1.45 V), 44 mA at 4.2 V (abs max 60 mA)", variants=("MARX",)); r += 1
+# MARXE (2026-12-08): the same Marx with SMD electrolytic stages at ~1 J (owner: multipliers should be more compact).
+# Every MARX part except the film stage caps is shared; the stage caps below replace them. Why and limits: options/B-marx.md
+# (sim/marx_esr.py: delivery ~ R / (R + 10 x ESR); warm ~65-75 % into 400 ohm, a fraction at -40 C per datasheet
+# Z(-40)/Z(20) limits of 10-20). 10 x 2.2 uF x 312 V^2 / 2 = 1.07 J stored, which with the shared OV cut (330 V) is
+# 1.20 J and on the TVS backup (~420 V) 1.94 J: ABOVE the 1 J stored cap (#113) in those faults. Not resolved here.
+for p in PARTS:
+    if "MARX" in p["variants"] and not p["ref"].startswith("CM"):
+        p["variants"].append("MARXE")
+for k in range(1, N + 1):
+    P(f"CME{k}", "2.2uF 450V", "ELECSMD63", {"1": T(k), "2": B(k)}, "B9-Marx",
+      "stage cap, SMD electrolytic: jieerrui JVL450V2R2M6X10, 6.3 x 10.5 mm, -40..105 C, ESR not listed; reflow-safe",
+      lcsc="C53446704", variants=("MARXE",))
 
 
 def check(variant):

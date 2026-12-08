@@ -81,3 +81,19 @@ divider rule).** Ways round it, none tested: heat the stack before a pulse (batt
 (two stacks), a lower cold rating for the product (the -40 °C rule is AGENTS.md's outdoor rule; the Texas panhandle's
 record lows are around -25 to -30 °C, recalled, to check), or adaptive dose charging higher when cold (only up to the
 330 V cut). A mixed film/electrolytic stack is no help (every stage carries the full current).
+
+## B-E: electrolytic Marx as a V1 netlist (2026-12-08, `gen/gen_sch.py` variant MARXE)
+Same Marx circuit (switches, optos, charge links, drive) with 10 × 2.2 µF 450 V SMD electrolytics (C53446704) as
+stages: **1.07 J stored at 312 V** (6.7× the film Marx's 0.16 J). Self-check PASS. Module numbers (module_metrics.py,
+gen_pcb.py): 173 parts, **11 THT** (film Marx 21), courtyard 4,690 mm², **$9.95 @1 / $7.83 @100**, board 62 × 134 mm
+uncoated (film Marx 62 × 136), supply limit 630 boards (no film bottleneck; 7,433 caps in stock).
+Read (reason): at the same area the electrolytic stack holds ~6.7× the energy and is reflow-assembled; the board area
+of a Marx is set by the kV gap, the 10 SCRs, 9 optos and 36 charge resistors, not by its caps. A film Marx at 1 J would
+need ~2 µF 450 V films per stage (~20 × 12 × 22 mm class, reason): much bigger. Not simulated as a system yet.
+
+**Conflict found: the 1 J stored cap (#113) vs fault margins, every option at 1 J (reason).** Stored energy goes as V²:
+the shared OV cut (330 V) is 1.12× nominal energy and the TVS backup (~420 V) 1.81×. MARXE at 1.07 J nominal is
+1.20 J on the OV cut and **1.94 J on the TVS backup**. The 0.33 J designs stayed under 1 J on the backup (0.60 J);
+a 1 J nominal design doesn't. For "≤ 1 J in any single fault": nominal ≤ ~0.55 J with today's TVS, or ≤ ~0.89 J if
+the OV cut counts as the hardware cap, or a lower TVS (closer to 330 V, leaking at nominal: the CW problem). Whether
+the cap is nominal or worst-fault energy is the owner's to say (#113 says "1 J stored ... bench starting point").

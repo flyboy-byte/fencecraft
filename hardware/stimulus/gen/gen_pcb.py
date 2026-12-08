@@ -29,7 +29,7 @@ ZONE = {"B1": "LV", "B2": "LV", "B4": "LV", "B7": "LV", "B8": "LV", "B11": "LV",
         "B9-Hybrid": "HYBRID", "B9-Split": "SPLIT", "B9-Marx": "MARX", "B9-CW": "CW"}
 GAP_UNCOATED = {"LV": 2.5, "HV": 2.5, "HYBRID": 27.0, "SPLIT": 3.1, "MARX": 17.5, "CW": 17.5}   # mm around each zone
 GAP_COATED = {"LV": 0.8, "HV": 0.8, "HYBRID": 15.7, "SPLIT": 1.2, "MARX": 10.0, "CW": 10.0}
-VARIANT_ZONES = {"XFMR": [], "DIRECT": [], "HYBRID": ["HYBRID"], "SPLIT": ["SPLIT"], "MARX": ["MARX"], "CW": ["CW"]}
+VARIANT_ZONES = {"XFMR": [], "DIRECT": [], "HYBRID": ["HYBRID"], "SPLIT": ["SPLIT"], "MARX": ["MARX"], "CW": ["CW"], "MARXE": ["MARX"]}
 WIDTH = 60.0       # mm, zone packing width (a collar board strip; INF, to compare variants, not a requirement)
 SPACE = 0.5        # mm between courtyards inside a zone
 mm = pcbnew.FromMM

@@ -25,6 +25,8 @@ D stays on file, not developed further unless evidence changes. E (kV trigger + 
 Adaptive dose (his theory): [adaptive-dose.md](adaptive-dose.md).
 **Compactness at 1 J (sim + reason, 2026-12-08):** film costs ~43 cm³ per joule; an electrolytic Marx stores 1 J in ~3.3 cm³
 and delivers ~65-75 % warm, ~20 % at -40 °C (cold ESR, INF): [B-marx.md](B-marx.md). Transformer options can't use electrolytics.
+**1 J vs fault margins (reason):** at 1 J nominal, the OV cut allows 1.12 J and the TVS backup 1.81 J: over the 1 J cap (#113) in
+a fault, for every option. Detail: [B-marx.md](B-marx.md), MARXE section.
 
 ## Evidence levels (used in every file)
 - **phys**: measured on a built part, board or animal. *Nothing in these files is phys yet.*
