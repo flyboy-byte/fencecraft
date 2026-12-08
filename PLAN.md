@@ -80,6 +80,12 @@ Not yet: the simulator still models SF8/BW250 (82 vs 77 ms a status frame, recei
 way), `tools/battery_budget.py` likewise.
 
 ## Last session (2026-12-08)
+**Later the same day (pulse stage):** the owner set the pulse stage as the collar's real stage (not a bench board), 300 V
+single rail, 1 J per shock as 3-4 pulses, no custom-magnetics dependency, no assumed miniaturisation (#116 a-j). Then,
+on the owner's word, all six output architectures we had gone round on were designed and carried as fitting variants
+(#116 k): netlist generator `hardware/stimulus/gen/gen_sch.py`, sims in `hardware/stimulus/sim/`, data in BLOCKS.md B9,
+audit hand-off in `hardware/stimulus/AUDIT.md` (for Codex / ChatGPT). Nothing chosen, nothing built, nothing bought
+(the owner won't buy reference gear). Next: film store for the transformer variants, LCSC numbers, KiCad files.
 Released item 1 (live `e566c15`; Postgres/PostGIS mismatch fixed on the box, install.sh now upgrades them together).
 Built: gateway base (Semtech UDP forwarder, `base/agent/gateway.py`), the ~$29 L1 base radio (`firmware/base_l1`), collar
 BOM + top-unit CAD + ranch quote (all unbuilt, unmeasured). Design review with the owner (`docs/design-review-2026-12-08.md`,
