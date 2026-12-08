@@ -27,6 +27,7 @@ Tests: `tests/` (Python, all rooms) and `firmware/common/tests/` (C++).
 | [build-sheets.md](build-sheets.md) | ready-to-build sheets for the next work batches (PLAN §3 work queue): files, change, test first, traps |
 | [manual.md](manual.md) | how it all works, for the owner: truth tables for the collar, fences, moves, alerts, drills. Published as the [website](https://flyboy-byte.github.io/fencecraft/manual.html) from `site/` |
 | [decisions.md](decisions.md) | every decision, its status and why |
+| [design-review-2026-12-08.md](design-review-2026-12-08.md) | the owner's design review: where each subsystem leans and why (radio, board, power, GNSS, enclosure, repair, business). Reasoning, not rulings |
 | [system-integration.md](system-integration.md) | how the rooms fit: the chain from collar to app |
 | [business/business-plan.md](business/business-plan.md) | what we sell, price, gates, next 90 days, risks |
 | [rancher-walkthrough.md](business/rancher-walkthrough.md) | A 15-minute kit for showing the demo to a rancher: three tasks, questions, what to write down |
