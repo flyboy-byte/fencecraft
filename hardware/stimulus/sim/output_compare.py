@@ -147,8 +147,32 @@ DTO ts2 out DSW
     return net, "i(LOUT)", 20e-3, "meas tran vcend find v(hv) at=19.9m", dict(parts=f"store {c*1e6:.1f} uF, trigger cap {ct*1e9:.0f} nF, 2nd SCR, 1:{n} trigger coil (source open), 2 HV diodes >= 5 kV")
 
 
+def split(load, n=20, lser=30e-6):
+    """F (stint 3, 2026-12-08): +-312 V split rails (two flash chargers, sim/charger_split.py), 0.33 J stored in total,
+    624 V across a 1:20 transformer. Series L scaled with the primary-referred load (n^2: x4 from 1:40, 7.5 -> 30 uH).
+    The SCR sits between the rails: its gate drive floats (not modelled; ideal switch). Owner reversed 600 V (#116 c)."""
+    c = 2 * E / (2 * V0) ** 2 * 2     # per side, two in series hold E at 2 x V0
+    lp = 2e-3
+    net = f"""* split
+CP pos 0 {c} IC={V0}
+CN 0 neg {c} IC={V0}
+S1 pos a trig 0 SWM
+DS a b DSW
+LSER b c {lser}
+RPRI c d 0.05
+LPRI d neg {lp}
+LSEC sx 0 {lp*n*n}
+KT LPRI LSEC {(1 - 1e-6/lp)**0.5}
+RSEC sx out {2.5*n}
+CW out 0 15p
+{LOADS[load]}
+{SW}
+"""
+    return net, "i(LSER)", 400e-6, "meas tran vcend find v(pos,neg) at=399u", dict(parts=f"2 chargers, 2 caps {c*1e6:.1f} uF 450 V, 1 SCR with a floating trigger, 1 custom 1:{n} transformer")
+
+
 def run(kind, load):
-    net, isw, tstop, extra, info = {"XFMR": xfmr, "MARX": marx, "CW": cw, "DIRECT": direct, "HYBRID": hybrid}[kind](load)
+    net, isw, tstop, extra, info = {"XFMR": xfmr, "MARX": marx, "CW": cw, "DIRECT": direct, "HYBRID": hybrid, "SPLIT": split}[kind](load)
     tf = 1e-6 if kind != "CW" else 2.0e-3 + 1e-6
     rl = RLV[load]
     step = {"CW": "20n", "DIRECT": "200n", "HYBRID": "20n"}.get(kind, "5n")

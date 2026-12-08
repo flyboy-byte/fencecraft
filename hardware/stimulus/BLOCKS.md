@@ -156,7 +156,7 @@ on the same five loads, sized for ~0.14 J into 400 Ω (what A gives), one row he
 | C | Cockcroft-Walton ladder | 4 | (0.27 J at 0.33 stored) | 0.27 J | 2.9 kV, stays charged | needs AC drive | compared only |
 | D | direct 312 V, no step-up | **1, done** | 0.160 J, 312 V, **1.3 ms** | 0.160 J | **nothing: 312 V can't cross hair (INF, unmeasured)** | none | sim + netlist (DIRECT) |
 | E | hybrid: kV trigger breaks the hair, energy at 312 V | **2, done** | 0.161 J, ms | 0.160 J | 5.4 kV into air; through 1/2/4 kV gaps: **0.160 J** | 1:20 trigger coil (**no catalog part found**), 2nd SCR, 47 nF, 16 × US1M | sim + netlist (HYBRID) |
-| F | 600 V split ±300 V + transformer | 3 | | | | | owner reversed (#116 c); designed for completeness |
+| F | 600 V split ±312 V + 1:20 transformer | **3, done** | 0.159 J, 2.4 kV, µs | 0.026 J | through 1/2/4 kV gaps 0.159 J | custom 1:20 transformer, 2nd charger, floating opto trigger | sim + netlist (SPLIT); owner reversed (#116 c) |
 Dead, no stint: breakover-cascade Marx (failed, A1); a fence-energiser transformer (a sourcing route for A).
 Hair-gap model (stint 2): a gap that conducts above V_bd and holds while > 50 mA flows, then 400 Ω. V_bd is
 unmeasured; run at 1, 2, 4 kV. Delivered through the gap: A 0.136 J (all three), B 0.327 J (the 0.33 J-stored Marx of
@@ -165,6 +165,10 @@ plus a ~2 mJ kV starter.
 E notes: kV only for breakdown, energy at 312 V, so the output magnetics are tiny (2.3 mJ) instead of the full pulse;
 but no stocked trigger coil was found (JLC, a DigiKey search), so its one magnetic is still a sourcing question,
 smaller than A's. Relies on the hair arc holding at 312 V once struck (INF, the model assumes it).
+F notes: half A's SCR current (118 vs 213 A), otherwise A's trade-offs plus a second charger, a floating trigger and
+624 V spacing; still a custom transformer. Its negative rail has only a passive bleed (tau ~11 s): no dump, OV cut or
+sense there (level-shifted control, not designed). The linear transformer model gives nonsense into air (cap "left"
+at -8 kV): ignore A and F open-circuit numbers until saturation is modelled.
 D notes: simplest possible (no output parts at all); the pulse is ms long, not µs (IEC 60335-2-76 allows up to 10 ms,
 INF from memory of the standard, check); full energy into a wet animal, like B; useless if the hair gap needs kV.
 

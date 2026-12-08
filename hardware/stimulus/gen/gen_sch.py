@@ -7,6 +7,7 @@ One board, two output stages by fitting (owner, #116 i):
         custom-winding dependency); Marx stages 2-10 not fitted.
   DIRECT 3.3 uF store, electrode 1 on the store, low-side SCR: no step-up (stint 1, 2026-12-08).
   HYBRID kV trigger coil breaks the hair, the 3.3 uF store delivers through two 8 kV diode strings (stint 2, 2026-12-08).
+  SPLIT  +-312 V on two flash chargers, 1:20 transformer, floating opto-triggered SCR (stint 3; owner reversed 600 V).
 Shared: B1 interface, B2 charger, B3 OV cut + TVS, B4 ARM detect, B5 dump, B6 VCAP sense, B7 FIRE one-shot, B8 output
 SCR, B11 delivery sense.
 
@@ -37,7 +38,7 @@ FP = {  # KiCad 10 standard library footprints (checked to exist 2026-12-08) or 
 PARTS = []   # (ref, value, fp, lcsc, {pin: net}, block, why, variants, pinchk)
 
 
-VARIANTS = ("MARX", "XFMR", "DIRECT", "HYBRID")
+VARIANTS = ("MARX", "XFMR", "DIRECT", "HYBRID", "SPLIT")
 
 
 def P(ref, value, fp, pins, block, why, lcsc="", variants=VARIANTS, pinchk=False, dnf=False):
@@ -131,12 +132,13 @@ NPN("Q6", "IB", "GND", "FT", "B7", "interlock: no FIRE while CHG_FAST is up")
 R("R31", "1k", "FT", "FB", "B7", "driver base")
 NPN("Q7", "FB", "TRIG", "VBAT", "B7", "emitter follower: TRIG ~ VBAT - 0.7 V for ~170 us")
 # ---- B8 output SCR (both variants)
-R("R32", "47", "TRIG", "GO", "B8", "SCR gate current ~40 mA")
+NOSPLIT = ("MARX", "XFMR", "DIRECT", "HYBRID")   # SPLIT has its own floating SCR (Q10)
+R("R32", "47", "TRIG", "GO", "B8", "SCR gate current ~40 mA", variants=NOSPLIT)
 P("Q8", "BT151D", "DPAK", {"1": "SCRK", "2": "SW", "3": "GO"}, "B8",
   "output SCR: Marx load return / transformer primary switch (pins 1 K, 2 A tab, 3 G: EasyEDA C967628 = KiCad TO-252-2)",
-  lcsc="C967628")
-R("R33", "1k", "GO", "SCRK", "B8", "gate-cathode")
-C("C13", "10nF", "GO", "SCRK", "B8", "gate dv/dt")
+  lcsc="C967628", variants=NOSPLIT)
+R("R33", "1k", "GO", "SCRK", "B8", "gate-cathode", variants=NOSPLIT)
+C("C13", "10nF", "GO", "SCRK", "B8", "gate dv/dt", variants=NOSPLIT)
 R("R34", "0", "SCRK", "RET", "B8", "MARX, DIRECT, HYBRID: SCR cathode through the shunt (load current = SCR current)", fp="2512", variants=("MARX", "DIRECT", "HYBRID"))
 R("R35", "0", "SCRK", "GND", "B8", "XFMR: SCR cathode to ground (primary current is not delivery)", fp="2512", variants=("XFMR",))
 # ---- B11 delivery sense
@@ -152,12 +154,33 @@ P("E2", "electrode 2", "PAD1", {"1": "E2"}, "B9", "HV wire to electrode 2")
 R("R39", "0", "E2", "SW", "B9", "MARX, DIRECT: electrode 2 is the load return into the output SCR", fp="2512", variants=("MARX", "DIRECT", "HYBRID"))
 # DIRECT (stint 1, 2026-12-08): no step-up; electrode 1 on the store, the low-side SCR fires the store through the animal.
 P("C15", "3.3uF 450V", "ELEC8", {"1": "HV", "2": "GND"}, "B9-Direct", "0.16 J at 312 V: ~0.14 J into 400 ohm like the transformer (sim/output_compare.py --only DIRECT); Yunxing -40..105 C",
-  lcsc="C783491", variants=("DIRECT", "HYBRID"))
+  lcsc="C783491", variants=("DIRECT", "HYBRID", "SPLIT"))
 R("R204", "0", "HV", "OUT", "B9-Direct", "electrode 1 straight on the store", fp="2512", variants=("DIRECT",))
 R("R40", "0", "E2", "RET", "B9", "XFMR: electrode 2 returns through the shunt (secondary current = delivery)", fp="2512", variants=("XFMR",))
 P("T2", "output transformer (off board)", "PAD4", {"P1": "HV", "P2": "SW", "S1": "OUT", "S2": "E2"}, "B9",
   "XFMR: fence-energiser or hand-wound part on wire pads; S2 at the end that swings positive (sim/system.py note)",
   variants=("XFMR",))
+# SPLIT (stint 3, 2026-12-08; owner reversed 600 V, #116 c, designed for completeness): +-312 V, 624 V across a
+# 1:20 transformer. Second ATB on the same NMOS (sim/charger_split.py), its secondary wound the other way.
+P("T4", "TDK ATB322524-0110", "ATB", {"1": "VBAT", "4": "DRAIN", "2": "NA", "3": "NB"}, "B9-Split",
+  "second flash transformer, primaries in parallel (cut resistor must drop to ~0.43 ohm: sim/charger_split.py)", lcsc="C249001", variants=("SPLIT",))
+R("R208", "0", "NA", "GND", "B9-Split", "polarity option A (fitted)", fp="2512", variants=("SPLIT",))
+R("R209", "0", "NB", "NSEC", "B9-Split", "polarity option A (fitted)", fp="2512", variants=("SPLIT",))
+R("R210", "0", "NA", "NSEC", "B9-Split", "polarity option B", fp="2512", variants=("SPLIT",), dnf=True)
+R("R211", "0", "NB", "GND", "B9-Split", "polarity option B", fp="2512", variants=("SPLIT",), dnf=True)
+D("D12", "US1M", "NEG", "NSEC", "B9-Split", "negative rectifier", fp="SMA", variants=("SPLIT",))
+P("C17", "3.3uF 450V", "ELEC8", {"1": "GND", "2": "NEG"}, "B9-Split", "negative store", lcsc="C783491", variants=("SPLIT",))
+for i, (a, b) in enumerate([("GND", "NB1"), ("NB1", "NB2"), ("NB2", "NEG")]):
+    R(f"R{212+i}", "1.1M", a, b, "B9-Split", "negative-rail passive bleed, tau ~11 s. GAP: no dump, OV cut or sense on this rail (needs level-shifted control; not designed)", fp="1206", variants=("SPLIT",))
+P("T5", "output transformer 1:20 (off board)", "PAD4", {"P1": "HV", "P2": "SP", "S1": "OUT", "S2": "E2"}, "B9-Split",
+  "custom 1:20, 30 uH series (sim/output_compare.py --only SPLIT)", variants=("SPLIT",))
+P("Q10", "BT151D", "DPAK", {"1": "NEG", "2": "SP", "3": "GS"}, "B9-Split", "SCR between the rails (cathode at -312 V)", lcsc="C967628", variants=("SPLIT",))
+R("R215", "1k", "GS", "NEG", "B9-Split", "gate-cathode", variants=("SPLIT",))
+R("R216", "1k", "SP", "SA1", "B9-Split", "opto gate feed from the anode", fp="1206", variants=("SPLIT",))
+P("U4", "MOC3052SM", "OPTO", {"1": "SL", "2": "GND", "3": "NC_U4", "4": "GS", "5": "NC5_U4", "6": "SA1"}, "B9-Split",
+  "floating trigger: LED at GND, output at -312 V", lcsc="C3014301", variants=("SPLIT",))
+R("R217", "100", "TRIG", "SL", "B9-Split", "opto LED", variants=("SPLIT",))
+R("R218", "0", "E2", "RET", "B9-Split", "secondary return through the shunt, like XFMR", fp="2512", variants=("SPLIT",))
 # HYBRID (stint 2, 2026-12-08): a small kV trigger pulse breaks the hair, then the 3.3 uF store delivers through it.
 for i in range(8):   # main path: store -> 8 x US1M (8 kV) -> electrode 1; blocks the trigger pulse from the store
     D(f"DH{i+1}", "US1M", "HV" if i == 0 else f"HM{i}", "OUT" if i == 7 else f"HM{i+1}", "B9-Hybrid",
@@ -216,7 +239,7 @@ def check(variant):
             if len(pins) != 1: errs.append(f"no-connect net {net} has {len(pins)} pins")
         elif len(pins) < 2:
             errs.append(f"net {net} has one pin only: {pins}")
-    for must in ("VBAT", "GND", "ARM", "FIRE", "VCAP_ADC", "HIT", "HV", "OUT", "E2", "SW", "TRIG", "CHGF", "CHGS"):
+    for must in ("VBAT", "GND", "ARM", "FIRE", "VCAP_ADC", "HIT", "HV", "OUT", "E2", "TRIG", "CHGF", "CHGS") + (("SP", "NEG") if variant == "SPLIT" else ("SW",)):
         if must not in nets: errs.append(f"net {must} missing")
     return nets, refs, errs, warn
 
