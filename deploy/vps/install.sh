@@ -22,8 +22,9 @@ sudo -n true 2>/dev/null || { echo "no sudo window: the owner runs vps-sudo firs
 [ -f "$SRC/pyproject.toml" ] || { echo "no code in $SRC: run deploy/vps/push.sh on the laptop"; exit 1; }
 
 say "packages (postgres + postgis, build tools for the collar firmware library)"
+# PostGIS and the server upgrade together: 2026-12-08 a PostGIS built for 16.16 on a 16.15 server took the demo down.
 sudo apt-get update -qq
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq postgresql postgresql-16-postgis-3 cmake ninja-build \
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq postgresql postgresql-16 postgresql-client-16 libpq5 postgresql-16-postgis-3 cmake ninja-build \
     python3-venv >/dev/null
 # Ubuntu's package takes the next free port if 5432 is in use: read the one it chose.
 PGPORT=$(pg_lsclusters -h | awk '$1=="16" && $2=="main" {print $3}')

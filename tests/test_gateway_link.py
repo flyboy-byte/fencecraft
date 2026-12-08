@@ -11,7 +11,7 @@ import pytest
 
 from opcodec import F_ACK_REQ, UsbDeframer, usb_event_stored, usb_parse
 
-gw = pytest.importorskip("base.agent.gateway")
+gw = pytest.importorskip("base_agent.gateway")
 try:
     gw.find_lib()
 except FileNotFoundError:

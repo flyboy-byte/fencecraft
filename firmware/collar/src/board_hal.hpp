@@ -33,6 +33,8 @@ class BoardHal final : public op::CollarHal, public op::RadioHal, public op::Sti
   // Sleep until `until_ms` or until a radio frame or a GPS fix arrives.
   void sleep_until(uint64_t until_ms);
   uint32_t failed_parts() const { return failed_; }
+  // Base-radio mode (firmware/base_l1): keep the receiver open whenever not sending. Call again after each send.
+  void listen_always() { rx_from_ = 0; rx_until_ = UINT64_MAX; }
 
   // CollarHal
   uint64_t now_ms() override;

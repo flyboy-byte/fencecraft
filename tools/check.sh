@@ -16,7 +16,7 @@ fw=$(firmware/build/op_tests | tail -1)
 echo "firmware: $fw"
 # The same core built for the real board (Phase 2), where Zephyr is set up (tools/build_collar.sh does it once).
 if [ -d runs/zephyr/zephyr/.git ]; then
-  board=$(tools/build_collar.sh 2>&1 | tail -1)
+  board="$(tools/build_collar.sh 2>&1 | tail -1); $(tools/build_collar.sh base 2>&1 | tail -1)"
 else
   board="skipped: Zephyr not set up (tools/build_collar.sh)"
 fi

@@ -1,0 +1,15 @@
+mainmenu "Fencecraft base radio"
+
+config FC_LORA_FREQ_HZ
+	int "LoRa frequency, Hz"
+	default 915000000
+	help
+	  US 902-928 MHz (protocol-spec). A bench value: channel plan and hopping come before any sale.
+
+config FC_LORA_TX_DBM
+	int "LoRa transmit power, dBm"
+	default 20
+	help
+	  The simulator's collar value (tx_dbm_collar). The SX1262 tops out at +22 dBm.
+
+source "Kconfig.zephyr"

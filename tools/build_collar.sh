@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Build the collar firmware for the real board (Seeed Wio Tracker L1, Zephyr; #51, #101, ROADMAP Phase 2).
 #   tools/build_collar.sh            # sets up Zephyr the first time (~2 GB in runs/zephyr, git-ignored), then builds
+#   tools/build_collar.sh base       # the base radio on a second L1 instead (firmware/base_l1)
 # Output: runs/zephyr/build-collar/zephyr/zephyr.uf2 (double-tap reset on the board, copy it to the USB drive).
 # Needs: python3, cmake, ninja, dtc and the GNU Arm compiler (arm-none-eabi-gcc); the Zephyr SDK isn't needed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+APP=collar; [ "${1:-}" = base ] && APP=base_l1
 ZEPHYR_REF=v4.5.0            # the first release with the Wio Tracker L1 board file
 top=runs/zephyr
 if [ ! -d "$top/zephyr/.git" ]; then
@@ -18,10 +20,10 @@ git -C "$top/zephyr" checkout -q "$ZEPHYR_REF"
 "$top/.venv/bin/pip" -q install -r "$top/zephyr/scripts/requirements-base.txt"
 export ZEPHYR_TOOLCHAIN_VARIANT=gnuarmemb GNUARMEMB_TOOLCHAIN_PATH=${GNUARMEMB_TOOLCHAIN_PATH:-/usr}
 export ZEPHYR_BASE="$PWD/$top/zephyr" PATH="$PWD/$top/.venv/bin:$PATH"
-(cd "$top" && west build -p auto -b wio_tracker_l1 ../../firmware/collar -d build-collar) > "$top/build-collar.log" 2>&1 \
-  || { tail -30 "$top/build-collar.log"; exit 1; }
-if grep -E "firmware/(collar|common)/[^ ]*:[0-9]+:[0-9]+: (warning|error)" "$top/build-collar.log"; then
-  echo "collar: warnings in our code"; exit 1
+(cd "$top" && west build -p auto -b wio_tracker_l1 ../../firmware/$APP -d build-$APP) > "$top/build-$APP.log" 2>&1 \
+  || { tail -30 "$top/build-$APP.log"; exit 1; }
+if grep -E "firmware/(collar|base_l1|common)/[^ ]*:[0-9]+:[0-9]+: (warning|error)" "$top/build-$APP.log"; then
+  echo "$APP: warnings in our code"; exit 1
 fi
-grep -E "^ *(FLASH|RAM):" "$top/build-collar.log" | tail -2
-echo "collar: built $top/build-collar/zephyr/zephyr.uf2"
+grep -E "^ *(FLASH|RAM):" "$top/build-$APP.log" | tail -2
+echo "$APP: built $top/build-$APP/zephyr/zephyr.uf2"
