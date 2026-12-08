@@ -146,7 +146,7 @@ Proposed: D or B to get first numbers, A for collars; ask a winding house for a 
 Series L: as designed leakage (no part, but a controlled spec at the winding house) or a discrete air-core coil (~7.5 µH,
 a few turns, catalog-controllable): open.
 
-### B9 architectures, one stint each (owner, 2026-12-08: design every one we've gone round on, then choose)
+### B9 architectures, one stint each (owner, 2026-12-08: design every one we've gone round on; all six carried to the board as fitting variants, #116 k)
 Same front end (B1-B8, B11). Each stint: circuit as a variant in `gen/gen_sch.py`, `sim/output_compare.py --only <X>`
 on the same five loads, sized for ~0.14 J into 400 Ω (what A gives), one row here.
 | # | Architecture | Stint | Into 400 Ω | Into 50 Ω (wet) | Into hair / air | Output parts | Status |
