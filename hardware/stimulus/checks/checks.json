@@ -1,1 +1,1 @@
-[]
+[{"name": "charger sim (ngspice)", "cmd": ["python3", "sim/charger.py"], "files": ["sim/charger.py"]}]

@@ -1,6 +1,6 @@
 # STATE — Open Pasture pulse board
 
-Status: Stage 1, sprint planned (2026-12-08): rev A **bench board**, plan below. Scope: `SCOPE.md`; design `DESIGN.md` (v0, 2026-11-26, to refresh on sprint day 1).
+Status: Stage 1, sprint **day 1 in progress** (2026-12-08): charger chosen and simulated (DESIGN.md "Charger for rev A"), check passes; next: OV cut + dump + discharge sims, every remaining part with live stock. Scope: `SCOPE.md`; design `DESIGN.md` (v0, 2026-11-26, to refresh on sprint day 1).
 Revision in progress: none yet   Revisions used (never reused): none
 Review pages: none yet
 
@@ -68,7 +68,12 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
 | bring-up | owner + Claude | T1-T9 on the multimeter, spark, fence tester, an L1 driving ARM/FIRE, GPS watched while it fires | Results below |
 
 ## Open questions (with Claude's proposed default)
-- **Charger chip (found 2026-12-08):** the v0 pick LT3750 has **3 in stock** at JLC ($10.74, live 2026-12-08). LT3751 is in
+- ~~**Charger chip**~~ DECIDED day 1 (2026-12-08, PROPOSED (Claude)): **discrete flyback** on a TDK ATB322524 xenon-flash
+  transformer, peak-current cut in hardware, frequency from firmware; LT3751 not needed. Sim passes (`sim/charger.py`).
+  Pass marks changed once after the first runs, with why in the script: peak current 1.0 → 1.2 A (TDK DC-bias curve),
+  charge-time gate at 3.0 → 3.5 V (the collar never pulses below 15 % battery). At 3.0 V the charge is 3.3 s and the
+  firmware's 3 s timeout skips the pulse.
+- (history) **Charger chip (found 2026-12-08):** the v0 pick LT3750 has **3 in stock** at JLC ($10.74, live 2026-12-08). LT3751 is in
   stock (C671369, 2,438, $11.68, HTSSOP-20) but needs VCC ≥ 4.75 V, so a 5 V boost beside it. Third way: a discrete flyback
   whose MOSFET is driven by the AC-coupled ARM wave itself (no wave, no charging; cheapest; charge control in firmware,
   ceiling still in the cap + OV cut). Default: decide on day 1 by simulation, lean discrete if the sim is clean.
@@ -78,7 +83,11 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
 
 ## Checks
 <!-- checks:start -->
-Not run yet. `checks/run_all.py` writes this table from `checks/checks.json`; don't edit it by hand.
+| Check | Result | Summary | Date | Files (sha256/12) |
+| --- | --- | --- | --- | --- |
+| charger sim (ngspice) | PASS | PASS charger sim | 2026-12-08 | `charger.py` 0dacfac502c3 |
+
+Written by `checks/run_all.py` at commit bf159e9. Don't edit by hand.
 <!-- checks:end -->
 
 ## Bring-up results

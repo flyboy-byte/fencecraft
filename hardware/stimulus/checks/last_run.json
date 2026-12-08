@@ -1,0 +1,14 @@
+{
+ "date": "2026-12-08",
+ "git_head": "bf159e9",
+ "results": [
+  {
+   "name": "charger sim (ngspice)",
+   "status": "pass",
+   "summary": "PASS charger sim",
+   "files": {
+    "sim/charger.py": "0dacfac502c3"
+   }
+  }
+ ]
+}

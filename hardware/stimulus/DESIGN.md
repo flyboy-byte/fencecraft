@@ -40,6 +40,43 @@ pulse transformer secondary (floating, HV wire) ──► 2 electrodes
 | D12 | **Series L on the primary** (value from sim/bench, 10-50 µH INF) | Limits dI/dt for the SCR and slows the edge (less RFI, §9.3), as fence chargers do | Rely on the transformer's leakage only |
 | D13 | **Pulse transformer: bench = small-engine CDI ignition coil; collar = custom small ferrite part sized from bench data** | A CDI coil is made exactly for "a few hundred volts on a cap dumped by an SCR" and is cheap (INF ~$8). It's far too heavy for a collar, but it gives real numbers to spec the small one | Teardown of a 0.04-0.15 J solar fence charger (real but $170-200 each, REP); hand-wound EE core |
 
+
+## Charger for rev A (2026-12-08, PROPOSED (Claude); replaces D4's LT3750)
+**Why the change:** live JLC stock 2026-12-08: LT3750 3, LT3751 2,438 but needs VCC ≥ 4.75 V (a boost beside it),
+and every one-cell photoflash charger is gone (LT3468 0, LT3484 14, LT3585 8, LT3485 0). So a discrete flyback.
+
+```
+ARM (MCU PWM 3.3 V) ─ 1 nF ─┬─ 2.2 kΩ ─ GND          (AC coupling: DC, low or floating ARM = no switching)
+                            ├─ Schottky to GND        (DC restore, every edge starts from 0 V)
+                            ├─ NPN collector          (peak-current cut: pulls the input low at I_LIM)
+                            └─ Schmitt buffer (VBAT) ─ 4.7 Ω ─ NMOS gate
+VBAT ─ ATB322524 primary ─ NMOS drain;  NMOS source ─ 0.82 Ω ─ GND;  0.82 Ω → 22 Ω → NPN base (I_LIM ≈ 0.75 A)
+drain ─ RCD clamp (fast diode, 22 nF ∥ 4.7 kΩ to VBAT)
+secondary ─ HV diode ─ C_STORE (33 µF 450 V, through-hole, swappable)
+```
+- **Transformer: TDK ATB322524-0110** (xenon-flash step-up, 1:10.2, 7 µH, 500 V rms, -40..85 °C, 0.7 A rms; LCSC C249001,
+  641 in stock, $0.96; **DOC** TDK datasheet). Chosen over the ATB322515 because its DC-bias curve holds ≥ 4.7 µH to
+  1.2 A (the 322515 is 3 µH at 1 A). Mouser lists it NRND: fine for a bench board, find a successor before collars.
+  Fallback footprint not fitted: none on rev A (Würth 750032052, 1:10, 77 in stock, $12.68, 29 × 22 mm, too big to carry).
+- **Switch: HL2310A** (60 V, 3 A, 125 mΩ at 4.5 V, Vgs(th) 2 V, SOT-23, JLC preferred, C7420347). Risk: at a 3.0 V
+  cell the gate sees ~3 V; check its Rds at 2.5-3 V in the datasheet before the schematic.
+- **Firmware drives the frequency** from VCAP_SENSE (boundary mode with 30% margin: `f_sched` in `sim/charger.py`), 47 kHz
+  at 0 V rising to ~450-590 kHz near 250 V. Getting it wrong costs efficiency, never a bigger pulse: the cut bounds the
+  current, the cap and OV cut bound the energy.
+
+**Simulated (ngspice, `sim/charger.py`, a check in `checks/checks.json`; model values DOC where marked, rest guessed):**
+| VBAT | 0 → 1 J (246 V on 33 µF) | peak primary | peak Vds |
+|---|---|---|---|
+| 3.0 V | 3.32 s (over the 3 s firmware timeout: pulse skipped, safe) | ≤ 0.76 A | ≤ 27 V |
+| 3.5 V | 2.23 s | ≤ 0.84 A | ≤ 28 V |
+| 3.7 V | 2.00 s | ≤ 0.91 A | ≤ 28 V |
+| 4.2 V | 1.70 s | ≤ 1.06 A | ≤ 29 V |
+| fault: ARM at 300 kHz from 0 V | (core never resets) | 0.94 A, 0.49 W in | 16 V |
+| fault: ARM held high | no switching | 0 | 3.8 V |
+Efficiency 30-72% (low at 0 V and near 250 V; the secondary's 60 Ω max DCR). Battery draw ≤ 1.3 W while charging
+(~0.35 A at 3.7 V): the collar side needs its bulk cap. Lessons from the runs: a model without winding resistance rang
+and made energy from nothing; the AC coupling needed a DC restore or its baseline drifted at high frequency.
+
 ## 3. Numbers (INF, arithmetic; to be confirmed by sim and bench)
 **Energy ceiling.** E = ½CV². Worst case = C at +20% and V at the 265 V OV cut.
 
