@@ -22,6 +22,22 @@ V0, E = 312.0, 0.33
 LOADS = {"400": "RL out 0 400", "50": "RL out 0 50", "2k": "RL out 0 2k", "open": "RL out 0 10Meg\nCL out 0 15p",
          "hair": "RL out 0 100Meg\nCL out 0 50p"}   # hair: electrodes on hair, no breakdown modelled (unmeasured)
 RLV = {"400": 400, "50": 50, "2k": 2000, "open": 1e7, "hair": 1e8}
+# Hair gap then a 400 ohm cow (2026-12-08, stint 2): the gap conducts once |V| > VBD and stays on while > 50 mA flows
+# (an arc), 1 ohm when on, 50 pF across it. VBD is the unmeasured number: run at 1, 2 and 4 kV.
+GAP = """CHG out 0 50p
+VGAP out g1 0
+SG g1 g2 m 0 SWG
+.model SWG SW(Vt=0.5 Vh=0.1 Ron=1 Roff=1e10)
+RSKIN g2 0 400
+BLAT 0 m I = 1e-3 * ((abs(v(out)) > {vbd}) - (abs(i(VGAP)) < 0.05) * (abs(v(out)) < {vbd}))
+CM m 0 10p
+DM1 m mh DLAT
+VMH mh 0 1
+DM0 0 m DLAT
+.model DLAT D(Is=1e-12 N=0.5)"""
+for _v in (1000, 2000, 4000):
+    LOADS[f"gap{_v//1000}k"] = GAP.format(vbd=_v)
+    RLV[f"gap{_v//1000}k"] = 400
 SW = """.model SWM SW(Vt=2.5 Vh=0 Ron=0.05 Roff=1e10)
 .model DSW D(Is=1e-9 Rs=0.01 N=1.5 BV=5k)
 VTRIG trig 0 PWL(0 0 {tf} 0 {tf2} 5)"""
@@ -30,7 +46,7 @@ COMMON = """.options method=gear reltol=1e-3 abstol=1e-9 vntol=1e-4 itl4=300 chg
 .tran {step} {tstop} 0 {step} UIC
 .control
 run
-let pl = v(out)*v(out)/{rl}
+let pl = {pl}
 meas tran eload integ pl from={tf} to={tstop}
 meas tran vpk max v(out) from={tf} to={tstop}
 meas tran vmin min v(out) from={tf} to={tstop}
@@ -105,12 +121,39 @@ LOUT b out 1u
     return net, "i(LOUT)", 20e-3, "meas tran vcend find v(hv) at=19.9m", dict(parts=f"1 cap {c*1e6:.1f} uF 450 V, 1 SCR (both shared with the other routes): no output parts")
 
 
+def hybrid(load, c=3.3e-6, ct=47e-9, n=20):
+    """E (stint 2, 2026-12-08): kV trigger pulse breaks the hair, the 312 V store delivers the energy.
+    Main: 3.3 uF store -> SCR -> HV diode (>= 5 kV, blocks the trigger pulse) -> electrode.
+    Trigger: 47 nF at 312 V (2.3 mJ) -> small SCR -> 1:20 trigger coil (Lp 20 uH, k 0.95, guesses; catalog part not
+    found 2026-12-08) -> HV diode -> the same electrode. Both SCRs fire on the same FIRE edge."""
+    net = f"""* hybrid
+CS hv 0 {c} IC={V0}
+DREV 0 hv DSW
+S1 hv a trig 0 SWM
+DS a b DSW
+LOUT b out 1u
+CT tp 0 {ct} IC={V0}
+ST tp tq trig 0 SWM
+DST tq tr DSW
+LTP tr 0 20u
+LTS ts 0 {20e-6*n*n}
+KTR LTP LTS 0.95
+RTS ts ts2 200
+CTS ts2 0 10p
+DTO ts2 out DSW
+{LOADS[load]}
+{SW}
+"""
+    return net, "i(LOUT)", 20e-3, "meas tran vcend find v(hv) at=19.9m", dict(parts=f"store {c*1e6:.1f} uF, trigger cap {ct*1e9:.0f} nF, 2nd SCR, 1:{n} trigger coil (source open), 2 HV diodes >= 5 kV")
+
+
 def run(kind, load):
-    net, isw, tstop, extra, info = {"XFMR": xfmr, "MARX": marx, "CW": cw, "DIRECT": direct}[kind](load)
+    net, isw, tstop, extra, info = {"XFMR": xfmr, "MARX": marx, "CW": cw, "DIRECT": direct, "HYBRID": hybrid}[kind](load)
     tf = 1e-6 if kind != "CW" else 2.0e-3 + 1e-6
     rl = RLV[load]
-    step = {"CW": "20n", "DIRECT": "200n"}.get(kind, "5n")
-    net = net.format(tf=tf, tf2=tf + 1e-8) + COMMON.format(step=step, tstop=tstop, tf=tf, rl=rl, tend=tstop * 0.999, isw=isw, extra=extra)
+    step = {"CW": "20n", "DIRECT": "200n", "HYBRID": "20n"}.get(kind, "5n")
+    pl = "v(g2)*v(g2)/400" if load.startswith("gap") else f"v(out)*v(out)/{rl}"
+    net = net.format(tf=tf, tf2=tf + 1e-8) + COMMON.format(step=step, tstop=tstop, tf=tf, rl=rl, tend=tstop * 0.999, isw=isw, extra=extra, pl=pl)
     with tempfile.NamedTemporaryFile("w", suffix=".cir", delete=False) as fh:
         fh.write(net); path = fh.name
     res = subprocess.run(["ngspice", "-b", path], capture_output=True, text=True, timeout=900)
@@ -128,7 +171,8 @@ def run(kind, load):
 def main():
     os.makedirs(OUT, exist_ok=True)
     kinds = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else ["XFMR", "MARX", "CW", "DIRECT"]
-    rows = [run(k, l) for k in kinds for l in ("400", "50", "2k", "open", "hair")]
+    loads = sys.argv[sys.argv.index("--loads") + 1].split(",") if "--loads" in sys.argv else ["400", "50", "2k", "open", "hair", "gap1k", "gap2k", "gap4k"]
+    rows = [run(k, l) for k in kinds for l in loads]
     print(f"{'option':>5} {'load':>5} {'E load J':>8} {'Vpk kV':>7} {'I switch A':>10} {'left after':>11}")
     for r in rows:
         vp = max(abs(r["vpk"]), abs(r["vmin"]))

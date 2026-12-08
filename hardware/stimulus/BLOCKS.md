@@ -155,9 +155,16 @@ on the same five loads, sized for ~0.14 J into 400 Ω (what A gives), one row he
 | B | opto-triggered 10-stage Marx | done earlier | 0.147 J, 3.0 kV, µs | 0.126 J | 3.1 kV appears | ~90 catalog | sim + netlist (MARX) |
 | C | Cockcroft-Walton ladder | 4 | (0.27 J at 0.33 stored) | 0.27 J | 2.9 kV, stays charged | needs AC drive | compared only |
 | D | direct 312 V, no step-up | **1, done** | 0.160 J, 312 V, **1.3 ms** | 0.160 J | **nothing: 312 V can't cross hair (INF, unmeasured)** | none | sim + netlist (DIRECT) |
-| E | hybrid: kV trigger to break the hair, energy at 312 V | 2 | | | | | next |
+| E | hybrid: kV trigger breaks the hair, energy at 312 V | **2, done** | 0.161 J, ms | 0.160 J | 5.4 kV into air; through 1/2/4 kV gaps: **0.160 J** | 1:20 trigger coil (**no catalog part found**), 2nd SCR, 47 nF, 16 × US1M | sim + netlist (HYBRID) |
 | F | 600 V split ±300 V + transformer | 3 | | | | | owner reversed (#116 c); designed for completeness |
 Dead, no stint: breakover-cascade Marx (failed, A1); a fence-energiser transformer (a sourcing route for A).
+Hair-gap model (stint 2): a gap that conducts above V_bd and holds while > 50 mA flows, then 400 Ω. V_bd is
+unmeasured; run at 1, 2, 4 kV. Delivered through the gap: A 0.136 J (all three), B 0.327 J (the 0.33 J-stored Marx of
+the comparison), D **0** (312 V never breaks it), E 0.160 J. So D only works if hair breaks below ~300 V, and E is D
+plus a ~2 mJ kV starter.
+E notes: kV only for breakdown, energy at 312 V, so the output magnetics are tiny (2.3 mJ) instead of the full pulse;
+but no stocked trigger coil was found (JLC, a DigiKey search), so its one magnetic is still a sourcing question,
+smaller than A's. Relies on the hair arc holding at 312 V once struck (INF, the model assumes it).
 D notes: simplest possible (no output parts at all); the pulse is ms long, not µs (IEC 60335-2-76 allows up to 10 ms,
 INF from memory of the standard, check); full energy into a wet animal, like B; useless if the hair gap needs kV.
 

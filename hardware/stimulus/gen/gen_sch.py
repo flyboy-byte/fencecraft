@@ -6,6 +6,7 @@ One board, two output stages by fitting (owner, #116 i):
   XFMR  C_STORE 6.8 uF + an off-board output transformer on 4 pads (a fence-energiser part or hand-wound; #116 j: no
         custom-winding dependency); Marx stages 2-10 not fitted.
   DIRECT 3.3 uF store, electrode 1 on the store, low-side SCR: no step-up (stint 1, 2026-12-08).
+  HYBRID kV trigger coil breaks the hair, the 3.3 uF store delivers through two 8 kV diode strings (stint 2, 2026-12-08).
 Shared: B1 interface, B2 charger, B3 OV cut + TVS, B4 ARM detect, B5 dump, B6 VCAP sense, B7 FIRE one-shot, B8 output
 SCR, B11 delivery sense.
 
@@ -36,7 +37,7 @@ FP = {  # KiCad 10 standard library footprints (checked to exist 2026-12-08) or 
 PARTS = []   # (ref, value, fp, lcsc, {pin: net}, block, why, variants, pinchk)
 
 
-VARIANTS = ("MARX", "XFMR", "DIRECT")
+VARIANTS = ("MARX", "XFMR", "DIRECT", "HYBRID")
 
 
 def P(ref, value, fp, pins, block, why, lcsc="", variants=VARIANTS, pinchk=False, dnf=False):
@@ -136,7 +137,7 @@ P("Q8", "BT151D", "DPAK", {"1": "SCRK", "2": "SW", "3": "GO"}, "B8",
   lcsc="C967628")
 R("R33", "1k", "GO", "SCRK", "B8", "gate-cathode")
 C("C13", "10nF", "GO", "SCRK", "B8", "gate dv/dt")
-R("R34", "0", "SCRK", "RET", "B8", "MARX, DIRECT: SCR cathode through the shunt (load current = SCR current)", fp="2512", variants=("MARX", "DIRECT"))
+R("R34", "0", "SCRK", "RET", "B8", "MARX, DIRECT, HYBRID: SCR cathode through the shunt (load current = SCR current)", fp="2512", variants=("MARX", "DIRECT", "HYBRID"))
 R("R35", "0", "SCRK", "GND", "B8", "XFMR: SCR cathode to ground (primary current is not delivery)", fp="2512", variants=("XFMR",))
 # ---- B11 delivery sense
 R("R36", "0.1 1%", "RET", "GND", "B11", "shunt: 48 A (wet, sim) -> 4.8 V; 7.4 A (400 ohm) -> 0.74 V. Was 0.5 ohm in sim/system.py: 24 V at 48 A would kill the ADC", fp="2512")
@@ -148,15 +149,29 @@ D("D11", "BZT52C3V0", "GND", "HIT", "B11", "keeps HIT under 3.3 V for the MCU AD
 # ---- electrodes and the two output stages
 P("E1", "electrode 1", "PAD1", {"1": "OUT"}, "B9", "HV wire to electrode 1")
 P("E2", "electrode 2", "PAD1", {"1": "E2"}, "B9", "HV wire to electrode 2")
-R("R39", "0", "E2", "SW", "B9", "MARX, DIRECT: electrode 2 is the load return into the output SCR", fp="2512", variants=("MARX", "DIRECT"))
+R("R39", "0", "E2", "SW", "B9", "MARX, DIRECT: electrode 2 is the load return into the output SCR", fp="2512", variants=("MARX", "DIRECT", "HYBRID"))
 # DIRECT (stint 1, 2026-12-08): no step-up; electrode 1 on the store, the low-side SCR fires the store through the animal.
 P("C15", "3.3uF 450V", "ELEC8", {"1": "HV", "2": "GND"}, "B9-Direct", "0.16 J at 312 V: ~0.14 J into 400 ohm like the transformer (sim/output_compare.py --only DIRECT); Yunxing -40..105 C",
-  lcsc="C783491", variants=("DIRECT",))
+  lcsc="C783491", variants=("DIRECT", "HYBRID"))
 R("R204", "0", "HV", "OUT", "B9-Direct", "electrode 1 straight on the store", fp="2512", variants=("DIRECT",))
 R("R40", "0", "E2", "RET", "B9", "XFMR: electrode 2 returns through the shunt (secondary current = delivery)", fp="2512", variants=("XFMR",))
 P("T2", "output transformer (off board)", "PAD4", {"P1": "HV", "P2": "SW", "S1": "OUT", "S2": "E2"}, "B9",
   "XFMR: fence-energiser or hand-wound part on wire pads; S2 at the end that swings positive (sim/system.py note)",
   variants=("XFMR",))
+# HYBRID (stint 2, 2026-12-08): a small kV trigger pulse breaks the hair, then the 3.3 uF store delivers through it.
+for i in range(8):   # main path: store -> 8 x US1M (8 kV) -> electrode 1; blocks the trigger pulse from the store
+    D(f"DH{i+1}", "US1M", "HV" if i == 0 else f"HM{i}", "OUT" if i == 7 else f"HM{i+1}", "B9-Hybrid",
+      "main-path blocking string, 8 x 1 kV (trigger reaches ~5.4 kV into air)", fp="SMA", variants=("HYBRID",))
+R("R205", "10k", "HV", "TP", "B9-Hybrid", "charges the trigger cap with the store", fp="1206", variants=("HYBRID",))
+P("C16", "47nF 630V film", "FILM10", {"1": "TP", "2": "GND"}, "B9-Hybrid", "trigger energy 2.3 mJ at 312 V", variants=("HYBRID",))
+P("T3", "trigger coil 1:20 (off board)", "PAD4", {"P1": "TP", "P2": "TA", "S1": "TS", "S2": "GND"}, "B9-Hybrid",
+  "xenon-style trigger coil; no catalog part found 2026-12-08 (source open); sim: Lp 20 uH, k 0.95", variants=("HYBRID",))
+P("Q9", "BT151D", "DPAK", {"1": "GND", "2": "TA", "3": "GT"}, "B9-Hybrid", "trigger SCR", lcsc="C967628", variants=("HYBRID",))
+R("R206", "47", "TRIG", "GT", "B9-Hybrid", "trigger SCR gate, same FIRE edge as Q8", variants=("HYBRID",))
+R("R207", "1k", "GT", "GND", "B9-Hybrid", "gate-cathode", variants=("HYBRID",))
+for i in range(8):   # trigger path: coil secondary -> 8 x US1M -> electrode 1
+    D(f"DT{i+1}", "US1M", "TS" if i == 0 else f"TM{i}", "OUT" if i == 7 else f"TM{i+1}", "B9-Hybrid",
+      "trigger-path string, 8 x 1 kV", fp="SMA", variants=("HYBRID",))
 # Marx: stage k cap between T_k and B_k (T_1 = HV, B_1 = GND, T_10 = OUT). Charge links 2 x 1k 2512 (200 V parts).
 N = 10
 T = lambda k: "HV" if k == 1 else ("OUT" if k == N else f"MT{k}")
