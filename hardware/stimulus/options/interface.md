@@ -11,16 +11,16 @@ power system and firmware can be designed now and an option fitted later (or swa
 | Item | Value | Source |
 |---|---|---|
 | Signals | VBAT, GND, ARM (wave), FIRE (edge), VCAP_ADC (0-3.3 V), HIT (peak hold), electrode return | `../pinmap.csv`, gen_sch.py |
-| Energy per pulse from the cell | ~0.5 J for 0.33 J stored (charger efficiency ~65 %, reason) | charger.py P(V) |
-| Peak cell current while charging | ~150-200 mA (reason, from ~0.4 W out at 3.7 V); to confirm in `sim/charger.py` | sim/reason |
-| Charge time | ~0.8-1.3 s per 0.33 J at 3.7 V; longer cold | system.py |
+| Energy per pulse from the cell | 0.53-0.61 J for 0.33 J stored (54-63 % overall; efficiency falls to 30-45 % near 300 V) | sim, charger.json integrated |
+| Cell current while charging | **average up to 275 / 337 / 397 mA at 3.0 / 3.7 / 4.2 V; switch peaks 0.77-1.0 A** (my first estimate, 150-200 mA, was half) | sim, charger.json |
+| Charge time | 0.33 J in 1.11 / 0.77 / 0.62 s at 3.0 / 3.7 / 4.2 V; longer cold | sim, charger.json |
 | Electrode voltage (open air) | D 0.31 kV, B/C ~3 kV, E 5.4 kV, A/F 21-24 kV | sim |
 | HV exit | D-E: on board; A/F: a lead from the off-board transformer | gen_sch.py |
 | Board | 62 × 43 (D) to 62 × 143 mm (C), uncoated, unrouted | gen_pcb.py |
 
 ## What follows for the rest of the collar (reason)
 - **Battery energy is not the issue.** 100 pulses a day ≈ 50 J; a 3 Ah Li-ion cell holds ~40 kJ (0.1 %). GPS dominates.
-- **Peak current and cold are.** The charger draws ~150-200 mA from the cell that also runs GPS and LoRa. At -40 °C a
+- **Peak current and cold are.** The charger draws 0.3-0.4 A on average, with ~1 A switching peaks, from the cell that also runs GPS and LoRa. At -40 °C a
   Li-ion cell's internal resistance rises several-fold: charging during a LoRa transmit risks a brownout. Firmware
   should never charge during TX; a bulk cap or a separate domain may be needed. Li-ion can't be charged below 0 °C
   (solar in a panhandle winter). These hold for every option.

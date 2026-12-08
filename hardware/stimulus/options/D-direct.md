@@ -20,7 +20,10 @@ Netlist: `gen/gen_sch.py` variant DIRECT.
 - IEC 60335-2-76 measures duration in its 500 Ω load: 1.65 ms with 3.3 µF, 3.4 ms with 6.8 µF, under 10 ms (doc+reason).
   A dry, high-impedance animal gets a pulse of tens of ms: a welfare question, open.
 - System (6.8 µF): T1-T7 pass, 0.329 J into 400 Ω, except **HIT 0.31 V** (fails the 0.5 V mark; ~0 V at 3.2 kΩ).
-  Fix options, not chosen: 2.2-4.7 Ω shunt, or HIT from VCAP drop.
+  Shunt sweep (sim, 2026-12-08, T1 into 400 / 3200 Ω): 0.5 Ω -> HIT 0.31 / 0.04 V; 2.2 Ω -> 1.59 / 0.19 V (1.8 mJ
+  lost, 0.5 %); 4.7 Ω -> 3.50 / 0.42 V (3.8 mJ, 1.1 %; 400 Ω exceeds the 3.3 V ADC, so the existing clamp matters).
+  D's HIT reads current, which falls as 1/R: no single shunt covers 50 Ω to 10 kΩ. A ~3.3 Ω shunt (interpolated, not
+  run) with a lower firmware threshold, or HIT plus VCAP drop together, are the candidates; not chosen.
 - **DC fault (shorted SCR): 21.5 mA DC through the animal**, VCAP held at 8.6 V, until firmware stops ARM; the
   proposed VCAP-rise rule (≥ 150 V by 0.3 s) catches it at 0.3 s (sim).
 
