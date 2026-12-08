@@ -30,7 +30,7 @@ Authoritative for all agents (Claude, Codex, others). `CLAUDE.md` imports this f
   `deploy/vps/ship.sh` (#99, F26). **Testing rule (owner, 2026-12-04): reason first, test last.** While building, run at most the one test file you touched, and only when you can say what result would change your next step. No suite runs, trials or sims mid-work. A failure in code you did not touch is not your task: one line in PLAN §4b, move on. The full `tools/check.sh` runs once, before a deploy the owner asked for.
 - **Do, don't just record.** New direction is one line in ROADMAP.md or a decisions row, never a new direction doc.
   Sessions ship code.
-- **Claude skills in this repo** (`.claude/skills/`): `where-are-we` (start of a session), `cold-read` (a fresh agent tests the docs), `docs-pass` (organise docs without breaking things).
+- **Claude skills in this repo** (`.claude/skills/`): `where-are-we` (start of a session), `cold-read` (a fresh agent tests the docs), `docs-pass` (organise docs without breaking things), `design-review` (walk the owner through the design, one subsystem at a time; leanings, not rulings).
 - **Outside audits (Codex, other models):** write one report file, `docs/audits/<model>-<topic>-<YYYY-MM-DD>.md`, with
   findings as proposals (file:line, what's wrong, how to check). Don't rewrite decisions, ROADMAP or PLAN; the owner
   picks what to act on. Contributing rules for anyone: [CONTRIBUTING.md](CONTRIBUTING.md).
