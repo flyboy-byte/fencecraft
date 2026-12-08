@@ -8,6 +8,10 @@ HV_Wire_Pad       one through-hole pad for a silicone HV lead (drill 1.2 mm, pad
 HV_Wire_4pad_P10mm  four such pads at 10 mm pitch for an off-board output transformer: P1 P2 S1 S2.
 HV_Wire_3pad_P10mm  three pads P1 P2 S2 for an output transformer whose hot secondary lead (S1, ~21-24 kV open air) goes
                   straight to the electrode, off the board (2026-12-08, sim/xfmr_sat.py).
+XR6014D_SMD8      XR6014D-S251018 SMD transformer (C52766632), from its approval sheet (2025-10-27) top view: pins 1-4 on the
+                  right (1 at the bottom, white dot), 5-8 on the left (5 at the top); pitch 1.0 mm; lead tips 6.5 mm apart,
+                  lead roots 4.0 mm apart, leads 0.4 mm wide. Pads 1.6 x 0.6 mm centred at x +-2.75 (INF land pattern:
+                  the sheet gives none). Body 5.8 mm max.
 OPTO_SMD4_LS10.3  4-pin SMD phototransistor opto (PC817C GOODWORK, C3025164): pads 2.5 x 1.5 mm at x +-4.3, y +-1.27,
                   from the EasyEDA footprint for C3025164 (OPTO-SMD-4_L4.6-W6.5-P2.54-LS10.3); KiCad's SMDIP-4_W9.53mm
                   sits 0.46 mm wider. Pins: 1 anode, 2 cathode, 3 emitter, 4 collector (GOODWORK datasheet block diagram).
@@ -65,6 +69,12 @@ def main():
         body += f'  (fp_line (start -2.3 {y}) (end 2.3 {y}) (stroke (width 0.12) (type solid)) (layer "F.SilkS"))\n'
     body += '  (fp_circle (center -5.4 -2.6) (end -5.25 -2.6) (stroke (width 0.12) (type solid)) (fill yes) (layer "F.SilkS"))\n'
     out["OPTO_SMD4_LS10.3"] = fp("OPTO_SMD4_LS10.3", "4-pin SMD phototransistor opto, 2.54 mm pitch, 10.3 mm lead span", "smd", body, 3.5)
+    pos = {"1": (2.75, 1.5), "2": (2.75, 0.5), "3": (2.75, -0.5), "4": (2.75, -1.5),
+           "5": (-2.75, -1.5), "6": (-2.75, -0.5), "7": (-2.75, 0.5), "8": (-2.75, 1.5)}
+    body = "".join(smd(n, x, y, 1.6, 0.6) for n, (x, y) in pos.items())
+    body += rect(-2.9, -2.9, 2.9, 2.9, "F.Fab", 0.1) + rect(-3.8, -3.15, 3.8, 3.15, "F.CrtYd", 0.05)
+    body += '  (fp_circle (center 3.4 2.6) (end 3.55 2.6) (stroke (width 0.12) (type solid)) (fill yes) (layer "F.SilkS"))\n'
+    out["XR6014D_SMD8"] = fp("XR6014D_SMD8", "XR6014D-S251018 SMD flyback transformer, primary 8-5, secondary 4-1", "smd", body, 3.15)
     for n, t in out.items():
         open(os.path.join(LIB, n + ".kicad_mod"), "w").write(t)
     print("wrote", ", ".join(out))

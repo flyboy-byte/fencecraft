@@ -37,7 +37,7 @@ FP = {  # KiCad 10 standard library footprints (checked to exist 2026-12-08) or 
     "FILM22": "Capacitor_THT:C_Rect_L26.5mm_W11.5mm_P22.50mm_MKS4",   # JURCC E7 case 24.5 x 12 x 22.5 mm: body 0.5 mm wider than the outline, courtyard covers it
     "OPTO": "Package_DIP:SMDIP-6_W9.53mm_Clearance8mm", "GH6": "Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal",
     "IHLP2525": "Inductor_SMD:L_Vishay_IHLP-2525", "OPTO4": "fencecraft:OPTO_SMD4_LS10.3",
-    "ATB": "fencecraft:TDK_ATB3225", "PAD4": "fencecraft:HV_Wire_4pad_P10mm", "PAD3": "fencecraft:HV_Wire_3pad_P10mm", "PAD1": "fencecraft:HV_Wire_Pad",
+    "ATB": "fencecraft:TDK_ATB3225", "XR8": "fencecraft:XR6014D_SMD8", "PAD4": "fencecraft:HV_Wire_4pad_P10mm", "PAD3": "fencecraft:HV_Wire_3pad_P10mm", "PAD1": "fencecraft:HV_Wire_Pad",
 }
 PARTS = []   # (ref, value, fp, lcsc, {pin: net}, block, why, variants, pinchk)
 
@@ -70,7 +70,7 @@ GENERIC = {
     ("220k", "0805"): "C17556", ("4.7", "0805"): "C17675", ("47", "0805"): "C17714", ("47k", "0805"): "C17713",   # all UNI-ROYAL basic 1 %, 150 V
     ("41.2k 1%", "0805"): "C2933440", ("470", "0805"): "C17710", ("68", "0805"): "C17802",   # UNI-ROYAL preferred; opto LEDs    # FOJAN 1 %, 22k
     ("100nF", "C0805"): "C49678", ("10nF", "C0805"): "C1710", ("1nF", "C0805"): "C46653", ("1uF", "C0805"): "C28323",   # basic X7R 50 V: low-voltage nodes only
-    ("1nF C0G", "C0805"): "C1791",       # Samsung C0G 50 V, 199k
+    ("1nF C0G", "C0805"): "C1791", ("1.8nF C0G", "C0805"): "C105923",       # Samsung C0G 50 V, 199k
     ("22nF 100V", "C0805"): "C107137",   # YAGEO X7R 100 V, 79k; clamp cap
     ("22uF 16V X5R", "C0805"): "C45783", # Samsung 22 uF 25 V X5R basic (better than the 16 V asked); loses capacitance at 3.7 V bias
     ("220uF 6.3V polymer", "POLY"): "C46550458",   # jieerrui 220 uF 10 V polymer, 6.3 x 7.7, 28 mR, -55..105 C, 66k
@@ -113,6 +113,12 @@ P("T1", "TDK ATB322524-0110", "ATB", {"1": "VBAT", "4": "DRAIN", "2": "SA", "3":
   "1:10.2 flash transformer; primary 1-4, secondary 2-3 (datasheet circuit diagram); NRND at Mouser, fallback Coilcraft DA2032 (#116 j)",
   lcsc="C249001")
 # Secondary polarity is not on the datasheet (no dots): both orientations on 2512 links, one pair fitted, confirmed on the first board.
+# Second source (2026-12-08, options/README.md shared front end): XR6014D-S251018, not fitted; fit it and C4B instead of T1
+# and the R200-R203 links. Dots on its sheet: primary start 8, secondary start 4 -> 8 to VBAT, 4 to GND (flyback). Its
+# 14.5 uH primary needs the longer on-time: C4 + C4B = 2.8 nF (sim: 2.7 nF passes, charger.py run 2026-12-08).
+P("T1B", "XR6014D-S251018", "XR8", {"8": "VBAT", "5": "DRAIN", "4": "GND", "1": "SEC", "2": "NC_T1B2", "3": "NC_T1B3", "6": "NC_T1B6", "7": "NC_T1B7"}, "B2",
+  "second-source charger transformer 14.5 uH 1:10; saturation current and temperature range not on its sheet", lcsc="C52766632", dnf=True)
+C("C4B", "1.8nF C0G", "ARM", "ACIN", "B2", "fitted only with T1B: longer on-time for its 14.5 uH primary", dnf=True)
 R("R200", "0", "SA", "GND", "B2", "secondary polarity option A (fitted): pin 2 to GND", fp="2512")
 R("R201", "0", "SB", "SEC", "B2", "secondary polarity option A (fitted): pin 3 to the rectifier", fp="2512")
 R("R202", "0", "SA", "SEC", "B2", "secondary polarity option B (not fitted)", fp="2512", dnf=True)
