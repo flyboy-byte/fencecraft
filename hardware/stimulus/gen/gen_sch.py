@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""Pulse stage schematic as code: every part, pin and net, with the reason for each value (BLOCKS.md B1-B11).
+
+One board, two output stages by fitting (owner, #116 i):
+  MARX  opto-triggered 10-stage Marx (BLOCKS.md B9, sim/marx_trigger.py A2); C_STORE not fitted, the stack is the store.
+  XFMR  C_STORE 6.8 uF + an off-board output transformer on 4 pads (a fence-energiser part or hand-wound; #116 j: no
+        custom-winding dependency); Marx stages 2-10 not fitted.
+Shared: B1 interface, B2 charger, B3 OV cut + TVS, B4 ARM detect, B5 dump, B6 VCAP sense, B7 FIRE one-shot, B8 output
+SCR, B11 delivery sense.
+
+Status: PROPOSED (Claude) 2026-12-08, first pass. Pin numbers marked PINCHK are from memory of the part family and must
+be checked against the datasheet before layout (they are listed by the self-check). Pins without PINCHK were checked
+against the EasyEDA symbol for that LCSC part (jlc_get_pinout, 2026-12-08); the first check found the BT151 gate and
+anode swapped on all 10 SCRs. LCSC numbers are filled only where
+the part was looked up this session; the rest are "" (a BOM pass fills them).
+
+Usage: python3 gen/gen_sch.py   -> gen/out/netlist_<variant>.json, gen/out/bom_<variant>.csv, a self-check (exit 1 on error)
+"""
+import csv, json, os, sys
+from collections import defaultdict
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "out")
+FP = {  # KiCad 10 standard library footprints (checked to exist 2026-12-08) or CUSTOM:<what>
+    "0805": "Resistor_SMD:R_0805_2012Metric", "1206": "Resistor_SMD:R_1206_3216Metric",
+    "2512": "Resistor_SMD:R_2512_6332Metric", "C0805": "Capacitor_SMD:C_0805_2012Metric",
+    "C1206": "Capacitor_SMD:C_1206_3216Metric", "SOT23": "Package_TO_SOT_SMD:SOT-23",
+    "SOT235": "Package_TO_SOT_SMD:SOT-23-5", "DPAK": "Package_TO_SOT_SMD:TO-252-2",
+    "SMA": "Diode_SMD:D_SMA", "SMB": "Diode_SMD:D_SMB", "SOD123": "Diode_SMD:D_SOD-123",
+    "ELEC10": "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm", "POLY": "Capacitor_SMD:CP_Elec_6.3x7.7",
+    "FILM10": "Capacitor_THT:C_Rect_L13.0mm_W6.0mm_P10.00mm_FKS3_FKP3_MKS4",
+    "OPTO": "Package_DIP:SMDIP-6_W9.53mm_Clearance8mm", "GH6": "Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal",
+    "ATB": "CUSTOM:TDK_ATB322524 (footprint from datasheet; to draw)", "PAD4": "CUSTOM:4 x HV wire pads (off-board transformer)",
+    "PAD1": "CUSTOM:HV wire pad, 2 mm hole",
+}
+PARTS = []   # (ref, value, fp, lcsc, {pin: net}, block, why, variants, pinchk)
+
+
+def P(ref, value, fp, pins, block, why, lcsc="", variants=("MARX", "XFMR"), pinchk=False):
+    PARTS.append(dict(ref=ref, value=value, fp=FP[fp], lcsc=lcsc, pins=pins, block=block, why=why,
+                      variants=list(variants), pinchk=pinchk))
+
+
+def R(ref, value, a, b, block, why, fp="0805", **k): P(ref, value, fp, {"1": a, "2": b}, block, why, **k)
+def C(ref, value, a, b, block, why, fp="C0805", **k): P(ref, value, fp, {"1": a, "2": b}, block, why, **k)
+def D(ref, value, anode, cathode, block, why, fp="SOD123", **k):   # pin 1 = cathode on KiCad diode footprints
+    P(ref, value + " (K=1)", fp, {"1": cathode, "2": anode}, block, why, **k)
+def NPN(ref, b, e, c, block, why): P(ref, "MMBT3904", "SOT23", {"1": b, "2": e, "3": c}, block, why)
+
+
+# ---- B1 interface
+P("J1", "JST GH 6p", "GH6", {"1": "VBAT", "2": "GND", "3": "ARM", "4": "FIRE", "5": "VCAP_ADC", "6": "HIT", "MP": "GND"},
+  "B1", "to the collar MCU board; pins per pinmap.csv")
+C("C1", "22uF 16V X5R", "VBAT", "GND", "B1", "flyback primary current loop, close to T1")
+C("C2", "22uF 16V X5R", "VBAT", "GND", "B1", "second; ESR shared")
+P("C3", "220uF 6.3V polymer", "POLY", {"1": "VBAT", "2": "GND"}, "B1", "bulk: ~1 A pulses without browning out the MCU")
+# ---- B2 charger (sim/charger.py)
+C("C4", "1nF C0G", "ARM", "ACIN", "B2", "AC coupling: a held ARM level gives no switching; sets the longest on-time with R1")
+R("R1", "2.2k", "ACIN", "GND", "B2", "AC coupling tau 2.2 us")
+D("D1", "BAT54", "GND", "ACIN", "B2", "DC restore: keeps peak current from falling at high ARM frequency")
+P("U1", "74LVC1G17", "SOT235", {"1": "NC_U1", "2": "ACIN", "3": "GND", "4": "GBUF", "5": "VBAT"}, "B2",
+  "Schmitt buffer on VBAT: full VBAT gate drive", lcsc="C52098145")
+R("R2", "4.7", "GBUF", "GATE", "B2", "gate resistor")
+P("Q1", "HL2310A 60V", "SOT23", {"1": "GATE", "2": "SRC", "3": "DRAIN"}, "B2", "flyback switch; Vds <= 37 V in sim",
+  lcsc="C7420347")
+R("R3", "0.75 1%", "SRC", "GND", "B2", "current sense: NPN at ~0.6 V -> ~0.8 A cut (sim/charger.py)", fp="1206")
+R("R4", "22", "SRC", "QB", "B2", "base resistor of the cut")
+NPN("Q2", "QB", "GND", "ACIN", "B2", "peak-current cut: pulls the buffer input low at ~0.8 A")
+P("T1", "TDK ATB322524-0110", "ATB", {"P1": "VBAT", "P2": "DRAIN", "S1": "GND", "S2": "SEC"}, "B2",
+  "1:10.2 flash transformer; NRND at Mouser, fallback Coilcraft DA2032 (#116 j: size relaxed)", lcsc="C249001", pinchk=True)
+D("D2", "US1M", "DRAIN", "CLP", "B2", "drain clamp diode", fp="SMA")
+C("C5", "22nF 100V", "CLP", "VBAT", "B2", "clamp cap")
+R("R5", "22k", "CLP", "VBAT", "B2", "clamp: 22k so it takes the leakage spike, not the flyback (sim/charger.py)", fp="1206")
+D("D3", "US1M", "SEC", "HV", "B2", "HV rectifier, 1 kV", fp="SMA")
+# ---- B3 storage and ceiling
+P("C6", "6.8uF 450V", "ELEC10", {"1": "HV", "2": "GND"}, "B3", "0.33 J at 312 V (#116 e); XFMR only: in MARX the stack stores",
+  lcsc="C106335", variants=("XFMR",))
+D("D4", "US1M", "GND", "HV", "B3", "reverse clamp: a ringing discharge can't reverse the store", fp="SMA")
+D("D5", "SMBJ170A", "TVM", "HV", "B3", "TVS backup ~420 V, under 450 V parts", fp="SMB", lcsc="C41376104")
+D("D6", "SMBJ170A", "GND", "TVM", "B3", "second TVS in series", fp="SMB", lcsc="C41376104")
+for i, (a, b) in enumerate([("HV", "OV1"), ("OV1", "OV2"), ("OV2", "OV3"), ("OV3", "OVD")]):
+    R(f"R{6+i}", "2.74M 1%", a, b, "B3", "OV divider top, 4 x 1206 (each <= ~85 V)", fp="1206")
+R("R10", "41.2k 1%", "OVD", "GND", "B3", "OV divider bottom: 330 V -> 1.23 V")
+P("U2", "TLV7031", "SOT235", {"1": "OVOUT", "2": "GND", "3": "OVD", "4": "VREF", "5": "CHGF"}, "B3",
+  "OV comparator, powered from CHG_FAST: no idle current", lcsc="C2869832")
+P("U3", "LM4041-1.2", "SOT23", {"1": "VREF", "2": "GND", "3": "NC_U3"}, "B3", "1.225 V reference (1 K, 2 A)", lcsc="C42421636")
+R("R11", "47k", "CHGF", "VREF", "B3", "reference bias ~70 uA at 4.5 V")
+R("R12", "10k", "OVOUT", "QOVB", "B3", "OV transistor base")
+NPN("Q3", "QOVB", "GND", "ACIN", "B3", "OV cut: comparator high -> buffer input low -> no switching")
+# ---- B4 ARM detect
+R("R13", "1k", "ARM", "PMA", "B4", "limits the pump's load on the MCU pin")
+C("C7", "100nF", "PMA", "PMP", "B4", "charge pump coupling")
+P("D7", "BAT54S", "SOT23", {"1": "GND", "3": "PMP", "2": "CHGF"}, "B4", "pump doubler -> CHG_FAST (1 A, 2 K, 3 common; Nexperia symbol. The cheaper C7420333 symbol reads as common-anode: not used)", lcsc="C47546")
+C("C8", "100nF", "CHGF", "GND", "B4", "CHG_FAST tau ~1 ms with R14")
+R("R14", "10k", "CHGF", "GND", "B4", "CHG_FAST bleed")
+D("D8", "BAT54", "CHGF", "CHGS", "B4", "into CHG_SLOW")
+C("C9", "1uF", "CHGS", "GND", "B4", "CHG_SLOW tau ~0.22 s with R15")
+R("R15", "220k", "CHGS", "GND", "B4", "CHG_SLOW bleed")
+# ---- B5 dump
+R("R16", "10k 2W", "HV", "DM1", "B5", "dump resistor 1 of 2 (each <= 156 V, 200 V part)", fp="2512", lcsc="C52033501")
+R("R17", "10k 2W", "DM1", "DMPD", "B5", "dump resistor 2 of 2", fp="2512", lcsc="C52033501")
+P("Q4", "BSS127S 600V", "SOT23", {"1": "DG", "2": "GND", "3": "DMPD"}, "B5", "dump FET, self-biased", lcsc="C154890")
+for i, (a, b) in enumerate([("HV", "GF1"), ("GF1", "GF2"), ("GF2", "GF3"), ("GF3", "DG")]):
+    R(f"R{18+i}", "2.49M", a, b, "B5", "dump gate feed from the store, 4 x 1206", fp="1206")
+D("D9", "BZT52C15", "GND", "DG", "B5", "gate clamp 15 V")
+C("C10", "1nF", "DG", "GND", "B5", "gate tau ~10 ms")
+R("R22", "100k", "CHGS", "HB", "B5", "hold-off base")
+NPN("Q5", "HB", "GND", "DG", "B5", "holds the dump off while CHG_SLOW is up")
+# ---- B6 VCAP sense
+for i, (a, b) in enumerate([("HV", "VS1"), ("VS1", "VS2"), ("VS2", "VS3"), ("VS3", "VCAP_ADC")]):
+    R(f"R{23+i}", "2.74M 1%", a, b, "B6", "VCAP divider top, independent of the OV divider", fp="1206")
+R("R27", "100k 1%", "VCAP_ADC", "GND", "B6", "312 V -> 2.81 V")
+C("C11", "100nF", "VCAP_ADC", "GND", "B6", "low source impedance for the ADC")
+# ---- B7 FIRE one-shot and interlock
+R("R28", "100k", "FIRE", "GND", "B7", "FIRE pull-down (pinmap.csv)")
+C("C12", "10nF", "FIRE", "FT", "B7", "edge coupling: one edge, one pulse; a held level does nothing")
+R("R29", "10k", "FT", "GND", "B7", "one-shot tau 100 us")
+R("R30", "100k", "CHGF", "IB", "B7", "interlock base")
+NPN("Q6", "IB", "GND", "FT", "B7", "interlock: no FIRE while CHG_FAST is up")
+R("R31", "1k", "FT", "FB", "B7", "driver base")
+NPN("Q7", "FB", "TRIG", "VBAT", "B7", "emitter follower: TRIG ~ VBAT - 0.7 V for ~170 us")
+# ---- B8 output SCR (both variants)
+R("R32", "47", "TRIG", "GO", "B8", "SCR gate current ~40 mA")
+P("Q8", "BT151D", "DPAK", {"1": "SCRK", "2": "SW", "3": "GO"}, "B8",
+  "output SCR: Marx load return / transformer primary switch (pins 1 K, 2 A tab, 3 G: EasyEDA C967628 = KiCad TO-252-2)",
+  lcsc="C967628")
+R("R33", "1k", "GO", "SCRK", "B8", "gate-cathode")
+C("C13", "10nF", "GO", "SCRK", "B8", "gate dv/dt")
+R("R34", "0", "SCRK", "RET", "B8", "MARX: SCR cathode through the shunt (load current = SCR current)", fp="2512", variants=("MARX",))
+R("R35", "0", "SCRK", "GND", "B8", "XFMR: SCR cathode to ground (primary current is not delivery)", fp="2512", variants=("XFMR",))
+# ---- B11 delivery sense
+R("R36", "0.1 1%", "RET", "GND", "B11", "shunt: 48 A (wet, sim) -> 4.8 V; 7.4 A (400 ohm) -> 0.74 V. Was 0.5 ohm in sim/system.py: 24 V at 48 A would kill the ADC", fp="2512")
+D("D10", "BAT54", "RET", "HPK", "B11", "peak detector")
+R("R37", "1k", "HPK", "HIT", "B11", "limits clamp current")
+C("C14", "100nF", "HPK", "GND", "B11", "peak hold")
+R("R38", "1M", "HPK", "GND", "B11", "hold decay ~0.1 s")
+D("D11", "BZT52C3V0", "GND", "HIT", "B11", "keeps HIT under 3.3 V for the MCU ADC")
+# ---- electrodes and the two output stages
+P("E1", "electrode 1", "PAD1", {"1": "OUT"}, "B9", "HV wire to electrode 1")
+P("E2", "electrode 2", "PAD1", {"1": "E2"}, "B9", "HV wire to electrode 2")
+R("R39", "0", "E2", "SW", "B9", "MARX: electrode 2 is the load return into the output SCR", fp="2512", variants=("MARX",))
+R("R40", "0", "E2", "RET", "B9", "XFMR: electrode 2 returns through the shunt (secondary current = delivery)", fp="2512", variants=("XFMR",))
+P("T2", "output transformer (off board)", "PAD4", {"P1": "HV", "P2": "SW", "S1": "OUT", "S2": "E2"}, "B9",
+  "XFMR: fence-energiser or hand-wound part on wire pads; S2 at the end that swings positive (sim/system.py note)",
+  variants=("XFMR",))
+# Marx: stage k cap between T_k and B_k (T_1 = HV, B_1 = GND, T_10 = OUT). Charge links 2 x 1k 2512 (200 V parts).
+N = 10
+T = lambda k: "HV" if k == 1 else ("OUT" if k == N else f"MT{k}")
+B = lambda k: "GND" if k == 1 else f"MB{k}"
+r = 41
+for k in range(1, N + 1):
+    P(f"CM{k}", "0.33uF 450V film", "FILM10", {"1": T(k), "2": B(k)}, "B9-Marx",
+      "stage cap: 10 x 0.16 J total at 312 V (sim/marx_trigger.py)", lcsc="C47279112", variants=("MARX",))
+    if k > 1:
+        for top in (True, False):
+            a, b = (T(k - 1), T(k)) if top else (B(k - 1), B(k))
+            mid = f"{'MTL' if top else 'MBL'}{k}"
+            R(f"R{r}", "1k 1W", a, mid, "B9-Marx", "charge link half (2 x 1k: each <= 156 V)", fp="2512", variants=("MARX",)); r += 1
+            R(f"R{r}", "1k 1W", mid, b, "B9-Marx", "charge link half", fp="2512", variants=("MARX",)); r += 1
+for k in range(1, N):
+    g, cath = f"MG{k}", B(k + 1)
+    P(f"QM{k}", "BT151D", "DPAK", {"1": cath, "2": T(k), "3": g}, "B9-Marx", f"stage {k} switch", lcsc="C967628", variants=("MARX",))
+    R(f"R{r}", "1k", g, cath, "B9-Marx", "gate-cathode", variants=("MARX",)); r += 1
+    R(f"R{r}", "1k", T(k), f"MA{k}", "B9-Marx", "opto gate feed from the stage's own anode", fp="1206", variants=("MARX",)); r += 1
+    P(f"UM{k}", "MOC3052SM", "OPTO", {"1": f"ML{k}", "2": "GND", "3": f"NC_UM{k}", "4": g, "5": f"NC5_UM{k}", "6": f"MA{k}"},
+      "B9-Marx", "opto triac: LED at GND, output fires this stage (5 kV rms test isolation; continuous rating to check)",
+      lcsc="C3014301", variants=("MARX",))
+    R(f"R{r}", "100", "TRIG", f"ML{k}", "B9-Marx", "LED ~13 mA at VBAT 3.5 V", variants=("MARX",)); r += 1
+
+
+def check(variant):
+    errs, warn = [], []
+    nets = defaultdict(list)
+    refs = set()
+    for p in PARTS:
+        if variant not in p["variants"]: continue
+        if p["ref"] in refs: errs.append(f"duplicate ref {p['ref']}")
+        refs.add(p["ref"])
+        for pin, net in p["pins"].items():
+            nets[net].append(f"{p['ref']}.{pin}")
+        if p["pinchk"]: warn.append(f"PINCHK {p['ref']} {p['value']}")
+        if p["fp"].startswith("CUSTOM"): warn.append(f"FOOTPRINT {p['ref']}: {p['fp']}")
+    for net, pins in nets.items():
+        if net.startswith("NC"):
+            if len(pins) != 1: errs.append(f"no-connect net {net} has {len(pins)} pins")
+        elif len(pins) < 2:
+            errs.append(f"net {net} has one pin only: {pins}")
+    for must in ("VBAT", "GND", "ARM", "FIRE", "VCAP_ADC", "HIT", "HV", "OUT", "E2", "SW", "TRIG", "CHGF", "CHGS"):
+        if must not in nets: errs.append(f"net {must} missing")
+    return nets, refs, errs, warn
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    bad = False
+    for v in ("MARX", "XFMR"):
+        nets, refs, errs, warn = check(v)
+        parts = [p for p in PARTS if v in p["variants"]]
+        json.dump(dict(variant=v, parts=parts, nets={k: sorted(x) for k, x in sorted(nets.items())}),
+                  open(os.path.join(OUT, f"netlist_{v}.json"), "w"), indent=1)
+        with open(os.path.join(OUT, f"bom_{v}.csv"), "w", newline="") as f:
+            w = csv.writer(f); w.writerow(["ref", "value", "footprint", "lcsc", "block", "why"])
+            for p in parts: w.writerow([p["ref"], p["value"], p["fp"], p["lcsc"], p["block"], p["why"]])
+        print(f"{v}: {len(parts)} parts, {len([n for n in nets if not n.startswith('NC')])} nets, "
+              f"{len(errs)} errors, {sum(w.startswith('PINCHK') for w in warn)} pins to check, "
+              f"{sum(not p['lcsc'] for p in parts)} without LCSC")
+        for e in errs: print("  ERROR", e)
+        bad |= bool(errs)
+    print("open before layout:", sorted({w for v in ("MARX", "XFMR") for w in check(v)[3]}))
+    print("FAIL schematic self-check" if bad else "PASS schematic self-check")
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()
