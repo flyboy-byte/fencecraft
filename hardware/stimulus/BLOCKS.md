@@ -16,9 +16,9 @@ passes for audit and for `sim/system.py`.
 | B6 | VCAP sense | 11 MΩ / 100 kΩ to the ADC | drafted | — |
 | B7 | FIRE trigger and interlock | AC-coupled one-shot, blocked while charging | **system sim passes** | — |
 | B8 | Output switch | SCR, ground-referenced | **system sim passes** | SCR part |
-| B9 | Output transformer and series L | 1:40, ~7.5 µH series | **sourcing unresolved** | **source route** |
+| B9 | Output transformer and series L | 1:40, ~7.5 µH series | **sourcing unresolved** (owner: open, #116 h) | **source route** |
 | B10 | Output clamp (off-skin pulse) | open | options only | **clamp route** |
-| B11 | Delivery sense ("did current flow") | secondary-return shunt | options only | **sense route** |
+| B11 | Delivery sense ("did current flow") | secondary-return shunt + VCAP drop | **CHOSEN (owner, #116 g)** | — |
 | B12 | Layout, insulation, potting | 312 V rules on board, kV off board | notes | — |
 
 ## Whole-stage check: `sim/system.py` (2026-12-08, marks written before the first run)
@@ -165,7 +165,7 @@ as delivered). Halter's patent: secondary shunt, "delivered" above ~4 A (DOC of 
 | **A. Shunt in the secondary return (one electrode tied to collar GND through ~1 Ω), peak hold → HIT** | measures what reached the electrodes; open circuit reads ~0 | loses the floating secondary (the collar has no earth, so likely fine, INF) |
 | B. Shunt in the SCR cathode (primary) | ground-referenced, simple | firing into air saturates the core and draws a big primary current: reads "delivered" falsely |
 | C. VCAP drop only | no parts | says the energy left the cap, not where it went |
-Proposed: A + C. Peak hold: BAT54 + 100 nF + 1 MΩ to the ADC, clamped to 3.3 V.
+**CHOSEN (owner, 2026-12-08, #116 g): A + C.** Peak hold: BAT54 + 100 nF + 1 MΩ to the ADC, clamped to 3.3 V.
 
 ## B12 Layout, insulation, potting
 - 312 V nets (C_STORE, flyback secondary, SCR anode, dump, dividers' top) in one zone with an HV net class; clearance
