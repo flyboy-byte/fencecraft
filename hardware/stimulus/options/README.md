@@ -42,8 +42,19 @@ OV cut at 330 V (TLV7031 + LM4041), TVS backup (2 × SMBJ170A), dump FET held of
 VCAP divider to the ADC, FIRE one-shot with an interlock (no fire while charging), Schmitt + follower gate drive
 (reworked 2026-12-08 after the cold-trigger finding), delivery shunt + peak hold to HIT. **Shared single points:** the charger transformer (TDK ATB322524, NRND per Mouser, 641 at JLC) is a xenon-photoflash
 part, a shrinking product category. Nearest catalog sibling: ATB322515-0110 (C415291, same 3.2 × 2.5 mm footprint, 7 µH,
-1:10, 5,657 stock, "consumer grade"): current rating and temperature range not compared yet (doc to read). The BT151
-SCR is multi-sourced (low risk). Every option inherits the charger's 30-45 % efficiency near 300 V (sim).
+1:10, 5,657 stock, "consumer grade"): current rating and temperature range not compared yet (doc to read). **The sibling is NRND too**
+(ATB322515, Mouser via part_lifecycle, 2026-12-08): the whole ATB3225 family is being retired.
+**Second-source candidate, simulated (2026-12-08):** XR6014D-S251018 (Dongguan Xiangru, C52766632, $1.94, 998 stock),
+datasheet (doc, first issue 2025-10-27): primary 14.5 µH ±25 % / DCR 280 mΩ max, secondary 1.4 mH / 25 Ω max, ratio
+1:10, hipot 500 VAC 1 s, 6.5 × 5.8 × 3.5 mm, 8-pin (a different footprint), "general electronic devices"; **no
+saturation current, no temperature range, no leakage given**. `sim/charger.py` with LP 14.5 µH, N 10, leakage 0.6 µH
+(guess), run to a scratch folder (the reference charger.json untouched): charge to 312 V in **1.78 s at 3.7 V, 5.3 s at
+3.0 V** (TDK: 0.77 / 1.11 s): peak current only ~0.45-0.5 A, because the drive's longest on-time (set by C_AC/R_AC
+for 5.8 µH) ends before the current reaches the 0.8 A cut. But efficiency near 300 V is **60-67 %** (TDK 30-45 %).
+Read (reason): a usable second source in principle, with the on-time retuned for 14.5 µH; its saturation current is the
+unknown a sample would settle. And the TDK design's poor high-voltage efficiency is partly the drive's doing, not
+only the part's: worth a look for every option.
+The BT151 SCR is multi-sourced (low risk). Every option inherits the charger's 30-45 % efficiency near 300 V (sim).
 System sequences T1-T7:
 **sim pass** for A (`sim/system.py`) and D (`--variant DIRECT`, HIT signal low); B, C, E, F not yet run.
 
