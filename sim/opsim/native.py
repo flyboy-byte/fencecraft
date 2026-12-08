@@ -33,7 +33,7 @@ class Pulse(ctypes.Structure):
         ("v_before", ctypes.c_float), ("energy_j", ctypes.c_float), ("audio_ms", ctypes.c_uint32),
         ("commanded", ctypes.c_uint8), ("state", ctypes.c_uint8), ("zone", ctypes.c_uint8),
         ("pulses_in_event", ctypes.c_uint8), ("event_id", ctypes.c_uint16), ("pad1", ctypes.c_uint16),
-        ("heading_out", ctypes.c_uint8), ("stationary", ctypes.c_uint8), ("pad2", ctypes.c_uint8),
+        ("heading_out", ctypes.c_uint8), ("stationary", ctypes.c_uint8), ("homing", ctypes.c_uint8),
         ("pad3", ctypes.c_uint8),
     ]
 

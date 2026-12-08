@@ -1018,3 +1018,18 @@ def test_the_collar_says_its_firmware_build_at_boot(app):
     assert app.get("/api/collars/1000", headers=h).json()["firmware"] == 2
     feed.send(feed.event(1000, T0 + 100, 12, 4, 1))  # an older boot, late
     assert app.get("/api/collars/1000", headers=h).json()["firmware"] == 2
+
+
+def test_a_cow_behind_the_moving_line_is_shown_and_clears_when_she_is_back(app):
+    """Firmware 3 (#111): BEHIND (14) means through a guided move's moving line, held by its outer ring: an amber
+    alert, not an escape. Her RETURN clears it; a BEHIND older than that RETURN, arriving late, opens nothing."""
+    h, feed = login(app), Feed(app)
+    v = app.post("/api/fences", json={"inclusion": square(), "accept_warnings": True}, headers=h).json()["version"]
+    feed.send(feed.status(1000, T0, fence=v))
+    feed.send(feed.event(1000, T0 + 100, 14, 1, value=v))
+    got = open_alerts(app, h)
+    assert ("behind_line", 1000) in got and ("escape", 1000) not in got
+    feed.send(feed.event(1000, T0 + 400, 2, 2))  # RETURN: back inside the moving line
+    assert ("behind_line", 1000) not in open_alerts(app, h)
+    feed.send(feed.event(1000, T0 + 300, 14, 3, value=v))  # an older BEHIND arriving late
+    assert ("behind_line", 1000) not in open_alerts(app, h)

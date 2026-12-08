@@ -154,9 +154,12 @@ def on_event(conn, collar: int, t: int, e):
               "MISFIRE": ("misfire", f"{n}: a pulse did not fire properly"),
               "COLLAR_OFF": ("collar_off", f"{n}: collar off or strap broken"),
               "OVERTEMP": ("overtemp", f"{n}: collar at {e.value} C"),
-              "LOW_BATT": ("low_battery", f"{n}: battery {e.value} %")}
+              "LOW_BATT": ("low_battery", f"{n}: battery {e.value} %"),
+              # Firmware 3 (#111): through the moving line of a guided move, held by its outer ring. Not an escape:
+              # her collar keeps cueing her on the outer line, and a RETURN clears it when she is back inside.
+              "BEHIND": ("behind_line", f"{n} slipped behind the moving line; the outer fence is holding her")}
     if e.name == "RETURN":
-        for kind in ("escape", "escape_at_line"):
+        for kind in ("escape", "escape_at_line", "behind_line"):
             clear(conn, kind, collar, before=t + 1)  # an old RETURN arriving late can't close a newer escape
     elif e.name in simple:
         kind, msg = simple[e.name]
@@ -171,6 +174,10 @@ def on_event(conn, collar: int, t: int, e):
                 "UNION ALL SELECT 1 FROM event WHERE collar_id=%s AND name='RETURN' AND time > to_timestamp(%s) LIMIT 1",
                 (collar, t, collar, t)).fetchone():
             return
+        if kind == "behind_line" and conn.execute(
+                "SELECT 1 FROM event WHERE collar_id=%s AND name='RETURN' AND time > to_timestamp(%s) LIMIT 1",
+                (collar, t)).fetchone():
+            return  # back inside already: a late BEHIND is history
         if kind == "outside_fence" and conn.execute(
                 "SELECT 1 FROM report WHERE collar_id=%s AND time > to_timestamp(%s) AND state NOT IN (%s, %s) LIMIT 1",
                 (collar, t, ESCAPED, OUTSIDE_ON_ACTIVATION)).fetchone():

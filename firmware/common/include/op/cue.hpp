@@ -110,6 +110,7 @@ class CueEngine {
   }
 
   CueState state() const { return state_; }
+  bool fired_home() const { return fire_home_; }  // for logs and the sim's safety monitor
   uint8_t zone() const { return zone_; }
   uint8_t event_pulses() const { return event_pulses_; }
   uint16_t event_id() const { return event_id_; }
@@ -136,6 +137,7 @@ class CueEngine {
   uint64_t escaped_at_ms_ = 0;
   uint8_t home_pulses_ = 0;  // this escape
   bool guiding_ = false;     // a way-home cue is sounding (or its pulse is firing)
+  bool fire_home_ = false;   // the last FIRE was a way-home pulse (a short beep may precede it, #112)
   uint8_t away_turns_ = 0;   // turns away that were warned, since the last way-home pulse
   bool turn_counted_ = false;
 };

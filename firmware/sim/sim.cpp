@@ -274,6 +274,7 @@ void World::record_pulse(SimHal& h, bool commanded, double v, double e) {
   p.pulses_in_event = uint8_t(c.event_pulses() + (commanded ? 1 : 0));
   p.heading_out = c.heading().outward;
   p.stationary = c.heading().stationary;
+  p.homing = c.fired_home() ? 1 : 0;
   pulses.push_back(p);
 }
 

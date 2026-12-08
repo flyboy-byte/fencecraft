@@ -49,7 +49,7 @@ collar keeps its last fence and keeps working.
 | IDLE | Inside, nothing happening | no | no | green "OK" |
 | WARN | In the boundary zone and heading out: rising sound (5-20 s) | yes | no | amber "Cued" |
 | PULSING | The sound ran its whole scale and she still headed out: one pulse | after it | **one** | amber "Cued" |
-| ESCAPED | More than 3 zones out, or the third zone's sound ran out. More than 5 m outside and heading further away, for 30 min: guided home (sound, then a pulse; silent as soon as she turns; 2 pulses at most per escape) | when guiding | when guiding | red "Outside" + alert |
+| ESCAPED | More than 3 zones out, or the third zone's sound ran out. More than 5 m outside and heading further away, for 30 min: guided home (sound, then a pulse; silent as soon as she turns; the warnings are remembered across her turns, so after 2 warned turns away the next one is a 3 s beep and then the pulse; 2 pulses at most per escape) | when guiding | when guiding | red "Outside" + alert |
 | OUTSIDE_ON_ACTIVATION | A new fence switched on while she was outside it: no cues until she is 5 m inside | no | no | red "Outside" + alert |
 | SAFE | Something is wrong (below): no cues at all | no | no | purple "Check collar" (or blue while waiting for GPS/fence) |
 
@@ -226,6 +226,7 @@ newer report showing her inside opens nothing.
 | Escaped | ESCAPE, or her newest report in the escaped state, with her fix outside the fence that report names (or no fence or fix to check). An ESCAPE older than her newest report changes nothing (2026-12-05) | she's back inside |
 | Cues stopped at the line | ESCAPE with her fix inside that fence: the collar gave up after three warning rounds, and GPS is a few metres off at the line (`alerts.escape_alert`, 2026-12-04). Not always pushed; becomes Escaped if a report shows her outside while still given up | she's back to normal |
 | Outside the new fence | a fence switched on with her outside | she's inside |
+| Behind the moving line (amber) | BEHIND: through a guided move's moving line, held by its outer ring (firmware 3, #111) | RETURN: she's back inside the moving line |
 | Pulse board fault / misfire / collar off | that event | you mark it seen |
 | Low battery | LOW_BATT | ≥ 20 % |
 | Too hot | event | under 55 °C |

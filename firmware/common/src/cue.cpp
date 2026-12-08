@@ -179,6 +179,7 @@ void CueEngine::guide_home(const CueInputs& in, const PulseHistory& hist, CueOut
     if (home_pulses_ == 0) ++event_id_;  // the way home counts as its own event
     state_ = CueState::PULSING;
     fire_at_ms_ = in.now_ms;
+    fire_home_ = true;
     out.stim_cmd = CMD_FIRE;
   } else if (el >= scale_ms) {  // no pulse left or none allowed: the tone rises again, still the same turn
     if (armed_) out.stim_cmd = CMD_ABORT;
@@ -319,6 +320,7 @@ CueOutputs CueEngine::step(const CueInputs& in, PulseHistory& hist) {
         } else if (armed_ && pulse_allowed(in, hist)) {
           state_ = CueState::PULSING;
           fire_at_ms_ = in.now_ms;
+          fire_home_ = false;
           out.stim_cmd = CMD_FIRE;
         } else {
           // No pulse this zone (training, caps, fix quality): next zone, audio only.

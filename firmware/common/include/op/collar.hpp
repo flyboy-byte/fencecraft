@@ -63,6 +63,7 @@ class Collar {
   CueState state() const { return cue_.state(); }
   uint8_t zone() const { return cue_.zone(); }
   uint16_t event_id() const { return cue_.event_id(); }
+  bool fired_home() const { return cue_.fired_home(); }
   uint8_t event_pulses() const { return cue_.event_pulses(); }
   bool on_outer() const { return on_outer_; }
   uint16_t fence_version() const { return fence_.valid ? fence_.version : 0; }

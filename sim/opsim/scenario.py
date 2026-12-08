@@ -13,6 +13,9 @@ from shapely.geometry import Polygon
 from opcodec import FenceSpec
 
 STATE_PULSING, STATE_ESCAPED = 2, 3
+# A way-home pulse (#112) may follow a short beep once she has been warned on RETURN_SOUND_TURNS earlier turns of the
+# same escape (limits.hpp RETURN_TURN_MS); every other pulse needs the full rising tone.
+RETURN_TURN_S = 3.0
 CEILING_J = {0: 0.34, 1: 2.0}  # cattle 1-2 J (owner 2026-12-07, #113)  # stored-energy ceiling per species (0 sheep, 1 cattle)
 
 
@@ -282,8 +285,9 @@ class Metrics:
             return
         self.pulses += 1
         self.energies.append(p.energy_j)
-        if p.audio_ms + 100 < self.scale_s * 1000:
-            self.violation("pulse_without_full_audio", collar=i, t=t_s, audio_ms=p.audio_ms)
+        need_s = RETURN_TURN_S if p.homing else self.scale_s
+        if p.audio_ms + 100 < need_s * 1000:
+            self.violation("pulse_without_full_audio", collar=i, t=t_s, audio_ms=p.audio_ms, homing=bool(p.homing))
         if p.state != STATE_PULSING:
             self.violation("pulse_outside_pulsing_state", collar=i, t=t_s, state=p.state)
         key = (i, int(self.boots[i]), p.event_id)

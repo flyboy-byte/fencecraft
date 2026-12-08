@@ -1,6 +1,6 @@
 # PLAN: the one state file
 
-**Live `7e7c917` (2026-12-07).** `main` is ahead: collar firmware 3, not live. Updated 2026-12-07.
+**Live `7e7c917` (2026-12-07).** `main` is ahead: collar firmware 3 and the walk page, both ready, not live. Updated 2026-12-07 (late).
 
 This is the only file that says where Fencecraft stands and what is next. No other plan, handoff or open list. When
 something ships, breaks or is decided, change this file. History (every older plan, list, handoff and the detail behind
@@ -33,7 +33,7 @@ has used it yet; the owner has talked to some who are interested.
 Reordered 2026-12-07 (owner, #115): evidence first. Why: [the three-part thesis](docs/audits/claude-three-part-thesis-2026-12-07.md).
 | # | Item | Done when |
 |---|---|---|
-| 1 | **Ship collar firmware 3** (also carries the first-fix GPS fix, 2026-12-07: the fix that ended SAFE slept the GPS 30 s instead of ~10 s, so a cow at 2 m/s could cross unwarned; two tests in `test_collar.cpp`) | The sim's safety monitor accepts a way-home pulse after remembered warnings (`sim/opsim/scenario.py:285` expects a full tone); the app shows a cow "behind the moving line, held by the outer fence" (event `BEHIND`); AGENTS, SPEC and the manual say warnings are remembered across her turns; the outer ring goes on every guided step (v6, v7, v8, rotations); then `tools/release.sh` on the owner's word |
+| 1 | **Release firmware 3 and the walk page** (on the owner's word) | Built and checked 2026-12-07: outer ring on every guided step; way home with remembered warnings (the sim's monitor allows the 3 s beep for a way-home pulse only, `tests/test_safety_monitor_home.py`); BEHIND shown as an amber alert, cleared by RETURN; AGENTS, SPEC and the manual say it; the first-fix GPS fix and speed-aware GPS sleep. Left: `tools/release.sh "firmware 3, walk page"` (runs the full check, ~11 min, then deploys). Then the owner opens `/walk/` on his phone and walks a real fence |
 | 2 | **Ranchers see the demo** | 3-5 ranchers walked through it with `docs/business/rancher-walkthrough.md`, adding *buy outright, or pay for setup and service?* and *what would you not give up from your current system?*; each written up in `docs/interviews/` without names. The owner does the talking; we prepare the walkthrough and the questions |
 | 3 | **One Wio L1 tracker, no pulse** | A priced order for one Wio Tracker L1 + cell + panel for the owner to buy (money: his call); a firmware build that only logs GPS fixes, current and LoRa reception to flash; a test plan: static at a surveyed point, walked along a real fence, carried by hand at cow height; what each result changes in the sim (GPS error model, battery draw, range) |
 | 4 | **Pulse requirements, before any board** | Delivered vs stored energy (our 2 J is stored, ½CV²); what commercial collars publish (Nofence: up to 0.7 J cattle, 0.34 J sheep, its manual); what welfare review and standards a *sold* collar needs; a requirements page for the owner to set the target. Until then: no redesign, and the owner says whether `ENERGY_CEILING_MJ_CATTLE` (2000, `limits.hpp:62`) goes back to 450 meanwhile. The firmware's level table still tops out at 0.3 J |
@@ -67,12 +67,21 @@ owner:** the three-part README and folders.
 ## Live, and not
 - **Live:** everything up to `7e7c917`: phone polish step 1, the wrapping-fence trial, the track-mode fix, the move's
   water-hold message, the openpasture bridge (local tool).
-- **Not live:** collar firmware 3 (outer ring, way home, turn memory).
+- **Not live:** collar firmware 3 (outer ring, way home, turn memory, GPS fixes) and **Walk the fence** (`/walk/`: the real
+  firmware as WebAssembly on the phone's GPS; `firmware/web/`, `tools/walk_replay.mjs`).
 - **Built, never checked on anything real:** all of it. Results so far: [docs/test-results.md](docs/test-results.md).
 
 ## Last session (2026-12-07)
-Long day: test triage and run archive; track mode fixed; openpasture both ways (`sim/docs/opencollar.md`); polish step
-1; wrapping fence; firmware 3; the docs reworked into this one file. Stopped before item 1.
+Strategy (ChatGPT PRs #78/#79, still open as context): FOSS, openpasture and business as three projects (#115);
+subscriptions allowed for optional service (#8); pulse energy reopened, requirements first (#113). Posted
+[openpasture#35](https://github.com/open-pasture/openpasture/issues/35); plan on no reply. Built: Walk the fence (owner:
+"dope idea"); with it found and fixed a firmware gap (first fix out of SAFE slept the GPS 30 s, `96bab45`), then GPS
+sleep by her own speed (`95e02f9`); firmware 3 finished (item 1). Traced openpasture's stalled sweep: our cow model
+ignores loudness, their collar's only cue to direction (their `cue.h`); a search behaviour was tried and reverted (no
+gain with position-based sound). Stopped at a good point: item 1 needs only the owner's word to release.
+
+**Open for the owner:** a welfare shut-off like OpenCollar's (stop cueing after 3 escape cycles in 24 h until a person
+clears it)? Asked 2026-12-07, answer "Idk". Cow loudness modelling: only if sweeps or openpasture matter again.
 
 ## Later (not this week)
 Buying hardware (needs money) · GPS log beside a fence (waits for the board) · the test lab (off) · cow-model work ·

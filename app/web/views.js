@@ -50,7 +50,7 @@ function summaryCard(app, animals, from) {
 const SEVERE = new Set(["escape", "escape_at_line", "outside_fence", "stim_fault", "misfire", "many_pulses", "base_offline", "radio_offline",
   "herd_silent", "overtemp"]);
 const ALERT_ICON = { escape: "out", escape_at_line: "out", outside_fence: "out", low_battery: "battery", collar_silent: "signal", gps_lost: "signal", base_offline: "ranch", radio_offline: "ranch",
-  herd_silent: "herd", move_waiting: "herd", rotation_waiting: "fence", fence_behind: "fence" };
+  herd_silent: "herd", move_waiting: "herd", rotation_waiting: "fence", fence_behind: "fence", behind_line: "fence" };
 
 // Many alerts of one kind (a herd walking out gives one per cow): one group, newest three shown, the rest a tap away.
 function groupedAlerts(app, open, row) {

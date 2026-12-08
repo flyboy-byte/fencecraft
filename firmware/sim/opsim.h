@@ -38,7 +38,7 @@ typedef struct {
   uint8_t commanded;    /* 0 = uncommanded discharge */
   uint8_t state, zone, pulses_in_event;
   uint16_t event_id, pad1;
-  uint8_t heading_out, stationary, pad2, pad3;
+  uint8_t heading_out, stationary, homing, pad3; /* homing: a way-home pulse (#112), which a short beep may precede */
 } OpSimPulse;
 
 typedef struct {
