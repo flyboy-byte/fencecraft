@@ -98,7 +98,7 @@ perimeter, provenance unknown)? How should a frightened run differ from a delibe
 
 **Overnight lab (`runs/lab-2026-12-08`, pinned `8624be8`, ~6 h, 74 jobs, 0 failed, canary matching):**
 - Walk page carried stale firmware (`test_committed_collar_wasm_is_todays_firmware`) after the 1 J change: rebuilt,
-  test now checks pulses ≤ 1.0 J (fixed the next morning, commit after `8624be8`). The live walk page is still the old build, but
+  test now checks pulses ≤ 1.0 J (`20d93d4`). The live walk page is still the old build, but
   only the ceiling constant differs, so walks behave the same until the next release.
 - 1 safety violation, `000065-sim-9`: collar 13 pulsed after 10.18 s of a 15 s warning, 18 min in, fence active at
   626 s, before its config downlink. Same as lab audit A3's early cases: the collar runs its 10 s default until the
