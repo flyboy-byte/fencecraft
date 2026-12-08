@@ -56,4 +56,5 @@ time at 312 V scales with stored C (sim charger.json, warm cell): 0.33 J -> 0.62
 **1 J -> ~1.9 / 2.3 / 3.4 s**. So a 1 J-per-pulse store would arrive late after the 2 s lead and **time out (fault) at
 3.0 V**, before cold makes it worse. The 0.33 J-per-pulse design fits. Which one applies depends on whether 1 J is per
 pulse or per shock: DESIGN.md says per shock (3-4 × 0.33 J, #116 e); MARXE and the 2026-12-08 question treated it as per
-pulse. Not resolved; firmware's ceiling is per arm (½CV² of the store, `collar.cpp`), capped by the store voltage.
+pulse. With the XR6014D second-source charger retuned (README, shared front end): 1 J in 1.28-2.03 s warm, inside the
+3 s timeout. Not resolved; firmware's ceiling is per arm (½CV² of the store, `collar.cpp`), capped by the store voltage.

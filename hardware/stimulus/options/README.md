@@ -54,6 +54,12 @@ for 5.8 µH) ends before the current reaches the 0.8 A cut. But efficiency near 
 Read (reason): a usable second source in principle, with the on-time retuned for 14.5 µH; its saturation current is the
 unknown a sample would settle. And the TDK design's poor high-voltage efficiency is partly the drive's doing, not
 only the part's: worth a look for every option.
+**Retuned (same day):** with the on-time coupling cap C_AC raised from 1 nF to 2.7 nF (one part value), the XR part
+**passes the charger check**: 0.33 J in **0.43 / 0.49 / 0.67 s** at 4.2 / 3.7 / 3.0 V (TDK 0.62 / 0.77 / 1.11 s), 0.44-0.53 J
+from the cell per 0.33 J (~70 % near 300 V), average cell current up to ~0.32 A, switch peak ~0.9 A, fault cases bounded
+(~1.07 A). **1 J per pulse: 1.28 / 1.48 / 2.03 s**, inside the firmware's 3 s timeout (the 2 s ARM lead still short at a
+low cell). So the per-pulse timing conflict (interface.md) is partly a charger-choice question. Unknown that decides
+it: the XR part's saturation current (the sim assumes none; a sample on a bench would show it).
 The BT151 SCR is multi-sourced (low risk). Every option inherits the charger's 30-45 % efficiency near 300 V (sim).
 System sequences T1-T7:
 **sim pass** for A (`sim/system.py`) and D (`--variant DIRECT`, HIT signal low); B, C, E, F not yet run.
