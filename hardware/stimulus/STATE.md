@@ -1,6 +1,6 @@
 # STATE — Open Pasture pulse board
 
-Status: Stage 0 / 1, scoping (2026-11-26). Scaffolded; requirements drafted, not answered. Scope: `SCOPE.md`.
+Status: Stage 1, sprint planned (2026-12-08): rev A **bench board**, plan below. Scope: `SCOPE.md`; design `DESIGN.md` (v0, 2026-11-26, to refresh on sprint day 1).
 Revision in progress: none yet   Revisions used (never reused): none
 Review pages: none yet
 
@@ -23,15 +23,52 @@ Mark a stage done only when its exit condition is true. Strike through, don't de
 | 11 | Bring-up | Bring-up tests from `REQUIREMENTS.md` run and recorded below; RISK items checked; lessons in `LESSONS.md` | |
 
 ## Decisions already made (do not re-ask)
-- None yet. Topology idea (SCR capacitor discharge, fence-charger style, dialed back) is the owner's leaning, **not a final choice** (`docs/decisions.md` #43 LEANING). Don't treat it as decided.
+- **1 J stored for cattle** (owner, 2026-12-08, decisions #113): 33 µF at 250 V is the 1 J fit; caps swapped bigger or smaller
+  from there. Firmware ceiling 1000 mJ. Cattle only: the sheep variant in `DESIGN.md` is dropped.
+- **Mechanical waits for hardware** (owner, 2026-12-08): enclosure, strap, electrodes and the board's place on the collar are
+  not decided until there is working hardware. So rev A is a bench board and depends on none of them.
+- **No welfare trial, no "independent validation" gate** (owner, 2026-12-08: that wording was ChatGPT's). Bench evidence is a
+  spark, a fence tester and stored energy from the cap voltage; no scope purchase.
+- **No hardware rate limit** (owner, 2026-12-08): firmware limits are enough; a frozen MCU stops the ARM wave, which stops charging.
+- Topology idea (SCR capacitor discharge, fence-charger style, dialed back) is the owner's leaning (#43 LEANING). Topology idea (SCR capacitor discharge, fence-charger style, dialed back) is the owner's leaning, **not a final choice** (`docs/decisions.md` #43 LEANING). Don't treat it as decided.
 
 - 2026-11-26 Owner leans hard toward SCR + storage cap with the §8 trigger, and delegated the detailed design to Claude ("keep deciding best design"). Claude's choices: `DESIGN.md` (PROPOSED, not owner choices).
 
+## Sprint: rev A bench board (planned 2026-12-08, PROPOSED (Claude))
+**Goal:** fab files for a board that charges a swappable cap to 250 V from one Li-ion cell, driven by an L1's ARM and FIRE,
+and fires through an off-board transformer into a 500 Ω load or spark gap. A bench board, not the collar board.
+
+**Rev A rules** (why in brackets):
+- Bench size, ~60 × 80 mm (2.4 × 3.1 in) est, 2 layers, 4 corner holes (mechanical isn't decided; room to probe).
+- Storage cap **through-hole**, 5 and 7.5 mm pitch pads, 18 mm keep-out: swapped by iron, 10-47 µF (owner: "swap bigger or
+  smaller caps"). Default fit: AISHI EWH2WM330L20C36T, 33 µF 450 V, 16 × 20 mm, -40..105 °C, LCSC C2923779, $0.38, 2,263 in
+  stock (JLC live, 2026-12-08).
+- **Transformer off-board** on screw terminals: kV never on the PCB, and any transformer can be tried.
+- HV net class with KiCad clearance and creepage rules (≥ 2.5 mm at 265 V, est from IPC-2221B uncoated, to confirm), a slot
+  between the HV and logic sides.
+- Logic header to the L1: VBAT, GND, ARM, FIRE, VCAP_SENSE. Multimeter pads: VCAP through a safe divider, CHG, DONE.
+- A "charged" LED on the cap side (bench safety).
+- JLC places the SMD parts; the owner fits the cap, terminals and header (owner profile).
+
+**Days:**
+| Day | Who | Work | Exit |
+| --- | --- | --- | --- |
+| 1 | Claude | Refresh `DESIGN.md` (cattle, 1 J, the charger below); ngspice: charge time from 3.0-4.2 V, OV cut, dump, discharge into 500 Ω through a transformer model (delivered vs stored, INF); every part with live JLC stock | Sims run as `checks/`; no part under 100 in stock |
+| 2 | Claude | Schematic generated from code (wideband-work's generator as the start), ERC 0; pin map to the L1; placement, routing with Freerouting 2.5.0 (and pcbcraft if the owner OKs running it) as attempt rows; DRC 0 with the HV rules; 3D render; fit page | `run_all.py` all PASS |
+| 3 | Claude, then a 2nd model | `audit_pack.py` → Codex audit → fixes; `release.py` → `fab/A/`; bench procedure (discharge first, spark gap, fence tester, T1-T9) | Audit with no open BLOCKER/BUG |
+| order | **owner** | JLC order (money) | Row in `ORDERS.md` |
+| bring-up | owner + Claude | T1-T9 on the multimeter, spark, fence tester, an L1 driving ARM/FIRE, GPS watched while it fires | Results below |
+
 ## Open questions (with Claude's proposed default)
-- Stage 0 perfboard first? Owner leaning yes ("perf first is not a bad idea", 2026-11-26; decisions #48 LEANING). Default: yes.
-- Pulse transformer source? Default: try a small stock pulse/ignition transformer on the perfboard first (`SCOPE.md` §4.1).
-- Scope + HV probe for T10: buy, borrow or lab? No default; owner's call before animal use.
-- Board size and location in the collar? Default: ~30 × 40 mm (1.2 × 1.6 in, inferred) in the top box.
+- **Charger chip (found 2026-12-08):** the v0 pick LT3750 has **3 in stock** at JLC ($10.74, live 2026-12-08). LT3751 is in
+  stock (C671369, 2,438, $11.68, HTSSOP-20) but needs VCC ≥ 4.75 V, so a 5 V boost beside it. Third way: a discrete flyback
+  whose MOSFET is driven by the AC-coupled ARM wave itself (no wave, no charging; cheapest; charge control in firmware,
+  ceiling still in the cap + OV cut). Default: decide on day 1 by simulation, lean discrete if the sim is clean.
+- Perfboard stage 0 (#48 LEANING) is replaced by the rev A bench PCB: the charger chips are fine-pitch, the owner's bench is
+  iron-only, and JLC assembly costs about the same as a perfboard's parts. Owner may overrule.
+- Pulse transformer: the long-pole part. Default for the bench: a small battery fence energiser's output transformer, the
+  energiser also a reference to measure with the same fence tester. A scooter CDI coil (v0 pick) likely steps up too far.
+- Board size and place on the collar: waits for hardware (owner).
 
 ## Checks
 <!-- checks:start -->
