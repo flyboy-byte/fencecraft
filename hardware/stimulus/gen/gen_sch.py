@@ -33,6 +33,8 @@ FP = {  # KiCad 10 standard library footprints (checked to exist 2026-12-08) or 
     "SMA": "Diode_SMD:D_SMA", "SMB": "Diode_SMD:D_SMB", "SOD123": "Diode_SMD:D_SOD-123",
     "ELEC10": "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm", "ELEC8": "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm", "POLY": "Capacitor_SMD:CP_Elec_6.3x7.7",
     "FILM10": "Capacitor_THT:C_Rect_L13.0mm_W6.0mm_P10.00mm_FKS3_FKP3_MKS4",
+    "FILM27": "Capacitor_THT:C_Rect_L31.5mm_W17.0mm_P27.50mm_MKS4",   # JURCC F4 case 31 x 16.5 x 28 mm (datasheet)
+    "FILM22": "Capacitor_THT:C_Rect_L26.5mm_W11.5mm_P22.50mm_MKS4",   # JURCC E7 case 24.5 x 12 x 22.5 mm: body 0.5 mm wider than the outline, courtyard covers it
     "OPTO": "Package_DIP:SMDIP-6_W9.53mm_Clearance8mm", "GH6": "Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal",
     "ATB": "fencecraft:TDK_ATB3225", "PAD4": "fencecraft:HV_Wire_4pad_P10mm", "PAD1": "fencecraft:HV_Wire_Pad",
 }
@@ -87,8 +89,8 @@ R("R5", "22k", "CLP", "VBAT", "B2", "clamp: 22k so it takes the leakage spike, n
 D("D3", "US1M", "SEC", "HV", "B2", "HV rectifier, 1 kV (CW: the ladder rectifies)", fp="SMA",
   variants=("MARX", "XFMR", "DIRECT", "HYBRID", "SPLIT"))
 # ---- B3 storage and ceiling
-P("C6", "6.8uF 450V", "ELEC10", {"1": "HV", "2": "GND"}, "B3", "0.33 J at 312 V (#116 e); XFMR only: in MARX the stack stores",
-  lcsc="C106335", variants=("XFMR",))
+P("C6", "6.8uF 500V PP film", "FILM27", {"1": "HV", "2": "GND"}, "B3", "0.33 J at 312 V (#116 e); film, not electrolytic: an electrolytic's ohms of ESR cut the transformer's output 58-90 % (BLOCKS.md B9 data round); JURCC -40..110 C, 131 in stock, not reflow-safe (hand/wave solder); XFMR only: in MARX the stack stores",
+  lcsc="C47279143", variants=("XFMR",))
 D("D4", "US1M", "GND", "HV", "B3", "reverse clamp: a ringing discharge can't reverse the store", fp="SMA")
 D("D5", "SMBJ170A", "TVM", "HV", "B3", "TVS backup ~420 V, under 450 V parts", fp="SMB", lcsc="C41376104")
 D("D6", "SMBJ170A", "GND", "TVM", "B3", "second TVS in series", fp="SMB", lcsc="C41376104")
@@ -156,7 +158,9 @@ P("E2", "electrode 2", "PAD1", {"1": "E2"}, "B9", "HV wire to electrode 2")
 R("R39", "0", "E2", "SW", "B9", "MARX, DIRECT: electrode 2 is the load return into the output SCR", fp="2512", variants=("MARX", "DIRECT", "HYBRID"))
 # DIRECT (stint 1, 2026-12-08): no step-up; electrode 1 on the store, the low-side SCR fires the store through the animal.
 P("C15", "3.3uF 450V", "ELEC8", {"1": "HV", "2": "GND"}, "B9-Direct", "0.16 J at 312 V: ~0.14 J into 400 ohm like the transformer (sim/output_compare.py --only DIRECT); Yunxing -40..105 C",
-  lcsc="C783491", variants=("DIRECT", "HYBRID", "SPLIT"))
+  lcsc="C783491", variants=("DIRECT", "HYBRID"))
+P("C18", "3.3uF 500V PP film", "FILM22", {"1": "HV", "2": "GND"}, "B9-Split", "positive store, film for low ESR into the transformer (as C6); JURCC E7 case, 90 in stock",
+  lcsc="C47279117", variants=("SPLIT",))
 R("R204", "0", "HV", "OUT", "B9-Direct", "electrode 1 straight on the store", fp="2512", variants=("DIRECT",))
 R("R40", "0", "E2", "RET", "B9", "XFMR: electrode 2 returns through the shunt (secondary current = delivery)", fp="2512", variants=("XFMR",))
 P("T2", "output transformer (off board)", "PAD4", {"P1": "HV", "P2": "SW", "S1": "OUT", "S2": "E2"}, "B9",
@@ -171,7 +175,7 @@ R("R209", "0", "NB", "NSEC", "B9-Split", "polarity option A (fitted)", fp="2512"
 R("R210", "0", "NA", "NSEC", "B9-Split", "polarity option B", fp="2512", variants=("SPLIT",), dnf=True)
 R("R211", "0", "NB", "GND", "B9-Split", "polarity option B", fp="2512", variants=("SPLIT",), dnf=True)
 D("D12", "US1M", "NEG", "NSEC", "B9-Split", "negative rectifier", fp="SMA", variants=("SPLIT",))
-P("C17", "3.3uF 450V", "ELEC8", {"1": "GND", "2": "NEG"}, "B9-Split", "negative store", lcsc="C783491", variants=("SPLIT",))
+P("C17", "3.3uF 500V PP film", "FILM22", {"1": "GND", "2": "NEG"}, "B9-Split", "negative store, film (as C18)", lcsc="C47279117", variants=("SPLIT",))
 for i, (a, b) in enumerate([("GND", "NB1"), ("NB1", "NB2"), ("NB2", "NEG")]):
     R(f"R{212+i}", "1.1M", a, b, "B9-Split", "negative-rail passive bleed, tau ~11 s. GAP: no dump, OV cut or sense on this rail (needs level-shifted control; not designed)", fp="1206", variants=("SPLIT",))
 P("T5", "output transformer 1:20 (off board)", "PAD4", {"P1": "HV", "P2": "SP", "S1": "OUT", "S2": "E2"}, "B9-Split",

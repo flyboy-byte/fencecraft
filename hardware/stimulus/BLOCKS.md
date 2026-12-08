@@ -195,7 +195,11 @@ welfare and effectiveness question, not settled here. Hair breakdown voltage dec
 - **Storage-cap ESR kills A and F with an electrolytic.** Sim, 400 Ω: ESR 0/1/3/6 Ω gives A 0.135/0.057/0.024/0.013 J;
   D 0.160/0.159/0.159/0.157 J. A 450 V electrolytic's ESR is ohms (INF: datasheets give tan δ at 120 Hz only). So A and
   F need a polypropylene film store: 10 µF 500 V, KNSCHA C55250713, $0.85, 27.5 mm pitch (large). D and E keep
-  electrolytics. Netlist variants XFMR and SPLIT still show electrolytics: **to change**.
+  electrolytics. **Done 2026-12-08:** XFMR C6 is a 6.8 µF 500 V PP film (JURCC C47279143, $0.87, 131 in stock, body
+  31 × 16.5 × 28 mm, keeps 0.33 J at 312 V so the OV cut is unchanged); SPLIT C17/C18 are 3.3 µF 500 V PP films (JURCC
+  C47279117, $0.46, 90 in stock, 24.5 × 12 × 22.5 mm). Both are "not for reflow" (datasheet): hand or wave soldered,
+  like the other THT parts. Second source with depth: Faratronic C328775 3.3 µF 450 V polyester, 1906 in stock (polyester
+  has more loss than PP; untested in the sim). The 28 mm height sets the enclosure height if XFMR is fitted.
 - **BT151D** (FUXINSEMI datasheet, DOC): I_TSM 95 A (10 ms), I²t 45 A²s, di/dt 50 A/µs at I_G = 2 × I_GT, I_L 50 mA,
   I_H 40 mA, dV/dt 200 V/µs. A: 213 A peak, 37 A/µs (74 % of di/dt), peak 2.2× the 10 ms surge figure for a 15 µs pulse
   (the datasheet doesn't cover µs pulses: test). B, C, D, E: turn-on di/dt through ~1 µH of wiring is hundreds of A/µs
@@ -213,8 +217,8 @@ fees an upper bound; courtyard area is a floor, HV spacing comes on top; off-boa
 | Variant | Parts | THT | Courtyard mm² | Parts $ @1 / @100 | Off-board | Stock limit |
 |---|---|---|---|---|---|---|
 | D DIRECT | 81 | 3 | 1190 | 3.45 / 2.62 | - | 641 (ATB) |
-| A XFMR | 81 | 4 | 1296 (+ film store) | 3.47 / 2.64 (+0.85 film) | transformer | 641 (ATB) |
-| F SPLIT | 89 | 6 | 1494 (+ 2 film stores) | 4.71 / 3.50 | transformer | 320 (2 ATB) |
+| A XFMR | 81 | 4 | 1856 | 4.26 / 3.45 | transformer | 131 (film store) |
+| F SPLIT | 89 | 6 | 2142 | 5.51 / 4.33 | transformer | 45 (film stores; 320 by the 2 ATB) |
 | E HYBRID | 102 | 5 | 1877 | 4.10 / 3.15 | trigger coil | 641 (ATB) |
 | B MARX | 170 | 21 | 4852 | 9.21 / 7.24 | - | 79 (film cap listing) |
 | C CW | 179 | 30 | 5180 | 10.06 / 7.91 | - | 641 (ATB) |
