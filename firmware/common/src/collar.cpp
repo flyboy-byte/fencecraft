@@ -229,11 +229,9 @@ void Collar::handle_gnss(uint64_t now) {
         hd_.update(now, f.speed_mps, f.course_deg, fe_.outward);
       }
     }
-    if (gnss_on_ && !need_continuous_gnss()) {
-      hal_->gnss_power(false);
-      gnss_on_ = false;
-      next_fix_at_ = now + fix_interval_ms();
-    }
+    // Whether the receiver may sleep is decided after the cues have run on this fix (wake(): rest_gnss_after_fix),
+    // so the fix that ends SAFE is judged by the state it leads to, not by SAFE's 30 s.
+    fix_taken_ = true;
   }
   if (!gnss_on_) {
     if (need_continuous_gnss() || now >= next_fix_at_) {
@@ -624,6 +622,16 @@ void Collar::handle_rx(uint64_t now) {
   }
 }
 
+void Collar::rest_gnss_after_fix(uint64_t now) {
+  if (!fix_taken_) return;
+  fix_taken_ = false;
+  if (gnss_on_ && !need_continuous_gnss()) {
+    hal_->gnss_power(false);
+    gnss_on_ = false;
+    next_fix_at_ = now + fix_interval_ms();
+  }
+}
+
 uint64_t Collar::wake() {
   uint64_t now = hal_->now_ms();
   if (hal_->imu_moved()) last_motion_ms_ = now;
@@ -640,6 +648,7 @@ uint64_t Collar::wake() {
     pulses_today_ = 0;
   }
   run_cues(now);
+  rest_gnss_after_fix(now);
   handle_rx(now);
   handle_tx(now);
 

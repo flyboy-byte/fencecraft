@@ -160,6 +160,43 @@ TEST(collar_gnss_by_time_to_the_line) {
   CHECK_EQ(standing.c.safe_reason(), SAFE_NONE);  // fixes often enough that the GPS isn't "lost"
 }
 
+// Found 2026-12-07 with the firmware on a phone's GPS (firmware/web): the fix that ends SAFE (every boot, every bad-GPS
+// spell) was judged for GPS power before the cues ran, while the state still said SAFE, so the receiver went off for
+// SAFE's 30 s instead of the fix rule's ~10 s (fix_interval_ms: a 1.5 m/s walker must not reach the near zone between
+// fixes). A cow 3 zones in at 2 m/s crossed the line unwarned and went straight to ESCAPED.
+static uint64_t off_after_first_good_fix(Run& r) {
+  // She stands 50 m from the edge (zone 15 m: just outside the 3-zone band, so the GPS may sleep ~10 s).
+  r.h.x_m = 50.0f;
+  r.h.moving = false;
+  while (!r.h.gnss) r.go(1);
+  while (r.h.gnss) r.go(1);  // first good fix taken, receiver off
+  uint64_t off_at = r.h.now;
+  while (!r.h.gnss) r.go(1);
+  return r.h.now - off_at;
+}
+
+TEST(collar_first_fix_after_boot_keeps_the_fix_rule) {
+  static Run r;
+  r.h.store_fence(NV_FENCE, 100, 1, 0);
+  r.boot();
+  CHECK(off_after_first_good_fix(r) <= 11000);
+  CHECK(r.c.state() == CueState::IDLE);
+}
+
+TEST(collar_first_fix_after_a_gps_dropout_keeps_the_fix_rule) {
+  static Run r;
+  r.h.store_fence(NV_FENCE, 100, 1, 0);
+  r.h.x_m = 80;  // within 3 zones: 1 Hz, so a dropout is GPS loss
+  r.boot();
+  r.go(60);
+  r.h.dropout = true;
+  r.go(180);
+  CHECK(r.c.safe_reason() & SAFE_GPS_BAD);
+  r.h.dropout = false;
+  CHECK(off_after_first_good_fix(r) <= 11000);
+  CHECK_EQ(r.c.safe_reason(), SAFE_NONE);
+}
+
 // Found by reading the sim's GPS_LOST count: SAFE changed which staleness limit applied, so it flapped.
 TEST(collar_gps_dropout_near_fence_is_one_safe_period) {
   static Run r;

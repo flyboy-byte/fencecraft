@@ -90,6 +90,7 @@ class Collar {
  private:
   uint32_t now_time_s(uint64_t now) const;
   void handle_gnss(uint64_t now);
+  void rest_gnss_after_fix(uint64_t now);  // after run_cues: may the receiver sleep after this fix?
   void evaluate(uint64_t now);
   void maybe_switch_fence(uint64_t now);
   void run_cues(uint64_t now);
@@ -137,6 +138,7 @@ class Collar {
   uint16_t aired_seq_ = 0;
   void date_untimed();
   bool gnss_on_ = false;
+  bool fix_taken_ = false;  // a fix was taken this wake; rest_gnss_after_fix decides about the receiver
   uint64_t gnss_on_since_ = 0, next_fix_at_ = 0, last_good_fix_ms_ = 0, last_motion_ms_ = 0;
   bool gps_lost_sent_ = false;
   bool gps_bad_ = true;
