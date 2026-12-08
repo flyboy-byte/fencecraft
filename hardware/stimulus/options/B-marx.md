@@ -114,3 +114,7 @@ Read (reason): the circuit logic holds at 1 J, but **every timing in the sequenc
 charge to 312 V takes > 1.3 s (charger.json scaling: ~2.3 s at 3.7 V with the TDK, ~1.5 s with the XR part), the dump
 is ~3× slower, and T4 can't exercise the OV cut in 2.5 s. A 1 J store of any option needs a bigger dump (or a
 2.2 kΩ-class second dump stage) and its own sequence timings. Pass marks were not changed.
+**Film MARX system sequences: not run (2026-12-08).** `sim/system.py --variant MARX` timed out in T1 (ngspice 900 s):
+the 0.33 µF stages' µs discharge inside a 2.6 s run is too stiff for this model. Fix to try: run the charge phase
+with the stage switches out, then the pulse from the charged state with a fine step (as marx_trigger.py does). Until
+then the film Marx's sequences are covered only by MARXE's logic (same circuit, bigger caps) and marx_trigger.py.
