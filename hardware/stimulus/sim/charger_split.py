@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""600 V from two 300 V-class flash transformers: split +/-300 V rails on one switch (#116 open item: multiplier route).
+"""SUPERSEDED 2026-12-08 (owner chose ~300 V single rail, #116); kept as history, not a check.
+600 V from two 300 V-class flash transformers: split +/-300 V rails on one switch (#116 open item: multiplier route).
 
 Two TDK ATB322524 primaries in parallel on one NMOS (same ARM drive, current cut and RCD clamp as sim/charger.py).
 Secondary 1 charges C_POS to +300 V; secondary 2 is wound the other way and charges C_NEG to -300 V. The output

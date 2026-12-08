@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Discrete flyback charger for the rev A pulse board: cycle-level ngspice runs, then charge time by integration.
+"""Discrete flyback charger for the collar pulse stage (current design, #116: ~312 V single rail, 0.33 J per pulse);
+first written 2026-12-08 for a 1 J / 246 V version (superseded): cycle-level ngspice runs, then charge time by integration.
 
-What it models (rev A, PROPOSED (Claude) 2026-12-08, DESIGN.md §2 D4):
+What it models (PROPOSED (Claude) 2026-12-08, DESIGN.md):
   ARM (MCU PWM, 3.3 V) -> C_AC + R_AC (AC coupling, sets the longest on-time) -> Schmitt buffer powered from VBAT
   -> NMOS gate. NMOS drain on the TDK ATB322524 primary (7 uH, 1:10.2), secondary -> HV diode -> C_STORE.
   Peak-current cut: R_SENSE in the source; an NPN on R_SENSE pulls the buffer input low, so the pulse ends at I_LIM
@@ -11,7 +12,7 @@ Runs, each at a fixed cap voltage (the cap barely moves in 40 cycles):
   1. nominal: ARM at the firmware's schedule for that voltage (boundary mode, see f_sched)  -> energy per cycle
   2. fault:   ARM at 300 kHz at 0 V (firmware wrong, core never resets)                       -> peak current bounded?
   3. fault:   ARM held high (DC) -> no switching after the first pulse
-Then charge time 0 -> 1 J (246 V on 33 uF) at VBAT 3.0 / 3.7 / 4.2 V by integrating dt = C V dV / P(V).
+Then charge time 0 -> 0.33 J (~312 V on 6.8 uF) at VBAT 3.0 / 3.5 / 3.7 / 4.2 V by integrating dt = C V dV / P(V).
 
 Model values are datasheet or guesses, marked in DESIGN.md. Every run is checked to have finished (the .meas
 results must all be present), else the script exits non-zero.
@@ -26,11 +27,13 @@ LP = 5.8e-6        # ATB322524 primary at ~0.75 A bias, DOC (TDK DC-bias curve: 
 N = 10.2           # turns ratio, DOC
 LLK = 0.4e-6       # leakage max, DOC
 K = math.sqrt(1 - LLK / LP)
-C_STORE = 33e-6    # AISHI EWH2WM330L20C36T, DOC (LCSC listing)
-R_SENSE = 0.82     # 0805; NPN turns on ~0.6 V -> ~0.75 A
+C_STORE = 6.8e-6   # AISHI EGD2WM6R8G12OTG 6.8 uF 450 V, C106335 (current design: 0.33 J per pulse, #116)
+R_SENSE = 0.75     # 0805; NPN on at ~0.6 V -> ~0.8 A cut (0.82 gave 1.22 s, 0.68 overshot to 1.29 A at 4.2 V; 2026-12-08)
 VBATS = (3.0, 3.5, 3.7, 4.2)
 V_GATE = 3.5      # charge-time gate, see pass conditions
-V_TARGET = math.sqrt(2 * 1.0 / C_STORE)   # 1 J
+E_PULSE = 0.33
+V_TARGET = math.sqrt(2 * E_PULSE / C_STORE)   # ~312 V
+T_GATE = 1.0      # s per 0.33 J charge at V_GATE (set 2026-12-08 before the run: a 3-pulse shock in ~3 s)
 
 NET = """* flyback cycle test
 .param vb={vb} v0={v0} fsw={fsw} ton={ton}
@@ -66,7 +69,7 @@ K1 LP LS {k}
 * RCD clamp
 DCL drain clp DF
 CCL clp vin 22n
-RCL clp vin 4.7k
+RCL clp vin 22k
 * HV diode and storage
 DHV sec osense DHVM
 VOS osense out DC 0
@@ -86,8 +89,9 @@ RDIV out 0 4Meg
 """
 
 
-def f_sched(v, vb, ilim=0.75):
+def f_sched(v, vb, ilim=None):
     """Firmware ARM schedule: boundary mode with 30% margin. on-time to I_LIM, then reset time at this voltage."""
+    ilim = ilim or 0.6 / R_SENSE   # follows the hardware cut
     ton = LP * ilim / vb
     ls = LP * N * N
     toff = ls * (ilim / N) / max(v + 0.8, 3.0)
@@ -133,7 +137,7 @@ def run(vb, v0, mode, quick=False):
 def main():
     quick = "--quick" in sys.argv
     os.makedirs(OUT, exist_ok=True)
-    vgrid = [2, 10, 30, 60, 100, 150, 200, 250]
+    vgrid = [2, 10, 30, 60, 100, 150, 200, 250, 290, 320]
     rows, fails = [], []
     for vb in VBATS:
         for v in vgrid:
@@ -163,14 +167,20 @@ def main():
     print("faults:")
     for r in faults:
         print(f"  {r['mode']:>4} VBAT {r['vb']}: Ipk {r['ipk']:.2f} A, Vds pk {r['vdspk']:.1f} V, Pin {r['p_in']:.3f} W, Pout {r['p_out']:.3f} W")
-    print(f"charge 0 -> {V_TARGET:.0f} V (1 J on {C_STORE*1e6:.0f} uF): " + ", ".join(f"{vb} V: {t:.2f} s" for vb, t in times.items()))
-    # pass conditions (pre-set): peak current under 1.0 A nominal; under 1.2 A in a firmware fault (changed 2026-12-08
-    # from 1.0 A: the TDK DC-bias curve keeps >= 4.7 uH to 1.2 A on the ATB322524, so 1.2 A is the datasheet's soft limit), Vds under 48 V (80% of a 60 V part),
-    # charge <= 2.5 s at 3.0 V (inside CHARGE_TIMEOUT_MS 3000), DC ARM delivers ~nothing.
+    print(f"charge 0 -> {V_TARGET:.0f} V ({E_PULSE} J on {C_STORE*1e6:.1f} uF): " + ", ".join(f"{vb} V: {t:.2f} s" for vb, t in times.items()))
+    # Pass conditions, each set before the run it gates (history: changes dated, reasons given):
+    #  - peak primary current <= 1.2 A in every case, faults included (first 1.0 A, a number with no source; 1.2 A is
+    #    the TDK DC-bias curve's soft limit: ATB322524 keeps >= 4.7 uH up to 1.2 A), 2026-12-08;
+    #  - Vds <= 48 V (80 % of a 60 V part);
+    #  - charge time at VBAT 3.5 V (the collar never pulses below BATT_PULSE_MIN_PCT 15 %, ~3.6 V at rest, INF):
+    #    first 0 -> 1 J <= 2.5 s; since #116 (0.33 J per pulse, 3-4 per shock) 0 -> 0.33 J <= 1.0 s, set before the run;
+    #  - ARM held high draws < 50 mW (no switching on DC).
+    # Design changes made to meet them on 2026-12-08 (not mark changes): clamp RCL 4.7k -> 22k (the clamp was eating the
+    # flyback energy near 312 V), cut 0.82 -> 0.75 ohm, the firmware schedule follows the cut.
     for r in rows + faults:
         if r["ipk"] > 1.2: fails.append(f"Ipk {r['ipk']:.2f} A at {r['mode']} VBAT {r['vb']} V {r['v0']} V")
         if r["vdspk"] > 48: fails.append(f"Vds {r['vdspk']:.1f} V at {r['mode']} VBAT {r['vb']} V {r['v0']} V")
-    if times[V_GATE] > 2.5: fails.append(f"charge {times[V_GATE]:.2f} s at {V_GATE} V > 2.5 s")
+    if times[V_GATE] > T_GATE: fails.append(f"charge {times[V_GATE]:.2f} s at {V_GATE} V > {T_GATE} s")
     dc = faults[2]
     if dc["p_in"] > 0.05: fails.append(f"ARM held high still draws {dc['p_in']:.3f} W")
     json.dump(dict(rows=rows, faults=faults, times=times, fails=fails), open(os.path.join(OUT, "charger.json"), "w"), indent=1)

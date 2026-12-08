@@ -1,5 +1,8 @@
 # Requirements — Open Pasture pulse board
 
+> **Partly superseded (2026-12-08):** energy, voltage and the bench-board framing changed (#113, #116). Current requirements:
+> the table at the top of `DESIGN.md`. Kept for the risk probes and bring-up tests, which still apply.
+
 Not answered by the owner yet. Cells marked **PROPOSED (Claude)** are defaults for the owner to accept or change.
 Scope and reasoning: `SCOPE.md`. Control/trigger rules: `../docs/stimulus-scope.md` §8.
 

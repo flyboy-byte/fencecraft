@@ -1,6 +1,6 @@
 # STATE — Open Pasture pulse board
 
-Status: Stage 1, **designing the collar pulse stage** (2026-12-08, #116): ~300 V single rail (one $0.96 TDK charger), ground-referenced SCR, 1:40 output transformer, 1 J per shock as 3-4 pulses of ~0.33 J. Next: re-run the charger sim at 0.33 J per pulse, secondary clamp, dump/bleed, OV cut, trigger, then the schematic. Design: DESIGN.md "Collar pulse stage v1" (its evidence ledger says what is superseded).
+Status: Stage 1, **designing the collar pulse stage** (2026-12-08, #116): ~300 V single rail (one $0.96 TDK charger), ground-referenced SCR, 1:40 output transformer, 1 J per shock as 3-4 pulses of ~0.33 J. Next: firmware per-shock model, secondary clamp, dump/bleed, OV cut, trigger, then the schematic. Design: DESIGN.md (current only; history in archive/design-history-to-2026-12-08.md). Only check: sim/charger.py at 0.33 J / 312 V (0.85 s at 3.5 V).
 Revision in progress: none yet   Revisions used (never reused): none
 Review pages: none yet
 
@@ -88,10 +88,9 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
 <!-- checks:start -->
 | Check | Result | Summary | Date | Files (sha256/12) |
 | --- | --- | --- | --- | --- |
-| charger sim (ngspice) | PASS | PASS charger sim | 2026-12-08 | `charger.py` 0dacfac502c3 |
-| split +/-300 V charger sim (ngspice) | PASS | PASS split charger sim | 2026-12-08 | `charger_split.py` 70a861615085 |
+| charger sim, current design: 0.33 J to ~312 V on 6.8 uF (ngspice) | PASS | PASS charger sim | 2026-12-08 | `charger.py` ecd197371331 |
 
-Written by `checks/run_all.py` at commit 6b40ea4. Don't edit by hand.
+Written by `checks/run_all.py` at commit 706bcb5. Don't edit by hand.
 <!-- checks:end -->
 
 ## Bring-up results

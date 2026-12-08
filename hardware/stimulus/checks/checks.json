@@ -1,22 +1,12 @@
 [
  {
-  "name": "charger sim (ngspice)",
+  "name": "charger sim, current design: 0.33 J to ~312 V on 6.8 uF (ngspice)",
   "cmd": [
    "python3",
    "sim/charger.py"
   ],
   "files": [
    "sim/charger.py"
-  ]
- },
- {
-  "name": "split +/-300 V charger sim (ngspice)",
-  "cmd": [
-   "python3",
-   "sim/charger_split.py"
-  ],
-  "files": [
-   "sim/charger_split.py"
   ]
  }
 ]

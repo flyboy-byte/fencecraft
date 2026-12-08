@@ -1,21 +1,13 @@
 {
  "date": "2026-12-08",
- "git_head": "6b40ea4",
+ "git_head": "706bcb5",
  "results": [
   {
-   "name": "charger sim (ngspice)",
+   "name": "charger sim, current design: 0.33 J to ~312 V on 6.8 uF (ngspice)",
    "status": "pass",
    "summary": "PASS charger sim",
    "files": {
-    "sim/charger.py": "0dacfac502c3"
-   }
-  },
-  {
-   "name": "split +/-300 V charger sim (ngspice)",
-   "status": "pass",
-   "summary": "PASS split charger sim",
-   "files": {
-    "sim/charger_split.py": "70a861615085"
+    "sim/charger.py": "ecd197371331"
    }
   }
  ]
