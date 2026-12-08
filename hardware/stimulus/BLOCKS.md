@@ -246,6 +246,27 @@ Read across: the kV routes (B, C) are about twice the board of the 312 V routes,
 development strip, not a collar board. That's the cost of carrying all six on one PCB (#116 k); a per-variant
 board is the alternative (a choice for the owner when it matters, not made here).
 
+### B9 depth round 5 (2026-12-08): D through the system safety sequences, and its DC fault. Sim, not physical
+`python3 sim/system.py --variant DIRECT` (B9 swapped for store -> L1 6.8 µH -> 400 Ω -> SCR -> 0.5 Ω shunt; marks as A's,
+written before the run; the pulse counter's threshold was changed after the first run from 1 A to 0.3 A because D's
+peak is physically 312 V / 400 Ω = 0.78 A and the transformer threshold counted none of its pulses: a counter fix, not
+a retuned gate). Results:
+| Case | D result | Mark |
+|---|---|---|
+| T1 one pulse | 1 pulse, 0.78 A peak, **0.329 J into 400 Ω** (A: ~0.14 J), VCAP 2 V 1 s after | pass |
+| T1 HIT (delivery sense) | **0.31 V** | **fail (> 0.5 V)**: 0.78 A × 0.5 Ω minus the BAT54 drop. A real D finding: firmware may still read 0.31 V, but at 3.2 kΩ (0.1 A) HIT would be ~0 V. Options, not chosen: a 2.2-4.7 Ω shunt for D (I²R loss < 1 % of the pulse, INF), or HIT from VCAP's drop instead of a shunt |
+| T2 no FIRE, dump | VCAP 2 V 1 s after ARM stops | pass |
+| T3 FIRE while charging | no pulse, VCAP keeps rising | pass |
+| T4 ARM never stops | VCAP max 328.8 V (OV cut) | pass |
+| T5 FIRE stuck | 1 pulse | pass |
+| T6 train | 3 pulses, 0.99 J total | pass |
+| T7 cell lost | VCAP 2 V 1 s after | pass |
+| T8 output SCR shorted, ARM 1 s | **21.5 mA DC through the animal**, VCAP held at 8.6 V | rule catches it (VCAP < 150 V at 0.3 s) |
+T8 replaces the hand estimate (~32 mA at ~12 V) with a sim figure from the averaged charger model (its low-voltage
+power is extrapolated: INF). Without the firmware rule, 21.5 mA flows for as long as ARM runs; with it, ~0.3 s. Whether
+0.3 s of ~20 mA DC is acceptable is a safety judgment for the owner, not settled here (perceptible, under the
+let-go range for a person by common tables, INF). B and E share this fault (DC path); A, F and C do not.
+
 ### B9 barriers to a qualified, manufacturable module (2026-12-08; summary of rounds 1-4, no winner, #117)
 Evidence levels: **sim** (ngspice in this repo), **doc** (datasheet/standard), **reason** (worked by hand, INF), **—**
 (nothing yet), **phys** (only a built board, an animal or the field can settle it). ✓ = met at that level; ✗ = a known
@@ -255,8 +276,8 @@ barrier; ? = open.
 | Energy into 50-3200 Ω | ✓ sim (rises 27× wet→dry) | ✓ sim (flat) | ✓ sim (flat, 0.11-0.13 J) | ✓ sim (flat) | ✓ sim (flat) | ✓ sim (rises) | phys |
 | Through hair | ✓ sim to 6 kV gaps | ✓ sim to 4 kV* | ✓ sim to 4 kV | ✗ sim above ~0.3 kV | ✓ sim to 4 kV | ✓ sim to 6 kV | **phys: V_bd unmeasured** |
 | Open-air voltage (insulation) | ✗ 21-24 kV off-board lead | ~3.1 kV on board | ~3.0 kV standing | 0.31 kV | 5.4 kV on board | ✗ 21-24 kV | doc (insulation parts) + phys |
-| Single fault → safe | ✓ reason (no DC) | ✗ reason (DC via charger) | ✓ reason (string redundant); stages 2-9 no dump | ✗ reason (DC) | ✗ reason (DC) | ✓ reason; − rail logic-sim only | firmware VCAP-rise rule (PROPOSED) + per-variant sim |
-| System safety sequences | ✓ sim (system.py is A-shaped) | — | — | — | — | — | sim (extend system.py) |
+| Single fault → safe | ✓ reason (no DC) | ✗ reason (DC via charger) | ✓ reason (string redundant); stages 2-9 no dump | ✗ sim: 21.5 mA DC until firmware stops ARM (round 5) | ✗ reason (DC) | ✓ reason; − rail logic-sim only | firmware VCAP-rise rule (PROPOSED) + per-variant sim |
+| System safety sequences | ✓ sim (system.py) | — | — | ✓ sim except HIT 0.31 V (round 5) | — | — | sim (system.py --variant) |
 | Hardware energy cap | ✓ reason (≤0.60 J at TVS) | ✓ (0.29) | ✓ | ✓ (0.29) | ✓ (0.29) | ✓ + rail; − rail via shared cut | reason ✓ |
 | Cold (-40 °C) triggering | ✓ doc+sim (25 °C models), cold by hand | same + opto drive | same + opto drive | same | same | same + opto drive | phys (cold soak) |
 | Switch stress in rating | ✓ sim 37 A/µs; µs surge beyond datasheet | ? models can't answer | ? same | ✓ reason with L1 | ✓ reason with L1 | ✓ sim 20 A/µs | B/C: vendor SPICE model or phys; A: phys |

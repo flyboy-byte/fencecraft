@@ -19,7 +19,11 @@ Cases and pass marks (written 2026-12-08 before the first run):
   T5 FIRE stuck high after one pulse, ARM recharges, ARM stops -> exactly one pulse in the run.
   T6 train: 3 x (charge, stop, FIRE) -> 3 pulses.
   T7 charged, then the cell disconnects (VBAT 0) and ARM stops -> VCAP < 50 V within 1.0 s.
-Usage: python3 sim/system.py   (needs sim/out/charger.json from python3 sim/charger.py)
+--variant DIRECT (2026-12-08, depth round 5; marks written before the run): B9 replaced by D's output: store -> L1 6.8 uH
+  -> 400 ohm animal -> SCR -> 0.5 ohm shunt -> GND (DC-coupled; the SCR in the animal's return). T1-T7 same marks, energy
+  from the shunt current. T8 (DIRECT only) output SCR shorted, ARM on 1 s: reports the DC current through the animal;
+  passes if the PROPOSED firmware rule sees it (VCAP < 150 V at 0.3 s after ARM -> stop ARM, fault).
+Usage: python3 sim/system.py [--variant DIRECT]   (needs sim/out/charger.json from python3 sim/charger.py)
 """
 import json, os, subprocess, sys, tempfile
 import numpy as np
@@ -132,11 +136,25 @@ def ptable():
     return ", ".join(f"{v:g}, {p:g}" for v, p in pts)
 
 
-def run(name, tstop, arm, fire, vbat=None, fw_stops=True):
+VARIANT = sys.argv[sys.argv.index("--variant") + 1] if "--variant" in sys.argv else "XFMR"
+B9_DIRECT = """* ---- B9 DIRECT: L1, animal, SCR in the return, shunt
+LSER vc s 6.8u
+RLOAD s pk 400
+RSH shn 0 0.5
+"""
+
+
+def run(name, tstop, arm, fire, vbat=None, fw_stops=True, scr_short=False):
     dat = tempfile.mktemp(suffix=".txt")
     armexpr = "v(armc) * (v(adc) < vtgt) * (v(vb) > 2.5)" if fw_stops else "v(armc) * (v(vb) > 2.5)"
     net = NET.format(vbat=pwl(vbat or [(0, 3.7), (tstop, 3.7)]), arm=pwl(arm), fire=pwl(fire), armexpr=armexpr,
                      ptable=ptable(), tstop=tstop, dat=dat)
+    if VARIANT == "DIRECT":
+        a = net.index("* ---- B9 output"); b = net.index("* ---- B11 peak hold")
+        net = net[:a] + B9_DIRECT + net[b:]
+        net = net.replace("SSCR scra 0 lat 0 SWSCR", "SSCR scra shn lat 0 SWSCR").replace("DSCRB 0 scra DUS1M", "DSCRB shn scra DUS1M")
+    if scr_short:
+        net = net.replace("SSCR scra shn lat 0 SWSCR", "RSCRSHORT scra shn 0.02").replace("SSCR scra 0 lat 0 SWSCR", "RSCRSHORT scra 0 0.02")
     path = tempfile.mktemp(suffix=".cir")
     open(path, "w").write(net)
     res = subprocess.run(["ngspice", "-b", path], capture_output=True, text=True, timeout=900)
@@ -159,8 +177,10 @@ def run(name, tstop, arm, fire, vbat=None, fw_stops=True):
     return w
 
 
-def pulses(w, thr=1.0):
-    """count separate secondary-current events above thr amps"""
+def pulses(w, thr=None):
+    """count separate secondary-current events above thr amps (DIRECT: 0.3 A, set after the first run 2026-12-08:
+    D's peak is physically 312 V / 400 ohm = 0.78 A, so the transformer's 1 A threshold counted 0 of its pulses)"""
+    thr = thr if thr is not None else (0.3 if VARIANT == "DIRECT" else 1.0)
     above = np.abs(w["isec"]) > thr
     starts = np.where(above[1:] & ~above[:-1])[0]
     # merge events closer than 5 ms
@@ -173,6 +193,8 @@ def pulses(w, thr=1.0):
 
 def e_load(w, t0, t1):
     m = (w["t"] >= t0) & (w["t"] <= t1)
+    if VARIANT == "DIRECT":
+        return float(np.trapezoid(w["isec"][m] ** 2 * 400.0, w["t"][m]))
     return float(np.trapezoid(w["s"][m] ** 2 / 400.0, w["t"][m]))
 
 
@@ -191,7 +213,7 @@ def main():
     ev = pulses(w); ipk = float(np.max(np.abs(w["isec"]))); e = e_load(w, 1.29, 1.4)
     vpre = at(w, "vc", 1.299); vafter = at(w, "vc", 2.3); hit = float(np.max(w["hit"]))
     res["T1"] = dict(pulses=len(ev), vcap_before=vpre, isec_pk=ipk, e_400=e, vcap_1s_after=vafter, hit=hit)
-    if not (len(ev) == 1 and ipk > 2 and e > 0.08 and vafter < 30 and hit > 0.5): fails.append(f"T1 {res['T1']}")
+    if not (len(ev) == 1 and ipk > (0.5 if VARIANT == "DIRECT" else 2) and e > 0.08 and vafter < 30 and hit > 0.5): fails.append(f"T1 {res['T1']}")
 
     # T2: ARM on 0.01-1.29 s, no FIRE
     w = run("T2", 2.6, [(0, OFF), (0.01, OFF), (0.0101, ON), (1.29, ON), (1.2901, OFF)], [(0, 0), (2.6, 0)])
@@ -235,9 +257,17 @@ def main():
     res["T7"] = dict(vcap_at_loss=at(w, "vc", 1.295), vcap_1s_after=at(w, "vc", 2.29))
     if not res["T7"]["vcap_1s_after"] < 50: fails.append(f"T7 {res['T7']}")
 
+    if VARIANT == "DIRECT":
+        # T8: output SCR shorted; ARM on from 0.01 s, firmware rule not modelled (ARM runs 1 s): what the animal gets
+        w = run("T8", 1.2, [(0, OFF), (0.01, OFF), (0.0101, ON), (1.01, ON), (1.0101, OFF)], [(0, 0), (1.2, 0)], scr_short=True)
+        m = (w["t"] > 0.1) & (w["t"] < 1.0)
+        res["T8"] = dict(i_animal_mean_mA=float(np.mean(w["isec"][m])) * 1e3, i_animal_max_mA=float(np.max(np.abs(w["isec"]))) * 1e3,
+                         vcap_0p31=at(w, "vc", 0.31), vcap_max=float(w["vc"].max()))
+        if not res["T8"]["vcap_0p31"] < 150: fails.append(f"T8 rule would miss the fault {res['T8']}")
+
     for k, v in res.items():
         print(k, {a: (round(b, 3) if isinstance(b, float) else b) for a, b in v.items()})
-    json.dump(dict(results=res, fails=fails), open(os.path.join(OUT, "system.json"), "w"), indent=1, default=float)
+    json.dump(dict(variant=VARIANT, results=res, fails=fails), open(os.path.join(OUT, "system.json" if VARIANT == "XFMR" else f"system_{VARIANT}.json"), "w"), indent=1, default=float)
     print("PASS system sim" if not fails else "FAIL system sim: " + " | ".join(fails))
     sys.exit(1 if fails else 0)
 
