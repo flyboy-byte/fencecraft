@@ -161,24 +161,78 @@ def b9_marx(c_stage, n=10):
     return "\n".join(L) + "\n"
 
 
+SHIFT = 1.0 if VARIANT == "MARXE" else 0.0   # MARXE: 1 s more charge window (22 uF); marks unchanged (2026-12-08)
+
+
+def sh(t):
+    """event times at/after the end of the first charge move later by SHIFT; T6's later recharges don't (noted)"""
+    return t + SHIFT if t >= 1.289 else t
+
+
 B9 = {"DIRECT": (B9_DIRECT, "6.8u"),
       "HYBRID": (B9_DIRECT + "* trigger store (47 nF) charged with the HV node; its kV path into a resistive load is left out\nCTRG vc 0 47n IC=0\n", "3.3u"),
       "MARX": (None, "0.33u"), "MARXE": (None, "2.2u")}
 
+# F SPLIT (2026-12-08, round 6): +312 V on C18 (CS, 3.3 uF) and -312 V on C17 (3.3 uF) from a second averaged charger
+# with the same P(V), run by the same ARM; the 1:20 primary between the rails through the output SCR; the negative
+# rail's OV cut (4 x 2.74 MOhm to a node tied to VREF by 41.2 kOhm, trips below 0 V at ~-326 V) ORs into the shared cut;
+# its dump (BSS127S, source at NEG, gate fed from GND through 4 x 2.49 MOhm, 15 V clamp) is held off by the PC817C while
+# CHG_SLOW is up (opto as a switch, INF). No VCAP sense on the negative rail (as on the board): firmware sees only +.
+B9_SPLIT = """* ---- B9 SPLIT: 1:20 between the rails
+CN vn 0 3.3u IC=0
+DREVN vn 0 DUS1M
+BCHGN vn 0 I = v(armon) * (1 - v(ov)) * pwl(-v(vn), {ptable}) / max(-v(vn), 5)
+VREFN vref 0 1.225
+RNOT vn novd 10.96Meg
+RNOB novd vref 41.2k
+RNDG 0 ndg 9.96Meg
+DZN vn ndg DZ15
+CNG ndg vn 1n
+SNH ndg vn chgs 0 SWH
+.model SWH SW(Vt=1.6 Vh=0.1 Ron=1k Roff=1e9)
+RDN 0 ndm 20k
+MDN ndm ndg vn vn NDMP
+LSER vc ls1 30u
+RPRI ls1 ls2 0.05
+LPRI ls2 pk 2m
+LSEC shn sx 0.8
+KT LPRI LSEC 0.99975
+RSEC sx s 100
+RLOAD s 0 400
+RSH shn 0 0.5
+"""
+
+NET_HOOK = None   # marx_system.py: start the film Marx's pulse from a charged state (2026-12-08)
+
+
 def run(name, tstop, arm, fire, vbat=None, fw_stops=True, scr_short=False):
     dat = tempfile.mktemp(suffix=".txt")
     armexpr = "v(armc) * (v(adc) < vtgt) * (v(vb) > 2.5)" if fw_stops else "v(armc) * (v(vb) > 2.5)"
+    arm = [(sh(t), v) for t, v in arm]; fire = [(sh(t), v) for t, v in fire]
+    vbat = [(sh(t), v) for t, v in vbat] if vbat else None
+    tstop = sh(tstop)
     net = NET.format(vbat=pwl(vbat or [(0, 3.7), (tstop, 3.7)]), arm=pwl(arm), fire=pwl(fire), armexpr=armexpr,
                      ptable=ptable(), tstop=tstop, dat=dat)
+    if VARIANT == "SPLIT":
+        a = net.index("* ---- B9 output"); b = net.index("* ---- B11 peak hold")
+        net = net[:a] + B9_SPLIT.replace("{ptable}", ptable()) + net[b:]
+        net = net.replace("CS vc 0 6.8u IC=0", "CS vc 0 3.3u IC=0")
+        net = net.replace("SSCR scra 0 lat 0 SWSCR", "SSCR scra vn lat 0 SWSCR").replace("DSCRB 0 scra DUS1M", "DSCRB vn scra DUS1M")
+        net = net.replace("BOV ov 0 V = (v(chgf) > 1.6) * (0.5 + 0.5*tanh((v(ovd) - 1.225) * 400))",
+                          "BOV ov 0 V = (v(chgf) > 1.6) * max(0.5 + 0.5*tanh((v(ovd) - 1.225) * 400), 0.5 + 0.5*tanh(-v(novd) * 400))")
+        net = net.replace(" v(s) v(ef)\n", " v(s) v(ef) v(vn)\n")
     if VARIANT in B9:
         blk, cs = B9[VARIANT]
         blk = blk or b9_marx(cs)
         a = net.index("* ---- B9 output"); b = net.index("* ---- B11 peak hold")
         net = net[:a] + blk + net[b:]
         net = net.replace("CS vc 0 6.8u IC=0", f"CS vc 0 {cs} IC=0")
+        if VARIANT == "MARXE":
+            net = net.replace("RDMP vc dmp 20k", "RDMP vc dmp 6.6k")
         net = net.replace("SSCR scra 0 lat 0 SWSCR", "SSCR scra shn lat 0 SWSCR").replace("DSCRB 0 scra DUS1M", "DSCRB shn scra DUS1M")
     if scr_short:
-        net = net.replace("SSCR scra shn lat 0 SWSCR", "RSCRSHORT scra shn 0.02").replace("SSCR scra 0 lat 0 SWSCR", "RSCRSHORT scra 0 0.02")
+        net = net.replace("SSCR scra shn lat 0 SWSCR", "RSCRSHORT scra shn 0.02").replace("SSCR scra 0 lat 0 SWSCR", "RSCRSHORT scra 0 0.02").replace("SSCR scra vn lat 0 SWSCR", "RSCRSHORT scra vn 0.02")
+    if NET_HOOK: net = NET_HOOK(net)
     path = tempfile.mktemp(suffix=".cir")
     open(path, "w").write(net)
     res = subprocess.run(["ngspice", "-b", path], capture_output=True, text=True, timeout=900)
@@ -187,6 +241,7 @@ def run(name, tstop, arm, fire, vbat=None, fw_stops=True, scr_short=False):
         sys.exit(f"FAIL {name}: no data\n{res.stdout[-1500:]}{res.stderr[-800:]}")
     d = np.loadtxt(dat); os.unlink(dat)
     cols = ["vc", "adc", "chgf", "chgs", "g", "iscr", "shn", "hit", "armon", "ov", "s", "ef"]
+    if VARIANT == "SPLIT": cols = cols + ["vn"]
     w = {"t": d[:, 0]}
     for i, c in enumerate(cols):
         w[c] = d[:, 1 + 2 * i]
@@ -216,6 +271,7 @@ def pulses(w, thr=None):
 
 
 def e_load(w, t0, t1):
+    t0, t1 = sh(t0), sh(t1)
     m = (w["t"] >= t0) & (w["t"] <= t1)
     if VARIANT in B9:
         return float(np.trapezoid(w["isec"][m] ** 2 * 400.0, w["t"][m]))
@@ -223,7 +279,7 @@ def e_load(w, t0, t1):
 
 
 def at(w, key, t):
-    return float(np.interp(t, w["t"], w[key]))
+    return float(np.interp(sh(t), w["t"], w[key]))
 
 
 def main():
@@ -288,6 +344,22 @@ def main():
         res["T8"] = dict(i_animal_mean_mA=float(np.mean(w["isec"][m])) * 1e3, i_animal_max_mA=float(np.max(np.abs(w["isec"]))) * 1e3,
                          vcap_0p31=at(w, "vc", 0.31), vcap_max=float(w["vc"].max()))
         if not res["T8"]["vcap_0p31"] < 150: fails.append(f"T8 rule would miss the fault {res['T8']}")
+
+    if VARIANT == "SPLIT":
+        # negative rail, marks written before the first run (2026-12-08): dumped < 50 V within 1 s (T2, T7), never
+        # beyond -340 V (T4); T8 (output SCR shorted) puts no DC through the animal and the + rail never reaches 150 V.
+        for name, ta, tb in (("T2", 1.29, 2.29), ("T7", 1.295, 2.29)):
+            w = run(name + "n", 2.6, [(0, OFF), (0.01, OFF), (0.0101, ON), (1.29, ON), (1.2901, OFF)], [(0, 0), (2.6, 0)],
+                    vbat=[(0, 3.7), (1.295, 3.7), (1.2951, 0), (2.6, 0)] if name == "T7" else None)
+            res[name + "n"] = dict(vn_at_stop=at(w, "vn", ta), vn_1s_after=at(w, "vn", tb))
+            if not abs(res[name + "n"]["vn_1s_after"]) < 50: fails.append(f"{name}n {res[name + 'n']}")
+        w = run("T4n", 2.5, [(0, OFF), (0.01, OFF), (0.0101, ON), (2.5, ON)], [(0, 0), (2.5, 0)], fw_stops=False)
+        res["T4n"] = dict(vn_min=float(w["vn"].min()), vcap_max=float(w["vc"].max()))
+        if not res["T4n"]["vn_min"] >= -340: fails.append(f"T4n {res['T4n']}")
+        w = run("T8", 1.2, [(0, OFF), (0.01, OFF), (0.0101, ON), (1.01, ON), (1.0101, OFF)], [(0, 0), (1.2, 0)], scr_short=True)
+        m = (w["t"] > 0.1) & (w["t"] < 1.0)
+        res["T8"] = dict(i_animal_mean_mA=float(np.mean(np.abs(w["isec"][m]))) * 1e3, vcap_0p31=at(w, "vc", 0.31), vn_0p31=at(w, "vn", 0.31))
+        if not (res["T8"]["i_animal_mean_mA"] < 1 and res["T8"]["vcap_0p31"] < 150): fails.append(f"T8 {res['T8']}")
 
     for k, v in res.items():
         print(k, {a: (round(b, 3) if isinstance(b, float) else b) for a, b in v.items()})

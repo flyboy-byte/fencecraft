@@ -118,3 +118,30 @@ is ~3× slower, and T4 can't exercise the OV cut in 2.5 s. A 1 J store of any op
 the 0.33 µF stages' µs discharge inside a 2.6 s run is too stiff for this model. Fix to try: run the charge phase
 with the stage switches out, then the pulse from the charged state with a fine step (as marx_trigger.py does). Until
 then the film Marx's sequences are covered only by MARXE's logic (same circuit, bigger caps) and marx_trigger.py.
+
+### MARXE with its own dump and timings (2026-12-08, rerun; marks unchanged)
+Changes: dump 3 × 2.2 kΩ 2 W pulse-rated (TE CRGP2512F2K2, C2075262; R16A-C, MARXE only) instead of 2 × 10 kΩ, tau
+~0.15 s as the 6.8 µF board; sequences given 1 s more charge window (`SHIFT` in system.py; T6's recharges between
+pulses not shifted).
+| Case | Before → after |
+|---|---|
+| T1 | 238 V, 0.51 J → **284 V, 0.79 J into 400 Ω**, 6.6 A peak, HIT 3.1 V |
+| T2 dump, 1 s after ARM | 41.9 V → **12.9 V** |
+| T4 ARM never stops | 294 V → 319 V (OV cut at ~330 V still not reached in 3.5 s at 3.7 V) |
+| T5 / T6 / T7 | pass / 3 pulses 1.82 J total / 12.9 V |
+| T8 shorted SCR | unchanged: 5.7 mA DC, VCAP stalls ~110 V, rule catches it |
+PASS. Still open: at 3.7 V and the TDK charger the stack is not full at 2.3 s; a 1 J option needs ARM_LEAD_MS and
+CHARGE_TIMEOUT_MS (limits.hpp: 2000 / 3000) raised, or the XR charger (~1.5 s), or both. The dump's per-pulse heat
+(~0.36 J per resistor, ~5 W for ~0.1 s) against the CRGP's pulse curve is unchecked (its datasheet).
+
+### Film MARX system sequences, second try (2026-12-08): still not run
+`sim/marx_system.py` splits the run: the non-pulse cases as written, and the pulse from a charged stack (50 ms, 1 µs
+step). It did not get past its first case, **T2, which has no pulse in it**: > 10 min in ngspice, killed. A 100 nH /
+0.1 Ω stage-wiring parasitic added for the try was removed (ns time constants against 0.33 µF); T2 alone was still
+stuck after 10 min. So the stiffness is in the charge, not the discharge. Cause, INFERRED and not checked: the firmware
+model stops ARM on VCAP, which reads stage 1 only; with 0.33 µF stage 1 fills in ms and then sags as the other nine
+stages draw through the 2 kΩ links, so ARM chatters at the threshold. MARXE (2.2 µF) charges slowly enough not to.
+If that is right, it is a real design point, not only a sim problem: **a Marx's VCAP sense sees the first stage, not
+the stack**, and the stack lags it by ~10 × 2 kΩ × C. To check: plot v(armon) and v(vc) over the first 50 ms of T2
+(cheap: tstop 0.05). Fixes to weigh: sense the top stage, or the firmware holds ARM for a fixed time after VCAP first
+reaches target.

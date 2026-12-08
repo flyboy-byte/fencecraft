@@ -153,8 +153,13 @@ D("D8", "BAT54", "CHGF", "CHGS", "B4", "into CHG_SLOW")
 C("C9", "1uF", "CHGS", "GND", "B4", "CHG_SLOW tau ~0.22 s with R15")
 R("R15", "220k", "CHGS", "GND", "B4", "CHG_SLOW bleed")
 # ---- B5 dump
-R("R16", "10k 2W", "HV", "DM1", "B5", "dump resistor 1 of 2 (each <= 156 V, 200 V part)", fp="2512", lcsc="C52033501")
-R("R17", "10k 2W", "DM1", "DMPD", "B5", "dump resistor 2 of 2", fp="2512", lcsc="C52033501")
+NOT_E = tuple(v for v in VARIANTS if v != "MARXE")
+R("R16", "10k 2W", "HV", "DM1", "B5", "dump resistor 1 of 2 (each <= 156 V, 200 V part)", fp="2512", lcsc="C52033501", variants=NOT_E)
+R("R17", "10k 2W", "DM1", "DMPD", "B5", "dump resistor 2 of 2", fp="2512", lcsc="C52033501", variants=NOT_E)
+# MARXE (22 uF, ~1 J): 3 x 2.2k keeps the dump tau ~0.15 s (6.8 uF x 20k = 0.14 s); each <= 104 V and ~0.36 J per dump,
+# ~5 W for ~0.1 s against a 2 W pulse-rated part (TE CRGP, 500 V). sim/system.py --variant MARXE, 2026-12-08.
+for i, (a, b) in enumerate([("HV", "DM1"), ("DM1", "DM2"), ("DM2", "DMPD")]):
+    R(f"R16{'ABC'[i]}", "2.2k 2W", a, b, "B5", "MARXE dump resistor, pulse-rated", fp="2512", lcsc="C2075262", variants=("MARXE",))
 P("Q4", "BSS127S 600V", "SOT23", {"1": "DG", "2": "GND", "3": "DMPD"}, "B5", "dump FET, self-biased", lcsc="C154890")
 for i, (a, b) in enumerate([("HV", "GF1"), ("GF1", "GF2"), ("GF2", "GF3"), ("GF3", "DG")]):
     R(f"R{18+i}", "2.49M", a, b, "B5", "dump gate feed from the store, 4 x 1206", fp="1206")

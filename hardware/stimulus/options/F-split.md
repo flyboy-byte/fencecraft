@@ -43,3 +43,21 @@ For: A's isolation and reach with half the switch stress. Against: A's custom tr
 | Negative rail in the whole-stage sim | `sim/system.py --variant SPLIT` (sim, to write) |
 | VCAP sense on the negative rail | design (reason), then sim |
 | Is A's SCR stress a real problem? (if not, F's reason to exist weakens) | the µs surge question under A (phys/vendor) |
+
+## System sequences (2026-12-08, `sim/system.py --variant SPLIT`)
+Model: +312 V on 3.3 µF and −312 V on 3.3 µF, the negative rail from a second averaged charger with the same P(V) run
+by the same ARM; 1:20 primary between the rails through the output SCR; the negative rail's OV cut ORed into the
+shared cut; its dump held off by the PC817C while CHG_SLOW is up (opto modelled as a switch, INF). Firmware sees
+only the + rail (as on the board). Negative-rail marks were written before the first run.
+| Case | Result |
+|---|---|
+| T1 | 1 pulse, 5.6 A peak, **0.21 J into 400 Ω** (0.32 J stored on the two rails), both rails ~0 V 1 s after, HIT 2.6 V |
+| T2 / T2n dump | + rail 1.3 V, − rail −1.3 V, 1 s after ARM stops |
+| T3 interlock | no pulse, but the weak case: 3.3 µF is full by 0.49 s, so FIRE at 0.5 s lands after the charge, not during it |
+| T4 / T4n ARM never stops | +324.4 V / −326.6 V: both cuts hold under 340 V |
+| T5 / T6 / T7 / T7n | 1 pulse / 3 pulses, 0.63 J total / +1.3 V and −1.3 V 1 s after the cell is lost |
+| T8 output SCR shorted | **0 mA DC through the animal** (the transformer passes no DC); the rails never charge (+0.006 V at 0.31 s), so the VCAP-rise rule catches it, while the chargers run into the primary until firmware stops ARM |
+Read (reason): F's two-rail control logic holds in this model; its fault behaviour is the best of the options seen so
+far, with no DC path to the animal. Not modelled: a negative-rail charger fault that the firmware cannot see (no − rail
+sense: the − rail's own OV cut is the only guard), and the opto's CTR at −40 °C. T3 for F should be rerun with FIRE
+at ~0.2 s to land inside the charge.
