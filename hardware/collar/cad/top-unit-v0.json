@@ -1,0 +1,628 @@
+{
+  "about": {
+    "design": "top-unit-v0",
+    "format": "solidcraft/81",
+    "replay": "solidcraft-cli eval script.json (timeline.add steps need a build that reads this design format)",
+    "version": "0.57.0"
+  },
+  "commands": [
+    {
+      "command": "parameters.add",
+      "params": {
+        "comment": "top unit length, along the strap",
+        "expression": "86 mm",
+        "name": "L",
+        "unit": "mm"
+      }
+    },
+    {
+      "command": "parameters.add",
+      "params": {
+        "comment": "width across the neck",
+        "expression": "80 mm",
+        "name": "W",
+        "unit": "mm"
+      }
+    },
+    {
+      "command": "parameters.add",
+      "params": {
+        "comment": "base height (lid sits on top)",
+        "expression": "36 mm",
+        "name": "Hb",
+        "unit": "mm"
+      }
+    },
+    {
+      "command": "parameters.add",
+      "params": {
+        "comment": "PA12/ASA wall (OpenCollar: 2.5-3)",
+        "expression": "2.5 mm",
+        "name": "wall",
+        "unit": "mm"
+      }
+    },
+    {
+      "command": "parameters.add",
+      "params": {
+        "comment": "vertical corner radius",
+        "expression": "6 mm",
+        "name": "rc",
+        "unit": "mm"
+      }
+    },
+    {
+      "command": "parameters.add",
+      "params": {
+        "comment": "44.45 mm strap (1-3/4 in) + clearance",
+        "expression": "46 mm",
+        "name": "strap_w",
+        "unit": "mm"
+      }
+    },
+    {
+      "command": "parameters.add",
+      "params": {
+        "comment": "strap ~4 mm (to measure) + clearance",
+        "expression": "4.5 mm",
+        "name": "strap_d",
+        "unit": "mm"
+      }
+    },
+    {
+      "command": "parameters.add",
+      "params": {
+        "comment": "lid, carries the solar panel",
+        "expression": "4 mm",
+        "name": "lid_t",
+        "unit": "mm"
+      }
+    },
+    {
+      "command": "parameters.add",
+      "params": {
+        "comment": "Voltaic P123 66 x 66 + 0.5",
+        "expression": "66.5 mm",
+        "name": "panel",
+        "unit": "mm"
+      }
+    },
+    {
+      "command": "timeline.add",
+      "params": {
+        "feature": {
+          "body_names": [
+            "TopUnitBase"
+          ],
+          "centred": true,
+          "corner": [
+            0.0,
+            0.0,
+            "Hb/2"
+          ],
+          "height": "Hb",
+          "id": 1,
+          "length": "L",
+          "name": "Base outer",
+          "operation": "new_body",
+          "param_names": [
+            "d1",
+            "d2",
+            "d3"
+          ],
+          "requested_body_names": [
+            "TopUnitBase"
+          ],
+          "suppressed": false,
+          "type": "box",
+          "width": "W"
+        }
+      }
+    },
+    {
+      "command": "timeline.add",
+      "params": {
+        "feature": {
+          "edge_names": [
+            "F1:+x|F1:+y",
+            "F1:+y|F1:-x",
+            "F1:+x|F1:-y",
+            "F1:-x|F1:-y"
+          ],
+          "edge_refs": [
+            {
+              "dir": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "max": [
+                43.0,
+                40.0,
+                36.0
+              ],
+              "min": [
+                -43.0,
+                -40.0,
+                0.0
+              ]
+            },
+            {
+              "dir": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "max": [
+                43.0,
+                40.0,
+                36.0
+              ],
+              "min": [
+                -43.0,
+                -40.0,
+                0.0
+              ]
+            },
+            {
+              "dir": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "max": [
+                43.0,
+                40.0,
+                36.0
+              ],
+              "min": [
+                -43.0,
+                -40.0,
+                0.0
+              ]
+            },
+            {
+              "dir": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "max": [
+                43.0,
+                40.0,
+                36.0
+              ],
+              "min": [
+                -43.0,
+                -40.0,
+                0.0
+              ]
+            }
+          ],
+          "edges": [
+            [
+              43.0,
+              40.0,
+              18.0
+            ],
+            [
+              -43.0,
+              40.0,
+              18.0
+            ],
+            [
+              43.0,
+              -40.0,
+              18.0
+            ],
+            [
+              -43.0,
+              -40.0,
+              18.0
+            ]
+          ],
+          "id": 2,
+          "name": "Corners",
+          "param_names": [
+            "d4"
+          ],
+          "radius": "rc",
+          "suppressed": false,
+          "turn": "auto",
+          "type": "fillet"
+        }
+      }
+    },
+    {
+      "command": "timeline.add",
+      "params": {
+        "feature": {
+          "face_names": [
+            "F1:+z"
+          ],
+          "faces": [
+            [
+              0.0,
+              0.0,
+              36.0
+            ]
+          ],
+          "id": 3,
+          "name": "Shell",
+          "param_names": [
+            "d5"
+          ],
+          "suppressed": false,
+          "thickness": "wall",
+          "type": "shell"
+        }
+      }
+    },
+    {
+      "command": "timeline.add",
+      "params": {
+        "feature": {
+          "centred": true,
+          "corner": [
+            0.0,
+            0.0,
+            "wall + strap_d/2"
+          ],
+          "height": "strap_d",
+          "id": 4,
+          "length": "L - 2*wall",
+          "name": "Floor over strap",
+          "operation": "join",
+          "param_names": [
+            "d6",
+            "d7",
+            "d8"
+          ],
+          "participants": [
+            "TopUnitBase"
+          ],
+          "suppressed": false,
+          "type": "box",
+          "width": "W - 2*wall"
+        }
+      }
+    },
+    {
+      "command": "timeline.add",
+      "params": {
+        "feature": {
+          "centred": true,
+          "corner": [
+            0.0,
+            0.0,
+            "strap_d/2"
+          ],
+          "height": "strap_d",
+          "id": 5,
+          "length": "L + 2 mm",
+          "name": "Strap channel",
+          "operation": "cut",
+          "param_names": [
+            "d9",
+            "d10",
+            "d11"
+          ],
+          "participants": [
+            "TopUnitBase"
+          ],
+          "suppressed": false,
+          "type": "box",
+          "width": "strap_w"
+        }
+      }
+    },
+    {
+      "command": "timeline.add",
+      "params": {
+        "feature": {
+          "body_names": [
+            "Lid"
+          ],
+          "centred": true,
+          "corner": [
+            0.0,
+            0.0,
+            "Hb + lid_t/2"
+          ],
+          "height": "lid_t",
+          "id": 6,
+          "length": "L",
+          "name": "Lid",
+          "operation": "new_body",
+          "param_names": [
+            "d12",
+            "d13",
+            "d14"
+          ],
+          "requested_body_names": [
+            "Lid"
+          ],
+          "suppressed": false,
+          "type": "box",
+          "width": "W"
+        }
+      }
+    },
+    {
+      "command": "timeline.add",
+      "params": {
+        "feature": {
+          "body": "Lid",
+          "edge_names": [
+            "F6:+x|F6:+y",
+            "F6:+y|F6:-x",
+            "F6:+x|F6:-y",
+            "F6:-x|F6:-y"
+          ],
+          "edge_refs": [
+            {
+              "dir": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "max": [
+                43.0,
+                40.0,
+                40.0
+              ],
+              "min": [
+                -43.0,
+                -40.0,
+                36.0
+              ]
+            },
+            {
+              "dir": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "max": [
+                43.0,
+                40.0,
+                40.0
+              ],
+              "min": [
+                -43.0,
+                -40.0,
+                36.0
+              ]
+            },
+            {
+              "dir": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "max": [
+                43.0,
+                40.0,
+                40.0
+              ],
+              "min": [
+                -43.0,
+                -40.0,
+                36.0
+              ]
+            },
+            {
+              "dir": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "max": [
+                43.0,
+                40.0,
+                40.0
+              ],
+              "min": [
+                -43.0,
+                -40.0,
+                36.0
+              ]
+            }
+          ],
+          "edges": [
+            [
+              43.0,
+              40.0,
+              38.0
+            ],
+            [
+              -43.0,
+              40.0,
+              38.0
+            ],
+            [
+              43.0,
+              -40.0,
+              38.0
+            ],
+            [
+              -43.0,
+              -40.0,
+              38.0
+            ]
+          ],
+          "id": 7,
+          "name": "Lid corners",
+          "param_names": [
+            "d15"
+          ],
+          "radius": "rc",
+          "suppressed": false,
+          "turn": "auto",
+          "type": "fillet"
+        }
+      }
+    },
+    {
+      "command": "timeline.add",
+      "params": {
+        "feature": {
+          "centred": true,
+          "corner": [
+            0.0,
+            0.0,
+            "Hb + lid_t - 1 mm"
+          ],
+          "height": "2 mm",
+          "id": 8,
+          "length": "panel",
+          "name": "Panel pocket",
+          "operation": "cut",
+          "param_names": [
+            "d16",
+            "d17",
+            "d18"
+          ],
+          "participants": [
+            "Lid"
+          ],
+          "suppressed": false,
+          "type": "box",
+          "width": "panel"
+        }
+      }
+    },
+    {
+      "command": "timeline.add",
+      "params": {
+        "feature": {
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "base": [
+            "-34.5 mm",
+            "9.6 mm",
+            "wall + strap_d + 9.5 mm"
+          ],
+          "body_names": [
+            "CellA"
+          ],
+          "height": "69 mm",
+          "id": 9,
+          "name": "Cell A (18650)",
+          "operation": "new_body",
+          "param_names": [
+            "d19",
+            "d20"
+          ],
+          "radius": "9.2 mm",
+          "requested_body_names": [
+            "CellA"
+          ],
+          "suppressed": false,
+          "type": "cylinder"
+        }
+      }
+    },
+    {
+      "command": "timeline.add",
+      "params": {
+        "feature": {
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "base": [
+            "-34.5 mm",
+            "-9.6 mm",
+            "wall + strap_d + 9.5 mm"
+          ],
+          "body_names": [
+            "CellB"
+          ],
+          "height": "69 mm",
+          "id": 10,
+          "name": "Cell B (18650)",
+          "operation": "new_body",
+          "param_names": [
+            "d21",
+            "d22"
+          ],
+          "radius": "9.2 mm",
+          "requested_body_names": [
+            "CellB"
+          ],
+          "suppressed": false,
+          "type": "cylinder"
+        }
+      }
+    },
+    {
+      "command": "timeline.add",
+      "params": {
+        "feature": {
+          "body_names": [
+            "BoardEnvelope"
+          ],
+          "centred": true,
+          "corner": [
+            0.0,
+            0.0,
+            "31 mm"
+          ],
+          "height": "8 mm",
+          "id": 11,
+          "length": "55 mm",
+          "name": "Wio L1 envelope (measure the board)",
+          "operation": "new_body",
+          "param_names": [
+            "d23",
+            "d24",
+            "d25"
+          ],
+          "requested_body_names": [
+            "BoardEnvelope"
+          ],
+          "suppressed": false,
+          "type": "box",
+          "width": "55 mm"
+        }
+      }
+    },
+    {
+      "command": "timeline.add",
+      "params": {
+        "feature": {
+          "body_names": [
+            "Counterweight"
+          ],
+          "centred": true,
+          "corner": [
+            0.0,
+            0.0,
+            "-150 mm"
+          ],
+          "height": "14 mm",
+          "id": 12,
+          "length": "60 mm",
+          "name": "Steel counterweight (hangs under the jaw)",
+          "operation": "new_body",
+          "param_names": [
+            "d26",
+            "d27",
+            "d28"
+          ],
+          "requested_body_names": [
+            "Counterweight"
+          ],
+          "suppressed": false,
+          "type": "box",
+          "width": "44 mm"
+        }
+      }
+    }
+  ]
+}

@@ -9,7 +9,8 @@ Nothing to run yet. Start at `stimulus/STATE.md`, then `stimulus/SCOPE.md` and `
 | Piece | What |
 |---|---|
 | `stimulus/` | the pulse board project (pcb-design scaffold): scope, requirements, design proposal |
-| (not started) collar pod, strap, base box | mechanics |
+| `collar/` | the cattle collar v0: sourced BOM, mass and cost (`bom.py`), top-unit CAD concept ([README](collar/README.md)) |
+| (not needed) base box | the base is an off-the-shelf gateway (`firmware/gateway/`) |
 
 ## Talks to
 - **Collar room:** the firmware drives it (`firmware/common/src/stim.cpp`).
