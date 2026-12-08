@@ -14,7 +14,7 @@ Usage: python3 sim/output_stage.py [--e 0.33]   (stored energy per pulse, J; def
 import itertools, json, os, re, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-V_SIDE = 316.0
+V_SIDE = float(sys.argv[sys.argv.index('--v') + 1]) / 2 if '--v' in sys.argv else 316.0   # --v: total stack volts
 E_PULSE = float(sys.argv[sys.argv.index('--e') + 1]) if '--e' in sys.argv else 1.0   # J stored per pulse
 C_SIDE = 2 * 2 * E_PULSE / (2 * V_SIDE) ** 2   # two rail caps in series hold E_PULSE at 2 x V_SIDE
 LP = 2e-3                # magnetising inductance seen at the primary (guess; a gapped-free ferrite with ~60 turns)
@@ -89,7 +89,9 @@ def run(n, lser, rl):
 
 def main():
     rows = []
-    for n, lser in itertools.product((10, 15, 20, 30), (2e-6, 10e-6, 30e-6)):
+    grid = [(int(a), float(b) * 1e-6) for a, b in (x.split(":") for x in sys.argv[sys.argv.index("--grid") + 1].split(","))] \
+        if "--grid" in sys.argv else list(itertools.product((10, 15, 20, 30), (2e-6, 10e-6, 30e-6)))
+    for n, lser in grid:
         for rl in (400, 50, 2000, 1e7):
             rows.append(run(n, lser, rl))
     e0 = 2 * 0.5 * C_SIDE * V_SIDE ** 2
@@ -98,7 +100,7 @@ def main():
     for r in rows:
         load = "open" if r["rl"] > 1e6 else f"{r['rl']:.0f}"
         print(f"{r['n']:3d} {r['lser']*1e6:7.0f} {load:>6} {r['eload']:8.3f} {r['vpeak']/1e3:7.2f} {r['width']*1e6:8.1f} {r['ipk']:6.0f} {r['didtmax']/1e6:10.0f} {r['vt']*1e3:7.2f} {r['n1ae_cm2']:9.1f}")
-    json.dump(rows, open(os.path.join(HERE, "out", f"output_stage_{E_PULSE:.2f}J.json"), "w"), indent=1, default=float)
+    json.dump(rows, open(os.path.join(HERE, "out", f"output_stage_{E_PULSE:.2f}J_{2*V_SIDE:.0f}V.json"), "w"), indent=1, default=float)
 
 
 if __name__ == "__main__":

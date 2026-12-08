@@ -68,6 +68,30 @@ Open-circuit voltage in the linear model is 25 kV: in a real core saturation lim
 **Firmware consequence (not done yet):** limits.hpp ceilings become per shock (1000 mJ) with a per-pulse hardware cap
 (~330 mJ nominal; ~430 mJ worst case at +20 % C and the 330 V OV cut, INF) and a pulses-per-shock cap (4).
 
+
+**Correction (2026-12-08, Claude): 600 V does not make the output transformer smaller.** The option shown to the owner for
+#116 (c) said "smaller cap and an easier output transformer"; the second half was Claude's inference, and the same model
+now says otherwise. Same 0.33 J per pulse, same reflected load ratio (`sim/output_stage.py --v 316 --grid 40:7.5`):
+| | 632 V stack, 1:20, 30 µH | 316 V single rail, 1:40, 7.5 µH |
+|---|---|---|
+| delivered into 400 Ω, peak | 0.157 J, 2.4 kV | 0.135 J, 2.1 kV |
+| core N1·Ae | 64 cm²·turn | 35 (volt-seconds halve) |
+| SCR peak, di/dt | 119 A, 20 A/µs | 214 A, 37 A/µs |
+What 600 V buys: about half the SCR current. What it costs: a second charger transformer, a floating SCR trigger
+(PC817 + local supply, and false-trigger risk on a switching rail), an inverted second sense and OV channel, 600 V
+spacing on the board. Raised with the owner, not changed.
+
+**Evidence ledger (what supports the current design, what is superseded):**
+| Result | Status |
+|---|---|
+| `sim/charger.py`: 1 J on 33 µF to 246 V, one ATB, 2.2 s at 3.5 V (`acf04cd`) | **Superseded as a design** (250 V, one pulse). Still valid for: the current-cut, DC-restore and AC-coupled drive, and the ATB's behaviour; it stays as a check |
+| `sim/charger_split.py`: ±300 V, two ATBs, worst case 2.23 s at 3.5 V (`db23d62`) | Supports the charger *if* 600 V stays; sized for 1 J per charge (12 µF/side), now 0.33 J per pulse (3.3 µF/side): rerun |
+| `sim/output_stage.py` 1 J sweep (`3db72ad`) | Superseded by 3-4 pulses; the open-circuit saturation finding stands |
+| `sim/output_stage.py` 0.33 J sweep (`4c6f844`) | Current; all transformer values guessed; sizes INF |
+| 600 V vs 300 V (this note) | Current; weakens the reason for 600 V |
+| Halter patent | What a patent says; not used as a reason (#116 d) |
+| kV needed through hair | Patents (Halter, dog collars), not measured on our electrodes |
+
 **Open:** the output transformer (sweep above; patents not an input,
 #116); one pulse or a train (#116, hardware allows both); dump and bleed at ±300 V; OV-cut thresholds; the SCR's
 dv/dt immunity on a floating rail next to a switching flyback (gate R + C).
