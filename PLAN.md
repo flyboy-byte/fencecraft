@@ -30,6 +30,8 @@ has used it yet; the owner has talked to some who are interested.
 6. The project in three parts (FOSS idea, working with openpasture, the business): a leaning, not decided.
 
 ## Next, in order (take the top open one)
+**Pulse module first (#117, owner 2026-12-08):** the pulse module is the dominant priority; the list below stands as the
+order for the rest, not a reason to move effort off the pulse module. Pulse state: `hardware/stimulus/BLOCKS.md` B9.
 Reordered 2026-12-07 (owner, #115): evidence first. Why: [the three-part thesis](docs/audits/claude-three-part-thesis-2026-12-07.md).
 | # | Item | Done when |
 |---|---|---|
