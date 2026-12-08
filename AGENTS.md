@@ -75,7 +75,7 @@ Outdated, don't build from these: `docs/history/background/` (predates #22, Mesh
 - **The pulse is never commanded over the air.** Air can only change fences/settings within hard limits.
 - **Hard limits are compile-time constants** (pulse per event/day, min interval, level ceiling per species). Never make them OTA-settable.
 - **Pulse only after full audio escalation, only while heading outward.** Escape state after 3 zones; an escaped animal heading further away is guided home with the same sound-then-pulse, the warnings remembered across her turns: after 2 warned turns away, the next is a 3 s beep then the pulse (#112, owner 2026-12-07). The way-home pulse is the one exception to a full rising tone. Safe state on fault, low battery, bad GPS or no valid fence.
-- **Stimulus has a hardware energy cap** firmware cannot exceed. Stay far below IEC 60335-2-76 limits (5 J / 1 Hz / 10 ms); targets ~0.34 J sheep; cattle OPEN, requirements first (#113; Nofence's manual: up to 0.7 J); must be measured.
+- **Stimulus has a hardware energy cap** firmware cannot exceed. Stay far below IEC 60335-2-76 limits (5 J / 1 Hz / 10 ms); targets ~0.34 J sheep; cattle 1 J stored (#113, owner 2026-12-08), capacitors swapped from there; must be measured.
 - **No dog-collar 433 MHz triggering.** Purpose-built large-animal stimulus stage.
 - **Cows choose their own movement** (#97, owner, 2026-11-30). A virtual-fence move changes the enclosure and collar cues, never cow destinations or attraction toward the requested paddock.
 - **Reuse first** (decision #29): check `docs/research/prior-art-github.md` and reuse/integrate where licenses allow. Watch license compatibility (AGPL/GPL/CC-NC code can't be pasted in casually).
