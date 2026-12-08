@@ -1,0 +1,66 @@
+# Pulse-stage options: one file per architecture
+
+Status (2026-12-08): six output architectures, all **simulated at most**, none built, **none chosen**. These files sort
+what is known about each so a reviewer (owner, ChatGPT, Codex, another model) can audit one option without reading
+`../BLOCKS.md` in the order the work happened. BLOCKS.md keeps the history and the raw tables; these files cite it.
+
+| File | Option | One line |
+|---|---|---|
+| [A-transformer.md](A-transformer.md) | A XFMR | 312 V store, SCR, 1:40 output transformer (custom) |
+| [B-marx.md](B-marx.md) | B MARX | 10 film stages charged in parallel, fired in series by opto triacs, ~3 kV |
+| [C-cockcroft-walton.md](C-cockcroft-walton.md) | C CW | diode-capacitor ladder off the flyback, ~3 kV standing, 10-SCR switch string |
+| [D-direct.md](D-direct.md) | D DIRECT | 312 V straight to the electrodes, no step-up |
+| [E-hybrid.md](E-hybrid.md) | E HYBRID | small kV trigger coil breaks the hair, energy follows at 312 V |
+| [F-split.md](F-split.md) | F SPLIT | ±312 V (624 V) store, 1:20 output transformer (custom) |
+| [interface.md](interface.md) | all | what the rest of the collar sees, whatever option is fitted |
+
+## Evidence levels (used in every file)
+- **phys**: measured on a built part, board or animal. *Nothing in these files is phys yet.*
+- **sim**: ngspice in `../sim/`, models stated; a sim number is about the model, not the world.
+- **doc**: a datasheet, standard or manufacturer document, cited.
+- **reported**: a third party's claim seen second-hand (a search snippet, a review); to read in full before relying on it.
+- **reason**: worked by hand or inferred (INF in BLOCKS.md).
+- **owner**: what Logan said, with its status: CHOSEN (decision), LEANING, or *hypothesis* (his working idea, open).
+
+## Shared by all six (the front end, `../BLOCKS.md` B1-B8, B11)
+Cell (VBAT 3.0-4.2 V) -> flyback charger on a TDK ATB322524 (C249001, NRND, 641 in stock) -> 312 V store -> output stage.
+OV cut at 330 V (TLV7031 + LM4041), TVS backup (2 × SMBJ170A), dump FET held off only while ARM runs (CHG_SLOW),
+VCAP divider to the ADC, FIRE one-shot with an interlock (no fire while charging), Schmitt + follower gate drive
+(reworked 2026-12-08 after the cold-trigger finding), delivery shunt + peak hold to HIT. System sequences T1-T7:
+**sim pass** for A (`sim/system.py`) and D (`--variant DIRECT`, HIT signal low); B, C, E, F not yet run.
+
+## The open question that sorts the options: what gets through hair
+**Owner hypothesis (2026-12-08, open):** "you just penetrate [hide and hair] with kilovolts", so a hide test isn't
+needed. What supports it (all **reported** unless marked):
+- Fence practice: target fence voltage ≥ 2 kV in summer, ≥ 4 kV in winter for thicker coats (Manitoba Agriculture);
+  ≥ 5 kV for training (Virginia Tech SPES-688). A fence contacts nose/face (thin hair, wet) more than a collar
+  contacts the neck, so a collar likely needs at least this (reason).
+- eShepherd (pre-commercial) delivered "a short, sharp electrical pulse sequence in the kilovolt range" (study snippet).
+- Dog e-collars: open-circuit 3-10 kV typical (patents); Lines, van Driel & Cooper (Vet Record 2013) measured some
+  collars > 6 kV peak at high impedance and dog-neck impedance ~10 kΩ with wet fur (snippet; to read in full).
+What it means here: **D fails, B C E pass, A F pass** (sim gap model). If it is wrong (hair under a pressed electrode
+conducts at a few hundred volts), D becomes the cheapest working option. Either way the *electrode* (prongs that part
+hair, spacing, pressure) is a shared design problem none of the files have solved.
+
+## Outside reference points (not requirements)
+| Source | Figure | Level |
+|---|---|---|
+| Nofence safety instructions (manula.com) | cattle collar "up to 0.7 J", sheep/goat "up to 0.34 J" (stored or delivered not stated) | doc |
+| Halter collar heifer study (snippet) | stimulus 0.5 s, 120 mW (≈ 0.06 J if constant over 0.5 s, reason) | reported |
+| UTAS TIA 2025 dairy study (snippet) | shock energy within the tested range did not significantly change reaction score, shocks received or time to resume grazing | reported |
+| IEC 60335-2-76:1997/AMD1:1999 (iteh.ai preview) | ≤ 10 ms duration and ≤ 5 J per impulse, both in the 500 Ω standard-load component; 2018 edition not checked | doc |
+| Lines et al. 2013 (snippet) | dog neck ~10 kΩ wet fur; one collar 6 kV at high impedance, 20 V at 500 Ω | reported |
+Read across (reason): commercial collars span at least ~0.06 J (Halter) to 0.7 J (Nofence) — a 10× range — and one
+study found energy within its range didn't change behaviour. The 1 J stored cap (#113) sits above both. And if
+neck-plus-hair impedance can be ~10 kΩ, our 25-3200 Ω sweep stops too low: at 10 kΩ, D/E's RC pulse is ~68 ms
+(6.8 µF), and A/F's output voltage rises further. **Extending the sweep to 10 kΩ is the next sim.**
+
+## Cross-option comparison
+The barriers matrix (16 criteria × 6 options, with evidence levels) is in `../BLOCKS.md`, "B9 barriers to a qualified,
+manufacturable module". Module numbers: `gen/module_metrics.py`. Board sizes: `gen/gen_pcb.py`. Capability:
+`sim/capability.py`. Faults: BLOCKS.md depth round 2.
+
+## How to audit an option
+Read its file, then check its claims against the cited script or datasheet. Run `python3 gen/gen_sch.py` (netlist
+self-check, all variants) and the option's sims. Write findings to `docs/audits/<model>-pulse-<option>-<date>.md` as
+proposals (AGENTS.md). Don't treat a sim number as a measurement, and don't pick a winner on the owner's behalf.

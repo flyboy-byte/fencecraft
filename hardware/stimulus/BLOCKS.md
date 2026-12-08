@@ -6,6 +6,7 @@ Requirements and the design summary: [DESIGN.md](DESIGN.md). Nothing here is bui
 passes for audit and for `sim/system.py`.
 
 ## Index
+**Per-option files (start here to audit one option): [options/README.md](options/README.md).** This file keeps the history.
 | # | Block | Proposed | Status | Owner choice needed |
 |---|---|---|---|---|
 | B1 | Interface and power in | 6-pin locking connector, local bulk cap | drafted | connector vs potted leads |

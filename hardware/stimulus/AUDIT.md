@@ -1,4 +1,5 @@
 # Audit — Open Pasture pulse board
+Per-option files: `options/` (README, A-F, interface.md), 2026-12-08.
 
 ## Hand-off (2026-12-08: design data round, nothing built, nothing chosen)
 - **What this is:** the Fencecraft collar pulse stage, designed six ways (output architectures A-F) on one shared front
