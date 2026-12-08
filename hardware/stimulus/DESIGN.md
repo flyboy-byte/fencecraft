@@ -1,4 +1,7 @@
-# Collar pulse stage v1 (2026-12-08): the current design
+# Collar pulse stage v1 (2026-12-08)
+> **Current (owner, 2026-12-08, #116):** ~300 V single rail, one TDK ATB charger, ground-referenced SCR, 1:40 output
+> transformer, 1 J per shock as 3-4 pulses of ~0.33 J stored. The split ±300 V text below is superseded (see the
+> correction and evidence ledger further down).
 Owner choices (#116): the collar's own pulse stage; output transformer to kV; ~600 V storage. Everything else here is
 PROPOSED (Claude) and open to audit. Sections further down (v0, "Charger for rev A") are history.
 
@@ -79,7 +82,7 @@ now says otherwise. Same 0.33 J per pulse, same reflected load ratio (`sim/outpu
 | SCR peak, di/dt | 119 A, 20 A/µs | 214 A, 37 A/µs |
 What 600 V buys: about half the SCR current. What it costs: a second charger transformer, a floating SCR trigger
 (PC817 + local supply, and false-trigger risk on a switching rail), an inverted second sense and OV channel, 600 V
-spacing on the board. Raised with the owner, not changed.
+spacing on the board. **Owner, 2026-12-08: 300 V single rail.** The split-rail design above is superseded; the current design is one ATB to ~316 V, a ground-referenced SCR, a 1:40 output transformer.
 
 **Evidence ledger (what supports the current design, what is superseded):**
 | Result | Status |
