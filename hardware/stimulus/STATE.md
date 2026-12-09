@@ -27,7 +27,7 @@ From the datasheets (`datasheets/`, git-ignored) and first principles. Severity 
 | --- | --- | --- | --- | --- |
 | P1 | BUG | U3, R11 (OV cut reference) | U3 can't get its minimum current. R11's reason assumes CHGF = 4.5 V; the pump (D7, two Schottkys off the 3.3 V ARM wave through C7) can't exceed ~3.3 V − 2 Vf ≈ 2.7 V. U3 needs ≥ 60 µA (HGSEMI LM4041 datasheet, IRMIN 60 µA max) → CHGF ≥ 1.225 V + 60 µA × 47 kΩ = 4.05 V | first principles + datasheet |
 | P2 | BUG | U2, the pump (B4) | CHGF sits at ~1.05 V (ARM 40 kHz, 1.7 µs), 1.11 V (45 kHz, the firmware's rate at 0 V) and 1.49 V (500 kHz, its top rate), all below the TLV7031's 1.6 V minimum supply (TI datasheet 7.3): the OV cut may not work at any rate. `sim/system.py` modelled the pump as an ideal 4.5 V source behind 1 kΩ, so its OV-cut pass assumed this away | `sim/pump_chgf.cir` (real pump, R14/R11/D8/Q5/Q6 loads; BAT54S as a generic Schottky, INF) |
-| P3 | RISK | Q6 interlock (B7) | Q6's base comes from CHGF through R30 (100 kΩ): at ~1 V, a few µA. Whether it holds FT low against a FIRE edge through C12 needs working out; the system sim used the 4.5 V pump | from P2; E6 question |
+| P3 | BUG | Q6 interlock (B7) | A FIRE edge while charging is not blocked: FT reaches 3.1 V and stays above 1 V for 2.8 µs (40 kHz) / 1.5 µs (500 kHz), enough for U5 to give a gate pulse; with 312 V on the anode the primary current passes the SCR's 50 mA latching current within a fraction of a µs (INF) | `sim/interlock_fix.cir` before/after; TI VT+ table |
 | P4 | NOTE | C3 (polymer, 220 µF 10 V) | Leakage spec: ≤ 0.2CV or 500 µA, whichever is greater = 500 µA max (jieerrui datasheet), not ~140 µA as `bringup-a.md` T2 says | datasheet |
 | P5 | RISK | R16, R17 (dump, FOJAN FRP2512 10 kΩ 2 W) | 200 V working / 400 V overload (datasheet table 8). Each sees ~168 V at the start of a dump from 337 V, ~209 V if the TVS backup ever holds the store at its ~418 V ceiling. No single-pulse energy rating in the datasheet; each takes ~0.48 J per dump | datasheet + arithmetic |
 | P6 | RISK | C6B (JURCC 6.8 µF 500 VDC PP film) | dv/dt rating not in the datasheet text (likely in an image). Discharge dv/dt ≈ I/C: ~280 A from 16.8 µF ≈ 17 V/µs; from 6.8 µF alone ≈ 41 V/µs. Film caps in this body can be rated well below that (INF) | arithmetic; rating to find |
@@ -36,6 +36,21 @@ From the datasheets (`datasheets/`, git-ignored) and first principles. Severity 
 | P9 | NOTE | C1/C2, U1/U5 | C1/C2 (CL21A226MAQNNNE) listed obsolete; the TECH PUBLIC 74LVC1G17 datasheet is image-only (no text to check) | catalogue, file |
 | P10 | RISK | Q1 (HL2310A, 60 V) | Drain = VBAT + reflected store/10.2 + leakage spike: ~37 V + spike normally, ~45 V + spike at the 418 V TVS ceiling. The clamp (D2, C5, R5) sets the spike; not yet worked out | arithmetic; E4 |
 | P11 | OK | U2 inputs unpowered | TLV7031 inputs are rated to 7 V whatever the supply (TI 7.1), so OVD (≤ 1.6 V at 418 V) is safe when U2 is unpowered | datasheet |
+
+**Fixes designed for P1-P3 (PROPOSED, Claude, 2026-12-09; simulated, not yet in the schematic):**
+- **OV cut on VBAT, one part:** U2 + U3 + R11 become one **3PEAK TP2021-TR** (LCSC C126712, SOT-23-6: 1 Out, 2 V-, 3 +In,
+  4 -In, 5 Ref, 6 V+; Ref tied to -In): nanopower comparator with a 1.248 V reference (1.230-1.265 V, +150 µV/°C typ),
+  390 nA, 1.8-5.5 V, -40..85 °C, $0.35, 3,213 in stock (datasheet). Powered from VBAT, so the cut no longer depends on
+  the ARM wave; ~0.4 µA idle. R10 41.2 k → **42.2 k**: cut 325 V nominal, 311-340 V arithmetic worst case (ref ±2.2 %
+  incl. drift, divider ±2 %, offset), RSS ~316-335 V; 1.068 J at 340 V with 16.8 µF +10 %, inside the accepted 1.07 J
+  (#113). Keeping 41.2 k would allow 348 V / 1.12 J. Chosen over Microchip MCP65R41-1202 (±2 % ref, 2.5 µA, $0.91).
+- **Pump and interlock:** R14 10 k → 100 k and C8 100 nF → 10 nF (same 1 ms, a tenth of the load); R30 100 k → 33 k;
+  FIRE edge gets a series **Rs 10 k**, C12 10 nF → 1 nF and R29 10 k → 100 k (same 100 µs one-shot). Sim
+  (`sim/interlock_fix.cir`, real pump, MMBT3904 at hFE 40 and -40 °C for the worst case): CHGF 1.57-1.71 V while
+  charging; a FIRE edge while charging leaves FT ≤ 0.074 V (U5's VT+ min 1.48 V, TI SN74LVC1G17 Table 5-1); a FIRE
+  edge 25 ms after ARM stops gives FT 2.96 V (VT+ max ~2.6 V at a 4.2 V cell, interpolated from the same table). Before
+  the fix, FT reached 3.1 V for 1.5-2.8 µs while charging: the interlock did not block (P3 now **BUG**).
+- U5's thresholds are TI's (the TECH PUBLIC clone's datasheet is image-only): check the clone or fit the TI part.
 
 ## Stages
 Mark a stage done only when its exit condition is true. Strike through, don't delete.

@@ -1,0 +1,33 @@
+* interlock and pump fix (parts stage, 2026-12-09): lighter pump load, stiffer Q6, series R on the FIRE edge. Driven by a wrapper; see STATE.md P2-P3. Placeholders {tf} {tm0} {tend}.
+VARM arm 0 PWL(0 0 1n 0)
+R13 arm a 1k
+C7 a pmp 100n
+DA 0 pmp DSK
+DB pmp chgf DSK
+C8 chgf 0 10n
+R14 chgf 0 100k
+DP2 chgf chgs DSK
+C9 chgs 0 1u
+R15 chgs 0 220k
+R22 chgs b5 100k
+Q5 c5 b5 0 QN
+RC5 c5 0 1Meg
+VF fsrc 0 PULSE(0 3.3 {tf} 5n 5n 1m 2)
+RSRC fsrc fire 25
+R28 fire 0 100k
+RS fire fx 10k
+C12 fx ft 1n
+R29 ft 0 100k
+R30 chgf ib 33k
+Q6 ft ib 0 QN
+.model DSK D(Is=1e-6 Rs=2 N=1.05 Cjo=10p)
+.model QN NPN(Is=6.7e-15 Bf=150 Vaf=74 Cjc=3.6p Cje=4.5p Tf=300p Tr=200n)
+.control
+run
+meas tran vchgf AVG v(chgf) from={tm0} to={tf}
+meas tran ftpk MAX v(ft) from={tf} to={tend}
+meas tran t26 WHEN v(ft)=2.6 FALL=LAST from={tf} to={tend}
+let tend2 = time[length(time)-1]
+echo "END $&tend2"
+.endc
+.end
