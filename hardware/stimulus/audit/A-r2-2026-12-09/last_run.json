@@ -1,0 +1,174 @@
+{
+ "date": "2026-12-09",
+ "git_head": "4c35fe5",
+ "results": [
+  {
+   "name": "charger sim, current design: 0.33 J to ~312 V on 6.8 uF (ngspice)",
+   "status": "pass",
+   "summary": "PASS charger sim",
+   "files": {
+    "sim/charger.py": "ecd197371331"
+   }
+  },
+  {
+   "name": "system sim: whole stage through 7 safety sequences (ngspice, averaged charger)",
+   "status": "pass",
+   "summary": "PASS system sim",
+   "files": {
+    "sim/system.py": "77f6cad85510",
+    "sim/charger.py": "ecd197371331"
+   }
+  },
+  {
+   "name": "system sim, first-generation candidate A (16.8 uF, 12 uH): T1-T8 (ngspice)",
+   "status": "pass",
+   "summary": "PASS system sim",
+   "files": {
+    "sim/system.py": "77f6cad85510",
+    "sim/charger.py": "ecd197371331"
+   }
+  },
+  {
+   "name": "schematic self-check: every variant's netlist (connectivity, required nets, LCSC)",
+   "status": "pass",
+   "summary": "PASS schematic self-check",
+   "files": {
+    "gen/gen_sch.py": "0262321add9b"
+   }
+  },
+  {
+   "name": "system sim, D DIRECT variant (known fail: HIT 0.31 V < 0.5 V, options/D-direct.md)",
+   "status": "fail",
+   "summary": "FAIL system sim: T1 {'pulses': 1, 'vcap_before': 311.7944905, 'isec_pk': 0.776043026, 'e_400': 0.3289878576870454, 'vcap_1s_after': 2.0622408500000002, 'hit': 0.312522018}",
+   "files": {
+    "sim/system.py": "77f6cad85510"
+   },
+   "advisory": "D only here; the other options have their own entries below"
+  },
+  {
+   "name": "system sim, E HYBRID (known fail: HIT 0.30 V, as D)",
+   "status": "fail",
+   "summary": "FAIL system sim: T1 {'pulses': 1, 'vcap_before': 311.674257, 'isec_pk': 0.774830504, 'e_400': 0.16170383224483095, 'vcap_1s_after': 1.44228336, 'hit': 0.296692586}",
+   "files": {
+    "sim/system.py": "77f6cad85510"
+   },
+   "advisory": "option under comparison, not the chosen design (2026-12-08)"
+  },
+  {
+   "name": "system sim, MARXE electrolytic Marx 1 J",
+   "status": "pass",
+   "summary": "PASS system sim",
+   "files": {
+    "sim/system.py": "77f6cad85510"
+   },
+   "advisory": "option under comparison, not the chosen design (2026-12-08)"
+  },
+  {
+   "name": "system sim, F SPLIT two rails",
+   "status": "pass",
+   "summary": "PASS system sim",
+   "files": {
+    "sim/system.py": "77f6cad85510"
+   },
+   "advisory": "option under comparison, not the chosen design (2026-12-08)"
+  },
+  {
+   "name": "system sim, film MARX in two phases (known fail: T3 precondition; see t3_early)",
+   "status": "pass",
+   "summary": "FAIL film Marx system sim: T3 {'isec_pk_at_fire': 3.0952717e-07, 'vcap_0p49': 312.98953707285, 'vcap_0p7': 300.25265384925}",
+   "files": {
+    "sim/marx_system.py": "ae70cedffdeb"
+   },
+   "advisory": "option under comparison, not the chosen design (2026-12-08)"
+  },
+  {
+   "name": "T3 inside the charge, F",
+   "status": "pass",
+   "summary": "SPLIT {'isec_pk': 0.0, 'vcap_0p19': 251.6728, 'vcap_0p32': 293.4209} PASS",
+   "files": {
+    "sim/t3_early.py": "3215884505af"
+   },
+   "advisory": "option under comparison, not the chosen design (2026-12-08)"
+  },
+  {
+   "name": "T3 inside the charge, film MARX",
+   "status": "pass",
+   "summary": "MARX {'isec_pk': 0.0, 'vcap_0p19': 237.8381, 'vcap_0p32': 278.7152} PASS",
+   "files": {
+    "sim/t3_early.py": "3215884505af"
+   },
+   "advisory": "option under comparison, not the chosen design (2026-12-08)"
+  },
+  {
+   "name": "board A: DRC, error level (HV/MV/LV clearances from board/stimulus_a.kicad_dru)",
+   "status": "pass",
+   "summary": "DRC 0 errors (report checks/out/stimulus_a-drc.json)",
+   "files": {
+    "board/stimulus_a.kicad_pcb": "5f5ad726e288",
+    "board/stimulus_a.kicad_pro": "0d05d7f59dad",
+    "board/stimulus_a.kicad_dru": "8323e99ca5ce"
+   }
+  },
+  {
+   "name": "board A: the custom DRC rules fire (deliberate breaks in a copy: HV-LV, MV1-LV, edge)",
+   "status": "pass",
+   "summary": "rules fire: all cases PASS",
+   "files": {
+    "board/stimulus_a.kicad_pcb": "5f5ad726e288",
+    "board/stimulus_a.kicad_dru": "8323e99ca5ce",
+    "checks/rules_fire.py": "4ae8619eff63"
+   }
+  },
+  {
+   "name": "board A: no via drill in an SMD pad",
+   "status": "pass",
+   "summary": "via in pad: 0 new, 0 baseline",
+   "files": {
+    "board/stimulus_a.kicad_pcb": "5f5ad726e288"
+   }
+  },
+  {
+   "name": "board A: JLC rotation, origin and pin names from each part's EasyEDA footprint",
+   "status": "pass",
+   "summary": "jlc rotation: 84 parts measured, 14 need a correction, 0 problem(s)",
+   "files": {
+    "board/stimulus_a.kicad_pcb": "5f5ad726e288",
+    "checks/jlc_rotation.py": "f3e38019e6bb",
+    "gen/out/netlist_XFMR.json": "5ca915db6858"
+   }
+  },
+  {
+   "name": "board A: fab files (refuses unless DRC clean and rotation check passes)",
+   "status": "pass",
+   "summary": "fab files: match the board",
+   "files": {
+    "board/stimulus_a.kicad_pcb": "5f5ad726e288",
+    "gen/fab_a.py": "f89249b4a279",
+    "gen/out/fab_a/stimulus_a-gerbers.zip": "af19b18acc90",
+    "gen/out/fab_a/stimulus_a-bom.csv": "413a4ad1e709",
+    "gen/out/fab_a/stimulus_a-cpl.csv": "784bf8135947",
+    "gen/out/fab_a/not-fitted.csv": "24c357ac0fd1",
+    "gen/out/fab_a/owner-parts.csv": "8d96b1484dea"
+   }
+  },
+  {
+   "name": "board A: drawn schematic matches the netlist, pin for pin (gen/gen_sch_kicad_a.py --check)",
+   "status": "pass",
+   "summary": "schematic self-check: 54 nets, 0 problems",
+   "files": {
+    "gen/out/netlist_XFMR.json": "5ca915db6858",
+    "gen/gen_sch_kicad_a.py": "568487212cc8",
+    "board/sch_a/B1.kicad_sch": "8323d8816d76",
+    "board/sch_a/B2.kicad_sch": "fd01d031c392",
+    "board/sch_a/B3.kicad_sch": "cd59b8800f5a",
+    "board/sch_a/B4.kicad_sch": "97b47f92cc8a",
+    "board/sch_a/B5.kicad_sch": "e9e18566018d",
+    "board/sch_a/B6.kicad_sch": "d19a8e4ab500",
+    "board/sch_a/B7.kicad_sch": "6a63f398f1d0",
+    "board/sch_a/B8.kicad_sch": "c1d3f0bffa29",
+    "board/sch_a/B9.kicad_sch": "bcf2b85baf82",
+    "board/sch_a/B11.kicad_sch": "9758cfc4e72f"
+   }
+  }
+ ]
+}

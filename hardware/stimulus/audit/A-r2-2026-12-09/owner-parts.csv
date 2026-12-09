@@ -1,0 +1,5 @@
+Designator,Value,LCSC Part #,Qty,Note
+C6,10uF 500V PP film,C55250713,1,"film store 10 uF 500 V, 27.5 mm pitch: hand-soldered (through-hole)"
+C6B,6.8uF 500V PP film,C47279143,1,"film store 6.8 uF 500 V, 27.5 mm pitch: hand-soldered (through-hole)"
+J2,header 1x6 2.54,C492405,1,bench header 1x6 2.54 mm: hand-soldered (through-hole)
+J3,JST PH 2p,C131337,1,battery JST PH 2-pin: hand-soldered (through-hole); check pin 1 = BAT+ on the silk against the battery lead

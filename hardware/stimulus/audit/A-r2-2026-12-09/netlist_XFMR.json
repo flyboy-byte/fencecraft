@@ -1,0 +1,2573 @@
+{
+ "variant": "XFMR",
+ "parts": [
+  {
+   "ref": "J1",
+   "value": "JST GH 6p",
+   "fp": "Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal",
+   "lcsc": "C133065",
+   "pins": {
+    "1": "VBAT",
+    "2": "GND",
+    "3": "ARM",
+    "4": "FIRE",
+    "5": "VCAP_ADC",
+    "6": "HIT",
+    "MP": "GND"
+   },
+   "block": "B1",
+   "why": "to the collar MCU board; pins per pinmap.csv",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "J2",
+   "value": "header 1x6 2.54",
+   "fp": "Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical",
+   "lcsc": "C492405",
+   "pins": {
+    "1": "VBAT",
+    "2": "GND",
+    "3": "ARM",
+    "4": "FIRE",
+    "5": "VCAP_ADC",
+    "6": "HIT"
+   },
+   "block": "B1",
+   "why": "bench: same pins as J1 on 2.54 mm for jumper wires and multimeter probes; owner solders",
+   "variants": [
+    "XFMR"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "J3",
+   "value": "JST PH 2p",
+   "fp": "Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical",
+   "lcsc": "C131337",
+   "pins": {
+    "1": "VBAT",
+    "2": "GND"
+   },
+   "block": "B1",
+   "why": "bench: one Li-ion cell straight in (pin 1 +). Only one battery at a time: not both this and the collar's VBAT on J1/J2. Rated -25 C (bench only)",
+   "variants": [
+    "XFMR"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "C1",
+   "value": "22uF 16V X5R",
+   "fp": "Capacitor_SMD:C_0805_2012Metric",
+   "lcsc": "C45783",
+   "pins": {
+    "1": "VBAT",
+    "2": "GND"
+   },
+   "block": "B1",
+   "why": "flyback primary current loop, close to T1",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "C2",
+   "value": "22uF 16V X5R",
+   "fp": "Capacitor_SMD:C_0805_2012Metric",
+   "lcsc": "C45783",
+   "pins": {
+    "1": "VBAT",
+    "2": "GND"
+   },
+   "block": "B1",
+   "why": "second; ESR shared",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "C3",
+   "value": "220uF 6.3V polymer",
+   "fp": "Capacitor_SMD:CP_Elec_6.3x7.7",
+   "lcsc": "C46550458",
+   "pins": {
+    "1": "VBAT",
+    "2": "GND"
+   },
+   "block": "B1",
+   "why": "bulk: ~1 A pulses without browning out the MCU",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "C4",
+   "value": "1nF C0G",
+   "fp": "Capacitor_SMD:C_0805_2012Metric",
+   "lcsc": "C62774",
+   "pins": {
+    "1": "ARM",
+    "2": "ACIN"
+   },
+   "block": "B2",
+   "why": "AC coupling: a held ARM level gives no switching; sets the longest on-time with R1",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R1",
+   "value": "2.2k",
+   "fp": "Resistor_SMD:R_0805_2012Metric",
+   "lcsc": "C17520",
+   "pins": {
+    "1": "ACIN",
+    "2": "GND"
+   },
+   "block": "B2",
+   "why": "AC coupling tau 2.2 us",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "D1",
+   "value": "BAT54 (K=1)",
+   "fp": "Diode_SMD:D_SOD-123",
+   "lcsc": "C7502705",
+   "pins": {
+    "1": "ACIN",
+    "2": "GND"
+   },
+   "block": "B2",
+   "why": "DC restore: keeps peak current from falling at high ARM frequency",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "U1",
+   "value": "74LVC1G17",
+   "fp": "Package_TO_SOT_SMD:SOT-23-5",
+   "lcsc": "C52098145",
+   "pins": {
+    "1": "NC_U1",
+    "2": "ACIN",
+    "3": "GND",
+    "4": "GBUF",
+    "5": "VBAT"
+   },
+   "block": "B2",
+   "why": "Schmitt buffer on VBAT: full VBAT gate drive",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R2",
+   "value": "4.7",
+   "fp": "Resistor_SMD:R_0805_2012Metric",
+   "lcsc": "C17675",
+   "pins": {
+    "1": "GBUF",
+    "2": "GATE"
+   },
+   "block": "B2",
+   "why": "gate resistor",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "Q1",
+   "value": "HL2310A 60V",
+   "fp": "Package_TO_SOT_SMD:SOT-23",
+   "lcsc": "C7420347",
+   "pins": {
+    "1": "GATE",
+    "2": "SRC",
+    "3": "DRAIN"
+   },
+   "block": "B2",
+   "why": "flyback switch; Vds <= 37 V in sim",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R3",
+   "value": "0.75 1%",
+   "fp": "Resistor_SMD:R_1206_3216Metric",
+   "lcsc": "C2907360",
+   "pins": {
+    "1": "SRC",
+    "2": "GND"
+   },
+   "block": "B2",
+   "why": "current sense: NPN at ~0.6 V -> ~0.8 A cut (sim/charger.py)",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R4",
+   "value": "22",
+   "fp": "Resistor_SMD:R_0805_2012Metric",
+   "lcsc": "C17561",
+   "pins": {
+    "1": "SRC",
+    "2": "QB"
+   },
+   "block": "B2",
+   "why": "base resistor of the cut",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "Q2",
+   "value": "MMBT3904",
+   "fp": "Package_TO_SOT_SMD:SOT-23",
+   "lcsc": "C20526",
+   "pins": {
+    "1": "QB",
+    "2": "GND",
+    "3": "ACIN"
+   },
+   "block": "B2",
+   "why": "peak-current cut: pulls the buffer input low at ~0.8 A",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "T1",
+   "value": "TDK ATB322524-0110",
+   "fp": "fencecraft:TDK_ATB3225",
+   "lcsc": "C249001",
+   "pins": {
+    "1": "VBAT",
+    "4": "DRAIN",
+    "2": "SA",
+    "3": "SB"
+   },
+   "block": "B2",
+   "why": "1:10.2 flash transformer; primary 1-4, secondary 2-3 (datasheet circuit diagram); NRND at Mouser, fallback Coilcraft DA2032 (#116 j)",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "T1B",
+   "value": "XR6014D-S251018",
+   "fp": "fencecraft:XR6014D_SMD8",
+   "lcsc": "C52766632",
+   "pins": {
+    "8": "VBAT",
+    "5": "DRAIN",
+    "4": "GND",
+    "1": "SEC",
+    "2": "NC_T1B2",
+    "3": "NC_T1B3",
+    "6": "NC_T1B6",
+    "7": "NC_T1B7"
+   },
+   "block": "B2",
+   "why": "second-source charger transformer 14.5 uH 1:10; saturation current and temperature range not on its sheet",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": true
+  },
+  {
+   "ref": "C4B",
+   "value": "1.8nF C0G",
+   "fp": "Capacitor_SMD:C_0805_2012Metric",
+   "lcsc": "C105923",
+   "pins": {
+    "1": "ARM",
+    "2": "ACIN"
+   },
+   "block": "B2",
+   "why": "fitted only with T1B: longer on-time for its 14.5 uH primary",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": true
+  },
+  {
+   "ref": "R200",
+   "value": "0",
+   "fp": "Resistor_SMD:R_2512_6332Metric",
+   "lcsc": "C2907567",
+   "pins": {
+    "1": "SA",
+    "2": "GND"
+   },
+   "block": "B2",
+   "why": "secondary polarity option A (fitted): pin 2 to GND",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R201",
+   "value": "0",
+   "fp": "Resistor_SMD:R_2512_6332Metric",
+   "lcsc": "C2907567",
+   "pins": {
+    "1": "SB",
+    "2": "SEC"
+   },
+   "block": "B2",
+   "why": "secondary polarity option A (fitted): pin 3 to the rectifier",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R202",
+   "value": "0",
+   "fp": "Resistor_SMD:R_2512_6332Metric",
+   "lcsc": "C2907567",
+   "pins": {
+    "1": "SA",
+    "2": "SEC"
+   },
+   "block": "B2",
+   "why": "secondary polarity option B (not fitted)",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": true
+  },
+  {
+   "ref": "R203",
+   "value": "0",
+   "fp": "Resistor_SMD:R_2512_6332Metric",
+   "lcsc": "C2907567",
+   "pins": {
+    "1": "SB",
+    "2": "GND"
+   },
+   "block": "B2",
+   "why": "secondary polarity option B (not fitted)",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": true
+  },
+  {
+   "ref": "D2",
+   "value": "US1M (K=1)",
+   "fp": "Diode_SMD:D_SMA",
+   "lcsc": "C412437",
+   "pins": {
+    "1": "CLP",
+    "2": "DRAIN"
+   },
+   "block": "B2",
+   "why": "drain clamp diode",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "C5",
+   "value": "22nF 100V",
+   "fp": "Capacitor_SMD:C_0805_2012Metric",
+   "lcsc": "C107137",
+   "pins": {
+    "1": "CLP",
+    "2": "VBAT"
+   },
+   "block": "B2",
+   "why": "clamp cap",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R5",
+   "value": "22k",
+   "fp": "Resistor_SMD:R_1206_3216Metric",
+   "lcsc": "C2907375",
+   "pins": {
+    "1": "CLP",
+    "2": "VBAT"
+   },
+   "block": "B2",
+   "why": "clamp: 22k so it takes the leakage spike, not the flyback (sim/charger.py)",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "D3",
+   "value": "US1M (K=1)",
+   "fp": "Diode_SMD:D_SMA",
+   "lcsc": "C412437",
+   "pins": {
+    "1": "HV",
+    "2": "SEC"
+   },
+   "block": "B2",
+   "why": "HV rectifier, 1 kV (CW: the ladder rectifies)",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "C6",
+   "value": "10uF 500V PP film",
+   "fp": "Capacitor_THT:C_Rect_L31.5mm_W17.0mm_P27.50mm_MKS4",
+   "lcsc": "C55250713",
+   "pins": {
+    "1": "HV",
+    "2": "GND"
+   },
+   "block": "B3",
+   "why": "store 1 of 2. First-generation candidate (CANDIDATE.md, 2026-12-08): C6 + C6B = 16.8 uF, 0.82 J at 312 V, 0.91 J at the 330 V OV cut (under the 1 J stored cap); ~0.45 J into 500 ohm (sim, a research assumption, options/energy-decision.md). Film, not electrolytic (ESR cuts the transformer's output 58-90 %, BLOCKS.md B9). KNSCHA MPD106K2HFSKN5V8P0, 27.5 mm pitch, -40..105 C, 1390 in stock; no datasheet on JLC: box size and pulse rating unconfirmed. Not reflow-safe (hand/wave solder)",
+   "variants": [
+    "XFMR"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "C6B",
+   "value": "6.8uF 500V PP film",
+   "fp": "Capacitor_THT:C_Rect_L31.5mm_W17.0mm_P27.50mm_MKS4",
+   "lcsc": "C47279143",
+   "pins": {
+    "1": "HV",
+    "2": "GND"
+   },
+   "block": "B3",
+   "why": "store 2 of 2 (see C6): JURCC JWMPP85-685K500VDCP27.5F4, -40..110 C, 131 in stock; same pitch, so either position takes 5, 6.8 or 10 uF from either maker (#113: caps swapped from there)",
+   "variants": [
+    "XFMR"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "D4",
+   "value": "US1M (K=1)",
+   "fp": "Diode_SMD:D_SMA",
+   "lcsc": "C412437",
+   "pins": {
+    "1": "HV",
+    "2": "GND"
+   },
+   "block": "B3",
+   "why": "reverse clamp: a ringing discharge can't reverse the store",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "D5",
+   "value": "SMBJ170A (K=1)",
+   "fp": "Diode_SMD:D_SMB",
+   "lcsc": "C78411",
+   "pins": {
+    "1": "HV",
+    "2": "TVM"
+   },
+   "block": "B3",
+   "why": "TVS backup ~420 V, under 450 V parts; Brightking C78411 (was C41376104, no EasyEDA footprint published for JLC's rotation check, 2026-12-09)",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "D6",
+   "value": "SMBJ170A (K=1)",
+   "fp": "Diode_SMD:D_SMB",
+   "lcsc": "C78411",
+   "pins": {
+    "1": "TVM",
+    "2": "GND"
+   },
+   "block": "B3",
+   "why": "second TVS in series",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R6",
+   "value": "2.74M 1%",
+   "fp": "Resistor_SMD:R_1206_3216Metric",
+   "lcsc": "C488718",
+   "pins": {
+    "1": "HV",
+    "2": "OV1"
+   },
+   "block": "B3",
+   "why": "OV divider top, 4 x 1206 (each <= ~85 V)",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R7",
+   "value": "2.74M 1%",
+   "fp": "Resistor_SMD:R_1206_3216Metric",
+   "lcsc": "C488718",
+   "pins": {
+    "1": "OV1",
+    "2": "OV2"
+   },
+   "block": "B3",
+   "why": "OV divider top, 4 x 1206 (each <= ~85 V)",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R8",
+   "value": "2.74M 1%",
+   "fp": "Resistor_SMD:R_1206_3216Metric",
+   "lcsc": "C488718",
+   "pins": {
+    "1": "OV2",
+    "2": "OV3"
+   },
+   "block": "B3",
+   "why": "OV divider top, 4 x 1206 (each <= ~85 V)",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R9",
+   "value": "2.74M 1%",
+   "fp": "Resistor_SMD:R_1206_3216Metric",
+   "lcsc": "C488718",
+   "pins": {
+    "1": "OV3",
+    "2": "OVD"
+   },
+   "block": "B3",
+   "why": "OV divider top, 4 x 1206 (each <= ~85 V)",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R10",
+   "value": "41.2k 1%",
+   "fp": "Resistor_SMD:R_0805_2012Metric",
+   "lcsc": "C2933440",
+   "pins": {
+    "1": "OVD",
+    "2": "GND"
+   },
+   "block": "B3",
+   "why": "OV divider bottom: 330 V -> 1.23 V",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "U2",
+   "value": "TLV7031",
+   "fp": "Package_TO_SOT_SMD:SOT-23-5",
+   "lcsc": "C2869832",
+   "pins": {
+    "1": "OVOUT",
+    "2": "GND",
+    "3": "OVD",
+    "4": "VREF",
+    "5": "CHGF"
+   },
+   "block": "B3",
+   "why": "OV comparator, powered from CHG_FAST: no idle current",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "U3",
+   "value": "LM4041-1.2",
+   "fp": "Package_TO_SOT_SMD:SOT-23",
+   "lcsc": "C42421636",
+   "pins": {
+    "1": "VREF",
+    "2": "GND",
+    "3": "NC_U3"
+   },
+   "block": "B3",
+   "why": "1.225 V reference (1 K, 2 A)",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R11",
+   "value": "47k",
+   "fp": "Resistor_SMD:R_0805_2012Metric",
+   "lcsc": "C17713",
+   "pins": {
+    "1": "CHGF",
+    "2": "VREF"
+   },
+   "block": "B3",
+   "why": "reference bias ~70 uA at 4.5 V",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R12",
+   "value": "10k",
+   "fp": "Resistor_SMD:R_0805_2012Metric",
+   "lcsc": "C17414",
+   "pins": {
+    "1": "OVOUT",
+    "2": "QOVB"
+   },
+   "block": "B3",
+   "why": "OV transistor base",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "Q3",
+   "value": "MMBT3904",
+   "fp": "Package_TO_SOT_SMD:SOT-23",
+   "lcsc": "C20526",
+   "pins": {
+    "1": "QOVB",
+    "2": "GND",
+    "3": "ACIN"
+   },
+   "block": "B3",
+   "why": "OV cut: comparator high -> buffer input low -> no switching",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R13",
+   "value": "1k",
+   "fp": "Resistor_SMD:R_0805_2012Metric",
+   "lcsc": "C17513",
+   "pins": {
+    "1": "ARM",
+    "2": "PMA"
+   },
+   "block": "B4",
+   "why": "limits the pump's load on the MCU pin",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "C7",
+   "value": "100nF",
+   "fp": "Capacitor_SMD:C_0805_2012Metric",
+   "lcsc": "C49678",
+   "pins": {
+    "1": "PMA",
+    "2": "PMP"
+   },
+   "block": "B4",
+   "why": "charge pump coupling",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "D7",
+   "value": "BAT54S",
+   "fp": "Package_TO_SOT_SMD:SOT-23",
+   "lcsc": "C47546",
+   "pins": {
+    "1": "GND",
+    "3": "PMP",
+    "2": "CHGF"
+   },
+   "block": "B4",
+   "why": "pump doubler -> CHG_FAST (1 A, 2 K, 3 common; Nexperia symbol. The cheaper C7420333 symbol reads as common-anode: not used)",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "C8",
+   "value": "100nF",
+   "fp": "Capacitor_SMD:C_0805_2012Metric",
+   "lcsc": "C49678",
+   "pins": {
+    "1": "CHGF",
+    "2": "GND"
+   },
+   "block": "B4",
+   "why": "CHG_FAST tau ~1 ms with R14",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R14",
+   "value": "10k",
+   "fp": "Resistor_SMD:R_0805_2012Metric",
+   "lcsc": "C17414",
+   "pins": {
+    "1": "CHGF",
+    "2": "GND"
+   },
+   "block": "B4",
+   "why": "CHG_FAST bleed",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "D8",
+   "value": "BAT54 (K=1)",
+   "fp": "Diode_SMD:D_SOD-123",
+   "lcsc": "C7502705",
+   "pins": {
+    "1": "CHGS",
+    "2": "CHGF"
+   },
+   "block": "B4",
+   "why": "into CHG_SLOW",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "C9",
+   "value": "1uF",
+   "fp": "Capacitor_SMD:C_0805_2012Metric",
+   "lcsc": "C28323",
+   "pins": {
+    "1": "CHGS",
+    "2": "GND"
+   },
+   "block": "B4",
+   "why": "CHG_SLOW tau ~0.22 s with R15",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R15",
+   "value": "220k",
+   "fp": "Resistor_SMD:R_0805_2012Metric",
+   "lcsc": "C17556",
+   "pins": {
+    "1": "CHGS",
+    "2": "GND"
+   },
+   "block": "B4",
+   "why": "CHG_SLOW bleed",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R16",
+   "value": "10k 2W",
+   "fp": "Resistor_SMD:R_2512_6332Metric",
+   "lcsc": "C52033501",
+   "pins": {
+    "1": "HV",
+    "2": "DM1"
+   },
+   "block": "B5",
+   "why": "dump resistor 1 of 2 (each <= 156 V, 200 V part)",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R17",
+   "value": "10k 2W",
+   "fp": "Resistor_SMD:R_2512_6332Metric",
+   "lcsc": "C52033501",
+   "pins": {
+    "1": "DM1",
+    "2": "DMPD"
+   },
+   "block": "B5",
+   "why": "dump resistor 2 of 2",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "Q4",
+   "value": "BSS127S 600V",
+   "fp": "Package_TO_SOT_SMD:SOT-23",
+   "lcsc": "C154890",
+   "pins": {
+    "1": "DG",
+    "2": "GND",
+    "3": "DMPD"
+   },
+   "block": "B5",
+   "why": "dump FET, self-biased",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R18",
+   "value": "2.49M",
+   "fp": "Resistor_SMD:R_1206_3216Metric",
+   "lcsc": "C2999533",
+   "pins": {
+    "1": "HV",
+    "2": "GF1"
+   },
+   "block": "B5",
+   "why": "dump gate feed from the store, 4 x 1206",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R19",
+   "value": "2.49M",
+   "fp": "Resistor_SMD:R_1206_3216Metric",
+   "lcsc": "C2999533",
+   "pins": {
+    "1": "GF1",
+    "2": "GF2"
+   },
+   "block": "B5",
+   "why": "dump gate feed from the store, 4 x 1206",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R20",
+   "value": "2.49M",
+   "fp": "Resistor_SMD:R_1206_3216Metric",
+   "lcsc": "C2999533",
+   "pins": {
+    "1": "GF2",
+    "2": "GF3"
+   },
+   "block": "B5",
+   "why": "dump gate feed from the store, 4 x 1206",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R21",
+   "value": "2.49M",
+   "fp": "Resistor_SMD:R_1206_3216Metric",
+   "lcsc": "C2999533",
+   "pins": {
+    "1": "GF3",
+    "2": "DG"
+   },
+   "block": "B5",
+   "why": "dump gate feed from the store, 4 x 1206",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "D9",
+   "value": "BZT52C15 (K=1)",
+   "fp": "Diode_SMD:D_SOD-123",
+   "lcsc": "C19077412",
+   "pins": {
+    "1": "DG",
+    "2": "GND"
+   },
+   "block": "B5",
+   "why": "gate clamp 15 V",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "C10",
+   "value": "1nF",
+   "fp": "Capacitor_SMD:C_0805_2012Metric",
+   "lcsc": "C46653",
+   "pins": {
+    "1": "DG",
+    "2": "GND"
+   },
+   "block": "B5",
+   "why": "gate tau ~10 ms",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R22",
+   "value": "100k",
+   "fp": "Resistor_SMD:R_0805_2012Metric",
+   "lcsc": "C149504",
+   "pins": {
+    "1": "CHGS",
+    "2": "HB"
+   },
+   "block": "B5",
+   "why": "hold-off base",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "Q5",
+   "value": "MMBT3904",
+   "fp": "Package_TO_SOT_SMD:SOT-23",
+   "lcsc": "C20526",
+   "pins": {
+    "1": "HB",
+    "2": "GND",
+    "3": "DG"
+   },
+   "block": "B5",
+   "why": "holds the dump off while CHG_SLOW is up",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R400",
+   "value": "1M",
+   "fp": "Resistor_SMD:R_1206_3216Metric",
+   "lcsc": "C17927",
+   "pins": {
+    "1": "HV",
+    "2": "LC1"
+   },
+   "block": "B5",
+   "why": "charged-lamp chain, 4 x 1206 (~78 V each at 312 V), ~78 uA",
+   "variants": [
+    "XFMR"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R410",
+   "value": "1M",
+   "fp": "Resistor_SMD:R_1206_3216Metric",
+   "lcsc": "C17927",
+   "pins": {
+    "1": "LC1",
+    "2": "LC2"
+   },
+   "block": "B5",
+   "why": "charged-lamp chain, 4 x 1206 (~78 V each at 312 V), ~78 uA",
+   "variants": [
+    "XFMR"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R420",
+   "value": "1M",
+   "fp": "Resistor_SMD:R_1206_3216Metric",
+   "lcsc": "C17927",
+   "pins": {
+    "1": "LC2",
+    "2": "LC3"
+   },
+   "block": "B5",
+   "why": "charged-lamp chain, 4 x 1206 (~78 V each at 312 V), ~78 uA",
+   "variants": [
+    "XFMR"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R430",
+   "value": "1M",
+   "fp": "Resistor_SMD:R_1206_3216Metric",
+   "lcsc": "C17927",
+   "pins": {
+    "1": "LC3",
+    "2": "LEDA"
+   },
+   "block": "B5",
+   "why": "charged-lamp chain, 4 x 1206 (~78 V each at 312 V), ~78 uA",
+   "variants": [
+    "XFMR"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "D20",
+   "value": "LED red",
+   "fp": "LED_SMD:LED_0805_2012Metric",
+   "lcsc": "C84256",
+   "pins": {
+    "1": "GND",
+    "2": "LEDA"
+   },
+   "block": "B5",
+   "why": "lit = the store holds charge: don't touch HV (bench safety). Faint at 78 uA: look in shade",
+   "variants": [
+    "XFMR"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R23",
+   "value": "2.74M 1%",
+   "fp": "Resistor_SMD:R_1206_3216Metric",
+   "lcsc": "C488718",
+   "pins": {
+    "1": "HV",
+    "2": "VS1"
+   },
+   "block": "B6",
+   "why": "VCAP divider top, independent of the OV divider",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R24",
+   "value": "2.74M 1%",
+   "fp": "Resistor_SMD:R_1206_3216Metric",
+   "lcsc": "C488718",
+   "pins": {
+    "1": "VS1",
+    "2": "VS2"
+   },
+   "block": "B6",
+   "why": "VCAP divider top, independent of the OV divider",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R25",
+   "value": "2.74M 1%",
+   "fp": "Resistor_SMD:R_1206_3216Metric",
+   "lcsc": "C488718",
+   "pins": {
+    "1": "VS2",
+    "2": "VS3"
+   },
+   "block": "B6",
+   "why": "VCAP divider top, independent of the OV divider",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R26",
+   "value": "2.74M 1%",
+   "fp": "Resistor_SMD:R_1206_3216Metric",
+   "lcsc": "C488718",
+   "pins": {
+    "1": "VS3",
+    "2": "VCAP_ADC"
+   },
+   "block": "B6",
+   "why": "VCAP divider top, independent of the OV divider",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R27",
+   "value": "100k 1%",
+   "fp": "Resistor_SMD:R_0805_2012Metric",
+   "lcsc": "C149504",
+   "pins": {
+    "1": "VCAP_ADC",
+    "2": "GND"
+   },
+   "block": "B6",
+   "why": "312 V -> 2.81 V",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "C11",
+   "value": "100nF",
+   "fp": "Capacitor_SMD:C_0805_2012Metric",
+   "lcsc": "C49678",
+   "pins": {
+    "1": "VCAP_ADC",
+    "2": "GND"
+   },
+   "block": "B6",
+   "why": "low source impedance for the ADC",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R28",
+   "value": "100k",
+   "fp": "Resistor_SMD:R_0805_2012Metric",
+   "lcsc": "C149504",
+   "pins": {
+    "1": "FIRE",
+    "2": "GND"
+   },
+   "block": "B7",
+   "why": "FIRE pull-down (pinmap.csv)",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "C12",
+   "value": "10nF",
+   "fp": "Capacitor_SMD:C_0805_2012Metric",
+   "lcsc": "C1710",
+   "pins": {
+    "1": "FIRE",
+    "2": "FT"
+   },
+   "block": "B7",
+   "why": "edge coupling: one edge, one pulse; a held level does nothing",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R29",
+   "value": "10k",
+   "fp": "Resistor_SMD:R_0805_2012Metric",
+   "lcsc": "C17414",
+   "pins": {
+    "1": "FT",
+    "2": "GND"
+   },
+   "block": "B7",
+   "why": "one-shot tau 100 us",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R30",
+   "value": "100k",
+   "fp": "Resistor_SMD:R_0805_2012Metric",
+   "lcsc": "C149504",
+   "pins": {
+    "1": "CHGF",
+    "2": "IB"
+   },
+   "block": "B7",
+   "why": "interlock base",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "Q6",
+   "value": "MMBT3904",
+   "fp": "Package_TO_SOT_SMD:SOT-23",
+   "lcsc": "C20526",
+   "pins": {
+    "1": "IB",
+    "2": "GND",
+    "3": "FT"
+   },
+   "block": "B7",
+   "why": "interlock: no FIRE while CHG_FAST is up",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "U5",
+   "value": "74LVC1G17",
+   "fp": "Package_TO_SOT_SMD:SOT-23-5",
+   "lcsc": "C52098145",
+   "pins": {
+    "1": "NC_U5",
+    "2": "FT",
+    "3": "GND",
+    "4": "LEDG",
+    "5": "VBAT"
+   },
+   "block": "B7",
+   "why": "Schmitt buffer: clean ~120 us FIRE pulse at VBAT level; Q6 still holds FT low while CHG_FAST is up",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R31",
+   "value": "470",
+   "fp": "Resistor_SMD:R_0805_2012Metric",
+   "lcsc": "C17710",
+   "pins": {
+    "1": "LEDG",
+    "2": "FB"
+   },
+   "block": "B7",
+   "why": "driver base: ~0.25 mA base at 50 mA (hFE 200) drops ~0.1 V",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "Q7",
+   "value": "SS8050",
+   "fp": "Package_TO_SOT_SMD:SOT-23",
+   "lcsc": "C2150",
+   "pins": {
+    "1": "FB",
+    "2": "TRIG",
+    "3": "VBAT"
+   },
+   "block": "B7",
+   "why": "emitter follower for SCR gates: TRIG ~ VBAT - 0.1 - Vbe (pins 1 B, 2 E, 3 C: EasyEDA C2150); 1.5 A part for 2 gates at ~130 mA hot",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R271",
+   "value": "100k",
+   "fp": "Resistor_SMD:R_0805_2012Metric",
+   "lcsc": "C149504",
+   "pins": {
+    "1": "LEDG",
+    "2": "GND"
+   },
+   "block": "B7",
+   "why": "holds LEDG low when U5 is unpowered",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R32",
+   "value": "22",
+   "fp": "Resistor_SMD:R_0805_2012Metric",
+   "lcsc": "C17561",
+   "pins": {
+    "1": "TRIG",
+    "2": "GO"
+   },
+   "block": "B8",
+   "why": "SCR gate: ~60 mA at -40 C / 3.3 V (2 x IGT there, FUXINSEMI Fig. 6 x2.4, scaled: the di/dt test condition), ~130 mA at 4.2 V, 25 C; 0.13 W against PGM 1 W",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "Q8",
+   "value": "BT151D",
+   "fp": "Package_TO_SOT_SMD:TO-252-2",
+   "lcsc": "C967628",
+   "pins": {
+    "1": "SCRK",
+    "2": "SW",
+    "3": "GO"
+   },
+   "block": "B8",
+   "why": "output SCR: Marx load return / transformer primary switch (pins 1 K, 2 A tab, 3 G: EasyEDA C967628 = KiCad TO-252-2)",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R33",
+   "value": "1k",
+   "fp": "Resistor_SMD:R_0805_2012Metric",
+   "lcsc": "C17513",
+   "pins": {
+    "1": "GO",
+    "2": "SCRK"
+   },
+   "block": "B8",
+   "why": "gate-cathode",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "C13",
+   "value": "10nF",
+   "fp": "Capacitor_SMD:C_0805_2012Metric",
+   "lcsc": "C1710",
+   "pins": {
+    "1": "GO",
+    "2": "SCRK"
+   },
+   "block": "B8",
+   "why": "gate dv/dt",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R35",
+   "value": "0",
+   "fp": "Resistor_SMD:R_2512_6332Metric",
+   "lcsc": "C2907567",
+   "pins": {
+    "1": "SCRK",
+    "2": "GND"
+   },
+   "block": "B8",
+   "why": "XFMR: SCR cathode to ground (primary current is not delivery)",
+   "variants": [
+    "XFMR"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R36",
+   "value": "0.1 1%",
+   "fp": "Resistor_SMD:R_2512_6332Metric",
+   "lcsc": "C2960832",
+   "pins": {
+    "1": "RET",
+    "2": "GND"
+   },
+   "block": "B11",
+   "why": "shunt: 48 A (wet, sim) -> 4.8 V; 7.4 A (400 ohm) -> 0.74 V. Was 0.5 ohm in sim/system.py: 24 V at 48 A would kill the ADC",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "D10",
+   "value": "BAT54 (K=1)",
+   "fp": "Diode_SMD:D_SOD-123",
+   "lcsc": "C7502705",
+   "pins": {
+    "1": "HPK",
+    "2": "RET"
+   },
+   "block": "B11",
+   "why": "peak detector",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R37",
+   "value": "1k",
+   "fp": "Resistor_SMD:R_0805_2012Metric",
+   "lcsc": "C17513",
+   "pins": {
+    "1": "HPK",
+    "2": "HIT"
+   },
+   "block": "B11",
+   "why": "limits clamp current",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "C14",
+   "value": "100nF",
+   "fp": "Capacitor_SMD:C_0805_2012Metric",
+   "lcsc": "C49678",
+   "pins": {
+    "1": "HPK",
+    "2": "GND"
+   },
+   "block": "B11",
+   "why": "peak hold",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R38",
+   "value": "1M",
+   "fp": "Resistor_SMD:R_0805_2012Metric",
+   "lcsc": "C17514",
+   "pins": {
+    "1": "HPK",
+    "2": "GND"
+   },
+   "block": "B11",
+   "why": "hold decay ~0.1 s",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "D11",
+   "value": "BZT52C3V0 (K=1)",
+   "fp": "Diode_SMD:D_SOD-123",
+   "lcsc": "C19077395",
+   "pins": {
+    "1": "HIT",
+    "2": "GND"
+   },
+   "block": "B11",
+   "why": "keeps HIT under 3.3 V for the MCU ADC",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "E2",
+   "value": "electrode 2",
+   "fp": "fencecraft:HV_Wire_Pad",
+   "lcsc": "",
+   "pins": {
+    "1": "E2"
+   },
+   "block": "B9",
+   "why": "HV wire to electrode 2",
+   "variants": [
+    "MARX",
+    "XFMR",
+    "DIRECT",
+    "HYBRID",
+    "SPLIT",
+    "CW",
+    "MARXE",
+    "MARXE"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "R40",
+   "value": "0",
+   "fp": "Resistor_SMD:R_2512_6332Metric",
+   "lcsc": "C2907567",
+   "pins": {
+    "1": "E2",
+    "2": "GND"
+   },
+   "block": "B9",
+   "why": "XFMR: electrode 2 to GND; the transformer's S2 returns through the shunt R36 (RET), so shunt current = delivery. Fixed 2026-12-08: S2 and electrode 2 were both on E2, which bypassed the shunt (HIT would read 0); the sim (system.py RLOAD s 0, LSEC shn) had it right",
+   "variants": [
+    "XFMR"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "T2",
+   "value": "output transformer (off board)",
+   "fp": "fencecraft:HV_Wire_3pad_P10mm",
+   "lcsc": "",
+   "pins": {
+    "P1": "HV",
+    "P2": "SW",
+    "S2": "RET"
+   },
+   "block": "B9",
+   "why": "XFMR: fence-energiser or hand-wound part on wire pads; S2 at the end that swings positive (sim/system.py note)",
+   "variants": [
+    "XFMR"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "J4",
+   "value": "GND wire pad",
+   "fp": "fencecraft:HV_Wire_Pad",
+   "lcsc": "",
+   "pins": {
+    "1": "GND"
+   },
+   "block": "B9",
+   "why": "XFMR bench pad (round 1, CL3/CL5): bleed the store from P1 (HV) to here with a resistor; cathode of a swap-in SCR; anode of a swap-in freewheel diode (lift D4 first)",
+   "variants": [
+    "XFMR"
+   ],
+   "pinchk": false,
+   "dnf": false
+  },
+  {
+   "ref": "J5",
+   "value": "SCR gate wire pad",
+   "fp": "fencecraft:HV_Wire_Pad",
+   "lcsc": "",
+   "pins": {
+    "1": "GO"
+   },
+   "block": "B9",
+   "why": "XFMR bench pad (round 1, CL3): gate of a swap-in SCR or flash IGBT (anode on P2, cathode on J4). Lift R35 first: Q8's cathode then floats and Q8 can't conduct",
+   "variants": [
+    "XFMR"
+   ],
+   "pinchk": false,
+   "dnf": false
+  }
+ ],
+ "nets": {
+  "ACIN": [
+   "C4.2",
+   "C4B.2",
+   "D1.1",
+   "Q2.3",
+   "Q3.3",
+   "R1.1",
+   "U1.2"
+  ],
+  "ARM": [
+   "C4.1",
+   "C4B.1",
+   "J1.3",
+   "J2.3",
+   "R13.1"
+  ],
+  "CHGF": [
+   "C8.1",
+   "D7.2",
+   "D8.2",
+   "R11.1",
+   "R14.1",
+   "R30.1",
+   "U2.5"
+  ],
+  "CHGS": [
+   "C9.1",
+   "D8.1",
+   "R15.1",
+   "R22.1"
+  ],
+  "CLP": [
+   "C5.1",
+   "D2.1",
+   "R5.1"
+  ],
+  "DG": [
+   "C10.1",
+   "D9.1",
+   "Q4.1",
+   "Q5.3",
+   "R21.2"
+  ],
+  "DM1": [
+   "R16.2",
+   "R17.1"
+  ],
+  "DMPD": [
+   "Q4.3",
+   "R17.2"
+  ],
+  "DRAIN": [
+   "D2.2",
+   "Q1.3",
+   "T1.4",
+   "T1B.5"
+  ],
+  "E2": [
+   "E2.1",
+   "R40.1"
+  ],
+  "FB": [
+   "Q7.1",
+   "R31.2"
+  ],
+  "FIRE": [
+   "C12.1",
+   "J1.4",
+   "J2.4",
+   "R28.1"
+  ],
+  "FT": [
+   "C12.2",
+   "Q6.3",
+   "R29.1",
+   "U5.2"
+  ],
+  "GATE": [
+   "Q1.1",
+   "R2.2"
+  ],
+  "GBUF": [
+   "R2.1",
+   "U1.4"
+  ],
+  "GF1": [
+   "R18.2",
+   "R19.1"
+  ],
+  "GF2": [
+   "R19.2",
+   "R20.1"
+  ],
+  "GF3": [
+   "R20.2",
+   "R21.1"
+  ],
+  "GND": [
+   "C1.2",
+   "C10.2",
+   "C11.2",
+   "C14.2",
+   "C2.2",
+   "C3.2",
+   "C6.2",
+   "C6B.2",
+   "C8.2",
+   "C9.2",
+   "D1.2",
+   "D11.2",
+   "D20.1",
+   "D4.2",
+   "D6.2",
+   "D7.1",
+   "D9.2",
+   "J1.2",
+   "J1.MP",
+   "J2.2",
+   "J3.2",
+   "J4.1",
+   "Q2.2",
+   "Q3.2",
+   "Q4.2",
+   "Q5.2",
+   "Q6.2",
+   "R1.2",
+   "R10.2",
+   "R14.2",
+   "R15.2",
+   "R200.2",
+   "R203.2",
+   "R27.2",
+   "R271.2",
+   "R28.2",
+   "R29.2",
+   "R3.2",
+   "R35.2",
+   "R36.2",
+   "R38.2",
+   "R40.2",
+   "T1B.4",
+   "U1.3",
+   "U2.2",
+   "U3.2",
+   "U5.3"
+  ],
+  "GO": [
+   "C13.1",
+   "J5.1",
+   "Q8.3",
+   "R32.2",
+   "R33.1"
+  ],
+  "HB": [
+   "Q5.1",
+   "R22.2"
+  ],
+  "HIT": [
+   "D11.1",
+   "J1.6",
+   "J2.6",
+   "R37.2"
+  ],
+  "HPK": [
+   "C14.1",
+   "D10.1",
+   "R37.1",
+   "R38.1"
+  ],
+  "HV": [
+   "C6.1",
+   "C6B.1",
+   "D3.1",
+   "D4.1",
+   "D5.1",
+   "R16.1",
+   "R18.1",
+   "R23.1",
+   "R400.1",
+   "R6.1",
+   "T2.P1"
+  ],
+  "IB": [
+   "Q6.1",
+   "R30.2"
+  ],
+  "LC1": [
+   "R400.2",
+   "R410.1"
+  ],
+  "LC2": [
+   "R410.2",
+   "R420.1"
+  ],
+  "LC3": [
+   "R420.2",
+   "R430.1"
+  ],
+  "LEDA": [
+   "D20.2",
+   "R430.2"
+  ],
+  "LEDG": [
+   "R271.1",
+   "R31.1",
+   "U5.4"
+  ],
+  "NC_T1B2": [
+   "T1B.2"
+  ],
+  "NC_T1B3": [
+   "T1B.3"
+  ],
+  "NC_T1B6": [
+   "T1B.6"
+  ],
+  "NC_T1B7": [
+   "T1B.7"
+  ],
+  "NC_U1": [
+   "U1.1"
+  ],
+  "NC_U3": [
+   "U3.3"
+  ],
+  "NC_U5": [
+   "U5.1"
+  ],
+  "OV1": [
+   "R6.2",
+   "R7.1"
+  ],
+  "OV2": [
+   "R7.2",
+   "R8.1"
+  ],
+  "OV3": [
+   "R8.2",
+   "R9.1"
+  ],
+  "OVD": [
+   "R10.1",
+   "R9.2",
+   "U2.3"
+  ],
+  "OVOUT": [
+   "R12.1",
+   "U2.1"
+  ],
+  "PMA": [
+   "C7.1",
+   "R13.2"
+  ],
+  "PMP": [
+   "C7.2",
+   "D7.3"
+  ],
+  "QB": [
+   "Q2.1",
+   "R4.2"
+  ],
+  "QOVB": [
+   "Q3.1",
+   "R12.2"
+  ],
+  "RET": [
+   "D10.2",
+   "R36.1",
+   "T2.S2"
+  ],
+  "SA": [
+   "R200.1",
+   "R202.1",
+   "T1.2"
+  ],
+  "SB": [
+   "R201.1",
+   "R203.1",
+   "T1.3"
+  ],
+  "SCRK": [
+   "C13.2",
+   "Q8.1",
+   "R33.2",
+   "R35.1"
+  ],
+  "SEC": [
+   "D3.2",
+   "R201.2",
+   "R202.2",
+   "T1B.1"
+  ],
+  "SRC": [
+   "Q1.2",
+   "R3.1",
+   "R4.1"
+  ],
+  "SW": [
+   "Q8.2",
+   "T2.P2"
+  ],
+  "TRIG": [
+   "Q7.2",
+   "R32.1"
+  ],
+  "TVM": [
+   "D5.2",
+   "D6.1"
+  ],
+  "VBAT": [
+   "C1.1",
+   "C2.1",
+   "C3.1",
+   "C5.2",
+   "J1.1",
+   "J2.1",
+   "J3.1",
+   "Q7.3",
+   "R5.2",
+   "T1.1",
+   "T1B.8",
+   "U1.5",
+   "U5.5"
+  ],
+  "VCAP_ADC": [
+   "C11.1",
+   "J1.5",
+   "J2.5",
+   "R26.2",
+   "R27.1"
+  ],
+  "VREF": [
+   "R11.2",
+   "U2.4",
+   "U3.1"
+  ],
+  "VS1": [
+   "R23.2",
+   "R24.1"
+  ],
+  "VS2": [
+   "R24.2",
+   "R25.1"
+  ],
+  "VS3": [
+   "R25.2",
+   "R26.1"
+  ]
+ }
+}

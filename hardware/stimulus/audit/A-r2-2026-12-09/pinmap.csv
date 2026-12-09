@@ -1,0 +1,5 @@
+signal,mcu_pin,fw_pin,net,terminal,label,direction,level,notes
+ARM,TBD,TBD,ARM,J1-3,ARM,out,3.3V square wave,PROPOSED: dynamic enable; a held level (high or low) disarms. Collar board pin chosen with the board (not a strapping pin)
+FIRE,TBD,TBD,FIRE,J1-4,FIRE,out,3.3V edge,PROPOSED: AC-coupled; one edge = one gate pulse. Pull-down on this board
+VCAP_SENSE,TBD,TBD,VCAP_SENSE,J1-5,VCAP,in (ADC),0-3.0V,PROPOSED: divider from the storage cap; full scale above V_MAX + margin
+# one row per MCU pin in use; MCU is on the collar board (not chosen yet), so mcu_pin/fw_pin are TBD

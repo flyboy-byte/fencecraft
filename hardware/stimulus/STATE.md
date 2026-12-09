@@ -111,7 +111,7 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
 | board A: fab files (refuses unless DRC clean and rotation check passes) | PASS | fab files: match the board | 2026-12-09 | `stimulus_a.kicad_pcb` 5f5ad726e288, `fab_a.py` f89249b4a279, `stimulus_a-gerbers.zip` af19b18acc90, `stimulus_a-bom.csv` 413a4ad1e709, `stimulus_a-cpl.csv` 784bf8135947, `not-fitted.csv` 24c357ac0fd1, `owner-parts.csv` 8d96b1484dea |
 | board A: drawn schematic matches the netlist, pin for pin (gen/gen_sch_kicad_a.py --check) | PASS | schematic self-check: 54 nets, 0 problems | 2026-12-09 | `netlist_XFMR.json` 5ca915db6858, `gen_sch_kicad_a.py` 568487212cc8, `B1.kicad_sch` 8323d8816d76, `B2.kicad_sch` fd01d031c392, `B3.kicad_sch` cd59b8800f5a, `B4.kicad_sch` 97b47f92cc8a, `B5.kicad_sch` e9e18566018d, `B6.kicad_sch` d19a8e4ab500, `B7.kicad_sch` 6a63f398f1d0, `B8.kicad_sch` c1d3f0bffa29, `B9.kicad_sch` bcf2b85baf82, `B11.kicad_sch` 9758cfc4e72f |
 
-Written by `checks/run_all.py` at commit 99404dd. Don't edit by hand.
+Written by `checks/run_all.py` at commit 4c35fe5. Don't edit by hand.
 <!-- checks:end -->
 
 ## Bring-up results

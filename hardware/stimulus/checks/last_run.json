@@ -1,6 +1,6 @@
 {
  "date": "2026-12-09",
- "git_head": "99404dd",
+ "git_head": "4c35fe5",
  "results": [
   {
    "name": "charger sim, current design: 0.33 J to ~312 V on 6.8 uF (ngspice)",

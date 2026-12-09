@@ -1,0 +1,11 @@
+Designator,Reason
+E2,"electrode 2 wire pad, no part"
+H1,"M3 mounting hole, no part"
+H2,"M3 mounting hole, no part"
+H3,"M3 mounting hole, no part"
+H4,"M3 mounting hole, no part"
+J4,"GND wire pad (bleed resistor to P1; swap-in SCR cathode; swap-in diode anode), no part"
+J5,"SCR gate wire pad (swap-in SCR or IGBT gate), no part"
+R202,not fitted: secondary polarity option B (not fitted)
+R203,not fitted: secondary polarity option B (not fitted)
+T2,"off-board output transformer: wire pads P1 P2 S2, no part"

@@ -51,7 +51,8 @@ parts all in stock, 4 hand-soldered, transformer off board on wire pads. Not rel
 then `checks/release.py`, then the owner orders (steps: `hardware/stimulus/ORDERS.md`). Est. $90-120 for 2 assembled [unchecked].
 **Round 1 audit (2026-12-09, Claude + ChatGPT merged):** provenance fixed (byte-stable zip, one commit), swap pads for the
 SCR and D4 added (J4 GND, J5 gate), datasheet pin check done; documentation set (drawn schematic, wiring, assembly,
-handling sheet) in progress. Two gates, kept apart: **order gate** = audit round with no open BLOCKER/BUG, docs set,
+handling sheet) done 2026-12-09, plus assembly drawing and a multimeter-only bring-up plan (owner). Round 2 pack:
+`hardware/stimulus/audit/A-r2-2026-12-09/` at 4c35fe5, all 17 checks pass. Two gates, kept apart: **order gate** = audit round with no open BLOCKER/BUG, docs set,
 release.py; **use gate** (animals, product claims) = the three physical blockers. In parallel with the board order,
 the cheapest first measurement is still a bought fence-energiser spare transformer (owner's purchase), needing no board.
 Reordered 2026-12-07 (owner, #115): evidence first. Why: [the three-part thesis](docs/audits/claude-three-part-thesis-2026-12-07.md).

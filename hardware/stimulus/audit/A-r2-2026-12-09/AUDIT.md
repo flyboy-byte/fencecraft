@@ -1,0 +1,133 @@
+# Audit — Open Pasture pulse board
+Per-option files: `options/` (README, A-F, interface.md), 2026-12-08.
+
+## Hand-off (2026-12-09: rev A bench board, round 2 after the round-1 fixes)
+- **Round 2 is a re-check, not a fresh audit.** Round 1 (Claude + ChatGPT) said "not yet": provenance, no swap path for
+  the SCR/D4, no drawn schematic or wiring/assembly docs. What changed since then is in `changelog-a.md`; how each finding
+  was handled is in `AUDIT.md` (Round 1 table). The board is now 95 × 83 mm (was 75 mm tall).
+- **Check first in round 2:** (1) open the board in KiCad (if you can) and run DRC yourself: neither round-1 reviewer could;
+  (2) the new pads J4 (GND, 10 mm left of P1) and J5 (SCR gate): clearance, and whether the swap recipes in
+  `handling-a.md` step 8 really isolate Q8 and D4; (3) the drawn schematic `schematic_a.pdf` against `gen_sch.py` and the
+  board; (4) the bring-up plan `bringup-a.md` (multimeter only, owner's choice): are the pass numbers right, is the
+  dummy 10 Ω primary load safe for the SCR, D4 and the film caps; (5) the fab zip hash: rerun `fab_a.py --check` or
+  hash the zip against `last_run.json`.
+- **Round 1's brief, still valid:**
+  - **What this is:** the first PCB of the Fencecraft collar pulse stage, architecture A only (CANDIDATE.md): one Li-ion
+  cell, flyback charger (TDK ATB3225 flash transformer, `T1`) to ~312 V on a 16.8 µF film store (C6 + C6B), OV cut at
+  330 V, TVS backup, ARM detect, bleed/dump, FIRE interlock, BT151D SCR (`Q8`) switching the store into an **off-board**
+  output transformer on wire pads (T2: P1 = HV, P2 = SW, S2 = secondary return through the 0.1 Ω shunt R36). A bench
+  board: driven from a 6-pin header (J2) or the collar cable (J1). Not for animals. Nothing has been built.
+  - **Files:** fab set (`stimulus_a-gerbers.zip`, `-bom.csv`, `-cpl.csv`, `not-fitted.csv`, `owner-parts.csv`), plain-text
+  `stimulus_a-parts.txt` and `stimulus_a-nets.txt`, the KiCad board, project and DRC rules, the generators
+  (`gen_board_a.py` layout, `fab_a.py` fab files, `gen_sch.py` parts/nets with a reason per part), `jlc_rotation.py`
+  and its output, CANDIDATE.md, the renders.
+  - **How it was made:** placement table and HV copper by hand in `gen_board_a.py`; Freerouting for the low-voltage nets;
+  a grid finisher for what it left; GND pours both sides with stitching vias. Voltage classes: HV (~330 V) / MV1-MV3
+  (divider chain steps) / PWR / LV, pairwise clearances in `stimulus_a.kicad_dru` (IPC-2221B B2 external uncoated, as
+  transcribed: 0.6 / 1.25 / 2.5 mm for ≤100 / ≤300 / ≤500 V), exemptions only inside T1, Q4, Q8, D3-D6.
+  - **Check first, highest value:** (1) the CPL rotations and positions (polarised and tab parts), (2) HV clearance and
+  creepage on the actual copper, including the exemptions, (3) the pulse current loop (C6 → trunk → T2 P1 … P2 → Q8 →
+  R35 → GND pour → C6) and the shunt loop (S2 → R36 → GND, E2 → R40 → GND): widths, thermal spokes, whether the 0.1 Ω
+  shunt really sees the delivered current, (4) the netlist against the parts' datasheets (pin numbers), (5) silkscreen
+  and the hand-solder parts.
+  - **Known and accepted (don't re-report):** everything marked fixed or accepted in round 1 (AUDIT.md "Round 1", in
+  this pack as `AUDIT.md`), including CL2: HV gaps inside rated parts are thin on a bare board, so the handling sheet
+  says coat the HV side or stay at or below 150 V. Also: the three physical blockers in CANDIDATE.md (transformer, SCR/D4 surge,
+  insulation) are bench questions this board exists to answer; J1/J3 JST rated −25 °C (bench board); ATB3225 NRND; the
+  film caps' 3D model is a placeholder (KNSCHA lists no datasheet); C2999533's footprint is inferred (no EasyEDA data);
+  the IPC table is transcribed, not checked against the standard; Freerouting output differs run to run.
+  - **Outside models:** write your report as FINDINGS.md (from FINDINGS-TEMPLATE.md), findings as proposals. Don't
+  edit design files.
+
+
+## Round 1 hand-off (2026-12-09: rev A bench board, before round 1)
+- **What this is:** the first PCB of the Fencecraft collar pulse stage, architecture A only (CANDIDATE.md): one Li-ion
+  cell, flyback charger (TDK ATB3225 flash transformer, `T1`) to ~312 V on a 16.8 µF film store (C6 + C6B), OV cut at
+  330 V, TVS backup, ARM detect, bleed/dump, FIRE interlock, BT151D SCR (`Q8`) switching the store into an **off-board**
+  output transformer on wire pads (T2: P1 = HV, P2 = SW, S2 = secondary return through the 0.1 Ω shunt R36). A bench
+  board: driven from a 6-pin header (J2) or the collar cable (J1). Not for animals. Nothing has been built.
+- **Files:** fab set (`stimulus_a-gerbers.zip`, `-bom.csv`, `-cpl.csv`, `not-fitted.csv`, `owner-parts.csv`), plain-text
+  `stimulus_a-parts.txt` and `stimulus_a-nets.txt`, the KiCad board, project and DRC rules, the generators
+  (`gen_board_a.py` layout, `fab_a.py` fab files, `gen_sch.py` parts/nets with a reason per part), `jlc_rotation.py`
+  and its output, CANDIDATE.md, the renders.
+- **How it was made:** placement table and HV copper by hand in `gen_board_a.py`; Freerouting for the low-voltage nets;
+  a grid finisher for what it left; GND pours both sides with stitching vias. Voltage classes: HV (~330 V) / MV1-MV3
+  (divider chain steps) / PWR / LV, pairwise clearances in `stimulus_a.kicad_dru` (IPC-2221B B2 external uncoated, as
+  transcribed: 0.6 / 1.25 / 2.5 mm for ≤100 / ≤300 / ≤500 V), exemptions only inside T1, Q4, Q8, D3-D6.
+- **Check first, highest value:** (1) the CPL rotations and positions (polarised and tab parts), (2) HV clearance and
+  creepage on the actual copper, including the exemptions, (3) the pulse current loop (C6 → trunk → T2 P1 … P2 → Q8 →
+  R35 → GND pour → C6) and the shunt loop (S2 → R36 → GND, E2 → R40 → GND): widths, thermal spokes, whether the 0.1 Ω
+  shunt really sees the delivered current, (4) the netlist against the parts' datasheets (pin numbers), (5) silkscreen
+  and the hand-solder parts.
+- **Known and accepted (don't re-report):** the three physical blockers in CANDIDATE.md (transformer, SCR/D4 surge,
+  insulation) are bench questions this board exists to answer; J1/J3 JST rated −25 °C (bench board); ATB3225 NRND; the
+  film caps' 3D model is a placeholder (KNSCHA lists no datasheet); C2999533's footprint is inferred (no EasyEDA data);
+  the IPC table is transcribed, not checked against the standard; Freerouting output differs run to run.
+- **Outside models:** write your report as FINDINGS.md (from FINDINGS-TEMPLATE.md), findings as proposals. Don't
+  edit design files.
+
+## Review this first (2026-12-08): the first-generation candidate
+**[CANDIDATE.md](CANDIDATE.md)**: architecture A at its candidate values, with why A, the module numbers, the open
+problems sorted (blocking / provisional / physical / qualification) and five questions for the reviewer. The six-way
+hand-off below is the background it came from.
+
+## Earlier hand-off (2026-12-08: design data round, nothing built, nothing chosen)
+- **What this is:** the Fencecraft collar pulse stage, designed six ways (output architectures A-F) on one shared front
+  end, to collect data for decisions. Owner: carry all six (#116 k); lock nothing. No KiCad schematic or layout yet.
+- **Read, in order:** `DESIGN.md` (requirements and provenance), `BLOCKS.md` (every block; B9: the six architectures,
+  the data round, module numbers), `../../docs/decisions.md` row #116 (a-k).
+- **Code:** `gen/gen_sch.py` (parts, pins, nets, reasons; six variants; self-check), `gen/module_metrics.py`,
+  `gen/gen_fp.py`; sims `sim/charger.py` and `sim/system.py` (the two checks), `sim/output_compare.py`,
+  `sim/capability.py`, `sim/marx_trigger.py`. Run: `python3 gen/gen_sch.py`, `python3 checks/run_all.py` (ngspice).
+- **Check first, highest value:**
+  1. Models that set conclusions: linear output transformer (no saturation), ideal switches, the hair-gap arc model
+     (strikes above V_bd, holds above 50 mA), electrolytic ESR left out except in the ESR sweep.
+  2. The safety blocks B3-B7 (OV cut, ARM detect, dump, FIRE interlock) from first principles: can any single fault
+     fire, hold charge, or exceed the energy cap? `sim/system.py` runs 7 sequences; what does it miss?
+  3. The FIRE drive rework (gen_sch.py B7: U5, Q7, Q11, R32) and the single-fault table (BLOCKS.md B9 depth round 2).
+  4. Part stress list in BLOCKS.md B9 (BT151 di/dt and µs surge, US1M ring-back, dump resistor pulse energy).
+  5. Pin numbers in gen_sch.py against datasheets (checked against EasyEDA symbols; ATB pins from the TDK drawing).
+  6. Anything stated as fact that is inference: claims are tagged DOC / INF / sim; flag any that aren't.
+- **Known and open (don't re-report as new):** hair breakdown voltage unmeasured; ATB charger transformer NRND, 641 in
+  stock; ATB secondary polarity unknown (both options on 2512 links); SPLIT negative rail's dump and OV cut are designed and logic-checked only (not in sim/system.py); CW leaks ~0.14 mA DC through its
+  switch-string sharing resistors; B's film cap listing stocks ~79 boards; every placed part has an LCSC number (generic picks in gen_sch.py GENERIC, not
+  cross-checked against datasheets beyond the listing's ratings); J1 connector rated -25 °C only; Marx opto
+  continuous isolation unchecked; A and F reach ~21-24 kV in open air (sim/xfmr_sat.py: real resonant step-up, not an artefact as first written; breakdown not modelled).
+- **Outside models:** write one report, `docs/audits/<model>-pulse-stage-<YYYY-MM-DD>.md`, findings as proposals
+  (file:line, what's wrong, how to check). Don't edit decisions, ROADMAP or PLAN (AGENTS.md).
+
+Build the pack for an outside reviewer with `checks/audit_pack.py <rev> <fab files>`.
+
+## Report format
+Verdict first: "Would I order these files as they are?"
+
+| ID | Severity | Location | Evidence (numbers) | Smallest fix | Status |
+| --- | --- | --- | --- | --- | --- |
+
+Status: open / fixed (commit) / accepted (why). `checks/release.py` refuses while a BLOCKER or BUG is open.
+
+Severity: BLOCKER = don't order; BUG = wrong but workable; RISK = could bite (state the condition);
+NOTE. Then: what was checked and found correct, and what couldn't be checked.
+
+## Rounds
+### Round 1 — 2026-12-09, Claude ("CL") and ChatGPT ("GP"), merged by the owner's reviewer
+Commit: 02416da (pack `audit/A-2026-12-09`). Raw report: `audit/FINDINGS-A-round1-merged-2026-12-09.md` (kept as written).
+Verdict: not yet: provenance trail, a swap path for the switch and diode, a reviewed layout and a documentation set.
+"Logan's definition" of ready-to-order (layout plus schematics, wiring and assembly docs) is quoted by the reviewer;
+taken as the owner's word as relayed, not heard here directly.
+
+| ID | Severity | Location | Evidence (numbers) | Smallest fix | Status |
+| --- | --- | --- | --- | --- | --- |
+| CL1/GP-F1 | BLOCKER | last_run.json vs pack | `fab_a.py` and the gerber zip hashes differ from the recorded run; 5 recorded inputs not in the pack. Confirmed here: fab_a.py changed after the run (parts/nets lists added), and the zip wasn't byte-stable | One commit for checks, pack and release; byte-stable zip; ship the inputs | fixed (this round): zip now byte-stable (same hash on rerun); pack rebuilt from one commit after `run_all.py`, with the sim inputs and the netlist |
+| CL2 | RISK | Q4, T1, D4, Q8 | Smallest gaps under the HV rule are all inside declared part exemptions (Q4 0.53 mm, T1 1.2 mm); fine by maker ratings, thin for surface creepage on an uncoated bench board | Coat the HV area, or stay ≤ 150 V until coated | accepted: bench step in the handling sheet (coat before charging above 150 V); `rules_fire.py` now proves the rules fire |
+| CL3 | BUG | Q8, D4 | The board can't try another SCR or a bigger diode without ruining pads | Wire pads in parallel, not fitted | fixed: J4 (GND) beside P1 and J5 (SCR gate); lift R35 to isolate Q8, lift D4 to swap the diode; board 75 → 83 mm tall |
+| CL4 | NOTE | shunt, returns | Every secondary amp passes R36; copper heating ~1-2 K per pulse | none | agreed |
+| CL5 | NOTE | B5, D20 | 0.8 J; bleed ~35 s tau; LED faint; secondary 21-24 kV open | Handling sheet; a defined discharge point | fixed: J4 + P1 is the bleed pair (silk "BLEED"); handling sheet in `docs/` |
+| CL6 | NOTE | CANDIDATE.md | D4 sizing listed as ordinary design work and as blocker 2 | Keep under blocker 2 only | fixed |
+| CL7 | NOTE | PLAN.md | Spare-transformer measurement dropped from the dated order | Measure it in parallel with the board | fixed (PLAN.md) |
+| GP-F3 | NOTE | — | Physical qualification open | Separate an order gate from a use gate | fixed (PLAN.md) |
+| GP-F4 | NOTE | pack INDEX | Generate / record / review / authorise are different states | Say which state the pack is in | fixed (PROMPT.md) |
+| Docs: schematic | GAP | — | No drawn schematic ("the biggest gap") | Generate one | done: `board/sch_a/schematic_a.pdf`, 10 block sheets from `gen/gen_sch_kicad_a.py`; its self-check matches the netlist on all 54 nets |
+| Docs: wiring, assembly, block diagram, voltage map | GAP | — | Asked for in the findings' documentation set | Write them | done: `docs/board-a-guide.md` (block diagram, wiring by silkscreen terminal, net voltage map), `docs/assembly-a.pdf` from `gen/assembly_a.py` |
+| Docs: bring-up, handling | GAP | — | Bring-up draft needed the owner's agreement | Agree and write | done: `docs/bringup-a.md` (owner 2026-12-09: multimeter only, T10 dropped; dummy 10 Ω primary load PROPOSED), `docs/handling-a.md` |
+| TK4 | done here | gen_sch.py | Not checked by the reviewers | Datasheet pin table | done: `docs/pin-check-a.md`, every multi-pin part matches |
