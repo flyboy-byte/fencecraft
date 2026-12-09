@@ -1,0 +1,163 @@
+# PLAN: the one state file
+
+**Live `e566c15` (2026-12-08 03:53Z).** Collar firmware 3, Walk the fence with GPS evidence, the gateway base, collar v0 BOM and CAD. Updated 2026-12-08.
+
+This is the only file that says where Fencecraft stands and what is next. No other plan, handoff or open list. When
+something ships, breaks or is decided, change this file. History (every older plan, list, handoff and the detail behind
+old items): [docs/history/](docs/history/). Why things are the way they are: [docs/decisions.md](docs/decisions.md).
+
+## What it is
+An open-source GPS virtual-fence collar for cattle you buy once, a LoRa base, a self-hosted engine and a phone app. All
+of it runs today **in software**: the real collar firmware on simulated cattle, live at https://ranch.flyboybyte.com
+with private ranches at `/mine`. **No hardware is built** (board chosen: Seeed Wio Tracker L1, none bought). No rancher
+has used it yet; the owner has talked to some who are interested.
+
+## How we work (owner)
+- **Build, check simply, ship on the owner's word, then reason from what happened.** While building: only the one test
+  file touched. The full check runs once, inside `tools/release.sh "what changed"`. No batches of sims or trials; the
+  owner tries things in his private ranch and we read what it did.
+- **Ask with the question tool**, 2-4 options, the recommended one first. Never a list of questions in a reply or a doc.
+- **Pulses are part of the design.** Hard limits stay compile-time constants in the collar.
+- Owner choices are CHOSEN; things he describes in his own words are LEANING; Claude's numbers are PROPOSED.
+- Commit straight to `main`. The repo is public: pushing publishes. **Send nothing to openpasture without his OK.**
+
+## This week's goals (owner, 2026-12-07)
+1. The app ready to send to anyone: polish, not a redesign (ours is the better design; openpasture's is better finished).
+2. Collar firmware clean, and safe moving fences.
+3. The sim working with openpasture both ways, a bigger contribution to them, and a study of their project.
+4. More on collar hardware, circuits and the business.
+5. Enclosures, fastening and form factor: a research write-up by the end of the week.
+6. The project in three parts (FOSS idea, working with openpasture, the business): a leaning, not decided.
+
+## Next, in order (take the top open one)
+**Pulse module first (#117, owner 2026-12-08):** the pulse module is the dominant priority; the list below stands as the
+order for the rest, not a reason to move effort off the pulse module. Pulse state: `hardware/stimulus/BLOCKS.md` B9.
+2026-12-08: every option (A, B film, MARXE, D, E, F) has run the whole-stage safety sequences in sim (`hardware/stimulus/options/`).
+With the output SCR shorted, D, B and E put mA of DC through the animal; F puts none (sim), A should not either (transformer, reasoned, not run). A 1 J store needs its own dump and charge timings (MARXE done).
+The XR6014D second-source charger is on the board, not fitted. Open: per pulse vs per shock; XR saturation current.
+Energy (2026-12-08): the target is a research assumption, not a spec: 0.45 J delivered into 500 Ω, method in
+`hardware/stimulus/options/energy-decision.md` (no outreach, owner). A sized to it in sim: 17.5 µF film, 12 µH series
+L (SCR di/dt 52 % of rating), core N·Ae ≈ 100 turn·cm² unchanged; dry-skin pulses capped by core saturation. Next:
+the core/winding choice for N·Ae 100, a second film-cap maker (JURCC is the only one, thin stock).
+**Converged (2026-12-08, owner asked):** A is the first-generation candidate, PROPOSED (Claude):
+`hardware/stimulus/CANDIDATE.md`, ready for independent electrical review (not fabrication, not animal use). 16.8 µF
+(KNSCHA 10 + JURCC 6.8 µF), 12 µH as transformer leakage, T1-T8 pass in sim incl. no DC to the animal with the SCR
+shorted. D is the fallback if the transformer can't be wound. Charge-rise firmware rule done (`STIM_FAULT_NO_RISE`, < 50 V at 0.3 s, host tests). **Reviewed** (`docs/audits/claude-pulse-candidate-review-2026-12-09.md`):
+A holds, D live fallback; three physical blockers (transformer can't fit ETD39 as specced, likely ETD49-class ≥ 250 g;
+SCR/D4 surge margin; 25 kV insulation). Simulation stops here. Bench steps and purchases: owner's call. 1 J cap is nominal, ~1.07 J at tolerance accepted (owner, #113). Then the physical items in CANDIDATE.md (wind one transformer first).
+**Board A (2026-12-09, owner: "just make the pulse board ... figure out how to order it"):** laid out, routed, DRC-clean,
+fab files built and checked (`hardware/stimulus/board/`, `gen/gen_board_a.py`, `gen/fab_a.py`). 95 × 75 mm, 84 JLC-placed
+parts all in stock, 4 hand-soldered, transformer off board on wire pads. Not released, not ordered: one audit round,
+then `checks/release.py`, then the owner orders (steps: `hardware/stimulus/ORDERS.md`). Est. $90-120 for 2 assembled [unchecked].
+**Round 1 audit (2026-12-09, Claude + ChatGPT merged):** provenance fixed (byte-stable zip, one commit), swap pads for the
+SCR and D4 added (J4 GND, J5 gate), datasheet pin check done; documentation set (drawn schematic, wiring, assembly,
+handling sheet) done 2026-12-09, plus assembly drawing and a multimeter-only bring-up plan (owner). Round 2 pack:
+`hardware/stimulus/audit/A-r2-2026-12-09/` at 4c35fe5, all 17 checks pass. Two gates, kept apart: **order gate** = audit round with no open BLOCKER/BUG, docs set,
+release.py; **use gate** (animals, product claims) = the three physical blockers. In parallel with the board order,
+the cheapest first measurement is still a bought fence-energiser spare transformer (owner's purchase), needing no board.
+Reordered 2026-12-07 (owner, #115): evidence first. Why: [the three-part thesis](docs/audits/claude-three-part-thesis-2026-12-07.md).
+| # | Item | Done when |
+|---|---|---|
+| 1 | ~~**Release firmware 3 and the walk page**~~ | **DONE 2026-12-08** (`e566c15`, owner's word). The deploy's apt step upgraded PostGIS past the running Postgres (16.15) and the API went 503; fixed by upgrading Postgres to 16.16 (VPS hardening log), and `deploy/vps/install.sh` now upgrades both together. Next: the owner walks a real fence on `/walk/` and sends the saved walk |
+| 2 | **Ranchers see the demo** | 3-5 ranchers walked through it with `docs/business/rancher-walkthrough.md`, adding *buy outright, or pay for setup and service?* and *what would you not give up from your current system?*; each written up in `docs/interviews/` without names. The owner does the talking; we prepare the walkthrough and the questions |
+| 3 | **One Wio L1 tracker, no pulse** | A priced order for one Wio Tracker L1 + cell + panel for the owner to buy (money: his call); a firmware build that only logs GPS fixes, current and LoRa reception to flash; a test plan: static at a surveyed point, walked along a real fence, carried by hand at cow height; what each result changes in the sim (GPS error model, battery draw, range) **2026-12-07:** the order list is now `hardware/collar/bom.py` (Wio L1 Lite $28.90; no IMU on the board, and 6 V panels over-drive its solar input: both covered in the BOM) **2026-12-07:** the owner finds a $239 gateway expensive: buy **two** L1s ($58), one as collar, one as base radio on USB, for an end-to-end over-air test. Base build for the L1 to write. |
+| 4 | ~~**Pulse requirements, before any board**~~ — settled 2026-12-08: owner picked **1 J stored** as the bench starting point, capacitors swapped bigger or smaller from there (#113). Constant now 1000 mJ (`limits.hpp:62`); levels 0.25/0.5/1.0 J (`bf159e9`). **Pulse board sprint started 2026-12-08:** day 1 simulated a 250 V discrete charger on a $0.96 TDK flash transformer (1 J in 2.2 s at 3.5 V). Then the owner set the architecture (#116): the collar's real pulse stage, not a bench board; output transformer to kV; ~~600 V~~ ~300 V single rail (owner reversed it after Claude's 600 V reason proved wrong); 1 J per shock as 3-4 pulses of ~0.33 J; patents not an input for now. **2026-12-08 later:** ChatGPT audit fixes (checks now the current design, DESIGN.md current-only); every block specced with options in `hardware/stimulus/BLOCKS.md`, first-pass circuits for storage, OV cut, ARM detect, dump, FIRE interlock, SCR and delivery sense; `sim/system.py` runs them through 7 safety sequences, all pass (sim only). Multipliers simulated (owner asked): a ground-triggered Marx cascade fails, an opto-triggered 10-stage Marx passes (0.147 J into 400 Ω from 0.16 J stored, all catalog, ~$5); owner: carry **both** the transformer and the Marx to the schematic and decide on measured parts (#116 i). Then a Claude/ChatGPT review exchange; owner set first-generation constraints (#116 j: buildable, affordable, reproducible now; custom magnetics never a prerequisite; no assumed miniaturization; compare finished modules). Module comparison: BLOCKS.md B9. **2026-12-08 later:** owner: design every architecture we went round on, carry all six to the board, lock nothing (#116 k). Done: six output variants (transformer, Marx, ladder, direct 312 V, hybrid trigger, split rail) in `hardware/stimulus/gen/gen_sch.py`, each simulated on the same loads; data round in BLOCKS.md B9 (capability across 25-3200 Ω and hair breakdown 0.3-6 kV, part stress, module cost/size/stock). Biggest findings: transformer routes need a film store (electrolytic ESR cuts them 58-90 %); transformer routes deliver 27× more into dry than wet skin, the others are flat. Since: film stores fitted (6.8 µF / 3.3 µF PP), every placed part has an LCSC number, first all-variant board file (unrouted, zoned; one-variant boards 62 × 42 mm direct to 62 × 142 mm ladder, all six 62 × 320 mm). Depth round 2: single-fault table (B, D, E are DC-coupled: a shorted output switch lets charger DC through the animal until firmware stops ARM; A, F fail to no output), di/dt inductor L1 for D/E, and a **FIRE drive bug fixed**: the opto LEDs (Marx, CW, split) and the SCR gate hung off a decaying edge and would likely not trigger at -40 °C; now a Schmitt buffer + switch (system sim PASS, 71 mA gate). Depth round 3: split rail's negative dump + OV cut designed (logic-checked); CW's OV cut is a choice (330 V caps the ladder at ~2.97 kV), not a fault; dump resistors in rating; for B/D/E a shorted output switch can only be stopped by a firmware rule (VCAP must rise on schedule after ARM, PROPOSED, not built). Audit hand-off: `hardware/stimulus/AUDIT.md`. Open: hair breakdown voltage (measurement), IPC-2221B spacing confirmed from the standard, J1 connector -25 °C, Marx switch stress (needs a vendor SCR model), trigger coil for E, the VCAP-rise firmware rule, layout. `hardware/stimulus/STATE.md` |
+| 5 | **openpasture** (issue [open-pasture/openpasture#35](https://github.com/open-pasture/openpasture/issues/35) posted 2026-12-07 on the owner's word: collaboration, sim, LoRa; offered a reproducible case of the stalled move; no licence offer. Check for a reply each session) | Why their 20-minute move stalled at 6-7 of 12 (read their sweep rules first); [their study](docs/research/competitor-openpasture-2026-12-01.md) updated; an issue drafted offering our sim with their core, the stalled move as a reproducible case, and a question about a shared device schema, for the owner's OK (their rule: an issue before anything bigger than a fix) **2026-12-07 (owner):** a shared collar design with them (their Starling on our top unit) is an option, not a focus now. |
+| 6 | **Device-message boundary, on paper** | `server/docs/device-messages.md`: one transport-free set of messages (position, status, event, fence ack, config) mapped from today's base-agent frames, and how an LTE collar or OpenCollar would arrive the same way. No code until openpasture answers or an LTE collar is on the table (owner, #115) **2026-12-07, related:** the base can be any off-the-shelf LoRa gateway (`firmware/gateway/`, Semtech UDP; tested against a fake forwarder only) |
+| 7 | **Enclosure research** (`hardware/docs/collar-enclosure-research.md`) | How cattle collars are built (Nofence, Gallagher, Halter, Vence, openpasture's CC-BY collar docs): top unit and weight, strap, buckle, sizes and weights, sealing, UV and cold, antennas, buzzer, panel, pulse contacts, tamper, repair, small-batch routes and costs; a recommended first form factor; claims tagged **2026-12-07: superseded by a concept, not a research doc:** `hardware/collar/` (top-unit CAD in SolidCraft, on OpenCollar's strap standard) |
+| 8 | **Collar hardware on paper** | Real sizes and weights of the Wio L1, cell, panel and pulse board; how the pulse reaches the cow through hair; a priced shopping list for 1 and 5 collars (not ordered); a rough box in SolidCraft; accelerometer or not (the L1 has no IMU). Off-the-shelf boards through the first 5-10 collars; a carrier board only after hand-building 5 shows where wiring fails **2026-12-07:** BOM with mass and cost done (`hardware/collar/bom.py`: $99 finished at ~100, 683 g); pulse board left out (requirements first) |
+| 9 | **Business** | A one-page answer to Gallagher (price over 5 years, 3 ft accuracy, warranty); cost of goods at 1, 50 and 500 from real part prices; service priced with site visits in it (one panhandle visit is a day); a proposed price and model, PROPOSED until ranchers (item 2) answer **2026-12-07:** `tools/ranch_quote.py`: a first ranch's kit, our cost, five years against Nofence, Gallagher, Halter, Vence |
+| 10 | **App polish, screen by screen** | Aimed first at what item 2's ranchers see. Every screen walked at 390 and 412 px (screenshots to the owner), each problem fixed: map and move card (closed ground darkened like openpasture), Herd tab, cow sheet, Fence tab and Move herd, alerts, More, private-ranch start; a newcomer can make a ranch, draw a paddock and move the herd unaided |
+
+**Waiting for a real GPS track (item 3)**, not before: wrapping fence v8 (the owner may still try one in his private
+ranch), road sides and urgent alerts ("more aggressive on largest borders"), more cow-model work. **Waiting for the
+owner:** the three-part README and folders.
+
+## Decided 2026-12-07 (owner)
+- Moving fences carry an **outer ring**: a cow through the moving line is held by the bigger fence (#111), on every
+  guided move.
+- An **escaped cow is guided home** (#112): GPS every second, sound while she heads away, silence when she turns, the
+  warnings remembered across her turns, then a pulse. Numbers PROPOSED: 2 pulses an escape, 30 min, 2 warned turns, a
+  turn counts after 3 s.
+- ~~**Cattle pulse ceiling 1-2 J**~~ reopened the same day (#113): **requirements first**, no energy target until the
+  pulse requirements (Next 4) are in. ~~The collar constant is still 2 J in code; the level table still stops at 0.3 J.~~ Now 1 J, levels 0.25/0.5/1.0 J (2026-12-08).
+- **Evidence first** (#115): Next reordered; business docs stay public; a device-message boundary designed now, built
+  later.
+- App: polish, not a redesign. The three-part split: a leaning.
+- **Subscriptions allowed for optional service** (#8 changed; owner: "the foss and business are different but can
+  coexist"): self-hosting stays free; managed hosting, updates, setup
+  and custom work can be paid. No price approved. ChatGPT's PRs #78 (research brief) and #79 (commercial thesis) stay
+  open as context; arithmetic in #79 checked, its competitor prices not fetched.
+
+## Live, and not
+- **Live:** everything up to `e566c15` (header). Before that, up to `7e7c917`: phone polish step 1, the wrapping-fence trial, the track-mode fix, the move's
+  water-hold message, the openpasture bridge (local tool).
+- **Not live:** the L1 base-radio build (`firmware/base_l1/`, board firmware only; nothing on the server changes).
+- **Built, never checked on anything real:** all of it. Results so far: [docs/test-results.md](docs/test-results.md).
+
+## Design review (2026-12-08)
+Owner and Claude walked every subsystem: [docs/design-review-2026-12-08.md](docs/design-review-2026-12-08.md). Leanings, not rulings: LoRa + base first (coverage varies by ranch), solar stays, a dead strip at the fence beats false beeps, fence or nothing (pulse is the critical path). Cheapest next tests are listed there. §8 adds the pulse-stage discussion with ChatGPT as reviewer: three kinds of failure, equipment accountability, open questions on panic and perimeter.
+
+## Radio: 500 kHz (2026-12-08)
+Collar and base now default to **SF9/BW500** (build settings `FC_LORA_SF`, `FC_LORA_BW_KHZ`; gateway `OP_DATR`), the FCC
+single-channel case; BW250 needed hopping. SF9 vs SF8 (OpenCollar's plan) is picked at the two-L1 range test (owner).
+Not yet: the simulator still models SF8/BW250 (82 vs 77 ms a status frame, receive sensitivity fixed at -124 dBm either
+way), `tools/battery_budget.py` likewise.
+
+## Last session (2026-12-08)
+**Later the same day (pulse stage):** the owner set the pulse stage as the collar's real stage (not a bench board), 300 V
+single rail, 1 J per shock as 3-4 pulses, no custom-magnetics dependency, no assumed miniaturisation (#116 a-j). Then,
+on the owner's word, all six output architectures we had gone round on were designed and carried as fitting variants
+(#116 k): netlist generator `hardware/stimulus/gen/gen_sch.py`, sims in `hardware/stimulus/sim/`, data in BLOCKS.md B9,
+audit hand-off in `hardware/stimulus/AUDIT.md` (for Codex / ChatGPT). Nothing chosen, nothing built, nothing bought
+(the owner won't buy reference gear). Next: film store for the transformer variants, LCSC numbers, KiCad files.
+Released item 1 (live `e566c15`; Postgres/PostGIS mismatch fixed on the box, install.sh now upgrades them together).
+Built: gateway base (Semtech UDP forwarder, `base/agent/gateway.py`), the ~$29 L1 base radio (`firmware/base_l1`), collar
+BOM + top-unit CAD + ranch quote (all unbuilt, unmeasured). Design review with the owner (`docs/design-review-2026-12-08.md`,
+§8 the pulse stage with ChatGPT reviewing; leanings, not rulings). Owner calls: **cattle pulse 1 J stored**, caps swapped
+from there (#113, constant 1000 mJ); slower current-limited charging; mechanical (enclosure, strap, electrodes) waits for
+real hardware; no welfare trial ("independent validation" was ChatGPT's wording); firmware limits enough, no hardware rate
+limit; **radio to 500 kHz**, SF9 default, SF9 vs SF8 at the range test (`963aebf`). Pulse board sprint planned, not started
+(`hardware/stimulus/STATE.md`: rev A bench board, 3 days to fab files; LT3750 found nearly out of stock). OpenCollar
+protocol v2 compared read-only: same principles, not compatible on the air; their fence-geometry vectors are a cheap
+check on ours. No contact with the openpasture author until he answers the emails or #35 (no replies, checked
+2026-12-08). Not run: a release (main is ahead of live; nothing user-visible changed).
+
+**Open for the owner:** could a virtual fence ever be a ranch's outside boundary (`SPEC.md:98` says keep a physical
+perimeter, provenance unknown)? How should a frightened run differ from a deliberate push? Both from ChatGPT's review,
+§8 of the design review. The welfare shut-off question (2026-12-07, "Idk") is related.
+
+**Overnight lab (`runs/lab-2026-12-08`, pinned `8624be8`, ~6 h, 74 jobs, 0 failed, canary matching):**
+- Walk page carried stale firmware (`test_committed_collar_wasm_is_todays_firmware`) after the 1 J change: rebuilt,
+  test now checks pulses ≤ 1.0 J (`20d93d4`). The live walk page is still the old build, but
+  only the ceiling constant differs, so walks behave the same until the next release.
+- 1 safety violation, `000065-sim-9`: collar 13 pulsed after 10.18 s of a 15 s warning, 18 min in, fence active at
+  626 s, before its config downlink. Same as lab audit A3's early cases: the collar runs its 10 s default until the
+  config arrives; the monitor compares with the commanded 15 s. Not from today's changes. ~~Open: pulse before the ranch config?~~ Owner (2026-12-08): pulsing on defaults is fine; the
+  sim's monitor now checks against the warning length the collar was running (`OpSimPulse.audio_scale_s`): the same
+  run's first hour re-run, same pulse, 0 violations.
+- Stim faults appear only where `pulse_fault` was injected (2 runs, 2 each); slow charging (0.5 W) at level 3 showed no
+  misfires. That was at 0.3 J; levels now reach 1 J (2-3 s at a current-limited charge, est):
+  `CHARGE_TIMEOUT_MS` 3000 is the arithmetic risk, already in `hardware/stimulus/STATE.md`.
+- Compare (our core vs OpenCollar's, 12 runs): inside 0.986 vs 0.991 mean; ours lower in 1 of 12 (0.832 vs 0.901).
+  Pairs: a shorter warning sound (5 s) lowers containment in both audio-scale pairs; zone-width pairs disagree with each
+  other (one run's worst is 50 m, the other's 5 m): noise at one pair each. Simulated cows are uncalibrated (A5).
+
+## Last session (2026-12-07)
+Strategy (ChatGPT PRs #78/#79, still open as context): FOSS, openpasture and business as three projects (#115);
+subscriptions allowed for optional service (#8); pulse energy reopened, requirements first (#113). Posted
+[openpasture#35](https://github.com/open-pasture/openpasture/issues/35); plan on no reply. Built: Walk the fence (owner:
+"dope idea"); with it found and fixed a firmware gap (first fix out of SAFE slept the GPS 30 s, `96bab45`), then GPS
+sleep by her own speed (`95e02f9`); firmware 3 finished (item 1). Traced openpasture's stalled sweep: our cow model
+ignores loudness, their collar's only cue to direction (their `cue.h`); a search behaviour was tried and reverted (no
+gain with position-based sound). Stopped at a good point: item 1 needs only the owner's word to release.
+
+**Open for the owner:** a welfare shut-off like OpenCollar's (stop cueing after 3 escape cycles in 24 h until a person
+clears it)? Asked 2026-12-07, answer "Idk". Cow loudness modelling: only if sweeps or openpasture matter again.
+
+## Later (not this week)
+Buying hardware (needs money; on the books, LEANING owner 2026-12-08: one Wio Tracker L1 Lite as collar + one Heltec Wireless
+Tracker V1.1 as base, for a GNSS side-by-side; not ordered. Both build: `firmware/collar/boards/`) · GPS log beside a fence (waits for the board) · the test lab (off) · cow-model work ·
+GPS mode default and false warnings near the line · Android app packaging · shared ranch logins · offline herd data ·
+backup restore practice · event queue rewrites ~1 KB of flash twice per event (`collar.cpp:144`, `:531`): append records instead · delete old database dumps holding visitor IPs by 2026-12-30. Every older item with its detail:
+[history/open-items-to-2026-12-07.md](docs/history/open-items-to-2026-12-07.md).
