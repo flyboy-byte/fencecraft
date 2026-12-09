@@ -38,6 +38,8 @@ FP = {  # KiCad 10 standard library footprints (checked to exist 2026-12-08) or 
     "OPTO": "Package_DIP:SMDIP-6_W9.53mm_Clearance8mm", "GH6": "Connector_JST:JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal",
     "IHLP2525": "Inductor_SMD:L_Vishay_IHLP-2525", "OPTO4": "fencecraft:OPTO_SMD4_LS10.3",
     "ATB": "fencecraft:TDK_ATB3225", "XR8": "fencecraft:XR6014D_SMD8", "PAD4": "fencecraft:HV_Wire_4pad_P10mm", "PAD3": "fencecraft:HV_Wire_3pad_P10mm", "PAD1": "fencecraft:HV_Wire_Pad",
+    "HDR6": "Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical", "PH2": "Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical",
+    "LED0805": "LED_SMD:LED_0805_2012Metric",
 }
 PARTS = []   # (ref, value, fp, lcsc, {pin: net}, block, why, variants, pinchk)
 
@@ -94,6 +96,12 @@ def NPN(ref, b, e, c, block, why, **k): P(ref, "MMBT3904", "SOT23", {"1": b, "2"
 # ---- B1 interface
 P("J1", "JST GH 6p", "GH6", {"1": "VBAT", "2": "GND", "3": "ARM", "4": "FIRE", "5": "VCAP_ADC", "6": "HIT", "MP": "GND"},
   "B1", "to the collar MCU board; pins per pinmap.csv")
+# Bench board additions (2026-12-08, owner: "just make the pulse board"; PROPOSED, Claude): A only.
+P("J2", "header 1x6 2.54", "HDR6", {"1": "VBAT", "2": "GND", "3": "ARM", "4": "FIRE", "5": "VCAP_ADC", "6": "HIT"}, "B1",
+  "bench: same pins as J1 on 2.54 mm for jumper wires and multimeter probes; owner solders", lcsc="C492405", variants=("XFMR",))
+P("J3", "JST PH 2p", "PH2", {"1": "VBAT", "2": "GND"}, "B1",
+  "bench: one Li-ion cell straight in (pin 1 +). Only one battery at a time: not both this and the collar's VBAT on J1/J2. Rated -25 C (bench only)",
+  lcsc="C131337", variants=("XFMR",))
 C("C1", "22uF 16V X5R", "VBAT", "GND", "B1", "flyback primary current loop, close to T1")
 C("C2", "22uF 16V X5R", "VBAT", "GND", "B1", "second; ESR shared")
 P("C3", "220uF 6.3V polymer", "POLY", {"1": "VBAT", "2": "GND"}, "B1", "bulk: ~1 A pulses without browning out the MCU")
@@ -169,6 +177,11 @@ D("D9", "BZT52C15", "GND", "DG", "B5", "gate clamp 15 V")
 C("C10", "1nF", "DG", "GND", "B5", "gate tau ~10 ms")
 R("R22", "100k", "CHGS", "HB", "B5", "hold-off base")
 NPN("Q5", "HB", "GND", "DG", "B5", "holds the dump off while CHG_SLOW is up")
+# ---- bench: "store charged" lamp, its own chain so it works with the MCU off (also a ~32 s passive bleed of 16.8 uF)
+for i, (a, b) in enumerate([("HV", "LC1"), ("LC1", "LC2"), ("LC2", "LC3"), ("LC3", "LEDA")]):
+    R(f"R4{i}0", "1M", a, b, "B5", "charged-lamp chain, 4 x 1206 (~78 V each at 312 V), ~78 uA", fp="1206", lcsc="C17927", variants=("XFMR",))
+P("D20", "LED red", "LED0805", {"1": "GND", "2": "LEDA"}, "B5", "lit = the store holds charge: don't touch HV (bench safety). Faint at 78 uA: look in shade",
+  lcsc="C84256", variants=("XFMR",))
 # ---- B6 VCAP sense
 for i, (a, b) in enumerate([("HV", "VS1"), ("VS1", "VS2"), ("VS2", "VS3"), ("VS3", "VCAP_ADC")]):
     R(f"R{23+i}", "2.74M 1%", a, b, "B6", "VCAP divider top, independent of the OV divider", fp="1206")
@@ -226,8 +239,8 @@ P("L1", "6.8uH 8A", "IHLP2525", {"1": "HV", "2": "HVL"}, "B9-Direct",
   "di/dt limit for Q8: 312 V / ~1 uH wiring would be ~312 A/us against the BT151D's 50 A/us (FUXINSEMI datasheet); 6.8 uH + 1 uH gives ~40 A/us. Peak 6 A at 50 ohm, under Isat 8 A (Vishay IHLP-2525CZ)",
   lcsc="C506575", variants=("DIRECT", "HYBRID"))
 R("R204", "0", "HVL", "OUT", "B9-Direct", "electrode 1 on the store through L1", fp="2512", variants=("DIRECT",))
-R("R40", "0", "E2", "RET", "B9", "XFMR: electrode 2 returns through the shunt (secondary current = delivery)", fp="2512", variants=("XFMR",))
-P("T2", "output transformer (off board)", "PAD3", {"P1": "HV", "P2": "SW", "S2": "E2"}, "B9",
+R("R40", "0", "E2", "GND", "B9", "XFMR: electrode 2 to GND; the transformer's S2 returns through the shunt R36 (RET), so shunt current = delivery. Fixed 2026-12-08: S2 and electrode 2 were both on E2, which bypassed the shunt (HIT would read 0); the sim (system.py RLOAD s 0, LSEC shn) had it right", fp="2512", variants=("XFMR",))
+P("T2", "output transformer (off board)", "PAD3", {"P1": "HV", "P2": "SW", "S2": "RET"}, "B9",
   "XFMR: fence-energiser or hand-wound part on wire pads; S2 at the end that swings positive (sim/system.py note)",
   variants=("XFMR",))
 # SPLIT (stint 3, 2026-12-08; owner reversed 600 V, #116 c, designed for completeness): +-312 V, 624 V across a
@@ -266,7 +279,7 @@ P("U6", "TLV7031", "SOT235", {"1": "NOVOUT", "2": "GND", "3": "GND", "4": "NOVD"
   "negative OV comparator: IN+ GND, IN- NOVD; high when NEG passes -326 V", lcsc="C2869832", variants=("SPLIT",))
 R("R286", "10k", "NOVOUT", "QOVB", "B9-Split", "ORs into the OV cut transistor Q3 with R12 (0.3 mA base with U2 low)", variants=("SPLIT",))
 R("R287", "47k", "CHGF", "VREF", "B9-Split", "extra reference bias: the negative divider draws up to 30 uA from VREF", variants=("SPLIT",))
-P("T5", "output transformer 1:20 (off board)", "PAD3", {"P1": "HV", "P2": "SP", "S2": "E2"}, "B9-Split",
+P("T5", "output transformer 1:20 (off board)", "PAD3", {"P1": "HV", "P2": "SP", "S2": "RET"}, "B9-Split",
   "custom 1:20, 30 uH series (sim/output_compare.py --only SPLIT)", variants=("SPLIT",))
 P("Q10", "BT151D", "DPAK", {"1": "NEG", "2": "SP", "3": "GS"}, "B9-Split", "SCR between the rails (cathode at -312 V)", lcsc="C967628", variants=("SPLIT",))
 R("R215", "1k", "GS", "NEG", "B9-Split", "gate-cathode", variants=("SPLIT",))
@@ -274,7 +287,7 @@ R("R216", "1k", "SP", "SA1", "B9-Split", "opto gate feed from the anode", fp="12
 P("U4", "MOC3052SM", "OPTO", {"1": "SL", "2": "LEDN", "3": "NC_U4", "4": "GS", "5": "NC5_U4", "6": "SA1"}, "B9-Split",
   "floating trigger: LED at GND, output at -312 V", lcsc="C3014301", variants=("SPLIT",))
 R("R217", "68", "VBAT", "SL", "B9-Split", "opto LED from VBAT: 27 mA cold/low battery, 44 mA at 4.2 V (see U5)", variants=("SPLIT",))
-R("R218", "0", "E2", "RET", "B9-Split", "secondary return through the shunt, like XFMR", fp="2512", variants=("SPLIT",))
+R("R218", "0", "E2", "GND", "B9-Split", "electrode 2 to GND, S2 through the shunt (RET), like XFMR (same fix 2026-12-08)", fp="2512", variants=("SPLIT",))
 # CW (stint 4, 2026-12-08): half-wave ladder fed straight from the flyback secondary (~-37..+312 V): ~350 V per stage,
 # 9 stages ~3.1 kV (sim/output_compare.py --only CWF). Stage 1's smoothing cap is HV (sense, dump, OV act on it).
 # OV: the 330 V cut stops stage 1 at 330 V (top ~2.97 kV, BLOCKS.md depth round 3; raising it needs the TVS raised).
