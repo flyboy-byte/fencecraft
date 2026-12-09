@@ -336,6 +336,17 @@ def _view(plan: dict, cows: list[dict], trend: dict, now: int, interval: int, ba
     return {"t": now, "arrows": arrows, "line_now": _across(plan, plan["back_m"]), "line_next": None}
 
 
+def water_hold(plan: dict, zone: float, most_across: bool) -> float | None:
+    """Where the back line must stop to keep the old water inside, or None. Only while the back is still behind that
+    line: once a step has passed it (the herd was 9 in 10 across, then spread out to graze and the count fell), the
+    water is already outside the fence and holding protects nothing. Without this the hold clamped the target behind
+    the back line and the move sat for days (sandbox, 2026-12-09)."""
+    if plan.get("water_m") is None or most_across:
+        return None
+    line = plan["water_m"] - zone - BACK_MARGIN_M
+    return line if plan["back_m"] < line else None
+
+
 def step(conn, plan: dict, now: int, cows: list[dict], interval: int, most_across: bool = False) -> dict | None:
     """One look at a guided move. Returns {"final": True} when the next fence is the new paddock itself, {"rings",
     "back_m", "zone_width_m"} for a smaller opened fence to send, or None to wait (plan["reason"] says why)."""
@@ -404,9 +415,10 @@ def step(conn, plan: dict, now: int, cows: list[dict], interval: int, most_acros
     plan["view"]["zone_m"] = zone
     target = min(rear - BACK_MARGIN_M - zone, plan["dest_m"])
     water_held = False
-    if plan.get("water_m") is not None and not most_across:  # keep the old water in reach, with room around it
-        water_held = plan["water_m"] - zone - BACK_MARGIN_M < target
-        target = min(target, plan["water_m"] - zone - BACK_MARGIN_M)
+    hold = water_hold(plan, zone, most_across)
+    if hold is not None:  # keep the old water in reach, with room around it
+        water_held = hold < target
+        target = min(target, hold)
     if target >= plan["dest_m"] - 1:
         _, back = _frame(*plan["origin"])
         # The target/rear calculation already reserves zone + BACK_MARGIN_M along the moving line. This guard

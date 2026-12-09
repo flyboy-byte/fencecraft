@@ -114,6 +114,13 @@ P1-P17, decisions there and in #113/#116. **Stopped at:** parts stage done, 12 c
 - Owner: **OV cut raised** (322-345 V, worst case 1.10 J, TVS 2 × SMBJ180A, "DANGER 345 V"); **C6B kept**, measured at
   bring-up; **transformer only**, every other output ruled out, D too; T2 doesn't gate board A (leaning: any transformer
   on the pads for a first firing test; board A is the CDI ignition topology).
+- **Guided move stuck in the sandbox (owner report, fast-forward):** a move sat 3+ ranch days "holding behind the old
+  water" with 46 of 50 cows in the new paddock. Cause: the back line had already closed past the trough while 9 in 10
+  were across; cows then spread to graze, the count fell, and the water hold clamped the target behind the back line,
+  so no step could pass. Fixed in v6 and v7 (`guide.water_hold`: no hold once the back is past it), test
+  `test_a_back_line_already_past_the_old_water_is_not_held_behind_it`. **Not deployed.** Second cause, open for the
+  owner: "across" needs a cow 20 m inside the edge (zone + 5 m), so a herd grazing the edges counts 38 of 50 when 46
+  are in (`moves.tally`, `ACROSS_PAD_M`).
 - Outside the repo: ADHD output mode always on (the i-have-adhd plugin's flag), and a `big-picture` rundown skill.
 - **Next on the board:** the pre-order audit round (Claude, ~1-2 h), only when the owner says go. Then, on owner's word
   only, `release.py`. Not run: a deploy (nothing user-visible changed).

@@ -102,8 +102,9 @@ def step(conn, plan: dict, now: int, cows: list[dict], trend: dict, interval: in
     target = herd_line(list(ahead.values()), zone, plan["dest_m"]) if ahead else plan["dest_m"]
     # The old water stays inside until 9 in 10 are across, as in v6. The sheet's relaxation ("most drank lately") was
     # tried 2026-12-02: the line passed the trough, cows came back thirsty hours later and ended up outside.
-    if plan.get("water_m") is not None and not most_across:
-        target = min(target, plan["water_m"] - zone - guide.BACK_MARGIN_M)
+    hold = guide.water_hold(plan, zone, most_across)
+    if hold is not None:
+        target = min(target, hold)
     left = []
     final = target >= plan["dest_m"] - 1
     if final or target - plan["back_m"] >= guide.MIN_STEP_M:

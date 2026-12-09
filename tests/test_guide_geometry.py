@@ -184,3 +184,22 @@ def test_the_wrapping_fence_closes_empty_ground_and_keeps_every_cow():
     assert not area.covers(Point(60, 200))                            # and the ground behind her
     plan["wrap_rings"] = out["rings"]
     assert guide.step(StationaryReports(cows), plan, 10000 + 1200, cows, 600) is None  # nothing new to close
+
+
+def test_a_back_line_already_past_the_old_water_is_not_held_behind_it():
+    """Sandbox 2026-12-09: the herd went 9 in 10 across, the back closed past the old trough, then cows spread to graze
+    and the count fell under 9 in 10. The water hold came back and clamped the target behind the back line, so no step
+    could pass and the move sat for days "holding behind the old water" that was already outside the fence."""
+    to, back = guide._frame(-105, 34)
+    ring = lambda pts: [back(p) for p in pts]  # noqa: E731
+    opened = [ring([(0, 0), (600, 0), (600, 200), (0, 200)])]
+    dest = [ring([(300, 0), (600, 0), (600, 200), (300, 200)])]
+    cows = [{"id": 1000 + i, "lon": back((x, 100))[0], "lat": back((x, 100))[1], "last_fix": 10000}
+            for i, x in enumerate([280] + [450] * 7)]
+    old, new = back((200, 100)), back((450, 100))
+    plan = guide.setup(opened, dest, cows, [{"lon": old[0], "lat": old[1]}, {"lon": new[0], "lat": new[1]}])
+    plan.update(opened_rings=opened, destination=dest, zone_width_m=15, begin=8000, name="East")
+    plan["back_m"] = plan["water_m"] + 20  # already closed past the trough
+    out = guide.step(StationaryReports(cows), plan, 10000, cows, 600, most_across=False)
+    assert "old water" not in (plan.get("reason") or "")
+    assert out is not None and out["back_m"] > plan["water_m"] + 20
