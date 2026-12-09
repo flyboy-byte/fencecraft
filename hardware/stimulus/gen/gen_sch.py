@@ -142,8 +142,8 @@ P("C6", "10uF 500V PP film", "FILM27", {"1": "HV", "2": "GND"}, "B3", "store 1 o
 P("C6B", "6.8uF 500V PP film", "FILM27", {"1": "HV", "2": "GND"}, "B3", "store 2 of 2 (see C6): JURCC JWMPP85-685K500VDCP27.5F4, -40..110 C, 131 in stock; same pitch, so either position takes 5, 6.8 or 10 uF from either maker (#113: caps swapped from there)",
   lcsc="C47279143", variants=("XFMR",))
 D("D4", "US1M", "GND", "HV", "B3", "reverse clamp: a ringing discharge can't reverse the store", fp="SMA")
-D("D5", "SMBJ170A", "TVM", "HV", "B3", "TVS backup ~420 V, under 450 V parts", fp="SMB", lcsc="C41376104")
-D("D6", "SMBJ170A", "GND", "TVM", "B3", "second TVS in series", fp="SMB", lcsc="C41376104")
+D("D5", "SMBJ170A", "TVM", "HV", "B3", "TVS backup ~420 V, under 450 V parts; Brightking C78411 (was C41376104, no EasyEDA footprint published for JLC's rotation check, 2026-12-09)", fp="SMB", lcsc="C78411")
+D("D6", "SMBJ170A", "GND", "TVM", "B3", "second TVS in series", fp="SMB", lcsc="C78411")
 for i, (a, b) in enumerate([("HV", "OV1"), ("OV1", "OV2"), ("OV2", "OV3"), ("OV3", "OVD")]):
     R(f"R{6+i}", "2.74M 1%", a, b, "B3", "OV divider top, 4 x 1206 (each <= ~85 V)", fp="1206")
 R("R10", "41.2k 1%", "OVD", "GND", "B3", "OV divider bottom: 330 V -> 1.23 V")

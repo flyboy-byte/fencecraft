@@ -129,5 +129,59 @@
    "sim/t3_early.py"
   ],
   "advisory": "option under comparison, not the chosen design (2026-12-08)"
+ },
+ {
+  "name": "board A: DRC, error level (HV/MV/LV clearances from board/stimulus_a.kicad_dru)",
+  "cmd": [
+   "python3",
+   "checks/kicad_check.py",
+   "drc",
+   "board/stimulus_a.kicad_pcb"
+  ],
+  "files": [
+   "board/stimulus_a.kicad_pcb",
+   "board/stimulus_a.kicad_pro",
+   "board/stimulus_a.kicad_dru"
+  ]
+ },
+ {
+  "name": "board A: no via drill in an SMD pad",
+  "cmd": [
+   "python3",
+   "checks/via_in_pad.py",
+   "board/stimulus_a.kicad_pcb"
+  ],
+  "files": [
+   "board/stimulus_a.kicad_pcb"
+  ]
+ },
+ {
+  "name": "board A: JLC rotation, origin and pin names from each part's EasyEDA footprint",
+  "cmd": [
+   "python3",
+   "checks/jlc_rotation.py"
+  ],
+  "files": [
+   "board/stimulus_a.kicad_pcb",
+   "checks/jlc_rotation.py",
+   "gen/out/netlist_XFMR.json"
+  ]
+ },
+ {
+  "name": "board A: fab files (refuses unless DRC clean and rotation check passes)",
+  "cmd": [
+   "python3",
+   "gen/fab_a.py",
+   "--check"
+  ],
+  "files": [
+   "board/stimulus_a.kicad_pcb",
+   "gen/fab_a.py",
+   "gen/out/fab_a/stimulus_a-gerbers.zip",
+   "gen/out/fab_a/stimulus_a-bom.csv",
+   "gen/out/fab_a/stimulus_a-cpl.csv",
+   "gen/out/fab_a/not-fitted.csv",
+   "gen/out/fab_a/owner-parts.csv"
+  ]
  }
 ]

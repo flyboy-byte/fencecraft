@@ -25,6 +25,7 @@ EDGE = 0.5        # copper to edge (board rule), mm
 GND_RING = 0.5    # extra free ring around SMD GND pads for the pour, mm
 HOLE = 0.3        # copper to hole edge: board rule 0.25 + margin, mm
 VIA, DRILL = 0.6, 0.3
+CLEAR_BY_NET = {} # net -> clearance to other nets' copper (high-voltage nets), mm; set by the generator
 VIA_COST = 2.0    # mm of track a via is worth
 LAYERS = (pcbnew.F_Cu, pcbnew.B_Cu)
 T = pcbnew.ToMM
@@ -92,7 +93,7 @@ class Grid:
                     continue
                 # a top-side SMD GND pad keeps a wider ring free so the pour can still reach it (new tracks cut C2 and C6
                 # off the top GND pour on r20)
-                gap = r + CLEAR
+                gap = r + max(CLEAR, CLEAR_BY_NET.get(it.GetNetname(), 0) + 0.05)
                 if l == pcbnew.F_Cu and net != 'GND' and it.GetNetname() == 'GND' and it.Type() == pcbnew.PCB_PAD_T and \
                         it.GetAttribute() == pcbnew.PAD_ATTRIB_SMD:
                     gap += GND_RING

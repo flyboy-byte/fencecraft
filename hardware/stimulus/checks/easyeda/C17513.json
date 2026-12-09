@@ -1,0 +1,18 @@
+{
+ "pcbparts": true,
+ "source": "pcbparts MCP jlc_get_pinout(footprint=true), EasyEDA symbol and footprint, 2026-12-09 (easyeda.com CDN returned 403)",
+ "pads": {
+  "1": [
+   -1,
+   0
+  ],
+  "2": [
+   1,
+   0
+  ]
+ },
+ "names": {
+  "1": "1",
+  "2": "2"
+ }
+}

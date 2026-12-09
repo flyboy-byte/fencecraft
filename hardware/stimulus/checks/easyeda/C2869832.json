@@ -1,0 +1,33 @@
+{
+ "pcbparts": true,
+ "source": "pcbparts MCP jlc_get_pinout(footprint=true), EasyEDA symbol and footprint, 2026-12-09 (easyeda.com CDN returned 403)",
+ "pads": {
+  "1": [
+   1.1,
+   0.95
+  ],
+  "2": [
+   1.1,
+   0
+  ],
+  "3": [
+   1.1,
+   -0.95
+  ],
+  "4": [
+   -1.1,
+   -0.95
+  ],
+  "5": [
+   -1.1,
+   0.95
+  ]
+ },
+ "names": {
+  "1": "OUT",
+  "2": "VEE",
+  "3": "IN+",
+  "4": "IN-",
+  "5": "VCC"
+ }
+}

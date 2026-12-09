@@ -1,0 +1,18 @@
+{
+ "pcbparts": true,
+ "source": "INFERRED: no EasyEDA footprint published for C2999533 (FOJAN 2.49M 1206); the same maker's 1206 resistor C2907375 used. Non-polar two-pin part: only a position offset could differ; check in JLC's preview",
+ "pads": {
+  "1": [
+   -1.479,
+   0
+  ],
+  "2": [
+   1.479,
+   0
+  ]
+ },
+ "names": {
+  "1": "1",
+  "2": "2"
+ }
+}

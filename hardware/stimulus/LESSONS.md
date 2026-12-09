@@ -15,3 +15,14 @@ pulse would log as a misfire. The system sim wired it correctly (load to ground,
 every sim passed while the netlist was wrong. Caught by tracing the secondary current loop by hand before layout.
 Lesson: the self-check tests connectivity, not current paths; trace each high-current loop pad to pad against the sim
 netlist before layout.
+
+## 2026-12-09: board A layout
+- KiCad 10 reports a net's class as `HV,Default`, so DRC rules written `A.NetClass == 'HV'` never fired; the first DRC
+  was clean for the wrong reason. Caught by moving an LV part onto the HV trunk in a copy and seeing no violation. Use
+  `A.hasNetclass('HV')`, and test every custom rule with a deliberate violation. General: yes (skill, custom DRC rules).
+- Net classes set through the Python API live in the project file, not the `.kicad_pcb`: `kicad-cli` DRC saw none until
+  the generator wrote `stimulus_a.kicad_pro`. General: yes.
+- The shipped `finish_routes.py` uses one 0.25 mm clearance for every net; it threaded an LV trace 0.6 mm from a 330 V
+  pad. Added `CLEAR_BY_NET` (project copy) so HV/MV copper keeps its class gap. General: yes (skill script).
+- easyeda.com refused requests (403) mid-run; the pcbparts parts server's `jlc_get_pinout(footprint=true)` gave the same
+  EasyEDA pads and pin names. General: yes.
