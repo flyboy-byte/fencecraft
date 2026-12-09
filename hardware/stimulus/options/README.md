@@ -15,7 +15,6 @@ what is known about each so a reviewer (owner, ChatGPT, Codex, another model) ca
 | [interface.md](interface.md) | all | what the rest of the collar sees, whatever option is fitted |
 | [transformer-inquiry.md](transformer-inquiry.md) | A, F (+ charger) | what to ask a winding house or energiser maker |
 | [energy-decision.md](energy-decision.md) | all | how the pulse energy gets decided: a ceiling, four numbers, a rule written in advance |
-| [outreach.md](outreach.md) | all | draft questions to UTAS authors, Halter, Nofence, Gallagher (not sent) |
 
 ## Where it stands, and where effort goes (Claude's assessment, 2026-12-08, round 8; a preference, not a choice)
 **The requirement moved under us.** What competitors publish (doc, self-reported): Halter, "approximately 80-98 % of

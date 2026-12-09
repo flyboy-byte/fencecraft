@@ -78,6 +78,8 @@ Marx shrinks or reverses unless a real transformer transfers better than the mod
 transformer answer, not a reason to change E_max.
 
 ## Closing the unknowns, cheapest first
+No outreach to researchers, competitors or suppliers (owner, 2026-12-08). Unknowns close from published sources,
+our own analysis and, later, our own measurements.
 | Unknown | Route | Kind |
 |---|---|---|
 | How Halter and Nofence measure their joules | ask them (a technical inquiry); their compliance or welfare submissions (the DAFF addendum, not read) | supplier/external |

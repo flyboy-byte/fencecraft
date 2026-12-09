@@ -1,3 +1,4 @@
+# (Not to be sent: no outreach, owner 2026-12-08. Kept as the spec list for a transformer we design or wind ourselves.)
 # Output transformer inquiry (options A and F), plus the charger transformer question
 
 Status 2026-12-08: **draft, not sent.** Written by Claude so the owner can send it, or a version of it, to a winding
