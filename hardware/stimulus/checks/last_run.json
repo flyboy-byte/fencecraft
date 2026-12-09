@@ -1,6 +1,6 @@
 {
  "date": "2026-12-09",
- "git_head": "5d022ca",
+ "git_head": "bb7a3ef",
  "runner": {
   "checks/run_all.py": "b4497bd1306a",
   "checks/checks.json": "d4c5857f8f4c",
@@ -38,7 +38,7 @@
    "status": "pass",
    "summary": "PASS schematic self-check",
    "files": {
-    "gen/gen_sch.py": "fbcc9860d306"
+    "gen/gen_sch.py": "31aa6e2add37"
    }
   },
   {
@@ -109,7 +109,7 @@
    "status": "pass",
    "summary": "DRC 0 errors (report checks/out/stimulus_a-drc.json)",
    "files": {
-    "board/stimulus_a.kicad_pcb": "0dc37e9daf60",
+    "board/stimulus_a.kicad_pcb": "ac15e1e954ec",
     "board/stimulus_a.kicad_pro": "a1fed0e7712a",
     "board/stimulus_a.kicad_dru": "e07352e70872"
    }
@@ -119,7 +119,7 @@
    "status": "pass",
    "summary": "rules fire: all cases PASS",
    "files": {
-    "board/stimulus_a.kicad_pcb": "0dc37e9daf60",
+    "board/stimulus_a.kicad_pcb": "ac15e1e954ec",
     "board/stimulus_a.kicad_dru": "e07352e70872",
     "checks/rules_fire.py": "09eca8ab9e70"
    }
@@ -127,9 +127,9 @@
   {
    "name": "board A: DRC record, every severity, tied to the board's sha256; no exempt part without a courtyard",
    "status": "pass",
-   "summary": "drc record: 0 errors, 0 unconnected, 56 warnings; no courtyard: none; board 0dc37e9daf60",
+   "summary": "drc record: 0 errors, 0 unconnected, 56 warnings; no courtyard: none; board ac15e1e954ec",
    "files": {
-    "board/stimulus_a.kicad_pcb": "0dc37e9daf60",
+    "board/stimulus_a.kicad_pcb": "ac15e1e954ec",
     "board/stimulus_a.kicad_pro": "a1fed0e7712a",
     "board/stimulus_a.kicad_dru": "e07352e70872",
     "checks/drc_record.py": "da2d479b8b18"
@@ -140,7 +140,7 @@
    "status": "pass",
    "summary": "via in pad: 0 new, 0 baseline",
    "files": {
-    "board/stimulus_a.kicad_pcb": "0dc37e9daf60"
+    "board/stimulus_a.kicad_pcb": "ac15e1e954ec"
    }
   },
   {
@@ -148,9 +148,9 @@
    "status": "pass",
    "summary": "jlc rotation: 84 parts measured, 12 need a correction, 0 problem(s)",
    "files": {
-    "board/stimulus_a.kicad_pcb": "0dc37e9daf60",
+    "board/stimulus_a.kicad_pcb": "ac15e1e954ec",
     "checks/jlc_rotation.py": "f8daa7898351",
-    "gen/out/netlist_XFMR.json": "04dfdd567716"
+    "gen/out/netlist_XFMR.json": "1f753a8aecec"
    }
   },
   {
@@ -158,10 +158,10 @@
    "status": "pass",
    "summary": "fab files: match the board",
    "files": {
-    "board/stimulus_a.kicad_pcb": "0dc37e9daf60",
+    "board/stimulus_a.kicad_pcb": "ac15e1e954ec",
     "gen/fab_a.py": "ee79b91c7f3b",
-    "gen/out/fab_a/stimulus_a-gerbers.zip": "0e6f74009753",
-    "gen/out/fab_a/stimulus_a-bom.csv": "37c3523d6fee",
+    "gen/out/fab_a/stimulus_a-gerbers.zip": "3f0f13b8f740",
+    "gen/out/fab_a/stimulus_a-bom.csv": "00f1b70d1fcf",
     "gen/out/fab_a/stimulus_a-cpl.csv": "f01db299f5a2",
     "gen/out/fab_a/not-fitted.csv": "94394cc9be6c",
     "gen/out/fab_a/owner-parts.csv": "a12973ee2527"
@@ -172,18 +172,18 @@
    "status": "pass",
    "summary": "schematic self-check: 55 nets, 0 problems",
    "files": {
-    "gen/out/netlist_XFMR.json": "04dfdd567716",
+    "gen/out/netlist_XFMR.json": "1f753a8aecec",
     "gen/gen_sch_kicad_a.py": "05921fb775d6",
     "board/sch_a/B1.kicad_sch": "063b459d3442",
     "board/sch_a/B2.kicad_sch": "47f0f3eb6f5a",
     "board/sch_a/B3.kicad_sch": "c625c8677ab0",
     "board/sch_a/B4.kicad_sch": "c1a5015f1960",
-    "board/sch_a/B5.kicad_sch": "0e9e9cf21835",
+    "board/sch_a/B5.kicad_sch": "f9577d651137",
     "board/sch_a/B6.kicad_sch": "351c638f6e3d",
     "board/sch_a/B7.kicad_sch": "27f47de5b767",
-    "board/sch_a/B8.kicad_sch": "618aea9cc41e",
-    "board/sch_a/B9.kicad_sch": "c1ce95e00b67",
-    "board/sch_a/B11.kicad_sch": "282a32709c65"
+    "board/sch_a/B8.kicad_sch": "2e87f823c76a",
+    "board/sch_a/B9.kicad_sch": "66bc02f5775e",
+    "board/sch_a/B11.kicad_sch": "d17ecad6702b"
    }
   },
   {
@@ -191,8 +191,8 @@
    "status": "pass",
    "summary": "PASS stress budget",
    "files": {
-    "checks/stress.py": "02c3aef3ca1c",
-    "gen/out/netlist_XFMR.json": "04dfdd567716"
+    "checks/stress.py": "48dd30d3944c",
+    "gen/out/netlist_XFMR.json": "1f753a8aecec"
    }
   }
  ]

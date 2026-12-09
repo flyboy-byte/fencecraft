@@ -31,24 +31,25 @@ Normal = store at 340 V (OV cut worst high), cell 4.2 V. Fault = OV cut failed, 
 | R6 R7 R8 R9 R23 R24 R25 R26 | Yageo RC1206FR-07 2.74 MOhm | -55..155 °C (JLC listing) | V (each of 4) | 200 V | 85 | 104 | 42 % | OK | listing 200 V working; 400 V overload is the RC1206 class value (INF: table row not read) |
 | R18 R19 R20 R21 | FOJAN FRC1206F2494 2.49 MOhm | -55..155 °C (JLC listing) | V (each of 4) | 200 V | 81.2 | 101 | 41 % | OK | FOJAN table: 1206 200 V working / 400 V overload; DG clamped at 15 V |
 | R400 R410 R420 R430 | UNI-ROYAL 1206W4F1004 1 MOhm | -55..155 °C (JLC listing) | V (each of 4) | 200 V | 84.5 | 104 | 42 % | OK | UNI-ROYAL table: 1206 200 V / 400 V |
-| R16 R17 | FOJAN FRP2512F1002 10 kOhm 2 W | -55..155 °C (JLC listing) | V (each of 2) | 200 V | 170 | 209 | 85 % | RISK | FOJAN FRP table: 200 V working / 400 V overload; dump start, Q4 on |
-|  |  |  | P peak, each | 2 W | 2.89 | 4.37 | 144 % | RISK | 2 W continuous vs a dump with tau 20k x 16.8 uF = 0.34 s, ~0.49 J each at 340 V (STATE.md P5) |
+| R16 R17 | UNI-ROYAL HP122WF1002T4E 10 kOhm 2 W | -55..155 °C (catalogue HP series) | V (each of 2) | 300 V | 170 | 209 | 57 % | OK | UNI-ROYAL HP12 (2512): 300 V working / 500 V overload; dump start, Q4 on (P5, 2026-12-09) |
+|  |  |  | P peak, each | 2 W | 2.89 | 4.37 | 144 % | RISK | 2 W continuous vs a dump with tau 20k x 16.8 uF = 0.34 s, ~0.49 J each at 340 V; short-time overload class (2.5 x rated V, 5 s) is tens of J (INF, HP table row not read for it) |
 | Q4 | Diodes BSS127S-7 | -55..150 °C (JLC listing) | VDS | 600 V | 340 | 418 | 57 % | OK | datasheet VDSS 600 V |
 |  |  |  | ID | 70 mA | 17 | 20.9 | 24 % | OK | listing 70 mA; dump current through 20 kOhm |
 | Q8 | FUXINSEMI BT151D | -40..125 °C (JLC listing) | VDRM | 600 V | 340 | 418 | 57 % | OK | datasheet 600 V; anode (SW) at the store at rest |
 |  |  |  | I2t | 45 A2s | 0.321 | 0.486 | 1 % | OK | datasheet 45 A2s; ~207 A x ~15 us half-sine (BLOCKS.md B9, INF) |
 |  |  |  | di/dt | 50 A/us | 37 | 49.6 | 74 % | OK | datasheet 50 A/us at IG = 2 IGT; sim 37 A/us at 312 V (BLOCKS.md B9), scales with V |
-| R35 | FOJAN FRC2512 0 Ohm (SCR cathode link) | -55..155 °C (JLC listing) | I peak | ? A | 207 | 254 | ? | RISK | UNKNOWN jumper pulse rating; carries the SCR current, ~207 A for ~15 us (new, 2026-12-09) |
-| R200 R201 R202 R203 R40 | FOJAN FRC2512 0 Ohm (links) | -55..155 °C (JLC listing) | V | 200 V | 0 | 0 | 0 % | OK | links: no voltage across a fitted link; charger / secondary currents < 7 A peak (sim T1) |
+| R35 | FOJAN FPM253WFR002TML 2 mOhm alloy (SCR cathode link) | -55..170 °C (datasheet p.4) | E per pulse | 75 J | 0.000643 | 0.00136 | 0 % | OK | datasheet: short-time overload 5 x 3 W for 5 s = 75 J; 207 A (245 A wet, sim/out/capability.json) x 15 us half-sine in 2 mOhm (P14 fixed 2026-12-09; was a 0 Ohm thick-film jumper, 10 A max) |
+| R200 R201 R202 R203 | FOJAN FRC2512 0 Ohm (charger polarity links) | -55..155 °C (JLC listing) | I peak | 10 A | 0.0784 | 0.0784 | 1 % | OK | datasheet: 2512 jumper 2 A rated, 10 A max; charger secondary = 0.8 A primary / 10.2 |
+| R40 | FOJAN FPM253WFR002TML 2 mOhm alloy (E2 to GND) | -55..170 °C (datasheet p.4) | I peak | 38 A | 6.24 | 6.5 | 16 % | OK | datasheet: 38 A rated (2512, 3 W); delivery 6.24 A at 400 Ohm (sim T1), ~6.5 A wet (capability.json) |
 | T1 | TDK ATB322524-0110 (NRND) | -40..85 °C (datasheet) | isolation | 707 V pk | 344 | 422 | 49 % | OK | datasheet 500 V rms withstand = 707 V peak, primary to secondary |
 |  |  |  | I rms | 0.7 A | 0.33 | 0.33 | 47 % | OK | datasheet 0.7 A rms; 0.8 A peak triangle at D ~0.5 -> ~0.33 A rms (INF) |
 | C5 | Yageo CC0805KRX7R0BB223 22 nF 100 V | -55..125 °C (X7R class) | V | 100 V | 37.5 | 45.2 | 38 % | OK | holds the drain clamp level (reflected store + cell) |
 | R5 | FOJAN FRC1206F2202 22 kOhm | -55..155 °C (JLC listing) | P | 0.25 W | 0.064 | 0.0928 | 26 % | OK | listing 250 mW; bleeds C5 continuously |
-| Q1 | hongjiacheng HL2310A 60 V | -55..150 °C (JLC listing) | VDS | 60 V | 37.5 | 45.2 | 63 % | OK | listing 60 V; + the leakage spike above C5 is not in this number (STATE.md P10) |
+| Q1 | hongjiacheng HL2310A 60 V | -55..150 °C (JLC listing) | VDS | 60 V | 39.3 | 44.1 | 65 % | OK | listing 60 V; sim/charger.py run() at 340 / 418 V, 4.2 V cell, T1 leakage 0.4 uH (TDK max), RCD clamp: drain peak incl. the spike (2026-12-09, P10). Board loop inductance not modelled |
 | C1 C2 | Samsung CL21A226MAQNNNE 22 uF 25 V (obsolete, kept for rev A) | -55..85 °C (X5R class) | V | 25 V | 4.2 | 4.2 | 17 % | OK | listing 25 V |
 | C3 | jieerrui MA10V220M6X8 220 uF 10 V polymer | -55..105 °C (JLC listing) | V | 10 V | 4.2 | 4.2 | 42 % | OK | listing 10 V (gen_sch.py's value text says 6.3 V: the part is 10 V) |
 | R3 | FOJAN FRL1206FR750 0.75 Ohm | -55..155 °C (JLC listing) | P | 0.25 W | 0.0817 | 0.0817 | 33 % | OK | listing 250 mW; charger primary ~0.33 A rms (INF) |
-| R36 | FOJAN FRL2512FR100 0.1 Ohm | -55..155 °C (JLC listing) | P peak | 1 W | 3.89 | 5.89 | 389 % | RISK | 1 W continuous; 6.24 A secondary peak at 400 Ohm (sim/system.py XFMRC T1), ~50 us |
+| R36 | FOJAN FRL2512FR100 0.1 Ohm | -55..155 °C (JLC listing) | P peak | 1 W | 3.89 | 5.89 | 389 % | RISK | 1 W continuous; 6.24 A secondary peak at 400 Ohm (sim/system.py XFMRC T1), ~6.5 A wet; ~50 us, ~0.2 mJ |
 | J1 | CJT A1257WR-S-6P (GH-compatible) | -40..105 °C (JLC listing) | V | 50 V | 4.2 | 4.2 | 8 % | OK | listing 50 V, 1 A |
 |  |  |  | I | 1 A | 0.5 | 0.5 | 50 % | OK | charger input ~0.3-0.5 A average (INF) |
 | J2 | XFCN PZ254V-11-06P header (owner solders) | -40..105 °C (JLC listing) | V | 250 V | 4.2 | 4.2 | 2 % | OK | listing 250 V, 3 A |

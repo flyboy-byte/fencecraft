@@ -824,7 +824,7 @@
 				)
 			)
 		)
-		(property "Description" "shunt: 48 A (wet, sim) -> 4.8 V; 7.4 A (400 ohm) -> 0.74 V. Was 0.5 ohm in sim/system.py: 24 V at 48 A would kill the ADC"
+		(property "Description" "shunt: XFMR secondary ~6-6.5 A at 25-400 ohm (sim/out/capability.json; the transformer limits a wet load) -> 0.65 V. The 48 A wet figure was the Marx. Was 0.5 ohm in sim/system.py"
 			(at 45.72 73.66 0)
 			(hide yes)
 			(effects

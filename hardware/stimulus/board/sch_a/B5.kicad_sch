@@ -1446,7 +1446,7 @@
 				)
 			)
 		)
-		(property "Description" "dump resistor 1 of 2 (each <= 156 V, 200 V part)"
+		(property "Description" "dump resistor 1 of 2: 170 V at 340 V, 209 V at the 418 V fault ceiling. UNI-ROYAL HP12: 300 V working, 500 V overload (P5, 2026-12-09; was FOJAN FRP2512, 200 V)"
 			(at 63.5 60.96 0)
 			(hide yes)
 			(effects
@@ -1455,7 +1455,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C52033501"
+		(property "LCSC" "C2765765"
 			(at 63.5 60.96 0)
 			(hide yes)
 			(effects
@@ -1526,7 +1526,7 @@
 				)
 			)
 		)
-		(property "Description" "dump resistor 2 of 2"
+		(property "Description" "dump resistor 2 of 2 (as R16)"
 			(at 63.5 68.58 0)
 			(hide yes)
 			(effects
@@ -1535,7 +1535,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C52033501"
+		(property "LCSC" "C2765765"
 			(at 63.5 68.58 0)
 			(hide yes)
 			(effects

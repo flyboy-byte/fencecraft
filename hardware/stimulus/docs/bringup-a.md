@@ -38,7 +38,7 @@ blocker 2 (the real pulse is ~280 A). Nothing goes on S2 or E2, so HIT reads 0 h
 | # | Stage | Do | Measure | Pass |
 | --- | --- | --- | --- | --- |
 | T1 | 1 | Unpowered: meter across J3 "1+" to "2-", then P1 (meter +) to J4 | resistance | J3: > 1 kΩ (rising while C1-C3 charge is fine). P1 to J4: rising toward ~1.9 MΩ (the four dividers in parallel) as the film caps charge; leads reversed, D4 reads as a diode |
-| T2 | 1 | Battery on J3, ARM and FIRE held low; **wait 5 minutes** (C3, a 220 µF polymer, soaks in) | battery current (meter in series) | < 20 µA. Expected: U1 and U5 quiescent only (U2 is unpowered while ARM is idle). Higher: note it, don't fail: C3's leakage spec alone allows ~140 µA |
+| T2 | 1 | Battery on J3, ARM and FIRE held low; **wait 5 minutes** (C3, a 220 µF polymer, soaks in) | battery current (meter in series) | < 20 µA. Expected: U1 and U5 quiescent only (U2 is unpowered while ARM is idle). Higher: note it, don't fail: C3's leakage spec alone allows up to 500 µA (jieerrui datasheet: 0.2CV or 500 µA, whichever is greater) |
 | T3 | 1 | ARM held high 30 s, then low 30 s, then open 30 s (`H`, `L`, `O`) | VCAP | < 0.05 V each time (store < 5 V): a held level never charges |
 | T4 | 1 | ARM running; the drive stops ARM at VCAP 1.12 V (`t`) | VCAP; seconds to reach it | reaches 1.12 V (150 V); write down the time |
 | T5 | 1 | Charge to 150 V, stop ARM, wait 50 ms, one FIRE edge (`p`; FIRE is accepted only from ~5 ms after ARM stops, when the pump rail has decayed, to ~0.4 s, when the dump starts; INF from the RC values) | VCAP before and after; the 10 Ω warms | falls to < 0.22 V; one click; nothing else hot |

@@ -674,7 +674,7 @@
 				)
 			)
 		)
-		(property "Value" "0"
+		(property "Value" "2m 1%"
 			(at 67.31 111.42 90)
 			(effects
 				(font
@@ -700,7 +700,7 @@
 				)
 			)
 		)
-		(property "Description" "XFMR: electrode 2 to GND; the transformer's S2 returns through the shunt R36 (RET), so shunt current = delivery. Fixed 2026-12-08: S2 and electrode 2 were both on E2, which bypassed the shunt (HIT would read 0); the sim (system.py RLOAD s 0, LSEC shn) had it right"
+		(property "Description" "XFMR: electrode 2 to GND (2 mOhm alloy as R35: carries the delivery pulse, ~6.5 A, against a 0 Ohm jumper's 10 A max; P14); the transformer's S2 returns through the shunt R36 (RET), so shunt current = delivery. Fixed 2026-12-08: S2 and electrode 2 were both on E2, which bypassed the shunt (HIT would read 0); the sim (system.py RLOAD s 0, LSEC shn) had it right"
 			(at 67.31 107.95 0)
 			(hide yes)
 			(effects
@@ -709,7 +709,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C2907567"
+		(property "LCSC" "C7420017"
 			(at 67.31 107.95 0)
 			(hide yes)
 			(effects

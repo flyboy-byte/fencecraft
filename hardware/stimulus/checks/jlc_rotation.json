@@ -704,7 +704,7 @@
   "cpl_rot": 180.0,
   "fit_mm": 0.104,
   "kicad_rot": 180.0,
-  "lcsc": "C52033501",
+  "lcsc": "C2765765",
   "origin_offset_mm": 0.0,
   "paired_by": [
    "number"
@@ -721,7 +721,7 @@
   "cpl_rot": 180.0,
   "fit_mm": 0.104,
   "kicad_rot": 180.0,
-  "lcsc": "C52033501",
+  "lcsc": "C2765765",
   "origin_offset_mm": 0.0,
   "paired_by": [
    "number"
@@ -1110,9 +1110,9 @@
  "R35": {
   "correction": 0,
   "cpl_rot": 90.0,
-  "fit_mm": 0.104,
+  "fit_mm": 0.763,
   "kicad_rot": 90.0,
-  "lcsc": "C2907567",
+  "lcsc": "C7420017",
   "origin_offset_mm": 0.0,
   "paired_by": [
    "number"
@@ -1195,9 +1195,9 @@
  "R40": {
   "correction": 0,
   "cpl_rot": 90.0,
-  "fit_mm": 0.104,
+  "fit_mm": 0.763,
   "kicad_rot": 90.0,
-  "lcsc": "C2907567",
+  "lcsc": "C7420017",
   "origin_offset_mm": 0.0,
   "paired_by": [
    "number"

@@ -166,8 +166,8 @@ C("C9", "1uF", "CHGS", "GND", "B4", "CHG_SLOW tau ~0.22 s with R15")
 R("R15", "220k", "CHGS", "GND", "B4", "CHG_SLOW bleed")
 # ---- B5 dump
 NOT_E = tuple(v for v in VARIANTS if v != "MARXE")
-R("R16", "10k 2W", "HV", "DM1", "B5", "dump resistor 1 of 2 (each <= 156 V, 200 V part)", fp="2512", lcsc="C52033501", variants=NOT_E)
-R("R17", "10k 2W", "DM1", "DMPD", "B5", "dump resistor 2 of 2", fp="2512", lcsc="C52033501", variants=NOT_E)
+R("R16", "10k 2W", "HV", "DM1", "B5", "dump resistor 1 of 2: 170 V at 340 V, 209 V at the 418 V fault ceiling. UNI-ROYAL HP12: 300 V working, 500 V overload (P5, 2026-12-09; was FOJAN FRP2512, 200 V)", fp="2512", lcsc="C2765765", variants=NOT_E)
+R("R17", "10k 2W", "DM1", "DMPD", "B5", "dump resistor 2 of 2 (as R16)", fp="2512", lcsc="C2765765", variants=NOT_E)
 # MARXE (22 uF, ~1 J): 3 x 2.2k keeps the dump tau ~0.15 s (6.8 uF x 20k = 0.14 s); each <= 104 V and ~0.36 J per dump,
 # ~5 W for ~0.1 s against a 2 W pulse-rated part (TE CRGP, 500 V). sim/system.py --variant MARXE, 2026-12-08.
 for i, (a, b) in enumerate([("HV", "DM1"), ("DM1", "DM2"), ("DM2", "DMPD")]):
@@ -221,9 +221,9 @@ P("Q8", "BT151D", "DPAK", {"1": "SCRK", "2": "SW", "3": "GO"}, "B8",
 R("R33", "1k", "GO", "SCRK", "B8", "gate-cathode", variants=NOSPLIT)
 C("C13", "10nF", "GO", "SCRK", "B8", "gate dv/dt", variants=NOSPLIT)
 R("R34", "0", "SCRK", "RET", "B8", "MARX, DIRECT, HYBRID: SCR cathode through the shunt (load current = SCR current)", fp="2512", variants=("MARX", "DIRECT", "HYBRID"))
-R("R35", "0", "SCRK", "GND", "B8", "XFMR: SCR cathode to ground (primary current is not delivery)", fp="2512", variants=("XFMR",))
+R("R35", "2m 1%", "SCRK", "GND", "B8", "XFMR: SCR cathode to ground (primary current is not delivery). Metal-alloy 2 mOhm, not a 0 Ohm jumper: it carries the 207-245 A primary pulse (thick-film jumper max 10 A, STATE.md P14); 0.4 V, ~0.6 mJ per pulse", fp="2512", lcsc="C7420017", variants=("XFMR",))
 # ---- B11 delivery sense
-R("R36", "0.1 1%", "RET", "GND", "B11", "shunt: 48 A (wet, sim) -> 4.8 V; 7.4 A (400 ohm) -> 0.74 V. Was 0.5 ohm in sim/system.py: 24 V at 48 A would kill the ADC", fp="2512")
+R("R36", "0.1 1%", "RET", "GND", "B11", "shunt: XFMR secondary ~6-6.5 A at 25-400 ohm (sim/out/capability.json; the transformer limits a wet load) -> 0.65 V. The 48 A wet figure was the Marx. Was 0.5 ohm in sim/system.py", fp="2512")
 D("D10", "BAT54", "RET", "HPK", "B11", "peak detector")
 R("R37", "1k", "HPK", "HIT", "B11", "limits clamp current")
 C("C14", "100nF", "HPK", "GND", "B11", "peak hold")
@@ -242,7 +242,7 @@ P("L1", "6.8uH 8A", "IHLP2525", {"1": "HV", "2": "HVL"}, "B9-Direct",
   "di/dt limit for Q8: 312 V / ~1 uH wiring would be ~312 A/us against the BT151D's 50 A/us (FUXINSEMI datasheet); 6.8 uH + 1 uH gives ~40 A/us. Peak 6 A at 50 ohm, under Isat 8 A (Vishay IHLP-2525CZ)",
   lcsc="C506575", variants=("DIRECT", "HYBRID"))
 R("R204", "0", "HVL", "OUT", "B9-Direct", "electrode 1 on the store through L1", fp="2512", variants=("DIRECT",))
-R("R40", "0", "E2", "GND", "B9", "XFMR: electrode 2 to GND; the transformer's S2 returns through the shunt R36 (RET), so shunt current = delivery. Fixed 2026-12-08: S2 and electrode 2 were both on E2, which bypassed the shunt (HIT would read 0); the sim (system.py RLOAD s 0, LSEC shn) had it right", fp="2512", variants=("XFMR",))
+R("R40", "2m 1%", "E2", "GND", "B9", "XFMR: electrode 2 to GND (2 mOhm alloy as R35: carries the delivery pulse, ~6.5 A, against a 0 Ohm jumper's 10 A max; P14); the transformer's S2 returns through the shunt R36 (RET), so shunt current = delivery. Fixed 2026-12-08: S2 and electrode 2 were both on E2, which bypassed the shunt (HIT would read 0); the sim (system.py RLOAD s 0, LSEC shn) had it right", fp="2512", lcsc="C7420017", variants=("XFMR",))
 P("T2", "output transformer (off board)", "PAD3", {"P1": "HV", "P2": "SW", "S2": "RET"}, "B9",
   "XFMR: fence-energiser or hand-wound part on wire pads; S2 at the end that swings positive (sim/system.py note)",
   variants=("XFMR",))

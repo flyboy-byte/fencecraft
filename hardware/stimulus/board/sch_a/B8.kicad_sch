@@ -961,7 +961,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "0"
+		(property "Value" "2m 1%"
 			(at 103.1 79.07 0)
 			(effects
 				(font
@@ -988,7 +988,7 @@
 				)
 			)
 		)
-		(property "Description" "XFMR: SCR cathode to ground (primary current is not delivery)"
+		(property "Description" "XFMR: SCR cathode to ground (primary current is not delivery). Metal-alloy 2 mOhm, not a 0 Ohm jumper: it carries the 207-245 A primary pulse (thick-film jumper max 10 A, STATE.md P14); 0.4 V, ~0.6 mJ per pulse"
 			(at 100.33 77.47 0)
 			(hide yes)
 			(effects
@@ -997,7 +997,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C2907567"
+		(property "LCSC" "C7420017"
 			(at 100.33 77.47 0)
 			(hide yes)
 			(effects

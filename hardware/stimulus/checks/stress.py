@@ -56,10 +56,10 @@ row("R18 R19 R20 R21", "FOJAN FRC1206F2494 2.49 MOhm", (-55, 155), "JLC listing"
     [("V (each of 4)", 200, "V", (VN - 15) / 4, (VF - 15) / 4, "v400", "FOJAN table: 1206 200 V working / 400 V overload; DG clamped at 15 V")])
 row("R400 R410 R420 R430", "UNI-ROYAL 1206W4F1004 1 MOhm", (-55, 155), "JLC listing",
     [("V (each of 4)", 200, "V", (VN - 2) / 4, (VF - 2) / 4, "v400", "UNI-ROYAL table: 1206 200 V / 400 V")])
-row("R16 R17", "FOJAN FRP2512F1002 10 kOhm 2 W", (-55, 155), "JLC listing",
-    [("V (each of 2)", 200, "V", VN / 2, VF / 2, "v400", "FOJAN FRP table: 200 V working / 400 V overload; dump start, Q4 on"),
+row("R16 R17", "UNI-ROYAL HP122WF1002T4E 10 kOhm 2 W", (-55, 155), "catalogue HP series",
+    [("V (each of 2)", 300, "V", VN / 2, VF / 2, "v500", "UNI-ROYAL HP12 (2512): 300 V working / 500 V overload; dump start, Q4 on (P5, 2026-12-09)"),
      ("P peak, each", 2.0, "W", (VN / 2) ** 2 / 10e3, (VF / 2) ** 2 / 10e3, "pulse",
-      "2 W continuous vs a dump with tau 20k x 16.8 uF = 0.34 s, ~0.49 J each at 340 V (STATE.md P5)")])
+      "2 W continuous vs a dump with tau 20k x 16.8 uF = 0.34 s, ~0.49 J each at 340 V; short-time overload class (2.5 x rated V, 5 s) is tens of J (INF, HP table row not read for it)")])
 row("Q4", "Diodes BSS127S-7", (-55, 150), "JLC listing",
     [("VDS", 600, "V", VN, VF, "abs", "datasheet VDSS 600 V"),
      ("ID", 70, "mA", VN / 20e3 * 1e3, VF / 20e3 * 1e3, "abs", "listing 70 mA; dump current through 20 kOhm")])
@@ -67,10 +67,13 @@ row("Q8", "FUXINSEMI BT151D", (-40, 125), "JLC listing",
     [("VDRM", 600, "V", VN, VF, "abs", "datasheet 600 V; anode (SW) at the store at rest"),
      ("I2t", 45, "A2s", IPRI ** 2 * 15e-6 / 2, IPRI ** 2 * 15e-6 / 2 * (VF / VN) ** 2, "abs", "datasheet 45 A2s; ~207 A x ~15 us half-sine (BLOCKS.md B9, INF)"),
      ("di/dt", 50, "A/us", 37, 37 * VF / 312, "abs", "datasheet 50 A/us at IG = 2 IGT; sim 37 A/us at 312 V (BLOCKS.md B9), scales with V")])
-row("R35", "FOJAN FRC2512 0 Ohm (SCR cathode link)", (-55, 155), "JLC listing",
-    [("I peak", None, "A", IPRI, IPRI * VF / VN, "pulse", "UNKNOWN jumper pulse rating; carries the SCR current, ~207 A for ~15 us (new, 2026-12-09)")])
-row("R200 R201 R202 R203 R40", "FOJAN FRC2512 0 Ohm (links)", (-55, 155), "JLC listing",
-    [("V", 200, "V", 0, 0, "abs", "links: no voltage across a fitted link; charger / secondary currents < 7 A peak (sim T1)")])
+row("R35", "FOJAN FPM253WFR002TML 2 mOhm alloy (SCR cathode link)", (-55, 170), "datasheet p.4",
+    [("E per pulse", 75, "J", IPRI ** 2 * 2e-3 * 7.5e-6 * 1e3 / 1e3, 245 ** 2 * 2e-3 * 7.5e-6 * (VF / VN) ** 2, "abs",
+      "datasheet: short-time overload 5 x 3 W for 5 s = 75 J; 207 A (245 A wet, sim/out/capability.json) x 15 us half-sine in 2 mOhm (P14 fixed 2026-12-09; was a 0 Ohm thick-film jumper, 10 A max)")])
+row("R200 R201 R202 R203", "FOJAN FRC2512 0 Ohm (charger polarity links)", (-55, 155), "JLC listing",
+    [("I peak", 10, "A", 0.8 / 10.2, 0.8 / 10.2, "abs", "datasheet: 2512 jumper 2 A rated, 10 A max; charger secondary = 0.8 A primary / 10.2")])
+row("R40", "FOJAN FPM253WFR002TML 2 mOhm alloy (E2 to GND)", (-55, 170), "datasheet p.4",
+    [("I peak", 38, "A", 6.24, 6.5, "abs", "datasheet: 38 A rated (2512, 3 W); delivery 6.24 A at 400 Ohm (sim T1), ~6.5 A wet (capability.json)")])
 row("T1", "TDK ATB322524-0110 (NRND)", (-40, 85), "datasheet",
     [("isolation", 707, "V pk", VN + VB, VF + VB, "abs", "datasheet 500 V rms withstand = 707 V peak, primary to secondary"),
      ("I rms", 0.7, "A", 0.33, 0.33, "abs", "datasheet 0.7 A rms; 0.8 A peak triangle at D ~0.5 -> ~0.33 A rms (INF)")])
@@ -79,7 +82,7 @@ row("C5", "Yageo CC0805KRX7R0BB223 22 nF 100 V", X7R, "X7R class",
 row("R5", "FOJAN FRC1206F2202 22 kOhm", (-55, 155), "JLC listing",
     [("P", 0.25, "W", (REFL_N + VB) ** 2 / 22e3, (REFL_F + VB) ** 2 / 22e3, "abs", "listing 250 mW; bleeds C5 continuously")])
 row("Q1", "hongjiacheng HL2310A 60 V", (-55, 150), "JLC listing",
-    [("VDS", 60, "V", REFL_N + VB, REFL_F + VB, "abs", "listing 60 V; + the leakage spike above C5 is not in this number (STATE.md P10)")])
+    [("VDS", 60, "V", 39.3, 44.1, "abs", "listing 60 V; sim/charger.py run() at 340 / 418 V, 4.2 V cell, T1 leakage 0.4 uH (TDK max), RCD clamp: drain peak incl. the spike (2026-12-09, P10). Board loop inductance not modelled")])
 
 # ---------------- cell side
 row("C1 C2", "Samsung CL21A226MAQNNNE 22 uF 25 V (obsolete, kept for rev A)", X5R, "X5R class",
@@ -89,7 +92,7 @@ row("C3", "jieerrui MA10V220M6X8 220 uF 10 V polymer", (-55, 105), "JLC listing"
 row("R3", "FOJAN FRL1206FR750 0.75 Ohm", (-55, 155), "JLC listing",
     [("P", 0.25, "W", 0.33 ** 2 * 0.75, 0.33 ** 2 * 0.75, "abs", "listing 250 mW; charger primary ~0.33 A rms (INF)")])
 row("R36", "FOJAN FRL2512FR100 0.1 Ohm", (-55, 155), "JLC listing",
-    [("P peak", 1.0, "W", 6.24 ** 2 * 0.1, 6.24 ** 2 * 0.1 * (VF / VN) ** 2, "pulse", "1 W continuous; 6.24 A secondary peak at 400 Ohm (sim/system.py XFMRC T1), ~50 us")])
+    [("P peak", 1.0, "W", 6.24 ** 2 * 0.1, 6.24 ** 2 * 0.1 * (VF / VN) ** 2, "pulse", "1 W continuous; 6.24 A secondary peak at 400 Ohm (sim/system.py XFMRC T1), ~6.5 A wet; ~50 us, ~0.2 mJ")])
 row("J1", "CJT A1257WR-S-6P (GH-compatible)", (-40, 105), "JLC listing",
     [("V", 50, "V", VB, VB, "abs", "listing 50 V, 1 A"), ("I", 1.0, "A", 0.5, 0.5, "abs", "charger input ~0.3-0.5 A average (INF)")])
 row("J2", "XFCN PZ254V-11-06P header (owner solders)", (-40, 105), "JLC listing",
