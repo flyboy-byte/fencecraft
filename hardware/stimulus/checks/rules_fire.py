@@ -12,6 +12,7 @@ net in a temporary copy (with the .kicad_pro and .kicad_dru beside it) and expec
   HV-MV3  R8 (OV2/OV3) dropped 1.0 mm from the HV trunk                     expects rule 'HV-MV3'  (1.25 mm)
   foreign track inside Q4: an LV track 0.5 mm from Q4's drain, inside its courtyard  expects 'HV-LV' (the exemption
           covers only Q4's own nets; round 2 F5)
+  HV-HV   an SW track (HV class, SCR anode) 1.5 mm beside the HV trunk, on a stretch with no other copper        expects rule 'HV-HV'   (2.5 mm; round 3 GP3-05)
   edge    R37 at the board edge                                              expects an edge clearance error
 Exit 0 only if every case fires and the unbroken board has no clearance error.
 """
@@ -67,6 +68,27 @@ def foreign_track(b):
     KEEP.append(t)   # pcbnew's Python wrapper may free a new track when it goes out of scope, even after Add (flaky, 2026-12-09)
 
 
+def hv_track(b):
+    """A track on net SW (HV class, a different net) 1.5 mm edge to edge beside the locked HV trunk."""
+    tr = [t for t in b.GetTracks() if t.GetNetname() == 'HV' and t.IsLocked() and pcbnew.ToMM(t.GetLength()) > 40][0]
+    s, e = tr.GetStart(), tr.GetEnd()
+    off = tr.GetWidth() // 2 + mm(1.5) + mm(0.4)       # trunk half-width + gap + half of the 0.8 mm test track
+    x = s.x - off
+
+    def clear(yc):   # no other copper within 0.5 mm of the test track (touching copper would merge it into that net)
+        box = pcbnew.BOX2I(pcbnew.VECTOR2I(x - mm(0.9), yc - mm(3.5)), pcbnew.VECTOR2I(mm(1.8), mm(7)))
+        items = [t for t in b.GetTracks() if t.GetLayer() == tr.GetLayer() and t.m_Uuid != tr.m_Uuid]
+        items += [p for f in b.GetFootprints() for p in f.Pads() if p.IsOnLayer(tr.GetLayer())]
+        return not any(i.GetBoundingBox().Intersects(box) for i in items)
+    ys = range(min(s.y, e.y) + mm(5), max(s.y, e.y) - mm(5), mm(1))
+    mid = next(yc for yc in ys if clear(yc))
+    t = pcbnew.PCB_TRACK(b)
+    t.SetStart(pcbnew.VECTOR2I(x, mid - mm(3))); t.SetEnd(pcbnew.VECTOR2I(x, mid + mm(3)))
+    t.SetWidth(mm(0.8)); t.SetLayer(tr.GetLayer()); t.SetNet(b.FindNet('SW'))
+    b.Add(t)
+    KEEP.append(t)
+
+
 def main():
     base = [x for x in drc(PCB) if x['type'] == 'clearance' and x['severity'] == 'error']
     print(f"{'ok  ' if not base else 'FAIL'} unbroken board: {len(base)} clearance errors")
@@ -83,6 +105,7 @@ def main():
     ok &= case('HV-MV3', put('R8', tx - mm(0.75 + 1.0 + 1.6), ty), lambda x: "'HV-MV3'" in x['description'])
     ok &= case('foreign track inside Q4', foreign_track, lambda x: "'HV-LV'" in x['description'] and 'HIT' in str(x['items']))
     ok &= case('MV1-LV', put('R37', px, py + mm(0.9 + 0.8 + 0.7)), lambda x: "'MV1-LV'" in x['description'] or "'MV1-PWR'" in x['description'])
+    ok &= case('HV-HV', hv_track, lambda x: "'HV-HV'" in x['description'])
     ok &= case('edge', put('R37', edge.GetRight() - mm(0.6), edge.GetTop() + mm(30)), lambda x: 'edge' in x['type'])
     print('rules fire:', 'all cases PASS' if ok else 'FAILED')
     return 0 if ok else 1

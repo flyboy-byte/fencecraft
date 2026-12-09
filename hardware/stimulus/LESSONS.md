@@ -45,3 +45,9 @@ netlist before layout.
 - **A pcbnew object made in a helper can vanish.** `rules_fire.py`'s foreign-track case failed 2 of 4 runs: the
   PCB_TRACK made in a function and added with `board.Add` was likely freed when the function returned (INFERRED; keeping
   a reference made 4 of 4 runs pass). Keep a reference to anything you add until the board is saved.
+- **A test track that touches copper joins that net.** The first HV-HV rules-fire case laid an SW track across C6B's
+  HV pad; the saved copy put it on net HV, so DRC had nothing to report and the case "failed" for a reason that had
+  nothing to do with the rule. Place mutation copper on a stretch with no other copper, and check the net after saving.
+  (Round 3, 2026-12-09.)
+- **A script that prints FAIL and exits 0 passes the runner.** `sim/marx_system.py` did; `run_all.py` now treats a last
+  line starting FAIL as a fail (round 3 GP3-04).

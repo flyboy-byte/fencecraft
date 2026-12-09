@@ -46,14 +46,14 @@ shorted. D is the fallback if the transformer can't be wound. Charge-rise firmwa
 A holds, D live fallback; three physical blockers (transformer can't fit ETD39 as specced, likely ETD49-class ≥ 250 g;
 SCR/D4 surge margin; 25 kV insulation). Simulation stops here. Bench steps and purchases: owner's call. 1 J cap is nominal, ~1.07 J at tolerance accepted (owner, #113). Then the physical items in CANDIDATE.md (wind one transformer first).
 **Board A (2026-12-09, owner: "just make the pulse board ... figure out how to order it"):** laid out, routed, DRC-clean,
-fab files built and checked (`hardware/stimulus/board/`, `gen/gen_board_a.py`, `gen/fab_a.py`). 95 × 75 mm, 84 JLC-placed
+fab files built and checked (`hardware/stimulus/board/`, `gen/gen_board_a.py`, `gen/fab_a.py`). 95 × 83 mm (3.74 × 3.27 in), 84 JLC-placed
 parts all in stock, 4 hand-soldered, transformer off board on wire pads. Not released, not ordered: one audit round,
 then `checks/release.py`, then the owner orders (steps: `hardware/stimulus/ORDERS.md`). Est. $90-120 for 2 assembled [unchecked].
 **Round 1 audit (2026-12-09, Claude + ChatGPT merged):** provenance fixed (byte-stable zip, one commit), swap pads for the
 SCR and D4 added (J4 GND, J5 gate), datasheet pin check done; documentation set (drawn schematic, wiring, assembly,
 handling sheet) done 2026-12-09, plus assembly drawing and a multimeter-only bring-up plan (owner). Round 2 pack:
-`hardware/stimulus/audit/A-r2-2026-12-09/` at 4c35fe5, all 17 checks pass. Round 2 (independent Claude, 2026-12-09): 9 findings, all fixed (wired schematic, staged 150 V bring-up, two DRC rule bugs found and fixed, board copper unchanged); round 3 pack `hardware/stimulus/audit/A-r3-2026-12-09/` at 52a1930, 18 checks, 16 pass, the 2 advisory fails are unchosen options; release gate waits on round 3. Two gates, kept apart: **order gate** = audit round with no open BLOCKER/BUG, docs set,
-release.py; **use gate** (animals, product claims) = the three physical blockers. In parallel with the board order,
+`hardware/stimulus/audit/A-r2-2026-12-09/` at 4c35fe5, all 17 checks pass. Round 2 (independent Claude, 2026-12-09): 9 findings, all fixed (wired schematic, staged 150 V bring-up, two DRC rule bugs found and fixed, board copper unchanged); round 3 pack `hardware/stimulus/audit/A-r3-2026-12-09/` at 52a1930, 18 checks, 16 pass, the 2 advisory fails are unchosen options; Round 3 (Claude + ChatGPT merged, 2026-12-09): provenance closed, nothing wrong in copper or fab files; Claude says order, ChatGPT says not yet (GP3-10: no one qualified has signed off energising it); small doc and test fixes done same day (T8 battery-pull, ESP32 bench drive `hardware/stimulus/docs/bench-drive-a.md`, HV-HV rule case). Three gates, kept apart: **order gate** = audit round with no open BLOCKER/BUG, docs set,
+release.py; **bench-operation gate** = the handling sheet plus bring-up stage 1 (≤ 150 V, bare board); who signs it off, if anyone, is the owner's call, not decided; **use gate** (animals, product claims) = the three physical blockers. In parallel with the board order,
 the cheapest first measurement is still a bought fence-energiser spare transformer (owner's purchase), needing no board.
 Reordered 2026-12-07 (owner, #115): evidence first. Why: [the three-part thesis](docs/audits/claude-three-part-thesis-2026-12-07.md).
 | # | Item | Done when |

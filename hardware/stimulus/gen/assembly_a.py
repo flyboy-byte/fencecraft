@@ -88,6 +88,7 @@ def main():
         fig = plt.figure(figsize=(16.54, 11.69))
         fig.text(0.03, 0.95, 'Parts by block (from gen/out/netlist_XFMR.json; reasons in gen/gen_sch.py)', fontsize=14, weight='bold')
         rows = [(p['block'], p['ref'], p['value'][:34], p.get('lcsc', ''),
+                 'no footprint' if p['ref'] in ('T1B', 'C4B') else   # second-source charger, not on rev A (round 3 R3-5)
                  'not fitted' if p['dnf'] or p['ref'] in ('R202', 'R203') else 'hand' if p['ref'] in HAND
                  else 'wire pad' if p['ref'] in WIRE else 'JLC') for p in d['parts']]
         half = (len(rows) + 1) // 2

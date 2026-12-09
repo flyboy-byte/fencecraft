@@ -168,3 +168,24 @@ of which touches the layout". No KiCad on the reviewer's side (DRC, rotation and
 | CL7 | (round 1) | PLAN.md | Not in the pack | Ship it | PLAN.md in the next pack |
 | TK1 | open | CPL | Rotation check needs pcbnew; reviewer could not run it | Owner looks at JLC's placement preview before paying | stays: ORDERS.md step 4 |
 
+### Round 3 — 2026-12-09, Claude (R3) and ChatGPT (GP3), merged and adjudicated by Claude, on pack A-r3 at 52a1930
+Commit: 52a1930
+Raw: `audit/FINDINGS-A-round3-merged-2026-12-09.md`. Calls: Claude **order**; ChatGPT **don't order yet**. Both found
+nothing wrong in the copper, gerbers, BOM or CPL; provenance closed (27 of 29 hashes match, the 2 absent are Marx-option
+sims). The adjudication is a reviewer's view, not an owner decision.
+
+| ID | Severity | Location | Evidence | Smallest fix | Status |
+| --- | --- | --- | --- | --- | --- |
+| R3-1 | BUG (doc) | bringup-a.md T8 | Battery pulled while the bench ARM drive runs: the ARM pump keeps the dump held off, a good board fails | Stop the drive with the battery | fixed: the bench drive watches VBAT on J2 "1" and drops ARM/FIRE under 2.5 V, as the collar MCU dies with its cell; T8 rewritten |
+| R3-2 | BUG (doc) | bring-up | No bench drive for ARM 40 kHz / 1.7 µs, FIRE edge, stop at 1.36 V | A sketch or generator setting | fixed: `docs/bench-drive-a.md`, ESP32 sketch, compiled (core 3.3.11), not run; 40 kHz / 1.71 µs checked against `f_sched` over 3.0-4.2 V cells |
+| R3-3 / GP3-03 | NOTE | pack | Two Marx sim files absent; handling/bring-up docs not hash-tied | Ship or say A-only | next pack ships `marx_system.py` and `t3_early.py` |
+| GP3-04 | BUG (reporting) | run_all.py | Film-Marx entry "pass" with a FAIL summary (script exits 0) | Report the outcome | fixed: a last line starting FAIL is a fail (advisory, so it doesn't block) |
+| R3-4 | NOTE | schematic | One page drawing the pulse loop and secondary return as closed paths | Optional | not done (optional; would change design files) |
+| R3-5 / GP3-09 | NOTE | PLAN.md, assembly-a.pdf | 95 × 75 mm stale; T1B/C4B in the parts table with no footprint | Fix | fixed: 95 × 83 mm; T1B, C4B read "no footprint" |
+| GP3-05 | RISK | rules_fire.py | Same-class rules have no mutation case | One HV-HV case | fixed: HV-HV case fires (1.5 mm vs 2.5 mm); MVn-MVn not added |
+| GP3-06 | NOTE | silk | 58 silk warnings (29 pairs) | Look in JLC's preview | owner, with the rotation look (ORDERS.md step 4) |
+| GP3-02 | NOTE | pack | Checks commit 66a3ada vs pack 52a1930 | Explain | fixed: INDEX now names the checks commit and the files changed since |
+| GP3-07 | NOTE | schematic | Schematic and CSV share a generator: consistency is not electrical proof | — | accepted (reading, not sign-off) |
+| GP3-10 | BLOCKER (bench readiness, GP) | — | No competent, equipped reviewer has established a controlled purpose for energising this board | (GP) qualified sign-off before order | open: the owner's call; the adjudicator (Claude) rates it a bench-operation gate, not an order gate |
+| GP3-11 / 12 | NOTE | PLAN.md | Qualification open; bench vs product governance | Name a bench gate | fixed: PLAN names a bench-operation gate (handling sheet + stage 1); who signs it is the owner's |
+

@@ -143,6 +143,7 @@ Written by `checks/run_all.py` at commit 66a3ada. Don't edit by hand.
     parts, PCB, shipping: roughly $90-120. JLC's quote is the number.
   - Round 1 (2026-12-09, Claude + ChatGPT): findings and status in AUDIT.md; all fixed or accepted (CL2: coat, or ≤ 150 V until coated).
   - Bring-up: `docs/bringup-a.md`, multimeter only (owner 2026-12-09; the scope test dropped).
+  - Bench drive: `docs/bench-drive-a.md`, an ESP32 sketch (compiled, never run; PROPOSED, Claude, 2026-12-09).
   - Not done: audit round 2, release, the KNSCHA box size (its 3D is a placeholder; the 27.5 mm pitch and 32 × 18 mm
     courtyard are from the JURCC part), JST GH/PH -25 °C rating (bench only, accepted for rev A).
 - **First-generation candidate: A** (PROPOSED, Claude, 2026-12-08, owner asked for convergence): [CANDIDATE.md](CANDIDATE.md), ready for

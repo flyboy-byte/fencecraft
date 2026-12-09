@@ -145,7 +145,7 @@
   ]
  },
  {
-  "name": "board A: the custom DRC rules fire (deliberate breaks in a copy: HV-LV, HV-PWR, HV-MV3, a foreign track inside Q4, MV1-LV, edge)",
+  "name": "board A: the custom DRC rules fire (deliberate breaks in a copy: HV-LV, HV-PWR, HV-MV3, a foreign track inside Q4, MV1-LV, HV-HV, edge)",
   "cmd": [
    "python3",
    "checks/rules_fire.py"

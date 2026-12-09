@@ -8,7 +8,7 @@ Writes audit/REV-DATE/ with PROMPT.md (paste this first), the hand-off from AUDI
 bring-up tests), pinmap.csv, the last check results, renders/REV/*, and the given files, all read-only, plus INDEX.md
 (each pack file and where it came from). If review/PROMPT.md exists it replaces the built-in prompt ({rev}, {head}).
 Bring the reviewer's findings back into AUDIT.md as a new round naming the auditor and this commit."""
-import datetime, glob, os, re, shutil, stat, subprocess, sys
+import json, datetime, glob, os, re, shutil, stat, subprocess, sys
 
 PROMPT = """# Independent PCB audit: {rev} at commit {head}
 
@@ -55,6 +55,15 @@ def main(rev, files):
             missing.append(src)
     idx = [f'# Pack index: {rev} at commit {head}', '', '| Pack file | Copied from (repo path, relative to work/) |', '| --- | --- |',
            '| PROMPT.md | the reviewer prompt |', '| HANDOFF.md | the "Hand-off" section of AUDIT.md |']
+    try:   # round 3 GP3-02: say which commit the checks ran at, and what changed between it and the pack commit
+        ran = json.load(open('checks/last_run.json')).get('git_head', '')
+    except (OSError, ValueError):
+        ran = ''
+    if ran and not head.startswith(ran) and not ran.startswith(head):
+        diff = subprocess.run(['git', 'diff', '--name-only', ran, 'HEAD', '--', '.'], capture_output=True, text=True).stdout.split()
+        diff = [f for f in diff if '/audit/' not in f]
+        idx[1:1] = ['', f'The checks in last_run.json ran at {ran}; this pack is {head}. Changed between them (pack copies aside): '
+                    + (', '.join(f'`{f}`' for f in diff) if diff else 'nothing') + '.']
     idx += [f'| {n} | `{s}` |' for n, s in names.items()]
     open(os.path.join(dst, 'INDEX.md'), 'w').write('\n'.join(idx) + '\n')
     for f in os.listdir(dst):
