@@ -1,9 +1,9 @@
 {
  "date": "2026-12-09",
- "git_head": "b5a727d",
+ "git_head": "5d022ca",
  "runner": {
   "checks/run_all.py": "b4497bd1306a",
-  "checks/checks.json": "afc4fae8c11e",
+  "checks/checks.json": "d4c5857f8f4c",
   "checks/kicad_check.py": "e15032dfe647"
  },
  "results": [
@@ -20,7 +20,7 @@
    "status": "pass",
    "summary": "PASS system sim",
    "files": {
-    "sim/system.py": "3fa644e1c5b3",
+    "sim/system.py": "4679e50ad447",
     "sim/charger.py": "ecd197371331"
    }
   },
@@ -29,7 +29,7 @@
    "status": "pass",
    "summary": "PASS system sim",
    "files": {
-    "sim/system.py": "3fa644e1c5b3",
+    "sim/system.py": "4679e50ad447",
     "sim/charger.py": "ecd197371331"
    }
   },
@@ -38,24 +38,24 @@
    "status": "pass",
    "summary": "PASS schematic self-check",
    "files": {
-    "gen/gen_sch.py": "63e52d79e3bc"
+    "gen/gen_sch.py": "fbcc9860d306"
    }
   },
   {
    "name": "system sim, D DIRECT variant (known fail: HIT 0.31 V < 0.5 V, options/D-direct.md)",
    "status": "fail",
-   "summary": "FAIL system sim: T1 {'pulses': 1, 'vcap_before': 311.797825, 'isec_pk': 0.776085194, 'e_400': 0.3287758606960302, 'vcap_1s_after': 2.05867841958, 'hit': 0.312118129}",
+   "summary": "FAIL system sim: T1 {'pulses': 1, 'vcap_before': 311.884851, 'isec_pk': 0.776301822, 'e_400': 0.3289592839958713, 'vcap_1s_after': 2.0585753858, 'hit': 0.312220001}",
    "files": {
-    "sim/system.py": "3fa644e1c5b3"
+    "sim/system.py": "4679e50ad447"
    },
    "advisory": "D only here; the other options have their own entries below"
   },
   {
    "name": "system sim, E HYBRID (known fail: HIT 0.30 V, as D)",
    "status": "fail",
-   "summary": "FAIL system sim: T1 {'pulses': 1, 'vcap_before': 311.663356, 'isec_pk': 0.773720426, 'e_400': 0.1614741087558115, 'vcap_1s_after': 1.43599588346, 'hit': 0.29586918}",
+   "summary": "FAIL system sim: T1 {'pulses': 1, 'vcap_before': 311.766793, 'isec_pk': 0.773977184, 'e_400': 0.16158124081372774, 'vcap_1s_after': 1.43575793724, 'hit': 0.295990085} | T3 {'isec_pk_at_fire': 3.13523024e-07, 'vcap_0p49': 312.1276595275, 'vcap_0p7': 312.0047078859}",
    "files": {
-    "sim/system.py": "3fa644e1c5b3"
+    "sim/system.py": "4679e50ad447"
    },
    "advisory": "option under comparison, not the chosen design (2026-12-08)"
   },
@@ -64,7 +64,7 @@
    "status": "pass",
    "summary": "PASS system sim",
    "files": {
-    "sim/system.py": "3fa644e1c5b3"
+    "sim/system.py": "4679e50ad447"
    },
    "advisory": "option under comparison, not the chosen design (2026-12-08)"
   },
@@ -73,14 +73,14 @@
    "status": "pass",
    "summary": "PASS system sim",
    "files": {
-    "sim/system.py": "3fa644e1c5b3"
+    "sim/system.py": "4679e50ad447"
    },
    "advisory": "option under comparison, not the chosen design (2026-12-08)"
   },
   {
    "name": "system sim, film MARX in two phases (known fail: T3 precondition; see t3_early)",
    "status": "fail",
-   "summary": "FAIL film Marx system sim: T3 {'isec_pk_at_fire': 3.0952786e-07, 'vcap_0p49': 312.92389101935004, 'vcap_0p7': 300.26424328245}",
+   "summary": "FAIL film Marx system sim: T3 {'isec_pk_at_fire': 3.09329334e-07, 'vcap_0p49': 312.9159678667, 'vcap_0p7': 300.02549628245004}",
    "files": {
     "sim/marx_system.py": "ae70cedffdeb"
    },
@@ -89,7 +89,7 @@
   {
    "name": "T3 inside the charge, F",
    "status": "pass",
-   "summary": "SPLIT {'isec_pk': 0.0, 'vcap_0p19': 251.6733, 'vcap_0p32': 293.4215} PASS",
+   "summary": "SPLIT {'isec_pk': 0.0, 'vcap_0p19': 251.6709, 'vcap_0p32': 293.4161} PASS",
    "files": {
     "sim/t3_early.py": "3215884505af"
    },
@@ -98,7 +98,7 @@
   {
    "name": "T3 inside the charge, film MARX",
    "status": "pass",
-   "summary": "MARX {'isec_pk': 0.0, 'vcap_0p19': 237.6725, 'vcap_0p32': 278.6022} PASS",
+   "summary": "MARX {'isec_pk': 0.0, 'vcap_0p19': 237.6702, 'vcap_0p32': 278.5972} PASS",
    "files": {
     "sim/t3_early.py": "3215884505af"
    },
@@ -109,7 +109,7 @@
    "status": "pass",
    "summary": "DRC 0 errors (report checks/out/stimulus_a-drc.json)",
    "files": {
-    "board/stimulus_a.kicad_pcb": "806f510ab496",
+    "board/stimulus_a.kicad_pcb": "0dc37e9daf60",
     "board/stimulus_a.kicad_pro": "a1fed0e7712a",
     "board/stimulus_a.kicad_dru": "e07352e70872"
    }
@@ -119,7 +119,7 @@
    "status": "pass",
    "summary": "rules fire: all cases PASS",
    "files": {
-    "board/stimulus_a.kicad_pcb": "806f510ab496",
+    "board/stimulus_a.kicad_pcb": "0dc37e9daf60",
     "board/stimulus_a.kicad_dru": "e07352e70872",
     "checks/rules_fire.py": "09eca8ab9e70"
    }
@@ -127,9 +127,9 @@
   {
    "name": "board A: DRC record, every severity, tied to the board's sha256; no exempt part without a courtyard",
    "status": "pass",
-   "summary": "drc record: 0 errors, 0 unconnected, 56 warnings; no courtyard: none; board 806f510ab496",
+   "summary": "drc record: 0 errors, 0 unconnected, 56 warnings; no courtyard: none; board 0dc37e9daf60",
    "files": {
-    "board/stimulus_a.kicad_pcb": "806f510ab496",
+    "board/stimulus_a.kicad_pcb": "0dc37e9daf60",
     "board/stimulus_a.kicad_pro": "a1fed0e7712a",
     "board/stimulus_a.kicad_dru": "e07352e70872",
     "checks/drc_record.py": "da2d479b8b18"
@@ -140,17 +140,17 @@
    "status": "pass",
    "summary": "via in pad: 0 new, 0 baseline",
    "files": {
-    "board/stimulus_a.kicad_pcb": "806f510ab496"
+    "board/stimulus_a.kicad_pcb": "0dc37e9daf60"
    }
   },
   {
    "name": "board A: JLC rotation, origin and pin names from each part's EasyEDA footprint",
    "status": "pass",
-   "summary": "jlc rotation: 84 parts measured, 13 need a correction, 0 problem(s)",
+   "summary": "jlc rotation: 84 parts measured, 12 need a correction, 0 problem(s)",
    "files": {
-    "board/stimulus_a.kicad_pcb": "806f510ab496",
-    "checks/jlc_rotation.py": "64fd240d5616",
-    "gen/out/netlist_XFMR.json": "5cd03f70c19e"
+    "board/stimulus_a.kicad_pcb": "0dc37e9daf60",
+    "checks/jlc_rotation.py": "f8daa7898351",
+    "gen/out/netlist_XFMR.json": "04dfdd567716"
    }
   },
   {
@@ -158,13 +158,13 @@
    "status": "pass",
    "summary": "fab files: match the board",
    "files": {
-    "board/stimulus_a.kicad_pcb": "806f510ab496",
+    "board/stimulus_a.kicad_pcb": "0dc37e9daf60",
     "gen/fab_a.py": "ee79b91c7f3b",
-    "gen/out/fab_a/stimulus_a-gerbers.zip": "a40165ccc433",
-    "gen/out/fab_a/stimulus_a-bom.csv": "d5371ee2e582",
-    "gen/out/fab_a/stimulus_a-cpl.csv": "ae5eed3ebf0c",
+    "gen/out/fab_a/stimulus_a-gerbers.zip": "0e6f74009753",
+    "gen/out/fab_a/stimulus_a-bom.csv": "37c3523d6fee",
+    "gen/out/fab_a/stimulus_a-cpl.csv": "f01db299f5a2",
     "gen/out/fab_a/not-fitted.csv": "94394cc9be6c",
-    "gen/out/fab_a/owner-parts.csv": "8d96b1484dea"
+    "gen/out/fab_a/owner-parts.csv": "a12973ee2527"
    }
   },
   {
@@ -172,18 +172,27 @@
    "status": "pass",
    "summary": "schematic self-check: 55 nets, 0 problems",
    "files": {
-    "gen/out/netlist_XFMR.json": "5cd03f70c19e",
-    "gen/gen_sch_kicad_a.py": "b8e11e287677",
-    "board/sch_a/B1.kicad_sch": "4935d9d086c9",
-    "board/sch_a/B2.kicad_sch": "fb2b7a83350d",
+    "gen/out/netlist_XFMR.json": "04dfdd567716",
+    "gen/gen_sch_kicad_a.py": "05921fb775d6",
+    "board/sch_a/B1.kicad_sch": "063b459d3442",
+    "board/sch_a/B2.kicad_sch": "47f0f3eb6f5a",
     "board/sch_a/B3.kicad_sch": "c625c8677ab0",
     "board/sch_a/B4.kicad_sch": "c1a5015f1960",
-    "board/sch_a/B5.kicad_sch": "9296140b70f8",
-    "board/sch_a/B6.kicad_sch": "243be13cf445",
-    "board/sch_a/B7.kicad_sch": "dcdb0da65a5b",
+    "board/sch_a/B5.kicad_sch": "0e9e9cf21835",
+    "board/sch_a/B6.kicad_sch": "351c638f6e3d",
+    "board/sch_a/B7.kicad_sch": "27f47de5b767",
     "board/sch_a/B8.kicad_sch": "618aea9cc41e",
     "board/sch_a/B9.kicad_sch": "c1ce95e00b67",
     "board/sch_a/B11.kicad_sch": "282a32709c65"
+   }
+  },
+  {
+   "name": "parts: stress budget, every fitted part against its ratings at 340 V (normal) and 418 V (fault), -40..85 C",
+   "status": "pass",
+   "summary": "PASS stress budget",
+   "files": {
+    "checks/stress.py": "02c3aef3ca1c",
+    "gen/out/netlist_XFMR.json": "04dfdd567716"
    }
   }
  ]

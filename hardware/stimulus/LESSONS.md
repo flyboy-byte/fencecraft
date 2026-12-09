@@ -71,3 +71,12 @@ netlist before layout.
 - **2026-12-09 — clones can number the same lands the other way.** CJT's GH-compatible header numbers pin 1 where JST's
   footprint has pin 6. Pairing by number gave a 180° turn with the mounting tabs 3.45 mm off; the offset limit caught it.
 
+
+## 2026-12-09: a sim divider 0.4 % off the board hid inside a "pass" until the scale changed
+- **What happened:** the system sim's VCAP divider top was 11 MΩ; the board's is 4 × 2.74 = 10.96 MΩ. With R27 100k the
+  sim's stop (2.81 V) landed at 311.9 V; after R27 became 82.5k the new stop (2.331 V) landed at 313.1 V. The F SPLIT rail
+  tops out just under that, so ARM never stopped, the interlock (rightly) held FIRE off, and T3 failed with no pulse.
+- **Caught by:** `run_all.py` (the advisory F SPLIT check flipped from pass to fail on a value-only change).
+- **Lesson:** build the sim's sense divider from the same values as the generator, not a rounded number. And a charge
+  target within a volt or two of where a rail tops out fails as "never fires", not as a fault: keep the target
+  well under the charger's ceiling (the same point as STATE.md P12).

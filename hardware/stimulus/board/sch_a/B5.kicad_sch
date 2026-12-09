@@ -2650,7 +2650,7 @@
 				)
 			)
 		)
-		(property "Description" "lit = the store holds charge: don't touch HV (bench safety). Faint at 78 uA: look in shade"
+		(property "Description" "lit = the store holds charge: don't touch HV (bench safety). Faint at 78 uA: look in shade. Lite-On LTST-C170KRKT, -55..85 C (2026-12-09, P8; was C84256, -30 C)"
 			(at 99.06 91.44 0)
 			(hide yes)
 			(effects
@@ -2659,7 +2659,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C84256"
+		(property "LCSC" "C94868"
 			(at 99.06 91.44 0)
 			(hide yes)
 			(effects

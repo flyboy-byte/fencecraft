@@ -4,19 +4,19 @@ Scope CHOSEN (owner, 2026-12-09): multimeter tests only; the pulse-shape test (o
 this board's plan. Adapted from the draft in `SCOPE.md` §6; corrected after audit round 2 (F2, F3, F6, F9). Read
 `handling-a.md` first. Terminals as printed on the silkscreen; wiring in `board-a-guide.md`.
 
-**Reading the store:** meter on J2 "5 VCAP" to J2 "2 GND". Store volts ≈ 110.6 × reading (divider 4 × 2.74 MΩ + 100 kΩ).
-150 V reads 1.36 V; 312 V reads 2.82 V; **30 V reads 0.27 V, which is "discharged" everywhere in these docs.**
+**Reading the store:** meter on J2 "5 VCAP" to J2 "2 GND". Store volts ≈ 133.8 × reading (divider 4 × 2.74 MΩ + 82.5 kΩ; R27 was 100 kΩ until 2026-12-09, STATE.md P13).
+150 V reads 1.12 V; 312 V reads 2.33 V; **30 V reads 0.22 V, which is "discharged" everywhere in these docs.**
 
 **The OV cut:** 325 V nominal (U2's internal 1.248 V reference × the 4 × 2.74 MΩ + 42.2 kΩ divider). U2 (TP2021) runs
 from VBAT, so the cut works whether or not ARM is running (changed 2026-12-09: the old comparator ran from the ARM pump,
 which gives only ~1-1.7 V; STATE.md P1-P3). The reference is 1.230-1.265 V (3PEAK datasheet). With 1 % resistors, the
 drift over -40..85 °C and the offset, the cut lands between 311 and 340 V (arithmetic worst case; ~316-335 V RSS). That
-reads 2.78-3.10 V at VCAP once the VCAP divider's own 1 % is included (CALCULATED). The low end sits under the 312 V
-firmware target: if VCAP stops rising just under 2.81 V, the cut has stopped it, which is not a fault.
+reads 2.28-2.59 V at VCAP once the VCAP divider's own 1 % is included (CALCULATED). The low end sits under the 312 V
+firmware target: if VCAP stops rising just under 2.33 V, the cut has stopped it, which is not a fault.
 
 **Two stages, because of the bare board (handling step 4):** some HV gaps inside parts (Q4 0.53 mm) are thin uncoated.
 **Stage 1** runs every sequencing test with the store stopped at **150 V or less**: the drive stops ARM when VCAP
-reaches 1.36 V. **Stage 2** (the tests marked ★, full voltage) only after the HV side is conformal-coated. Running
+reaches 1.12 V. **Stage 2** (the tests marked ★, full voltage) only after the HV side is conformal-coated. Running
 stage 2 bare, in dry air, is the owner's call to make knowingly; write it down if so.
 
 **Load, PROPOSED (Claude):** no output transformer exists yet (blocker 1), so a dummy primary load goes across P1 and P2:
@@ -40,14 +40,14 @@ blocker 2 (the real pulse is ~280 A). Nothing goes on S2 or E2, so HIT reads 0 h
 | T1 | 1 | Unpowered: meter across J3 "1+" to "2-", then P1 (meter +) to J4 | resistance | J3: > 1 kΩ (rising while C1-C3 charge is fine). P1 to J4: rising toward ~1.9 MΩ (the four dividers in parallel) as the film caps charge; leads reversed, D4 reads as a diode |
 | T2 | 1 | Battery on J3, ARM and FIRE held low; **wait 5 minutes** (C3, a 220 µF polymer, soaks in) | battery current (meter in series) | < 20 µA. Expected: U1 and U5 quiescent only (U2 is unpowered while ARM is idle). Higher: note it, don't fail: C3's leakage spec alone allows ~140 µA |
 | T3 | 1 | ARM held high 30 s, then low 30 s, then open 30 s (`H`, `L`, `O`) | VCAP | < 0.05 V each time (store < 5 V): a held level never charges |
-| T4 | 1 | ARM running; the drive stops ARM at VCAP 1.36 V (`t`) | VCAP; seconds to reach it | reaches 1.36 V (150 V); write down the time |
-| T5 | 1 | Charge to 150 V, stop ARM, wait 50 ms, one FIRE edge (`p`; FIRE is accepted only from ~5 ms after ARM stops, when the pump rail has decayed, to ~0.4 s, when the dump starts; INF from the RC values) | VCAP before and after; the 10 Ω warms | falls to < 0.27 V; one click; nothing else hot |
-| T6 | 1 | FIRE held high while ARM runs (the drive still stops ARM at 1.36 V; `F`, then `t`, then `F` to end) | VCAP over 30 s | recharges to 1.36 V: one pulse per edge, not per level |
-| T7 | 1 | Charge to 150 V, stop ARM, no FIRE (`t`) | VCAP against time | < 0.27 V within 2 s: the dump works |
-| T8 | 1 | Hold at VCAP ~1 V (`h`), then pull the battery from J3 **and type `x` at the same moment**. The drive must drop ARM and FIRE as the battery goes; a drive that keeps running holds the dump off and fails a good board (round 3 R3-1). Its own VBAT watch sees the pull only once the charger loads the rail (C1-C3 hold it otherwise; tens of ms, round 4 R4-1), so `x` makes the test not depend on that | VCAP; any click from the load; the drive's STOP line | no pulse; VCAP < 0.27 V within 2 s: the dump path works on battery loss |
-| T4★ | 2 | ARM running with no stop (as if the firmware never stopped), 60 s (`FULL`) | VCAP peak | 2.81-3.11 V (317-337 V): the independent OV cut holds, not firmware. Record the value |
+| T4 | 1 | ARM running; the drive stops ARM at VCAP 1.12 V (`t`) | VCAP; seconds to reach it | reaches 1.12 V (150 V); write down the time |
+| T5 | 1 | Charge to 150 V, stop ARM, wait 50 ms, one FIRE edge (`p`; FIRE is accepted only from ~5 ms after ARM stops, when the pump rail has decayed, to ~0.4 s, when the dump starts; INF from the RC values) | VCAP before and after; the 10 Ω warms | falls to < 0.22 V; one click; nothing else hot |
+| T6 | 1 | FIRE held high while ARM runs (the drive still stops ARM at 1.12 V; `F`, then `t`, then `F` to end) | VCAP over 30 s | recharges to 1.12 V: one pulse per edge, not per level |
+| T7 | 1 | Charge to 150 V, stop ARM, no FIRE (`t`) | VCAP against time | < 0.22 V within 2 s: the dump works |
+| T8 | 1 | Hold at VCAP ~0.82 V, ~110 V (`h`), then pull the battery from J3 **and type `x` at the same moment**. The drive must drop ARM and FIRE as the battery goes; a drive that keeps running holds the dump off and fails a good board (round 3 R3-1). Its own VBAT watch sees the pull only once the charger loads the rail (C1-C3 hold it otherwise; tens of ms, round 4 R4-1), so `x` makes the test not depend on that | VCAP; any click from the load; the drive's STOP line | no pulse; VCAP < 0.22 V within 2 s: the dump path works on battery loss |
+| T4★ | 2 | ARM running with no stop (as if the firmware never stopped), 60 s (`FULL`) | VCAP peak | 2.28-2.59 V (311-340 V): the independent OV cut holds, not firmware. Record the value |
 | T5★ | 2 | From T4★: stop ARM, wait 50 ms, one FIRE edge | as T5 | as T5 |
-| T7★ | 2 | From T4★: stop ARM, no FIRE | as T7 | < 0.27 V within 2 s |
+| T7★ | 2 | From T4★: stop ARM, no FIRE | as T7 | < 0.22 V within 2 s |
 
 The earlier draft's "OV cut holds" test is T4★ here, and its brown-out test is T8.
 

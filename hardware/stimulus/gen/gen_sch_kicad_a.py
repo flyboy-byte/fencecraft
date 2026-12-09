@@ -247,7 +247,7 @@ NOTES = {
            (30.48, 116.84, 'Q4 dumps the store through R16+R17 (20 k) when CHGS falls: about 1 s after ARM stops.'),
            (30.48, 120.65, 'While ARM runs, CHGS holds Q5 on and DG low. The lamp chain bleeds ~78 uA; D20 lit = store charged.')],
     'B6': [(53.34, 64.77, 'VS1 235 V'), (53.34, 72.39, 'VS2 157 V'), (53.34, 80.01, 'VS3 80 V'), (25.4, 53.34, 'HV 312 V'),
-           (30.48, 116.84, 'VCAP = store / 110.6: 312 V reads 2.82 V, 30 V reads 0.27 V.')],
+           (30.48, 116.84, 'VCAP = store / 133.8: 312 V reads 2.33 V, 30 V reads 0.22 V, 418 V (fault) 3.12 V.')],
     'B7': [(30.48, 116.84, 'A FIRE edge gives one ~120 us gate pulse at VBAT level (U5 Schmitt, C12 x R29). A held level does nothing.'),
            (30.48, 124.46, 'R290 limits the edge current so Q6 can hold FT low against it (sim/interlock_fix.cir).'),
            (30.48, 120.65, 'Q6 holds FT low while CHGF is up: no FIRE while the charger runs.')],

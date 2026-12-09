@@ -124,9 +124,9 @@ row("R1 R2 R4 R10 R12 R13 R14 R15 R22 R27 R28 R29 R30 R31 R32 R33 R37 R38 R271 R
 
 # ---------------- interface: the MCU ADC pin (off this board, but stressed by it)
 row("VCAP_ADC", "nRF52840 GPIO (collar board)", None, "",
-    [("pin V", 3.6, "V", VN * 100e3 / 11.06e6, VF * 100e3 / 11.06e6, "abs",
-      "nRF52840 absolute max VDD + 0.3 V at VDD 3.3 (INF: product spec not read here); source ~99 kOhm. With the MCU unpowered "
-      "a charged store drives ~30 uA into the pin's protection diode (STATE.md P13)")])
+    [("pin V", 3.6, "V", VN * 82.5e3 / 11.0425e6, VF * 82.5e3 / 11.0425e6, "abs",
+      "nRF52840 absolute max VDD + 0.3 V at VDD 3.3 (INF: product spec not read here); R27 82.5 kOhm since 2026-12-09 (was 100k: 3.78 V at 418 V); source ~82 kOhm. With the MCU unpowered "
+      "a charged store drives ~25 uA into the pin's protection diode (STATE.md P13)")])
 
 
 def level(n, f, rating, kind):

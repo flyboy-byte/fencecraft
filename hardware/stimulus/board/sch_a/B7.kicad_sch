@@ -1572,7 +1572,7 @@
 				)
 			)
 		)
-		(property "Description" "Schmitt buffer: clean ~120 us FIRE pulse at VBAT level; Q6 still holds FT low while CHG_FAST is up"
+		(property "Description" "Schmitt buffer: clean ~120 us FIRE pulse at VBAT level; Q6 still holds FT low while CHG_FAST is up. Diodes Inc 74LVC1G17W5-7 (2026-12-09, P9: was the TECH PUBLIC clone C52098145, image-only datasheet); VT+ 1.50-2.00 V at 3 V, 2.16-2.74 V at 4.5 V (DS35124 p.3)"
 			(at 93.98 69.85 0)
 			(hide yes)
 			(effects
@@ -1581,7 +1581,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C52098145"
+		(property "LCSC" "C151394"
 			(at 93.98 69.85 0)
 			(hide yes)
 			(effects

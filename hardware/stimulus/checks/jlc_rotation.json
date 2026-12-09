@@ -940,9 +940,9 @@
  "R27": {
   "correction": 0,
   "cpl_rot": 0.0,
-  "fit_mm": 0.088,
+  "fit_mm": 0.087,
   "kicad_rot": 0.0,
-  "lcsc": "C149504",
+  "lcsc": "C3013228",
   "origin_offset_mm": 0.0,
   "paired_by": [
    "number"

@@ -66,5 +66,5 @@ Normal = store at 340 V (OV cut worst high), cell 4.2 V. Fault = OV cut failed, 
 | D20 | Lite-On LTST-C170KRKT | -55..85 °C (JLC listing) | IF | 20 mA | 0.0845 | 0.104 | 0 % | OK | listing 20 mA; 4 x 1 MOhm chain from the store |
 | C4 C7 C8 C9 C10 C11 C12 C13 C14 C20 | 50 V MLCC (X7R / NP0) | -55..125 °C (X7R / NP0 class) | V | 50 V | 15 | 15 | 30 % | OK | 50 V parts; highest is C10 on DG (15 V clamp), the rest <= 4.2 V |
 | R1 R2 R4 R10 R12 R13 R14 R15 R22 R27 R28 R29 R30 R31 R32 R33 R37 R38 R271 R290 | UNI-ROYAL / FOJAN 0805 | -55..155 °C (JLC listing) | V | 150 V | 4.2 | 4.2 | 3 % | OK | 0805 150 V working; low-voltage nodes (R10 1.6 V at fault) |
-| VCAP_ADC | nRF52840 GPIO (collar board) | — | pin V | 3.6 V | 3.07 | 3.78 | 85 % | FAIL | nRF52840 absolute max VDD + 0.3 V at VDD 3.3 (INF: product spec not read here); source ~99 kOhm. With the MCU unpowered a charged store drives ~30 uA into the pin's protection diode (STATE.md P13) |
+| VCAP_ADC | nRF52840 GPIO (collar board) | — | pin V | 3.6 V | 2.54 | 3.12 | 71 % | OK | nRF52840 absolute max VDD + 0.3 V at VDD 3.3 (INF: product spec not read here); R27 82.5 kOhm since 2026-12-09 (was 100k: 3.78 V at 418 V); source ~82 kOhm. With the MCU unpowered a charged store drives ~25 uA into the pin's protection diode (STATE.md P13) |
 <!-- STRESS:end -->

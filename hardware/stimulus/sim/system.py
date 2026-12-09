@@ -7,7 +7,7 @@ Models (PROPOSED (Claude) 2026-12-08; values from BLOCKS.md, parasitics guessed)
   ARM       the wave itself isn't simulated; its charge pump is its Thevenin fit (2026-12-09, sim/pump_thevenin.cir: the
             real 40 kHz / 1.7 us pump gives 3.08 V at 1 MOhm, 2.61 V at 100k, 2.01 V at 33k, 1.44 V at 15k): 3.15 V behind
             17 kOhm and a diode. Until 2026-12-09 this was 4.5 V behind 1 kOhm, which hid P1-P3 (STATE.md).
-  firmware  stops ARM when the VCAP ADC reads 2.81 V (312 V), unless the case says it never stops.
+  firmware  stops ARM when the VCAP ADC reads 2.331 V (312 V; R27 82.5k since 2026-12-09), unless the case says it never stops.
   SCR       behavioural latch: on when gate-cathode > 0.8 V, off when its current falls under 40 mA (I_H) with no gate.
   output    1:40 linear transformer (Lm 2 mH, leakage 1 uH, 7.5 uH series, 100 ohm secondary) into 400 ohm, secondary
             return through a 0.5 ohm shunt to GND (B11 A), peak hold to HIT.
@@ -34,7 +34,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
 
 NET = """* pulse stage system
-.param vtgt=2.81
+.param vtgt=2.331
 VBAT vb 0 PWL({vbat})
 VARMC armc 0 PWL({arm})
 VFIRE fire 0 PWL({fire})
@@ -72,8 +72,8 @@ MDMP dmp gd 0 0 NDMP
 .model NDMP VDMOS(Vto=3.5 Kp=0.05 Rd=160 BV=600)
 RDMP vc dmp 20k
 * ---- B6 VCAP sense
-RST vc adc 11Meg
-RSB adc 0 100k
+RST vc adc 10.96Meg
+RSB adc 0 82.5k
 CSA adc 0 100n
 * ---- B7 FIRE one-shot, interlock, Schmitt buffer + emitter-follower gate drive (reworked 2026-12-08, gen_sch.py U5/Q7/R32)
 RFS fire fx 10k

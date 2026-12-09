@@ -108,7 +108,7 @@ their pulse curve). Passive bleed with no dump: the two dividers and the gate fe
 | Dump through the output transformer (fire into the load) | no extra parts | a shock as the way to make safe: no |
 
 ## B6 VCAP sense
-11 MΩ (4 × 2.74 MΩ 1206, each ≤ 85 V) / 100 kΩ → 312 V = 2.81 V, 330 V = 2.97 V; 100 nF at the ADC pin (MCU ADC needs a
+11 MΩ (4 × 2.74 MΩ 1206, each ≤ 85 V) / ~~100 kΩ → 312 V = 2.81 V~~ 82.5 kΩ (2026-12-09, P13) → 312 V = 2.33 V, 418 V = 3.12 V; 100 nF at the ADC pin (MCU ADC needs a
 low source impedance). Independent of the OV divider (one failed resistor can't defeat both). Open: 1206 resistor
 working voltage and tolerance stack.
 

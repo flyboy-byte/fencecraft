@@ -1413,7 +1413,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C133065"
+		(property "LCSC" "C225129"
 			(at 60.96 105.41 0)
 			(hide yes)
 			(effects
@@ -1589,7 +1589,7 @@
 				)
 			)
 		)
-		(property "Description" "bench: one Li-ion cell straight in (pin 1 +). Only one battery at a time: not both this and the collar's VBAT on J1/J2. Rated -25 C (bench only)"
+		(property "Description" "bench: one Li-ion cell straight in (pin 1 +). Only one battery at a time: not both this and the collar's VBAT on J1/J2. CJT A2001WV-2P, PH-compatible, -40..105 C (2026-12-09, P8; was JST B2B-PH-K C131337, -25 C)"
 			(at 60.96 140.97 0)
 			(hide yes)
 			(effects
@@ -1598,7 +1598,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C131337"
+		(property "LCSC" "C48580004"
 			(at 60.96 140.97 0)
 			(hide yes)
 			(effects

@@ -187,7 +187,7 @@ P("D20", "LED red", "LED0805", {"1": "GND", "2": "LEDA"}, "B5", "lit = the store
 # ---- B6 VCAP sense
 for i, (a, b) in enumerate([("HV", "VS1"), ("VS1", "VS2"), ("VS2", "VS3"), ("VS3", "VCAP_ADC")]):
     R(f"R{23+i}", "2.74M 1%", a, b, "B6", "VCAP divider top, independent of the OV divider", fp="1206")
-R("R27", "100k 1%", "VCAP_ADC", "GND", "B6", "312 V -> 2.81 V")
+R("R27", "82.5k 1%", "VCAP_ADC", "GND", "B6", "store / 133.8: 312 V -> 2.33 V, 418 V (TVS fault ceiling) -> 3.12 V, under the MCU pin limit (P13, owner 2026-12-09; was 100k: 3.78 V at 418 V)", lcsc="C3013228")
 C("C11", "100nF", "VCAP_ADC", "GND", "B6", "low source impedance for the ADC")
 # ---- B7 FIRE one-shot and interlock
 R("R28", "100k", "FIRE", "GND", "B7", "FIRE pull-down (pinmap.csv)")

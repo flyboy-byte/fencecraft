@@ -63,6 +63,8 @@ class BoardHal final : public op::CollarHal, public op::RadioHal, public op::Sti
   // StimHal: no pulse stage on this board
   void set_arm(bool) override {}
   void fire_edge() override {}
+  // Pulse board A, when fitted: store mV = 133.8 x the VCAP_ADC pin mV (4 x 2.74 MOhm over 82.5 kOhm, R27 since
+  // 2026-12-09; was 110.6 with 100 kOhm). hardware/stimulus/STATE.md P13.
   uint32_t vcap_mv() override { return 0; }
 
   // Called from driver callbacks (other contexts)

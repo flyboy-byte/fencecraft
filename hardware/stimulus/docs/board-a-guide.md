@@ -38,7 +38,7 @@ pulse per edge. The pulse is never commanded over the air; firmware limits live 
 | J2 "2 GND" | MCU ground, scope ground | the only ground to clip the scope to |
 | J2 "3 ARM" | MCU output, 3.3 V square wave | a held level disarms |
 | J2 "4 FIRE" | MCU output, 3.3 V edge | one edge, one pulse |
-| J2 "5 VCAP" | MCU ADC input, 0-3.3 V | store volts ≈ 110.6 × this |
+| J2 "5 VCAP" | MCU ADC input, 0-3.3 V | store volts ≈ 133.8 × this (R27 82.5 kΩ since 2026-12-09) |
 | J2 "6 HIT" | MCU ADC input, 0-3.0 V | peak of the delivered current |
 | J1 | the collar cable, pins as J2 | GH-compatible 6-pin (CJT A1257WR-S-6P, -40 °C); J1 and J2 are the same nets, use one. Pin 1 is the end marked on the silkscreen; CJT's own drawing numbers that end 6, so count from the silkscreen mark, not the part's moulding |
 | P1 | T2 primary, start | **HV, 312 V whenever charged** |
