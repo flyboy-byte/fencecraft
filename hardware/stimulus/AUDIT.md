@@ -126,7 +126,7 @@ taken as the owner's word as relayed, not heard here directly.
 | CL6 | NOTE | CANDIDATE.md | D4 sizing listed as ordinary design work and as blocker 2 | Keep under blocker 2 only | fixed |
 | CL7 | NOTE | PLAN.md | Spare-transformer measurement dropped from the dated order | Measure it in parallel with the board | fixed (PLAN.md) |
 | GP-F3 | NOTE | — | Physical qualification open | Separate an order gate from a use gate | fixed (PLAN.md) |
-| GP-F4 | NOTE | pack INDEX | Generate / record / review / authorise are different states | Say which state the pack is in | fixed (PROMPT.md) |
+| GP-F4 | NOTE | pack INDEX | Generate / record / review / authorise are different states | Say which state the pack is in | ~~fixed (PROMPT.md)~~ **wrongly marked fixed**: round 2 found nothing in the pack. Fixed for real 2026-12-09 after round 2 (PROMPT.md "State of this pack") |
 | Docs: schematic | GAP | — | No drawn schematic ("the biggest gap") | Generate one | done: `board/sch_a/schematic_a.pdf`, 10 block sheets from `gen/gen_sch_kicad_a.py`; its self-check matches the netlist on all 54 nets |
 | Docs: wiring, assembly, block diagram, voltage map | GAP | — | Asked for in the findings' documentation set | Write them | done: `docs/board-a-guide.md` (block diagram, wiring by silkscreen terminal, net voltage map), `docs/assembly-a.pdf` from `gen/assembly_a.py` |
 | Docs: bring-up, handling | GAP | — | Bring-up draft needed the owner's agreement | Agree and write | done: `docs/bringup-a.md` (owner 2026-12-09: multimeter only, T10 dropped; dummy 10 Ω primary load PROPOSED), `docs/handling-a.md` |

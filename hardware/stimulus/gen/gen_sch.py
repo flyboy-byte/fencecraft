@@ -244,7 +244,7 @@ P("T2", "output transformer (off board)", "PAD3", {"P1": "HV", "P2": "SW", "S2":
   "XFMR: fence-energiser or hand-wound part on wire pads; S2 at the end that swings positive (sim/system.py note)",
   variants=("XFMR",))
 P("J4", "GND wire pad", "PAD1", {"1": "GND"}, "B9", "XFMR bench pad (round 1, CL3/CL5): bleed the store from P1 (HV) to here with a resistor; cathode of a swap-in SCR; anode of a swap-in freewheel diode (lift D4 first)", variants=("XFMR",))
-P("J5", "SCR gate wire pad", "PAD1", {"1": "GO"}, "B9", "XFMR bench pad (round 1, CL3): gate of a swap-in SCR or flash IGBT (anode on P2, cathode on J4). Lift R35 first: Q8's cathode then floats and Q8 can't conduct", variants=("XFMR",))
+P("J5", "SCR gate wire pad", "PAD1", {"1": "GO"}, "B9", "XFMR bench pad (round 1, CL3): gate of a swap-in SCR (anode on P2, cathode on J4; fit 1k + 10nF G-K at the part, R33/C13 stay on Q8's cathode). Not for an IGBT: the ~120 us FIRE pulse would turn one off mid-pulse (round 2 F4). Lift R35 first: Q8's cathode then floats and Q8 can't conduct", variants=("XFMR",))
 # SPLIT (stint 3, 2026-12-08; owner reversed 600 V, #116 c, designed for completeness): +-312 V, 624 V across a
 # 1:20 transformer. Second ATB on the same NMOS (sim/charger_split.py), its secondary wound the other way.
 P("T4", "TDK ATB322524-0110", "ATB", {"1": "VBAT", "4": "DRAIN", "2": "NA", "3": "NB"}, "B9-Split",

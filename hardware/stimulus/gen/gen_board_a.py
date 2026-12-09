@@ -239,16 +239,29 @@ def project(path):
 
 def rules():
     """DRC rules: pairwise class clearances, footprint-internal exemptions, JLC basics."""
-    cls = lambda c: "A.NetClass == 'Default'" if c == "LV" else f"A.hasNetclass('{c}')"   # names come back as 'HV,Default'
+    # LV = in none of the named classes. Not `A.NetClass == 'Default'`: in KiCad 10 every class also carries Default, so
+    # that test matched HV and MV copper too, and the later MV3-LV rule (0.6 mm) overrode HV-MV3 and MV1-MV3 (1.25 mm).
+    # Caught by checks/rules_fire.py, round 2 (2026-12-09).
+    lv = "(" + " && ".join(f"!A.hasNetclass('{c}')" for c in CLASSES) + ")"
+    cls = lambda c: lv if c == "LV" else f"A.hasNetclass('{c}')"
     out = ["(version 1)"]
     for (a, b), v in PAIR_MIN.items():
         ca, cb = cls(a), cls(b).replace("A.", "B.")
         out.append(f"(rule \"{a}-{b}\" (constraint clearance (min {v}mm)) (condition \"({ca} && {cb}) || ({ca.replace('A.', 'B.')} && {cb.replace('B.', 'A.')})\"))")
+    # Same class, different nets: HV nets can be a full store apart (SEC swings to -43 V while HV is 312 V: 355 V), so
+    # 2.5 mm; MV nets of one class sit at the same step of parallel chains (OV1 248, VS1 235, GF1 238, LC1 234 V: < 20 V
+    # apart, bringup-a.md voltage map), so 0.6 mm. Before round 2 these pairs were checked only by accident (the LV bug).
+    for c, v in (("HV", 2.5), ("MV1", 0.6), ("MV2", 0.6), ("MV3", 0.6)):
+        out.append(f"(rule \"{c}-{c}\" (constraint clearance (min {v}mm)) (condition \"A.hasNetclass('{c}') && B.hasNetclass('{c}') && A.NetName != B.NetName\"))")
+    # Exemptions cover only copper on the part's OWN nets inside its courtyard (its pads and the tracks leaving them),
+    # never a foreign track passing through (round 2 F5: the first version exempted anything in the courtyard).
+    parts = {p["ref"]: p for p in json.load(open(os.path.join(HERE, "out", "netlist_XFMR.json")))["parts"]}
+    own = lambda r, X: "(" + " || ".join(f"{X}.NetName == '{n}'" for n in sorted(set(parts[r]["pins"].values()))) + ")"
     for r in EXEMPT:
-        out.append(f"(rule \"inside {r}\" (constraint clearance (min 0.2mm)) (condition \"A.intersectsCourtyard('{r}') && B.intersectsCourtyard('{r}')\"))")
+        out.append(f"(rule \"inside {r}\" (constraint clearance (min 0.2mm)) (condition \"A.intersectsCourtyard('{r}') && B.intersectsCourtyard('{r}') && {own(r, 'A')} && {own(r, 'B')}\"))")
     for r in NEAR:
         # the maker's own primary-to-secondary pad gap on T1 is 0.78 mm: HV copper next to it may come no closer than that
-        out.append(f"(rule \"near {r}\" (constraint clearance (min 0.75mm)) (condition \"(A.intersectsCourtyard('{r}') || B.intersectsCourtyard('{r}')) && (A.hasNetclass('HV') || B.hasNetclass('HV'))\"))")
+        out.append(f"(rule \"near {r}\" (constraint clearance (min 0.75mm)) (condition \"(A.intersectsCourtyard('{r}') || B.intersectsCourtyard('{r}')) && (A.hasNetclass('HV') || B.hasNetclass('HV')) && {own(r, 'A')} && {own(r, 'B')}\"))")
     out.append("(rule \"edge\" (constraint edge_clearance (min 0.5mm)))")
     return "\n".join(out) + "\n"
 

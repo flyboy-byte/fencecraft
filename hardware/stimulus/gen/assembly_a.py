@@ -61,11 +61,16 @@ def main():
                 else:
                     r = 0.35 if min(mm(s.x), mm(s.y)) > 0.7 else 0.2
                     ax.add_patch(plt.Circle((cx, cy_), r, fill=False, lw=0.5))
+            if ref == 'T2':   # three separate wire pads: name each, and mark the one that carries the store (round 2 F7)
+                for pad in fp.Pads():
+                    c = pad.GetPosition()
+                    ax.text(mm(c.x) - x0, mm(c.y) - y0 + 3.2, pad.GetNumber() + (' = HV 312 V' if pad.GetNumber() == 'P1' else ''),
+                            ha='center', va='top', fontsize=8, weight='bold', color='red' if pad.GetNumber() == 'P1' else 'black')
             xs, ys = [q[0] for q in pts], [q[1] for q in pts]
             if dnf:
                 ax.plot([min(xs), max(xs)], [min(ys), max(ys)], color='red', lw=0.8)
                 ax.plot([min(xs), max(xs)], [max(ys), min(ys)], color='red', lw=0.8)
-            big = (max(xs) - min(xs)) > 12
+            big = (max(xs) - min(xs)) > 12 and ref != 'T2'
             if big:
                 ax.text((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, ref + (' (DNP)' if dnf else ''),
                         ha='center', va='center', fontsize=11, weight='bold')

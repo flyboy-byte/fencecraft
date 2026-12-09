@@ -8,6 +8,10 @@ Round 1 lesson (LESSONS.md, 2026-12-09): rules written `A.NetClass == 'HV'` neve
 net in a temporary copy (with the .kicad_pro and .kicad_dru beside it) and expects a clearance error naming the rule:
   HV-LV   R37 (HIT peak hold, LV) dropped 1.5 mm from the HV trunk         expects rule 'HV-LV'   (2.5 mm)
   MV1-LV  R37 dropped 0.8 mm beside an MV1 chain node (R7 pad 1, OV1)      expects rule 'MV1-LV'  (1.25 mm)
+  HV-PWR  C1 (VBAT/GND) dropped 1.3 mm from the HV trunk                    expects rule 'HV-PWR'  (2.5 mm)
+  HV-MV3  R8 (OV2/OV3) dropped 1.0 mm from the HV trunk                     expects rule 'HV-MV3'  (1.25 mm)
+  foreign track inside Q4: an LV track 0.5 mm from Q4's drain, inside its courtyard  expects 'HV-LV' (the exemption
+          covers only Q4's own nets; round 2 F5)
   edge    R37 at the board edge                                              expects an edge clearance error
 Exit 0 only if every case fires and the unbroken board has no clearance error.
 """
@@ -48,6 +52,17 @@ def put(ref, x, y):
     return f
 
 
+def foreign_track(b):
+    """An LV track (net HIT) through Q4's courtyard, 0.5 mm from its 312 V drain pad: the exemption must not cover it."""
+    pad = [p for p in b.FindFootprintByReference('Q4').Pads() if p.GetNumber() == '3'][0]
+    c, sz = pad.GetPosition(), pad.GetSize()
+    y = c.y - sz.y // 2 - mm(0.5 + 0.1)          # track edge 0.5 mm above the pad (width 0.2 mm)
+    t = pcbnew.PCB_TRACK(b)
+    t.SetStart(pcbnew.VECTOR2I(c.x - mm(0.8), y)); t.SetEnd(pcbnew.VECTOR2I(c.x + mm(0.8), y))
+    t.SetWidth(mm(0.2)); t.SetLayer(pcbnew.F_Cu); t.SetNet(b.FindNet('HIT'))
+    b.Add(t)
+
+
 def main():
     base = [x for x in drc(PCB) if x['type'] == 'clearance' and x['severity'] == 'error']
     print(f"{'ok  ' if not base else 'FAIL'} unbroken board: {len(base)} clearance errors")
@@ -59,7 +74,10 @@ def main():
     px, py = pad.GetPosition().x, pad.GetPosition().y
     edge = b.GetBoardEdgesBoundingBox()
     ok = not base
-    ok &= case('HV-LV', put('R37', tx - mm(0.75 + 1.5 + 1.5), ty), lambda x: "'HV-LV'" in x['description'] or "'HV-PWR'" in x['description'])
+    ok &= case('HV-LV', put('R37', tx - mm(0.75 + 1.5 + 1.5), ty), lambda x: "'HV-LV'" in x['description'])
+    ok &= case('HV-PWR', put('C1', tx - mm(0.75 + 1.5 + 1.3), ty), lambda x: "'HV-PWR'" in x['description'])
+    ok &= case('HV-MV3', put('R8', tx - mm(0.75 + 1.0 + 1.6), ty), lambda x: "'HV-MV3'" in x['description'])
+    ok &= case('foreign track inside Q4', foreign_track, lambda x: "'HV-LV'" in x['description'] and 'HIT' in str(x['items']))
     ok &= case('MV1-LV', put('R37', px, py + mm(0.9 + 0.8 + 0.7)), lambda x: "'MV1-LV'" in x['description'] or "'MV1-PWR'" in x['description'])
     ok &= case('edge', put('R37', edge.GetRight() - mm(0.6), edge.GetTop() + mm(30)), lambda x: 'edge' in x['type'])
     print('rules fire:', 'all cases PASS' if ok else 'FAILED')

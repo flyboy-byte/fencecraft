@@ -33,7 +33,7 @@ HAND = {   # through-hole: the owner solders these (STATE.md, 2026-12-08); bough
 }
 WIRES = {'T2': 'off-board output transformer: wire pads P1 P2 S2, no part', 'E2': 'electrode 2 wire pad, no part',
          'J4': 'GND wire pad (bleed resistor to P1; swap-in SCR cathode; swap-in diode anode), no part',
-         'J5': 'SCR gate wire pad (swap-in SCR or IGBT gate), no part'}
+         'J5': 'SCR gate wire pad (swap-in SCR gate), no part'}
 LAYERS = 'F.Cu,B.Cu,F.Paste,B.Paste,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,Edge.Cuts'
 FAB_WARN = ('hole_to_hole', 'copper_edge_clearance', 'drill_out_of_range', 'annular_width', 'hole_clearance')
 

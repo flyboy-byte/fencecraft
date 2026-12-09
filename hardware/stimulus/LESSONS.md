@@ -35,3 +35,10 @@ netlist before layout.
   and keeps the first with 0 errors and 0 unconnected, then removes router vias and stubs that DRC calls dangling.
 - **KiCad's fab-layer plot is unreadable for 0805 parts** (names inside pads). The assembly drawing is drawn from board
   data instead (`gen/assembly_a.py`).
+- **`A.NetClass == 'Default'` is not "low voltage" in KiCad 10.** Every class also carries Default, so the LV test matched
+  HV and MV copper too, and the later MV3-LV rule (0.6 mm) overrode HV-MV3 and MV1-MV3 (1.25 mm). DRC stayed clean, so
+  nothing showed. Caught 2026-12-09 when round 2 (F5) asked for an HV-MV3 case in `checks/rules_fire.py` and it didn't
+  fire. Fix: LV = none of the named classes. Write a fire case for every rule, not a sample.
+- **A courtyard exemption covers whatever crosses the courtyard.** `intersectsCourtyard` exempted any track passing
+  through Q4 or T1, not only the part's own copper. Now limited to the part's own nets; a fire case proves a foreign
+  track still fails (round 2 F5).

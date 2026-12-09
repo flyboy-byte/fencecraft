@@ -8,6 +8,10 @@ Treat every conclusion in our documents as a claim to test against the files and
 to ~312 V, and an SCR discharges it into an off-board output transformer. It stores ~0.8 J at 312 V: lethal-adjacent
 energy on a hand-held board, so clearances, the discharge paths and the assembly files matter. Nothing has been built.
 
+**State of this pack:** a design moves through four states: *generated* (the generators made the files), *checked*
+(`checks/run_all.py` passed on them: `last_run.json`), *independently reviewed* (you, now) and *authorised* (the owner
+releases with `checks/release.py` and places the order). This pack is **checked, under review**: not authorised.
+
 **Read, in this order:**
 1. `TASKS.md`: the work list (TK1 ... TK7), in order of value, with how to check each with and without a shell.
 2. `HANDOFF.md`: what the board is, what to check first, and what is **known and accepted** (don't re-report those).

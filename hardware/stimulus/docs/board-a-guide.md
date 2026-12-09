@@ -6,6 +6,8 @@ per block below. Parts on the board: `docs/assembly-a.pdf`. Handling first: `doc
 
 ## Block diagram
 
+A picture of this diagram is `block-a.png` (for viewers without mermaid).
+
 ```mermaid
 flowchart LR
   MCU["collar MCU<br/>(J1 cable, or J2 header)"] -- "ARM square wave" --> B4["B4 ARM detect<br/>charge pump"]
@@ -45,23 +47,23 @@ pulse per edge. The pulse is never commanded over the air; firmware limits live 
 | E2 | electrode 2 (or the far end of a bench load) | tied to ground through R40 (0 Ω) |
 | T2 secondary high end | electrode 1 (or a bench load) | off the board, never near J1/J2 |
 | J4 "GND" | bleed resistor to P1; a swap-in SCR's cathode; a swap-in diode's anode | bench only |
-| J5 "SCR G" | a swap-in SCR's gate | lift R35 first |
+| J5 "SCR G" | a swap-in SCR's gate (SCRs only, not an IGBT) | lift R35 first; fit 1 kΩ + 10 nF G-K at the new part |
 
 Bench load: secondary high end → load resistor → E2. The current returns through ground, the shunt R36 and S2.
 
 ## Net voltage map (worst case in normal running)
 
-Store at 312 V (the firmware target) and 330 V (the OV cut). Divider values are computed from the part values in
+Store at 312 V (the firmware target) and 330 V (just above the OV cut, the worst case used for the dividers). Divider values are computed from the part values in
 `gen/gen_sch.py`; marked INF where they depend on the transformers.
 
 | Net (class) | Volts to GND | How it is known |
 | --- | --- | --- |
-| HV (HV) | 312 V target, 330 V OV cut, TVS pair above that | design; OV cut by the U2 comparator |
+| HV (HV) | 312 V target; OV cut 327 V nominal, 317-337 V with 1 % parts; TVS pair above that | design; OV cut by the U2 comparator (bringup-a.md) |
 | SW = P2 (HV) | ≈ HV at rest (through T2's primary); low while the SCR conducts; ring-back above HV not simulated | INF |
 | SA, SB, SEC (HV) | up to HV + one diode drop at the end of charge; about -43 V while Q1 is on (4.2 V × 10.2) | calculated from the T1 ratio |
 | DMPD, DM1 (HV, MV2) | HV while Q4 is off; falling to 0 while it dumps (DM1 about half way) | calculated |
 | OV1 / OV2 / OV3 (MV) | 248 / 166 / 83 V at 330 V | divider 4 × 2.74 MΩ + 41.2 kΩ |
-| OVD | 1.236 V at 330 V (U3's 1.225 V reference trips here) | divider |
+| OVD | 1.225 V at the cut (327 V): U3's reference, where U2 trips | divider |
 | VS1 / VS2 / VS3 (MV) | 235 / 157 / 80 V at 312 V | divider 4 × 2.74 MΩ + 100 kΩ |
 | VCAP_ADC | 2.82 V at 312 V | same divider |
 | GF1 / GF2 / GF3 (MV) | 238 / 164 / 89 V at 312 V | 4 × 2.49 MΩ, 30 µA into the 15 V clamp |
