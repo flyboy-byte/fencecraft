@@ -59,7 +59,7 @@ The test lab's first day (what the long runs found, what they can and can't deci
 - **[Lab audit brief](research/lab-audit-brief-2026-12-07.md)** (2026-12-07, lab now off; audited the same day): what to audit, results so far, where the data is, traps in it.
 - [Lab preliminary triage](research/lab-preliminary-triage-2026-12-06.md): what looks real and what looks like a sim problem (O69-O71).
 
-Auditing? Start at [audits/README.md](audits/README.md): how to check things and what is unproven.
+Auditing? Start at [audits/README.md](audits/README.md): what kind of review is wanted, how to work, the report shape ([TEMPLATE.md](audits/TEMPLATE.md)) and what happens to findings (Triage).
 | Doc | By | What |
 |---|---|---|
 | [codex-sim-owner-scope-2026-12-02.md](audits/codex-sim-owner-scope-2026-12-02.md) | Codex | Scope a ranch-manager owner alongside scripted stress tests: bounded observations, existing engine workflows, field work, takeover, replay and evaluation gates |

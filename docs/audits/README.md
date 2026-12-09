@@ -1,43 +1,77 @@
-# Auditing Fencecraft: start here
+# Auditing Fencecraft
 
-A map, not a rulebook. Read anything, question anything, including this page and past decisions. The one ask: say how
-you know each finding (ran it, read it, or guessing), and if you couldn't check something, say that.
+For any outside reviewer: another AI model (Codex, ChatGPT, Gemini, a fresh Claude), or a person. Read anything and
+question anything, this page and past decisions included. Rewritten 2026-12-09 (was a 2026-12-04 map).
 
-## Where to look
-| You want | Read |
-|---|---|
-| What the system is | [SPEC.md](../../SPEC.md), [manual.md](../manual.md) |
-| What is built and open | [PLAN.md](../../PLAN.md), [HANDOFF.md](../../HANDOFF.md) |
-| Why something is the way it is | [decisions.md](../decisions.md) ("Live now" first; rows can be challenged) |
-| Past audits | this folder, indexed in [docs/README.md](../README.md#audits--current-reviews-older-ones-historyaudits) |
+## 1. What kind of review is wanted
+| Kind | What it answers | Who does it |
+|---|---|---|
+| **Direction and intent** (the main ask) | Are we building the right thing? Does the design serve a rancher? What did we miss, assume or over-build? | Outside reviewers. The owner (2026-12-09): "Reviews help direction and intent." |
+| **Defect audit** | Does the code do what the docs say? Bugs, safety-rule breaks, untested paths | Welcome from anyone; must reproduce |
+| **Cold read** | Do the docs give a newcomer the right picture? | A fresh agent with no context (`.claude/skills/cold-read`) |
+| **Pulse board engineering** | Circuit theory, ratings, the board files | Claude, in session, with datasheets (decision #118). Outside packs for it: `hardware/stimulus/review/` |
 
-Docs can be stale. Where a doc and the code or a test disagree, trust what you can run, and report the doc.
+## 2. Before you start
+1. **Pin a commit:** `git rev-parse --short HEAD`. Every finding is about that commit.
+2. **Read, in order:** `AGENTS.md` ("In 60 seconds"), `ROADMAP.md`, `PLAN.md`, the "Live now" list in
+   `docs/decisions.md`. Then only the room you're reviewing (`docs/README.md` lists the rooms).
+3. **Known and accepted:** PLAN.md's "Decided" sections and "Live now". Challenge them if you have new evidence; don't
+   re-report them without it.
+4. **The rules that don't bend** are in `CONTRIBUTING.md`. A finding that one of them is broken is always a BLOCKER.
 
-## Checking things
+## 3. How to work
+- **Don't edit the project.** Propose the smallest fix in the finding; the owner decides.
+- **Evidence on every finding**, one of:
+  - **RAN**: you ran something; give the command and the output line.
+  - **READ**: you read code or a doc; give `file:line`.
+  - **INFERRED**: reasoning from what you read; show the steps.
+  - **UNCHECKED**: a suspicion you couldn't test. Say what would test it.
+- **Severity:** BLOCKER (breaks a safety rule or loses data), BUG (wrong behaviour), RISK (could go wrong, not shown),
+  NOTE (worth knowing). Direction findings use the same words: a BLOCKER there is "this won't work for a rancher".
+- **Docs vs code:** where they disagree, trust what you can run, and report the doc.
+- **Don't wait for answers.** Make the assumption, write it in the finding, keep going.
+- **Never invent the owner's view.** Quote him (from the docs) or say you're guessing.
+
+Checks you can run:
 ```sh
 cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests
-.venv/bin/pytest -q -m "not db and not native and not browser"   # fast
-tools/check.sh                                                   # everything, about 10 min, needs Docker or OP_TEST_DB
+.venv/bin/pytest -q -m "not db and not native and not browser"   # fast Python tests
+tools/check.sh                                                   # everything, ~10 min, needs Docker
+tools/local-ranch.sh up 10                                       # the simulated ranch at http://127.0.0.1:8800
 ```
 
-## State of the work queue (2026-12-04)
-PLAN §3 has one row per item with what is built, how it is checked and what is missing. Rows marked "built and
-tested" have focused tests named there; the full-suite result for the final commit is its receipt in
-`runs/receipts/` (local only) or HANDOFF. Things nobody has checked yet: the app cards in a browser, a trial with a
-real lane, the ranch manager on the live ranch, why the live box's first move stuck (the local cause is in PLAN §3
-item 1; the box itself was not looked at).
+## 4. The report
+- **One file:** `docs/audits/<model>-<topic>-<YYYY-MM-DD>.md`, from [TEMPLATE.md](TEMPLATE.md).
+- **First line:** your one-sentence verdict.
+- **Then:** what you covered and didn't, then findings, most severe first.
+- **Add a row** to the audits table in `docs/README.md`.
+- **How it arrives:** the owner's own agents commit it to `main`; anyone else opens a pull request with only that file
+  and the index row (the PR template asks the questions).
 
-**New on 2026-12-04, not yet audited by anyone else:** the board layer `firmware/collar/src/board_hal.cpp` (radio
-receive windows, GPS power pin, NVS; built, never run), the OpenCollar host shim `sim/opencollar/oc_bank.c` (flash
-swapped per call), the GPS-by-time rule `Collar::need_continuous_gnss` with `gnss_mode` 1, v7's restored back margin
-(`push.herd_line`, `push.step`), and the year arithmetic in `tools/ranch_year.py`.
+## 5. After the report (triage)
+Findings are proposals. The owner picks what gets done. Each report gets a **Triage** section at its end, filled in by
+the owner or his agent, one line per finding:
+- **taken** → the PLAN.md item or commit it became
+- **declined** → why, in a few words
+- **done** → the commit that fixed it
+- **open** → not decided yet
 
-**Worth a hard look (suspicions, unverified):** progress along a bent way jumps a few metres on the inside of a
-corner (`guide.Way`); trough memory slots are matched within 8 m, so two troughs closer than that share one; the
-ranch manager trusts `started` from the rotation API to tell its rotation from a person's; F7's "on her way" test
-(`Herd.water_fear_of`) uses a straight walk, so a warning place round a corner of a lane may not count; the
-OpenCollar bank keeps every collar in one process-wide array in the shim, so only one bank can exist at a time.
+No separate findings list: PLAN.md stays the one open list (owner, 2026-12-07). Reports filed before 2026-12-09 have no
+Triage section yet.
 
-## Filing findings
-`docs/audits/<model>-<topic>-<YYYY-MM-DD>.md` plus a row in the docs index. Include file and line, what is wrong, and
-how to check it.
+## 6. Paste-ready prompt (for a model with the repo or a zip of it)
+```
+You are auditing Fencecraft, an open-source GPS virtual-fence collar for cattle (public repo, GPL-3.0). You did not
+build it. It was built by the owner with AI agents (Claude, Codex). Treat every claim in its docs as a claim to test.
+
+Read docs/audits/README.md first and follow it. Pin the commit you're reading. Your topic: {topic}.
+Main question (direction and intent): {question}
+
+Work through the topic without waiting for replies; where you'd ask, assume and say so. Tag every finding with its
+evidence (RAN / READ / INFERRED / UNCHECKED) and severity (BLOCKER / BUG / RISK / NOTE). Don't edit the project.
+Deliver one file in the shape of docs/audits/TEMPLATE.md, starting with a one-sentence verdict.
+When about a quarter of your budget is left, stop starting new checks and write the verdict and coverage.
+```
+
+## Past reports
+Indexed in [docs/README.md](../README.md) (older ones in `docs/history/audits/`).

@@ -31,9 +31,9 @@ Authoritative for all agents (Claude, Codex, others). `CLAUDE.md` imports this f
 - **Do, don't just record.** New direction is one line in ROADMAP.md or a decisions row, never a new direction doc.
   Sessions ship code.
 - **Claude skills in this repo** (`.claude/skills/`): `where-are-we` (start of a session), `cold-read` (a fresh agent tests the docs), `docs-pass` (organise docs without breaking things), `design-review` (walk the owner through the design, one subsystem at a time; leanings, not rulings).
-- **Outside audits (Codex, other models):** write one report file, `docs/audits/<model>-<topic>-<YYYY-MM-DD>.md`, with
-  findings as proposals (file:line, what's wrong, how to check). Don't rewrite decisions, ROADMAP or PLAN; the owner
-  picks what to act on. Contributing rules for anyone: [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Outside audits (Codex, other models):** follow [docs/audits/README.md](docs/audits/README.md) (kinds of review, evidence and
+  severity tags, [TEMPLATE.md](docs/audits/TEMPLATE.md), triage). Findings are proposals; don't rewrite decisions, ROADMAP or PLAN; the owner
+  picks what to act on. Contributing (both lanes): [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Where state lives (keep these current; a stale one is a bug)
 | When this happens | Update |
