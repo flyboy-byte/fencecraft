@@ -161,7 +161,7 @@ def b9_marx(c_stage, n=10):
     return "\n".join(L) + "\n"
 
 
-SHIFT = 1.0 if VARIANT == "MARXE" else 0.0   # MARXE: 1 s more charge window (22 uF); marks unchanged (2026-12-08)
+SHIFT = {"MARXE": 1.0, "XFMRC": 1.3}.get(VARIANT, 0.0)   # XFMRC: 16.8 uF charges ~2.4x longer than 6.8 uF   # MARXE: 1 s more charge window (22 uF); marks unchanged (2026-12-08)
 
 
 def sh(t):
@@ -225,6 +225,8 @@ def run(name, tstop, arm, fire, vbat=None, fw_stops=True, scr_short=False):
     tstop = sh(tstop)
     net = NET.format(vbat=pwl(vbat or [(0, 3.7), (tstop, 3.7)]), arm=pwl(arm), fire=pwl(fire), armexpr=armexpr,
                      ptable=ptable(), tstop=tstop, dat=dat)
+    if VARIANT == "XFMRC":   # first-generation candidate (CANDIDATE.md, 2026-12-08): 10 + 6.8 uF film, 12 uH series/leakage
+        net = net.replace("CS vc 0 6.8u IC=0", "CS vc 0 16.8u IC=0").replace("LSER vc ls1 7.5u", "LSER vc ls1 12u")
     if VARIANT == "SPLIT":
         a = net.index("* ---- B9 output"); b = net.index("* ---- B11 peak hold")
         net = net[:a] + B9_SPLIT.replace("{ptable}", ptable()) + net[b:]
@@ -349,7 +351,7 @@ def main():
     res["T7"] = dict(vcap_at_loss=at(w, "vc", 1.295), vcap_1s_after=at(w, "vc", 2.29))
     if not res["T7"]["vcap_1s_after"] < 50: fails.append(f"T7 {res['T7']}")
 
-    if VARIANT in B9:
+    if VARIANT in B9 or VARIANT == "XFMRC":
         # T8: output SCR shorted; ARM on from 0.01 s, firmware rule not modelled (ARM runs 1 s): what the animal gets
         w = run("T8", 1.2, [(0, OFF), (0.01, OFF), (0.0101, ON), (1.01, ON), (1.0101, OFF)], [(0, 0), (1.2, 0)], scr_short=True)
         m = (w["t"] > 0.1) & (w["t"] < 1.0)

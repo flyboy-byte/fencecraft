@@ -21,6 +21,8 @@ OUT = os.path.join(HERE, "out")
 V0, E = 312.0, 0.33
 if "--estore" in sys.argv:   # stored energy per option, J (2026-12-08: sizing A to a delivered target)
     E = float(sys.argv[sys.argv.index("--estore") + 1])
+RPRI_A = float(sys.argv[sys.argv.index("--rpri") + 1]) if "--rpri" in sys.argv else 0.05   # A's primary winding R
+RSEC_A = float(sys.argv[sys.argv.index("--rsec") + 1]) if "--rsec" in sys.argv else 100.0   # A's secondary winding R
 LSER_A = float(sys.argv[sys.argv.index("--lser") + 1]) if "--lser" in sys.argv else 7.5e-6   # A's series L (sets SCR di/dt = V0/L)
 LOADS = {"500": "RL out 0 500", "400": "RL out 0 400", "50": "RL out 0 50", "2k": "RL out 0 2k", "open": "RL out 0 10Meg\nCL out 0 15p",
          "hair": "RL out 0 100Meg\nCL out 0 50p"}   # hair: electrodes on hair, no breakdown modelled (unmeasured)
@@ -71,11 +73,11 @@ CS cp 0 {c} IC={V0}
 S1 cp a trig 0 SWM
 DS a b DSW
 LSER b c {LSER_A}
-RPRI c d 0.05
+RPRI c d {RPRI_A}
 LPRI d 0 {lp}
 LSEC sx 0 {lp*n*n}
 KT LPRI LSEC {(1 - 1e-6/lp)**0.5}
-RSEC sx out 100
+RSEC sx out {RSEC_A}
 CW out 0 15p
 {LOADS[load]}
 {SW}

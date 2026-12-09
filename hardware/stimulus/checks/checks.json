@@ -21,6 +21,19 @@
   ]
  },
  {
+  "name": "system sim, first-generation candidate A (16.8 uF, 12 uH): T1-T8 (ngspice)",
+  "cmd": [
+   "python3",
+   "sim/system.py",
+   "--variant",
+   "XFMRC"
+  ],
+  "files": [
+   "sim/system.py",
+   "sim/charger.py"
+  ]
+ },
+ {
   "name": "schematic self-check: every variant's netlist (connectivity, required nets, LCSC)",
   "cmd": [
    "python3",

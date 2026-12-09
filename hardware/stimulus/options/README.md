@@ -1,5 +1,8 @@
 # Pulse-stage options: one file per architecture
 
+**2026-12-08: converged on A as the first-generation candidate, see [../CANDIDATE.md](../CANDIDATE.md).** The files here
+are the comparison behind it; the other options are kept, not advanced.
+
 Status (2026-12-08): six output architectures, all **simulated at most**, none built, **none chosen**. These files sort
 what is known about each so a reviewer (owner, ChatGPT, Codex, another model) can audit one option without reading
 `../BLOCKS.md` in the order the work happened. BLOCKS.md keeps the history and the raw tables; these files cite it.

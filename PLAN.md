@@ -39,6 +39,11 @@ Energy (2026-12-08): the target is a research assumption, not a spec: 0.45 J del
 `hardware/stimulus/options/energy-decision.md` (no outreach, owner). A sized to it in sim: 17.5 µF film, 12 µH series
 L (SCR di/dt 52 % of rating), core N·Ae ≈ 100 turn·cm² unchanged; dry-skin pulses capped by core saturation. Next:
 the core/winding choice for N·Ae 100, a second film-cap maker (JURCC is the only one, thin stock).
+**Converged (2026-12-08, owner asked):** A is the first-generation candidate, PROPOSED (Claude):
+`hardware/stimulus/CANDIDATE.md`, ready for independent electrical review (not fabrication, not animal use). 16.8 µF
+(KNSCHA 10 + JURCC 6.8 µF), 12 µH as transformer leakage, T1-T8 pass in sim incl. no DC to the animal with the SCR
+shorted. D is the fallback if the transformer can't be wound. Next: the review; the VCAP-rise firmware rule (A: < 50 V
+at 0.3 s); then the physical items in CANDIDATE.md (wind one transformer first).
 Reordered 2026-12-07 (owner, #115): evidence first. Why: [the three-part thesis](docs/audits/claude-three-part-thesis-2026-12-07.md).
 | # | Item | Done when |
 |---|---|---|

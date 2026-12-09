@@ -129,7 +129,9 @@ R("R5", "22k", "CLP", "VBAT", "B2", "clamp: 22k so it takes the leakage spike, n
 D("D3", "US1M", "SEC", "HV", "B2", "HV rectifier, 1 kV (CW: the ladder rectifies)", fp="SMA",
   variants=("MARX", "XFMR", "DIRECT", "HYBRID", "SPLIT"))
 # ---- B3 storage and ceiling
-P("C6", "6.8uF 500V PP film", "FILM27", {"1": "HV", "2": "GND"}, "B3", "0.33 J at 312 V (#116 e); film, not electrolytic: an electrolytic's ohms of ESR cut the transformer's output 58-90 % (BLOCKS.md B9 data round); JURCC -40..110 C, 131 in stock, not reflow-safe (hand/wave solder); XFMR only: in MARX the stack stores",
+P("C6", "10uF 500V PP film", "FILM27", {"1": "HV", "2": "GND"}, "B3", "store 1 of 2. First-generation candidate (CANDIDATE.md, 2026-12-08): C6 + C6B = 16.8 uF, 0.82 J at 312 V, 0.91 J at the 330 V OV cut (under the 1 J stored cap); ~0.45 J into 500 ohm (sim, a research assumption, options/energy-decision.md). Film, not electrolytic (ESR cuts the transformer's output 58-90 %, BLOCKS.md B9). KNSCHA MPD106K2HFSKN5V8P0, 27.5 mm pitch, -40..105 C, 1390 in stock; no datasheet on JLC: box size and pulse rating unconfirmed. Not reflow-safe (hand/wave solder)",
+  lcsc="C55250713", variants=("XFMR",))
+P("C6B", "6.8uF 500V PP film", "FILM27", {"1": "HV", "2": "GND"}, "B3", "store 2 of 2 (see C6): JURCC JWMPP85-685K500VDCP27.5F4, -40..110 C, 131 in stock; same pitch, so either position takes 5, 6.8 or 10 uF from either maker (#113: caps swapped from there)",
   lcsc="C47279143", variants=("XFMR",))
 D("D4", "US1M", "GND", "HV", "B3", "reverse clamp: a ringing discharge can't reverse the store", fp="SMA")
 D("D5", "SMBJ170A", "TVM", "HV", "B3", "TVS backup ~420 V, under 450 V parts", fp="SMB", lcsc="C41376104")

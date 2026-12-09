@@ -106,6 +106,8 @@ Written by `checks/run_all.py` at commit 2053fc0. Don't edit by hand.
 | --- | --- | --- |
 
 ## Open
+- **First-generation candidate: A** (PROPOSED, Claude, 2026-12-08, owner asked for convergence): [CANDIDATE.md](CANDIDATE.md), ready for
+  independent electrical review. Not authorised for fabrication or animal use. Store now 10 + 6.8 µF on the board (XFMR variant).
 - **Sourcing check, all 62 LCSC parts (jlc_get_parts, 2026-12-08; lifecycle from DigiKey/Mouser via pcbparts):** none gone.
   - Fixed: 1 nF C0G Samsung C1791 is End of Life (Mouser) → Yageo CC0805JRNPO9BN102 C62774, 619k stock.
   - TDK ATB322524 (C249001) NRND, 641 stock: the XR6014D second source (C52766632, 998 stock, not fitted) stays the fallback.

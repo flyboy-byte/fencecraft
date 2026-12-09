@@ -1,6 +1,11 @@
 # Audit — Open Pasture pulse board
 Per-option files: `options/` (README, A-F, interface.md), 2026-12-08.
 
+## Review this first (2026-12-08): the first-generation candidate
+**[CANDIDATE.md](CANDIDATE.md)**: architecture A at its candidate values, with why A, the module numbers, the open
+problems sorted (blocking / provisional / physical / qualification) and five questions for the reviewer. The six-way
+hand-off below is the background it came from.
+
 ## Hand-off (2026-12-08: design data round, nothing built, nothing chosen)
 - **What this is:** the Fencecraft collar pulse stage, designed six ways (output architectures A-F) on one shared front
   end, to collect data for decisions. Owner: carry all six (#116 k); lock nothing. No KiCad schematic or layout yet.
