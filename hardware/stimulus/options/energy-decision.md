@@ -69,10 +69,27 @@ energy per pulse, pulses before detection), not one joule figure.
 ## What the provisional ceiling means per architecture (derived, sim transfer ratios)
 | Option | E_stored for 0.45 J into 500 Ω | Store (at 312 V) | Note |
 |---|---|---|---|
-| A | ~0.94 J | ~19 µF film, ~40 cm³ | the store becomes A's biggest part; the old "1 J stored" lands here by coincidence |
+| A | **~0.79 J** (swept, below) | **~16 µF film**, e.g. 3 × 6.8 µF 500 V JURCC (27.5 mm pitch) ≈ 27 cm³ | transfer rises with store size, so less than the 0.94 J first estimated |
 | F | ~0.80 J | 2 × ~8 µF film | |
 | Marx | ~0.46 J | 10 × ~0.95 µF | delivers almost all it stores |
 | D / E | ~0.45 J | ~9.3 µF | ms pulse: a different stimulus, same energy |
+**A swept (`sim/output_compare.py --only XFMR --loads 500,50,2k --estore E`, 2026-12-08, sim, model transformer):**
+| Stored | Into 500 Ω | Transfer | Into 50 Ω | Into 2 kΩ | Peak kV at 2 kΩ | Peak SCR current |
+|---|---|---|---|---|---|---|
+| 0.33 J (6.8 µF) | 0.158 J | 48 % | 0.022 J | 0.285 J | 6.7 | ~200 A |
+| 0.66 J (13.6 µF) | 0.365 J | 55 % | 0.056 J | 0.571 J | 7.7 | 262 A |
+| 0.94 J (19.3 µF) | 0.548 J | 58 % | 0.089 J | 0.810 J | 8.2 | 293 A |
+| 1.2 J (24.7 µF) | 0.720 J | 60 % | 0.122 J | 1.03 J | 8.5 | 315 A |
+Interpolated: 0.45 J into 500 Ω at ~0.79 J stored (~16 µF). What the sim cannot show, and what grows with it:
+- **The transformer core.** The model transformer is linear (never saturates). A bigger store means a longer pulse
+  and more volt-seconds on the primary, so a real core needs roughly proportionally more cross-section (or more
+  primary turns, which raises leakage): ~2.4× the 6.8 µF design's. This is now A's biggest unknown, bigger than the cap.
+- **The SCR.** ~280 A peak for ~20 µs. BT151D's 95 A rating is for a 10 ms half-sine; a µs pulse is an I²t and di/dt
+  question (≈1.6 A²s here; first di/dt ≈ 312 V / 7.5 µH = 42 A/µs). To check against the datasheet before trusting it.
+- **Charge time** scales with the store: 6.8 µF reaches ~300 V in ~0.7 s (`sim/system.py` XFMR T3: 271 V at 0.49 s,
+  299 V at 0.7 s), so ~16 µF takes ~1.6 s: inside CHARGE_TIMEOUT_MS 3000 and the 5 s minimum pulse interval. No firmware
+  change needed (reasoned from the sim, not simulated at 16 µF). Battery energy per pulse ~0.8 J ÷ charger efficiency.
+
 So the ceiling feeds straight back into the architecture ranking: at 0.45 J delivered, A's size advantage over the
 Marx shrinks or reverses unless a real transformer transfers better than the model. That is a reason to get the
 transformer answer, not a reason to change E_max.

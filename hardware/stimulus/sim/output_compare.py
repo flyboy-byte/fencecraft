@@ -19,6 +19,8 @@ import json, os, re, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
 V0, E = 312.0, 0.33
+if "--estore" in sys.argv:   # stored energy per option, J (2026-12-08: sizing A to a delivered target)
+    E = float(sys.argv[sys.argv.index("--estore") + 1])
 LOADS = {"500": "RL out 0 500", "400": "RL out 0 400", "50": "RL out 0 50", "2k": "RL out 0 2k", "open": "RL out 0 10Meg\nCL out 0 15p",
          "hair": "RL out 0 100Meg\nCL out 0 50p"}   # hair: electrodes on hair, no breakdown modelled (unmeasured)
 RLV = {"500": 500, "400": 400, "50": 50, "2k": 2000, "open": 1e7, "hair": 1e8}
@@ -227,7 +229,7 @@ def main():
         print(f"{r['kind']:>5} {r['load']:>5} {r['eload']:8.3f} {r.get('qload', float('nan'))*1e6:8.1f} uC {vp/1e3:7.2f} {abs(r['isw']):10.1f} {left:9.0f} V  vend {r.get('vend', float('nan')):8.0f}")
     for k in kinds:
         print(f"{k}: {next(r['parts'] for r in rows if r['kind'] == k)}")
-    json.dump(rows, open(os.path.join(OUT, f"output_compare_{'_'.join(kinds)}.json"), "w"), indent=1, default=float)
+    json.dump(rows, open(os.path.join(OUT, f"output_compare_{'_'.join(kinds)}_{E:g}J.json"), "w"), indent=1, default=float)
 
 
 if __name__ == "__main__":
