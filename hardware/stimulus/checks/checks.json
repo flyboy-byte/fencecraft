@@ -195,5 +195,27 @@
    "gen/out/fab_a/not-fitted.csv",
    "gen/out/fab_a/owner-parts.csv"
   ]
+ },
+ {
+  "name": "board A: drawn schematic matches the netlist, pin for pin (gen/gen_sch_kicad_a.py --check)",
+  "cmd": [
+   "python3",
+   "gen/gen_sch_kicad_a.py",
+   "--check"
+  ],
+  "files": [
+   "gen/out/netlist_XFMR.json",
+   "gen/gen_sch_kicad_a.py",
+   "board/sch_a/B1.kicad_sch",
+   "board/sch_a/B2.kicad_sch",
+   "board/sch_a/B3.kicad_sch",
+   "board/sch_a/B4.kicad_sch",
+   "board/sch_a/B5.kicad_sch",
+   "board/sch_a/B6.kicad_sch",
+   "board/sch_a/B7.kicad_sch",
+   "board/sch_a/B8.kicad_sch",
+   "board/sch_a/B9.kicad_sch",
+   "board/sch_a/B11.kicad_sch"
+  ]
  }
 ]
