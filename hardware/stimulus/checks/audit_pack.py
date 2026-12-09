@@ -36,11 +36,15 @@ def main(rev, files):
     os.makedirs(dst, exist_ok=True)
     for f in os.listdir(dst):  # rebuilding the same day: make the old copies writable again
         os.chmod(os.path.join(dst, f), stat.S_IRUSR | stat.S_IWUSR)
-    prompt = open('review/PROMPT.md').read() if os.path.exists('review/PROMPT.md') else PROMPT
+    pf = os.environ.get('AUDIT_PROMPT', 'review/PROMPT.md')   # AUDIT_PROMPT / AUDIT_HANDOFF: another prompt or brief (engineering series)
+    prompt = open(pf).read() if os.path.exists(pf) else PROMPT
     open(os.path.join(dst, 'PROMPT.md'), 'w').write(prompt.replace('{rev}', rev).replace('{head}', head))
-    audit = open('AUDIT.md').read() if os.path.exists('AUDIT.md') else ''
-    m = re.search(r'## Hand-off.*?(?=\n## )', audit, re.S)
-    open(os.path.join(dst, 'HANDOFF.md'), 'w').write((m.group(0) if m else '## Hand-off\n(missing in AUDIT.md: fill it first)') + '\n')
+    if os.environ.get('AUDIT_HANDOFF'):
+        open(os.path.join(dst, 'HANDOFF.md'), 'w').write(open(os.environ['AUDIT_HANDOFF']).read())
+    else:
+        audit = open('AUDIT.md').read() if os.path.exists('AUDIT.md') else ''
+        m = re.search(r'## Hand-off.*?(?=\n## )', audit, re.S)
+        open(os.path.join(dst, 'HANDOFF.md'), 'w').write((m.group(0) if m else '## Hand-off\n(missing in AUDIT.md: fill it first)') + '\n')
     picked = ['REQUIREMENTS.md', 'pinmap.csv', 'checks/last_run.json'] + sorted(glob.glob(f'renders/{rev}/*')) + files
     missing, names = [], {}
     for f in picked:
