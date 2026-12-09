@@ -1,0 +1,408 @@
+diff --git a/hardware/stimulus/AUDIT.md b/hardware/stimulus/AUDIT.md
+index a3a142f..67c7a5e 100644
+--- a/hardware/stimulus/AUDIT.md
++++ b/hardware/stimulus/AUDIT.md
+@@ -1,7 +1,23 @@
+ # Audit — Open Pasture pulse board
+ Per-option files: `options/` (README, A-F, interface.md), 2026-12-08.
+ 
+-## Hand-off (2026-12-09: rev A bench board, round 3, confirming the round-2 fixes)
++## Hand-off (2026-12-09: rev A bench board, round 4, a delta check only)
++- **Round 4 checks only what changed since round 3** (pack A-r3 at 52a1930). Round 3 (Claude + ChatGPT) found nothing
++  wrong in the copper, gerbers, BOM or CPL; the copper is still unchanged (board sha256 5f5ad726e288, as before).
++- **The diff** is `delta-52a1930.patch` (design and check files; docs included). In it:
++  1. `gen/assembly_a.py` and `docs/assembly-a.pdf`: T1B and C4B now read "no footprint" in the parts table (R3-5).
++     The release gate counts any generator change as a design change, so it needs this look.
++  2. `docs/bringup-a.md` T8 and the new `docs/bench-drive-a.md`: the battery-pull test (R3-1) and an ESP32 bench
++     drive sketch (R3-2). Is T8 now able to pass on a good board? Is the sketch's ARM 40 kHz / 1.71 µs right against
++     `charger.py` `f_sched`, and does it drop ARM and FIRE when VBAT goes?
++  3. `checks/rules_fire.py`: a new HV-HV case, and `--all-track-errors` on every DRC call (the flaky case's cause).
++     `checks/run_all.py`: a last line starting FAIL now counts as a fail.
++- **Known and accepted (don't re-report):** everything in the Round 1-3 tables marked fixed or accepted, including
++  GP3-10 (accepted for ordering by the owner); the three physical blockers; CPL rotations and silk are the owner's look
++  in JLC's preview before paying.
++- **Verdict wanted:** does the diff introduce anything wrong? Yes or no, with the line.
++
++## Round 3 hand-off (2026-12-09: rev A bench board, round 3, confirming the round-2 fixes)
+ - **Round 3 is a confirmation round.** Round 2 (an independent Claude) said "almost: yes after six small fixes, none of
+   which touches the layout". The copper is unchanged since round 2 (`stimulus_a.kicad_pcb` sha256 starts 5f5ad726e288,
+   as in round 2's pack). What changed is listed in `changelog-a.md` and the Round 2 table in `AUDIT.md`.
+@@ -168,3 +184,24 @@ of which touches the layout". No KiCad on the reviewer's side (DRC, rotation and
+ | CL7 | (round 1) | PLAN.md | Not in the pack | Ship it | PLAN.md in the next pack |
+ | TK1 | open | CPL | Rotation check needs pcbnew; reviewer could not run it | Owner looks at JLC's placement preview before paying | stays: ORDERS.md step 4 |
+ 
++### Round 3 — 2026-12-09, Claude (R3) and ChatGPT (GP3), merged and adjudicated by Claude, on pack A-r3 at 52a1930
++Commit: 52a1930
++Raw: `audit/FINDINGS-A-round3-merged-2026-12-09.md`. Calls: Claude **order**; ChatGPT **don't order yet**. Both found
++nothing wrong in the copper, gerbers, BOM or CPL; provenance closed (27 of 29 hashes match, the 2 absent are Marx-option
++sims). The adjudication is a reviewer's view, not an owner decision.
++
++| ID | Severity | Location | Evidence | Smallest fix | Status |
++| --- | --- | --- | --- | --- | --- |
++| R3-1 | BUG (doc) | bringup-a.md T8 | Battery pulled while the bench ARM drive runs: the ARM pump keeps the dump held off, a good board fails | Stop the drive with the battery | fixed: the bench drive watches VBAT on J2 "1" and drops ARM/FIRE under 2.5 V, as the collar MCU dies with its cell; T8 rewritten |
++| R3-2 | BUG (doc) | bring-up | No bench drive for ARM 40 kHz / 1.7 µs, FIRE edge, stop at 1.36 V | A sketch or generator setting | fixed: `docs/bench-drive-a.md`, ESP32 sketch, compiled (core 3.3.11), not run; 40 kHz / 1.71 µs checked against `f_sched` over 3.0-4.2 V cells |
++| R3-3 / GP3-03 | NOTE | pack | Two Marx sim files absent; handling/bring-up docs not hash-tied | Ship or say A-only | next pack ships `marx_system.py` and `t3_early.py` |
++| GP3-04 | BUG (reporting) | run_all.py | Film-Marx entry "pass" with a FAIL summary (script exits 0) | Report the outcome | fixed: a last line starting FAIL is a fail (advisory, so it doesn't block) |
++| R3-4 | NOTE | schematic | One page drawing the pulse loop and secondary return as closed paths | Optional | not done (optional; would change design files) |
++| R3-5 / GP3-09 | NOTE | PLAN.md, assembly-a.pdf | 95 × 75 mm stale; T1B/C4B in the parts table with no footprint | Fix | fixed: 95 × 83 mm; T1B, C4B read "no footprint" |
++| GP3-05 | RISK | rules_fire.py | Same-class rules have no mutation case | One HV-HV case | fixed: HV-HV case fires (1.5 mm vs 2.5 mm); MVn-MVn not added. Also found: the foreign-track case was flaky because DRC reports one error per track by default; `--all-track-errors` now in every DRC call in checks/ |
++| GP3-06 | NOTE | silk | 58 silk warnings (29 pairs) | Look in JLC's preview | owner, with the rotation look (ORDERS.md step 4) |
++| GP3-02 | NOTE | pack | Checks commit 66a3ada vs pack 52a1930 | Explain | fixed: INDEX now names the checks commit and the files changed since |
++| GP3-07 | NOTE | schematic | Schematic and CSV share a generator: consistency is not electrical proof | — | accepted (reading, not sign-off) |
++| GP3-10 | BLOCKER (bench readiness, GP) | — | No competent, equipped reviewer has established a controlled purpose for energising this board | (GP) qualified sign-off before order | accepted for ordering: owner, 2026-12-09, "Chat's trippin" (CHOSEN, owner). Stays as the bench-operation gate in PLAN |
++| GP3-11 / 12 | NOTE | PLAN.md | Qualification open; bench vs product governance | Name a bench gate | fixed: PLAN names a bench-operation gate (handling sheet + stage 1); who signs it is the owner's |
++
+diff --git a/hardware/stimulus/LESSONS.md b/hardware/stimulus/LESSONS.md
+index d808a19..eeeb8dc 100644
+--- a/hardware/stimulus/LESSONS.md
++++ b/hardware/stimulus/LESSONS.md
+@@ -42,6 +42,13 @@ netlist before layout.
+ - **A courtyard exemption covers whatever crosses the courtyard.** `intersectsCourtyard` exempted any track passing
+   through Q4 or T1, not only the part's own copper. Now limited to the part's own nets; a fire case proves a foreign
+   track still fails (round 2 F5).
+-- **A pcbnew object made in a helper can vanish.** `rules_fire.py`'s foreign-track case failed 2 of 4 runs: the
+-  PCB_TRACK made in a function and added with `board.Add` was likely freed when the function returned (INFERRED; keeping
+-  a reference made 4 of 4 runs pass). Keep a reference to anything you add until the board is saved.
++- ~~**A pcbnew object made in a helper can vanish.**~~ Wrong guess (2026-12-09): keeping a reference didn't stop the
++  flaky foreign-track case. **The real cause: KiCad's DRC reports only the first error on each track** unless run
++  with `--all-track-errors`, and which error is "first" varies between runs. A mutation that breaks two rules passed or
++  failed by chance. Now every DRC call in `checks/` passes the flag; 6 of 6 runs pass under a clean environment.
++- **A test track that touches copper joins that net.** The first HV-HV rules-fire case laid an SW track across C6B's
++  HV pad; the saved copy put it on net HV, so DRC had nothing to report and the case "failed" for a reason that had
++  nothing to do with the rule. Place mutation copper on a stretch with no other copper, and check the net after saving.
++  (Round 3, 2026-12-09.)
++- **A script that prints FAIL and exits 0 passes the runner.** `sim/marx_system.py` did; `run_all.py` now treats a last
++  line starting FAIL as a fail (round 3 GP3-04).
+diff --git a/hardware/stimulus/checks/audit_pack.py b/hardware/stimulus/checks/audit_pack.py
+index bd18baa..30d1711 100755
+--- a/hardware/stimulus/checks/audit_pack.py
++++ b/hardware/stimulus/checks/audit_pack.py
+@@ -8,7 +8,7 @@ Writes audit/REV-DATE/ with PROMPT.md (paste this first), the hand-off from AUDI
+ bring-up tests), pinmap.csv, the last check results, renders/REV/*, and the given files, all read-only, plus INDEX.md
+ (each pack file and where it came from). If review/PROMPT.md exists it replaces the built-in prompt ({rev}, {head}).
+ Bring the reviewer's findings back into AUDIT.md as a new round naming the auditor and this commit."""
+-import datetime, glob, os, re, shutil, stat, subprocess, sys
++import json, datetime, glob, os, re, shutil, stat, subprocess, sys
+ 
+ PROMPT = """# Independent PCB audit: {rev} at commit {head}
+ 
+@@ -55,6 +55,15 @@ def main(rev, files):
+             missing.append(src)
+     idx = [f'# Pack index: {rev} at commit {head}', '', '| Pack file | Copied from (repo path, relative to work/) |', '| --- | --- |',
+            '| PROMPT.md | the reviewer prompt |', '| HANDOFF.md | the "Hand-off" section of AUDIT.md |']
++    try:   # round 3 GP3-02: say which commit the checks ran at, and what changed between it and the pack commit
++        ran = json.load(open('checks/last_run.json')).get('git_head', '')
++    except (OSError, ValueError):
++        ran = ''
++    if ran and not head.startswith(ran) and not ran.startswith(head):
++        diff = subprocess.run(['git', 'diff', '--name-only', ran, 'HEAD', '--', '.'], capture_output=True, text=True).stdout.split()
++        diff = [f for f in diff if '/audit/' not in f]
++        idx[1:1] = ['', f'The checks in last_run.json ran at {ran}; this pack is {head}. Changed between them (pack copies aside): '
++                    + (', '.join(f'`{f}`' for f in diff) if diff else 'nothing') + '.']
+     idx += [f'| {n} | `{s}` |' for n, s in names.items()]
+     open(os.path.join(dst, 'INDEX.md'), 'w').write('\n'.join(idx) + '\n')
+     for f in os.listdir(dst):
+diff --git a/hardware/stimulus/checks/checks.json b/hardware/stimulus/checks/checks.json
+index 719a090..64642c2 100644
+--- a/hardware/stimulus/checks/checks.json
++++ b/hardware/stimulus/checks/checks.json
+@@ -145,7 +145,7 @@
+   ]
+  },
+  {
+-  "name": "board A: the custom DRC rules fire (deliberate breaks in a copy: HV-LV, HV-PWR, HV-MV3, a foreign track inside Q4, MV1-LV, edge)",
++  "name": "board A: the custom DRC rules fire (deliberate breaks in a copy: HV-LV, HV-PWR, HV-MV3, a foreign track inside Q4, MV1-LV, HV-HV, edge)",
+   "cmd": [
+    "python3",
+    "checks/rules_fire.py"
+@@ -231,4 +231,4 @@
+    "board/sch_a/B11.kicad_sch"
+   ]
+  }
+-]
+\ No newline at end of file
++]
+diff --git a/hardware/stimulus/checks/drc_record.py b/hardware/stimulus/checks/drc_record.py
+index 72db359..b62c071 100644
+--- a/hardware/stimulus/checks/drc_record.py
++++ b/hardware/stimulus/checks/drc_record.py
+@@ -23,7 +23,7 @@ def main():
+     base = os.path.splitext(PCB)[0]
+     with tempfile.TemporaryDirectory() as td:
+         j = os.path.join(td, 'd.json')
+-        subprocess.run(['kicad-cli', 'pcb', 'drc', '--severity-all', '--format', 'json', '-o', j, PCB], capture_output=True)
++        subprocess.run(['kicad-cli', 'pcb', 'drc', '--all-track-errors', '--severity-all', '--format', 'json', '-o', j, PCB], capture_output=True)
+         d = json.load(open(j))
+     ver = subprocess.run(['kicad-cli', 'version'], capture_output=True, text=True).stdout.strip()
+     b = pcbnew.LoadBoard(PCB)
+diff --git a/hardware/stimulus/checks/kicad_check.py b/hardware/stimulus/checks/kicad_check.py
+index 9398137..6a72102 100755
+--- a/hardware/stimulus/checks/kicad_check.py
++++ b/hardware/stimulus/checks/kicad_check.py
+@@ -15,6 +15,8 @@ def main(kind, path, *flags):
+     out = os.path.join(os.environ.get('CHECKS_REPORT_DIR', 'checks/out'), f'{os.path.splitext(os.path.basename(path))[0]}-{kind}.json')
+     sev = [] if '--all' in flags else ['--severity-error']
+     cmd = ['kicad-cli', 'pcb' if kind == 'drc' else 'sch', kind, *sev, '--format', 'json', '-o', out, path]
++    if kind == 'drc':   # every error on a track, not only the first found (which varies run to run)
++        cmd.insert(3, '--all-track-errors')
+     r = subprocess.run(cmd, capture_output=True, text=True)
+     try:
+         d = json.load(open(out))
+diff --git a/hardware/stimulus/checks/rules_fire.py b/hardware/stimulus/checks/rules_fire.py
+index 4338897..f5f18aa 100644
+--- a/hardware/stimulus/checks/rules_fire.py
++++ b/hardware/stimulus/checks/rules_fire.py
+@@ -12,6 +12,7 @@ net in a temporary copy (with the .kicad_pro and .kicad_dru beside it) and expec
+   HV-MV3  R8 (OV2/OV3) dropped 1.0 mm from the HV trunk                     expects rule 'HV-MV3'  (1.25 mm)
+   foreign track inside Q4: an LV track 0.5 mm from Q4's drain, inside its courtyard  expects 'HV-LV' (the exemption
+           covers only Q4's own nets; round 2 F5)
++  HV-HV   an SW track (HV class, SCR anode) 1.5 mm beside the HV trunk, on a stretch with no other copper        expects rule 'HV-HV'   (2.5 mm; round 3 GP3-05)
+   edge    R37 at the board edge                                              expects an edge clearance error
+ Exit 0 only if every case fires and the unbroken board has no clearance error.
+ """
+@@ -25,9 +26,11 @@ mm = pcbnew.FromMM
+ 
+ 
+ def drc(path):
++    # --all-track-errors: without it KiCad reports only the first error found on each track, and which one is first
++    # varies between runs; a test track that breaks two rules then passed or failed by chance (2026-12-09)
+     with tempfile.TemporaryDirectory() as td:
+         j = os.path.join(td, 'd.json')
+-        subprocess.run(['kicad-cli', 'pcb', 'drc', '--format', 'json', '-o', j, path], capture_output=True)
++        subprocess.run(['kicad-cli', 'pcb', 'drc', '--all-track-errors', '--format', 'json', '-o', j, path], capture_output=True)
+         return json.load(open(j))['violations']
+ 
+ 
+@@ -64,7 +67,28 @@ def foreign_track(b):
+     t.SetStart(pcbnew.VECTOR2I(c.x - mm(0.8), y)); t.SetEnd(pcbnew.VECTOR2I(c.x + mm(0.8), y))
+     t.SetWidth(mm(0.2)); t.SetLayer(pcbnew.F_Cu); t.SetNet(b.FindNet('HIT'))
+     b.Add(t)
+-    KEEP.append(t)   # pcbnew's Python wrapper may free a new track when it goes out of scope, even after Add (flaky, 2026-12-09)
++    KEEP.append(t)   # kept alive until saved (harmless; a wrong first guess at the flaky case, 2026-12-09)
++
++
++def hv_track(b):
++    """A track on net SW (HV class, a different net) 1.5 mm edge to edge beside the locked HV trunk."""
++    tr = [t for t in b.GetTracks() if t.GetNetname() == 'HV' and t.IsLocked() and pcbnew.ToMM(t.GetLength()) > 40][0]
++    s, e = tr.GetStart(), tr.GetEnd()
++    off = tr.GetWidth() // 2 + mm(1.5) + mm(0.4)       # trunk half-width + gap + half of the 0.8 mm test track
++    x = s.x - off
++
++    def clear(yc):   # no other copper within 0.5 mm of the test track (touching copper would merge it into that net)
++        box = pcbnew.BOX2I(pcbnew.VECTOR2I(x - mm(0.9), yc - mm(3.5)), pcbnew.VECTOR2I(mm(1.8), mm(7)))
++        items = [t for t in b.GetTracks() if t.GetLayer() == tr.GetLayer() and t.m_Uuid != tr.m_Uuid]
++        items += [p for f in b.GetFootprints() for p in f.Pads() if p.IsOnLayer(tr.GetLayer())]
++        return not any(i.GetBoundingBox().Intersects(box) for i in items)
++    ys = range(min(s.y, e.y) + mm(5), max(s.y, e.y) - mm(5), mm(1))
++    mid = next(yc for yc in ys if clear(yc))
++    t = pcbnew.PCB_TRACK(b)
++    t.SetStart(pcbnew.VECTOR2I(x, mid - mm(3))); t.SetEnd(pcbnew.VECTOR2I(x, mid + mm(3)))
++    t.SetWidth(mm(0.8)); t.SetLayer(tr.GetLayer()); t.SetNet(b.FindNet('SW'))
++    b.Add(t)
++    KEEP.append(t)
+ 
+ 
+ def main():
+@@ -83,6 +107,7 @@ def main():
+     ok &= case('HV-MV3', put('R8', tx - mm(0.75 + 1.0 + 1.6), ty), lambda x: "'HV-MV3'" in x['description'])
+     ok &= case('foreign track inside Q4', foreign_track, lambda x: "'HV-LV'" in x['description'] and 'HIT' in str(x['items']))
+     ok &= case('MV1-LV', put('R37', px, py + mm(0.9 + 0.8 + 0.7)), lambda x: "'MV1-LV'" in x['description'] or "'MV1-PWR'" in x['description'])
++    ok &= case('HV-HV', hv_track, lambda x: "'HV-HV'" in x['description'])
+     ok &= case('edge', put('R37', edge.GetRight() - mm(0.6), edge.GetTop() + mm(30)), lambda x: 'edge' in x['type'])
+     print('rules fire:', 'all cases PASS' if ok else 'FAILED')
+     return 0 if ok else 1
+diff --git a/hardware/stimulus/checks/run_all.py b/hardware/stimulus/checks/run_all.py
+index 5b7aea7..2122f13 100755
+--- a/hardware/stimulus/checks/run_all.py
++++ b/hardware/stimulus/checks/run_all.py
+@@ -40,7 +40,8 @@ def main():
+             continue
+         r = subprocess.run(c['cmd'], capture_output=True, text=True, env=env)
+         lines = [l for l in (r.stdout + r.stderr).splitlines() if l.strip() and ': Debug: ' not in l]
+-        results.append({'name': c['name'], 'status': 'pass' if r.returncode == 0 else 'skipped' if r.returncode == 77 else 'fail',
++        said_fail = bool(lines) and lines[-1].lstrip().upper().startswith('FAIL')   # a script that prints FAIL but exits 0 (round 3 GP3-04)
++        results.append({'name': c['name'], 'status': 'fail' if said_fail else 'pass' if r.returncode == 0 else 'skipped' if r.returncode == 77 else 'fail',
+                         'summary': lines[-1] if lines else f'exit {r.returncode}', 'files': files})
+         if c.get('advisory'):
+             results[-1]['advisory'] = c['advisory']   # shown, never blocks release.py
+diff --git a/hardware/stimulus/docs/assembly-a.pdf b/hardware/stimulus/docs/assembly-a.pdf
+index a27bd13..2ba0405 100644
+Binary files a/hardware/stimulus/docs/assembly-a.pdf and b/hardware/stimulus/docs/assembly-a.pdf differ
+diff --git a/hardware/stimulus/docs/bench-drive-a.md b/hardware/stimulus/docs/bench-drive-a.md
+new file mode 100644
+index 0000000..7a8a2ea
+--- /dev/null
++++ b/hardware/stimulus/docs/bench-drive-a.md
+@@ -0,0 +1,126 @@
++# Bench drive for pulse board A (ESP32 sketch)
++
++Bench only, not for animals. Written 2026-12-09 for round 3's R3-2 (no bench drive existed). **Compiled** with
++arduino-cli for `esp32:esp32:esp32` (core 3.3.11); **never run on a board.** PROPOSED (Claude): an ESP32 dev board
++because its Arduino core is already on this laptop; any 3.3 V microcontroller with a hardware PWM and an ADC works.
++
++## What it does
++- **ARM: 40 kHz, 1.71 µs high** (LEDC, 10 bits, duty 70/1024). Checked against `sim/charger.py` `f_sched`
++  (2026-12-09): the slowest core reset is at 0 V store, 22.5 µs at a 3.0 V cell, under the 25 µs period; the time to
++  the 0.8 A cut is 1.10-1.55 µs over a 4.2-3.0 V cell, under 1.71 µs, so the cut ends every cycle down to a 2.73 V cell.
++- **Stops ARM at VCAP 1.36 V** (150 V), for stage 1. A convenience, not a safety device: the board's OV cut (327 V)
++  is the limit. The ESP32 ADC reads within about 2-3 % (INF: calibrated `analogReadMilliVolts`), so 146-155 V;
++  read VCAP with the meter too. It also stops everything if VCAP passes 1.50 V outside `FULL`.
++- **Drops ARM and FIRE when the battery goes** (VBAT on J2 under 2.5 V), as the collar's MCU would: it runs from
++  the same cell. That is what T8 needs (round 3 R3-1: with the drive still running, the ARM pump keeps the dump held
++  off and a good board fails).
++
++## Wiring (J2 terminal numbers and labels on the silkscreen)
++| J2 terminal | ESP32 dev board |
++| --- | --- |
++| 2 GND | GND |
++| 3 ARM | GPIO25 |
++| 4 FIRE | GPIO26 |
++| 5 VCAP | GPIO35 (direct: 0-3.11 V) |
++| 1 VBAT | 1 MΩ to GPIO34; from GPIO34 to GND another 1 MΩ and 10 nF (reads VBAT / 2; adds 1.9 µA to T2's reading) |
++
++Power the ESP32 from a laptop's USB, **the laptop on its own battery, charger unplugged**: board GND then goes to
++the laptop and nowhere else (INF: this keeps the store from being tied to mains earth through the laptop charger).
++Leave J2 "6 HIT" unconnected; nothing is on S2/E2 in these tests.
++
++## Commands (serial monitor, 115200 baud, each one then Enter)
++| Command | Does | For test |
++| --- | --- | --- |
++| `H` / `L` / `O` | ARM held high / low / open (input) | T3 |
++| `t` | Charge to VCAP 1.36 V and stop; prints the time | T4, T7 |
++| `p` | As `t`, then 50 ms later one FIRE edge (1 ms high) | T5 |
++| `F` | FIRE level toggle (high stays high) | T6 (`F`, then `t`) |
++| `h` | Hold about 1.0 V (110 V): ARM runs below 1.02 V and never rests more than 50 ms | T8 |
++| `FULL` | ARM 60 s with no stop | T4★ (stage 2, after coating) |
++| `x` | ARM and FIRE low | any time |
++
++It prints VCAP (and the store volts, ×110.6), VBAT, ARM and FIRE every 100 ms.
++
++## The sketch
++```cpp
++// Bench drive for Fencecraft pulse board A (bench only, not for animals). ESP32 dev board, Arduino core 3.x.
++// Source of truth: hardware/stimulus/docs/bench-drive-a.md (this sketch is copied from there).
++// Wiring (J2 on the board, terminal numbers on the silkscreen):
++//   J2 "2 GND"  -> ESP32 GND
++//   J2 "3 ARM"  -> GPIO25          J2 "4 FIRE" -> GPIO26
++//   J2 "5 VCAP" -> GPIO35 (direct: 0-3.11 V)
++//   J2 "1 VBAT" -> 1M -> GPIO34, and 1M + 10nF from GPIO34 to GND (reads VBAT/2)
++// Serial 115200, each command then Enter: t charge to 1.36 V and stop | p charge, stop, 50 ms, one FIRE edge | F FIRE level toggle
++//   H / L / O  ARM held high / low / open | h hold about 1.0 V (for T8) | x stop all | FULL then Enter: 60 s, no stop
++// ARM is 40 kHz, 1.7 us high (docs/bringup-a.md "Drive"). The 1.36 V stop is a convenience, not a safety device:
++// the board's own OV cut (327 V) is the limit. ADC error about 2-3 %: check VCAP with the meter.
++
++const int PIN_ARM = 25, PIN_FIRE = 26, PIN_VCAP = 35, PIN_VBAT = 34;
++const uint32_t ARM_HZ = 40000;
++const uint8_t ARM_BITS = 10;                         // 40 kHz x 1024 = 41 MHz, inside the 80 MHz LEDC clock
++const uint32_t ARM_DUTY = 70;                        // 70 / 1024 x 25 us = 1.71 us high
++const float STOP_V = 1.36, HOLD_LO = 0.98, HOLD_HI = 1.02, CEIL_V = 1.50, VBAT_LOST = 2.5;
++
++enum Mode { IDLE, CHARGE, CHARGE_FIRE, HOLD, FULL, HELD };
++Mode mode = IDLE;
++bool armOn = false, fireHigh = false;
++uint32_t t0 = 0, lastPrint = 0, offSince = 0;
++String line;
++
++float vcap() { uint32_t s = 0; for (int i = 0; i < 8; i++) s += analogReadMilliVolts(PIN_VCAP); return s / 8000.0; }
++float vbat() { return 2.0 * analogReadMilliVolts(PIN_VBAT) / 1000.0; }
++
++void armStart() { if (!armOn) { ledcAttach(PIN_ARM, ARM_HZ, ARM_BITS); ledcWrite(PIN_ARM, ARM_DUTY); armOn = true; } }
++void armLevel(int level) {                           // -1 open, 0 low, 1 high
++  if (armOn) { ledcDetach(PIN_ARM); armOn = false; }
++  if (level < 0) pinMode(PIN_ARM, INPUT); else { pinMode(PIN_ARM, OUTPUT); digitalWrite(PIN_ARM, level); }
++}
++void armStop() { armLevel(0); offSince = millis(); }
++void fireEdge() { digitalWrite(PIN_FIRE, HIGH); delay(1); digitalWrite(PIN_FIRE, LOW); fireHigh = false; }
++void stopAll(const char *why) { armStop(); digitalWrite(PIN_FIRE, LOW); fireHigh = false; mode = IDLE; Serial.printf("STOP: %s\n", why); }
++
++void setup() {
++  pinMode(PIN_FIRE, OUTPUT); digitalWrite(PIN_FIRE, LOW);
++  armLevel(0);
++  analogSetPinAttenuation(PIN_VCAP, ADC_11db); analogSetPinAttenuation(PIN_VBAT, ADC_11db);
++  Serial.begin(115200);
++  Serial.println("bench drive A: t p F H L O h x FULL");
++}
++
++void command(const String &c) {
++  if (c == "x") { stopAll("asked"); return; }
++  if (vbat() < VBAT_LOST) { Serial.println("no battery on J3: refused"); return; }
++  if (c == "t" || c == "p") { mode = c == "t" ? CHARGE : CHARGE_FIRE; t0 = millis(); armStart(); }
++  else if (c == "h") { mode = HOLD; t0 = millis(); armStart(); }
++  else if (c == "H" || c == "L" || c == "O") { mode = HELD; armLevel(c == "H" ? 1 : c == "L" ? 0 : -1); }
++  else if (c == "F") { fireHigh = !fireHigh; digitalWrite(PIN_FIRE, fireHigh); }
++  else if (c == "FULL") { Serial.println("STAGE 2 ONLY (after coating): ARM 60 s with no stop"); mode = FULL; t0 = millis(); armStart(); }
++  else { Serial.println("?"); return; }
++  Serial.printf("> %s\n", c.c_str());
++}
++
++void loop() {
++  // T8: the collar MCU dies with its battery, so the drive must too. Checked every pass of the loop.
++  if (mode != IDLE && vbat() < VBAT_LOST) stopAll("battery lost (VBAT < 2.5 V): ARM and FIRE low");
++  float v = vcap();
++  if (mode == CHARGE || mode == CHARGE_FIRE) {
++    if (v >= STOP_V) {
++      armStop();
++      Serial.printf("reached %.3f V (~%.0f V store) in %.1f s\n", v, v * 110.6, (millis() - t0) / 1000.0);
++      if (mode == CHARGE_FIRE) { delay(50); fireEdge(); Serial.println("FIRE edge sent 50 ms after ARM stopped"); }
++      mode = IDLE;
++    }
++  } else if (mode == HOLD) {                         // below 1.02 V run ARM; above it rest, but never more than 50 ms
++    if (armOn && v >= HOLD_HI) armStop();            // (the dump would start after ~0.2 s without ARM)
++    else if (!armOn && (v < HOLD_LO || millis() - offSince > 50)) armStart();
++  } else if (mode == FULL && millis() - t0 > 60000) { armStop(); mode = IDLE; Serial.println("FULL: 60 s done, ARM stopped"); }
++  if (mode != FULL && armOn && v > CEIL_V) stopAll("VCAP above 1.50 V outside FULL");
++  if (millis() - lastPrint >= 100) { lastPrint = millis(); Serial.printf("VCAP %.3f V (~%.0f V)  VBAT %.2f V  ARM %s  FIRE %d\n",
++                                     v, v * 110.6, vbat(), armOn ? "run" : "stop", fireHigh); }
++  while (Serial.available()) {
++    char ch = Serial.read();
++    if (ch == '\n' || ch == '\r') { if (line.length()) command(line); line = ""; }
++    else if (line.length() < 8) line += ch;
++  }
++}
++```
+diff --git a/hardware/stimulus/docs/bringup-a.md b/hardware/stimulus/docs/bringup-a.md
+index 11721d3..ced42c5 100644
+--- a/hardware/stimulus/docs/bringup-a.md
++++ b/hardware/stimulus/docs/bringup-a.md
+@@ -22,7 +22,7 @@ one 10 Ω **wirewound** resistor, 5 W or more. One pulse from 312 V puts ~0.8 J
+ turn-on di/dt; a non-inductive 10 Ω would make it much steeper at the same peak. This test checks sequencing, not
+ blocker 2 (the real pulse is ~280 A). Nothing goes on S2 or E2, so HIT reads 0 here.
+ 
+-**Drive:** ARM and FIRE from a 3.3 V source on J2 (the collar MCU board or a bench microcontroller).
++**Drive:** ARM and FIRE from a 3.3 V source on J2: the sketch and wiring in [bench-drive-a.md](bench-drive-a.md) (an ESP32 dev board; its commands are named in the table below).
+ - **ARM: 40 kHz, high for 1.7 µs** (about 7 % duty). Why: each charger cycle ends at its own current cut (0.8 A in T1's
+   primary), and the next ARM edge must come after the core has reset. The reset is slowest with the store at 0 V:
+   `sim/charger.py` `f_sched` gives 45 kHz, 1.67 µs high there (boundary mode, 3.7 V cell). So 40 kHz is safe at every
+@@ -34,13 +34,13 @@ blocker 2 (the real pulse is ~280 A). Nothing goes on S2 or E2, so HIT reads 0 h
+ | --- | --- | --- | --- | --- |
+ | T1 | 1 | Unpowered: meter across J3 "1+" to "2-", then P1 (meter +) to J4 | resistance | J3: > 1 kΩ (rising while C1-C3 charge is fine). P1 to J4: rising toward ~1.9 MΩ (the four dividers in parallel) as the film caps charge; leads reversed, D4 reads as a diode |
+ | T2 | 1 | Battery on J3, ARM and FIRE held low; **wait 5 minutes** (C3, a 220 µF polymer, soaks in) | battery current (meter in series) | < 20 µA. Expected: U1 and U5 quiescent only (U2 is unpowered while ARM is idle). Higher: note it, don't fail: C3's leakage spec alone allows ~140 µA |
+-| T3 | 1 | ARM held high 30 s, then low 30 s, then open 30 s | VCAP | < 0.05 V each time (store < 5 V): a held level never charges |
+-| T4 | 1 | ARM running; the drive stops ARM at VCAP 1.36 V | VCAP; seconds to reach it | reaches 1.36 V (150 V); write down the time |
+-| T5 | 1 | Charge to 150 V, stop ARM, wait 50 ms, one FIRE edge (FIRE is accepted only from ~5 ms after ARM stops, when the pump rail has decayed, to ~0.4 s, when the dump starts; INF from the RC values) | VCAP before and after; the 10 Ω warms | falls to < 0.27 V; one click; nothing else hot |
+-| T6 | 1 | FIRE held high while ARM runs (the drive still stops ARM at 1.36 V) | VCAP over 30 s | recharges to 1.36 V: one pulse per edge, not per level |
+-| T7 | 1 | Charge to 150 V, stop ARM, no FIRE | VCAP against time | < 0.27 V within 2 s: the dump works |
+-| T8 | 1 | Mid-charge (VCAP ~1 V), pull the battery from J3 | VCAP; any click from the load | no pulse; VCAP < 0.27 V within 2 s (dump on loss of ARM) |
+-| T4★ | 2 | ARM running with no stop (as if the firmware never stopped), 60 s | VCAP peak | 2.81-3.11 V (317-337 V): the independent OV cut holds, not firmware. Record the value |
++| T3 | 1 | ARM held high 30 s, then low 30 s, then open 30 s (`H`, `L`, `O`) | VCAP | < 0.05 V each time (store < 5 V): a held level never charges |
++| T4 | 1 | ARM running; the drive stops ARM at VCAP 1.36 V (`t`) | VCAP; seconds to reach it | reaches 1.36 V (150 V); write down the time |
++| T5 | 1 | Charge to 150 V, stop ARM, wait 50 ms, one FIRE edge (`p`; FIRE is accepted only from ~5 ms after ARM stops, when the pump rail has decayed, to ~0.4 s, when the dump starts; INF from the RC values) | VCAP before and after; the 10 Ω warms | falls to < 0.27 V; one click; nothing else hot |
++| T6 | 1 | FIRE held high while ARM runs (the drive still stops ARM at 1.36 V; `F`, then `t`, then `F` to end) | VCAP over 30 s | recharges to 1.36 V: one pulse per edge, not per level |
++| T7 | 1 | Charge to 150 V, stop ARM, no FIRE (`t`) | VCAP against time | < 0.27 V within 2 s: the dump works |
++| T8 | 1 | Hold at VCAP ~1 V (`h`), then pull the battery from J3. The drive must drop ARM and FIRE as the battery goes (it watches VBAT on J2 "1", as the collar MCU dies with its cell); a drive that keeps running holds the dump off and fails a good board (round 3 R3-1) | VCAP; any click from the load; the drive's STOP line | no pulse; VCAP < 0.27 V within 2 s: the dump path works on battery loss |
++| T4★ | 2 | ARM running with no stop (as if the firmware never stopped), 60 s (`FULL`) | VCAP peak | 2.81-3.11 V (317-337 V): the independent OV cut holds, not firmware. Record the value |
+ | T5★ | 2 | From T4★: stop ARM, wait 50 ms, one FIRE edge | as T5 | as T5 |
+ | T7★ | 2 | From T4★: stop ARM, no FIRE | as T7 | < 0.27 V within 2 s |
+ 
+diff --git a/hardware/stimulus/gen/assembly_a.py b/hardware/stimulus/gen/assembly_a.py
+index 942d6b1..ad31f0e 100644
+--- a/hardware/stimulus/gen/assembly_a.py
++++ b/hardware/stimulus/gen/assembly_a.py
+@@ -88,6 +88,7 @@ def main():
+         fig = plt.figure(figsize=(16.54, 11.69))
+         fig.text(0.03, 0.95, 'Parts by block (from gen/out/netlist_XFMR.json; reasons in gen/gen_sch.py)', fontsize=14, weight='bold')
+         rows = [(p['block'], p['ref'], p['value'][:34], p.get('lcsc', ''),
++                 'no footprint' if p['ref'] in ('T1B', 'C4B') else   # second-source charger, not on rev A (round 3 R3-5)
+                  'not fitted' if p['dnf'] or p['ref'] in ('R202', 'R203') else 'hand' if p['ref'] in HAND
+                  else 'wire pad' if p['ref'] in WIRE else 'JLC') for p in d['parts']]
+         half = (len(rows) + 1) // 2
