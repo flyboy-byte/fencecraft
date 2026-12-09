@@ -166,3 +166,5 @@ Read (reason): the film Marx's sequences hold where they ran. Two design points 
 stage 1; after a stop it sags as the stack equalises, so real firmware will log top-ups on a Marx and its ½CV²
 energy estimate reads one stage; a top-stage sense or a firmware hold-time would make the reading mean the stack.
 (2) Like D and E, the shorted-SCR fault puts mA-level DC through the animal; F puts none (sim) and A, also transformer-coupled, should not (reasoned; A does not run T8).
+**T3 rerun inside the charge (2026-12-08, `sim/t3_early.py MARX`, marks written first):** FIRE high 0.20-0.30 s while
+stage 1 rises 238 → 279 V: no output current (0 A), charge continues. PASS. The T3 fail above was its precondition.

@@ -202,6 +202,18 @@ RLOAD s 0 400
 RSH shn 0 0.5
 """
 
+def stop_once(net):
+    """firmware stop with memory (2026-12-08): the bare comparator in system.py (ARM while adc < vtgt) chatters on the
+    film Marx, whose stage 1 sags as the stack shares its charge, and ngspice stalls at ~0.48 s (bisected: fine to
+    0.45 s, stuck by 0.52 s; runs clean with the stop off). stim.cpp stops at target, settles 80 ms and tops up only
+    below target - 15 V; here ARM latches off at the first crossing (top-ups not modelled)."""
+    net = net.replace("BARMON armon 0 V = v(armc) * (v(adc) < vtgt) * (v(vb) > 2.5)",
+                      "BARMON armon 0 V = v(armc) * (v(lt) < 0.5) * (v(vb) > 2.5)\n"
+                      "BLT 0 lt I = 1e-3 * (v(adc) > vtgt) * (v(lt) < 1)\nCLT lt 0 1n IC=0\nRLT lt 0 1e12")
+    assert "BLT 0 lt" in net or "v(armc) * (v(vb) > 2.5)" in net
+    return net
+
+
 NET_HOOK = None   # marx_system.py: start the film Marx's pulse from a charged state (2026-12-08)
 
 

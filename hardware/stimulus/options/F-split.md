@@ -61,3 +61,5 @@ Read (reason): F's two-rail control logic holds in this model; its fault behavio
 far, with no DC path to the animal. Not modelled: a negative-rail charger fault that the firmware cannot see (no − rail
 sense: the − rail's own OV cut is the only guard), and the opto's CTR at −40 °C. T3 for F should be rerun with FIRE
 at ~0.2 s to land inside the charge.
+**T3 rerun inside the charge (2026-12-08, `sim/t3_early.py SPLIT`, marks written first):** FIRE high 0.20-0.30 s
+while the + rail rises 252 → 293 V: no output current (0 A), charge continues. PASS: the interlock holds mid-charge.
