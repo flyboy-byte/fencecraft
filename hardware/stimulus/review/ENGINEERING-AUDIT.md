@@ -5,7 +5,7 @@ testing: audits to the theory and engineering of electrical work." Rounds 1-4 re
 documents. Round 4 itself said that the expensive problems on this project were circuit-level, and a layout review
 won't find them (`audit/FINDINGS-A-round4-merged-2026-12-09.md` §4). This series audits the electrical engineering.
 
-The structure below is PROPOSED (Claude). Who reviews, in what order and when the order gate opens are the owner's choices.
+**Who (owner, 2026-12-09):** "Do it yourself. You can do reviews. Reviews help direction and intent." Claude does E1-E12 in session, with the datasheets, and writes each result here; outside reviewers get packs for direction and intent, not for engineering checks. The structure below is PROPOSED (Claude). Who reviews, in what order and when the order gate opens are the owner's choices.
 
 ## Rules for every audit in the series
 - **First principles, shown.** Every conclusion carries its arithmetic, or a datasheet page and figure. A claim
