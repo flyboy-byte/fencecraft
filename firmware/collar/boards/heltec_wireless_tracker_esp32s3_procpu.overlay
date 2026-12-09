@@ -1,0 +1,61 @@
+/*
+ * Fencecraft collar on the Heltec Wireless Tracker V1.1 (ESP32-S3, SX1262, UC6580), Zephyr v4.5.0 board file.
+ * Portability test (2026-12-08): what board_hal.cpp needs beyond the stock board file. No board in hand; pins marked
+ * INF are placeholders picked from the header, not checked against Heltec's schematic.
+ */
+#include <zephyr/dt-bindings/pwm/pwm.h>
+
+/ {
+	aliases {
+		buzzer0 = &buzzer;
+	};
+
+	/* the stock node has no label; board_hal reads DT_NODELABEL(vbatt) */
+	vbatt: vbatt {
+	};
+
+	pwmleds {
+		compatible = "pwm-leds";
+		buzzer: buzzer {
+			pwms = <&ledc0 0 PWM_HZ(2700) PWM_POLARITY_NORMAL>;
+		};
+	};
+
+	zephyr,user {
+		/* VEXT powers the GNSS on V1.1 (board doc: GPIO3 high = GNSS on); gnss_power() switches it */
+		gnss-enable-gpios = <&gpio0 3 GPIO_ACTIVE_HIGH>;
+		/* no charge-status line on this board (INF): a spare pin so the build links; charging() reads nothing real */
+		charging-gpios = <&gpio0 5 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+	};
+};
+
+/* board_hal reads DT_NODELABEL(temp) */
+temp: &coretemp {
+	status = "okay";
+};
+
+&gpio0 {
+	/* the stock file holds VEXT high for good; the collar must be able to switch the GNSS off */
+	/delete-node/ vext-power;
+};
+
+&pinctrl {
+	ledc0_default: ledc0_default {
+		group1 {
+			pinmux = <LEDC_CH0_GPIO6>;   /* INF: buzzer on header GPIO6 */
+			output-enable;
+		};
+	};
+};
+
+&ledc0 {
+	pinctrl-0 = <&ledc0_default>;
+	pinctrl-names = "default";
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+	channel0@0 {
+		reg = <0x0>;
+		timer = <0>;
+	};
+};
