@@ -9,11 +9,14 @@ because its Arduino core is already on this laptop; any 3.3 V microcontroller wi
   (2026-12-09): the slowest core reset is at 0 V store, 22.5 µs at a 3.0 V cell, under the 25 µs period; the time to
   the 0.8 A cut is 1.10-1.55 µs over a 4.2-3.0 V cell, under 1.71 µs, so the cut ends every cycle down to a 2.73 V cell.
 - **Stops ARM at VCAP 1.36 V** (150 V), for stage 1. A convenience, not a safety device: the board's OV cut (327 V)
-  is the limit. The ESP32 ADC reads within about 2-3 % (INF: calibrated `analogReadMilliVolts`), so 146-155 V;
-  read VCAP with the meter too. It also stops everything if VCAP passes 1.50 V outside `FULL`.
+  is the limit. The ESP32 ADC reads within about 3-5 % with this ~100 kΩ source (INF; round 4 R4-3 corrected an
+  optimistic 2-3 %), so about 143-157 V; read VCAP with the meter too. At 11 dB it saturates near 3.1 V, so stage 2
+  (OV cut at 2.81-3.11 V) can't be read to the end by the sketch: **stage 2 values come from the meter.** It also stops everything if VCAP passes 1.50 V outside `FULL`.
+- **Before first use, check ARM with the meter** (Hz and duty modes on J2 "3 ARM"): 40 kHz, about 7 %. Never run on a board yet.
 - **Drops ARM and FIRE when the battery goes** (VBAT on J2 under 2.5 V), as the collar's MCU would: it runs from
   the same cell. That is what T8 needs (round 3 R3-1: with the drive still running, the ARM pump keeps the dump held
-  off and a good board fails).
+  off and a good board fails). It sees the pull only once the charger loads the rail (C1-C3 hold it otherwise), so
+  in T8 also type `x` as the battery comes off (round 4 R4-1).
 
 ## Wiring (J2 terminal numbers and labels on the silkscreen)
 | J2 terminal | ESP32 dev board |

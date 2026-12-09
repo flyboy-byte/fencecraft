@@ -202,6 +202,23 @@ sims). The adjudication is a reviewer's view, not an owner decision.
 | GP3-06 | NOTE | silk | 58 silk warnings (29 pairs) | Look in JLC's preview | owner, with the rotation look (ORDERS.md step 4) |
 | GP3-02 | NOTE | pack | Checks commit 66a3ada vs pack 52a1930 | Explain | fixed: INDEX now names the checks commit and the files changed since |
 | GP3-07 | NOTE | schematic | Schematic and CSV share a generator: consistency is not electrical proof | — | accepted (reading, not sign-off) |
-| GP3-10 | BLOCKER (bench readiness, GP) | — | No competent, equipped reviewer has established a controlled purpose for energising this board | (GP) qualified sign-off before order | accepted for ordering: owner, 2026-12-09, "Chat's trippin" (CHOSEN, owner). Stays as the bench-operation gate in PLAN |
+| GP3-10 | BLOCKER (bench readiness, GP) | — | No competent, equipped reviewer has established a controlled purpose for energising this board | (GP) qualified sign-off before order | accepted for ordering: the owner chose to order (CHOSEN, owner, 2026-12-09). Stays as the bench-operation gate in PLAN |
 | GP3-11 / 12 | NOTE | PLAN.md | Qualification open; bench vs product governance | Name a bench gate | fixed: PLAN names a bench-operation gate (handling sheet + stage 1); who signs it is the owner's |
+
+### Round 4 — 2026-12-09, delta check: Claude (engineering) and ChatGPT (intent), merged by Claude, on pack A-r4 at baee1f4
+Commit: baee1f4
+Raw: `audit/FINDINGS-A-round4-merged-2026-12-09.md`. Verdict on the diff since round 3: **nothing wrong** (copper,
+gerbers, BOM, CPL byte-identical; T1B/C4B label confirmed; T8 works; HV-HV case and `--all-track-errors` sound).
+ChatGPT withdrew GP3-10 as a purchase blocker. Both: stop auditing this copper unless something changes.
+
+| ID | Severity | Location | Evidence | Smallest fix | Status |
+| --- | --- | --- | --- | --- | --- |
+| R4-1 | NOTE | bench drive, T8 | VBAT watch sees the pull only once the charger loads the rail (C1-C3 hold it); still passes | Type `x` at the pull | fixed: T8 and bench-drive-a.md |
+| R4-2 | NOTE | stage 1 | Sketch never run; no scope | Meter Hz/duty on ARM before first charge | fixed: bringup-a.md "Before the first charge" |
+| R4-3 | NOTE | sketch | ADC saturates near 3.1 V; 3-5 % not 2-3 % | Meter for stage 2 | fixed: bench-drive-a.md |
+| R4-4 | NOTE | drc_record.py | Record lacked flags and script hash | Add both | fixed: `drc_flags`, `script_sha256` |
+| R4-5 | NOTE | run_all.py | FAIL prefix also matched "Failures: 0" | `^FAIL\b` | fixed |
+| R4-6 | NOTE | last_run.json | Runner, config and DRC wrapper not hashed | Hash them | fixed: `runner` in last_run.json |
+| R4-7 | NOTE | AUDIT.md GP3-10 | Informal owner quote in a public table | "owner chose to order" | fixed (also PLAN.md) |
+| GP4 | NOTE | process | Pre-layout circuit and test-plan review for future boards; give reviewers KiCad/ngspice | Skill proposal | owner's choice (not done) |
 

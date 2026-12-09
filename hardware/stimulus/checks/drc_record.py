@@ -16,6 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PCB = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'board', 'stimulus_a.kicad_pcb'))
 EXEMPT = ['T1', 'Q4', 'Q8', 'D3', 'D4', 'D5', 'D6']   # as gen/gen_board_a.py
 OUT = os.path.join(HERE, 'out', 'stimulus_a-drc-record.json')
+FLAGS = ['--all-track-errors', '--severity-all']   # written into the record (round 4 R4-4)
 sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
 
 
@@ -23,14 +24,14 @@ def main():
     base = os.path.splitext(PCB)[0]
     with tempfile.TemporaryDirectory() as td:
         j = os.path.join(td, 'd.json')
-        subprocess.run(['kicad-cli', 'pcb', 'drc', '--all-track-errors', '--severity-all', '--format', 'json', '-o', j, PCB], capture_output=True)
+        subprocess.run(['kicad-cli', 'pcb', 'drc', *FLAGS, '--format', 'json', '-o', j, PCB], capture_output=True)
         d = json.load(open(j))
     ver = subprocess.run(['kicad-cli', 'version'], capture_output=True, text=True).stdout.strip()
     b = pcbnew.LoadBoard(PCB)
     no_cy = sorted(f.GetReference() for f in b.GetFootprints() if f.GetCourtyard(pcbnew.F_CrtYd).OutlineCount() == 0)
     count = collections.Counter(f"{v['severity']}:{v['type']}" for v in d['violations'])
     rec = {'board': os.path.basename(PCB), 'sha256': {os.path.basename(base + e): sha(base + e) for e in ('.kicad_pcb', '.kicad_pro', '.kicad_dru')},
-           'kicad': ver, 'errors': sum(v['severity'] == 'error' for v in d['violations']),
+           'kicad': ver, 'drc_flags': FLAGS, 'script_sha256': sha(os.path.abspath(__file__)), 'errors': sum(v['severity'] == 'error' for v in d['violations']),
            'unconnected': len(d['unconnected_items']), 'by_type': dict(sorted(count.items())),
            'footprints_without_courtyard': no_cy, 'violations': d['violations']}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
