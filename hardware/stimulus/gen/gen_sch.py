@@ -82,7 +82,7 @@ GENERIC = {
     ("BAT54", "SOD123"): "C7502705",     # BAT54W preferred, 102k
     ("BZT52C15", "SOD123"): "C19077412", ("BZT52C3V0", "SOD123"): "C19077395",   # hongjiacheng preferred
     ("MMBT3904", "SOT23"): "C20526",     # basic, 3.6M
-    ("JST GH 6p", "GH6"): "C133065",  # JST SM06B-GHS-TB, 27k. GAP: rated -25..85 C, collar needs -40 C (the XYECONN clone is also -25 C)
+    ("JST GH 6p", "GH6"): "C225129",  # CJT A1257WR-S-6P, GH-compatible right angle, -40..105 C, 5.1k (2026-12-09, P8). Was JST SM06B-GHS-TB C133065 (-25 C). Same land pattern as the KiCad SM06B footprint (signal pads identical; MP pads 0.1 mm further out on CJT's, inside its pad)
 }
 
 
@@ -100,8 +100,8 @@ P("J1", "JST GH 6p", "GH6", {"1": "VBAT", "2": "GND", "3": "ARM", "4": "FIRE", "
 P("J2", "header 1x6 2.54", "HDR6", {"1": "VBAT", "2": "GND", "3": "ARM", "4": "FIRE", "5": "VCAP_ADC", "6": "HIT"}, "B1",
   "bench: same pins as J1 on 2.54 mm for jumper wires and multimeter probes; owner solders", lcsc="C492405", variants=("XFMR",))
 P("J3", "JST PH 2p", "PH2", {"1": "VBAT", "2": "GND"}, "B1",
-  "bench: one Li-ion cell straight in (pin 1 +). Only one battery at a time: not both this and the collar's VBAT on J1/J2. Rated -25 C (bench only)",
-  lcsc="C131337", variants=("XFMR",))
+  "bench: one Li-ion cell straight in (pin 1 +). Only one battery at a time: not both this and the collar's VBAT on J1/J2. CJT A2001WV-2P, PH-compatible, -40..105 C (2026-12-09, P8; was JST B2B-PH-K C131337, -25 C)",
+  lcsc="C48580004", variants=("XFMR",))
 C("C1", "22uF 16V X5R", "VBAT", "GND", "B1", "flyback primary current loop, close to T1")
 C("C2", "22uF 16V X5R", "VBAT", "GND", "B1", "second; ESR shared")
 P("C3", "220uF 6.3V polymer", "POLY", {"1": "VBAT", "2": "GND"}, "B1", "bulk: ~1 A pulses without browning out the MCU")
@@ -110,7 +110,7 @@ C("C4", "1nF C0G", "ARM", "ACIN", "B2", "AC coupling: a held ARM level gives no 
 R("R1", "2.2k", "ACIN", "GND", "B2", "AC coupling tau 2.2 us")
 D("D1", "BAT54", "GND", "ACIN", "B2", "DC restore: keeps peak current from falling at high ARM frequency")
 P("U1", "74LVC1G17", "SOT235", {"1": "NC_U1", "2": "ACIN", "3": "GND", "4": "GBUF", "5": "VBAT"}, "B2",
-  "Schmitt buffer on VBAT: full VBAT gate drive", lcsc="C52098145")
+  "Schmitt buffer on VBAT: full VBAT gate drive", lcsc="C151394")
 R("R2", "4.7", "GBUF", "GATE", "B2", "gate resistor")
 P("Q1", "HL2310A 60V", "SOT23", {"1": "GATE", "2": "SRC", "3": "DRAIN"}, "B2", "flyback switch; Vds <= 37 V in sim",
   lcsc="C7420347")
@@ -182,8 +182,8 @@ NPN("Q5", "HB", "GND", "DG", "B5", "holds the dump off while CHG_SLOW is up")
 # ---- bench: "store charged" lamp, its own chain so it works with the MCU off (also a ~32 s passive bleed of 16.8 uF)
 for i, (a, b) in enumerate([("HV", "LC1"), ("LC1", "LC2"), ("LC2", "LC3"), ("LC3", "LEDA")]):
     R(f"R4{i}0", "1M", a, b, "B5", "charged-lamp chain, 4 x 1206 (~78 V each at 312 V), ~78 uA", fp="1206", lcsc="C17927", variants=("XFMR",))
-P("D20", "LED red", "LED0805", {"1": "GND", "2": "LEDA"}, "B5", "lit = the store holds charge: don't touch HV (bench safety). Faint at 78 uA: look in shade",
-  lcsc="C84256", variants=("XFMR",))
+P("D20", "LED red", "LED0805", {"1": "GND", "2": "LEDA"}, "B5", "lit = the store holds charge: don't touch HV (bench safety). Faint at 78 uA: look in shade. Lite-On LTST-C170KRKT, -55..85 C (2026-12-09, P8; was C84256, -30 C)",
+  lcsc="C94868", variants=("XFMR",))
 # ---- B6 VCAP sense
 for i, (a, b) in enumerate([("HV", "VS1"), ("VS1", "VS2"), ("VS2", "VS3"), ("VS3", "VCAP_ADC")]):
     R(f"R{23+i}", "2.74M 1%", a, b, "B6", "VCAP divider top, independent of the OV divider", fp="1206")
@@ -201,7 +201,7 @@ NPN("Q6", "IB", "GND", "FT", "B7", "interlock: no FIRE while CHG_FAST is up")
 # ~1 V: ~120 us, INF from typical thresholds). Before, the SCR gate and opto LEDs hung off an emitter follower whose base
 # was the decaying FIRE edge itself.
 P("U5", "74LVC1G17", "SOT235", {"1": "NC_U5", "2": "FT", "3": "GND", "4": "LEDG", "5": "VBAT"}, "B7",
-  "Schmitt buffer: clean ~120 us FIRE pulse at VBAT level; Q6 still holds FT low while CHG_FAST is up", lcsc="C52098145")
+  "Schmitt buffer: clean ~120 us FIRE pulse at VBAT level; Q6 still holds FT low while CHG_FAST is up. Diodes Inc 74LVC1G17W5-7 (2026-12-09, P9: was the TECH PUBLIC clone C52098145, image-only datasheet); VT+ 1.50-2.00 V at 3 V, 2.16-2.74 V at 4.5 V (DS35124 p.3)", lcsc="C151394")
 R("R31", "470", "LEDG", "FB", "B7", "driver base: ~0.25 mA base at 50 mA (hFE 200) drops ~0.1 V", variants=("MARX", "XFMR", "DIRECT", "HYBRID"))
 P("Q7", "SS8050", "SOT23", {"1": "FB", "2": "TRIG", "3": "VBAT"}, "B7",
   "emitter follower for SCR gates: TRIG ~ VBAT - 0.1 - Vbe (pins 1 B, 2 E, 3 C: EasyEDA C2150); 1.5 A part for 2 gates at ~130 mA hot",

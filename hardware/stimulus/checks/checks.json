@@ -230,5 +230,17 @@
    "board/sch_a/B9.kicad_sch",
    "board/sch_a/B11.kicad_sch"
   ]
+ },
+ {
+  "name": "parts: stress budget, every fitted part against its ratings at 340 V (normal) and 418 V (fault), -40..85 C",
+  "cmd": [
+   "python3",
+   "checks/stress.py",
+   "--write"
+  ],
+  "files": [
+   "checks/stress.py",
+   "gen/out/netlist_XFMR.json"
+  ]
  }
 ]

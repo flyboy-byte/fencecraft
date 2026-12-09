@@ -64,4 +64,10 @@ netlist before layout.
   checks connectivity after itself.
 - **2026-12-09 — fix the model, then the design.** The system sim's 4.5 V ideal pump hid three bugs (P1-P3). Its
   replacement is a Thevenin fit to the real pump deck (`sim/pump_thevenin.cir`), checked at four loads.
+- **2026-12-09 — pin names made of symbols vanish.** `norm()` in `checks/jlc_rotation.py` strips everything but letters and
+  digits, so an LED whose EasyEDA pins are "+" and "-" fell back to pad-number pairing and got a 180° turn: reversed on
+  the board. Caught by comparing the new part's correction with the old part's (the old one paired by its cathode band).
+  Any part swap: diff `checks/jlc_rotation.json` before and after, and explain every change.
+- **2026-12-09 — clones can number the same lands the other way.** CJT's GH-compatible header numbers pin 1 where JST's
+  footprint has pin 6. Pairing by number gave a 180° turn with the mounting tabs 3.45 mm off; the offset limit caught it.
 

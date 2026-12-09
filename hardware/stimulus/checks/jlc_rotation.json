@@ -307,14 +307,14 @@
   ]
  },
  "D20": {
-  "correction": 180,
-  "cpl_rot": 180.0,
-  "fit_mm": 0.163,
+  "correction": 0,
+  "cpl_rot": 0.0,
+  "fit_mm": 0.113,
   "kicad_rot": 0.0,
-  "lcsc": "C84256",
+  "lcsc": "C94868",
   "origin_offset_mm": 0.0,
   "paired_by": [
-   "band"
+   "name"
   ],
   "pins": 2,
   "polarized": true,
@@ -447,18 +447,18 @@
  "J1": {
   "correction": 0,
   "cpl_rot": 0.0,
-  "fit_mm": 0.0,
+  "fit_mm": 0.001,
   "kicad_rot": 0.0,
-  "lcsc": "C133065",
-  "origin_offset_mm": 0.175,
+  "lcsc": "C225129",
+  "origin_offset_mm": 0.25,
   "paired_by": [
-   "number"
+   "map"
   ],
   "pins": 6,
   "polarized": false,
   "pos_shift_mm": [
    0.0,
-   -0.175
+   -0.25
   ]
  },
  "Q1": {
@@ -1380,12 +1380,12 @@
   ]
  },
  "U1": {
-  "correction": 180,
-  "cpl_rot": 180.0,
-  "fit_mm": 0.045,
+  "correction": 270,
+  "cpl_rot": 270.0,
+  "fit_mm": 0.311,
   "kicad_rot": 0.0,
-  "lcsc": "C52098145",
-  "origin_offset_mm": 0.007,
+  "lcsc": "C151394",
+  "origin_offset_mm": 0.052,
   "paired_by": [
    "number"
   ],
@@ -1414,12 +1414,12 @@
   ]
  },
  "U5": {
-  "correction": 180,
-  "cpl_rot": 180.0,
-  "fit_mm": 0.045,
+  "correction": 270,
+  "cpl_rot": 270.0,
+  "fit_mm": 0.311,
   "kicad_rot": 0.0,
-  "lcsc": "C52098145",
-  "origin_offset_mm": 0.007,
+  "lcsc": "C151394",
+  "origin_offset_mm": 0.052,
   "paired_by": [
    "number"
   ],

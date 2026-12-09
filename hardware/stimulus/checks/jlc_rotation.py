@@ -32,6 +32,15 @@ REPORT_OFFSET = 0.1   # mm; listed
 SAME = [{'VI', 'IN', 'VIN', 'INPUT'}, {'VO', 'OUT', 'VOUT', 'OUTPUT'}, {'K', 'CATHODE', 'KATHODE'}, {'A', 'ANODE'}, {'B', 'BASE'}, {'E', 'EMITTER'}, {'C', 'COLLECTOR'},
         {'S', 'SOURCE'}, {'D', 'DRAIN'}, {'G', 'GATE'}]
 # Parts whose EasyEDA symbol pin names are wrong: pair by pad number, and don't compare names
+# Parts whose EasyEDA footprint numbers its pads the other way from our KiCad footprint over the same land pattern:
+# our pad -> EasyEDA pad, by position. Only for parts where the physical contact on each land is the same either way.
+PAD_MAP = {
+    # CJT A1257WR-S-6P (J1, GH-compatible): EasyEDA puts pin 1 at the end where JST's SM06B footprint has pin 6, over an
+    # identical land pattern (signal row -1.6/-1.85 mm, mounting tabs on the far side). Paired by number it asked for a
+    # 180 deg turn with the tabs 3.45 mm off their pads (2026-12-09). The contact on each land, and so the cable wire it
+    # meets, is the same either way; only the printed numbering differs.
+    'C225129': {'1': '6', '2': '5', '3': '4', '4': '3', '5': '2', '6': '1'},
+}
 BAD_EASYEDA_NAMES = {
     'C126712': 'TP2021-TR: EasyEDA names pin 4 GND; the 3PEAK datasheet pin table says -In (pin 2 is V-)',
 }
@@ -124,6 +133,9 @@ def easyeda_pin_names(d):
 
 
 def norm(n):
+    # '+' / '-' alone (some LED symbols, e.g. Lite-On C94868) mean anode / cathode; stripped, they paired by pad number and
+    # turned the LED round (caught 2026-12-09)
+    if n.strip() in ('+', '-'): return 'A' if n.strip() == '+' else 'K'
     return re.sub(r'[^A-Z0-9]', '', re.sub(r'_\d+$', '', n.upper()))
 
 
@@ -209,6 +221,9 @@ def main():
                 pair[n], how[n] = cands[0], 'name'
             elif n in theirs:
                 pair[n], how[n] = n, 'number'
+        if lcsc in PAD_MAP:
+            pair = {n: PAD_MAP[lcsc][n] for n in ours if n in PAD_MAP[lcsc] and PAD_MAP[lcsc][n] in theirs}
+            how = {n: 'map' for n in pair}
         # A diode whose EasyEDA pins are only numbered: pair by the cathode band instead
         sk = [n for n in ours if canon(sch.get((ref, n), '')) == 'CATHODE']
         if ref[0] == 'D' and len(ours) == 2 and sk and not their_by_name:
