@@ -6,7 +6,7 @@ The full 2.6 s sequence with the stage discharge in it timed out in ngspice (900
            happens in these cases, so they are not stiff);
   phase 2  the pulse: every stage starts charged at VPRE (312 V, the OV cut's target), ARM off, FIRE goes high at
            1 ms and STAYS high (T1 and T5's stuck-FIRE in one), 50 ms at a 1 us step.
-Marks are system.py's, written before its first run; T6 (train of 3) is not run here: MARXE covers that logic with the
+Firmware stop: latched once (stop_once). Marks are system.py's, written before its first run; T6 (train of 3) is not run here: MARXE covers that logic with the
 same circuit and bigger capacitors. Output: sim/out/system_MARX.json.
 """
 import json, os, re, sys
@@ -16,8 +16,21 @@ import numpy as np
 import system as s
 
 VPRE = 312.0
+
+
+def stop_once(net):
+    """firmware stop with memory (2026-12-08): the bare comparator in system.py (ARM while adc < vtgt) chatters on the
+    film Marx, whose stage 1 sags as the stack shares its charge, and ngspice stalls at ~0.48 s (bisected: fine to
+    0.45 s, stuck by 0.52 s; runs clean with the stop off). stim.cpp stops at target, settles 80 ms and tops up only
+    below target - 15 V; here ARM latches off at the first crossing (top-ups not modelled)."""
+    net = net.replace("BARMON armon 0 V = v(armc) * (v(adc) < vtgt) * (v(vb) > 2.5)",
+                      "BARMON armon 0 V = v(armc) * (v(lt) < 0.5) * (v(vb) > 2.5)\n"
+                      "BLT 0 lt I = 1e-3 * (v(adc) > vtgt) * (v(lt) < 1)\nCLT lt 0 1n IC=0\nRLT lt 0 1e12")
+    assert "BLT 0 lt" in net or "v(armc) * (v(vb) > 2.5)" in net
+    return net
 OFF, ON = 0, 1
 res, fails = {}, []
+s.NET_HOOK = stop_once
 
 w = s.run("T2", 2.6, [(0, OFF), (0.01, OFF), (0.0101, ON), (1.29, ON), (1.2901, OFF)], [(0, 0), (2.6, 0)])
 res["T2"] = dict(vcap_max=float(w["vc"].max()), vcap_1s_after_arm=s.at(w, "vc", 2.29), pulses=len(s.pulses(w)))
@@ -47,7 +60,7 @@ def charged(net):
     return re.sub(r"^\.tran .*$", ".tran 0.1u 0.05 0 1u UIC", net, flags=re.M)
 
 
-s.NET_HOOK = charged
+s.NET_HOOK = lambda n: charged(stop_once(n))
 w = s.run("T1+T5", 0.05, [(0, OFF), (0.05, OFF)], [(0, 0), (0.001, 0), (0.0011, 3.3), (0.05, 3.3)])
 s.NET_HOOK = None
 ev = s.pulses(w); m = w["t"] > 0.0009

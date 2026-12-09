@@ -145,3 +145,24 @@ If that is right, it is a real design point, not only a sim problem: **a Marx's 
 the stack**, and the stack lags it by ~10 × 2 kΩ × C. To check: plot v(armon) and v(vc) over the first 50 ms of T2
 (cheap: tstop 0.05). Fixes to weigh: sense the top stage, or the firmware holds ARM for a fixed time after VCAP first
 reaches target.
+
+### Film MARX system sequences, third try (2026-12-08): ran; the stall was the model's firmware, not the circuit
+Bisected the T2 charge: fine to 0.45 s, stuck by 0.52 s at stage 1 ≈ 308-312 V; with the firmware stop off it runs
+to 0.6 s in 1 s. So the cause was the sim's firmware stop, a bare comparator (ARM while VCAP < target) chattering as
+stage 1 sags into the other stages. The real firmware has hysteresis (`firmware/common/src/stim.cpp:100-140`: stop at
+target, settle 80 ms, top up only below target − 15 V, `limits.hpp` VCAP_BAND_MV). `sim/marx_system.py` now latches
+ARM off at the first crossing (top-ups not modelled). The earlier "ARM chatters" guess above was right about where,
+wrong to call it a design flaw: it is a model artefact. What stays true: **VCAP reads stage 1, not the stack.**
+| Case | Result (marks from system.py, written before its first run) |
+|---|---|
+| T1 + T5 (pulse from a 312 V stack, FIRE held high 49 ms) | **1 pulse**, 3.12 kV erected (ideal), 7.2 A peak, **0.148 J into 400 Ω** of 0.161 J stored (92 %), HIT 3.4 V, VCAP 0.5 V at 50 ms |
+| T2 dump | 313.5 V max, 2.7 V 1 s after ARM stops |
+| T3 FIRE at 0.5 s | **no pulse** (0 A), but **FAILS its mark**: the mark assumes the charge is still running at 0.5 s (VCAP at 0.7 s > at 0.49 s); the film stack reached target at ~0.48 s, so FIRE landed in the 80 ms settle with CHG still up and VCAP then fell (dump, no top-ups). The interlock held; the test's precondition did not. Mark not changed; rerun with FIRE at ~0.2 s |
+| T4 ARM never stops | 328.8 V ≤ 340: the OV cut holds |
+| T7 cell lost | 285 V at loss (sagged by the dump since the latched stop: no top-ups in this model), 2.7 V 1 s after |
+| T8 output SCR shorted | **6.3 mA DC through the animal**, VCAP stalls at ~116 V: the VCAP-rise rule catches it |
+| T6 train of 3 | not run (MARXE covers the logic) |
+Read (reason): the film Marx's sequences hold where they ran. Two design points carried forward: (1) VCAP sees
+stage 1; after a stop it sags as the stack equalises, so real firmware will log top-ups on a Marx and its ½CV²
+energy estimate reads one stage; a top-stage sense or a firmware hold-time would make the reading mean the stack.
+(2) Like D, B and E, the shorted-SCR fault puts mA-level DC through the animal; only F (transformer) puts none.
