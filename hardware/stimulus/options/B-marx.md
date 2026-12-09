@@ -168,3 +168,30 @@ energy estimate reads one stage; a top-stage sense or a firmware hold-time would
 (2) Like D and E, the shorted-SCR fault puts mA-level DC through the animal; F puts none (sim) and A, also transformer-coupled, should not (reasoned; A does not run T8).
 **T3 rerun inside the charge (2026-12-08, `sim/t3_early.py MARX`, marks written first):** FIRE high 0.20-0.30 s while
 stage 1 rises 238 → 279 V: no output current (0 A), charge continues. PASS. The T3 fail above was its precondition.
+
+## Reach: from 3.1 kV toward 4-5 kV (2026-12-08, reason, numbers from `gen/module_metrics.py` and the part data)
+The 10-stage film Marx erects 3.12 kV ideal (system sim T1). The outside guidance gathered so far (README) is ≥ 2 kV
+summer / ≥ 4 kV winter on a fence, 5 kV for training; a collar electrode on the hide is not a fence, so whether 3 kV
+is short is itself unknown (the hair question, phys). Two levers, both reasoned, neither simulated:
+
+| Route | Erected (ideal) | Board (module_metrics: the ladder adds ~360 mm², ~10 parts, ~$0.36 per stage over D) | Top opto stands off | Energy at today's 0.33 µF/stage |
+|---|---|---|---|---|
+| today, 10 × 312 V | 3.12 kV | 4886 mm², 173 parts, $9.72 @1 | ~2.8 kV | 0.16 J |
+| 13 × 312 V | 4.06 kV | ~5960 mm², ~203 parts, ~$10.8 | ~3.7 kV | 0.21 J |
+| 16 × 312 V | 4.99 kV | ~7040 mm², ~233 parts, ~$11.9 | ~4.7 kV | 0.26 J |
+| 10 × 400 V (front end retuned) | 4.0 kV | as today | ~3.6 kV | 0.26 J |
+
+- **More stages** is a straight line in area and parts; at 16 the module is ~1.4× today's, already the largest option.
+- **A higher stage voltage** helps every option at once (D, E deliver 400 V; A, F need less ratio), so it is a
+  shared front-end lever, not a Marx one. What it touches: OV cut and TVS chain (≈ 420 V cut needs ≥ 2 × SMBJ200A-class),
+  the 450 V film caps and 450 V electrolytics (cut at ~420 V leaves < 7 % margin: tight), the charger's secondary at
+  400 V (TDK: rating not found; XR6014D: 500 VAC hipot, its sheet's only HV figure), efficiency of the averaged
+  charger above 330 V (charger.py has no data there), and the link resistors (2 × 1k at 200 V each: fine).
+  BT151D (600 V, C967628 listing) is fine either way.
+- **Both routes raise the opto's job.** The MOC3052SM (UMW, C3014301) datasheet gives only VISO 5000 Vrms, a 1-minute
+  test figure; it states no working or repetitive peak isolation (read 2026-12-08). The top opto already sees ~2.8 kV
+  per pulse at 10 stages, so the reach question and the isolation question are the same question: either a coupler
+  with a stated working rating ≥ the top-stage voltage (a reinforced-isolation part, doc to find) or stage triggering
+  that needs no ground-referenced coupler. The breakover cascade (A1) failed in sim and stays dead (BLOCKS.md).
+Read (reason, not a pick): the cheapest kV lever on paper is the shared front-end voltage, but it spends the 450 V
+parts' margin. More stages buy kV in area. Neither moves until the hair question says how much kV is needed.
