@@ -3,7 +3,7 @@
 Status (2026-12-09): **Rev A bench board laid out, routed and DRC-clean; fab files built and checked; not released, not ordered.** Owner 2026-12-08: "just make the pulse board ... figure out how to order it" (candidate A only, XFMR netlist). Board: `board/stimulus_a.kicad_pcb` from `gen/gen_board_a.py`; fab files: `gen/fab_a.py` → `gen/out/fab_a/`. Next: one audit round (AUDIT.md), then `checks/release.py A ...`, then the owner orders (steps in ORDERS.md). Older picture (six options): `options/README.md`, BLOCKS.md.
 ~~Status (2026-12-08): Stage 1, collar pulse stage, six output options + MARXE, none chosen, nothing built.~~
 Revision in progress: A (bench board, candidate A)   Revisions used (never reused): none
-Review pages: none yet
+Review pages: rev A fit check and renders, https://claude.ai/artifact/XVqUm4gVV8GTcwfhKS9gLJ (2026-12-09, page source `renders/A/index.html`)
 
 ## Stages
 Mark a stage done only when its exit condition is true. Strike through, don't delete.
