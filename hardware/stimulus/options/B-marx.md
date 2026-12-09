@@ -165,4 +165,4 @@ wrong to call it a design flaw: it is a model artefact. What stays true: **VCAP 
 Read (reason): the film Marx's sequences hold where they ran. Two design points carried forward: (1) VCAP sees
 stage 1; after a stop it sags as the stack equalises, so real firmware will log top-ups on a Marx and its ½CV²
 energy estimate reads one stage; a top-stage sense or a firmware hold-time would make the reading mean the stack.
-(2) Like D, B and E, the shorted-SCR fault puts mA-level DC through the animal; only F (transformer) puts none.
+(2) Like D and E, the shorted-SCR fault puts mA-level DC through the animal; F puts none (sim) and A, also transformer-coupled, should not (reasoned; A does not run T8).
