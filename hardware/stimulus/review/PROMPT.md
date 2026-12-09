@@ -13,7 +13,7 @@ energy on a hand-held board, so clearances, the discharge paths and the assembly
 releases with `checks/release.py` and places the order). This pack is **checked, under review**: not authorised.
 
 **Read, in this order:**
-1. `TASKS.md`: the work list (TK1 ... TK7), in order of value, with how to check each with and without a shell.
+1. `TASKS.md`: the work list (TK1 onward), in order of value, with how to check each with and without a shell.
 2. `HANDOFF.md`: what the board is, what to check first, and what is **known and accepted** (don't re-report those).
 3. `INDEX.md`: every file here and where it came from. If you were given one zip, unzip it first.
 4. `FINDINGS-TEMPLATE.md`: copy it to `FINDINGS.md` and fill it in.

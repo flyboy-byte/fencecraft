@@ -11,13 +11,11 @@ Would I order these files as they are? **<yes / no>**: <one sentence why>.
 
 | Task | Status | Finding IDs | What I did (command, file, calculation) |
 | --- | --- | --- | --- |
-| TK1 DRC rules | | | |
-| TK2 Schematic | | | |
-| TK3 Bring-up | | | |
-| TK4 Handling | | | |
-| TK5 Provenance | | | |
-| TK6 Round-2 fixes | | | |
-| TK7 These docs | | | |
+| TK1 Diff | | | |
+| TK2 Assembly | | | |
+| TK3 T8 + bench drive | | | |
+| TK4 Checks | | | |
+| TK5 These docs | | | |
 | TK99 Beyond the list | | | |
 
 Status: OK = checked and found right; FINDING = see the table below; PARTLY = say what is left; NOT CHECKED = say why
