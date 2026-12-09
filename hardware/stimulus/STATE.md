@@ -115,4 +115,11 @@ Written by `checks/run_all.py` at commit 2053fc0. Don't edit by hand.
     C47279082 (900); 2 W 2512 C2075262 (904, MARXE); LM4041 HGSEMI C42421636 (1367). The JURCC film line is the
     supply risk: every architecture's store is one maker's thin stock. A second film maker is the next sourcing job,
     sized once the store capacitance follows the energy research assumption (`options/energy-decision.md`).
+  - **Second film maker found** (jlc_search, ≥ 4.7 µF ≥ 400 V film, 2026-12-08): KNSCHA polypropylene, same 27.5 mm
+    pitch as JURCC: 10 µF 500 V C55250713 (1390, $0.85), 10 µF 800 V C55250710 (1157), 5 µF 600 V C55250715 (1722,
+    $0.38); CRC 10 µF 500 V C47089334 (50); JURCC 10 µF 600 V C47279075 (383). KNSCHA and CRC list no datasheet on JLC:
+    box size, dv/dt and pulse current unconfirmed. For A at the 0.45 J research assumption (~16-17.5 µF): two 27.5 mm
+    positions, fitted 10 + 10 µF (20 µF; firmware charges to ~283 V) or 10 + 5 µF (15 µF, ~0.41 J at 312 V). Catch:
+    20 µF at the 330 V OV cut stores 1.09 J and 1.76 J at the TVS's 420 V, over the 1 J stored hard cap: the cap rule
+    and the OV cut must be re-set together if the store grows. Schematic unchanged (still 6.8 µF) until then.
   - UMW MOC3052SM (C3014301) states only VISO 5 kV, no VIORM: rating question already in `options/B-marx.md`.
