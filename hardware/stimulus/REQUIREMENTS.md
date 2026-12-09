@@ -3,18 +3,20 @@
 > **Partly superseded (2026-12-08):** energy, voltage and the bench-board framing changed (#113, #116). Current requirements:
 > the table at the top of `DESIGN.md`. Kept for the risk probes and bring-up tests, which still apply.
 
-Not answered by the owner yet. Cells marked **PROPOSED (Claude)** are defaults for the owner to accept or change.
+Interview restarted 2026-12-09 (owner asked whether the skill was followed; it wasn't). Answered rows say CHOSEN (owner). Cells marked **PROPOSED (Claude)** are defaults for the owner to accept or change.
 Scope and reasoning: `SCOPE.md`. Control/trigger rules: `../docs/stimulus-scope.md` §8.
 
 | Requirement | Answer | Notes |
 | --- | --- | --- |
 | What the board does | ARM + FIRE logic in, one energy-capped pulse out to two electrodes, VCAP sense back | PROPOSED (Claude). Topology: owner's idea, SCR capacitor discharge (#43, OPEN) |
+| What rev A is | **The collar's pulse stage (the real circuit), laid out roomy** (95 × 83 mm) for now; a collar-sized layout of the same circuit comes later | CHOSEN (owner, 2026-12-09): "It's a collar board, but I like the roomy framing." So the circuit's requirements are the collar's (outdoors, on an animal); only the size is relaxed for rev A |
+| Energy per pulse | OPEN (owner, 2026-12-08: "I don't know" whether 1 J is per pulse or per shock). Rev A carries both by fitting: C6 + C6B = 16.8 µF, ~0.82 J per pulse at 312 V; C6B alone = 6.8 µF, ~0.33 J | INF from the fitted values; not re-asked |
 | Is a breakout board or perfboard enough? | Perfboard for stage 0 (bench proof); PCB for collars | PROPOSED (Claude); owner to confirm stage 0 |
 | Size target, and which edge is the hard limit | OPEN | Fits the collar box; est. ~30 × 40 mm (1.2 × 1.6 in), INF |
 | Wire edge | Logic + VBAT on one short edge; HV secondary leaves the opposite edge | PROPOSED (Claude): deliberately not the skill's one-edge rule, to keep HV away from logic |
 | Antenna / radio / SIM end | None on this board | Keep clear of the collar board's LoRa/GPS antennas |
 | Mounting | 2 holes, rounded corners; potted or coated in the collar box | PROPOSED (Claude) |
-| Temperature range | -40 to +85 °C on every part | Outdoor, TX/NM sun on a black box |
+| Temperature range | **Every part rated -40 to +85 °C (-40 to 185 °F), rev A included** | CHOSEN (owner, 2026-12-09), after the °F explanation: 185 °F is the standard industrial part rating, not expected weather (a sealed black box in sun ~150-160 °F, INF); the cold end is the real limit. To change on rev A: J1, J3 (JST, -25 °C) and D20 (LED, -30 °C) |
 | User-handled parts | Electrode leads, the 5-wire logic/power header | 3D access check for both |
 | Power source and rails | Collar cell, 3.0-4.2 V; no regulator needed; logic levels 3.3 V | PROPOSED (Claude) |
 | Programming method | None (no MCU) | |
