@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Assembly drawing for pulse board A: docs/assembly-a.pdf (page 1 the top side, page 2 the parts by block).
+
+  python3 gen/assembly_a.py
+
+Drawn from board/stimulus_a.kicad_pcb (courtyards, pads, pin 1) and gen/out/netlist_XFMR.json (values, blocks,
+not-fitted). Every part is labelled beside its outline, large enough to read printed on A3. Pin 1 is a filled dot.
+Not fitted: crossed out. Hand-soldered by the owner (film caps, J2, J3) and wire pads: shaded. KiCad's own fab-layer
+plot puts the names inside 0805 pads, unreadable at any scale (tried 2026-12-09), hence this drawing.
+"""
+import json, os
+
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+from matplotlib.backends.backend_pdf import PdfPages
+from matplotlib.patches import Polygon, Rectangle
+import pcbnew
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+PCB = os.path.join(ROOT, 'board', 'stimulus_a.kicad_pcb')
+OUT = os.path.join(ROOT, 'docs', 'assembly-a.pdf')
+HAND = {'C6', 'C6B', 'J2', 'J3'}          # owner-parts.csv (fab_a.py): bought and soldered by hand
+WIRE = {'T2', 'E2', 'J4', 'J5'}            # wire pads, no part
+mm = pcbnew.ToMM
+
+
+def main():
+    b = pcbnew.LoadBoard(PCB)
+    d = json.load(open(os.path.join(HERE, 'out', 'netlist_XFMR.json')))
+    parts = {p['ref']: p for p in d['parts']}
+    box = b.GetBoardEdgesBoundingBox()
+    x0, y0 = mm(box.GetX()), mm(box.GetY())
+    W, H = mm(box.GetWidth()), mm(box.GetHeight())
+    with PdfPages(OUT, metadata={'CreationDate': None, 'ModDate': None}) as pdf:
+        fig = plt.figure(figsize=(16.54, 11.69))       # A3 landscape
+        ax = fig.add_axes([0.03, 0.06, 0.94, 0.86])
+        ax.add_patch(Rectangle((0, 0), W, H, fill=False, lw=1.5))
+        for fp in b.GetFootprints():
+            ref = fp.GetReference()
+            if ref.startswith('H'):
+                c = fp.GetPosition(); ax.add_patch(plt.Circle((mm(c.x) - x0, mm(c.y) - y0), 1.6, fill=False, lw=0.8))
+                continue
+            p = parts.get(ref, {})
+            dnf = p.get('dnf') or ref in ('R202', 'R203')
+            cy = fp.GetCourtyard(pcbnew.F_CrtYd)
+            bb = fp.GetBoundingBox(False)
+            if cy.OutlineCount():
+                pts = [(mm(v.x) - x0, mm(v.y) - y0) for v in cy.Outline(0).CPoints()]
+            else:
+                pts = [(mm(bb.GetLeft()) - x0, mm(bb.GetTop()) - y0), (mm(bb.GetRight()) - x0, mm(bb.GetTop()) - y0),
+                       (mm(bb.GetRight()) - x0, mm(bb.GetBottom()) - y0), (mm(bb.GetLeft()) - x0, mm(bb.GetBottom()) - y0)]
+            shade = '#d9d9d9' if ref in HAND else '#fff2cc' if ref in WIRE else 'none'
+            ax.add_patch(Polygon(pts, closed=True, fill=shade != 'none', fc=shade, ec='black', lw=0.7))
+            for pad in fp.Pads():
+                c = pad.GetPosition(); s = pad.GetSize()
+                cx, cy_ = mm(c.x) - x0, mm(c.y) - y0
+                if pad.GetNumber() in ('1', 'P1') and len(fp.Pads()) > 1:
+                    ax.add_patch(plt.Circle((cx, cy_), 0.45, color='black'))
+                else:
+                    r = 0.35 if min(mm(s.x), mm(s.y)) > 0.7 else 0.2
+                    ax.add_patch(plt.Circle((cx, cy_), r, fill=False, lw=0.5))
+            if ref == 'T2':   # three separate wire pads: name each, and mark the one that carries the store (round 2 F7)
+                for pad in fp.Pads():
+                    c = pad.GetPosition()
+                    ax.text(mm(c.x) - x0, mm(c.y) - y0 + 3.2, pad.GetNumber() + (' = HV 312 V' if pad.GetNumber() == 'P1' else ''),
+                            ha='center', va='top', fontsize=8, weight='bold', color='red' if pad.GetNumber() == 'P1' else 'black')
+            xs, ys = [q[0] for q in pts], [q[1] for q in pts]
+            if dnf:
+                ax.plot([min(xs), max(xs)], [min(ys), max(ys)], color='red', lw=0.8)
+                ax.plot([min(xs), max(xs)], [max(ys), min(ys)], color='red', lw=0.8)
+            big = (max(xs) - min(xs)) > 12 and ref != 'T2'
+            if big:
+                ax.text((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, ref + (' (DNP)' if dnf else ''),
+                        ha='center', va='center', fontsize=11, weight='bold')
+            else:
+                ax.text((min(xs) + max(xs)) / 2, min(ys) - 0.25, ref, ha='center', va='bottom', fontsize=6.5,
+                        weight='bold', color='red' if dnf else 'black')
+        ax.set_xlim(-2, W + 2); ax.set_ylim(H + 2, -2); ax.set_aspect('equal'); ax.axis('off')
+        fig.text(0.03, 0.95, 'Fencecraft pulse board A, rev A: assembly, top side (all parts on top)', fontsize=15, weight='bold')
+        fig.text(0.03, 0.925, f'{W:.0f} × {H:.0f} mm ({W / 25.4:.2f} × {H / 25.4:.2f} in). Filled dot = pin 1. Red cross = not fitted. '
+                 'Grey = owner hand-solders (C6, C6B, J2, J3). Yellow = wire pads (T2: P1 P2 S2; E2; J4 GND; J5 SCR G). '
+                 'DANGER: 330 V store.', fontsize=9)
+        fig.text(0.03, 0.03, 'Generated by gen/assembly_a.py from board/stimulus_a.kicad_pcb. Bench only, not for animals.', fontsize=8)
+        pdf.savefig(fig); plt.close(fig)
+
+        fig = plt.figure(figsize=(16.54, 11.69))
+        fig.text(0.03, 0.95, 'Parts by block (from gen/out/netlist_XFMR.json; reasons in gen/gen_sch.py)', fontsize=14, weight='bold')
+        rows = [(p['block'], p['ref'], p['value'][:34], p.get('lcsc', ''),
+                 'no footprint' if p['ref'] in ('T1B', 'C4B') else   # second-source charger, not on rev A (round 3 R3-5)
+                 'not fitted' if p['dnf'] or p['ref'] in ('R202', 'R203') else 'hand' if p['ref'] in HAND
+                 else 'wire pad' if p['ref'] in WIRE else 'JLC') for p in d['parts']]
+        half = (len(rows) + 1) // 2
+        for col, chunk in enumerate((rows[:half], rows[half:])):
+            for i, r in enumerate([('block', 'ref', 'value', 'LCSC', 'fit')] + chunk):
+                y = 0.92 - i * 0.0175
+                for x, t in zip((0.03, 0.08, 0.13, 0.33, 0.41), r):
+                    fig.text(x + col * 0.48, y, t, fontsize=7.5, weight='bold' if i == 0 else 'normal', family='monospace')
+        pdf.savefig(fig); plt.close(fig)
+    print('wrote', os.path.relpath(OUT, ROOT))
+
+
+if __name__ == '__main__':
+    main()
