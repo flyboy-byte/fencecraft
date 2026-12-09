@@ -21,10 +21,32 @@ cows at pasture receive pulses of less than 0.2 J", maximum 0.45 J, calibrated p
 charter, system overview, read 2026-12-08); an older charter version is quoted as "0.18 joules, delivered in 20
 microseconds" (Australian DAFF addendum, via search snippet; not read). Nofence: up to 0.7 J cattle, 0.34 J sheep
 (user manual). eShepherd: no maker figure; "800 V" and "30-50× less energy than a fence" in one review (REPORTED, weak).
-So the 1 J normal charge (#113 note) sits above every competitor figure found, and 1 J is what drove MARXE, the dump
-rework, the 1.9 J fault-margin conflict and the firmware-timing problem. **Recommendation: design to 0.33-0.5 J stored,
-keep 1 J as a stretch variant** (owner decision; asked 2026-12-08). Option A at 0.33 J stored already delivers 0.14 J
-into 400 Ω and 0.30 J into 3.2 kΩ in a 15-25 µs pulse (sim): Halter's range and pulse length.
+**Correction (same day, after the owner asked whether these are equivalent quantities): they are not known to be.**
+An earlier line here said 1 J "sits above every competitor figure"; that compared our *stored* energy with figures
+whose basis the sources don't state. What each defines (doc unless marked):
+| Source | Wording | Stored or delivered | Per pulse or per event |
+|---|---|---|---|
+| Halter | "maximum strength of a single pulse is 0.45 joules", set beside AS/NZS 60335.2.76's 5 J | not stated; the comparison suggests the standard's measure (delivered into 500 Ω): INFERRED | per pulse; an event is "a single pulse or multiple pulses delivered almost instantaneously" |
+| Nofence | "a pulse of up to 0.7 joules" | not stated | per pulse; event not stated |
+| IEC 60335-2-76 | ≤ 5 J per impulse | delivered, in the 500 Ω standard load | per impulse |
+| Energiser makers | "stored" and "output" listed separately (Gallagher output 0.94-1.0 J) | both, labelled | per pulse |
+| Fencecraft #113 | 1 J | stored (½CV²) | per pulse vs per shock OPEN |
+**Stored to delivered depends on the architecture** (`sim/output_compare.py --loads 500`, 2026-12-08, sim):
+| Option | Stored | Into 500 Ω | Delivered/stored | Charge | Pulse (reason: L/R, RC) |
+|---|---|---|---|---|---|
+| A | 0.33 J | 0.158 J | 48 % | 84 µC | ~20 µs |
+| F | 0.33 J | 0.184 J | 56 % | 101 µC | ~20 µs |
+| B Marx | 0.33 J | 0.328 J | 99 % | 211 µC | ~34 µs |
+| D | 0.16 J | 0.160 J | ~100 % | 1028 µC | ~1.6 ms |
+| E | 0.16 J | 0.161 J | ~100 % | 1029 µC | ~1.6 ms |
+So the same delivered figure costs A about twice the store a Marx needs: if Halter's 0.45 J is delivered into
+500 Ω, matching it takes A ~0.95 J stored, and our 1 J would sit at Halter's maximum, not above it. Neither energy
+nor charge alone compares a 20 µs pulse with a 1.6 ms one (threshold charge rises with pulse length; strength-duration).
+**A requirement has to name four things separately:** delivered energy per pulse into 500 Ω (the regulated quantity),
+pulses and total per event, stored energy (sets size, charge time, fault margins), and worst-case fault energy.
+Still unknown: how Halter and Nofence measure (a technical inquiry, or their compliance reports); what dose works on
+cattle neck skin through hair (literature, then qualified characterisation). The energy target stays open (owner,
+2026-12-08). The old recommendation (0.33-0.5 J stored) is withdrawn: it compared unlike quantities.
 
 **Energy into a resistor may be the wrong figure of merit.** For µs pulses, nerve excitation follows delivered charge
 (the strength-duration law), not energy; standards cap energy for safety, not efficacy. A delivers "little energy" into
@@ -40,7 +62,7 @@ low-voltage impedance measurement through the coat (no stimulus; owner's call, a
 
 | Option | State | What actually blocks it | Evidence that resolves it | Effort now |
 |---|---|---|---|---|
-| A transformer | sim pass, fewest parts (83), smallest kV board (62 × 53), no DC to the animal on a shorted SCR | the custom output transformer: losses, insulation at ~24 kV, size, mass, price | a supplier answer or one sample, measured ([transformer-inquiry.md](transformer-inquiry.md)); not more sim | **lead** |
+| A transformer | sim pass, fewest parts (83), smallest kV board (62 × 53), no DC to the animal on a shorted SCR | the custom output transformer: losses, insulation at ~24 kV, size, mass, price; and it needs ~2× a Marx's store for the same energy into 500 Ω, so a high delivered-energy target grows it | a supplier answer or one sample, measured ([transformer-inquiry.md](transformer-inquiry.md)); not more sim | **lead** |
 | F split | sim pass incl. both rails; 0 mA DC on a shorted SCR (sim) | the same transformer family (1:20, bigger core) plus a second charger on an NRND part | same inquiry, as a variant | second |
 | D direct | sim pass; HIT reading weak | the requirement: does 312 V reach skin through a dry coat | the load question above | fallback, and the cheapest front-end test vehicle |
 | E hybrid | energy path sim only | does a 312 V store follow a kV-struck arc through hair; trigger coil ratings unread | arc-sustain literature (desk), then a bench arc test | parked, viable |

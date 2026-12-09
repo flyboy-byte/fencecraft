@@ -19,9 +19,9 @@ import json, os, re, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
 V0, E = 312.0, 0.33
-LOADS = {"400": "RL out 0 400", "50": "RL out 0 50", "2k": "RL out 0 2k", "open": "RL out 0 10Meg\nCL out 0 15p",
+LOADS = {"500": "RL out 0 500", "400": "RL out 0 400", "50": "RL out 0 50", "2k": "RL out 0 2k", "open": "RL out 0 10Meg\nCL out 0 15p",
          "hair": "RL out 0 100Meg\nCL out 0 50p"}   # hair: electrodes on hair, no breakdown modelled (unmeasured)
-RLV = {"400": 400, "50": 50, "2k": 2000, "open": 1e7, "hair": 1e8}
+RLV = {"500": 500, "400": 400, "50": 50, "2k": 2000, "open": 1e7, "hair": 1e8}
 # Hair gap then a 400 ohm cow (2026-12-08, stint 2): the gap conducts once |V| > VBD and stays on while > 50 mA flows
 # (an arc), 1 ohm when on, 50 pF across it. VBD is the unmeasured number: run at 1, 2 and 4 kV.
 GAP = """CHG out 0 50p
@@ -48,6 +48,8 @@ COMMON = """.options method=gear reltol=1e-3 abstol=1e-9 vntol=1e-4 itl4=300 chg
 run
 let pl = {pl}
 meas tran eload integ pl from={tf} to={tstop}
+let qa = abs({qexpr})
+meas tran qload integ qa from={tf} to={tstop}
 meas tran vpk max v(out) from={tf} to={tstop}
 meas tran vmin min v(out) from={tf} to={tstop}
 meas tran vend find v(out) at={tend}
@@ -195,13 +197,16 @@ def run(kind, load):
     rl = RLV[load]
     step = {"CW": "20n", "CWF": "20n", "DIRECT": "200n", "HYBRID": "20n"}.get(kind, "5n")
     pl = "v(g2)*v(g2)/400" if "VGAP" in LOADS[load] else f"v(out)*v(out)/{rl}"   # gap loads: energy in the skin resistor only
-    net = net.format(tf=tf, tf2=tf + 1e-8) + COMMON.format(step=step, tstop=tstop, tf=tf, rl=rl, tend=tstop * 0.999, isw=isw, extra=extra, pl=pl)
+    # charge through the load (2026-12-08): |i| integrated, both polarities counted; for us pulses nerve excitation
+    # tracks charge (strength-duration), so it is reported beside energy. Not a validated efficacy measure.
+    qexpr = "v(g2)/400" if "VGAP" in LOADS[load] else f"v(out)/{rl}"
+    net = net.format(tf=tf, tf2=tf + 1e-8) + COMMON.format(step=step, tstop=tstop, tf=tf, rl=rl, tend=tstop * 0.999, isw=isw, extra=extra, pl=pl, qexpr=qexpr)
     with tempfile.NamedTemporaryFile("w", suffix=".cir", delete=False) as fh:
         fh.write(net); path = fh.name
     res = subprocess.run(["ngspice", "-b", path], capture_output=True, text=True, timeout=900)
     os.unlink(path)
     m = {}
-    for key in ("eload", "vpk", "vmin", "vend", "isw", "vcend", "vtop"):
+    for key in ("eload", "qload", "vpk", "vmin", "vend", "isw", "vcend", "vtop"):
         mm = re.search(rf"^{key}\s*=\s*([-+0-9.eE]+)", res.stdout, re.M)
         if mm: m[key] = float(mm.group(1))
     if "eload" not in m or "aborted" in res.stdout:
@@ -219,7 +224,7 @@ def main():
     for r in rows:
         vp = max(abs(r["vpk"]), abs(r["vmin"]))
         left = r.get("vcend", r.get("vtop", r.get("vend", float("nan"))))
-        print(f"{r['kind']:>5} {r['load']:>5} {r['eload']:8.3f} {vp/1e3:7.2f} {abs(r['isw']):10.1f} {left:9.0f} V  vend {r.get('vend', float('nan')):8.0f}")
+        print(f"{r['kind']:>5} {r['load']:>5} {r['eload']:8.3f} {r.get('qload', float('nan'))*1e6:8.1f} uC {vp/1e3:7.2f} {abs(r['isw']):10.1f} {left:9.0f} V  vend {r.get('vend', float('nan')):8.0f}")
     for k in kinds:
         print(f"{k}: {next(r['parts'] for r in rows if r['kind'] == k)}")
     json.dump(rows, open(os.path.join(OUT, f"output_compare_{'_'.join(kinds)}.json"), "w"), indent=1, default=float)

@@ -15,8 +15,8 @@ options more than any further model can.
 > We are developing an open-source livestock virtual-fence collar and need a small output transformer for a
 > capacitor-discharge stimulus, the same topology as a battery electric-fence energiser, at about a tenth of the energy.
 >
-> **Drive (option A):** a 6.8 µF polypropylene film capacitor charged to 312 V (0.33 J; up to 10 µF / 0.5 J in a
-> variant) discharged by an SCR into the primary. Pulse length about 15-25 µs. Primary peak current about 220 A.
+> **Drive (option A):** a 6.8 µF polypropylene film capacitor charged to 312 V (0.33 J; our energy target is not
+> fixed, so please also size for 1 J stored: 20 µF) discharged by an SCR into the primary. Pulse length about 15-25 µs. Primary peak current about 220 A.
 > **Drive (option F):** ±312 V on two 3.3 µF capacitors (624 V across the primary), primary peak about 120 A.
 > **Ratio:** 1:40 for A, 1:20 for F. **Core:** our model needs N_primary × Ae ≥ about 100 turn·cm² for A (≥ 170 for F)
 > to avoid saturation during the pulse; we would welcome your own sizing.
