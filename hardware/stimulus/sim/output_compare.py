@@ -21,6 +21,7 @@ OUT = os.path.join(HERE, "out")
 V0, E = 312.0, 0.33
 if "--estore" in sys.argv:   # stored energy per option, J (2026-12-08: sizing A to a delivered target)
     E = float(sys.argv[sys.argv.index("--estore") + 1])
+LSER_A = float(sys.argv[sys.argv.index("--lser") + 1]) if "--lser" in sys.argv else 7.5e-6   # A's series L (sets SCR di/dt = V0/L)
 LOADS = {"500": "RL out 0 500", "400": "RL out 0 400", "50": "RL out 0 50", "2k": "RL out 0 2k", "open": "RL out 0 10Meg\nCL out 0 15p",
          "hair": "RL out 0 100Meg\nCL out 0 50p"}   # hair: electrodes on hair, no breakdown modelled (unmeasured)
 RLV = {"500": 500, "400": 400, "50": 50, "2k": 2000, "open": 1e7, "hair": 1e8}
@@ -69,7 +70,7 @@ def xfmr(load):
 CS cp 0 {c} IC={V0}
 S1 cp a trig 0 SWM
 DS a b DSW
-LSER b c 7.5u
+LSER b c {LSER_A}
 RPRI c d 0.05
 LPRI d 0 {lp}
 LSEC sx 0 {lp*n*n}

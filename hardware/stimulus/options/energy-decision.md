@@ -92,6 +92,9 @@ Interpolated: 0.45 J into 500 Ω at ~0.79 J stored (~16 µF). What the sim canno
   surge rating, while we fire up to 20 times a day for years. Cheapest fixes, to sim before choosing: LSER 7.5 → 12 µH
   (26 A/µs, ~52 %; slightly longer pulse), or a bigger SCR in the same DPAK. Holds for every architecture that
   fires a store through one SCR at ~300 V (A, F, D, E).
+  **Simmed** (`output_compare.py --only XFMR --estore 0.79 --lser L`, 2026-12-08): at 0.79 J stored, 7.5 µH gives
+  0.450 J into 500 Ω (confirms the interpolation), 278 A; 12 µH 0.417 J, 241 A; 15 µH 0.399 J, 225 A. So 12 µH halves
+  the di/dt margin problem for 7 % less energy, recovered with ~0.85 J stored (~17.5 µF). Leaning (Claude): 12 µH.
 - **Charge time** scales with the store: 6.8 µF reaches ~300 V in ~0.7 s (`sim/system.py` XFMR T3: 271 V at 0.49 s,
   299 V at 0.7 s), so ~16 µF takes ~1.6 s: inside CHARGE_TIMEOUT_MS 3000 and the 5 s minimum pulse interval. No firmware
   change needed (reasoned from the sim, not simulated at 16 µF). Battery energy per pulse ~0.8 J ÷ charger efficiency.
