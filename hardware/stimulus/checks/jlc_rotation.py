@@ -32,7 +32,8 @@ REPORT_OFFSET = 0.1   # mm; listed
 SAME = [{'VI', 'IN', 'VIN', 'INPUT'}, {'VO', 'OUT', 'VOUT', 'OUTPUT'}, {'K', 'CATHODE', 'KATHODE'}, {'A', 'ANODE'}, {'B', 'BASE'}, {'E', 'EMITTER'}, {'C', 'COLLECTOR'},
         {'S', 'SOURCE'}, {'D', 'DRAIN'}, {'G', 'GATE'}]
 # Parts whose EasyEDA symbol pin names are wrong: pair by pad number, and don't compare names
-BAD_EASYEDA_NAMES = {  # none known on this board yet
+BAD_EASYEDA_NAMES = {
+    'C126712': 'TP2021-TR: EasyEDA names pin 4 GND; the 3PEAK datasheet pin table says -In (pin 2 is V-)',
 }
 _UNUSED = {
     'C5446': 'XC6206P332MR: EasyEDA names pin 2 Vin and pin 3 Vout; the SOT-23 pinout is 1 VSS, 2 VOUT, 3 VIN as in KiCad '

@@ -1221,7 +1221,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100nF"
+		(property "Value" "10nF"
 			(at 99.29 73.99 0)
 			(effects
 				(font
@@ -1248,7 +1248,7 @@
 				)
 			)
 		)
-		(property "Description" "CHG_FAST tau ~1 ms with R14"
+		(property "Description" "CHG_FAST tau ~1 ms with R14 (was 100nF/10k: a tenth of the load on the pump, P2-P3 fix 2026-12-09)"
 			(at 96.52 72.39 0)
 			(hide yes)
 			(effects
@@ -1257,7 +1257,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C49678"
+		(property "LCSC" "C1710"
 			(at 96.52 72.39 0)
 			(hide yes)
 			(effects
@@ -1301,7 +1301,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "100k"
 			(at 109.45 73.99 0)
 			(effects
 				(font
@@ -1337,7 +1337,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17414"
+		(property "LCSC" "C149504"
 			(at 106.68 72.39 0)
 			(hide yes)
 			(effects

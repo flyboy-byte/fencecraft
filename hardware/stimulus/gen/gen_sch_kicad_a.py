@@ -26,7 +26,7 @@ NS = uuid.UUID('3b0a9f1e-6c44-4f1b-8d1e-5a2b7c9e0a11')
 BLOCKS = [
     ('B1', 'B1 interface: collar connector J1, bench header J2, battery J3, bulk caps'),
     ('B2', 'B2 charger: flyback switch Q1, transformer T1, rectifier D3 (T1B, C4B not fitted)'),
-    ('B3', 'B3 store C6+C6B, freewheel D4, TVS ceiling D5 D6, overvoltage cut U2/U3'),
+    ('B3', 'B3 store C6+C6B, freewheel D4, TVS ceiling D5 D6, overvoltage cut U2'),
     ('B4', 'B4 ARM detect: charge pump; the charger runs only while ARM toggles'),
     ('B5', 'B5 dump Q4 and the store-charged lamp D20'),
     ('B6', 'B6 VCAP sense: divider to the MCU ADC (J2 pin 5)'),
@@ -54,8 +54,7 @@ def symbol_for(p):
     if ref == 'Q8': return 'Device', 'Q_SCR_KAG', 0, None
     if ref.startswith('Q'): return 'Transistor_BJT', 'MMBT3904', 0, None
     if ref in ('U1', 'U5'): return '74xGxx', '74LVC1G17', 0, None
-    if ref == 'U2': return 'Comparator', 'TLV7031DBV', 0, None
-    if ref == 'U3': return 'Reference_Voltage', 'LM4040DBZ-2.0', 0, None
+    if ref == 'U2': return 'Comparator', 'MCP65R41', 0, None   # same pinout as the fitted TP2021 (1 Out, 2 V-, 3 +, 4 -, 5 Vref, 6 V+)
     if ref == 'T1': return 'Device', 'Transformer_1P_1S', 0, {'1': '1', '2': '4', '3': '2', '4': '3'}
     if ref == 'T1B': return 'Connector_Generic', 'Conn_01x08', 0, None
     if ref == 'T2': return 'Connector_Generic', 'Conn_01x03', 0, {'1': 'P1', '2': 'P2', '3': 'S2'}
@@ -206,8 +205,8 @@ LAYOUT = {
            'R202': (180.34, 69.85, 90), 'D3': (194.31, 59.69, 180)},
     'B3': {'C6': (30.48, 64.77, 0), 'C6B': (53.34, 64.77, 0), 'D4': (76.2, 64.77, 270), 'D5': (96.52, 64.77, 270),
            'D6': (96.52, 72.39, 270), 'R6': (127.0, 64.77, 0), 'R7': (127.0, 72.39, 0), 'R8': (127.0, 80.01, 0),
-           'R9': (127.0, 87.63, 0), 'R10': (127.0, 95.25, 0), 'U2': (152.4, 91.44, 0), 'R11': (139.7, 104.14, 90),
-           'U3': (149.86, 111.76, 90), 'R12': (167.64, 91.44, 90), 'Q3': (176.53, 91.44, 0)},
+           'R9': (127.0, 87.63, 0), 'R10': (127.0, 95.25, 0), 'U2': (152.4, 91.44, 0), 'C20': (149.86, 111.76, 0),
+           'R12': (167.64, 91.44, 90), 'Q3': (176.53, 91.44, 0)},
     'B4': {'R13': (40.64, 69.85, 90), 'C7': (55.88, 69.85, 90), 'D7': (78.74, 64.77, 0), 'C8': (96.52, 72.39, 0),
            'R14': (106.68, 72.39, 0), 'D8': (124.46, 60.96, 180), 'C9': (137.16, 68.58, 0), 'R15': (147.32, 68.58, 0)},
     'B5': {'R16': (63.5, 60.96, 0), 'R17': (63.5, 68.58, 0), 'Q4': (60.96, 77.47, 0),
@@ -217,8 +216,8 @@ LAYOUT = {
            'D20': (99.06, 91.44, 90)},
     'B6': {'R23': (50.8, 60.96, 0), 'R24': (50.8, 68.58, 0), 'R25': (50.8, 76.2, 0), 'R26': (50.8, 83.82, 0),
            'R27': (50.8, 91.44, 0), 'C11': (63.5, 91.44, 0)},
-    'B7': {'C12': (48.26, 69.85, 90), 'R28': (38.1, 73.66, 0), 'R29': (55.88, 73.66, 0), 'Q6': (63.5, 85.09, 0),
-           'R30': (48.26, 85.09, 90), 'U5': (93.98, 69.85, 0), 'R31': (111.76, 69.85, 90), 'Q7': (120.65, 69.85, 0),
+    'B7': {'R290': (48.26, 69.85, 90), 'C12': (60.96, 69.85, 90), 'R28': (38.1, 73.66, 0), 'R29': (68.58, 73.66, 0), 'Q6': (78.74, 85.09, 0),
+           'R30': (60.96, 85.09, 90), 'U5': (93.98, 69.85, 0), 'R31': (111.76, 69.85, 90), 'Q7': (120.65, 69.85, 0),
            'R271': (106.68, 77.47, 0)},
     'B8': {'R32': (68.58, 72.39, 90), 'Q8': (90.17, 69.85, 0), 'R33': (72.39, 80.01, 0), 'C13': (83.82, 80.01, 0),
            'R35': (100.33, 77.47, 0)},
@@ -227,21 +226,22 @@ LAYOUT = {
     'B11': {'R36': (45.72, 73.66, 0), 'D10': (55.88, 69.85, 180), 'C14': (66.04, 73.66, 0), 'R38': (73.66, 73.66, 0),
             'R37': (83.82, 69.85, 90), 'D11': (93.98, 73.66, 270)},
 }
-LABEL_AT = {'B3': {'HV': ('C6', '1'), 'CHGF': ('U2', '5')}, 'B5': {'HV': ('R18', '1')}, 'B2': {'HV': ('D3', '1')}}
-LABEL_ALL = {'B3': {'CHGF'}}
+LABEL_AT = {'B3': {'HV': ('C6', '1')}, 'B5': {'HV': ('R18', '1')}, 'B2': {'HV': ('D3', '1')}}
+LABEL_ALL = {'B3': {'VREF'}}
 TEXT_LEFT = {'B2': {'R1'}, 'B3': {'R6', 'R7', 'R8', 'R9', 'R10'}, 'B5': {'R18', 'R19', 'R20', 'R21', 'R400', 'R410', 'R420', 'R430'},
              'B6': {'R23', 'R24', 'R25', 'R26', 'R27'}}
 # Volts at the nodes that matter (from docs/board-a-guide.md, net voltage map): (x, y, text)
 NOTES = {
     'B2': [(40.64, 100.33, 'Each ARM edge starts one charge cycle; Q2 ends it at 0.8 A in T1\'s primary (R3 0.75 ohm).'),
            (40.64, 104.14, 'DRAIN: about 35 V while charging (4.2 + 312/10.2) plus the spike, clamped by D2, C5, R5. Q1 is rated 60 V.'),
-           (40.64, 107.95, 'SA / SB / SEC: up to HV at the end of charge, about -43 V while Q1 is on. HV: up to 327 V (the OV cut).'),
+           (40.64, 107.95, 'SA / SB / SEC: up to HV at the end of charge, about -43 V while Q1 is on. HV: up to 325 V (the OV cut, 340 V worst case).'),
            (40.64, 111.76, 'R200, R201 fitted set T1\'s polarity; R202, R203 (DNP) reverse it. T1B and C4B (second-source charger in'),
            (40.64, 115.57, 'gen_sch.py) have no footprint on rev A and are not drawn.')],
-    'B3': [(25.4, 53.34, 'HV 312 V target; OV cut 327 V (317-337 V with 1 % parts)'), (129.54, 68.58, 'OV1 248 V'),
-           (129.54, 76.2, 'OV2 166 V'), (129.54, 83.82, 'OV3 83 V'), (129.54, 89.66, 'OVD 1.225 V'),
+    'B3': [(25.4, 53.34, 'HV 312 V target; OV cut 325 V (311-340 V worst case)'), (129.54, 68.58, 'OV1 248 V'),
+           (129.54, 76.2, 'OV2 166 V'), (129.54, 83.82, 'OV3 83 V'), (129.54, 89.66, 'OVD 1.248 V'),
            (99.06, 68.58, 'TVM'),
-           (30.48, 116.84, 'At the cut U2 output goes high, Q3 pulls ACIN low: the charger stops whatever ARM does. TVM: about HV/2.')],
+           (30.48, 116.84, 'At the cut U2 output goes high, Q3 pulls ACIN low: the charger stops whatever ARM does. TVM: about HV/2.'),
+           (30.48, 120.65, 'U2 (TP2021) has its own 1.248 V reference (pin 5 to pin 4) and runs from VBAT, so the cut works with ARM stopped.')],
     'B5': [(25.4, 53.34, 'HV 312 V'), (101.6, 64.77, 'LC1 234 V'), (101.6, 72.39, 'LC2 157 V'), (101.6, 80.01, 'LC3 79 V'),
            (40.64, 64.77, 'GF1 238 V'), (40.64, 72.39, 'GF2 164 V'), (40.64, 80.01, 'GF3 89 V'), (66.04, 64.77, 'DM1'),
            (30.48, 116.84, 'Q4 dumps the store through R16+R17 (20 k) when CHGS falls: about 1 s after ARM stops.'),
@@ -249,6 +249,7 @@ NOTES = {
     'B6': [(53.34, 64.77, 'VS1 235 V'), (53.34, 72.39, 'VS2 157 V'), (53.34, 80.01, 'VS3 80 V'), (25.4, 53.34, 'HV 312 V'),
            (30.48, 116.84, 'VCAP = store / 110.6: 312 V reads 2.82 V, 30 V reads 0.27 V.')],
     'B7': [(30.48, 116.84, 'A FIRE edge gives one ~120 us gate pulse at VBAT level (U5 Schmitt, C12 x R29). A held level does nothing.'),
+           (30.48, 124.46, 'R290 limits the edge current so Q6 can hold FT low against it (sim/interlock_fix.cir).'),
            (30.48, 120.65, 'Q6 holds FT low while CHGF is up: no FIRE while the charger runs.')],
     'B8': [(30.48, 116.84, 'SW (Q8 anode) = T2 P2: about HV at rest, switched to ground when Q8 fires. Swap pads J4 / J5 on sheet 9:'),
            (30.48, 120.65, 'lift R35 to take Q8 out; a swapped SCR needs its own 1 k + 10 nF gate to cathode (R33, C13 stay on Q8).')],

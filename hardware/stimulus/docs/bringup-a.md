@@ -7,9 +7,12 @@ this board's plan. Adapted from the draft in `SCOPE.md` §6; corrected after aud
 **Reading the store:** meter on J2 "5 VCAP" to J2 "2 GND". Store volts ≈ 110.6 × reading (divider 4 × 2.74 MΩ + 100 kΩ).
 150 V reads 1.36 V; 312 V reads 2.82 V; **30 V reads 0.27 V, which is "discharged" everywhere in these docs.**
 
-**The OV cut:** 327 V nominal (U3's 1.225 V reference × the 4 × 2.74 MΩ + 41.2 kΩ divider). With 1 % resistors and a 1 %
-reference it lands between 317 and 337 V, which reads 2.81-3.11 V at VCAP once the VCAP divider's own 1 % is included
-(CALCULATED; the HGSEMI reference grade is not stated on JLC, 1 % assumed).
+**The OV cut:** 325 V nominal (U2's internal 1.248 V reference × the 4 × 2.74 MΩ + 42.2 kΩ divider). U2 (TP2021) runs
+from VBAT, so the cut works whether or not ARM is running (changed 2026-12-09: the old comparator ran from the ARM pump,
+which gives only ~1-1.7 V; STATE.md P1-P3). The reference is 1.230-1.265 V (3PEAK datasheet). With 1 % resistors, the
+drift over -40..85 °C and the offset, the cut lands between 311 and 340 V (arithmetic worst case; ~316-335 V RSS). That
+reads 2.78-3.10 V at VCAP once the VCAP divider's own 1 % is included (CALCULATED). The low end sits under the 312 V
+firmware target: if VCAP stops rising just under 2.81 V, the cut has stopped it, which is not a fault.
 
 **Two stages, because of the bare board (handling step 4):** some HV gaps inside parts (Q4 0.53 mm) are thin uncoated.
 **Stage 1** runs every sequencing test with the store stopped at **150 V or less**: the drive stops ARM when VCAP

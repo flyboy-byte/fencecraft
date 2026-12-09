@@ -63,7 +63,7 @@ PLACE = {
     "R400": (58, 57, 180), "R410": (52.8, 57, 180), "R420": (47.6, 57, 180), "R430": (42.4, 57, 180),
     "R16": (56, 61.5, 180), "R17": (47, 61.5, 180), "Q4": (40.5, 61.5, 0),
     # low ends of the chains
-    "R10": (36, 48, 0), "U2": (31, 48, 0), "U3": (26, 48, 0), "R11": (26, 44.5, 0), "R12": (31, 44.5, 0), "Q3": (21, 48, 0),
+    "R10": (36, 48, 0), "U2": (31, 48, 0), "C20": (27, 48, 90), "R12": (31, 44.5, 0), "Q3": (21, 48, 0),
     "R27": (36, 51, 0), "C11": (31, 51.5, 0),
     "D9": (35, 55, 0), "C10": (30, 55, 0), "Q5": (35, 64.5, 0), "R22": (30, 64.5, 0),
     "D20": (37, 57.5, 0),
@@ -431,9 +431,18 @@ def drc_prune(board, path):
         ids = {i["uuid"] for v in d["violations"] if v["type"] in ("track_dangling", "via_dangling") for i in v["items"]}
         gone = [t for t in board.GetTracks() if t.m_Uuid.AsString() in ids and not t.IsLocked()]
         if not gone: return
+        before = len(d["unconnected_items"])
         for t in gone: board.Remove(t)
         pcbnew.ZONE_FILLER(board).Fill(board.Zones())
         board.Save(path)
+        # Guard (2026-12-09): DRC can call a piece of a real route "dangling" (the ARM route lost 5 pieces in a cascade over
+        # three passes and left J1 unconnected). If a removal breaks a connection, put the pieces back and stop.
+        if drc_counts(path)[1] > before:
+            for t in gone: board.Add(t)
+            pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+            board.Save(path)
+            print("DRC-prune undone: it would break a connection;", len(gone), "pieces kept")
+            return
         print("DRC-pruned:", len(gone))
 
 

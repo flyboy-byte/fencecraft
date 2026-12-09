@@ -56,3 +56,12 @@ netlist before layout.
   an ideal 4.5 V source, and its OV-cut and interlock passes rested on that. The real pump (two Schottkys off a 3.3 V
   wave) gives ~1-1.5 V, below the comparator's supply minimum and far below the reference's bias. Four layout audits
   never saw it; the first part-by-part datasheet pass did (2026-12-09). Model the real circuit where the doubt is.
+
+- **2026-12-09 — DRC's "dangling" list can name pieces of a real route.** `drc_prune()` in `gen/gen_board_a.py` removed what
+  KiCad called dangling, three passes in a row; the third cascade ate 5 pieces of the ARM route and left J1 unconnected on
+  all 4 routing attempts. Caught by the generator's own unconnected count; found by re-running the steps one by one with
+  a DRC after each. Fix: undo a prune pass that raises the unconnected count. Lesson: any clean-up that deletes copper
+  checks connectivity after itself.
+- **2026-12-09 — fix the model, then the design.** The system sim's 4.5 V ideal pump hid three bugs (P1-P3). Its
+  replacement is a Thevenin fit to the real pump deck (`sim/pump_thevenin.cir`), checked at four loads.
+

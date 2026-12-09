@@ -4,7 +4,9 @@
 Models (PROPOSED (Claude) 2026-12-08; values from BLOCKS.md, parasitics guessed):
   charger   averaged: current P(V)/V into C_STORE while ARM runs and the OV cut is off. P(V) is sim/charger.py's
             result at VBAT 3.7 V (out/charger.json; run that first). The cycle-level behaviour is that script's job.
-  ARM       the wave itself isn't simulated; its charge pump is: 4.5 V behind 1 kOhm and a diode into CHG_FAST.
+  ARM       the wave itself isn't simulated; its charge pump is its Thevenin fit (2026-12-09, sim/pump_thevenin.cir: the
+            real 40 kHz / 1.7 us pump gives 3.08 V at 1 MOhm, 2.61 V at 100k, 2.01 V at 33k, 1.44 V at 15k): 3.15 V behind
+            17 kOhm and a diode. Until 2026-12-09 this was 4.5 V behind 1 kOhm, which hid P1-P3 (STATE.md).
   firmware  stops ARM when the VCAP ADC reads 2.81 V (312 V), unless the case says it never stops.
   SCR       behavioural latch: on when gate-cathode > 0.8 V, off when its current falls under 40 mA (I_H) with no gate.
   output    1:40 linear transformer (Lm 2 mH, leakage 1 uH, 7.5 uH series, 100 ohm secondary) into 400 ohm, secondary
@@ -46,14 +48,15 @@ DTVS 0 vc DTVS
 .model DUS1M D(Is=1e-9 Rs=0.1 BV=1000 Cjo=10p)
 .model DTVS D(Is=1e-12 Rs=5 BV=418 IBV=1m)
 ROVT vc ovd 11Meg
-ROVB ovd 0 41.2k
-BOV ov 0 V = (v(chgf) > 1.6) * (0.5 + 0.5*tanh((v(ovd) - 1.225) * 400))
+ROVB ovd 0 42.2k
+* U2 TP2021 on VBAT with its own 1.248 V reference (P1/P2 fix 2026-12-09): works whether or not ARM runs
+BOV ov 0 V = (v(vb) > 1.8) * (0.5 + 0.5*tanh((v(ovd) - 1.248) * 400))
 * ---- B4 ARM charge pump -> CHG_FAST, CHG_SLOW
-BPUMP pmp 0 V = 4.5 * v(armc)
-RPUMP pmp pmpr 1k
+BPUMP pmp 0 V = 3.15 * v(armc)
+RPUMP pmp pmpr 17k
 DP1 pmpr chgf DSK
-CCF chgf 0 100n
-RCF chgf 0 10k
+CCF chgf 0 10n
+RCF chgf 0 100k
 DP2 chgf chgs DSK
 CCS chgs 0 1u
 RCS chgs 0 220k
@@ -73,10 +76,11 @@ RST vc adc 11Meg
 RSB adc 0 100k
 CSA adc 0 100n
 * ---- B7 FIRE one-shot, interlock, Schmitt buffer + emitter-follower gate drive (reworked 2026-12-08, gen_sch.py U5/Q7/R32)
-CF fire t 10n
-RT t 0 10k
+RFS fire fx 10k
+CF fx t 1n
+RT t 0 100k
 QI t bi 0 QN
-RBI chgf bi 100k
+RBI chgf bi 33k
 * Schmitt buffer U5 on VBAT (behavioural: high while FT > 1.0 V, the lower threshold; hysteresis left out, INF)
 BSCH lg 0 V = v(vb) * (v(t) > 1.0)
 RLG lg 0 100k
@@ -232,8 +236,8 @@ def run(name, tstop, arm, fire, vbat=None, fw_stops=True, scr_short=False):
         net = net[:a] + B9_SPLIT.replace("{ptable}", ptable()) + net[b:]
         net = net.replace("CS vc 0 6.8u IC=0", "CS vc 0 3.3u IC=0")
         net = net.replace("SSCR scra 0 lat 0 SWSCR", "SSCR scra vn lat 0 SWSCR").replace("DSCRB 0 scra DUS1M", "DSCRB vn scra DUS1M")
-        net = net.replace("BOV ov 0 V = (v(chgf) > 1.6) * (0.5 + 0.5*tanh((v(ovd) - 1.225) * 400))",
-                          "BOV ov 0 V = (v(chgf) > 1.6) * max(0.5 + 0.5*tanh((v(ovd) - 1.225) * 400), 0.5 + 0.5*tanh(-v(novd) * 400))")
+        net = net.replace("BOV ov 0 V = (v(vb) > 1.8) * (0.5 + 0.5*tanh((v(ovd) - 1.248) * 400))",
+                          "BOV ov 0 V = (v(vb) > 1.8) * max(0.5 + 0.5*tanh((v(ovd) - 1.248) * 400), 0.5 + 0.5*tanh(-v(novd) * 400))")
         net = net.replace(" v(s) v(ef)\n", " v(s) v(ef) v(vn)\n")
     if VARIANT in B9:
         blk, cs = B9[VARIANT]

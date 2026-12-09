@@ -1129,7 +1129,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:C")
+		(lib_id "Device:R")
 		(at 48.26 69.85 90)
 		(unit 1)
 		(body_style 1)
@@ -1138,8 +1138,8 @@
 		(on_board yes)
 		(in_pos_files yes)
 		(dnp no)
-		(uuid "4451266c-8873-56d7-b246-3b96e138a102")
-		(property "Reference" "C12"
+		(uuid "a68dfec0-ff79-59e6-9b67-d7152358244b")
+		(property "Reference" "R290"
 			(at 48.26 66.78 90)
 			(effects
 				(font
@@ -1147,7 +1147,7 @@
 				)
 			)
 		)
-		(property "Value" "10nF"
+		(property "Value" "10k"
 			(at 48.26 73.32 90)
 			(effects
 				(font
@@ -1155,7 +1155,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric"
 			(at 48.26 69.85 0)
 			(hide yes)
 			(effects
@@ -1173,7 +1173,7 @@
 				)
 			)
 		)
-		(property "Description" "edge coupling: one edge, one pulse; a held level does nothing"
+		(property "Description" "limits the FIRE edge current so Q6 can hold FT low against it (P3 fix, 2026-12-09: without it FT reached 3.1 V while charging, sim/interlock_fix.cir)"
 			(at 48.26 69.85 0)
 			(hide yes)
 			(effects
@@ -1182,8 +1182,86 @@
 				)
 			)
 		)
-		(property "LCSC" "C1710"
+		(property "LCSC" "C17414"
 			(at 48.26 69.85 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "ba1a740e-9cc2-5f82-9a05-c1ee7fa44b3f")
+		)
+		(pin "2"
+			(uuid "c97107bd-6f10-5ba2-b1aa-1aa5e6780c54")
+		)
+		(instances
+			(project "sch_a"
+				(path "/3ff99bee-79ca-5de1-9c81-c5da57bfba23"
+					(reference "R290")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 60.96 69.85 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "4451266c-8873-56d7-b246-3b96e138a102")
+		(property "Reference" "C12"
+			(at 60.96 66.78 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "1nF"
+			(at 60.96 73.32 90)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+			(at 60.96 69.85 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 60.96 69.85 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "edge coupling: one edge, one pulse; a held level does nothing"
+			(at 60.96 69.85 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C46653"
+			(at 60.96 69.85 0)
 			(hide yes)
 			(effects
 				(font
@@ -1208,7 +1286,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 55.88 73.66 0)
+		(at 68.58 73.66 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -1218,7 +1296,7 @@
 		(dnp no)
 		(uuid "73311cc2-5bf7-52f5-bceb-248ef1957e09")
 		(property "Reference" "R29"
-			(at 58.65 72.66 0)
+			(at 71.35 72.66 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -1226,8 +1304,8 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10k"
-			(at 58.65 75.26 0)
+		(property "Value" "100k"
+			(at 71.35 75.26 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -1236,7 +1314,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0805_2012Metric"
-			(at 55.88 73.66 0)
+			(at 68.58 73.66 0)
 			(hide yes)
 			(effects
 				(font
@@ -1245,7 +1323,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 55.88 73.66 0)
+			(at 68.58 73.66 0)
 			(hide yes)
 			(effects
 				(font
@@ -1253,8 +1331,8 @@
 				)
 			)
 		)
-		(property "Description" "one-shot tau 100 us"
-			(at 55.88 73.66 0)
+		(property "Description" "one-shot tau 100 us (1nF x 100k)"
+			(at 68.58 73.66 0)
 			(hide yes)
 			(effects
 				(font
@@ -1262,8 +1340,8 @@
 				)
 			)
 		)
-		(property "LCSC" "C17414"
-			(at 55.88 73.66 0)
+		(property "LCSC" "C149504"
+			(at 68.58 73.66 0)
 			(hide yes)
 			(effects
 				(font
@@ -1288,7 +1366,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 48.26 85.09 90)
+		(at 60.96 85.09 90)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -1298,15 +1376,15 @@
 		(dnp no)
 		(uuid "19c96a77-4618-5499-80e8-23f981634f86")
 		(property "Reference" "R30"
-			(at 48.26 82.02 90)
+			(at 60.96 82.02 90)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
 			)
 		)
-		(property "Value" "100k"
-			(at 48.26 88.56 90)
+		(property "Value" "33k"
+			(at 60.96 88.56 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -1314,7 +1392,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0805_2012Metric"
-			(at 48.26 85.09 0)
+			(at 60.96 85.09 0)
 			(hide yes)
 			(effects
 				(font
@@ -1323,7 +1401,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 48.26 85.09 0)
+			(at 60.96 85.09 0)
 			(hide yes)
 			(effects
 				(font
@@ -1331,8 +1409,8 @@
 				)
 			)
 		)
-		(property "Description" "interlock base"
-			(at 48.26 85.09 0)
+		(property "Description" "interlock base: ~25 uA at CHG_FAST 1.57 V (-40 C sim); was 100k"
+			(at 60.96 85.09 0)
 			(hide yes)
 			(effects
 				(font
@@ -1340,8 +1418,8 @@
 				)
 			)
 		)
-		(property "LCSC" "C149504"
-			(at 48.26 85.09 0)
+		(property "LCSC" "C17633"
+			(at 60.96 85.09 0)
 			(hide yes)
 			(effects
 				(font
@@ -1366,7 +1444,7 @@
 	)
 	(symbol
 		(lib_id "Transistor_BJT:MMBT3904")
-		(at 63.5 85.09 0)
+		(at 78.74 85.09 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -1376,7 +1454,7 @@
 		(dnp no)
 		(uuid "5a8376db-d7da-5018-adb3-a5c33b6f8341")
 		(property "Reference" "Q6"
-			(at 68.1 84.09 0)
+			(at 83.34 84.09 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -1385,7 +1463,7 @@
 			)
 		)
 		(property "Value" "MMBT3904"
-			(at 68.1 86.69 0)
+			(at 83.34 86.69 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -1394,7 +1472,7 @@
 			)
 		)
 		(property "Footprint" "Package_TO_SOT_SMD:SOT-23"
-			(at 63.5 85.09 0)
+			(at 78.74 85.09 0)
 			(hide yes)
 			(effects
 				(font
@@ -1403,7 +1481,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 63.5 85.09 0)
+			(at 78.74 85.09 0)
 			(hide yes)
 			(effects
 				(font
@@ -1412,7 +1490,7 @@
 			)
 		)
 		(property "Description" "interlock: no FIRE while CHG_FAST is up"
-			(at 63.5 85.09 0)
+			(at 78.74 85.09 0)
 			(hide yes)
 			(effects
 				(font
@@ -1421,7 +1499,7 @@
 			)
 		)
 		(property "LCSC" "C20526"
-			(at 63.5 85.09 0)
+			(at 78.74 85.09 0)
 			(hide yes)
 			(effects
 				(font
@@ -1819,7 +1897,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 55.88 77.47 0)
+		(at 68.58 77.47 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -1828,7 +1906,7 @@
 		(dnp no)
 		(uuid "068f148e-e28f-55e4-8e34-ca7ef217349d")
 		(property "Reference" "#PWR"
-			(at 55.88 83.47 0)
+			(at 68.58 83.47 0)
 			(hide yes)
 			(effects
 				(font
@@ -1837,7 +1915,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 55.88 82.07 0)
+			(at 68.58 82.07 0)
 			(hide yes)
 			(effects
 				(font
@@ -1859,7 +1937,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 66.04 90.17 0)
+		(at 81.28 90.17 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -1868,7 +1946,7 @@
 		(dnp no)
 		(uuid "e9ee465a-a585-57bc-837b-a9fcb2d9c111")
 		(property "Reference" "#PWR"
-			(at 66.04 96.17 0)
+			(at 81.28 96.17 0)
 			(hide yes)
 			(effects
 				(font
@@ -1877,7 +1955,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 66.04 94.77 0)
+			(at 81.28 94.77 0)
 			(hide yes)
 			(effects
 				(font
@@ -2081,7 +2159,7 @@
 		)
 	)
 	(label "FT"
-		(at 68.58 69.85 0)
+		(at 74.93 69.85 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -2093,7 +2171,7 @@
 	)
 	(global_label "CHGF"
 		(shape passive)
-		(at 44.45 85.09 180)
+		(at 57.15 85.09 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -2103,7 +2181,7 @@
 		)
 		(uuid "523bd9b0-0a34-52e4-8ed5-4813d6051bb7")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 44.45 85.09 0)
+			(at 57.15 85.09 0)
 			(hide yes)
 			(effects
 				(font
@@ -2111,6 +2189,17 @@
 				)
 			)
 		)
+	)
+	(label "IB"
+		(at 68.58 85.09 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.0 1.0)
+			)
+			(justify left bottom)
+		)
+		(uuid "71b70cfe-2db0-5970-a711-3e508cc5b077")
 	)
 	(global_label "TRIG"
 		(shape passive)
@@ -2147,18 +2236,18 @@
 	(wire
 		(pts
 			(xy 52.07 69.85)
-			(xy 55.88 69.85)
+			(xy 57.15 69.85)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "3601fe61-09c3-5e60-9c3e-65692cc52c4d")
+		(uuid "afe089b3-c416-59cb-b062-c0724a5d0b3f")
 	)
 	(wire
 		(pts
-			(xy 55.88 69.85)
-			(xy 66.04 69.85)
+			(xy 64.77 69.85)
+			(xy 68.58 69.85)
 		)
 		(stroke
 			(width 0)
@@ -2168,8 +2257,8 @@
 	)
 	(wire
 		(pts
-			(xy 66.04 69.85)
-			(xy 66.04 80.01)
+			(xy 68.58 69.85)
+			(xy 81.28 69.85)
 		)
 		(stroke
 			(width 0)
@@ -2179,8 +2268,8 @@
 	)
 	(wire
 		(pts
-			(xy 55.88 69.85)
 			(xy 81.28 69.85)
+			(xy 81.28 80.01)
 		)
 		(stroke
 			(width 0)
@@ -2190,8 +2279,8 @@
 	)
 	(wire
 		(pts
-			(xy 52.07 85.09)
-			(xy 58.42 85.09)
+			(xy 64.77 85.09)
+			(xy 73.66 85.09)
 		)
 		(stroke
 			(width 0)
@@ -2233,16 +2322,16 @@
 		(uuid "fe09fbd6-ffb4-5b05-ba0b-c9d8465ce328")
 	)
 	(junction
-		(at 55.88 69.85)
+		(at 68.58 69.85)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "7398564d-5916-5c3c-9df0-84f22c0fb6f8")
+		(uuid "c2d116fb-f76a-5bf5-9d24-d468e46a0604")
 	)
 	(junction
-		(at 66.04 69.85)
+		(at 81.28 69.85)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "49f9a549-5c1b-5e70-a85c-7dd58eba82de")
+		(uuid "84affead-d460-5e95-8e26-1bac19300d64")
 	)
 	(junction
 		(at 106.68 69.85)
@@ -2267,6 +2356,17 @@
 		)
 		(uuid "cc2cfcd9-f20d-5032-9e49-e7a1faab1cb3")
 	)
+	(text "R290 limits the edge current so Q6 can hold FT low against it (sim/interlock_fix.cir)."
+		(exclude_from_sim no)
+		(at 30.48 124.46 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "795cc3af-87db-54c9-bf8b-c65e357b8138")
+	)
 	(text "Q6 holds FT low while CHGF is up: no FIRE while the charger runs."
 		(exclude_from_sim no)
 		(at 30.48 120.65 0)
@@ -2276,7 +2376,7 @@
 			)
 			(justify left)
 		)
-		(uuid "795cc3af-87db-54c9-bf8b-c65e357b8138")
+		(uuid "03a880dc-ec5f-5c94-b071-178922101609")
 	)
 	(text "B7 FIRE one-shot and interlock"
 		(exclude_from_sim no)

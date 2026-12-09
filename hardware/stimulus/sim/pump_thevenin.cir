@@ -1,0 +1,15 @@
+* real ARM pump Thevenin fit (2026-12-09): 40 kHz / 1.7 us, 3.3 V, through R13 1k, C7 100n, BAT54S. Run with {rl} replaced by a load (1Meg 100k 33k 15k); results in sim/system.py docstring.
+VARM arm 0 PULSE(0 3.3 0 20n 20n 1.7u 25u)
+R13 arm a 1k
+C7 a pmp 100n
+DA 0 pmp DSK
+DB pmp chgf DSK
+C8 chgf 0 10n
+RL chgf 0 {rl}
+.model DSK D(Is=1e-6 Rs=2 N=1.05 Cjo=10p)
+.tran 20n 12m 10m 20n
+.control
+run
+meas tran v AVG v(chgf) from=10m to=12m
+.endc
+.end

@@ -55,7 +55,7 @@
   "cpl_rot": 0.0,
   "fit_mm": 0.05,
   "kicad_rot": 0.0,
-  "lcsc": "C1710",
+  "lcsc": "C46653",
   "origin_offset_mm": 0.0,
   "paired_by": [
    "number"
@@ -107,6 +107,23 @@
   "fit_mm": 0.05,
   "kicad_rot": 0.0,
   "lcsc": "C45783",
+  "origin_offset_mm": 0.0,
+  "paired_by": [
+   "number"
+  ],
+  "pins": 2,
+  "polarized": false,
+  "pos_shift_mm": [
+   0.0,
+   0.0
+  ]
+ },
+ "C20": {
+  "correction": 0,
+  "cpl_rot": 90.0,
+  "fit_mm": 0.05,
+  "kicad_rot": 90.0,
+  "lcsc": "C49678",
   "origin_offset_mm": 0.0,
   "paired_by": [
    "number"
@@ -191,7 +208,7 @@
   "cpl_rot": 0.0,
   "fit_mm": 0.05,
   "kicad_rot": 0.0,
-  "lcsc": "C49678",
+  "lcsc": "C1710",
   "origin_offset_mm": 0.0,
   "paired_by": [
    "number"
@@ -602,24 +619,7 @@
   "cpl_rot": 0.0,
   "fit_mm": 0.087,
   "kicad_rot": 0.0,
-  "lcsc": "C2933440",
-  "origin_offset_mm": 0.0,
-  "paired_by": [
-   "number"
-  ],
-  "pins": 2,
-  "polarized": false,
-  "pos_shift_mm": [
-   0.0,
-   0.0
-  ]
- },
- "R11": {
-  "correction": 0,
-  "cpl_rot": 0.0,
-  "fit_mm": 0.087,
-  "kicad_rot": 0.0,
-  "lcsc": "C17713",
+  "lcsc": "C2999591",
   "origin_offset_mm": 0.0,
   "paired_by": [
    "number"
@@ -668,9 +668,9 @@
  "R14": {
   "correction": 0,
   "cpl_rot": 0.0,
-  "fit_mm": 0.087,
+  "fit_mm": 0.088,
   "kicad_rot": 0.0,
-  "lcsc": "C17414",
+  "lcsc": "C149504",
   "origin_offset_mm": 0.0,
   "paired_by": [
    "number"
@@ -991,6 +991,23 @@
  "R29": {
   "correction": 0,
   "cpl_rot": 0.0,
+  "fit_mm": 0.088,
+  "kicad_rot": 0.0,
+  "lcsc": "C149504",
+  "origin_offset_mm": 0.0,
+  "paired_by": [
+   "number"
+  ],
+  "pins": 2,
+  "polarized": false,
+  "pos_shift_mm": [
+   0.0,
+   0.0
+  ]
+ },
+ "R290": {
+  "correction": 0,
+  "cpl_rot": 0.0,
   "fit_mm": 0.087,
   "kicad_rot": 0.0,
   "lcsc": "C17414",
@@ -1025,9 +1042,9 @@
  "R30": {
   "correction": 0,
   "cpl_rot": 0.0,
-  "fit_mm": 0.088,
+  "fit_mm": 0.087,
   "kicad_rot": 0.0,
-  "lcsc": "C149504",
+  "lcsc": "C17633",
   "origin_offset_mm": 0.0,
   "paired_by": [
    "number"
@@ -1382,31 +1399,14 @@
  "U2": {
   "correction": 180,
   "cpl_rot": 180.0,
-  "fit_mm": 0.045,
+  "fit_mm": 0.213,
   "kicad_rot": 0.0,
-  "lcsc": "C2869832",
-  "origin_offset_mm": 0.007,
+  "lcsc": "C126712",
+  "origin_offset_mm": 0.0,
   "paired_by": [
    "number"
   ],
-  "pins": 5,
-  "polarized": false,
-  "pos_shift_mm": [
-   0.0,
-   0.0
-  ]
- },
- "U3": {
-  "correction": 180,
-  "cpl_rot": 180.0,
-  "fit_mm": 0.218,
-  "kicad_rot": 0.0,
-  "lcsc": "C42421636",
-  "origin_offset_mm": 0.054,
-  "paired_by": [
-   "number"
-  ],
-  "pins": 3,
+  "pins": 6,
   "polarized": false,
   "pos_shift_mm": [
    0.0,

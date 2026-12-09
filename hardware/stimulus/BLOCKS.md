@@ -73,7 +73,8 @@ Coilcraft DA2032, 300 V rated, ~$7).
 Circuit:
 - C_STORE: AISHI EGD2WM6R8G12OTG 6.8 µF 450 V, Ø10 × 12 mm, -40..105 °C (C106335, 31,403, $0.08). Through-hole.
 - Reverse clamp: US1M across C_STORE (cathode to +), so a ringing discharge can't reverse the electrolytic.
-- OV cut: TLV7031 comparator (315 nA, C2869832) powered from CHG_FAST (B4: alive only while armed, zero idle current);
+- **Changed 2026-12-09 (STATE.md P1-P3): U2 is now a TP2021 with its own 1.248 V reference on VBAT, R10 42.2 kΩ, cut 325 V;
+  the text below is the first design.** OV cut: TLV7031 comparator (315 nA, C2869832) powered from CHG_FAST (B4: alive only while armed, zero idle current);
   its own divider (independent of B6): 11 MΩ (4 × 2.74 MΩ 1206) / 41.2 kΩ → 330 V = 1.23 V against an LM4041-1.2
   reference fed from CHG_FAST. Output high → pulls the B2 buffer input low (same node as the current cut): no switching.
 - Last backup: 2 × SMBJ170A in series (Vbr 209 V each, ~418 V; C41376104, 28,505) across C_STORE, under the cap's 450 V.

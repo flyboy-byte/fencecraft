@@ -8,7 +8,7 @@ because its Arduino core is already on this laptop; any 3.3 V microcontroller wi
 - **ARM: 40 kHz, 1.71 µs high** (LEDC, 10 bits, duty 70/1024). Checked against `sim/charger.py` `f_sched`
   (2026-12-09): the slowest core reset is at 0 V store, 22.5 µs at a 3.0 V cell, under the 25 µs period; the time to
   the 0.8 A cut is 1.10-1.55 µs over a 4.2-3.0 V cell, under 1.71 µs, so the cut ends every cycle down to a 2.73 V cell.
-- **Stops ARM at VCAP 1.36 V** (150 V), for stage 1. A convenience, not a safety device: the board's OV cut (327 V)
+- **Stops ARM at VCAP 1.36 V** (150 V), for stage 1. A convenience, not a safety device: the board's OV cut (325 V)
   is the limit. The ESP32 ADC reads within about 3-5 % with this ~100 kΩ source (INF; round 4 R4-3 corrected an
   optimistic 2-3 %), so about 143-157 V; read VCAP with the meter too. At 11 dB it saturates near 3.1 V, so stage 2
   (OV cut at 2.81-3.11 V) can't be read to the end by the sketch: **stage 2 values come from the meter.** It also stops everything if VCAP passes 1.50 V outside `FULL`.
@@ -56,7 +56,7 @@ It prints VCAP (and the store volts, ×110.6), VBAT, ARM and FIRE every 100 ms.
 // Serial 115200, each command then Enter: t charge to 1.36 V and stop | p charge, stop, 50 ms, one FIRE edge | F FIRE level toggle
 //   H / L / O  ARM held high / low / open | h hold about 1.0 V (for T8) | x stop all | FULL then Enter: 60 s, no stop
 // ARM is 40 kHz, 1.7 us high (docs/bringup-a.md "Drive"). The 1.36 V stop is a convenience, not a safety device:
-// the board's own OV cut (327 V) is the limit. ADC error about 2-3 %: check VCAP with the meter.
+// the board's own OV cut (325 V) is the limit. ADC error about 2-3 %: check VCAP with the meter.
 
 const int PIN_ARM = 25, PIN_FIRE = 26, PIN_VCAP = 35, PIN_VBAT = 34;
 const uint32_t ARM_HZ = 40000;

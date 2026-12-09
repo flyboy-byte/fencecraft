@@ -29,7 +29,7 @@ FP = {  # KiCad 10 standard library footprints (checked to exist 2026-12-08) or 
     "0805": "Resistor_SMD:R_0805_2012Metric", "1206": "Resistor_SMD:R_1206_3216Metric",
     "2512": "Resistor_SMD:R_2512_6332Metric", "C0805": "Capacitor_SMD:C_0805_2012Metric",
     "C1206": "Capacitor_SMD:C_1206_3216Metric", "SOT23": "Package_TO_SOT_SMD:SOT-23",
-    "SOT235": "Package_TO_SOT_SMD:SOT-23-5", "DPAK": "Package_TO_SOT_SMD:TO-252-2",
+    "SOT235": "Package_TO_SOT_SMD:SOT-23-5", "SOT236": "Package_TO_SOT_SMD:SOT-23-6", "DPAK": "Package_TO_SOT_SMD:TO-252-2",
     "SMA": "Diode_SMD:D_SMA", "SMB": "Diode_SMD:D_SMB", "SOD123": "Diode_SMD:D_SOD-123",
     "ELEC10": "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm", "ELEC8": "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm", "POLY": "Capacitor_SMD:CP_Elec_6.3x7.7", "ELECSMD63": "Capacitor_SMD:CP_Elec_6.3x9.9",
     "FILM10": "Capacitor_THT:C_Rect_L13.0mm_W6.0mm_P10.00mm_FKS3_FKP3_MKS4",
@@ -70,7 +70,7 @@ GENERIC = {
     ("100", "0805"): "C17408", ("100k", "0805"): "C149504", ("100k 1%", "0805"): "C149504", ("10k", "0805"): "C17414",
     ("1M", "0805"): "C17514", ("1k", "0805"): "C17513", ("2.2k", "0805"): "C17520", ("22", "0805"): "C17561",
     ("220k", "0805"): "C17556", ("4.7", "0805"): "C17675", ("47", "0805"): "C17714", ("47k", "0805"): "C17713",   # all UNI-ROYAL basic 1 %, 150 V
-    ("41.2k 1%", "0805"): "C2933440", ("470", "0805"): "C17710", ("68", "0805"): "C17802",   # UNI-ROYAL preferred; opto LEDs    # FOJAN 1 %, 22k
+    ("41.2k 1%", "0805"): "C2933440", ("42.2k 1%", "0805"): "C2999591", ("33k", "0805"): "C17633", ("470", "0805"): "C17710", ("68", "0805"): "C17802",   # UNI-ROYAL preferred; opto LEDs    # FOJAN 1 %, 22k
     ("100nF", "C0805"): "C49678", ("10nF", "C0805"): "C1710", ("1nF", "C0805"): "C46653", ("1uF", "C0805"): "C28323",   # basic X7R 50 V: low-voltage nodes only
     ("1nF C0G", "C0805"): "C62774", ("1.8nF C0G", "C0805"): "C105923",       # 1 nF: Yageo NP0 50 V, 619k (Samsung C1791 went EOL, Mouser 2026-12-08)
     ("22nF 100V", "C0805"): "C107137",   # YAGEO X7R 100 V, 79k; clamp cap
@@ -146,19 +146,21 @@ D("D5", "SMBJ170A", "TVM", "HV", "B3", "TVS backup ~420 V, under 450 V parts; Br
 D("D6", "SMBJ170A", "GND", "TVM", "B3", "second TVS in series", fp="SMB", lcsc="C78411")
 for i, (a, b) in enumerate([("HV", "OV1"), ("OV1", "OV2"), ("OV2", "OV3"), ("OV3", "OVD")]):
     R(f"R{6+i}", "2.74M 1%", a, b, "B3", "OV divider top, 4 x 1206 (each <= ~85 V)", fp="1206")
-R("R10", "41.2k 1%", "OVD", "GND", "B3", "OV divider bottom: 330 V -> 1.23 V")
-P("U2", "TLV7031", "SOT235", {"1": "OVOUT", "2": "GND", "3": "OVD", "4": "VREF", "5": "CHGF"}, "B3",
-  "OV comparator, powered from CHG_FAST: no idle current", lcsc="C2869832")
-P("U3", "LM4041-1.2", "SOT23", {"1": "VREF", "2": "GND", "3": "NC_U3"}, "B3", "1.225 V reference (1 K, 2 A)", lcsc="C42421636")
-R("R11", "47k", "CHGF", "VREF", "B3", "reference bias ~70 uA at 4.5 V")
+R("R10", "42.2k 1%", "OVD", "GND", "B3", "OV divider bottom: cut at 325 V nominal (1.248 V ref), 311-340 V worst case, 1.07 J at 340 V with 16.8 uF +10 % (STATE.md P1-P3 fixes, 2026-12-09; was 41.2k: 348 V worst case)")
+# OV cut on VBAT (parts stage P1/P2, owner "Apply all" 2026-12-09): was TLV7031 on CHG_FAST + LM4041 biased from CHG_FAST
+# through 47k; the real ARM pump gives CHG_FAST ~1-1.7 V (sim/pump_chgf.cir), under both parts' minimum, so the cut never worked.
+P("U2", "TP2021", "SOT236", {"1": "OVOUT", "2": "GND", "3": "OVD", "4": "VREF", "5": "VREF", "6": "VBAT"}, "B3",
+  "OV comparator with its own 1.248 V reference (1.230-1.265 V), on VBAT: 0.39 uA typ, 1.8-5.5 V, -40..85 C (3PEAK datasheet; "
+  "pins 1 Out, 2 V-, 3 +In, 4 -In, 5 Ref, 6 V+; Ref tied to -In). EasyEDA names pin 4 GND: wrong, the datasheet says -In", lcsc="C126712")
+C("C20", "100nF", "VBAT", "GND", "B3", "U2 supply bypass, as close as the layout allows (3PEAK datasheet, application notes)")
 R("R12", "10k", "OVOUT", "QOVB", "B3", "OV transistor base")
 NPN("Q3", "QOVB", "GND", "ACIN", "B3", "OV cut: comparator high -> buffer input low -> no switching")
 # ---- B4 ARM detect
 R("R13", "1k", "ARM", "PMA", "B4", "limits the pump's load on the MCU pin")
 C("C7", "100nF", "PMA", "PMP", "B4", "charge pump coupling")
 P("D7", "BAT54S", "SOT23", {"1": "GND", "3": "PMP", "2": "CHGF"}, "B4", "pump doubler -> CHG_FAST (1 A, 2 K, 3 common; Nexperia symbol. The cheaper C7420333 symbol reads as common-anode: not used)", lcsc="C47546")
-C("C8", "100nF", "CHGF", "GND", "B4", "CHG_FAST tau ~1 ms with R14")
-R("R14", "10k", "CHGF", "GND", "B4", "CHG_FAST bleed")
+C("C8", "10nF", "CHGF", "GND", "B4", "CHG_FAST tau ~1 ms with R14 (was 100nF/10k: a tenth of the load on the pump, P2-P3 fix 2026-12-09)")
+R("R14", "100k", "CHGF", "GND", "B4", "CHG_FAST bleed")
 D("D8", "BAT54", "CHGF", "CHGS", "B4", "into CHG_SLOW")
 C("C9", "1uF", "CHGS", "GND", "B4", "CHG_SLOW tau ~0.22 s with R15")
 R("R15", "220k", "CHGS", "GND", "B4", "CHG_SLOW bleed")
@@ -189,9 +191,10 @@ R("R27", "100k 1%", "VCAP_ADC", "GND", "B6", "312 V -> 2.81 V")
 C("C11", "100nF", "VCAP_ADC", "GND", "B6", "low source impedance for the ADC")
 # ---- B7 FIRE one-shot and interlock
 R("R28", "100k", "FIRE", "GND", "B7", "FIRE pull-down (pinmap.csv)")
-C("C12", "10nF", "FIRE", "FT", "B7", "edge coupling: one edge, one pulse; a held level does nothing")
-R("R29", "10k", "FT", "GND", "B7", "one-shot tau 100 us")
-R("R30", "100k", "CHGF", "IB", "B7", "interlock base")
+R("R290", "10k", "FIRE", "FX", "B7", "limits the FIRE edge current so Q6 can hold FT low against it (P3 fix, 2026-12-09: without it FT reached 3.1 V while charging, sim/interlock_fix.cir)")
+C("C12", "1nF", "FX", "FT", "B7", "edge coupling: one edge, one pulse; a held level does nothing")
+R("R29", "100k", "FT", "GND", "B7", "one-shot tau 100 us (1nF x 100k)")
+R("R30", "33k", "CHGF", "IB", "B7", "interlock base: ~25 uA at CHG_FAST 1.57 V (-40 C sim); was 100k")
 NPN("Q6", "IB", "GND", "FT", "B7", "interlock: no FIRE while CHG_FAST is up")
 # FIRE drive, reworked 2026-12-08 (cold margins, BLOCKS.md B9 depth round 2): the FIRE edge through a Schmitt buffer on
 # VBAT gives a clean pulse at battery level (tau 10 nF x 10k; ends when FT falls through the buffer's lower threshold,

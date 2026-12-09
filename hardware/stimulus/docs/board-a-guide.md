@@ -58,12 +58,12 @@ Store at 312 V (the firmware target) and 330 V (just above the OV cut, the worst
 
 | Net (class) | Volts to GND | How it is known |
 | --- | --- | --- |
-| HV (HV) | 312 V target; OV cut 327 V nominal, 317-337 V with 1 % parts; TVS pair above that | design; OV cut by the U2 comparator (bringup-a.md) |
+| HV (HV) | 312 V target; OV cut 325 V nominal, 311-340 V worst case; TVS pair above that | design; OV cut by the U2 comparator (bringup-a.md) |
 | SW = P2 (HV) | ≈ HV at rest (through T2's primary); low while the SCR conducts; ring-back above HV not simulated | INF |
 | SA, SB, SEC (HV) | up to HV + one diode drop at the end of charge; about -43 V while Q1 is on (4.2 V × 10.2) | calculated from the T1 ratio |
 | DMPD, DM1 (HV, MV2) | HV while Q4 is off; falling to 0 while it dumps (DM1 about half way) | calculated |
 | OV1 / OV2 / OV3 (MV) | 248 / 166 / 83 V at 330 V | divider 4 × 2.74 MΩ + 41.2 kΩ |
-| OVD | 1.225 V at the cut (327 V): U3's reference, where U2 trips | divider |
+| OVD | 1.248 V at the cut (325 V): U2's internal reference, where it trips | divider |
 | VS1 / VS2 / VS3 (MV) | 235 / 157 / 80 V at 312 V | divider 4 × 2.74 MΩ + 100 kΩ |
 | VCAP_ADC | 2.82 V at 312 V | same divider |
 | GF1 / GF2 / GF3 (MV) | 238 / 164 / 89 V at 312 V | 4 × 2.49 MΩ, 30 µA into the 15 V clamp |
@@ -72,9 +72,9 @@ Store at 312 V (the firmware target) and 330 V (just above the OV cut, the worst
 | TVM (MV2) | about half of HV (between the two TVS) | INF |
 | DRAIN (PWR) | about 35 V while charging (4.2 + 312/10.2) plus the leakage spike, clamped by D2/C5/R5; Q1 is rated 60 V | calculated + INF |
 | VBAT, CLP | 3.0-4.2 V; CLP is VBAT plus the clamp | DESIGN.md |
-| CHGF | about 4.5 V while ARM toggles, 0 otherwise | gen_sch.py (R11 note) |
+| CHGF | about 1.6-1.7 V while ARM toggles (40 kHz), 0 otherwise; feeds only the interlock Q6 and CHGS | sim/interlock_fix.cir, sim/pump_thevenin.cir |
 | RET | up to about 4.8 V at 48 A (wet load, sim) | 0.1 Ω shunt |
-| everything else (LV) | 0-4.5 V | logic |
+| everything else (LV) | 0-4.2 V (VBAT) | logic |
 | T2 secondary high end (off board) | 21-24 kV with no load (review CL5) | sim |
 
 The clearance classes on the board follow this map: HV 2.5 mm to logic, MV1 and MV2 1.25 mm, MV3 0.6 mm

@@ -22,12 +22,12 @@ No. Checked against the pcb-design skill's stages:
 E1 pack was built but is not to be sent (owner: "we're not ready for another review").
 
 ## Parts stage findings (started 2026-12-09, owner: requirements and parts in parallel)
-From the datasheets (`datasheets/`, git-ignored) and first principles. Severity as in the audits. Not yet fixed.
+From the datasheets (`datasheets/`, git-ignored) and first principles. Severity as in the audits. P1-P3 fixed in the design 2026-12-09 (below); the rest open.
 | ID | Sev | Part | Finding | Evidence |
 | --- | --- | --- | --- | --- |
-| P1 | BUG | U3, R11 (OV cut reference) | U3 can't get its minimum current. R11's reason assumes CHGF = 4.5 V; the pump (D7, two Schottkys off the 3.3 V ARM wave through C7) can't exceed ~3.3 V − 2 Vf ≈ 2.7 V. U3 needs ≥ 60 µA (HGSEMI LM4041 datasheet, IRMIN 60 µA max) → CHGF ≥ 1.225 V + 60 µA × 47 kΩ = 4.05 V | first principles + datasheet |
-| P2 | BUG | U2, the pump (B4) | CHGF sits at ~1.05 V (ARM 40 kHz, 1.7 µs), 1.11 V (45 kHz, the firmware's rate at 0 V) and 1.49 V (500 kHz, its top rate), all below the TLV7031's 1.6 V minimum supply (TI datasheet 7.3): the OV cut may not work at any rate. `sim/system.py` modelled the pump as an ideal 4.5 V source behind 1 kΩ, so its OV-cut pass assumed this away | `sim/pump_chgf.cir` (real pump, R14/R11/D8/Q5/Q6 loads; BAT54S as a generic Schottky, INF) |
-| P3 | BUG | Q6 interlock (B7) | A FIRE edge while charging is not blocked: FT reaches 3.1 V and stays above 1 V for 2.8 µs (40 kHz) / 1.5 µs (500 kHz), enough for U5 to give a gate pulse; with 312 V on the anode the primary current passes the SCR's 50 mA latching current within a fraction of a µs (INF) | `sim/interlock_fix.cir` before/after; TI VT+ table |
+| P1 | ~~BUG~~ fixed 2026-12-09 | U3, R11 (OV cut reference) | U3 can't get its minimum current. R11's reason assumes CHGF = 4.5 V; the pump (D7, two Schottkys off the 3.3 V ARM wave through C7) can't exceed ~3.3 V − 2 Vf ≈ 2.7 V. U3 needs ≥ 60 µA (HGSEMI LM4041 datasheet, IRMIN 60 µA max) → CHGF ≥ 1.225 V + 60 µA × 47 kΩ = 4.05 V | first principles + datasheet |
+| P2 | ~~BUG~~ fixed 2026-12-09 | U2, the pump (B4) | CHGF sits at ~1.05 V (ARM 40 kHz, 1.7 µs), 1.11 V (45 kHz, the firmware's rate at 0 V) and 1.49 V (500 kHz, its top rate), all below the TLV7031's 1.6 V minimum supply (TI datasheet 7.3): the OV cut may not work at any rate. `sim/system.py` modelled the pump as an ideal 4.5 V source behind 1 kΩ, so its OV-cut pass assumed this away | `sim/pump_chgf.cir` (real pump, R14/R11/D8/Q5/Q6 loads; BAT54S as a generic Schottky, INF) |
+| P3 | ~~BUG~~ fixed 2026-12-09 | Q6 interlock (B7) | A FIRE edge while charging is not blocked: FT reaches 3.1 V and stays above 1 V for 2.8 µs (40 kHz) / 1.5 µs (500 kHz), enough for U5 to give a gate pulse; with 312 V on the anode the primary current passes the SCR's 50 mA latching current within a fraction of a µs (INF) | `sim/interlock_fix.cir` before/after; TI VT+ table |
 | P4 | NOTE | C3 (polymer, 220 µF 10 V) | Leakage spec: ≤ 0.2CV or 500 µA, whichever is greater = 500 µA max (jieerrui datasheet), not ~140 µA as `bringup-a.md` T2 says | datasheet |
 | P5 | RISK | R16, R17 (dump, FOJAN FRP2512 10 kΩ 2 W) | 200 V working / 400 V overload (datasheet table 8). Each sees ~168 V at the start of a dump from 337 V, ~209 V if the TVS backup ever holds the store at its ~418 V ceiling. No single-pulse energy rating in the datasheet; each takes ~0.48 J per dump | datasheet + arithmetic |
 | P6 | RISK | C6B (JURCC 6.8 µF 500 VDC PP film) | dv/dt rating not in the datasheet text (likely in an image). Discharge dv/dt ≈ I/C: ~280 A from 16.8 µF ≈ 17 V/µs; from 6.8 µF alone ≈ 41 V/µs. Film caps in this body can be rated well below that (INF) | arithmetic; rating to find |
@@ -35,9 +35,14 @@ From the datasheets (`datasheets/`, git-ignored) and first principles. Severity 
 | P8 | BUG (req.) | J1, J3 (JST, -25 °C), D20 (LED, -30 °C) | Below the -40 °C requirement (owner, 2026-12-09) | datasheets |
 | P9 | NOTE | C1/C2, U1/U5 | C1/C2 (CL21A226MAQNNNE) listed obsolete; the TECH PUBLIC 74LVC1G17 datasheet is image-only (no text to check) | catalogue, file |
 | P10 | RISK | Q1 (HL2310A, 60 V) | Drain = VBAT + reflected store/10.2 + leakage spike: ~37 V + spike normally, ~45 V + spike at the 418 V TVS ceiling. The clamp (D2, C5, R5) sets the spike; not yet worked out | arithmetic; E4 |
-| P11 | OK | U2 inputs unpowered | TLV7031 inputs are rated to 7 V whatever the supply (TI 7.1), so OVD (≤ 1.6 V at 418 V) is safe when U2 is unpowered | datasheet |
+| P12 | RISK | OV cut vs the firmware target | The cut's low end (311 V worst case, arithmetic) is under the 312 V charge target (VCAP 2.81 V). On such a board the charger stops at the cut and VCAP never reaches 2.81 V: firmware must treat "stopped rising" as charged, or the target drops to ~300 V. RSS low end ~316 V | bringup-a.md OV paragraph; R10 42.2 k |
+| P11 | OK | U2 inputs unpowered | Was about the TLV7031. With the TP2021 (2026-12-09): with the cell out and the store charged, OVD (≤ 1.6 V at 418 V) can drive U2's input clamp into an unpowered VBAT, limited by the 11 MΩ divider to ≤ 38 µA (INF: input clamp to V+ assumed, the datasheet's absolute maximum table still to read) | arithmetic |
 
-**Fixes designed for P1-P3 (PROPOSED, Claude, 2026-12-09; simulated, not yet in the schematic):**
+**Fixes for P1-P3 (PROPOSED, Claude; owner "Apply all" 2026-12-09). In the generator, schematic and board since 2026-12-09.**
+As built in `gen/gen_sch.py`: U2 = TP2021 (U3, R11 removed), new C20 100 nF on U2's VBAT pin, R10 42.2 k, C8 10 nF, R14 100 k,
+new R290 10 k (FIRE → FX), C12 1 nF (FX → FT), R29 100 k, R30 33 k. `sim/system.py` now models the real pump (its Thevenin
+fit, `sim/pump_thevenin.cir`: 3.15 V behind 17 kΩ) and the new values: candidate A (XFMRC) T1-T8 pass, T4 peak 327 V.
+Board re-routed (0 DRC errors, 0 unconnected); all 18 checks pass. The design notes as first written follow.
 - **OV cut on VBAT, one part:** U2 + U3 + R11 become one **3PEAK TP2021-TR** (LCSC C126712, SOT-23-6: 1 Out, 2 V-, 3 +In,
   4 -In, 5 Ref, 6 V+; Ref tied to -In): nanopower comparator with a 1.248 V reference (1.230-1.265 V, +150 µV/°C typ),
   390 nA, 1.8-5.5 V, -40..85 °C, $0.35, 3,213 in stock (datasheet). Powered from VBAT, so the cut no longer depends on
@@ -140,25 +145,25 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
 | Check | Result | Summary | Date | Files (sha256/12) |
 | --- | --- | --- | --- | --- |
 | charger sim, current design: 0.33 J to ~312 V on 6.8 uF (ngspice) | PASS | PASS charger sim | 2026-12-09 | `charger.py` ecd197371331 |
-| system sim: whole stage through 7 safety sequences (ngspice, averaged charger) | PASS | PASS system sim | 2026-12-09 | `system.py` 77f6cad85510, `charger.py` ecd197371331 |
-| system sim, first-generation candidate A (16.8 uF, 12 uH): T1-T8 (ngspice) | PASS | PASS system sim | 2026-12-09 | `system.py` 77f6cad85510, `charger.py` ecd197371331 |
-| schematic self-check: every variant's netlist (connectivity, required nets, LCSC) | PASS | PASS schematic self-check | 2026-12-09 | `gen_sch.py` ba7f60574d5c |
-| system sim, D DIRECT variant (known fail: HIT 0.31 V < 0.5 V, options/D-direct.md) | FAIL (advisory) | FAIL system sim: T1 {'pulses': 1, 'vcap_before': 311.7944905, 'isec_pk': 0.776043026, 'e_400': 0.3289878576870454, 'vcap_1s_after': 2.0622408500000002, 'hit': 0.312522018} | 2026-12-09 | `system.py` 77f6cad85510 |
-| system sim, E HYBRID (known fail: HIT 0.30 V, as D) | FAIL (advisory) | FAIL system sim: T1 {'pulses': 1, 'vcap_before': 311.674257, 'isec_pk': 0.774830504, 'e_400': 0.16170383224483095, 'vcap_1s_after': 1.44228336, 'hit': 0.296692586} | 2026-12-09 | `system.py` 77f6cad85510 |
-| system sim, MARXE electrolytic Marx 1 J | PASS (advisory) | PASS system sim | 2026-12-09 | `system.py` 77f6cad85510 |
-| system sim, F SPLIT two rails | PASS (advisory) | PASS system sim | 2026-12-09 | `system.py` 77f6cad85510 |
-| system sim, film MARX in two phases (known fail: T3 precondition; see t3_early) | FAIL (advisory) | FAIL film Marx system sim: T3 {'isec_pk_at_fire': 3.0952717e-07, 'vcap_0p49': 312.98953707285, 'vcap_0p7': 300.25265384925} | 2026-12-09 | `marx_system.py` ae70cedffdeb |
-| T3 inside the charge, F | PASS (advisory) | SPLIT {'isec_pk': 0.0, 'vcap_0p19': 251.6728, 'vcap_0p32': 293.4209} PASS | 2026-12-09 | `t3_early.py` 3215884505af |
-| T3 inside the charge, film MARX | PASS (advisory) | MARX {'isec_pk': 0.0, 'vcap_0p19': 237.8381, 'vcap_0p32': 278.7152} PASS | 2026-12-09 | `t3_early.py` 3215884505af |
-| board A: DRC, error level (HV/MV/LV clearances from board/stimulus_a.kicad_dru) | PASS | DRC 0 errors (report checks/out/stimulus_a-drc.json) | 2026-12-09 | `stimulus_a.kicad_pcb` 5f5ad726e288, `stimulus_a.kicad_pro` 0d05d7f59dad, `stimulus_a.kicad_dru` e07352e70872 |
-| board A: the custom DRC rules fire (deliberate breaks in a copy: HV-LV, HV-PWR, HV-MV3, a foreign track inside Q4, MV1-LV, HV-HV, edge) | PASS | rules fire: all cases PASS | 2026-12-09 | `stimulus_a.kicad_pcb` 5f5ad726e288, `stimulus_a.kicad_dru` e07352e70872, `rules_fire.py` 09eca8ab9e70 |
-| board A: DRC record, every severity, tied to the board's sha256; no exempt part without a courtyard | PASS | drc record: 0 errors, 0 unconnected, 58 warnings; no courtyard: none; board 5f5ad726e288 | 2026-12-09 | `stimulus_a.kicad_pcb` 5f5ad726e288, `stimulus_a.kicad_pro` 0d05d7f59dad, `stimulus_a.kicad_dru` e07352e70872, `drc_record.py` da2d479b8b18 |
-| board A: no via drill in an SMD pad | PASS | via in pad: 0 new, 0 baseline | 2026-12-09 | `stimulus_a.kicad_pcb` 5f5ad726e288 |
-| board A: JLC rotation, origin and pin names from each part's EasyEDA footprint | PASS | jlc rotation: 84 parts measured, 14 need a correction, 0 problem(s) | 2026-12-09 | `stimulus_a.kicad_pcb` 5f5ad726e288, `jlc_rotation.py` f3e38019e6bb, `netlist_XFMR.json` 2fe7d4ae684c |
-| board A: fab files (refuses unless DRC clean and rotation check passes) | PASS | fab files: match the board | 2026-12-09 | `stimulus_a.kicad_pcb` 5f5ad726e288, `fab_a.py` ee79b91c7f3b, `stimulus_a-gerbers.zip` af19b18acc90, `stimulus_a-bom.csv` 413a4ad1e709, `stimulus_a-cpl.csv` 784bf8135947, `not-fitted.csv` 94394cc9be6c, `owner-parts.csv` 8d96b1484dea |
-| board A: drawn schematic matches the netlist, pin for pin (gen/gen_sch_kicad_a.py --check) | PASS | schematic self-check: 54 nets, 0 problems | 2026-12-09 | `netlist_XFMR.json` 2fe7d4ae684c, `gen_sch_kicad_a.py` 005f71ce8e25, `B1.kicad_sch` 4935d9d086c9, `B2.kicad_sch` c6c44d7600c7, `B3.kicad_sch` 64f0dc47d0e1, `B4.kicad_sch` 9bd77af85ab0, `B5.kicad_sch` 9296140b70f8, `B6.kicad_sch` 243be13cf445, `B7.kicad_sch` e16676506c6f, `B8.kicad_sch` 618aea9cc41e, `B9.kicad_sch` c1ce95e00b67, `B11.kicad_sch` 282a32709c65 |
+| system sim: whole stage through 7 safety sequences (ngspice, averaged charger) | PASS | PASS system sim | 2026-12-09 | `system.py` 3fa644e1c5b3, `charger.py` ecd197371331 |
+| system sim, first-generation candidate A (16.8 uF, 12 uH): T1-T8 (ngspice) | PASS | PASS system sim | 2026-12-09 | `system.py` 3fa644e1c5b3, `charger.py` ecd197371331 |
+| schematic self-check: every variant's netlist (connectivity, required nets, LCSC) | PASS | PASS schematic self-check | 2026-12-09 | `gen_sch.py` 63e52d79e3bc |
+| system sim, D DIRECT variant (known fail: HIT 0.31 V < 0.5 V, options/D-direct.md) | FAIL (advisory) | FAIL system sim: T1 {'pulses': 1, 'vcap_before': 311.797825, 'isec_pk': 0.776085194, 'e_400': 0.3287758606960302, 'vcap_1s_after': 2.05867841958, 'hit': 0.312118129} | 2026-12-09 | `system.py` 3fa644e1c5b3 |
+| system sim, E HYBRID (known fail: HIT 0.30 V, as D) | FAIL (advisory) | FAIL system sim: T1 {'pulses': 1, 'vcap_before': 311.663356, 'isec_pk': 0.773720426, 'e_400': 0.1614741087558115, 'vcap_1s_after': 1.43599588346, 'hit': 0.29586918} | 2026-12-09 | `system.py` 3fa644e1c5b3 |
+| system sim, MARXE electrolytic Marx 1 J | PASS (advisory) | PASS system sim | 2026-12-09 | `system.py` 3fa644e1c5b3 |
+| system sim, F SPLIT two rails | PASS (advisory) | PASS system sim | 2026-12-09 | `system.py` 3fa644e1c5b3 |
+| system sim, film MARX in two phases (known fail: T3 precondition; see t3_early) | FAIL (advisory) | FAIL film Marx system sim: T3 {'isec_pk_at_fire': 3.0952786e-07, 'vcap_0p49': 312.92389101935004, 'vcap_0p7': 300.26424328245} | 2026-12-09 | `marx_system.py` ae70cedffdeb |
+| T3 inside the charge, F | PASS (advisory) | SPLIT {'isec_pk': 0.0, 'vcap_0p19': 251.6733, 'vcap_0p32': 293.4215} PASS | 2026-12-09 | `t3_early.py` 3215884505af |
+| T3 inside the charge, film MARX | PASS (advisory) | MARX {'isec_pk': 0.0, 'vcap_0p19': 237.6725, 'vcap_0p32': 278.6022} PASS | 2026-12-09 | `t3_early.py` 3215884505af |
+| board A: DRC, error level (HV/MV/LV clearances from board/stimulus_a.kicad_dru) | PASS | DRC 0 errors (report checks/out/stimulus_a-drc.json) | 2026-12-09 | `stimulus_a.kicad_pcb` 806f510ab496, `stimulus_a.kicad_pro` a1fed0e7712a, `stimulus_a.kicad_dru` e07352e70872 |
+| board A: the custom DRC rules fire (deliberate breaks in a copy: HV-LV, HV-PWR, HV-MV3, a foreign track inside Q4, MV1-LV, HV-HV, edge) | PASS | rules fire: all cases PASS | 2026-12-09 | `stimulus_a.kicad_pcb` 806f510ab496, `stimulus_a.kicad_dru` e07352e70872, `rules_fire.py` 09eca8ab9e70 |
+| board A: DRC record, every severity, tied to the board's sha256; no exempt part without a courtyard | PASS | drc record: 0 errors, 0 unconnected, 56 warnings; no courtyard: none; board 806f510ab496 | 2026-12-09 | `stimulus_a.kicad_pcb` 806f510ab496, `stimulus_a.kicad_pro` a1fed0e7712a, `stimulus_a.kicad_dru` e07352e70872, `drc_record.py` da2d479b8b18 |
+| board A: no via drill in an SMD pad | PASS | via in pad: 0 new, 0 baseline | 2026-12-09 | `stimulus_a.kicad_pcb` 806f510ab496 |
+| board A: JLC rotation, origin and pin names from each part's EasyEDA footprint | PASS | jlc rotation: 84 parts measured, 13 need a correction, 0 problem(s) | 2026-12-09 | `stimulus_a.kicad_pcb` 806f510ab496, `jlc_rotation.py` 64fd240d5616, `netlist_XFMR.json` 5cd03f70c19e |
+| board A: fab files (refuses unless DRC clean and rotation check passes) | PASS | fab files: match the board | 2026-12-09 | `stimulus_a.kicad_pcb` 806f510ab496, `fab_a.py` ee79b91c7f3b, `stimulus_a-gerbers.zip` a40165ccc433, `stimulus_a-bom.csv` d5371ee2e582, `stimulus_a-cpl.csv` ae5eed3ebf0c, `not-fitted.csv` 94394cc9be6c, `owner-parts.csv` 8d96b1484dea |
+| board A: drawn schematic matches the netlist, pin for pin (gen/gen_sch_kicad_a.py --check) | PASS | schematic self-check: 55 nets, 0 problems | 2026-12-09 | `netlist_XFMR.json` 5cd03f70c19e, `gen_sch_kicad_a.py` b8e11e287677, `B1.kicad_sch` 4935d9d086c9, `B2.kicad_sch` fb2b7a83350d, `B3.kicad_sch` c625c8677ab0, `B4.kicad_sch` c1a5015f1960, `B5.kicad_sch` 9296140b70f8, `B6.kicad_sch` 243be13cf445, `B7.kicad_sch` dcdb0da65a5b, `B8.kicad_sch` 618aea9cc41e, `B9.kicad_sch` c1ce95e00b67, `B11.kicad_sch` 282a32709c65 |
 
-Written by `checks/run_all.py` at commit f464db8. Don't edit by hand.
+Written by `checks/run_all.py` at commit b5a727d. Don't edit by hand.
 <!-- checks:end -->
 
 ## Bring-up results
