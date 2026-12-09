@@ -68,6 +68,12 @@ constexpr uint32_t GPS_IDLE_INTERVAL_MS = 15u * 60000u;  // fix interval when st
 constexpr uint32_t GPS_STALE_MARGIN_MS = 120000;     // grace past the longest scheduled gap
 constexpr uint32_t ARM_LEAD_MS = 2000;         // ARM starts this long before the audio scale ends
 constexpr uint32_t CHARGE_TIMEOUT_MS = 3000;
+// Charge-rise rule (2026-12-08, hardware/stimulus/CANDIDATE.md): a shorted output SCR or store holds V_CAP near 0 V
+// while the charger runs (sim/system.py T8: 0 V for candidate A; DC-coupled options leak DC through the animal until
+// this fires). A normal charge of the candidate's 16.8 uF passes ~150 V by 300 ms (sim), so 50 V leaves margin for a
+// cold, low cell. Judged only on a charge that started below the threshold.
+constexpr uint32_t CHARGE_RISE_MS = 300;
+constexpr uint32_t CHARGE_RISE_MIN_MV = 50000;
 constexpr uint32_t ARM_OFF_SETTLE_MS = 80;     // wait after ARM stops before FIRE (CHG node decays, interlock opens)
 constexpr uint32_t OVERSHOOT_DRAIN_MS = 600;   // longest wait for an overshoot to drain into band before FAULT
 constexpr uint32_t FIRE_GRACE_MS = 1500;       // scale ended but still charging: wait this long, then skip the pulse

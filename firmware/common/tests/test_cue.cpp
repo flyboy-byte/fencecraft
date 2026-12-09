@@ -291,13 +291,56 @@ TEST(sequencer_charge_timeout_and_overvolt) {
   q.arm(150000, t);
   run_seq(q, s, t, 3500);
   CHECK(q.faulted());
-  CHECK_EQ(q.fault_reason(), STIM_FAULT_TIMEOUT);
+  CHECK_EQ(q.fault_reason(), STIM_FAULT_NO_RISE);  // no rise at all is caught at 300 ms, before the timeout
+  CHECK(!s.arm_on);
+  // A charger that rises, then stalls short of target: the timeout catches it.
+  FakeStim w;
+  PulseSequencer p;
+  p.init(&w, 250000);
+  t = 0;
+  p.arm(150000, t);
+  for (int e = 0; e < 350; ++e) {
+    t += 10;
+    w.advance(0.01);
+    if (w.v > 100) w.v = 100;
+    p.tick(t);
+  }
+  CHECK(p.faulted());
+  CHECK_EQ(p.fault_reason(), STIM_FAULT_TIMEOUT);
   FakeStim o;
   o.v = 300;
   PulseSequencer r;
   r.init(&o, 250000);
   CHECK(!r.arm(150000, 0));
   CHECK_EQ(r.fault_reason(), STIM_FAULT_OVERVOLT);
+}
+
+TEST(sequencer_no_rise_shorted_switch) {
+  // Shorted output SCR (hardware/stimulus/CANDIDATE.md): the charger runs but V_CAP stays near 0 V.
+  FakeStim f;
+  PulseSequencer q;
+  q.init(&f, 250000);
+  uint64_t t = 0;
+  q.arm(200000, t);
+  for (int e = 0; e < 40; ++e) {
+    t += 10;
+    f.advance(0.01);
+    f.v = 2;  // the short holds it down
+    q.tick(t);
+    if (q.faulted()) break;
+  }
+  CHECK(q.faulted());
+  CHECK_EQ(q.fault_reason(), STIM_FAULT_NO_RISE);
+  CHECK(!f.arm_on);
+  CHECK(t <= 320);
+  // A normal charge (400 V/s here, ~120 V at 300 ms) is not tripped, nor is a top-up that starts high.
+  FakeStim g;
+  PulseSequencer r;
+  r.init(&g, 250000);
+  t = 0;
+  r.arm(200000, t);
+  run_seq(r, g, t, 800);
+  CHECK(!r.faulted());
 }
 
 TEST(sequencer_abort_leaves_arm_off) {

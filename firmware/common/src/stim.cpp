@@ -46,6 +46,7 @@ bool PulseSequencer::arm(uint32_t target_mv, uint64_t now) {
   fire_req_ = false;
   first_charge_ = true;
   t0_ = now;
+  v_start_ = v;
   last_v_ = v;
   hal_->set_arm(true);
   st_ = CHARGING;
@@ -107,6 +108,9 @@ void PulseSequencer::tick(uint64_t now) {
         st_ = fire_req_ ? SETTLE : HOLD;
       } else if (now - t0_ > limits::CHARGE_TIMEOUT_MS) {
         latch_fault(STIM_FAULT_TIMEOUT);
+      } else if (v_start_ < limits::CHARGE_RISE_MIN_MV && now - t0_ >= limits::CHARGE_RISE_MS &&
+                 v < limits::CHARGE_RISE_MIN_MV) {
+        latch_fault(STIM_FAULT_NO_RISE);
       } else if (fire_req_ && now - t_fire_req_ > limits::FIRE_GRACE_MS) {
         finish(STIM_SKIPPED_BAND);
       }
@@ -118,6 +122,7 @@ void PulseSequencer::tick(uint64_t now) {
         // Drained while waiting for the scale to end: top up (the dump runs whenever CHG is low).
         ++topups_;
         t0_ = now;
+        v_start_ = v;
         hal_->set_arm(true);
         st_ = CHARGING;
       }
@@ -134,6 +139,7 @@ void PulseSequencer::tick(uint64_t now) {
           } else {
             ++topups_;
             t0_ = now;
+            v_start_ = v;
             hal_->set_arm(true);
             st_ = CHARGING;
           }

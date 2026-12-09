@@ -16,6 +16,7 @@ class StimHal {
 enum StimResult : uint8_t {
   STIM_NONE = 0, STIM_FIRED, STIM_MISFIRE, STIM_ABORTED, STIM_SKIPPED_BAND,
   STIM_FAULT_TIMEOUT, STIM_FAULT_OVERVOLT, STIM_FAULT_UNCOMMANDED, STIM_FAULT_PRECHARGED,
+  STIM_FAULT_NO_RISE,  // V_CAP did not rise while charging: shorted output switch or store
 };
 
 class PulseSequencer {
@@ -48,6 +49,7 @@ class PulseSequencer {
   State st_ = IDLE;
   uint32_t ceiling_mv_ = 0, target_mv_ = 0;
   uint64_t t0_ = 0, t_stop_ = 0, t_fire_req_ = 0, t_fire_ = 0;
+  uint32_t v_start_ = 0;  // V_CAP when this charge began (charge-rise rule)
   bool fire_req_ = false;
   bool first_charge_ = false;
   uint64_t idle_high_since_ = 0;

@@ -63,9 +63,10 @@ A larger core (ETD44/49) means fewer turns and more room.
 | Safety sequences T1-T8 | all pass at the candidate values | sim, `sim/system.py --variant XFMRC` |
 
 ## The open problems, sorted
-**Blocking further development:** none in the electrical design. Two pieces of design work remain, and both can be done now:
-- The VCAP-rise firmware rule for A. Its threshold must be ~50 V, not 150 V: a normal 16.8 µF charge is only ~150 V
-  at 0.3 s, and a shorted SCR holds VCAP at ~0 V (sim). Firmware, not yet written.
+**Blocking further development:** none in the electrical design. Design work left:
+- ~~The VCAP-rise firmware rule~~ done 2026-12-08: `STIM_FAULT_NO_RISE` in `firmware/common/src/stim.cpp`; a charge
+  that starts under 50 V and is still under 50 V at 300 ms latches a fault and stops ARM (`limits.hpp`
+  CHARGE_RISE_MS / CHARGE_RISE_MIN_MV; host tests `sequencer_no_rise_shorted_switch`, timeout test kept). Not run on a board.
 - A board file for variant A alone (placement only), for the packaging numbers. The estimate above is enough for review.
 
 **Can stay provisional while developing** (each is a working assumption; change it only on new evidence):
