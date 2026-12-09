@@ -35,6 +35,10 @@ order for the rest, not a reason to move effort off the pulse module. Pulse stat
 2026-12-08: every option (A, B film, MARXE, D, E, F) has run the whole-stage safety sequences in sim (`hardware/stimulus/options/`).
 With the output SCR shorted, D, B and E put mA of DC through the animal; F puts none (sim), A should not either (transformer, reasoned, not run). A 1 J store needs its own dump and charge timings (MARXE done).
 The XR6014D second-source charger is on the board, not fitted. Open: per pulse vs per shock; XR saturation current.
+Energy (2026-12-08): the target is a research assumption, not a spec: 0.45 J delivered into 500 Ω, method in
+`hardware/stimulus/options/energy-decision.md` (no outreach, owner). A sized to it in sim: 17.5 µF film, 12 µH series
+L (SCR di/dt 52 % of rating), core N·Ae ≈ 100 turn·cm² unchanged; dry-skin pulses capped by core saturation. Next:
+the core/winding choice for N·Ae 100, a second film-cap maker (JURCC is the only one, thin stock).
 Reordered 2026-12-07 (owner, #115): evidence first. Why: [the three-part thesis](docs/audits/claude-three-part-thesis-2026-12-07.md).
 | # | Item | Done when |
 |---|---|---|
