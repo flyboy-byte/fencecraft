@@ -1,6 +1,7 @@
 # STATE — Open Pasture pulse board
 
-Status (2026-12-09): **Rev A bench board laid out, routed and DRC-clean; fab files built and checked; not released, not ordered.** Owner 2026-12-08: "just make the pulse board ... figure out how to order it" (candidate A only, XFMR netlist). Board: `board/stimulus_a.kicad_pcb` from `gen/gen_board_a.py`; fab files: `gen/fab_a.py` → `gen/out/fab_a/`. Next: one audit round (AUDIT.md), then `checks/release.py A ...`, then the owner orders (steps in ORDERS.md). Older picture (six options): `options/README.md`, BLOCKS.md.
+Status (2026-12-09, after round 1): **Rev A bench board, 95 × 83 mm, round-1 findings fixed and the documentation set written; round 2 not yet run; not released, not ordered.** Owner 2026-12-08: "just make the pulse board ... figure out how to order it". Board: `board/stimulus_a.kicad_pcb` from `gen/gen_board_a.py`; fab: `gen/fab_a.py` → `gen/out/fab_a/` (byte-stable). Docs: schematic `board/sch_a/schematic_a.pdf`, `docs/` (guide, assembly, handling, bring-up, pin check, changelog). Next: audit round 2 (ideally a reviewer who can open KiCad), then `checks/release.py A ...`, then the owner orders (ORDERS.md). Order gate vs use gate: PLAN.md. Older picture (six options): `options/README.md`, BLOCKS.md.
+~~Status (2026-12-09): **Rev A bench board laid out, routed and DRC-clean; fab files built and checked; not released, not ordered.** Owner 2026-12-08: "just make the pulse board ... figure out how to order it" (candidate A only, XFMR netlist). Board: `board/stimulus_a.kicad_pcb` from `gen/gen_board_a.py`; fab files: `gen/fab_a.py` → `gen/out/fab_a/`. Next: one audit round (AUDIT.md), then `checks/release.py A ...`, then the owner orders (steps in ORDERS.md). Older picture (six options): `options/README.md`, BLOCKS.md.~~
 ~~Status (2026-12-08): Stage 1, collar pulse stage, six output options + MARXE, none chosen, nothing built.~~
 Revision in progress: A (bench board, candidate A)   Revisions used (never reused): none
 Review pages: rev A fit check and renders, https://claude.ai/artifact/XVqUm4gVV8GTcwfhKS9gLJ (2026-12-09, page source `renders/A/index.html`)
@@ -95,7 +96,7 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
 | charger sim, current design: 0.33 J to ~312 V on 6.8 uF (ngspice) | PASS | PASS charger sim | 2026-12-09 | `charger.py` ecd197371331 |
 | system sim: whole stage through 7 safety sequences (ngspice, averaged charger) | PASS | PASS system sim | 2026-12-09 | `system.py` 77f6cad85510, `charger.py` ecd197371331 |
 | system sim, first-generation candidate A (16.8 uF, 12 uH): T1-T8 (ngspice) | PASS | PASS system sim | 2026-12-09 | `system.py` 77f6cad85510, `charger.py` ecd197371331 |
-| schematic self-check: every variant's netlist (connectivity, required nets, LCSC) | PASS | PASS schematic self-check | 2026-12-09 | `gen_sch.py` aada4bb3e183 |
+| schematic self-check: every variant's netlist (connectivity, required nets, LCSC) | PASS | PASS schematic self-check | 2026-12-09 | `gen_sch.py` 0262321add9b |
 | system sim, D DIRECT variant (known fail: HIT 0.31 V < 0.5 V, options/D-direct.md) | FAIL (advisory) | FAIL system sim: T1 {'pulses': 1, 'vcap_before': 311.7944905, 'isec_pk': 0.776043026, 'e_400': 0.3289878576870454, 'vcap_1s_after': 2.0622408500000002, 'hit': 0.312522018} | 2026-12-09 | `system.py` 77f6cad85510 |
 | system sim, E HYBRID (known fail: HIT 0.30 V, as D) | FAIL (advisory) | FAIL system sim: T1 {'pulses': 1, 'vcap_before': 311.674257, 'isec_pk': 0.774830504, 'e_400': 0.16170383224483095, 'vcap_1s_after': 1.44228336, 'hit': 0.296692586} | 2026-12-09 | `system.py` 77f6cad85510 |
 | system sim, MARXE electrolytic Marx 1 J | PASS (advisory) | PASS system sim | 2026-12-09 | `system.py` 77f6cad85510 |
@@ -103,12 +104,14 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
 | system sim, film MARX in two phases (known fail: T3 precondition; see t3_early) | PASS (advisory) | FAIL film Marx system sim: T3 {'isec_pk_at_fire': 3.0952717e-07, 'vcap_0p49': 312.98953707285, 'vcap_0p7': 300.25265384925} | 2026-12-09 | `marx_system.py` ae70cedffdeb |
 | T3 inside the charge, F | PASS (advisory) | SPLIT {'isec_pk': 0.0, 'vcap_0p19': 251.6728, 'vcap_0p32': 293.4209} PASS | 2026-12-09 | `t3_early.py` 3215884505af |
 | T3 inside the charge, film MARX | PASS (advisory) | MARX {'isec_pk': 0.0, 'vcap_0p19': 237.8381, 'vcap_0p32': 278.7152} PASS | 2026-12-09 | `t3_early.py` 3215884505af |
-| board A: DRC, error level (HV/MV/LV clearances from board/stimulus_a.kicad_dru) | PASS | DRC 0 errors (report checks/out/stimulus_a-drc.json) | 2026-12-09 | `stimulus_a.kicad_pcb` a266d3b75aec, `stimulus_a.kicad_pro` a1fed0e7712a, `stimulus_a.kicad_dru` 8323e99ca5ce |
-| board A: no via drill in an SMD pad | PASS | via in pad: 0 new, 0 baseline | 2026-12-09 | `stimulus_a.kicad_pcb` a266d3b75aec |
-| board A: JLC rotation, origin and pin names from each part's EasyEDA footprint | PASS | jlc rotation: 84 parts measured, 14 need a correction, 0 problem(s) | 2026-12-09 | `stimulus_a.kicad_pcb` a266d3b75aec, `jlc_rotation.py` f3e38019e6bb, `netlist_XFMR.json` 5ac0dab8686d |
-| board A: fab files (refuses unless DRC clean and rotation check passes) | PASS | fab files: match the board | 2026-12-09 | `stimulus_a.kicad_pcb` a266d3b75aec, `fab_a.py` 07e9b2690ef6, `stimulus_a-gerbers.zip` ce77c66e8801, `stimulus_a-bom.csv` 413a4ad1e709, `stimulus_a-cpl.csv` d7d408eb9d84, `not-fitted.csv` 110375689c26, `owner-parts.csv` 8d96b1484dea |
+| board A: DRC, error level (HV/MV/LV clearances from board/stimulus_a.kicad_dru) | PASS | DRC 0 errors (report checks/out/stimulus_a-drc.json) | 2026-12-09 | `stimulus_a.kicad_pcb` 5f5ad726e288, `stimulus_a.kicad_pro` 0d05d7f59dad, `stimulus_a.kicad_dru` 8323e99ca5ce |
+| board A: the custom DRC rules fire (deliberate breaks in a copy: HV-LV, MV1-LV, edge) | PASS | rules fire: all cases PASS | 2026-12-09 | `stimulus_a.kicad_pcb` 5f5ad726e288, `stimulus_a.kicad_dru` 8323e99ca5ce, `rules_fire.py` 4ae8619eff63 |
+| board A: no via drill in an SMD pad | PASS | via in pad: 0 new, 0 baseline | 2026-12-09 | `stimulus_a.kicad_pcb` 5f5ad726e288 |
+| board A: JLC rotation, origin and pin names from each part's EasyEDA footprint | PASS | jlc rotation: 84 parts measured, 14 need a correction, 0 problem(s) | 2026-12-09 | `stimulus_a.kicad_pcb` 5f5ad726e288, `jlc_rotation.py` f3e38019e6bb, `netlist_XFMR.json` 5ca915db6858 |
+| board A: fab files (refuses unless DRC clean and rotation check passes) | PASS | fab files: match the board | 2026-12-09 | `stimulus_a.kicad_pcb` 5f5ad726e288, `fab_a.py` f89249b4a279, `stimulus_a-gerbers.zip` af19b18acc90, `stimulus_a-bom.csv` 413a4ad1e709, `stimulus_a-cpl.csv` 784bf8135947, `not-fitted.csv` 24c357ac0fd1, `owner-parts.csv` 8d96b1484dea |
+| board A: drawn schematic matches the netlist, pin for pin (gen/gen_sch_kicad_a.py --check) | PASS | schematic self-check: 54 nets, 0 problems | 2026-12-09 | `netlist_XFMR.json` 5ca915db6858, `gen_sch_kicad_a.py` 568487212cc8, `B1.kicad_sch` 8323d8816d76, `B2.kicad_sch` fd01d031c392, `B3.kicad_sch` cd59b8800f5a, `B4.kicad_sch` 97b47f92cc8a, `B5.kicad_sch` e9e18566018d, `B6.kicad_sch` d19a8e4ab500, `B7.kicad_sch` 6a63f398f1d0, `B8.kicad_sch` c1d3f0bffa29, `B9.kicad_sch` bcf2b85baf82, `B11.kicad_sch` 9758cfc4e72f |
 
-Written by `checks/run_all.py` at commit 76c1803. Don't edit by hand.
+Written by `checks/run_all.py` at commit 99404dd. Don't edit by hand.
 <!-- checks:end -->
 
 ## Bring-up results
@@ -121,7 +124,7 @@ Written by `checks/run_all.py` at commit 76c1803. Don't edit by hand.
 
 ## Open
 - **Rev A board (2026-12-09, Claude; owner asked for the board and how to order it):**
-  - 95 × 75 mm (3.74 × 2.95 in), 2 layers, 4 × M3 corner holes. 84 SMD parts placed by JLC (44 BOM lines, all in stock,
+  - 95 × 83 mm (3.74 × 3.27 in) since round 1 (was 75 mm; J4/J5 pads), 2 layers, 4 × M3 corner holes. 84 SMD parts placed by JLC (44 BOM lines, all in stock,
     Economic assembly allowed, `jlc_get_parts` 2026-12-09); the owner hand-solders C6, C6B, J2 and J3 (`owner-parts.csv`).
     T2 (output transformer) and E2 are wire pads: kV never touches this board.
   - Clearances by voltage class (`board/stimulus_a.kicad_dru`, IPC-2221B B2 as transcribed, still to confirm against the
@@ -137,7 +140,9 @@ Written by `checks/run_all.py` at commit 76c1803. Don't edit by hand.
   - D5/D6 changed to Brightking SMBJ170A C78411 (was C41376104, no EasyEDA footprint to check polarity against).
   - Cost estimate **[unchecked]**: ~20 extended parts × ~$3 loading fee dominate (≈ $60), plus setup, 2 assembled boards,
     parts, PCB, shipping: roughly $90-120. JLC's quote is the number.
-  - Not done: audit round, release, the KNSCHA box size (its 3D is a placeholder; the 27.5 mm pitch and 32 × 18 mm
+  - Round 1 (2026-12-09, Claude + ChatGPT): findings and status in AUDIT.md; all fixed or accepted (CL2: coat, or ≤ 150 V until coated).
+  - Bring-up: `docs/bringup-a.md`, multimeter only (owner 2026-12-09; the scope test dropped).
+  - Not done: audit round 2, release, the KNSCHA box size (its 3D is a placeholder; the 27.5 mm pitch and 32 × 18 mm
     courtyard are from the JURCC part), JST GH/PH -25 °C rating (bench only, accepted for rev A).
 - **First-generation candidate: A** (PROPOSED, Claude, 2026-12-08, owner asked for convergence): [CANDIDATE.md](CANDIDATE.md), ready for
   independent electrical review. Not authorised for fabrication or animal use. Store now 10 + 6.8 µF on the board (XFMR variant).

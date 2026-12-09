@@ -1,6 +1,6 @@
 {
  "date": "2026-12-09",
- "git_head": "76c1803",
+ "git_head": "99404dd",
  "results": [
   {
    "name": "charger sim, current design: 0.33 J to ~312 V on 6.8 uF (ngspice)",
@@ -33,7 +33,7 @@
    "status": "pass",
    "summary": "PASS schematic self-check",
    "files": {
-    "gen/gen_sch.py": "aada4bb3e183"
+    "gen/gen_sch.py": "0262321add9b"
    }
   },
   {
@@ -104,9 +104,19 @@
    "status": "pass",
    "summary": "DRC 0 errors (report checks/out/stimulus_a-drc.json)",
    "files": {
-    "board/stimulus_a.kicad_pcb": "a266d3b75aec",
-    "board/stimulus_a.kicad_pro": "a1fed0e7712a",
+    "board/stimulus_a.kicad_pcb": "5f5ad726e288",
+    "board/stimulus_a.kicad_pro": "0d05d7f59dad",
     "board/stimulus_a.kicad_dru": "8323e99ca5ce"
+   }
+  },
+  {
+   "name": "board A: the custom DRC rules fire (deliberate breaks in a copy: HV-LV, MV1-LV, edge)",
+   "status": "pass",
+   "summary": "rules fire: all cases PASS",
+   "files": {
+    "board/stimulus_a.kicad_pcb": "5f5ad726e288",
+    "board/stimulus_a.kicad_dru": "8323e99ca5ce",
+    "checks/rules_fire.py": "4ae8619eff63"
    }
   },
   {
@@ -114,7 +124,7 @@
    "status": "pass",
    "summary": "via in pad: 0 new, 0 baseline",
    "files": {
-    "board/stimulus_a.kicad_pcb": "a266d3b75aec"
+    "board/stimulus_a.kicad_pcb": "5f5ad726e288"
    }
   },
   {
@@ -122,9 +132,9 @@
    "status": "pass",
    "summary": "jlc rotation: 84 parts measured, 14 need a correction, 0 problem(s)",
    "files": {
-    "board/stimulus_a.kicad_pcb": "a266d3b75aec",
+    "board/stimulus_a.kicad_pcb": "5f5ad726e288",
     "checks/jlc_rotation.py": "f3e38019e6bb",
-    "gen/out/netlist_XFMR.json": "5ac0dab8686d"
+    "gen/out/netlist_XFMR.json": "5ca915db6858"
    }
   },
   {
@@ -132,13 +142,32 @@
    "status": "pass",
    "summary": "fab files: match the board",
    "files": {
-    "board/stimulus_a.kicad_pcb": "a266d3b75aec",
-    "gen/fab_a.py": "07e9b2690ef6",
-    "gen/out/fab_a/stimulus_a-gerbers.zip": "ce77c66e8801",
+    "board/stimulus_a.kicad_pcb": "5f5ad726e288",
+    "gen/fab_a.py": "f89249b4a279",
+    "gen/out/fab_a/stimulus_a-gerbers.zip": "af19b18acc90",
     "gen/out/fab_a/stimulus_a-bom.csv": "413a4ad1e709",
-    "gen/out/fab_a/stimulus_a-cpl.csv": "d7d408eb9d84",
-    "gen/out/fab_a/not-fitted.csv": "110375689c26",
+    "gen/out/fab_a/stimulus_a-cpl.csv": "784bf8135947",
+    "gen/out/fab_a/not-fitted.csv": "24c357ac0fd1",
     "gen/out/fab_a/owner-parts.csv": "8d96b1484dea"
+   }
+  },
+  {
+   "name": "board A: drawn schematic matches the netlist, pin for pin (gen/gen_sch_kicad_a.py --check)",
+   "status": "pass",
+   "summary": "schematic self-check: 54 nets, 0 problems",
+   "files": {
+    "gen/out/netlist_XFMR.json": "5ca915db6858",
+    "gen/gen_sch_kicad_a.py": "568487212cc8",
+    "board/sch_a/B1.kicad_sch": "8323d8816d76",
+    "board/sch_a/B2.kicad_sch": "fd01d031c392",
+    "board/sch_a/B3.kicad_sch": "cd59b8800f5a",
+    "board/sch_a/B4.kicad_sch": "97b47f92cc8a",
+    "board/sch_a/B5.kicad_sch": "e9e18566018d",
+    "board/sch_a/B6.kicad_sch": "d19a8e4ab500",
+    "board/sch_a/B7.kicad_sch": "6a63f398f1d0",
+    "board/sch_a/B8.kicad_sch": "c1d3f0bffa29",
+    "board/sch_a/B9.kicad_sch": "bcf2b85baf82",
+    "board/sch_a/B11.kicad_sch": "9758cfc4e72f"
    }
   }
  ]
