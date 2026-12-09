@@ -84,8 +84,8 @@ A larger core (ETD44/49) means fewer turns and more room.
 3. **The insulation system** at 25 kV, potted and cycled: A's no-DC claim depends on it. Settled by hipot and ageing.
 
 **Ordinary design work, desk:** ~~VCAP-rise firmware rule~~ done 2026-12-08 (`STIM_FAULT_NO_RISE`, < 50 V at 300 ms,
-host tests; not on a board); the 1 J cap with tolerances (16.8 µF + 10 % at a 340 V cut = 1.07 J with nothing failed:
-owner's rule #113, restate or re-size: open); D4 sizing; TVS dissipation if the OV cut fails while ARM runs (fails short:
+host tests; not on a board); ~~the 1 J cap with tolerances~~ settled 2026-12-08: 1 J is nominal; ~1.07 J at tolerance
+with nothing failed is accepted (owner, #113); D4 sizing; TVS dissipation if the OV cut fails while ARM runs (fails short:
 safe, ends the unit). No board file until A vs D is decided.
 
 ### Single faults (review's netlist reading, not simulated)
