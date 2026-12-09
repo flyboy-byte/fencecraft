@@ -107,13 +107,13 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
 | T3 inside the charge, film MARX | PASS (advisory) | MARX {'isec_pk': 0.0, 'vcap_0p19': 237.8381, 'vcap_0p32': 278.7152} PASS | 2026-12-09 | `t3_early.py` 3215884505af |
 | board A: DRC, error level (HV/MV/LV clearances from board/stimulus_a.kicad_dru) | PASS | DRC 0 errors (report checks/out/stimulus_a-drc.json) | 2026-12-09 | `stimulus_a.kicad_pcb` 5f5ad726e288, `stimulus_a.kicad_pro` 0d05d7f59dad, `stimulus_a.kicad_dru` e07352e70872 |
 | board A: the custom DRC rules fire (deliberate breaks in a copy: HV-LV, HV-PWR, HV-MV3, a foreign track inside Q4, MV1-LV, HV-HV, edge) | PASS | rules fire: all cases PASS | 2026-12-09 | `stimulus_a.kicad_pcb` 5f5ad726e288, `stimulus_a.kicad_dru` e07352e70872, `rules_fire.py` 09eca8ab9e70 |
-| board A: DRC record, every severity, tied to the board's sha256; no exempt part without a courtyard | PASS | drc record: 0 errors, 0 unconnected, 58 warnings; no courtyard: none; board 5f5ad726e288 | 2026-12-09 | `stimulus_a.kicad_pcb` 5f5ad726e288, `stimulus_a.kicad_pro` 0d05d7f59dad, `stimulus_a.kicad_dru` e07352e70872, `drc_record.py` 39ded4528e8f |
+| board A: DRC record, every severity, tied to the board's sha256; no exempt part without a courtyard | PASS | drc record: 0 errors, 0 unconnected, 58 warnings; no courtyard: none; board 5f5ad726e288 | 2026-12-09 | `stimulus_a.kicad_pcb` 5f5ad726e288, `stimulus_a.kicad_pro` 0d05d7f59dad, `stimulus_a.kicad_dru` e07352e70872, `drc_record.py` da2d479b8b18 |
 | board A: no via drill in an SMD pad | PASS | via in pad: 0 new, 0 baseline | 2026-12-09 | `stimulus_a.kicad_pcb` 5f5ad726e288 |
 | board A: JLC rotation, origin and pin names from each part's EasyEDA footprint | PASS | jlc rotation: 84 parts measured, 14 need a correction, 0 problem(s) | 2026-12-09 | `stimulus_a.kicad_pcb` 5f5ad726e288, `jlc_rotation.py` f3e38019e6bb, `netlist_XFMR.json` 2fe7d4ae684c |
 | board A: fab files (refuses unless DRC clean and rotation check passes) | PASS | fab files: match the board | 2026-12-09 | `stimulus_a.kicad_pcb` 5f5ad726e288, `fab_a.py` ee79b91c7f3b, `stimulus_a-gerbers.zip` af19b18acc90, `stimulus_a-bom.csv` 413a4ad1e709, `stimulus_a-cpl.csv` 784bf8135947, `not-fitted.csv` 94394cc9be6c, `owner-parts.csv` 8d96b1484dea |
 | board A: drawn schematic matches the netlist, pin for pin (gen/gen_sch_kicad_a.py --check) | PASS | schematic self-check: 54 nets, 0 problems | 2026-12-09 | `netlist_XFMR.json` 2fe7d4ae684c, `gen_sch_kicad_a.py` 005f71ce8e25, `B1.kicad_sch` 4935d9d086c9, `B2.kicad_sch` c6c44d7600c7, `B3.kicad_sch` 64f0dc47d0e1, `B4.kicad_sch` 9bd77af85ab0, `B5.kicad_sch` 9296140b70f8, `B6.kicad_sch` 243be13cf445, `B7.kicad_sch` e16676506c6f, `B8.kicad_sch` 618aea9cc41e, `B9.kicad_sch` c1ce95e00b67, `B11.kicad_sch` 282a32709c65 |
 
-Written by `checks/run_all.py` at commit 96f7cee. Don't edit by hand.
+Written by `checks/run_all.py` at commit f464db8. Don't edit by hand.
 <!-- checks:end -->
 
 ## Bring-up results

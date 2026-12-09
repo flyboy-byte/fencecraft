@@ -1,6 +1,11 @@
 {
  "date": "2026-12-09",
- "git_head": "96f7cee",
+ "git_head": "f464db8",
+ "runner": {
+  "checks/run_all.py": "b4497bd1306a",
+  "checks/checks.json": "afc4fae8c11e",
+  "checks/kicad_check.py": "e15032dfe647"
+ },
  "results": [
   {
    "name": "charger sim, current design: 0.33 J to ~312 V on 6.8 uF (ngspice)",
@@ -127,7 +132,7 @@
     "board/stimulus_a.kicad_pcb": "5f5ad726e288",
     "board/stimulus_a.kicad_pro": "0d05d7f59dad",
     "board/stimulus_a.kicad_dru": "e07352e70872",
-    "checks/drc_record.py": "39ded4528e8f"
+    "checks/drc_record.py": "da2d479b8b18"
    }
   },
   {
