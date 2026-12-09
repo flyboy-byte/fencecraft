@@ -1,6 +1,6 @@
-# Pack index: E1 at commit e923a3b
+# Pack index: E1 at commit 1d14df0
 
-The checks in last_run.json ran at f464db8; this pack is e923a3b. Changed between them (pack copies aside): `hardware/stimulus/.gitignore`, `hardware/stimulus/STATE.md`, `hardware/stimulus/checks/audit_pack.py`, `hardware/stimulus/checks/last_run.json`, `hardware/stimulus/review/E1-FINDINGS-TEMPLATE.md`, `hardware/stimulus/review/E1-HANDOFF.md`, `hardware/stimulus/review/E1-TASKS.md`, `hardware/stimulus/review/PROMPT-E.md`.
+The checks in last_run.json ran at f464db8; this pack is 1d14df0. Changed between them (pack copies aside): `hardware/stimulus/.gitignore`, `hardware/stimulus/STATE.md`, `hardware/stimulus/checks/audit_pack.py`, `hardware/stimulus/checks/last_run.json`, `hardware/stimulus/review/E1-FINDINGS-TEMPLATE.md`, `hardware/stimulus/review/E1-HANDOFF.md`, `hardware/stimulus/review/E1-TASKS.md`, `hardware/stimulus/review/PROMPT-E.md`.
 
 | Pack file | Copied from (repo path, relative to work/) |
 | --- | --- |
@@ -38,7 +38,12 @@ The checks in last_run.json ran at f464db8; this pack is e923a3b. Changed betwee
 | output_stage.py | `sim/output_stage.py` |
 | xfmr_sat.py | `sim/xfmr_sat.py` |
 | charger.json | `sim/out/charger.json` |
+| system.json | `sim/out/system.json` |
+| output_stage.json | `sim/out/output_stage.json` |
+| xfmr_sat.json | `sim/out/xfmr_sat.json` |
 | bringup-a.md | `docs/bringup-a.md` |
 | handling-a.md | `docs/handling-a.md` |
 | SPEC.md | `../../SPEC.md` |
 | stimulus-scope.md | `../docs/stimulus-scope.md` |
+
+`datasheets/` (47 PDFs, one per LCSC part on the board, from pcbparts.dev/mcp/datasheet/<LCSC>, fetched 2026-12-09): in the zip only, not in the public repo (manufacturers' copyright). C6 (C55250713) has none on file.

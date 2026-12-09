@@ -1,4 +1,4 @@
-# Engineering audit E1 of a pulse circuit, from first principles (pack commit e923a3b)
+# Engineering audit E1 of a pulse circuit, from first principles (pack commit 1d14df0)
 
 You are auditing the electrical engineering of a circuit before any board is ordered. You did not design it. The design
 and every document here were written by Claude (an AI model) for the owner. The owner has decided the board is **not
