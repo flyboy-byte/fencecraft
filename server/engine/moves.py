@@ -401,11 +401,11 @@ def _guide(conn, plan: dict, now: int) -> bool:
         left = t["total"] - t["running_new"]
         plan["reason"] = f"Final fence sent: waiting for {left} collar{'s' if left != 1 else ''} to run it."
         if plan.get("lagging"):  # v7: those still behind keep closing in on their own
-            out = guide.step(conn, plan, now, cows, _interval(conn), most_across=True)
+            out = guide.step(conn, plan, now, cows, _interval(conn))
             if out and out.get("v7"):
                 _push(conn, plan, now, out)
         return False
-    out = guide.step(conn, plan, now, cows, _interval(conn), most_across=t["across"] >= t["needed"])
+    out = guide.step(conn, plan, now, cows, _interval(conn))
     if out is None:
         return False
     if out.get("v7"):

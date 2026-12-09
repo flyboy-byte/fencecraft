@@ -6,8 +6,9 @@ toward the new paddock in steps until only the new paddock is left. Cows choose 
 changes. Rules as built (v6, PROPOSED, Claude; the v4 rules are history below): the back stays behind each cow's
 *predicted* worst case when the fence lands (her trend, plus 0.1 m/s for every second her fix is old) with the warning
 zone + 15 m; it waits only for a cow unheard 3 reports; it holds while warnings run over 0.5 a cow a report; at most one
-step per two reports; a step must gain 10 m; it never
-passes water that is only in the old ground until the move's share of the herd (9 in 10) is across; >3 pulses in a
+step per two reports; a step must gain 10 m; ~~it never
+passes water that is only in the old ground until the move's share of the herd (9 in 10) is across~~ (no water hold
+since 2026-12-09, owner leaning: it needed a head count and stranded a sandbox move for days); >3 pulses in a
 report holds; >8 pulses in a report or any escape gives up (the opened fence goes back, the move finishes as an
 ordinary one, an alert says so). Escapes and pulses count only the move's own cows; the stall and give-up alerts
 stay open until the next step or the move ends (audit 2026-12-02).

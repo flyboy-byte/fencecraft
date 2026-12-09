@@ -23,8 +23,10 @@ audio escalation and only while heading out):
   waits to let them settle (the close rate follows the herd); more than
   PULSE_GIVE_UP, or any escape since the move began, and it gives up: the opened fence goes back and the move carries
   on as an ordinary one.
-- The back never passes water that is in the old ground but not the new paddock until the move's share of the herd
-  (normally 9 in 10) is across.
+- No water hold (owner LEANING, 2026-12-09): the back closes past the old water like any other ground. A rancher
+  doesn't move cattle to a paddock without water, and cows follow each other; the move screen warns when the new
+  paddock has no water marked. The hold it replaces waited for 9 in 10 across, a head count real GPS can't give, and
+  it stranded a sandbox move for days (it re-armed after the back had already passed the trough).
 - If nothing moves for STALL_S, an alert asks for a look.
 Cows still choose their own way (#97): this changes the enclosure, never where a cow wants to go.
 
@@ -336,18 +338,7 @@ def _view(plan: dict, cows: list[dict], trend: dict, now: int, interval: int, ba
     return {"t": now, "arrows": arrows, "line_now": _across(plan, plan["back_m"]), "line_next": None}
 
 
-def water_hold(plan: dict, zone: float, most_across: bool) -> float | None:
-    """Where the back line must stop to keep the old water inside, or None. Only while the back is still behind that
-    line: once a step has passed it (the herd was 9 in 10 across, then spread out to graze and the count fell), the
-    water is already outside the fence and holding protects nothing. Without this the hold clamped the target behind
-    the back line and the move sat for days (sandbox, 2026-12-09)."""
-    if plan.get("water_m") is None or most_across:
-        return None
-    line = plan["water_m"] - zone - BACK_MARGIN_M
-    return line if plan["back_m"] < line else None
-
-
-def step(conn, plan: dict, now: int, cows: list[dict], interval: int, most_across: bool = False) -> dict | None:
+def step(conn, plan: dict, now: int, cows: list[dict], interval: int) -> dict | None:
     """One look at a guided move. Returns {"final": True} when the next fence is the new paddock itself, {"rings",
     "back_m", "zone_width_m"} for a smaller opened fence to send, or None to wait (plan["reason"] says why)."""
     fresh = interval + 60  # a fix from the latest report
@@ -394,7 +385,7 @@ def step(conn, plan: dict, now: int, cows: list[dict], interval: int, most_acros
         if back_ids:
             zone = min(zone + ZONE_EXTRA_M, 50.0)
         plan["view"]["zone_m"] = zone
-        out = push.step(conn, plan, now, cows, trend, interval, zone, most_across)
+        out = push.step(conn, plan, now, cows, trend, interval, zone)
         plan["view"]["line_next"] = _across(plan, out["back_m"]) if out["herd"] and not out["final"] else None
         return {"v7": out, "zone_width_m": zone}
     if plan.get("v") == 8:  # the wrapping fence (wrap.py): its own shape; the holds and give-up above still apply
@@ -402,7 +393,7 @@ def step(conn, plan: dict, now: int, cows: list[dict], interval: int, most_acros
         if back_ids:
             zone = min(zone + ZONE_EXTRA_M, 50.0)
         plan["view"].update(zone_m=zone, line_now=None, line_next=None)  # no straight back line to draw
-        return wrap.step(conn, plan, now, cows, trend, interval, zone, most_across)
+        return wrap.step(conn, plan, now, cows, trend, interval, zone)
     # Where each cow could be, at worst, by the time this fence reaches her (a report from now): back along her trend,
     # and back by SPREAD_MPS for every second her fix is older than the latest report.
     def worst(c):
@@ -414,11 +405,6 @@ def step(conn, plan: dict, now: int, cows: list[dict], interval: int, most_acros
         zone = min(zone + ZONE_EXTRA_M, 50.0)
     plan["view"]["zone_m"] = zone
     target = min(rear - BACK_MARGIN_M - zone, plan["dest_m"])
-    water_held = False
-    hold = water_hold(plan, zone, most_across)
-    if hold is not None:  # keep the old water in reach, with room around it
-        water_held = hold < target
-        target = min(target, hold)
     if target >= plan["dest_m"] - 1:
         _, back = _frame(*plan["origin"])
         # The target/rear calculation already reserves zone + BACK_MARGIN_M along the moving line. This guard
@@ -431,17 +417,10 @@ def step(conn, plan: dict, now: int, cows: list[dict], interval: int, most_acros
     plan["view"]["line_next"] = _across(plan, target) if target > plan["back_m"] else None
     if target - plan["back_m"] < MIN_STEP_M:
         since = plan["moved_at"] or plan["begin"]
-        # Held at the old water (O100, phone sandbox 2026-12-07): say so, not "waiting for the herd", which read as a
-        # stall. The hold stays: passing the trough early sent thirsty cows back across the line (2026-12-02 trial).
-        share = f"{round(plan.get('close_at', 0.9) * 10)} in 10"
-        plan["reason"] = (f"Holding behind the old water until {share} are in the new paddock, so those still on the "
-                          "way can drink." if water_held else "Waiting for the back of the herd to walk on.")
+        plan["reason"] = "Waiting for the back of the herd to walk on."
         if now - since > STALL_S:
-            what = (f"the fence has held behind the old water for {STALL_S // 3600} h, waiting for {share} to reach "
-                    "the new paddock" if water_held else
-                    f"the back of the herd hasn't moved on for {STALL_S // 3600} h")
-            alerts.raise_alert(conn, "move_waiting", f"Move to {plan['name']}: {what}. Have a look, or finish the move "
-                               "by hand.", t=now)
+            alerts.raise_alert(conn, "move_waiting", f"Move to {plan['name']}: the back of the herd hasn't moved on "
+                               f"for {STALL_S // 3600} h. Have a look, or finish the move by hand.", t=now)
             plan["guide_alert"] = True  # moves.advance leaves it open until the next step
         return None
     rings = _cut(plan, target)

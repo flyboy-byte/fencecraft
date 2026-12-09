@@ -2,7 +2,7 @@
 shape is PROPOSED, Claude). A trial, private ranches only, until it beats v6 on the same herds.
 
 v6 closes one straight line behind the rearmost cow. v8 keeps, for each cow, room around where she is and could be,
-and a way from there to the new paddock (and to the old water while that is held). Everything no cow needs closes: the
+and a way from there to the new paddock (no water hold since 2026-12-09, owner LEANING). Everything no cow needs closes: the
 back, the empty sides, the corners. The fence only ever shrinks. The idea of a back edge that follows the animals is
 also how openpasture sweeps a herd; this is our own code.
 
@@ -28,15 +28,13 @@ def _room(point, radius: float):
     return point.buffer(radius, quad_segs=3)
 
 
-def kept(plan: dict, cows: list[dict], trend: dict, now: int, interval: int, zone: float, held: bool):
+def kept(plan: dict, cows: list[dict], trend: dict, now: int, interval: int, zone: float):
     """The ground the herd still needs, as one polygon inside the current fence (None if it would come apart)."""
     to, _ = guide._frame(*plan["origin"])
     area, dest = guide._poly(plan["opened_rings"], to), guide._poly(plan["destination"], to)
     current = guide._poly(plan.get("wrap_rings") or plan["opened_rings"], to)
     way = guide.way(plan)
     radius = zone + guide.BACK_MARGIN_M
-    waters = [Point(w) for w in plan.get("waters_xy", [])]
-    old_water = [w for w in waters if area.covers(w) and not dest.covers(w)] if held else []
     parts = [dest]
     for c in cows:
         x, y = to((c["lon"], c["lat"]))
@@ -48,7 +46,6 @@ def kept(plan: dict, cows: list[dict], trend: dict, now: int, interval: int, zon
         at = way.along(x, y)
         stops = [mine] + [_room(Point(p), radius) for p in way.pts[1:-1] if way.along(*p) > at] + [dest]
         parts += [unary_union([a, b]).convex_hull for a, b in zip(stops, stops[1:])]
-        parts += [unary_union([mine, _room(w, radius)]).convex_hull for w in old_water]
     part = unary_union(parts).intersection(current).union(dest)
     if not isinstance(part, Polygon):
         return None
@@ -57,8 +54,7 @@ def kept(plan: dict, cows: list[dict], trend: dict, now: int, interval: int, zon
     return part if isinstance(part, Polygon) and part.is_valid else None
 
 
-def step(conn, plan: dict, now: int, cows: list[dict], trend: dict, interval: int, zone: float,
-         most_across: bool) -> dict | None:
+def step(conn, plan: dict, now: int, cows: list[dict], trend: dict, interval: int, zone: float) -> dict | None:
     """The v8 answer to one look: {"final": True}, a smaller fence, or None (plan["reason"] says why)."""
     to, back = guide._frame(*plan["origin"])
     if guide._contains(plan["destination"], cows, trend, now, interval, to, back, previous=plan["opened_rings"]):
@@ -70,13 +66,12 @@ def step(conn, plan: dict, now: int, cows: list[dict], trend: dict, interval: in
     if not cows:
         plan["reason"] = "Waiting for cows behind the line to walk back in."
         return None
-    part = kept(plan, cows, trend, now, interval, zone, held=not most_across)
+    part = kept(plan, cows, trend, now, interval, zone)
     if part is None:
         plan["reason"] = "Waiting: this step would disconnect the ground or the route to the new paddock."
         return None
     if current.area - part.area < max(MIN_GAIN_M2, min(0.03 * current.area, 20_000.0)):
-        plan["reason"] = ("Holding the way to the old water until the herd is across." if not most_across else
-                          "Waiting for the back of the herd to walk on.")
+        plan["reason"] = "Waiting for the back of the herd to walk on."
         if now - (plan["moved_at"] or plan["begin"]) > guide.STALL_S:
             alerts.raise_alert(conn, "move_waiting", f"Move to {plan['name']}: the fence hasn't closed any further for "
                                f"{guide.STALL_S // 3600} h. Have a look, or finish the move by hand.", t=now)

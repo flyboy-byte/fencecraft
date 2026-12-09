@@ -139,7 +139,7 @@ After 24 h, "Not everyone has moved" names who isn't across. A cow given the new
 | Each step | the back line stays behind each cow's **predicted** worst-case position when the fence lands (her trend, + 0.1 m/s for each second her fix is old), plus the warning zone + 15 m |
 | Waits | for a cow unheard 3 reports; at least two reports between steps; a step must gain 10 m |
 | Holds | while warnings run over 0.5 a cow a report, or >3 pulses in a report |
-| Never | closes past water that is only in the old ground until 9 in 10 are across |
+| ~~Never~~ | ~~closes past water that is only in the old ground until 9 in 10 are across~~ (removed 2026-12-09, owner leaning: no water hold; the move screen warns when the new paddock has no water) |
 | Gives up | on any escape among the move's cows, or >8 pulses in a report: the opened fence goes back, the move carries on as an open move, an alert stays open |
 | Stalled | back line unmoved 6 h: an alert stays open until the next step |
 | Final | sends the new paddock; "closing" until every collar runs it |
@@ -148,7 +148,7 @@ After 24 h, "Not everyone has moved" names who isn't across. A cow given the new
 ### 4b-2. Trial: the wrapping fence (v8, private ranches only)
 | Part | Rule |
 |---|---|
-| Shape | each cow keeps room and a way to the new paddock (and to the old water until 9 in 10 are across); empty ground closes; it only shrinks |
+| Shape | each cow keeps room and a way to the new paddock; empty ground closes; it only shrinks |
 | Two rings on the collar | the moving fence, and the opened ground as an **outer ring** |
 | Through the moving line | the same sound-then-pulse rules as any line; if she keeps going she is **not escaped**: the outer ring holds her (event BEHIND), without waiting for the radio |
 | Back in | 5 m inside the moving line it applies to her again. Changing lines never gives fresh pulses |

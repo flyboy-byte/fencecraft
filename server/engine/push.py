@@ -90,8 +90,7 @@ def worst(c: dict, trend: dict, now: int, interval: int) -> float:
     return x + min(v, 0.0) * (age + interval) - guide.SPREAD_MPS * max(0, age - interval - 60)
 
 
-def step(conn, plan: dict, now: int, cows: list[dict], trend: dict, interval: int, zone: float,
-         most_across: bool) -> dict:
+def step(conn, plan: dict, now: int, cows: list[dict], trend: dict, interval: int, zone: float) -> dict:
     """What to send now: {"herd": rings or None, "back_m", "final", "own": {cow: rings}, "rejoin": [cow], "reason"}."""
     lagging = plan.setdefault("lagging", {})  # {str(cow): {"line": m, "since": t, "sent": t}}
     by_id = {c["id"]: c for c in cows}
@@ -100,11 +99,8 @@ def step(conn, plan: dict, now: int, cows: list[dict], trend: dict, interval: in
     with_herd = [c for c in cows if str(c["id"]) not in lagging]
     ahead = project(conn, plan, with_herd, trend, now, interval) if with_herd else {}
     target = herd_line(list(ahead.values()), zone, plan["dest_m"]) if ahead else plan["dest_m"]
-    # The old water stays inside until 9 in 10 are across, as in v6. The sheet's relaxation ("most drank lately") was
-    # tried 2026-12-02: the line passed the trough, cows came back thirsty hours later and ended up outside.
-    hold = guide.water_hold(plan, zone, most_across)
-    if hold is not None:
-        target = min(target, hold)
+    # No water hold (owner LEANING, 2026-12-09; guide.py's docstring). The 2026-12-02 trial saw thirsty cows come
+    # back to a trough left behind: the thirst forecast above still widens room for them, the hold itself is gone.
     left = []
     final = target >= plan["dest_m"] - 1
     if final or target - plan["back_m"] >= guide.MIN_STEP_M:
