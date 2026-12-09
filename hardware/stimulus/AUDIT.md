@@ -24,8 +24,8 @@ Per-option files: `options/` (README, A-F, interface.md), 2026-12-08.
   insulation) are bench questions this board exists to answer; J1/J3 JST rated −25 °C (bench board); ATB3225 NRND; the
   film caps' 3D model is a placeholder (KNSCHA lists no datasheet); C2999533's footprint is inferred (no EasyEDA data);
   the IPC table is transcribed, not checked against the standard; Freerouting output differs run to run.
-- **Outside models:** write one report, `docs/audits/<model>-pulse-board-a-<YYYY-MM-DD>.md` (or FINDINGS.md in the
-  pack), findings as proposals. Don't edit design files.
+- **Outside models:** write your report as FINDINGS.md (from FINDINGS-TEMPLATE.md), findings as proposals. Don't
+  edit design files.
 
 ## Review this first (2026-12-08): the first-generation candidate
 **[CANDIDATE.md](CANDIDATE.md)**: architecture A at its candidate values, with why A, the module numbers, the open
