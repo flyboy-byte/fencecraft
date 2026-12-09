@@ -195,3 +195,30 @@ is short is itself unknown (the hair question, phys). Two levers, both reasoned,
   that needs no ground-referenced coupler. The breakover cascade (A1) failed in sim and stays dead (BLOCKS.md).
 Read (reason, not a pick): the cheapest kV lever on paper is the shared front-end voltage, but it spends the 450 V
 parts' margin. More stages buy kV in area. Neither moves until the hair question says how much kV is needed.
+
+## Chained opto trigger, A3 / A3b (2026-12-08, `sim/marx_chain.py`; marks C1-C3 written before the first run)
+Aim: no opto stands off the whole stack. Opto k's LED sits in stage k-1's gate path, so it lives at stage k-1's
+potential; only opto 1 is driven from the ground FIRE one-shot. The opto's turn-on time is not in the UMW sheet, so it
+is swept (TAU_ON, INF).
+- **A3, LED in series with the gate current: FAILS.** The LED pulse ends when SCR k-1 latches (0.7-1.5 µs): 9/9 stages
+  only if the opto turns on in 0.5 µs, 1/9 at 2 and 5 µs; LED peaks to 138 mA (abs max 60 mA). Dead.
+- **A3b, pulse stretched by a local 2.2 nF (charged from its own stage through 1 MΩ, feeding the triac and the next LED
+  through 6.8 kΩ):**
+
+| Opto turn-on | 50 Ω | 400 Ω | 2 kΩ |
+|---|---|---|---|
+| 2 µs | 9/9 by 5.4 µs, 2.41 kV, **opto stress 1743 V** | 9/9, 2.96 kV, 896 V | 9/9, 3.05 kV, 484 V |
+| 5 µs | 9/9 by 11 µs, 2.37 kV, 758 V | 9/9, 2.06 kV, 616 V | 9/9, 3.03 kV, 623 V |
+| 10 µs | 9/9 by 13 µs, **0.12 kV** (stages dump before the top joins), 652 V | 9/9, **1.05 kV**, 1359 V | 9/9 by 25 µs, 2.97 kV, 623 V |
+
+  LED current 45 mA flat on every stage (≤ 60 mA abs max). No FIRE at 330 V: nothing fires (C2 passes). C1 (all fire
+  within 100 µs) passes everywhere. **C3 (≤ 2 stages = 624 V across any opto) fails** under 50 and 400 Ω loads.
+Read (reason): A3b solves triggering and takes the worst opto stress from ~2.8 kV (A2) to 0.5-1.7 kV, but not to one
+or two stages under heavy loads, and it trades speed: a slow opto lets the lower stages discharge into a wet, low-
+resistance animal before the stack is up. Into 2 kΩ, the high-impedance case that kV reach is for, stress stays
+~480-620 V and the stack erects fully. The stress figure is sensitive to the SCR model and the 5 pF strays (both
+guesses); it did not fall steadily with opto speed (1743 V at 2 µs, 652 V at 10 µs, 50 Ω), which itself says the
+model is near its limits there. Parts: +1 per stage (CD and 1 MΩ in, the 68 Ω LED feed from VBAT out), and FIRE no
+longer has to light nine LEDs from the cell at once (9 × 27-44 mA today). Fault behaviour: a stage that fails to fire
+stops the chain above it (less energy, not more). Not run: hair (50 pF) and air (15 pF) loads. Still needed whichever
+way: an opto whose datasheet states a repetitive-peak isolation rating, and its real turn-on time.
