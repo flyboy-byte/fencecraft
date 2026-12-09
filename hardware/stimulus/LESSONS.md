@@ -26,3 +26,12 @@ netlist before layout.
   pad. Added `CLEAR_BY_NET` (project copy) so HV/MV copper keeps its class gap. General: yes (skill script).
 - easyeda.com refused requests (403) mid-run; the pcbparts parts server's `jlc_get_pinout(footprint=true)` gave the same
   EasyEDA pads and pin names. General: yes.
+
+## Round 1 (2026-12-09)
+- **A fab zip is not byte-stable by default.** KiCad stamps dates in Gerber/drill/job files and zipfile stamps times, so
+  the hash in `last_run.json` never matched a rerun. Caught by the round-1 audit (CL1). Fixed: dates stripped, fixed
+  zip timestamps (`gen/fab_a.py`).
+- **Freerouting differs run to run.** One run in four left a connection open. The generator now retries up to 4 times
+  and keeps the first with 0 errors and 0 unconnected, then removes router vias and stubs that DRC calls dangling.
+- **KiCad's fab-layer plot is unreadable for 0805 parts** (names inside pads). The assembly drawing is drawn from board
+  data instead (`gen/assembly_a.py`).

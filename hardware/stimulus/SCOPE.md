@@ -72,6 +72,7 @@ Stage 0 is cheap (INF ~$20-40 in loose parts), uses only the iron, and settles Â
 the perfboard works, the PCB is a cleanup of a proven circuit, not a new design.
 
 ## 6. Bench tests (multimeter only), proposed
+> Superseded for board A by `docs/bringup-a.md` (2026-12-09, owner: multimeter only, T10 dropped). Kept as the draft.
 Draft of `REQUIREMENTS.md`'s "what working means". All with the electrodes on a 500 Î© power resistor.
 
 | # | Do | Measure | Pass (draft) |
