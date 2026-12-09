@@ -14,6 +14,7 @@ what is known about each so a reviewer (owner, ChatGPT, Codex, another model) ca
 | [F-split.md](F-split.md) | F SPLIT | ±312 V (624 V) store, 1:20 output transformer (custom) |
 | [interface.md](interface.md) | all | what the rest of the collar sees, whatever option is fitted |
 | [transformer-inquiry.md](transformer-inquiry.md) | A, F (+ charger) | what to ask a winding house or energiser maker |
+| [energy-decision.md](energy-decision.md) | all | how the pulse energy gets decided: a ceiling, four numbers, a rule written in advance |
 
 ## Where it stands, and where effort goes (Claude's assessment, 2026-12-08, round 8; a preference, not a choice)
 **The requirement moved under us.** What competitors publish (doc, self-reported): Halter, "approximately 80-98 % of
@@ -46,7 +47,7 @@ nor charge alone compares a 20 µs pulse with a 1.6 ms one (threshold charge ris
 pulses and total per event, stored energy (sets size, charge time, fault margins), and worst-case fault energy.
 Still unknown: how Halter and Nofence measure (a technical inquiry, or their compliance reports); what dose works on
 cattle neck skin through hair (literature, then qualified characterisation). The energy target stays open (owner,
-2026-12-08). The old recommendation (0.33-0.5 J stored) is withdrawn: it compared unlike quantities.
+2026-12-08); how it gets decided: [energy-decision.md](energy-decision.md). The old recommendation (0.33-0.5 J stored) is withdrawn: it compared unlike quantities.
 
 **Energy into a resistor may be the wrong figure of merit.** For µs pulses, nerve excitation follows delivered charge
 (the strength-duration law), not energy; standards cap energy for safety, not efficacy. A delivers "little energy" into
