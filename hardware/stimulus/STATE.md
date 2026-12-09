@@ -106,4 +106,13 @@ Written by `checks/run_all.py` at commit 2053fc0. Don't edit by hand.
 | --- | --- | --- |
 
 ## Open
-- <question or task, with who decides>
+- **Sourcing check, all 62 LCSC parts (jlc_get_parts, 2026-12-08; lifecycle from DigiKey/Mouser via pcbparts):** none gone.
+  - Fixed: 1 nF C0G Samsung C1791 is End of Life (Mouser) → Yageo CC0805JRNPO9BN102 C62774, 619k stock.
+  - TDK ATB322524 (C249001) NRND, 641 stock: the XR6014D second source (C52766632, 998 stock, not fitted) stays the fallback.
+  - 22 µF 25 V X5R Samsung C45783 marked Obsolete (DigiKey) but a JLC basic part with 4.1 M stock; kept. Fallback
+    Samsung CL21A226MAYNNNE C602037 (250k) or HRE C6119899 (626k, no datasheet).
+  - Thin stock (< 1500): film caps C47279117 (90, SPLIT), C47279143 (131, XFMR store), C47279112 (793, Marx),
+    C47279082 (900); 2 W 2512 C2075262 (904, MARXE); LM4041 HGSEMI C42421636 (1367). The JURCC film line is the
+    supply risk: every architecture's store is one maker's thin stock. A second film maker is the next sourcing job,
+    sized once the store capacitance follows the energy research assumption (`options/energy-decision.md`).
+  - UMW MOC3052SM (C3014301) states only VISO 5 kV, no VIORM: rating question already in `options/B-marx.md`.

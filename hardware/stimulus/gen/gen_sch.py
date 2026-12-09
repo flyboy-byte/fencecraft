@@ -70,7 +70,7 @@ GENERIC = {
     ("220k", "0805"): "C17556", ("4.7", "0805"): "C17675", ("47", "0805"): "C17714", ("47k", "0805"): "C17713",   # all UNI-ROYAL basic 1 %, 150 V
     ("41.2k 1%", "0805"): "C2933440", ("470", "0805"): "C17710", ("68", "0805"): "C17802",   # UNI-ROYAL preferred; opto LEDs    # FOJAN 1 %, 22k
     ("100nF", "C0805"): "C49678", ("10nF", "C0805"): "C1710", ("1nF", "C0805"): "C46653", ("1uF", "C0805"): "C28323",   # basic X7R 50 V: low-voltage nodes only
-    ("1nF C0G", "C0805"): "C1791", ("1.8nF C0G", "C0805"): "C105923",       # Samsung C0G 50 V, 199k
+    ("1nF C0G", "C0805"): "C62774", ("1.8nF C0G", "C0805"): "C105923",       # 1 nF: Yageo NP0 50 V, 619k (Samsung C1791 went EOL, Mouser 2026-12-08)
     ("22nF 100V", "C0805"): "C107137",   # YAGEO X7R 100 V, 79k; clamp cap
     ("22uF 16V X5R", "C0805"): "C45783", # Samsung 22 uF 25 V X5R basic (better than the 16 V asked); loses capacitance at 3.7 V bias
     ("220uF 6.3V polymer", "POLY"): "C46550458",   # jieerrui 220 uF 10 V polymer, 6.3 x 7.7, 28 mR, -55..105 C, 66k
