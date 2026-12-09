@@ -32,6 +32,9 @@ has used it yet; the owner has talked to some who are interested.
 ## Next, in order (take the top open one)
 **Pulse module first (#117, owner 2026-12-08):** the pulse module is the dominant priority; the list below stands as the
 order for the rest, not a reason to move effort off the pulse module. Pulse state: `hardware/stimulus/BLOCKS.md` B9.
+2026-12-08: every option (A, B film, MARXE, D, E, F) has run the whole-stage safety sequences in sim (`hardware/stimulus/options/`).
+Only F puts no DC through the animal with the output SCR shorted. A 1 J store needs its own dump and charge timings (MARXE done).
+The XR6014D second-source charger is on the board, not fitted. Open: per pulse vs per shock; XR saturation current.
 Reordered 2026-12-07 (owner, #115): evidence first. Why: [the three-part thesis](docs/audits/claude-three-part-thesis-2026-12-07.md).
 | # | Item | Done when |
 |---|---|---|
