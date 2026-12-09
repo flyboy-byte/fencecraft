@@ -1,6 +1,6 @@
 {
  "date": "2026-12-09",
- "git_head": "a1f497b",
+ "git_head": "10f7aeb",
  "results": [
   {
    "name": "charger sim, current design: 0.33 J to ~312 V on 6.8 uF (ngspice)",
@@ -111,12 +111,12 @@
   },
   {
    "name": "board A: the custom DRC rules fire (deliberate breaks in a copy: HV-LV, HV-PWR, HV-MV3, a foreign track inside Q4, MV1-LV, edge)",
-   "status": "fail",
-   "summary": "rules fire: FAILED",
+   "status": "pass",
+   "summary": "rules fire: all cases PASS",
    "files": {
     "board/stimulus_a.kicad_pcb": "5f5ad726e288",
     "board/stimulus_a.kicad_dru": "e07352e70872",
-    "checks/rules_fire.py": "f21797082540"
+    "checks/rules_fire.py": "cbaedba1d2d6"
    }
   },
   {
@@ -150,15 +150,15 @@
   },
   {
    "name": "board A: fab files (refuses unless DRC clean and rotation check passes)",
-   "status": "fail",
-   "summary": "fab files: 1 differ: run gen/fab_a.py",
+   "status": "pass",
+   "summary": "fab files: match the board",
    "files": {
     "board/stimulus_a.kicad_pcb": "5f5ad726e288",
     "gen/fab_a.py": "ee79b91c7f3b",
     "gen/out/fab_a/stimulus_a-gerbers.zip": "af19b18acc90",
     "gen/out/fab_a/stimulus_a-bom.csv": "413a4ad1e709",
     "gen/out/fab_a/stimulus_a-cpl.csv": "784bf8135947",
-    "gen/out/fab_a/not-fitted.csv": "24c357ac0fd1",
+    "gen/out/fab_a/not-fitted.csv": "94394cc9be6c",
     "gen/out/fab_a/owner-parts.csv": "8d96b1484dea"
    }
   },

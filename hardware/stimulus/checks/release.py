@@ -110,8 +110,8 @@ def main(rev, files):
                            + (f" ({', '.join(moved[:5])})" if moved else ''))
             for row in re.findall(r'^\|(.+)\|\s*$', last, re.M):
                 cells = [c.strip() for c in row.split('|')]
-                if len(cells) >= 6 and cells[1].upper() in ('BLOCKER', 'BUG') and not cells[-1].lower().startswith(('fixed', 'accepted')):
-                    why.append(f'open {cells[1].upper()} {cells[0]}: status "{cells[-1]}"')
+                if len(cells) >= 6 and re.match(r'(BLOCKER|BUG)\b', cells[1].upper()) and not cells[-1].lower().startswith(('fixed', 'accepted')):
+                    why.append(f'open {cells[1]} {cells[0]}: status "{cells[-1]}"')  # "BUG (gate)" counts as BUG (2026-12-09)
     except OSError:
         why.append('no AUDIT.md')
     used = re.search(r'Revisions used[^:]*:(.*)', open('STATE.md').read()) if os.path.exists('STATE.md') else None

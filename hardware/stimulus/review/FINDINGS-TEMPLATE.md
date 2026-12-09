@@ -11,12 +11,12 @@ Would I order these files as they are? **<yes / no>**: <one sentence why>.
 
 | Task | Status | Finding IDs | What I did (command, file, calculation) |
 | --- | --- | --- | --- |
-| TK1 DRC in KiCad, rules fire | | | |
-| TK2 New pads J4/J5 and swap recipes | | | |
-| TK3 Schematic against netlist and board | | | |
-| TK4 Bring-up plan and dummy load | | | |
-| TK5 Provenance: one commit, zip hash | | | |
-| TK6 Round-1 fixes really fixed | | | |
+| TK1 DRC rules | | | |
+| TK2 Schematic | | | |
+| TK3 Bring-up | | | |
+| TK4 Handling | | | |
+| TK5 Provenance | | | |
+| TK6 Round-2 fixes | | | |
 | TK7 These docs | | | |
 | TK99 Beyond the list | | | |
 
