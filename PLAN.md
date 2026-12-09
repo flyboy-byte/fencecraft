@@ -1,6 +1,6 @@
 # PLAN: the one state file
 
-**Live `e566c15` (2026-12-08 03:53Z).** Collar firmware 3, Walk the fence with GPS evidence, the gateway base, collar v0 BOM and CAD. Updated 2026-12-08.
+**Live `e566c15` (2026-12-08 03:53Z).** Collar firmware 3, Walk the fence with GPS evidence, the gateway base, collar v0 BOM and CAD. Updated 2026-12-09 (main is ahead: pulse board docs and hardware only).
 
 This is the only file that says where Fencecraft stands and what is next. No other plan, handoff or open list. When
 something ships, breaks or is decided, change this file. History (every older plan, list, handoff and the detail behind
@@ -104,6 +104,19 @@ Collar and base now default to **SF9/BW500** (build settings `FC_LORA_SF`, `FC_L
 single-channel case; BW250 needed hopping. SF9 vs SF8 (OpenCollar's plan) is picked at the two-L1 range test (owner).
 Not yet: the simulator still models SF8/BW250 (82 vs 77 ms a status frame, receive sensitivity fixed at -124 dBm either
 way), `tools/battery_budget.py` likewise.
+
+## Last session (2026-12-09)
+Pulse board A, parts stage (Claude in session; owner calls via the question tool). Detail: `hardware/stimulus/STATE.md`
+P1-P17, decisions there and in #113/#116. **Stopped at:** parts stage done, 12 checks pass (`ae03a11`), not ordered.
+- Fixed before any money was spent: the OV cut and FIRE interlock didn't work on the real ARM pump (P1-P3); the VCAP pin
+  went over the MCU limit at the fault ceiling (P13, R27 82.5k); a 0 Ω link rated 10 A carried the 207 A pulse (P14).
+- New `checks/stress.py`: every fitted part against its ratings at 345 V (normal) and 442 V (fault), -40..85 °C.
+- Owner: **OV cut raised** (322-345 V, worst case 1.10 J, TVS 2 × SMBJ180A, "DANGER 345 V"); **C6B kept**, measured at
+  bring-up; **transformer only**, every other output ruled out, D too; T2 doesn't gate board A (leaning: any transformer
+  on the pads for a first firing test; board A is the CDI ignition topology).
+- Outside the repo: ADHD output mode always on (the i-have-adhd plugin's flag), and a `big-picture` rundown skill.
+- **Next on the board:** the pre-order audit round (Claude, ~1-2 h), only when the owner says go. Then, on owner's word
+  only, `release.py`. Not run: a deploy (nothing user-visible changed).
 
 ## Last session (2026-12-08)
 **Later the same day (pulse stage):** the owner set the pulse stage as the collar's real stage (not a bench board), 300 V
