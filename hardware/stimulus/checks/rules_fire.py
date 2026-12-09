@@ -52,6 +52,9 @@ def put(ref, x, y):
     return f
 
 
+KEEP = []
+
+
 def foreign_track(b):
     """An LV track (net HIT) through Q4's courtyard, 0.5 mm from its 312 V drain pad: the exemption must not cover it."""
     pad = [p for p in b.FindFootprintByReference('Q4').Pads() if p.GetNumber() == '3'][0]
@@ -61,6 +64,7 @@ def foreign_track(b):
     t.SetStart(pcbnew.VECTOR2I(c.x - mm(0.8), y)); t.SetEnd(pcbnew.VECTOR2I(c.x + mm(0.8), y))
     t.SetWidth(mm(0.2)); t.SetLayer(pcbnew.F_Cu); t.SetNet(b.FindNet('HIT'))
     b.Add(t)
+    KEEP.append(t)   # pcbnew's Python wrapper may free a new track when it goes out of scope, even after Add (flaky, 2026-12-09)
 
 
 def main():

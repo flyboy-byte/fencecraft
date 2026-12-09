@@ -42,3 +42,6 @@ netlist before layout.
 - **A courtyard exemption covers whatever crosses the courtyard.** `intersectsCourtyard` exempted any track passing
   through Q4 or T1, not only the part's own copper. Now limited to the part's own nets; a fire case proves a foreign
   track still fails (round 2 F5).
+- **A pcbnew object made in a helper can vanish.** `rules_fire.py`'s foreign-track case failed 2 of 4 runs: the
+  PCB_TRACK made in a function and added with `board.Add` was likely freed when the function returned (INFERRED; keeping
+  a reference made 4 of 4 runs pass). Keep a reference to anything you add until the board is saved.

@@ -1,6 +1,6 @@
 {
  "date": "2026-12-09",
- "git_head": "4c35fe5",
+ "git_head": "a1f497b",
  "results": [
   {
    "name": "charger sim, current design: 0.33 J to ~312 V on 6.8 uF (ngspice)",
@@ -33,7 +33,7 @@
    "status": "pass",
    "summary": "PASS schematic self-check",
    "files": {
-    "gen/gen_sch.py": "0262321add9b"
+    "gen/gen_sch.py": "ba7f60574d5c"
    }
   },
   {
@@ -106,17 +106,28 @@
    "files": {
     "board/stimulus_a.kicad_pcb": "5f5ad726e288",
     "board/stimulus_a.kicad_pro": "0d05d7f59dad",
-    "board/stimulus_a.kicad_dru": "8323e99ca5ce"
+    "board/stimulus_a.kicad_dru": "e07352e70872"
    }
   },
   {
-   "name": "board A: the custom DRC rules fire (deliberate breaks in a copy: HV-LV, MV1-LV, edge)",
-   "status": "pass",
-   "summary": "rules fire: all cases PASS",
+   "name": "board A: the custom DRC rules fire (deliberate breaks in a copy: HV-LV, HV-PWR, HV-MV3, a foreign track inside Q4, MV1-LV, edge)",
+   "status": "fail",
+   "summary": "rules fire: FAILED",
    "files": {
     "board/stimulus_a.kicad_pcb": "5f5ad726e288",
-    "board/stimulus_a.kicad_dru": "8323e99ca5ce",
-    "checks/rules_fire.py": "4ae8619eff63"
+    "board/stimulus_a.kicad_dru": "e07352e70872",
+    "checks/rules_fire.py": "f21797082540"
+   }
+  },
+  {
+   "name": "board A: DRC record, every severity, tied to the board's sha256; no exempt part without a courtyard",
+   "status": "pass",
+   "summary": "drc record: 0 errors, 0 unconnected, 58 warnings; no courtyard: none; board 5f5ad726e288",
+   "files": {
+    "board/stimulus_a.kicad_pcb": "5f5ad726e288",
+    "board/stimulus_a.kicad_pro": "0d05d7f59dad",
+    "board/stimulus_a.kicad_dru": "e07352e70872",
+    "checks/drc_record.py": "9a02da7a7cf5"
    }
   },
   {
@@ -134,16 +145,16 @@
    "files": {
     "board/stimulus_a.kicad_pcb": "5f5ad726e288",
     "checks/jlc_rotation.py": "f3e38019e6bb",
-    "gen/out/netlist_XFMR.json": "5ca915db6858"
+    "gen/out/netlist_XFMR.json": "2fe7d4ae684c"
    }
   },
   {
    "name": "board A: fab files (refuses unless DRC clean and rotation check passes)",
-   "status": "pass",
-   "summary": "fab files: match the board",
+   "status": "fail",
+   "summary": "fab files: 1 differ: run gen/fab_a.py",
    "files": {
     "board/stimulus_a.kicad_pcb": "5f5ad726e288",
-    "gen/fab_a.py": "f89249b4a279",
+    "gen/fab_a.py": "ee79b91c7f3b",
     "gen/out/fab_a/stimulus_a-gerbers.zip": "af19b18acc90",
     "gen/out/fab_a/stimulus_a-bom.csv": "413a4ad1e709",
     "gen/out/fab_a/stimulus_a-cpl.csv": "784bf8135947",
@@ -156,18 +167,18 @@
    "status": "pass",
    "summary": "schematic self-check: 54 nets, 0 problems",
    "files": {
-    "gen/out/netlist_XFMR.json": "5ca915db6858",
-    "gen/gen_sch_kicad_a.py": "568487212cc8",
-    "board/sch_a/B1.kicad_sch": "8323d8816d76",
-    "board/sch_a/B2.kicad_sch": "fd01d031c392",
-    "board/sch_a/B3.kicad_sch": "cd59b8800f5a",
-    "board/sch_a/B4.kicad_sch": "97b47f92cc8a",
-    "board/sch_a/B5.kicad_sch": "e9e18566018d",
-    "board/sch_a/B6.kicad_sch": "d19a8e4ab500",
-    "board/sch_a/B7.kicad_sch": "6a63f398f1d0",
-    "board/sch_a/B8.kicad_sch": "c1d3f0bffa29",
-    "board/sch_a/B9.kicad_sch": "bcf2b85baf82",
-    "board/sch_a/B11.kicad_sch": "9758cfc4e72f"
+    "gen/out/netlist_XFMR.json": "2fe7d4ae684c",
+    "gen/gen_sch_kicad_a.py": "005f71ce8e25",
+    "board/sch_a/B1.kicad_sch": "4935d9d086c9",
+    "board/sch_a/B2.kicad_sch": "c6c44d7600c7",
+    "board/sch_a/B3.kicad_sch": "64f0dc47d0e1",
+    "board/sch_a/B4.kicad_sch": "9bd77af85ab0",
+    "board/sch_a/B5.kicad_sch": "9296140b70f8",
+    "board/sch_a/B6.kicad_sch": "243be13cf445",
+    "board/sch_a/B7.kicad_sch": "e16676506c6f",
+    "board/sch_a/B8.kicad_sch": "618aea9cc41e",
+    "board/sch_a/B9.kicad_sch": "c1ce95e00b67",
+    "board/sch_a/B11.kicad_sch": "282a32709c65"
    }
   }
  ]
