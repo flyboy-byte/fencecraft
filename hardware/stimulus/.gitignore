@@ -1,3 +1,5 @@
 datasheets/
 audit/E*.zip
 audit/E*/datasheets/
+audit/E*-pack.zip
+audit/E*-datasheets-*.zip

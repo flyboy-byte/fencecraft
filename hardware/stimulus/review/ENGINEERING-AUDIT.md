@@ -46,5 +46,5 @@ BUG found is fixed or accepted by the owner. This is in addition to the release 
 ## Status
 | ID | Pack | Reviewer | Result |
 | --- | --- | --- | --- |
-| E1 | `audit/E1-2026-12-09/` at commit of 2026-12-09 (zip adds the 47 datasheets; not in git) | — | sent to owner 2026-12-09 |
+| E1 | `audit/E1-2026-12-09/` at commit of 2026-12-09 (zip adds the 47 datasheets; not in git) | — | built, **not sent**: on hold until stages 1-2 are done (owner, 2026-12-09) |
 | E2-E12 | not built | — | — |

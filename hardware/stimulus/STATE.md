@@ -7,6 +7,20 @@ Status (2026-12-09, after round 4): **Rev A bench board, 95 × 83 mm (3.74 × 3.
 Revision in progress: A (bench board, candidate A)   Revisions used (never reused): none
 Review pages: rev A fit check and renders, https://claude.ai/artifact/XVqUm4gVV8GTcwfhKS9gLJ (2026-12-09, page source `renders/A/index.html`)
 
+## Skill check (2026-12-09, owner asked "are you following the PCB skill pretty close?")
+No. Checked against the pcb-design skill's stages:
+- **Stage 1 Requirements: not met.** `REQUIREMENTS.md` still says "Not answered by the owner yet"; the risk probes
+  (battery, power conversion, switching a load, high voltage) were never asked; the bring-up tests live in
+  `docs/bringup-a.md`, not agreed in `REQUIREMENTS.md`.
+- **Stage 2 Parts: not met.** `parts_research.md` has 4 rows, two of them stale (C_STORE is a 33 µF electrolytic that
+  is not on the board). The board has 44 BOM lines. No datasheet was read part by part; they were first downloaded
+  on 2026-12-09 (`datasheets/`, git-ignored). No part stress budget (the skill's "budget every part" check).
+- Stage 0 (perfboard proof) was skipped; stages 4 and 7 (owner approves the fit check and renders) are not recorded.
+- Nothing in the table below was ever marked done, yet layout, fab files and four audit rounds went ahead. The
+  reviewers had no datasheets because stage 2 was never done.
+**So:** back to stage 1, then stage 2, before any more review. The E-series (`review/ENGINEERING-AUDIT.md`) waits; the
+E1 pack was built but is not to be sent (owner: "we're not ready for another review").
+
 ## Stages
 Mark a stage done only when its exit condition is true. Strike through, don't delete.
 
