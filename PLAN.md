@@ -122,6 +122,8 @@ P1-P17, decisions there and in #113/#116. **Stopped at:** parts stage done, 12 c
   work on a real ranch. Removed from v6, v7 and v8 (`d105036` then this fix); test
   `test_the_back_line_closes_past_the_old_water`. The move screen's "no water in the new paddock" warning stays.
   **Not deployed yet** (owner: deploy once this is in).
+  The first release try (2026-12-09) stopped on 2 older failures, both fixed: the walk page's `collar.wasm` was stale
+  after the charge-rise fault (`9285a78`), and the home-pulse monitor test's fake lacked `audio_scale_s` (`bf159e9`).
 - Outside the repo: ADHD output mode always on (the i-have-adhd plugin's flag), and a `big-picture` rundown skill.
 - **Next on the board:** the pre-order audit round (Claude, ~1-2 h), only when the owner says go. Then, on owner's word
   only, `release.py`. Not run: a deploy (nothing user-visible changed).
