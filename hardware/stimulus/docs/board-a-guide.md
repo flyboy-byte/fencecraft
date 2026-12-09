@@ -1,0 +1,79 @@
+# Board A: block diagram, wiring and voltage map
+
+Rev A bench board, 95 × 83 mm (3.74 × 3.27 in). Written 2026-12-09 for round 1 of the audit (the documentation set).
+Circuit source: `gen/gen_sch.py` (the reason for every value). Drawn schematic: `board/sch_a/schematic_a.pdf`, one sheet
+per block below. Parts on the board: `docs/assembly-a.pdf`. Handling first: `docs/handling-a.md`.
+
+## Block diagram
+
+```mermaid
+flowchart LR
+  MCU["collar MCU<br/>(J1 cable, or J2 header)"] -- "ARM square wave" --> B4["B4 ARM detect<br/>charge pump"]
+  MCU -- "FIRE edge" --> B7["B7 FIRE one-shot<br/>+ interlock"]
+  BAT["battery J3<br/>3.0-4.2 V"] --> B2["B2 flyback charger<br/>Q1, T1 1:10.2, D3"]
+  B4 -- "CHGF (runs the charger)" --> B2
+  B4 -- "CHGS (holds the dump off)" --> B5["B5 dump Q4<br/>+ charged lamp D20"]
+  B2 -- "HV up to 312 V" --> B3["B3 store C6+C6B 16.8 µF<br/>OV cut U2, TVS D5 D6"]
+  B3 -- "OV cut" --> B2
+  B3 --> B6["B6 VCAP divider"] -- "VCAP 0-3.3 V" --> MCU
+  B3 --> B5
+  B3 -- "HV" --> T2["T2 off board<br/>P1 P2 primary"]
+  B7 -- "gate" --> B8["B8 SCR Q8"]
+  T2 -- "P2" --> B8
+  T2 -- "secondary,<br/>return S2" --> B11["B11 shunt R36<br/>peak hold"] -- "HIT" --> MCU
+```
+
+The charger runs only while ARM toggles (a held ARM, high or low, stops it and opens the dump). FIRE gives one gate
+pulse per edge. The pulse is never commanded over the air; firmware limits live in the collar (`../../firmware/`).
+
+## Wiring (terminals as printed on the silkscreen)
+
+| Terminal on the board | Connect | Notes |
+| --- | --- | --- |
+| J3 "1+" | battery + (3.0-4.2 V) | 2-pin JST PH |
+| J3 "2-" | battery - | |
+| J2 "1 VBAT" | (out) battery, for the MCU board if wanted | same net as J3 1+ |
+| J2 "2 GND" | MCU ground, scope ground | the only ground to clip the scope to |
+| J2 "3 ARM" | MCU output, 3.3 V square wave | a held level disarms |
+| J2 "4 FIRE" | MCU output, 3.3 V edge | one edge, one pulse |
+| J2 "5 VCAP" | MCU ADC input, 0-3.3 V | store volts ≈ 110.6 × this |
+| J2 "6 HIT" | MCU ADC input, 0-3.0 V | peak of the delivered current |
+| J1 | the collar cable, pins as J2 | JST GH 6-pin; J1 and J2 are the same nets, use one |
+| P1 | T2 primary, start | **HV, 312 V whenever charged** |
+| P2 | T2 primary, end | switched to ground by the SCR |
+| S2 | T2 secondary, low end (return) | through the shunt to ground |
+| E2 | electrode 2 (or the far end of a bench load) | tied to ground through R40 (0 Ω) |
+| T2 secondary high end | electrode 1 (or a bench load) | off the board, never near J1/J2 |
+| J4 "GND" | bleed resistor to P1; a swap-in SCR's cathode; a swap-in diode's anode | bench only |
+| J5 "SCR G" | a swap-in SCR's gate | lift R35 first |
+
+Bench load: secondary high end → load resistor → E2. The current returns through ground, the shunt R36 and S2.
+
+## Net voltage map (worst case in normal running)
+
+Store at 312 V (the firmware target) and 330 V (the OV cut). Divider values are computed from the part values in
+`gen/gen_sch.py`; marked INF where they depend on the transformers.
+
+| Net (class) | Volts to GND | How it is known |
+| --- | --- | --- |
+| HV (HV) | 312 V target, 330 V OV cut, TVS pair above that | design; OV cut by the U2 comparator |
+| SW = P2 (HV) | ≈ HV at rest (through T2's primary); low while the SCR conducts; ring-back above HV not simulated | INF |
+| SA, SB, SEC (HV) | up to HV + one diode drop at the end of charge; about -43 V while Q1 is on (4.2 V × 10.2) | calculated from the T1 ratio |
+| DMPD, DM1 (HV, MV2) | HV while Q4 is off; falling to 0 while it dumps (DM1 about half way) | calculated |
+| OV1 / OV2 / OV3 (MV) | 248 / 166 / 83 V at 330 V | divider 4 × 2.74 MΩ + 41.2 kΩ |
+| OVD | 1.236 V at 330 V (U3's 1.225 V reference trips here) | divider |
+| VS1 / VS2 / VS3 (MV) | 235 / 157 / 80 V at 312 V | divider 4 × 2.74 MΩ + 100 kΩ |
+| VCAP_ADC | 2.82 V at 312 V | same divider |
+| GF1 / GF2 / GF3 (MV) | 238 / 164 / 89 V at 312 V | 4 × 2.49 MΩ, 30 µA into the 15 V clamp |
+| DG | 15 V (D9 clamp) or about 0 V while Q5 holds the dump off | design |
+| LC1 / LC2 / LC3 (MV) | 234 / 157 / 79 V at 312 V | 4 × 1 MΩ, 78 µA through the lamp |
+| TVM (MV2) | about half of HV (between the two TVS) | INF |
+| DRAIN (PWR) | about 35 V while charging (4.2 + 312/10.2) plus the leakage spike, clamped by D2/C5/R5; Q1 is rated 60 V | calculated + INF |
+| VBAT, CLP | 3.0-4.2 V; CLP is VBAT plus the clamp | DESIGN.md |
+| CHGF | about 4.5 V while ARM toggles, 0 otherwise | gen_sch.py (R11 note) |
+| RET | up to about 4.8 V at 48 A (wet load, sim) | 0.1 Ω shunt |
+| everything else (LV) | 0-4.5 V | logic |
+| T2 secondary high end (off board) | 21-24 kV with no load (review CL5) | sim |
+
+The clearance classes on the board follow this map: HV 2.5 mm to logic, MV1 and MV2 1.25 mm, MV3 0.6 mm
+(IPC-2221B B2), enforced by `board/stimulus_a.kicad_dru`. `checks/rules_fire.py` proves that those rules fire.

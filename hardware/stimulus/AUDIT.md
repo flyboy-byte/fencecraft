@@ -89,4 +89,5 @@ taken as the owner's word as relayed, not heard here directly.
 | GP-F3 | NOTE | — | Physical qualification open | Separate an order gate from a use gate | fixed (PLAN.md) |
 | GP-F4 | NOTE | pack INDEX | Generate / record / review / authorise are different states | Say which state the pack is in | fixed (PROMPT.md) |
 | Docs: schematic | GAP | — | No drawn schematic ("the biggest gap") | Generate one | done: `board/sch_a/schematic_a.pdf`, 10 block sheets from `gen/gen_sch_kicad_a.py`; its self-check matches the netlist on all 54 nets |
+| Docs: wiring, assembly, block diagram, voltage map | GAP | — | Asked for in the findings' documentation set | Write them | done: `docs/board-a-guide.md` (block diagram, wiring by silkscreen terminal, net voltage map), `docs/assembly-a.pdf` from `gen/assembly_a.py` |
 | TK4 | done here | gen_sch.py | Not checked by the reviewers | Datasheet pin table | done: `docs/pin-check-a.md`, every multi-pin part matches |
