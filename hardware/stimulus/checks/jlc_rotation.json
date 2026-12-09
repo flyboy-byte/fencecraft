@@ -364,7 +364,7 @@
   "cpl_rot": 180.0,
   "fit_mm": 0.211,
   "kicad_rot": 180.0,
-  "lcsc": "C78411",
+  "lcsc": "C28657",
   "origin_offset_mm": 0.0,
   "paired_by": [
    "name"
@@ -381,7 +381,7 @@
   "cpl_rot": 0.0,
   "fit_mm": 0.211,
   "kicad_rot": 0.0,
-  "lcsc": "C78411",
+  "lcsc": "C28657",
   "origin_offset_mm": 0.0,
   "paired_by": [
    "name"
@@ -619,7 +619,7 @@
   "cpl_rot": 0.0,
   "fit_mm": 0.087,
   "kicad_rot": 0.0,
-  "lcsc": "C2999591",
+  "lcsc": "C153308",
   "origin_offset_mm": 0.0,
   "paired_by": [
    "number"

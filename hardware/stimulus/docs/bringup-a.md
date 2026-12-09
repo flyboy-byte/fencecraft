@@ -7,12 +7,12 @@ this board's plan. Adapted from the draft in `SCOPE.md` §6; corrected after aud
 **Reading the store:** meter on J2 "5 VCAP" to J2 "2 GND". Store volts ≈ 133.8 × reading (divider 4 × 2.74 MΩ + 82.5 kΩ; R27 was 100 kΩ until 2026-12-09, STATE.md P13).
 150 V reads 1.12 V; 312 V reads 2.33 V; **30 V reads 0.22 V, which is "discharged" everywhere in these docs.**
 
-**The OV cut:** 325 V nominal (U2's internal 1.248 V reference × the 4 × 2.74 MΩ + 42.2 kΩ divider). U2 (TP2021) runs
+**The OV cut:** 333 V nominal (U2's internal 1.248 V reference × the 4 × 2.74 MΩ + 41.2 kΩ 0.1 % divider; raised 2026-12-09, owner). U2 (TP2021) runs
 from VBAT, so the cut works whether or not ARM is running (changed 2026-12-09: the old comparator ran from the ARM pump,
-which gives only ~1-1.7 V; STATE.md P1-P3). The reference is 1.230-1.265 V (3PEAK datasheet). With 1 % resistors, the
-drift over -40..85 °C and the offset, the cut lands between 311 and 340 V (arithmetic worst case; ~316-335 V RSS). That
-reads 2.28-2.59 V at VCAP once the VCAP divider's own 1 % is included (CALCULATED). The low end sits under the 312 V
-firmware target: if VCAP stops rising just under 2.33 V, the cut has stopped it, which is not a fault.
+which gives only ~1-1.7 V; STATE.md P1-P3). The reference is 1.230-1.265 V (3PEAK datasheet). With the 1 % chain, the
+0.1 % R10, the drift over -40..85 °C and the offset, the cut lands between 322 and 345 V (arithmetic worst case; ~326-341 V
+RSS). That reads 2.36-2.63 V at VCAP once the VCAP divider's own 1 % is included (CALCULATED). The low end is above the 312 V
+firmware target, so a normal charge always ends at the firmware's stop, never at the cut (was 311-340 V until 2026-12-09).
 
 **Two stages, because of the bare board (handling step 4):** some HV gaps inside parts (Q4 0.53 mm) are thin uncoated.
 **Stage 1** runs every sequencing test with the store stopped at **150 V or less**: the drive stops ARM when VCAP
@@ -45,7 +45,7 @@ blocker 2 (the real pulse is ~280 A). Nothing goes on S2 or E2, so HIT reads 0 h
 | T6 | 1 | FIRE held high while ARM runs (the drive still stops ARM at 1.12 V; `F`, then `t`, then `F` to end) | VCAP over 30 s | recharges to 1.12 V: one pulse per edge, not per level |
 | T7 | 1 | Charge to 150 V, stop ARM, no FIRE (`t`) | VCAP against time | < 0.22 V within 2 s: the dump works |
 | T8 | 1 | Hold at VCAP ~0.82 V, ~110 V (`h`), then pull the battery from J3 **and type `x` at the same moment**. The drive must drop ARM and FIRE as the battery goes; a drive that keeps running holds the dump off and fails a good board (round 3 R3-1). Its own VBAT watch sees the pull only once the charger loads the rail (C1-C3 hold it otherwise; tens of ms, round 4 R4-1), so `x` makes the test not depend on that | VCAP; any click from the load; the drive's STOP line | no pulse; VCAP < 0.22 V within 2 s: the dump path works on battery loss |
-| T4★ | 2 | ARM running with no stop (as if the firmware never stopped), 60 s (`FULL`) | VCAP peak | 2.28-2.59 V (311-340 V): the independent OV cut holds, not firmware. Record the value |
+| T4★ | 2 | ARM running with no stop (as if the firmware never stopped), 60 s (`FULL`) | VCAP peak | 2.36-2.63 V (322-345 V): the independent OV cut holds, not firmware. Record the value |
 | T5★ | 2 | From T4★: stop ARM, wait 50 ms, one FIRE edge | as T5 | as T5 |
 | T7★ | 2 | From T4★: stop ARM, no FIRE | as T7 | < 0.22 V within 2 s |
 

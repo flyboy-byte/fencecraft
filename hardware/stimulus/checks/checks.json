@@ -232,7 +232,7 @@
   ]
  },
  {
-  "name": "parts: stress budget, every fitted part against its ratings at 340 V (normal) and 418 V (fault), -40..85 C",
+  "name": "parts: stress budget, every fitted part against its ratings at 345 V (normal) and 442 V (fault), -40..85 C",
   "cmd": [
    "python3",
    "checks/stress.py",

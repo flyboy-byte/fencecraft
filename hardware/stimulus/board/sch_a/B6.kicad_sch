@@ -797,7 +797,7 @@
 				)
 			)
 		)
-		(property "Description" "store / 133.8: 312 V -> 2.33 V, 418 V (TVS fault ceiling) -> 3.12 V, under the MCU pin limit (P13, owner 2026-12-09; was 100k: 3.78 V at 418 V)"
+		(property "Description" "store / 133.8: 312 V -> 2.33 V, 442 V (TVS fault ceiling) -> 3.30 V, under the MCU pin limit (P13, owner 2026-12-09; was 100k: 3.78 V at 418 V)"
 			(at 50.8 91.44 0)
 			(hide yes)
 			(effects
@@ -1087,7 +1087,7 @@
 		)
 		(uuid "5a989373-169c-53d1-b7d9-833b515db1b8")
 	)
-	(text "VCAP = store / 133.8: 312 V reads 2.33 V, 30 V reads 0.22 V, 418 V (fault) 3.12 V."
+	(text "VCAP = store / 133.8: 312 V reads 2.33 V, 30 V reads 0.22 V, 442 V (fault) 3.30 V."
 		(exclude_from_sim no)
 		(at 30.48 116.84 0)
 		(effects

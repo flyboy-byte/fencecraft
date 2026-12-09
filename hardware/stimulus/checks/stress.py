@@ -3,8 +3,8 @@
 
 Every fitted part on board A, its temperature range against the requirement (-40..+85 C, owner 2026-12-09) and its
 worst stresses against its ratings, at two ceilings:
-  normal  the store at the OV cut's worst high end, 340 V (R10 42.2k, STATE.md P1-P3 fixes), the cell at 4.2 V
-  fault   the OV cut has failed and the TVS pair holds the store: 2 x SMBJ170A at VBR max 209 V = 418 V
+  normal  the store at the OV cut's worst high end, 345 V (R10 41.2k 0.1 %, raised 2026-12-09, STATE.md P12), the cell at 4.2 V
+  fault   the OV cut has failed and the TVS pair holds the store: 2 x SMBJ180A at VBR max 221 V = 442 V
 Rules (PROPOSED, Claude; to agree in REQUIREMENTS.md): normal stress <= 80 % of the working rating is OK, 80-100 % is a
 RISK, over 100 % FAIL; fault stress must stay under the part's absolute / overload / test rating or FAIL. A rating that
 doesn't really cover the case (a continuous power rating applied to a short pulse) is marked 'pulse' and can only RISK.
@@ -20,7 +20,7 @@ import json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-VN, VF, VB = 340.0, 418.0, 4.2          # store normal ceiling, store fault ceiling, cell max (V)
+VN, VF, VB = 345.0, 442.0, 4.2          # store normal ceiling, store fault ceiling, cell max (V)
 REFL_N, REFL_F = VN / 10.2, VF / 10.2   # store reflected into T1's primary (1:10.2, TDK datasheet)
 IPRI = 207.0                            # SCR / primary peak, A (sim/out/output_compare_XFMR_0.82J.json, 16.8 uF)
 TEMP_REQ = (-40, 85)
@@ -38,18 +38,18 @@ def row(refs, part, temp, tsrc, checks):
 # ---------------- HV store and its protection
 row("C6", "KNSCHA MPD106K2HFSKN5V8P0 10 uF 500 V PP", (-40, 105), "datasheet p.2",
     [("V (DC)", 500, "V", VN, VF, "v750", "datasheet: Un 500 VDC, 1.5 Un 10 s between leads"),
-     ("dv/dt", 65, "V/us", IPRI / 16.8, IPRI / 16.8, "abs", "datasheet: Î = C·dv/dt, dv/dt 65; store dv/dt = 207 A / 16.8 uF")])
+     ("dv/dt", 65, "V/us", IPRI * VN / 312 / 16.8, IPRI * VF / 312 / 16.8, "abs", "datasheet: Î = C·dv/dt, dv/dt 65; store dv/dt = 207 A at 312 V (scales with V) / 16.8 uF")])
 row("C6B", "JURCC JWMPP85-685K500VDCP27.5F4 6.8 uF 500 V PP", (-40, 110), "JLC listing",
     [("V (DC)", 500, "V", VN, VF, "abs", "listing 500 VDC (overload not in the text)"),
-     ("dv/dt", None, "V/us", IPRI / 16.8, IPRI / 16.8, "abs", "UNKNOWN: not in the datasheet text (STATE.md P6); needs >= 12.3")])
+     ("dv/dt", None, "V/us", IPRI * VN / 312 / 16.8, IPRI * VF / 312 / 16.8, "abs", "UNKNOWN: not in the datasheet (scanned, read 2026-12-09; STATE.md P6)")])
 row("D4", "MDD US1M", (-55, 150), "JLC listing",
     [("VRRM", 1000, "V", VN, VF, "abs", "datasheet VRRM 1000 V; reverse across the store")])
 row("D3", "MDD US1M", (-55, 150), "JLC listing",
     [("VRRM", 1000, "V", VN + VB * 10.2, VF + VB * 10.2, "abs", "store + secondary swing while Q1 conducts (VBAT x 10.2)")])
 row("D2", "MDD US1M", (-55, 150), "JLC listing",
     [("VRRM", 1000, "V", REFL_N + VB, REFL_F + VB, "abs", "drain clamp: holds C5's voltage when Q1 is on")])
-row("D5 D6", "Brightking SMBJ170A", (-65, 150), "JLC listing",
-    [("V vs VWM", 170, "V", VN / 2, VF / 2, "twm", "VWM 170, VBR 189-209 (listing): each holds half the store; fault = they clamp, by design")])
+row("D5 D6", "RUILON SMBJ180A", (-55, 150), "JLC listing",
+    [("V vs VWM", 180, "V", VN / 2, VF / 2, "twm", "VWM 180, VBR 200-221: each holds half the store; fault = they clamp, by design (P17: imbalance is benign)")])
 row("R6 R7 R8 R9 R23 R24 R25 R26", "Yageo RC1206FR-07 2.74 MOhm", (-55, 155), "JLC listing",
     [("V (each of 4)", 200, "V", VN / 4, VF / 4, "v400", "listing 200 V working; 400 V overload is the RC1206 class value (INF: table row not read)")])
 row("R18 R19 R20 R21", "FOJAN FRC1206F2494 2.49 MOhm", (-55, 155), "JLC listing",
@@ -59,14 +59,14 @@ row("R400 R410 R420 R430", "UNI-ROYAL 1206W4F1004 1 MOhm", (-55, 155), "JLC list
 row("R16 R17", "UNI-ROYAL HP122WF1002T4E 10 kOhm 2 W", (-55, 155), "catalogue HP series",
     [("V (each of 2)", 300, "V", VN / 2, VF / 2, "v500", "UNI-ROYAL HP12 (2512): 300 V working / 500 V overload; dump start, Q4 on (P5, 2026-12-09)"),
      ("P peak, each", 2.0, "W", (VN / 2) ** 2 / 10e3, (VF / 2) ** 2 / 10e3, "pulse",
-      "2 W continuous vs a dump with tau 20k x 16.8 uF = 0.34 s, ~0.49 J each at 340 V; short-time overload class (2.5 x rated V, 5 s) is tens of J (INF, HP table row not read for it)")])
+      "2 W continuous vs a dump with tau 20k x 16.8 uF = 0.34 s, ~0.5 J each at 345 V; short-time overload class (2.5 x rated V, 5 s) is tens of J (INF, HP table row not read for it)")])
 row("Q4", "Diodes BSS127S-7", (-55, 150), "JLC listing",
     [("VDS", 600, "V", VN, VF, "abs", "datasheet VDSS 600 V"),
      ("ID", 70, "mA", VN / 20e3 * 1e3, VF / 20e3 * 1e3, "abs", "listing 70 mA; dump current through 20 kOhm")])
 row("Q8", "FUXINSEMI BT151D", (-40, 125), "JLC listing",
     [("VDRM", 600, "V", VN, VF, "abs", "datasheet 600 V; anode (SW) at the store at rest"),
      ("I2t", 45, "A2s", IPRI ** 2 * 15e-6 / 2, IPRI ** 2 * 15e-6 / 2 * (VF / VN) ** 2, "abs", "datasheet 45 A2s; ~207 A x ~15 us half-sine (BLOCKS.md B9, INF)"),
-     ("di/dt", 50, "A/us", 37, 37 * VF / 312, "abs", "datasheet 50 A/us at IG = 2 IGT; sim 37 A/us at 312 V (BLOCKS.md B9), scales with V")])
+     ("di/dt", 50, "A/us", 37 * VN / 312, 37 * VF / 312, "pulse", "datasheet 50 A/us at IG = 2 IGT; sim 37 A/us at 312 V (BLOCKS.md B9), scales with V. Firing at the fault ceiling also needs the firmware to fire above its ceiling (stim.cpp:75 latches a fault): a double fault, so RISK not FAIL")])
 row("R35", "FOJAN FPM253WFR002TML 2 mOhm alloy (SCR cathode link)", (-55, 170), "datasheet p.4",
     [("E per pulse", 75, "J", IPRI ** 2 * 2e-3 * 7.5e-6 * 1e3 / 1e3, 245 ** 2 * 2e-3 * 7.5e-6 * (VF / VN) ** 2, "abs",
       "datasheet: short-time overload 5 x 3 W for 5 s = 75 J; 207 A (245 A wet, sim/out/capability.json) x 15 us half-sine in 2 mOhm (P14 fixed 2026-12-09; was a 0 Ohm thick-film jumper, 10 A max)")])
@@ -82,7 +82,7 @@ row("C5", "Yageo CC0805KRX7R0BB223 22 nF 100 V", X7R, "X7R class",
 row("R5", "FOJAN FRC1206F2202 22 kOhm", (-55, 155), "JLC listing",
     [("P", 0.25, "W", (REFL_N + VB) ** 2 / 22e3, (REFL_F + VB) ** 2 / 22e3, "abs", "listing 250 mW; bleeds C5 continuously")])
 row("Q1", "hongjiacheng HL2310A 60 V", (-55, 150), "JLC listing",
-    [("VDS", 60, "V", 39.3, 44.1, "abs", "listing 60 V; sim/charger.py run() at 340 / 418 V, 4.2 V cell, T1 leakage 0.4 uH (TDK max), RCD clamp: drain peak incl. the spike (2026-12-09, P10). Board loop inductance not modelled")])
+    [("VDS", 60, "V", 39.8, 45.0, "abs", "listing 60 V; sim/charger.py run() at 345 / 442 V, 4.2 V cell, T1 leakage 0.4 uH (TDK max), RCD clamp: drain peak incl. the spike (2026-12-09, P10). Board loop inductance not modelled")])
 
 # ---------------- cell side
 row("C1 C2", "Samsung CL21A226MAQNNNE 22 uF 25 V (obsolete, kept for rev A)", X5R, "X5R class",
@@ -105,7 +105,7 @@ row("U1 U5", "Diodes 74LVC1G17W5-7", (-40, 125), "JLC listing",
     [("Vcc", 5.5, "V", VB, VB, "abs", "datasheet 1.65-5.5 V")])
 row("U2", "3PEAK TP2021-TR", (-40, 85), "datasheet",
     [("V+", 5.5, "V", VB, VB, "abs", "datasheet 1.8-5.5 V operating, 6.0 V absolute"),
-     ("+In", 3.2, "V", VN * 42.2e3 / 11.002e6, VF * 42.2e3 / 11.002e6, "abs", "input range V- .. V+ + 0.2 V at a 3.0 V cell (datasheet); OVD")])
+     ("+In", 3.2, "V", VN * 41.2e3 / 11.0012e6, VF * 41.2e3 / 11.0012e6, "abs", "input range V- .. V+ + 0.2 V at a 3.0 V cell (datasheet); OVD")])
 row("Q2 Q3 Q5 Q6", "CJ MMBT3904", (-55, 150), "JLC listing",
     [("VCE", 40, "V", 15, 15, "abs", "listing 40 V; Q5's collector is DG, clamped at 15 V by D9; the rest <= 4.2 V")])
 row("Q7", "CJ SS8050", (-55, 150), "JLC listing",
@@ -128,7 +128,7 @@ row("R1 R2 R4 R10 R12 R13 R14 R15 R22 R27 R28 R29 R30 R31 R32 R33 R37 R38 R271 R
 # ---------------- interface: the MCU ADC pin (off this board, but stressed by it)
 row("VCAP_ADC", "nRF52840 GPIO (collar board)", None, "",
     [("pin V", 3.6, "V", VN * 82.5e3 / 11.0425e6, VF * 82.5e3 / 11.0425e6, "abs",
-      "nRF52840 absolute max VDD + 0.3 V at VDD 3.3 (INF: product spec not read here); R27 82.5 kOhm since 2026-12-09 (was 100k: 3.78 V at 418 V); source ~82 kOhm. With the MCU unpowered "
+      "nRF52840 absolute max VDD + 0.3 V at VDD 3.3 (INF: product spec not read here); R27 82.5 kOhm since 2026-12-09 (was 100k: 3.78 V at 418 V; now 3.30 V at 442 V, 3.37 V with the divider's 1 %); source ~82 kOhm. With the MCU unpowered "
       "a charged store drives ~25 uA into the pin's protection diode (STATE.md P13)")])
 
 
@@ -170,7 +170,7 @@ def main():
             temp = "" if i else ("—" if t is None else f"{t[0]}..{t[1]} °C ({x['tsrc']})")
             lines.append(f"| {' '.join(x['refs']) if i == 0 else ''} | {x['part'] if i == 0 else ''} | {temp} | "
                          f"{what} | {rt} {unit} | {n:.3g} | {f:.3g} | {pct} | {lv} | {src} |")
-    head = ("| Refs | Part | Temp (req. -40..85 °C) | Stress | Rating | Normal (340 V) | Fault (418 V) | Normal / rating | "
+    head = ("| Refs | Part | Temp (req. -40..85 °C) | Stress | Rating | Normal (345 V) | Fault (442 V) | Normal / rating | "
             "Level | Source / basis |\n|---|---|---|---|---|---|---|---|---|---|")
     table = head + "\n" + "\n".join(lines)
     risks = [l for l in lines if "| RISK |" in l]
@@ -184,7 +184,7 @@ def main():
         s = open(p).read()
         a, b = "<!-- STRESS:start -->", "<!-- STRESS:end -->"
         block = (f"{a}\n## Stress budget (generated by `checks/stress.py`; do not edit by hand)\n\n"
-                 f"Normal = store at 340 V (OV cut worst high), cell 4.2 V. Fault = OV cut failed, TVS pair at 418 V. "
+                 f"Normal = store at 345 V (OV cut worst high), cell 4.2 V. Fault = OV cut failed, TVS pair at 442 V. "
                  f"Rules in the script's docstring (PROPOSED, Claude, 2026-12-09).\n\n{table}\n{b}")
         s = re.sub(re.escape(a) + ".*?" + re.escape(b), block, s, flags=re.S) if a in s else s.rstrip("\n") + "\n\n" + block + "\n"
         open(p, "w").write(s)

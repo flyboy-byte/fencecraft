@@ -17,7 +17,7 @@ Cases and pass marks (written 2026-12-08 before the first run):
      VCAP < 30 V 1 s later, HIT > 0.5 V.
   T2 ARM stops, no FIRE -> VCAP < 50 V within 1.0 s of ARM stopping.
   T3 FIRE edge while ARM runs -> no pulse (secondary current < 0.1 A), VCAP keeps rising.
-  T4 firmware never stops ARM (2.5 s) -> VCAP never above 340 V.
+  T4 firmware never stops ARM (2.5 s) -> VCAP never above 345 V (was 340 until the cut was raised to 322-345 V worst case, owner 2026-12-09).
   T5 FIRE stuck high after one pulse, ARM recharges, ARM stops -> exactly one pulse in the run.
   T6 train: 3 x (charge, stop, FIRE) -> 3 pulses.
   T7 charged, then the cell disconnects (VBAT 0) and ARM stops -> VCAP < 50 V within 1.0 s.
@@ -48,7 +48,7 @@ DTVS 0 vc DTVS
 .model DUS1M D(Is=1e-9 Rs=0.1 BV=1000 Cjo=10p)
 .model DTVS D(Is=1e-12 Rs=5 BV=418 IBV=1m)
 ROVT vc ovd 11Meg
-ROVB ovd 0 42.2k
+ROVB ovd 0 41.2k
 * U2 TP2021 on VBAT with its own 1.248 V reference (P1/P2 fix 2026-12-09): works whether or not ARM runs
 BOV ov 0 V = (v(vb) > 1.8) * (0.5 + 0.5*tanh((v(ovd) - 1.248) * 400))
 * ---- B4 ARM charge pump -> CHG_FAST, CHG_SLOW
@@ -329,7 +329,7 @@ def main():
     w = run("T4", 2.5, [(0, OFF), (0.01, OFF), (0.0101, ON), (2.5, ON)], [(0, 0), (2.5, 0)], fw_stops=False)
     vmax = float(np.max(w["vc"]))
     res["T4"] = dict(vcap_max=vmax)
-    if not vmax <= 340: fails.append(f"T4 {res['T4']}")
+    if not vmax <= 345: fails.append(f"T4 {res['T4']}")   # gate moved 340 -> 345 with the raised cut (owner, 2026-12-09)
 
     # T5: pulse at 1.3 s, FIRE stays high; ARM again 1.5-2.8 s; ARM stops
     w = run("T5", 3.6, [(0, OFF), (0.01, OFF), (0.0101, ON), (1.29, ON), (1.2901, OFF), (1.5, OFF), (1.5001, ON), (2.8, ON), (2.8001, OFF)],

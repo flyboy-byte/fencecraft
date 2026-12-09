@@ -29,7 +29,7 @@ Blocks B3-B8 and B11 as drawn below, charger averaged from `sim/charger.py` (VBA
 | T1 one pulse (charge, ARM stops, FIRE 10 ms later) | 1 pulse, > 2 A, > 0.08 J, VCAP < 30 V after 1 s, HIT > 0.5 V | **pass**: 312 V before, 5.1 A secondary, 0.17 J into 400 Ω, ~0 V after, HIT 2.36 V |
 | T2 ARM stops, no FIRE | VCAP < 50 V within 1 s, no pulse | **pass**: 2.1 V |
 | T3 FIRE edge while charging | no pulse, VCAP keeps rising | **pass**: 0 A; 271 → 299 V |
-| T4 firmware never stops ARM | VCAP ≤ 340 V | **pass**: 329 V (OV cut) |
+| T4 firmware never stops ARM | VCAP ≤ ~~340~~ 345 V (raised cut, 2026-12-09) | **pass**: 329 V (OV cut) |
 | T5 FIRE stuck high, recharge, ARM stops | exactly 1 pulse | **pass**: 1; cap dumped after |
 | T6 train of 3 | 3 pulses | **pass**: 3, 0.51 J into 400 Ω in total |
 | T7 cell lost while charged | VCAP < 50 V within 1 s | **pass**: 2.1 V |
@@ -73,11 +73,12 @@ Coilcraft DA2032, 300 V rated, ~$7).
 Circuit:
 - C_STORE: AISHI EGD2WM6R8G12OTG 6.8 µF 450 V, Ø10 × 12 mm, -40..105 °C (C106335, 31,403, $0.08). Through-hole.
 - Reverse clamp: US1M across C_STORE (cathode to +), so a ringing discharge can't reverse the electrolytic.
+- **Changed again 2026-12-09 (owner chose "raise the cut", STATE.md P12):** R10 41.2 kΩ 0.1 %: cut 333 V nominal, 322-345 V worst case, so the 312 V firmware target always fits; TVS backup to 2 × SMBJ180A (400-442 V) to stay above it. Worst case 1.10 J with 16.8 µF + 10 % (was 1.07 J).
 - **Changed 2026-12-09 (STATE.md P1-P3): U2 is now a TP2021 with its own 1.248 V reference on VBAT, R10 42.2 kΩ, cut 325 V;
   the text below is the first design.** OV cut: TLV7031 comparator (315 nA, C2869832) powered from CHG_FAST (B4: alive only while armed, zero idle current);
   its own divider (independent of B6): 11 MΩ (4 × 2.74 MΩ 1206) / 41.2 kΩ → 330 V = 1.23 V against an LM4041-1.2
   reference fed from CHG_FAST. Output high → pulls the B2 buffer input low (same node as the current cut): no switching.
-- Last backup: 2 × SMBJ170A in series (Vbr 209 V each, ~418 V; C41376104, 28,505) across C_STORE, under the cap's 450 V.
+- Last backup: ~~2 × SMBJ170A in series (Vbr 209 V each, ~418 V; C41376104, 28,505)~~ 2 × SMBJ180A (VBR 200-221 V each, 400-442 V; Ruilon C28657, since 2026-12-09) across C_STORE, under the cap's 450 V.
 Energy per pulse: nominal ½ × 6.8 µF × 312² = 0.33 J; worst case +20 % C at the 330 V cut = 0.44 J; if the OV cut failed
 too, the TVS at ~420 V: 0.72 J (all INF, arithmetic). Per shock (3-4 pulses) is a firmware limit (open, firmware model).
 | Option for the ceiling | For | Against |

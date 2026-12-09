@@ -142,11 +142,11 @@ P("C6", "10uF 500V PP film", "FILM27", {"1": "HV", "2": "GND"}, "B3", "store 1 o
 P("C6B", "6.8uF 500V PP film", "FILM27", {"1": "HV", "2": "GND"}, "B3", "store 2 of 2 (see C6): JURCC JWMPP85-685K500VDCP27.5F4, -40..110 C, 131 in stock; same pitch, so either position takes 5, 6.8 or 10 uF from either maker (#113: caps swapped from there)",
   lcsc="C47279143", variants=("XFMR",))
 D("D4", "US1M", "GND", "HV", "B3", "reverse clamp: a ringing discharge can't reverse the store", fp="SMA")
-D("D5", "SMBJ170A", "TVM", "HV", "B3", "TVS backup ~420 V, under 450 V parts; Brightking C78411 (was C41376104, no EasyEDA footprint published for JLC's rotation check, 2026-12-09)", fp="SMB", lcsc="C78411")
-D("D6", "SMBJ170A", "GND", "TVM", "B3", "second TVS in series", fp="SMB", lcsc="C78411")
+D("D5", "SMBJ180A", "TVM", "HV", "B3", "TVS backup, 2 x VBR 200-221 V = 400-442 V; above the 345 V worst-case cut (each holds <= 172.5 V of its 180 V stand-off). Ruilon C28657 (hongjiacheng C41376103 has no EasyEDA footprint for the rotation check). Was SMBJ170A (C78411) until the cut was raised (owner, 2026-12-09)", fp="SMB", lcsc="C28657")
+D("D6", "SMBJ180A", "GND", "TVM", "B3", "second TVS in series", fp="SMB", lcsc="C28657")
 for i, (a, b) in enumerate([("HV", "OV1"), ("OV1", "OV2"), ("OV2", "OV3"), ("OV3", "OVD")]):
     R(f"R{6+i}", "2.74M 1%", a, b, "B3", "OV divider top, 4 x 1206 (each <= ~85 V)", fp="1206")
-R("R10", "42.2k 1%", "OVD", "GND", "B3", "OV divider bottom: cut at 325 V nominal (1.248 V ref), 311-340 V worst case, 1.07 J at 340 V with 16.8 uF +10 % (STATE.md P1-P3 fixes, 2026-12-09; was 41.2k: 348 V worst case)")
+R("R10", "41.2k 0.1%", "OVD", "GND", "B3", "OV divider bottom: cut at 333 V nominal (1.248 V ref), 322-345 V worst case (ref +-2.2 % incl. drift, offset, chain 1 %, this 0.1 %), so the 312 V firmware target always fits (STATE.md P12; owner chose raising the cut, 2026-12-09). 1.10 J at 345 V with 16.8 uF +10 %. Was 42.2k 1 %: 311-340 V", lcsc="C153308")
 # OV cut on VBAT (parts stage P1/P2, owner "Apply all" 2026-12-09): was TLV7031 on CHG_FAST + LM4041 biased from CHG_FAST
 # through 47k; the real ARM pump gives CHG_FAST ~1-1.7 V (sim/pump_chgf.cir), under both parts' minimum, so the cut never worked.
 P("U2", "TP2021", "SOT236", {"1": "OVOUT", "2": "GND", "3": "OVD", "4": "VREF", "5": "VREF", "6": "VBAT"}, "B3",
@@ -187,7 +187,7 @@ P("D20", "LED red", "LED0805", {"1": "GND", "2": "LEDA"}, "B5", "lit = the store
 # ---- B6 VCAP sense
 for i, (a, b) in enumerate([("HV", "VS1"), ("VS1", "VS2"), ("VS2", "VS3"), ("VS3", "VCAP_ADC")]):
     R(f"R{23+i}", "2.74M 1%", a, b, "B6", "VCAP divider top, independent of the OV divider", fp="1206")
-R("R27", "82.5k 1%", "VCAP_ADC", "GND", "B6", "store / 133.8: 312 V -> 2.33 V, 418 V (TVS fault ceiling) -> 3.12 V, under the MCU pin limit (P13, owner 2026-12-09; was 100k: 3.78 V at 418 V)", lcsc="C3013228")
+R("R27", "82.5k 1%", "VCAP_ADC", "GND", "B6", "store / 133.8: 312 V -> 2.33 V, 442 V (TVS fault ceiling) -> 3.30 V, under the MCU pin limit (P13, owner 2026-12-09; was 100k: 3.78 V at 418 V)", lcsc="C3013228")
 C("C11", "100nF", "VCAP_ADC", "GND", "B6", "low source impedance for the ADC")
 # ---- B7 FIRE one-shot and interlock
 R("R28", "100k", "FIRE", "GND", "B7", "FIRE pull-down (pinmap.csv)")

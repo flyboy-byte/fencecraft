@@ -4483,7 +4483,7 @@
 		)
 		(uuid "57626397-4f74-5cc0-b9bb-22515f6fe5bb")
 	)
-	(text "SA / SB / SEC: up to HV at the end of charge, about -43 V while Q1 is on. HV: up to 325 V (the OV cut, 340 V worst case)."
+	(text "SA / SB / SEC: up to HV at the end of charge, about -43 V while Q1 is on. HV: up to 333 V (the OV cut, 345 V worst case)."
 		(exclude_from_sim no)
 		(at 40.64 107.95 0)
 		(effects

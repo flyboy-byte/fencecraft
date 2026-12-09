@@ -337,7 +337,7 @@ SILK = [  # (text, x, y, height mm): terminal numbers and names for wiring (skil
     ("5 VCAP", 6.3, 22.16, 0.8), ("6 HIT", 6.3, 24.7, 0.8),
     ("1+ 2-", 7.9, 7.4, 0.8), ("J1: collar cable, pins as J2", 16, 71.6, 0.8),
     ("P1", 61.6, 73.6, 1.0), ("P2", 79.6, 73.6, 1.0), ("S2", 89.6, 73.6, 1.0),
-    ("DANGER 330 V - store stays charged", 46, 76.6, 1.0), ("Fencecraft pulse A rev A - bench only, not for animals", 46, 78.6, 0.8),
+    ("DANGER 345 V - store stays charged", 46, 76.6, 1.0), ("Fencecraft pulse A rev A - bench only, not for animals", 46, 78.6, 0.8),
     ("T2 off board: P1 P2 primary, S2 secondary return", 46, 80.4, 0.8),
     ("GND", 56, 74.4, 0.9), ("BLEED: resistor GND-P1", 45.5, 67.4, 0.8), ("SCR G", 71.4, 79.5, 0.9),
 ]

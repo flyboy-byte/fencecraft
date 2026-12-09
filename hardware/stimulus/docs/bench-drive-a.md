@@ -8,9 +8,9 @@ because its Arduino core is already on this laptop; any 3.3 V microcontroller wi
 - **ARM: 40 kHz, 1.71 µs high** (LEDC, 10 bits, duty 70/1024). Checked against `sim/charger.py` `f_sched`
   (2026-12-09): the slowest core reset is at 0 V store, 22.5 µs at a 3.0 V cell, under the 25 µs period; the time to
   the 0.8 A cut is 1.10-1.55 µs over a 4.2-3.0 V cell, under 1.71 µs, so the cut ends every cycle down to a 2.73 V cell.
-- **Stops ARM at VCAP 1.12 V** (150 V; R27 82.5 kΩ since 2026-12-09), for stage 1. A convenience, not a safety device: the board's OV cut (325 V)
+- **Stops ARM at VCAP 1.12 V** (150 V; R27 82.5 kΩ since 2026-12-09), for stage 1. A convenience, not a safety device: the board's OV cut (333 V)
   is the limit. The ESP32 ADC reads within about 3-5 % with this ~100 kΩ source (INF; round 4 R4-3 corrected an
-  optimistic 2-3 %), so about 143-157 V; read VCAP with the meter too. At 11 dB it saturates near 3.1 V; the OV cut now reads 2.28-2.59 V,
+  optimistic 2-3 %), so about 143-157 V; read VCAP with the meter too. At 11 dB it saturates near 3.1 V; the OV cut now reads 2.36-2.63 V,
   so the sketch can follow stage 2 to the cut, but **stage 2 values still come from the meter** (the ADC's 3-5 %). It also stops everything if VCAP passes 1.24 V (~166 V) outside `FULL`.
 - **Before first use, check ARM with the meter** (Hz and duty modes on J2 "3 ARM"): 40 kHz, about 7 %. Never run on a board yet.
 - **Drops ARM and FIRE when the battery goes** (VBAT on J2 under 2.5 V), as the collar's MCU would: it runs from
@@ -24,7 +24,7 @@ because its Arduino core is already on this laptop; any 3.3 V microcontroller wi
 | 2 GND | GND |
 | 3 ARM | GPIO25 |
 | 4 FIRE | GPIO26 |
-| 5 VCAP | GPIO35 (direct: 0-3.12 V at the 418 V fault ceiling) |
+| 5 VCAP | GPIO35 (direct: 0-3.30 V at the 442 V fault ceiling) |
 | 1 VBAT | 1 MΩ to GPIO34; from GPIO34 to GND another 1 MΩ and 10 nF (reads VBAT / 2; adds 1.9 µA to T2's reading) |
 
 Power the ESP32 from a laptop's USB, **the laptop on its own battery, charger unplugged**: board GND then goes to
@@ -51,12 +51,12 @@ It prints VCAP (and the store volts, ×133.8), VBAT, ARM and FIRE every 100 ms.
 // Wiring (J2 on the board, terminal numbers on the silkscreen):
 //   J2 "2 GND"  -> ESP32 GND
 //   J2 "3 ARM"  -> GPIO25          J2 "4 FIRE" -> GPIO26
-//   J2 "5 VCAP" -> GPIO35 (direct: 0-3.12 V at the 418 V fault ceiling)
+//   J2 "5 VCAP" -> GPIO35 (direct: 0-3.30 V at the 442 V fault ceiling)
 //   J2 "1 VBAT" -> 1M -> GPIO34, and 1M + 10nF from GPIO34 to GND (reads VBAT/2)
 // Serial 115200, each command then Enter: t charge to 1.12 V and stop | p charge, stop, 50 ms, one FIRE edge | F FIRE level toggle
 //   H / L / O  ARM held high / low / open | h hold about 0.82 V (for T8) | x stop all | FULL then Enter: 60 s, no stop
 // ARM is 40 kHz, 1.7 us high (docs/bringup-a.md "Drive"). The 1.12 V stop is a convenience, not a safety device:
-// the board's own OV cut (325 V) is the limit. ADC error about 2-3 %: check VCAP with the meter.
+// the board's own OV cut (333 V) is the limit. ADC error about 2-3 %: check VCAP with the meter.
 
 const int PIN_ARM = 25, PIN_FIRE = 26, PIN_VCAP = 35, PIN_VBAT = 34;
 const uint32_t ARM_HZ = 40000;
