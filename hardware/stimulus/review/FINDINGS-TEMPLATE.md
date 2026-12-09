@@ -12,10 +12,11 @@ Would I order these files as they are? **<yes / no>**: <one sentence why>.
 | Task | Status | Finding IDs | What I did (command, file, calculation) |
 | --- | --- | --- | --- |
 | TK1 Fab files | <OK / FINDING / PARTLY / NOT CHECKED> | | |
-| TK2 <area> | | | |
-| TK3 <area> | | | |
-| TK4 <area> | | | |
-| TK5 These docs | | | |
+| TK2 HV clearance | | | |
+| TK3 Pulse loops | | | |
+| TK4 Netlist vs datasheets | | | |
+| TK5 Silk and hand parts | | | |
+| TK6 These docs | | | |
 | TK99 Beyond the list | | | |
 
 Status: OK = checked and found right; FINDING = see the table below; PARTLY = say what is left; NOT CHECKED = say why

@@ -152,6 +152,22 @@ def write(board, rot, parts, fps, nf, OUT):
     with open(os.path.join(OUT, 'not-fitted.csv'), 'w', newline='') as fh:
         w = csv.writer(fh); w.writerow(['Designator', 'Reason'])
         for ref in sorted(nf, key=refkey): w.writerow([ref, nf[ref]])
+    # plain-text lists for a reviewer without KiCad (a chat model): every footprint and every net, board mm, Y down
+    with open(os.path.join(OUT, 'stimulus_a-parts.txt'), 'w') as fh:
+        fh.write('# ref | value | LCSC | x mm | y mm | rot deg | fitted by  (board origin top-left, Y down; KiCad frame)\n')
+        for ref in sorted(fps, key=refkey):
+            f = fps[ref]; who = 'JLC' if ref in rot else 'owner' if ref in HAND else 'not fitted'
+            fh.write(f"{ref} | {f.GetValue()} | {parts.get(ref, {}).get('lcsc', '')} | {T(f.GetPosition().x) - 50:.2f} | "
+                     f"{T(f.GetPosition().y) - 50:.2f} | {f.GetOrientationDegrees() % 360:.0f} | {who}\n")
+    nets = {}
+    for f in fps.values():
+        for pad in f.Pads():
+            if pad.GetNetname(): nets.setdefault(pad.GetNetname(), []).append(f"{f.GetReference()}.{pad.GetNumber()}")
+    with open(os.path.join(OUT, 'stimulus_a-nets.txt'), 'w') as fh:
+        fh.write('# net (class) : pads   classes: board/stimulus_a.kicad_pro, rules: board/stimulus_a.kicad_dru\n')
+        for n in sorted(nets):
+            nc = board.FindNet(n).GetNetClassName()
+            fh.write(f"{n} ({nc}): {' '.join(sorted(nets[n], key=lambda x: refkey(x.split('.')[0])))}\n")
     with open(os.path.join(OUT, 'owner-parts.csv'), 'w', newline='') as fh:
         w = csv.writer(fh); w.writerow(['Designator', 'Value', 'LCSC Part #', 'Qty', 'Note'])
         for ref in HAND: w.writerow([ref, parts[ref]['value'], parts[ref]['lcsc'], 1, HAND[ref]])
