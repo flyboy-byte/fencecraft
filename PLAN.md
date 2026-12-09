@@ -136,7 +136,8 @@ gain with position-based sound). Stopped at a good point: item 1 needs only the 
 clears it)? Asked 2026-12-07, answer "Idk". Cow loudness modelling: only if sweeps or openpasture matter again.
 
 ## Later (not this week)
-Buying hardware (needs money) · GPS log beside a fence (waits for the board) · the test lab (off) · cow-model work ·
+Buying hardware (needs money; on the books, LEANING owner 2026-12-08: one Wio Tracker L1 Lite as collar + one Heltec Wireless
+Tracker V1.1 as base, for a GNSS side-by-side; not ordered. Both build: `firmware/collar/boards/`) · GPS log beside a fence (waits for the board) · the test lab (off) · cow-model work ·
 GPS mode default and false warnings near the line · Android app packaging · shared ranch logins · offline herd data ·
-backup restore practice · delete old database dumps holding visitor IPs by 2026-12-30. Every older item with its detail:
+backup restore practice · event queue rewrites ~1 KB of flash twice per event (`collar.cpp:144`, `:531`): append records instead · delete old database dumps holding visitor IPs by 2026-12-30. Every older item with its detail:
 [history/open-items-to-2026-12-07.md](docs/history/open-items-to-2026-12-07.md).
