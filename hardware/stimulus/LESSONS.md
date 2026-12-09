@@ -52,3 +52,7 @@ netlist before layout.
   (Round 3, 2026-12-09.)
 - **A script that prints FAIL and exits 0 passes the runner.** `sim/marx_system.py` did; `run_all.py` now treats a last
   line starting FAIL as a fail (round 3 GP3-04).
+- **A sim that idealises the block in question proves nothing about it.** `sim/system.py` modelled the ARM charge pump as
+  an ideal 4.5 V source, and its OV-cut and interlock passes rested on that. The real pump (two Schottkys off a 3.3 V
+  wave) gives ~1-1.5 V, below the comparator's supply minimum and far below the reference's bias. Four layout audits
+  never saw it; the first part-by-part datasheet pass did (2026-12-09). Model the real circuit where the doubt is.

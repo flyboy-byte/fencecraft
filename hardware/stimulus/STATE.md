@@ -21,6 +21,22 @@ No. Checked against the pcb-design skill's stages:
 **So:** back to stage 1, then stage 2, before any more review. The E-series (`review/ENGINEERING-AUDIT.md`) waits; the
 E1 pack was built but is not to be sent (owner: "we're not ready for another review").
 
+## Parts stage findings (started 2026-12-09, owner: requirements and parts in parallel)
+From the datasheets (`datasheets/`, git-ignored) and first principles. Severity as in the audits. Not yet fixed.
+| ID | Sev | Part | Finding | Evidence |
+| --- | --- | --- | --- | --- |
+| P1 | BUG | U3, R11 (OV cut reference) | U3 can't get its minimum current. R11's reason assumes CHGF = 4.5 V; the pump (D7, two Schottkys off the 3.3 V ARM wave through C7) can't exceed ~3.3 V − 2 Vf ≈ 2.7 V. U3 needs ≥ 60 µA (HGSEMI LM4041 datasheet, IRMIN 60 µA max) → CHGF ≥ 1.225 V + 60 µA × 47 kΩ = 4.05 V | first principles + datasheet |
+| P2 | BUG | U2, the pump (B4) | CHGF sits at ~1.05 V (ARM 40 kHz, 1.7 µs), 1.11 V (45 kHz, the firmware's rate at 0 V) and 1.49 V (500 kHz, its top rate), all below the TLV7031's 1.6 V minimum supply (TI datasheet 7.3): the OV cut may not work at any rate. `sim/system.py` modelled the pump as an ideal 4.5 V source behind 1 kΩ, so its OV-cut pass assumed this away | `sim/pump_chgf.cir` (real pump, R14/R11/D8/Q5/Q6 loads; BAT54S as a generic Schottky, INF) |
+| P3 | RISK | Q6 interlock (B7) | Q6's base comes from CHGF through R30 (100 kΩ): at ~1 V, a few µA. Whether it holds FT low against a FIRE edge through C12 needs working out; the system sim used the 4.5 V pump | from P2; E6 question |
+| P4 | NOTE | C3 (polymer, 220 µF 10 V) | Leakage spec: ≤ 0.2CV or 500 µA, whichever is greater = 500 µA max (jieerrui datasheet), not ~140 µA as `bringup-a.md` T2 says | datasheet |
+| P5 | RISK | R16, R17 (dump, FOJAN FRP2512 10 kΩ 2 W) | 200 V working / 400 V overload (datasheet table 8). Each sees ~168 V at the start of a dump from 337 V, ~209 V if the TVS backup ever holds the store at its ~418 V ceiling. No single-pulse energy rating in the datasheet; each takes ~0.48 J per dump | datasheet + arithmetic |
+| P6 | RISK | C6B (JURCC 6.8 µF 500 VDC PP film) | dv/dt rating not in the datasheet text (likely in an image). Discharge dv/dt ≈ I/C: ~280 A from 16.8 µF ≈ 17 V/µs; from 6.8 µF alone ≈ 41 V/µs. Film caps in this body can be rated well below that (INF) | arithmetic; rating to find |
+| P7 | UNKNOWN | C6 (KNSCHA MPD106K2HFSKN5V8P0, 10 µF) | No datasheet anywhere we looked; its 500 V rating is read from the part name | — |
+| P8 | BUG (req.) | J1, J3 (JST, -25 °C), D20 (LED, -30 °C) | Below the -40 °C requirement (owner, 2026-12-09) | datasheets |
+| P9 | NOTE | C1/C2, U1/U5 | C1/C2 (CL21A226MAQNNNE) listed obsolete; the TECH PUBLIC 74LVC1G17 datasheet is image-only (no text to check) | catalogue, file |
+| P10 | RISK | Q1 (HL2310A, 60 V) | Drain = VBAT + reflected store/10.2 + leakage spike: ~37 V + spike normally, ~45 V + spike at the 418 V TVS ceiling. The clamp (D2, C5, R5) sets the spike; not yet worked out | arithmetic; E4 |
+| P11 | OK | U2 inputs unpowered | TLV7031 inputs are rated to 7 V whatever the supply (TI 7.1), so OVD (≤ 1.6 V at 418 V) is safe when U2 is unpowered | datasheet |
+
 ## Stages
 Mark a stage done only when its exit condition is true. Strike through, don't delete.
 

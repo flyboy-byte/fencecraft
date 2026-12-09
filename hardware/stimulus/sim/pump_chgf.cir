@@ -1,0 +1,34 @@
+* pump rail CHGF with its real loads (parts stage, 2026-12-09). Set VARM for the rate: 40k 1.7u 25u bench; 500k 1.67u 2.0u top. Run: ngspice -b sim/pump_chgf.cir
+VARM arm 0 PULSE(0 3.3 0 20n 20n 1.7u 25u)
+R13 arm a 1k
+C7 a pmp 100n
+DA 0 pmp DSK
+DB pmp chgf DSK
+C8 chgf 0 100n
+R14 chgf 0 10k
+R11 chgf vref 47k
+* LM4041-1.2 as a 1.225 V shunt with a sharp knee (ideal: reports its current)
+VREF1 vk 0 1.225
+DREF vref vk DID
+DP2 chgf chgs DSK
+C9 chgs 0 1u
+R15 chgs 0 220k
+R22 chgs b5 100k
+Q5 c5 b5 0 QN
+RC5 c5 0 1Meg
+R30 chgf b6 100k
+Q6 c6 b6 0 QN
+RC6 c6 0 1Meg
+.model DSK D(Is=1e-6 Rs=2 N=1.05 Cjo=10p)
+.model DID D(Is=1e-14 N=0.05)
+.model QN NPN(Is=6.7e-15 Bf=150 Vaf=74)
+.tran 0.2u 40m 0 0.2u
+.control
+run
+meas tran vchgf AVG v(chgf) from=30m to=40m
+meas tran iref AVG i(VREF1) from=30m to=40m
+meas tran vchgs AVG v(chgs) from=30m to=40m
+let tend = time[length(time)-1]
+echo "END $&tend"
+.endc
+.end
