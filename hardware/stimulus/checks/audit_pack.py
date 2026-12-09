@@ -39,6 +39,7 @@ def main(rev, files):
     pf = os.environ.get('AUDIT_PROMPT', 'review/PROMPT.md')   # AUDIT_PROMPT / AUDIT_HANDOFF: another prompt or brief (engineering series)
     prompt = open(pf).read() if os.path.exists(pf) else PROMPT
     open(os.path.join(dst, 'PROMPT.md'), 'w').write(prompt.replace('{rev}', rev).replace('{head}', head))
+    m = None
     if os.environ.get('AUDIT_HANDOFF'):
         open(os.path.join(dst, 'HANDOFF.md'), 'w').write(open(os.environ['AUDIT_HANDOFF']).read())
     else:
@@ -76,7 +77,7 @@ def main(rev, files):
     print(f'audit pack: {dst}/ ({len(os.listdir(dst))} files, read-only). Paste PROMPT.md first, then attach the rest.')
     for f in missing:
         print(f'  not included (not found): {f}')
-    if not m or re.search(r'<[^>\n]+>', m.group(0)):
+    if not os.environ.get('AUDIT_HANDOFF') and (not m or re.search(r'<[^>\n]+>', m.group(0))):
         print('  WARNING: the hand-off in AUDIT.md still has <placeholders>; fill it before sending')
     return 0
 

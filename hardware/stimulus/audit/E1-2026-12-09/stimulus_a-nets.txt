@@ -1,0 +1,55 @@
+# net (class) : pads   classes: board/stimulus_a.kicad_pro, rules: board/stimulus_a.kicad_dru
+ACIN (Default): C4.2 D1.1 Q2.3 Q3.3 R1.1 U1.2
+ARM (Default): C4.1 J1.3 J2.3 R13.1
+CHGF (Default): C8.1 D7.2 D8.2 R11.1 R14.1 R30.1 U2.5
+CHGS (Default): C9.1 D8.1 R15.1 R22.1
+CLP (Default): C5.1 D2.1 R5.1
+DG (Default): C10.1 D9.1 Q4.1 Q5.3 R21.2
+DM1 (MV2,Default): R16.2 R17.1
+DMPD (HV,Default): Q4.3 R17.2
+DRAIN (PWR,Default): D2.2 Q1.3 T1.4
+E2 (PWR,Default): E2.1 R40.1
+FB (Default): Q7.1 R31.2
+FIRE (Default): C12.1 J1.4 J2.4 R28.1
+FT (Default): C12.2 Q6.3 R29.1 U5.2
+GATE (Default): Q1.1 R2.2
+GBUF (Default): R2.1 U1.4
+GF1 (MV1,Default): R18.2 R19.1
+GF2 (MV2,Default): R19.2 R20.1
+GF3 (MV3,Default): R20.2 R21.1
+GND (PWR,Default): C1.2 C2.2 C3.2 C6.2 C8.2 C9.2 C10.2 C11.2 C14.2 C6B.2 D1.2 D4.2 D6.2 D7.1 D9.2 D11.2 D20.1 J1.2 J1.MP J1.MP J2.2 J3.2 J4.1 Q2.2 Q3.2 Q4.2 Q5.2 Q6.2 R1.2 R3.2 R10.2 R14.2 R15.2 R27.2 R28.2 R29.2 R35.2 R36.2 R38.2 R40.2 R200.2 R203.2 R271.2 U1.3 U2.2 U3.2 U5.3
+GO (Default): C13.1 J5.1 Q8.3 R32.2 R33.1
+HB (Default): Q5.1 R22.2
+HIT (Default): D11.1 J1.6 J2.6 R37.2
+HPK (Default): C14.1 D10.1 R37.1 R38.1
+HV (HV,Default): C6.1 C6B.1 D3.1 D4.1 D5.1 R6.1 R16.1 R18.1 R23.1 R400.1 T2.P1
+IB (Default): Q6.1 R30.2
+LC1 (MV1,Default): R400.2 R410.1
+LC2 (MV2,Default): R410.2 R420.1
+LC3 (MV3,Default): R420.2 R430.1
+LEDA (Default): D20.2 R430.2
+LEDG (Default): R31.1 R271.1 U5.4
+OV1 (MV1,Default): R6.2 R7.1
+OV2 (MV2,Default): R7.2 R8.1
+OV3 (MV3,Default): R8.2 R9.1
+OVD (Default): R9.2 R10.1 U2.3
+OVOUT (Default): R12.1 U2.1
+PMA (Default): C7.1 R13.2
+PMP (Default): C7.2 D7.3
+QB (Default): Q2.1 R4.2
+QOVB (Default): Q3.1 R12.2
+RET (PWR,Default): D10.2 R36.1 T2.S2
+SA (HV,Default): R200.1 R202.1 T1.2
+SB (HV,Default): R201.1 R203.1 T1.3
+SCRK (PWR,Default): C13.2 Q8.1 R33.2 R35.1
+SEC (HV,Default): D3.2 R201.2 R202.2
+SRC (PWR,Default): Q1.2 R3.1 R4.1
+SW (HV,Default): Q8.2 T2.P2
+TRIG (Default): Q7.2 R32.1
+TVM (MV2,Default): D5.2 D6.1
+VBAT (PWR,Default): C1.1 C2.1 C3.1 C5.2 J1.1 J2.1 J3.1 Q7.3 R5.2 T1.1 U1.5 U5.5
+VCAP_ADC (Default): C11.1 J1.5 J2.5 R26.2 R27.1
+VREF (Default): R11.2 U2.4 U3.1
+VS1 (MV1,Default): R23.2 R24.1
+VS2 (MV2,Default): R24.2 R25.1
+VS3 (MV3,Default): R25.2 R26.1
