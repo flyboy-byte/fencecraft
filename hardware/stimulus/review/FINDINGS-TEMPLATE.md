@@ -11,12 +11,13 @@ Would I order these files as they are? **<yes / no>**: <one sentence why>.
 
 | Task | Status | Finding IDs | What I did (command, file, calculation) |
 | --- | --- | --- | --- |
-| TK1 Fab files | <OK / FINDING / PARTLY / NOT CHECKED> | | |
-| TK2 HV clearance | | | |
-| TK3 Pulse loops | | | |
-| TK4 Netlist vs datasheets | | | |
-| TK5 Silk and hand parts | | | |
-| TK6 These docs | | | |
+| TK1 DRC in KiCad, rules fire | | | |
+| TK2 New pads J4/J5 and swap recipes | | | |
+| TK3 Schematic against netlist and board | | | |
+| TK4 Bring-up plan and dummy load | | | |
+| TK5 Provenance: one commit, zip hash | | | |
+| TK6 Round-1 fixes really fixed | | | |
+| TK7 These docs | | | |
 | TK99 Beyond the list | | | |
 
 Status: OK = checked and found right; FINDING = see the table below; PARTLY = say what is left; NOT CHECKED = say why
