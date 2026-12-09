@@ -1,6 +1,6 @@
 {
  "date": "2026-12-09",
- "git_head": "66a3ada",
+ "git_head": "c287ad8",
  "results": [
   {
    "name": "charger sim, current design: 0.33 J to ~312 V on 6.8 uF (ngspice)",
@@ -74,7 +74,7 @@
   },
   {
    "name": "system sim, film MARX in two phases (known fail: T3 precondition; see t3_early)",
-   "status": "pass",
+   "status": "fail",
    "summary": "FAIL film Marx system sim: T3 {'isec_pk_at_fire': 3.0952717e-07, 'vcap_0p49': 312.98953707285, 'vcap_0p7': 300.25265384925}",
    "files": {
     "sim/marx_system.py": "ae70cedffdeb"
@@ -110,13 +110,13 @@
    }
   },
   {
-   "name": "board A: the custom DRC rules fire (deliberate breaks in a copy: HV-LV, HV-PWR, HV-MV3, a foreign track inside Q4, MV1-LV, edge)",
-   "status": "pass",
-   "summary": "rules fire: all cases PASS",
+   "name": "board A: the custom DRC rules fire (deliberate breaks in a copy: HV-LV, HV-PWR, HV-MV3, a foreign track inside Q4, MV1-LV, HV-HV, edge)",
+   "status": "fail",
+   "summary": "rules fire: FAILED",
    "files": {
     "board/stimulus_a.kicad_pcb": "5f5ad726e288",
     "board/stimulus_a.kicad_dru": "e07352e70872",
-    "checks/rules_fire.py": "cbaedba1d2d6"
+    "checks/rules_fire.py": "4066a439c014"
    }
   },
   {

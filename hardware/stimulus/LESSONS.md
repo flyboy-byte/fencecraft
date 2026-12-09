@@ -42,9 +42,10 @@ netlist before layout.
 - **A courtyard exemption covers whatever crosses the courtyard.** `intersectsCourtyard` exempted any track passing
   through Q4 or T1, not only the part's own copper. Now limited to the part's own nets; a fire case proves a foreign
   track still fails (round 2 F5).
-- **A pcbnew object made in a helper can vanish.** `rules_fire.py`'s foreign-track case failed 2 of 4 runs: the
-  PCB_TRACK made in a function and added with `board.Add` was likely freed when the function returned (INFERRED; keeping
-  a reference made 4 of 4 runs pass). Keep a reference to anything you add until the board is saved.
+- ~~**A pcbnew object made in a helper can vanish.**~~ Wrong guess (2026-12-09): keeping a reference didn't stop the
+  flaky foreign-track case. **The real cause: KiCad's DRC reports only the first error on each track** unless run
+  with `--all-track-errors`, and which error is "first" varies between runs. A mutation that breaks two rules passed or
+  failed by chance. Now every DRC call in `checks/` passes the flag; 6 of 6 runs pass under a clean environment.
 - **A test track that touches copper joins that net.** The first HV-HV rules-fire case laid an SW track across C6B's
   HV pad; the saved copy put it on net HV, so DRC had nothing to report and the case "failed" for a reason that had
   nothing to do with the rule. Place mutation copper on a stretch with no other copper, and check the net after saving.

@@ -15,6 +15,8 @@ def main(kind, path, *flags):
     out = os.path.join(os.environ.get('CHECKS_REPORT_DIR', 'checks/out'), f'{os.path.splitext(os.path.basename(path))[0]}-{kind}.json')
     sev = [] if '--all' in flags else ['--severity-error']
     cmd = ['kicad-cli', 'pcb' if kind == 'drc' else 'sch', kind, *sev, '--format', 'json', '-o', out, path]
+    if kind == 'drc':   # every error on a track, not only the first found (which varies run to run)
+        cmd.insert(3, '--all-track-errors')
     r = subprocess.run(cmd, capture_output=True, text=True)
     try:
         d = json.load(open(out))

@@ -26,9 +26,11 @@ mm = pcbnew.FromMM
 
 
 def drc(path):
+    # --all-track-errors: without it KiCad reports only the first error found on each track, and which one is first
+    # varies between runs; a test track that breaks two rules then passed or failed by chance (2026-12-09)
     with tempfile.TemporaryDirectory() as td:
         j = os.path.join(td, 'd.json')
-        subprocess.run(['kicad-cli', 'pcb', 'drc', '--format', 'json', '-o', j, path], capture_output=True)
+        subprocess.run(['kicad-cli', 'pcb', 'drc', '--all-track-errors', '--format', 'json', '-o', j, path], capture_output=True)
         return json.load(open(j))['violations']
 
 
@@ -65,7 +67,7 @@ def foreign_track(b):
     t.SetStart(pcbnew.VECTOR2I(c.x - mm(0.8), y)); t.SetEnd(pcbnew.VECTOR2I(c.x + mm(0.8), y))
     t.SetWidth(mm(0.2)); t.SetLayer(pcbnew.F_Cu); t.SetNet(b.FindNet('HIT'))
     b.Add(t)
-    KEEP.append(t)   # pcbnew's Python wrapper may free a new track when it goes out of scope, even after Add (flaky, 2026-12-09)
+    KEEP.append(t)   # kept alive until saved (harmless; a wrong first guess at the flaky case, 2026-12-09)
 
 
 def hv_track(b):

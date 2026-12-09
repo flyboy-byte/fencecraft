@@ -182,10 +182,10 @@ sims). The adjudication is a reviewer's view, not an owner decision.
 | GP3-04 | BUG (reporting) | run_all.py | Film-Marx entry "pass" with a FAIL summary (script exits 0) | Report the outcome | fixed: a last line starting FAIL is a fail (advisory, so it doesn't block) |
 | R3-4 | NOTE | schematic | One page drawing the pulse loop and secondary return as closed paths | Optional | not done (optional; would change design files) |
 | R3-5 / GP3-09 | NOTE | PLAN.md, assembly-a.pdf | 95 × 75 mm stale; T1B/C4B in the parts table with no footprint | Fix | fixed: 95 × 83 mm; T1B, C4B read "no footprint" |
-| GP3-05 | RISK | rules_fire.py | Same-class rules have no mutation case | One HV-HV case | fixed: HV-HV case fires (1.5 mm vs 2.5 mm); MVn-MVn not added |
+| GP3-05 | RISK | rules_fire.py | Same-class rules have no mutation case | One HV-HV case | fixed: HV-HV case fires (1.5 mm vs 2.5 mm); MVn-MVn not added. Also found: the foreign-track case was flaky because DRC reports one error per track by default; `--all-track-errors` now in every DRC call in checks/ |
 | GP3-06 | NOTE | silk | 58 silk warnings (29 pairs) | Look in JLC's preview | owner, with the rotation look (ORDERS.md step 4) |
 | GP3-02 | NOTE | pack | Checks commit 66a3ada vs pack 52a1930 | Explain | fixed: INDEX now names the checks commit and the files changed since |
 | GP3-07 | NOTE | schematic | Schematic and CSV share a generator: consistency is not electrical proof | — | accepted (reading, not sign-off) |
-| GP3-10 | BLOCKER (bench readiness, GP) | — | No competent, equipped reviewer has established a controlled purpose for energising this board | (GP) qualified sign-off before order | open: the owner's call; the adjudicator (Claude) rates it a bench-operation gate, not an order gate |
+| GP3-10 | BLOCKER (bench readiness, GP) | — | No competent, equipped reviewer has established a controlled purpose for energising this board | (GP) qualified sign-off before order | accepted for ordering: owner, 2026-12-09, "Chat's trippin" (CHOSEN, owner). Stays as the bench-operation gate in PLAN |
 | GP3-11 / 12 | NOTE | PLAN.md | Qualification open; bench vs product governance | Name a bench gate | fixed: PLAN names a bench-operation gate (handling sheet + stage 1); who signs it is the owner's |
 

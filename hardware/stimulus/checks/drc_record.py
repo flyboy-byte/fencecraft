@@ -23,7 +23,7 @@ def main():
     base = os.path.splitext(PCB)[0]
     with tempfile.TemporaryDirectory() as td:
         j = os.path.join(td, 'd.json')
-        subprocess.run(['kicad-cli', 'pcb', 'drc', '--severity-all', '--format', 'json', '-o', j, PCB], capture_output=True)
+        subprocess.run(['kicad-cli', 'pcb', 'drc', '--all-track-errors', '--severity-all', '--format', 'json', '-o', j, PCB], capture_output=True)
         d = json.load(open(j))
     ver = subprocess.run(['kicad-cli', 'version'], capture_output=True, text=True).stdout.strip()
     b = pcbnew.LoadBoard(PCB)
