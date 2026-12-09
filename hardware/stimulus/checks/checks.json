@@ -145,6 +145,18 @@
   ]
  },
  {
+  "name": "board A: the custom DRC rules fire (deliberate breaks in a copy: HV-LV, MV1-LV, edge)",
+  "cmd": [
+   "python3",
+   "checks/rules_fire.py"
+  ],
+  "files": [
+   "board/stimulus_a.kicad_pcb",
+   "board/stimulus_a.kicad_dru",
+   "checks/rules_fire.py"
+  ]
+ },
+ {
   "name": "board A: no via drill in an SMD pad",
   "cmd": [
    "python3",

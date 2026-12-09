@@ -49,6 +49,11 @@ SCR/D4 surge margin; 25 kV insulation). Simulation stops here. Bench steps and p
 fab files built and checked (`hardware/stimulus/board/`, `gen/gen_board_a.py`, `gen/fab_a.py`). 95 × 75 mm, 84 JLC-placed
 parts all in stock, 4 hand-soldered, transformer off board on wire pads. Not released, not ordered: one audit round,
 then `checks/release.py`, then the owner orders (steps: `hardware/stimulus/ORDERS.md`). Est. $90-120 for 2 assembled [unchecked].
+**Round 1 audit (2026-12-09, Claude + ChatGPT merged):** provenance fixed (byte-stable zip, one commit), swap pads for the
+SCR and D4 added (J4 GND, J5 gate), datasheet pin check done; documentation set (drawn schematic, wiring, assembly,
+handling sheet) in progress. Two gates, kept apart: **order gate** = audit round with no open BLOCKER/BUG, docs set,
+release.py; **use gate** (animals, product claims) = the three physical blockers. In parallel with the board order,
+the cheapest first measurement is still a bought fence-energiser spare transformer (owner's purchase), needing no board.
 Reordered 2026-12-07 (owner, #115): evidence first. Why: [the three-part thesis](docs/audits/claude-three-part-thesis-2026-12-07.md).
 | # | Item | Done when |
 |---|---|---|

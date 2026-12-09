@@ -71,9 +71,21 @@ Severity: BLOCKER = don't order; BUG = wrong but workable; RISK = could bite (st
 NOTE. Then: what was checked and found correct, and what couldn't be checked.
 
 ## Rounds
-### Round 1 — <YYYY-MM-DD>, <auditor>
-Commit: <short hash audited>
-Verdict: <would I order these files as they are?>
+### Round 1 — 2026-12-09, Claude ("CL") and ChatGPT ("GP"), merged by the owner's reviewer
+Commit: 02416da (pack `audit/A-2026-12-09`). Raw report: `audit/FINDINGS-A-round1-merged-2026-12-09.md` (kept as written).
+Verdict: not yet: provenance trail, a swap path for the switch and diode, a reviewed layout and a documentation set.
+"Logan's definition" of ready-to-order (layout plus schematics, wiring and assembly docs) is quoted by the reviewer;
+taken as the owner's word as relayed, not heard here directly.
 
 | ID | Severity | Location | Evidence (numbers) | Smallest fix | Status |
 | --- | --- | --- | --- | --- | --- |
+| CL1/GP-F1 | BLOCKER | last_run.json vs pack | `fab_a.py` and the gerber zip hashes differ from the recorded run; 5 recorded inputs not in the pack. Confirmed here: fab_a.py changed after the run (parts/nets lists added), and the zip wasn't byte-stable | One commit for checks, pack and release; byte-stable zip; ship the inputs | fixed (this round): zip now byte-stable (same hash on rerun); pack rebuilt from one commit after `run_all.py`, with the sim inputs and the netlist |
+| CL2 | RISK | Q4, T1, D4, Q8 | Smallest gaps under the HV rule are all inside declared part exemptions (Q4 0.53 mm, T1 1.2 mm); fine by maker ratings, thin for surface creepage on an uncoated bench board | Coat the HV area, or stay ≤ 150 V until coated | accepted: bench step in the handling sheet (coat before charging above 150 V); `rules_fire.py` now proves the rules fire |
+| CL3 | BUG | Q8, D4 | The board can't try another SCR or a bigger diode without ruining pads | Wire pads in parallel, not fitted | fixed: J4 (GND) beside P1 and J5 (SCR gate); lift R35 to isolate Q8, lift D4 to swap the diode; board 75 → 83 mm tall |
+| CL4 | NOTE | shunt, returns | Every secondary amp passes R36; copper heating ~1-2 K per pulse | none | agreed |
+| CL5 | NOTE | B5, D20 | 0.8 J; bleed ~35 s tau; LED faint; secondary 21-24 kV open | Handling sheet; a defined discharge point | fixed: J4 + P1 is the bleed pair (silk "BLEED"); handling sheet in `docs/` |
+| CL6 | NOTE | CANDIDATE.md | D4 sizing listed as ordinary design work and as blocker 2 | Keep under blocker 2 only | fixed |
+| CL7 | NOTE | PLAN.md | Spare-transformer measurement dropped from the dated order | Measure it in parallel with the board | fixed (PLAN.md) |
+| GP-F3 | NOTE | — | Physical qualification open | Separate an order gate from a use gate | fixed (PLAN.md) |
+| GP-F4 | NOTE | pack INDEX | Generate / record / review / authorise are different states | Say which state the pack is in | fixed (PROMPT.md) |
+| TK4 | done here | gen_sch.py | Not checked by the reviewers | Datasheet pin table | done: `docs/pin-check-a.md`, every multi-pin part matches |

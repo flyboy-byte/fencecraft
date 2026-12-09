@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Prove the custom DRC rules fire: break a copy of the board on purpose and require KiCad's DRC to report it.
+
+  python3 checks/rules_fire.py [board/stimulus_a.kicad_pcb]
+
+Round 1 lesson (LESSONS.md, 2026-12-09): rules written `A.NetClass == 'HV'` never fired because KiCad 10 names the class
+'HV,Default', and the DRC was clean for the wrong reason. Each case moves one low-voltage part next to a higher-voltage
+net in a temporary copy (with the .kicad_pro and .kicad_dru beside it) and expects a clearance error naming the rule:
+  HV-LV   R37 (HIT peak hold, LV) dropped 1.5 mm from the HV trunk         expects rule 'HV-LV'   (2.5 mm)
+  MV1-LV  R37 dropped 0.8 mm beside an MV1 chain node (R7 pad 1, OV1)      expects rule 'MV1-LV'  (1.25 mm)
+  edge    R37 at the board edge                                              expects an edge clearance error
+Exit 0 only if every case fires and the unbroken board has no clearance error.
+"""
+import json, os, shutil, subprocess, sys, tempfile
+
+import pcbnew
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PCB = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'board', 'stimulus_a.kicad_pcb'))
+mm = pcbnew.FromMM
+
+
+def drc(path):
+    with tempfile.TemporaryDirectory() as td:
+        j = os.path.join(td, 'd.json')
+        subprocess.run(['kicad-cli', 'pcb', 'drc', '--format', 'json', '-o', j, path], capture_output=True)
+        return json.load(open(j))['violations']
+
+
+def case(name, move, want):
+    with tempfile.TemporaryDirectory() as td:
+        base = os.path.splitext(PCB)[0]
+        for ext in ('.kicad_pro', '.kicad_dru'):
+            shutil.copy(base + ext, os.path.join(td, 'b' + ext))
+        b = pcbnew.LoadBoard(PCB)
+        move(b)
+        p = os.path.join(td, 'b.kicad_pcb'); b.Save(p)
+        v = drc(p)
+    hit = [x for x in v if want(x)]
+    print(f"{'ok  ' if hit else 'FAIL'} {name}: {hit[0]['description'][:90] if hit else 'no violation reported'}")
+    return bool(hit)
+
+
+def put(ref, x, y):
+    def f(b):
+        fp = b.FindFootprintByReference(ref)
+        fp.SetPosition(pcbnew.VECTOR2I(x, y))
+    return f
+
+
+def main():
+    base = [x for x in drc(PCB) if x['type'] == 'clearance' and x['severity'] == 'error']
+    print(f"{'ok  ' if not base else 'FAIL'} unbroken board: {len(base)} clearance errors")
+    b = pcbnew.LoadBoard(PCB)
+    trunk = [t for t in b.GetTracks() if t.GetNetname() == 'HV' and t.IsLocked() and pcbnew.ToMM(t.GetLength()) > 40][0]
+    tx = trunk.GetStart().x
+    ty = (trunk.GetStart().y + trunk.GetEnd().y) // 2
+    pad = [p for p in b.FindFootprintByReference('R7').Pads() if p.GetNetname() == 'OV1'][0]
+    px, py = pad.GetPosition().x, pad.GetPosition().y
+    edge = b.GetBoardEdgesBoundingBox()
+    ok = not base
+    ok &= case('HV-LV', put('R37', tx - mm(0.75 + 1.5 + 1.5), ty), lambda x: "'HV-LV'" in x['description'] or "'HV-PWR'" in x['description'])
+    ok &= case('MV1-LV', put('R37', px, py + mm(0.9 + 0.8 + 0.7)), lambda x: "'MV1-LV'" in x['description'] or "'MV1-PWR'" in x['description'])
+    ok &= case('edge', put('R37', edge.GetRight() - mm(0.6), edge.GetTop() + mm(30)), lambda x: 'edge' in x['type'])
+    print('rules fire:', 'all cases PASS' if ok else 'FAILED')
+    return 0 if ok else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

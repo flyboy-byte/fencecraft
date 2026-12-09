@@ -85,8 +85,10 @@ A larger core (ETD44/49) means fewer turns and more room.
 
 **Ordinary design work, desk:** ~~VCAP-rise firmware rule~~ done 2026-12-08 (`STIM_FAULT_NO_RISE`, < 50 V at 300 ms,
 host tests; not on a board); ~~the 1 J cap with tolerances~~ settled 2026-12-08: 1 J is nominal; ~1.07 J at tolerance
-with nothing failed is accepted (owner, #113); D4 sizing; TVS dissipation if the OV cut fails while ARM runs (fails short:
-safe, ends the unit). No board file until A vs D is decided.
+with nothing failed is accepted (owner, #113); ~~D4 sizing~~ moved to blocker 2 only (round 1 CL6: no vendor data at 100-200 A,
+20 µs, so desk work can't settle it); TVS dissipation if the OV cut fails while ARM runs (fails short: safe, ends the unit).
+~~No board file until A vs D is decided.~~ Overtaken 2026-12-08 by the owner ("just make the pulse board"): rev A is the bench
+rig that answers the blockers, with swap pads for the switch and diode (round 1 CL3).
 
 ### Single faults (review's netlist reading, not simulated)
 | Fault | Result | Sim? |
@@ -101,6 +103,8 @@ safe, ends the unit). No board file until A vs D is decided.
 | Film cap opens (one of two) | store roughly halves; no safety issue | no |
 | D4 open | ring-back has nowhere to go; possible SCR/primary overvoltage | no |
 | D4 short | store shorted; NO_RISE trips | no |
+| Charged-lamp chain R400-R430 leaks | ~78 µA more bleed; benign (round 1 review) | no |
+| D20 LED shorted | lamp chain bleeds at ~78 µA through 4 MΩ; benign | no |
 | **Transformer interwinding breakdown** | **312 V store reaches the animal through winding R** | no, not simulable |
 | Secondary lead tracking in wet | same class, partial | no |
 

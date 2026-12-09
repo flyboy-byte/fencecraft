@@ -15,7 +15,7 @@ copper edge clearance), and checks/jlc_rotation.py passes on it. Writes:
   not-fitted.csv          every footprint JLC does not place, and why
   owner-parts.csv         the through-hole parts the owner buys with the order and solders by hand
 """
-import csv, datetime, json, os, shutil, subprocess, sys, tempfile, zipfile
+import csv, datetime, json, os, re, shutil, subprocess, sys, tempfile, zipfile
 
 import pcbnew
 
@@ -31,7 +31,9 @@ HAND = {   # through-hole: the owner solders these (STATE.md, 2026-12-08); bough
     'J2': 'bench header 1x6 2.54 mm: hand-soldered (through-hole)',
     'J3': 'battery JST PH 2-pin: hand-soldered (through-hole); check pin 1 = BAT+ on the silk against the battery lead',
 }
-WIRES = {'T2': 'off-board output transformer: wire pads P1 P2 S2, no part', 'E2': 'electrode 2 wire pad, no part'}
+WIRES = {'T2': 'off-board output transformer: wire pads P1 P2 S2, no part', 'E2': 'electrode 2 wire pad, no part',
+         'J4': 'GND wire pad (bleed resistor to P1; swap-in SCR cathode; swap-in diode anode), no part',
+         'J5': 'SCR gate wire pad (swap-in SCR or IGBT gate), no part'}
 LAYERS = 'F.Cu,B.Cu,F.Paste,B.Paste,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,Edge.Cuts'
 FAB_WARN = ('hole_to_hole', 'copper_edge_clearance', 'drill_out_of_range', 'annular_width', 'hole_clearance')
 
@@ -94,6 +96,17 @@ def main():
         sys.exit(compare(OUT_, final))
 
 
+def undate(name, data):
+    """Drop the creation-date lines KiCad writes (comments and the optional X2 CreationDate attribute) and pin the
+    job file's date: they change every run and carry no fabrication meaning."""
+    t = data.decode()
+    if name.endswith('.gbrjob'):
+        return re.sub(r'"CreationDate":\s*"[^"]*"', '"CreationDate": "2026-01-01T00:00:00"', t).encode()
+    keep = [l for l in t.split('\n') if 'CreationDate' not in l and not l.startswith('G04 Created by KiCad')
+            and not (l.startswith(';') and re.search(r'\d{4}-\d\d-\d\d|\d{4}/\d\d/\d\d', l))]
+    return '\n'.join(keep).encode()
+
+
 def strip(name, data):
     if name.endswith(('.gbr', '.drl', '.gbrjob')) or '.g' in name[-4:]:
         return [l for l in data.decode(errors='replace').splitlines()
@@ -130,8 +143,13 @@ def write(board, rot, parts, fps, nf, OUT):
                      '--excellon-units', 'mm', '-o', g + '/', PCB)
         if rc: sys.exit('drill export failed: ' + out[-300:])
         names = sorted(os.listdir(g))
+        # byte-stable zip (round 1, CL1): no creation dates in the files, a fixed timestamp on every entry, sorted, so
+        # the same board always gives the same hash and release.py's record matches what is uploaded
         with zipfile.ZipFile(os.path.join(OUT, 'stimulus_a-gerbers.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
-            for n in names: z.write(os.path.join(g, n), n)
+            for n in names:
+                zi = zipfile.ZipInfo(n, date_time=(2026, 1, 1, 0, 0, 0)); zi.compress_type = zipfile.ZIP_DEFLATED
+                zi.external_attr = 0o644 << 16
+                z.writestr(zi, undate(n, open(os.path.join(g, n), 'rb').read()))
     if not CHECK: print(f'gerbers: {len(names)} files')
 
     groups = {}

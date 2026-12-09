@@ -23,7 +23,7 @@ BOARD = os.path.join(ROOT, "board")
 KICAD_FP = "/usr/share/kicad/footprints"
 PROJ_FP = os.path.join(ROOT, "lib", "fencecraft.pretty")
 FREEROUTING = os.path.expanduser("~/.local/share/freerouting/freerouting-2.5.0.jar")
-W, H = 95.0, 75.0          # board, mm
+W, H = 95.0, 83.0          # board, mm (75 -> 83 in round 1: a row for the J5 gate pad, J1 on the new edge)
 OX, OY = 50.0, 50.0        # page offset
 mm = pcbnew.FromMM
 
@@ -44,7 +44,7 @@ NEAR = ["T1"]   # T1's secondary pads sit 0.78 mm (edge to edge) from its primar
 # Placement: ref -> (x, y, rotation deg), board mm from the top-left corner. Chains run right (HV end) to left.
 PLACE = {
     # bench connectors (left edge) and the MCU cable (bottom edge, opening toward the edge)
-    "J3": (11, 4, 0), "J2": (4, 12, 0), "J1": (16, 70, 0),
+    "J3": (11, 4, 0), "J2": (4, 12, 0), "J1": (16, 78, 0),
     # charger primary; T1's secondary pads face right (SA top, SB bottom)
     "C3": (18, 24.5, 0), "C1": (31, 22, 0), "C2": (31, 25, 0),
     "T1": (36, 10, -90),
@@ -68,7 +68,7 @@ PLACE = {
     "D9": (35, 55, 0), "C10": (30, 55, 0), "Q5": (35, 64.5, 0), "R22": (30, 64.5, 0),
     "D20": (37, 57.5, 0),
     # output: SCR pins up, tab down onto P2; transformer pads on the bottom edge; shunt next to S2
-    "T2": (66, 71, 0), "Q8": (76, 63, -90), "R35": (83, 57, 90), "R32": (71, 55, 0), "R33": (75, 55, 0), "C13": (75, 52.5, 0),
+    "T2": (66, 71, 0), "J4": (56, 71, 0), "J5": (76, 79.5, 0), "Q8": (76, 63, -90), "R35": (83, 57, 90), "R32": (71, 55, 0), "R33": (75, 55, 0), "C13": (75, 52.5, 0),
     "R36": (88, 63, 90), "R40": (92.5, 59, 90), "E2": (92.5, 51.5, 0),
     "D10": (71.5, 49, 0), "R37": (76, 49, 0), "C14": (79.8, 49, 0), "R38": (83.4, 49, 0), "D11": (87.9, 49, 0),
 }
@@ -264,6 +264,38 @@ def route(board, td):
     print("freerouting:", "\n".join((r.stdout + r.stderr).splitlines()[-3:]))
 
 
+STITCHED = []
+
+
+def prune(board):
+    """Router leftovers: a signal via joined on fewer than two layers, and the stub track that only fed it."""
+    for _ in range(3):
+        tracks = [t for t in board.GetTracks() if t.Type() in (pcbnew.PCB_TRACE_T, pcbnew.PCB_ARC_T)]
+        gone = []
+        for v in [t for t in board.GetTracks() if t.Type() == pcbnew.PCB_VIA_T and not t.IsLocked() and t.GetNetname() != "GND"]:
+            p, n = v.GetPosition(), v.GetNetname()
+            r = v.GetWidth(pcbnew.F_Cu) // 2
+            near = lambda q: (q.x - p.x) ** 2 + (q.y - p.y) ** 2 <= r * r
+            layers = {t.GetLayer() for t in tracks if t.GetNetname() == n and (near(t.GetStart()) or near(t.GetEnd()) or t.HitTest(p))}
+            layers |= {l for f in board.GetFootprints() for pad in f.Pads() if pad.GetNetname() == n and pad.HitTest(p)
+                       for l in (pcbnew.F_Cu, pcbnew.B_Cu) if pad.IsOnLayer(l)}
+            if len(layers) < 2: gone.append(v)
+        # a track end that touches no pad, via or other track of its net
+        items = list(board.GetTracks())
+        pads = [pad for f in board.GetFootprints() for pad in f.Pads()]
+        for t in tracks:
+            if t.IsLocked() or t in gone: continue
+            n = t.GetNetname()
+            def touched(q, t=t, n=n):
+                return any(o is not t and o not in gone and o.GetNetname() == n and o.HitTest(q, 1000) for o in items) or \
+                       any(pad.GetNetname() == n and pad.HitTest(q) and pad.IsOnLayer(t.GetLayer()) for pad in pads)
+            if not touched(t.GetStart()) or not touched(t.GetEnd()):
+                if n != "GND": gone.append(t)
+        for v in gone: board.Remove(v)
+        if not gone: break
+        print("pruned dangling vias/stubs:", len(gone))
+
+
 def stitch(board, nets, pitch=4.0, r=0.3):
     """GND vias on a grid wherever they keep every rule (HV/MV class gaps, holes, edge, SMD pads): ties the two pours."""
     gap = {n: PAIR_MIN[(c, "PWR")] for c, (nl, _, _) in CLASSES.items() if (c, "PWR") in PAIR_MIN for n in nl}
@@ -283,17 +315,18 @@ def stitch(board, nets, pitch=4.0, r=0.3):
                 if it.HitTest(c, mm(g)): ok = False; break
             if not ok: continue
             v = pcbnew.PCB_VIA(board); v.SetPosition(c); v.SetWidth(mm(2 * r)); v.SetDrill(mm(0.3)); v.SetNet(nets["GND"])
-            board.Add(v); items.append(v); n += 1
+            board.Add(v); items.append(v); STITCHED.append(v); n += 1
     print("stitch vias:", n)
 
 
 SILK = [  # (text, x, y, height mm): terminal numbers and names for wiring (skill rule 4), and the warning
     ("1 VBAT", 6.3, 12, 0.8), ("2 GND", 6.3, 14.54, 0.8), ("3 ARM", 6.3, 17.08, 0.8), ("4 FIRE", 6.3, 19.62, 0.8),
     ("5 VCAP", 6.3, 22.16, 0.8), ("6 HIT", 6.3, 24.7, 0.8),
-    ("1 BAT+  2 GND", 15.4, 1.4, 0.7), ("J1: collar cable, pins as J2", 16, 63.6, 0.8),
+    ("1+ 2-", 7.9, 7.4, 0.8), ("J1: collar cable, pins as J2", 16, 71.6, 0.8),
     ("P1", 61.6, 73.6, 1.0), ("P2", 79.6, 73.6, 1.0), ("S2", 89.6, 73.6, 1.0),
-    ("DANGER 330 V - store stays charged", 46, 68.2, 1.0), ("Fencecraft pulse A rev A - bench only, not for animals", 46, 70.2, 0.8),
-    ("T2 off board: P1 P2 primary, S2 secondary return", 46, 72.0, 0.8),
+    ("DANGER 330 V - store stays charged", 46, 76.6, 1.0), ("Fencecraft pulse A rev A - bench only, not for animals", 46, 78.6, 0.8),
+    ("T2 off board: P1 P2 primary, S2 secondary return", 46, 80.4, 0.8),
+    ("GND", 56, 74.4, 0.9), ("BLEED: resistor GND-P1", 45.5, 67.4, 0.8), ("SCR G", 71.4, 79.5, 0.9),
 ]
 FULL = [("R35", "2"), ("R35", "1")]   # pulse primary return: solid to the pour, no spokes
 
@@ -318,9 +351,37 @@ def pours(board, nets):
         for pad in f.Pads():
             if (f.GetReference(), pad.GetNumber()) in FULL: pad.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+    # a stitch via must land in the GND fill on both layers, or it's a dangling via: drop those and fill again
+    fills = [z for z in board.Zones() if z.GetNetname() == "GND"]
+    drop = [t for t in STITCHED if not all(any(z.GetLayer() == l and z.GetFilledPolysList(l).Contains(t.GetPosition()) for z in fills)
+                        for l in (pcbnew.F_Cu, pcbnew.B_Cu))]
+    for v in drop: board.Remove(v)
+    if drop: pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+    print("stitch vias dropped (not in both fills):", len(drop))
+
+
+def drc_counts(path):
+    with tempfile.TemporaryDirectory() as td:
+        j = os.path.join(td, "d.json")
+        subprocess.run(["kicad-cli", "pcb", "drc", "--format", "json", "-o", j, path], capture_output=True)
+        d = json.load(open(j))
+    return sum(v["severity"] == "error" for v in d["violations"]), len(d["unconnected_items"])
 
 
 def main():
+    """Freerouting differs run to run: try up to 4 times, keep the first with 0 DRC errors and 0 unconnected."""
+    path = os.path.join(BOARD, "stimulus_a.kicad_pcb")
+    for attempt in range(1, 5):
+        STITCHED.clear()
+        one()
+        if "--no-route" in sys.argv: return
+        e, u = drc_counts(path)
+        print(f"attempt {attempt}: {e} DRC errors, {u} unconnected")
+        if e == 0 and u == 0: return
+    sys.exit("FAIL: no clean route in 4 attempts; the last one is on disk")
+
+
+def one():
     os.makedirs(BOARD, exist_ok=True)
     board, fps, nets = build()
     prerouted_chains(board, fps, nets)
@@ -335,12 +396,32 @@ def main():
         with tempfile.TemporaryDirectory() as td: route(board, td)
         board.Save(path)
         sys.path.insert(0, os.path.join(ROOT, "checks")); import finish_routes
+        finish_routes.CLEAR = 0.3   # this board's default rule is 0.25 mm (the module assumes 0.2)
         finish_routes.CLEAR_BY_NET = {n: PAIR_MIN[(c, "LV")] for c, (nl, _, _) in CLASSES.items() if (c, "LV") in PAIR_MIN for n in nl}
         finish_routes.finish(board, path)   # what the router left (DRC lists them); HV/MV nets keep their class gap to LV
+        prune(board)
         stitch(board, nets)
         pours(board, nets)
+        board.Save(path)
+        drc_prune(board, path)
     board.Save(path)
     print("wrote", path)
+
+
+def drc_prune(board, path):
+    """KiCad's own DRC names the leftovers prune() misses (a stub that ends a hair off its neighbour): drop them."""
+    for _ in range(3):
+        with tempfile.TemporaryDirectory() as td:
+            j = os.path.join(td, "d.json")
+            subprocess.run(["kicad-cli", "pcb", "drc", "--format", "json", "-o", j, path], capture_output=True)
+            d = json.load(open(j))
+        ids = {i["uuid"] for v in d["violations"] if v["type"] in ("track_dangling", "via_dangling") for i in v["items"]}
+        gone = [t for t in board.GetTracks() if t.m_Uuid.AsString() in ids and not t.IsLocked()]
+        if not gone: return
+        for t in gone: board.Remove(t)
+        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+        board.Save(path)
+        print("DRC-pruned:", len(gone))
 
 
 if __name__ == "__main__":
