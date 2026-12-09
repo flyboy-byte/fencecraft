@@ -44,7 +44,7 @@ capacitive load, not a cow.
 | Question | Closes by |
 |---|---|
 | Does a 312 V store follow a kV-struck arc through hair | bench on a hair sample or animal (phys); literature on arc sustain voltage in air (~tens of V once struck, doc to find) |
-| TR-180B ratings (kV out, primary V, energy) | the Excelitas datasheet (doc) |
+| TR-180B ratings (kV out, primary V, energy) | the Excelitas datasheet (doc). 2026-12-08: datasheets.com and DigiKey pages return 403 to automated fetches; search listings only say "external trigger transformer for xenon flashlamps", "Voltage Rating 100V" (which side unstated) and 25 mm diameter, free-hanging (REPORTED, snippets). Needs the PDF read by hand |
 | DC fault, two-SCR sequencing | `sim/system.py --variant HYBRID` (sim, to write) |
 
 ## System sequences (2026-12-08, `sim/system.py --variant HYBRID`; energy path only: store 3.3 µF + 47 nF trigger store
