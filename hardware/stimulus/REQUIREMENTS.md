@@ -16,9 +16,10 @@ Scope and reasoning: `SCOPE.md`. Control/trigger rules: `../docs/stimulus-scope.
 | Wire edge | Logic + VBAT on one short edge; HV secondary leaves the opposite edge | PROPOSED (Claude): deliberately not the skill's one-edge rule, to keep HV away from logic |
 | Antenna / radio / SIM end | None on this board | Keep clear of the collar board's LoRa/GPS antennas |
 | Mounting | 2 holes, rounded corners; potted or coated in the collar box | PROPOSED (Claude) |
+| Sealing | **Rev A: not coated** (bench, dry indoor air). **The collar: conformal coating in a sealed box** | CHOSEN (owner, 2026-12-09): "we slightly relax the first board we order, it won't be coated, but it's a really good idea". Consequence: rev A's full-voltage bring-up runs on a bare board, knowingly; the spacing was drawn to IPC-2221B B2 (external, **uncoated**), so the layout already assumes no coating (B2 value still to confirm from the standard, known open item) |
 | Temperature range | **Every part rated -40 to +85 °C (-40 to 185 °F), rev A included** | CHOSEN (owner, 2026-12-09), after the °F explanation: 185 °F is the standard industrial part rating, not expected weather (a sealed black box in sun ~150-160 °F, INF); the cold end is the real limit. To change on rev A: J1, J3 (JST, -25 °C) and D20 (LED, -30 °C) |
 | User-handled parts | Electrode leads, the 5-wire logic/power header | 3D access check for both |
-| Power source and rails | Collar cell, 3.0-4.2 V; no regulator needed; logic levels 3.3 V | PROPOSED (Claude) |
+| Power source and rails | **Shares the collar's one Li-ion cell** with the Wio Tracker L1 (MCU, LoRa, GPS), 3.0-4.2 V; logic 3.3 V | Cell sharing CHOSEN (owner, 2026-12-09). Follows from it (PROPOSED, Claude): firmware doesn't charge during a radio transmit; the board's own bulk capacitance keeps the MCU from browning out; check the cell's protection allows 0.8 A peaks |
 | Programming method | None (no MCU) | |
 | Assembly | JLC places SMD top side; owner hand-fits transformer, HV cap, header, leads | Per owner profile |
 | Quantity, first batch | 5 | Budget mode |
