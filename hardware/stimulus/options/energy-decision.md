@@ -84,8 +84,14 @@ Interpolated: 0.45 J into 500 Ω at ~0.79 J stored (~16 µF). What the sim canno
 - **The transformer core.** The model transformer is linear (never saturates). A bigger store means a longer pulse
   and more volt-seconds on the primary, so a real core needs roughly proportionally more cross-section (or more
   primary turns, which raises leakage): ~2.4× the 6.8 µF design's. This is now A's biggest unknown, bigger than the cap.
-- **The SCR.** ~280 A peak for ~20 µs. BT151D's 95 A rating is for a 10 ms half-sine; a µs pulse is an I²t and di/dt
-  question (≈1.6 A²s here; first di/dt ≈ 312 V / 7.5 µH = 42 A/µs). To check against the datasheet before trusting it.
+- **The SCR** (FUXINSEMI BT151D datasheet, C967628, read 2026-12-08): ITSM 95 A and I²t 45 A²s at tp = 10 ms
+  (non-repetitive), dIT/dt 50 A/µs at IG = 2 × IGT, Tj -40 to +125 °C; Fig. 5 gives ITSM for tp < 10 ms (a curve, not
+  read off). Our pulse: ~280 A for ~20 µs, I²t ≈ 280² × ½ × 20 µs ≈ 0.8 A²s, about 2 % of the fusing figure, so heating
+  is not the issue. **di/dt is:** 312 V / 7.5 µH = 42 A/µs at turn-on, 84 % of the rating, and it does not depend on
+  the store size (it was already this at 0.33 J). Also the rating assumes a gate drive of 2 × IGT and is a
+  surge rating, while we fire up to 20 times a day for years. Cheapest fixes, to sim before choosing: LSER 7.5 → 12 µH
+  (26 A/µs, ~52 %; slightly longer pulse), or a bigger SCR in the same DPAK. Holds for every architecture that
+  fires a store through one SCR at ~300 V (A, F, D, E).
 - **Charge time** scales with the store: 6.8 µF reaches ~300 V in ~0.7 s (`sim/system.py` XFMR T3: 271 V at 0.49 s,
   299 V at 0.7 s), so ~16 µF takes ~1.6 s: inside CHARGE_TIMEOUT_MS 3000 and the 5 s minimum pulse interval. No firmware
   change needed (reasoned from the sim, not simulated at 16 µF). Battery energy per pulse ~0.8 J ÷ charger efficiency.
