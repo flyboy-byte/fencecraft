@@ -131,3 +131,23 @@ taken as the owner's word as relayed, not heard here directly.
 | Docs: wiring, assembly, block diagram, voltage map | GAP | — | Asked for in the findings' documentation set | Write them | done: `docs/board-a-guide.md` (block diagram, wiring by silkscreen terminal, net voltage map), `docs/assembly-a.pdf` from `gen/assembly_a.py` |
 | Docs: bring-up, handling | GAP | — | Bring-up draft needed the owner's agreement | Agree and write | done: `docs/bringup-a.md` (owner 2026-12-09: multimeter only, T10 dropped; dummy 10 Ω primary load PROPOSED), `docs/handling-a.md` |
 | TK4 | done here | gen_sch.py | Not checked by the reviewers | Datasheet pin table | done: `docs/pin-check-a.md`, every multi-pin part matches |
+
+### Round 2 — 2026-12-09, Claude (independent reviewer, fresh context), on pack A-r2 at 4c35fe5
+Raw report: `audit/FINDINGS-A-round2-2026-12-09.md` (kept as written). Verdict: "almost: yes after six small fixes, none
+of which touches the layout". No KiCad on the reviewer's side (DRC, rotation and rules-fire taken from our records).
+
+| ID | Severity | Location | Evidence | Smallest fix | Status |
+| --- | --- | --- | --- | --- | --- |
+| F1 | BUG (gate) | schematic_a.pdf | Parts with net labels, no wires: can't follow the circuit; C4B/T1B drawn but have no footprint | Draw wires, volts on HV nodes, drop C4B/T1B, ship the .kicad_sch | fixed: wires routed between same-net pins (dividers as chains, charger loop, gate network), flags only where a net leaves the sheet, volts noted at every HV/MV node, block diagram as page 1, T1B/C4B not drawn (noted); self-check now compares pin groups, 54 nets, 0 problems; `.kicad_sch` files in the pack |
+| F2 | BUG | handling vs bring-up | Handling: ≤ 150 V until coated; bring-up charged to 330 V with no coating step | T0 coat, or say dry air | fixed: bring-up in two stages, stage 1 at ≤ 150 V on the bare board, full-voltage tests (★) after coating; bare full voltage is the owner's call, written down |
+| F3 | BUG ×3 | bringup-a.md | (a) T4 ≤ 2.98 V fails a good board; (b) no ARM frequency/duty; (c) 5 µA not credible with C3 | Fix numbers | fixed: OV cut recomputed 327 V nominal, 317-337 V (VCAP 2.81-3.11 V) with 1 % parts; ARM 40 kHz, 1.7 µs high, from `sim/charger.py` f_sched at 0 V; T2 after 5 min soak, < 20 µA, note-don't-fail |
+| F4 | BUG (doc) | handling step 8, guide | IGBT unsupported (120 µs drive); swapped SCR has no R33/C13 | Drop IGBT; add external gate network | fixed in handling-a.md, board-a-guide.md, gen_sch.py (J5 note), fab_a.py |
+| F5 | RISK | DRC evidence | No board hash; no HV-PWR case; exemption leak untested | Hash, more cases | fixed, and it found two real rule bugs: (1) `NetClass == 'Default'` matched HV/MV copper in KiCad 10, so MV3-LV (0.6 mm) overrode HV-MV3 and MV1-MV3 (1.25 mm); (2) courtyard exemptions covered any track crossing the courtyard. Both fixed in `gen_board_a.py` rules(); board unchanged and still 0 errors; `rules_fire.py` now 6 cases incl. HV-PWR, HV-MV3, a foreign track inside Q4; `checks/drc_record.py` records every severity with the board sha256 and lists footprints without a courtyard (none) |
+| F6 | NOTE | handling 2-3 | Bleed order; 0.25 vs 0.27 V | One number, safe order | fixed: 0.27 V (30 V) everywhere; clip to J4 first, battery off, insulated touch to P1 |
+| F7 | NOTE | assembly-a.pdf | T2 pads not labelled | Label P1/P2/S2 | fixed: P1 marked "HV 312 V" |
+| F8 | NOTE | schematic_a.pdf | 316 JavaScript pop-ups | Export without | fixed: `--exclude-pdf-property-popups`; no JavaScript actions left |
+| F9 | NOTE | bringup-a.md | Say wirewound and why | Note it | fixed |
+| GP-F4 | (round 1) | pack | Was marked fixed but wasn't | — | fixed for real (PROMPT.md "State of this pack") |
+| CL7 | (round 1) | PLAN.md | Not in the pack | Ship it | PLAN.md in the next pack |
+| TK1 | open | CPL | Rotation check needs pcbnew; reviewer could not run it | Owner looks at JLC's placement preview before paying | stays: ORDERS.md step 4 |
+

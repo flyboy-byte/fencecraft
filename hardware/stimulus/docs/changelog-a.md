@@ -8,3 +8,7 @@
 | 2026-12-09 | d1b4ee6 | Drawn schematic, 10 block sheets, checked against the netlist |
 | 2026-12-09 | d79997c | Assembly drawing, block diagram, wiring table, net voltage map |
 | 2026-12-09 | 99404dd | Bring-up plan (multimeter only, owner) |
+| 2026-12-09 | cab8d51 | Round 2 pack |
+| 2026-12-09 | 934504a | Round 2 fixes: DRC rule bugs (LV test, exemptions on own nets, same-class rules), more fire cases, DRC record; bring-up staged at 150 V, ARM waveform, OV window; handling and swap docs; block diagram; T2 pad labels |
+| 2026-12-09 | (this) | Wired schematic with volts per node, block diagram page, no PDF JavaScript |
+
