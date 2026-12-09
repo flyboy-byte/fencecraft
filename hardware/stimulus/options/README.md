@@ -13,6 +13,47 @@ what is known about each so a reviewer (owner, ChatGPT, Codex, another model) ca
 | [E-hybrid.md](E-hybrid.md) | E HYBRID | small kV trigger coil breaks the hair, energy follows at 312 V |
 | [F-split.md](F-split.md) | F SPLIT | ±312 V (624 V) store, 1:20 output transformer (custom) |
 | [interface.md](interface.md) | all | what the rest of the collar sees, whatever option is fitted |
+| [transformer-inquiry.md](transformer-inquiry.md) | A, F (+ charger) | what to ask a winding house or energiser maker |
+
+## Where it stands, and where effort goes (Claude's assessment, 2026-12-08, round 8; a preference, not a choice)
+**The requirement moved under us.** What competitors publish (doc, self-reported): Halter, "approximately 80-98 % of
+cows at pasture receive pulses of less than 0.2 J", maximum 0.45 J, calibrated per animal (halterhq.com welfare
+charter, system overview, read 2026-12-08); an older charter version is quoted as "0.18 joules, delivered in 20
+microseconds" (Australian DAFF addendum, via search snippet; not read). Nofence: up to 0.7 J cattle, 0.34 J sheep
+(user manual). eShepherd: no maker figure; "800 V" and "30-50× less energy than a fence" in one review (REPORTED, weak).
+So the 1 J normal charge (#113 note) sits above every competitor figure found, and 1 J is what drove MARXE, the dump
+rework, the 1.9 J fault-margin conflict and the firmware-timing problem. **Recommendation: design to 0.33-0.5 J stored,
+keep 1 J as a stretch variant** (owner decision; asked 2026-12-08). Option A at 0.33 J stored already delivers 0.14 J
+into 400 Ω and 0.30 J into 3.2 kΩ in a 15-25 µs pulse (sim): Halter's range and pulse length.
+
+**Energy into a resistor may be the wrong figure of merit.** For µs pulses, nerve excitation follows delivered charge
+(the strength-duration law), not energy; standards cap energy for safety, not efficacy. A delivers "little energy" into
+50 Ω (0.022 J) but ~6 A peak (0.31 kV / 50 Ω): maybe plenty of stimulus. Every ranking so far used J into 400 Ω. What
+is uncertain: the threshold charge for cattle neck skin through hair (no data found). This is a requirement question
+(literature on strength-duration for large-animal skin, then a characterisation), not a circuit one.
+
+**The load is the biggest unmodelled unknown.** Sims sweep 25 Ω-10 kΩ and hair gaps because nobody has measured a collar
+electrode on a cow's neck. Published body resistance (ADSA abstracts): ~255 Ω on a wetted low pathway up to ~820 kΩ on a
+dry-coat pathway (different pathways, not a collar). Every option's delivered dose, and whether D can work at all,
+hangs on this. Cheapest reliable evidence: more literature (stimulus-collar and fence-contact studies), then a
+low-voltage impedance measurement through the coat (no stimulus; owner's call, animal contact).
+
+| Option | State | What actually blocks it | Evidence that resolves it | Effort now |
+|---|---|---|---|---|
+| A transformer | sim pass, fewest parts (83), smallest kV board (62 × 53), no DC to the animal on a shorted SCR | the custom output transformer: losses, insulation at ~24 kV, size, mass, price | a supplier answer or one sample, measured ([transformer-inquiry.md](transformer-inquiry.md)); not more sim | **lead** |
+| F split | sim pass incl. both rails; 0 mA DC on a shorted SCR (sim) | the same transformer family (1:20, bigger core) plus a second charger on an NRND part | same inquiry, as a variant | second |
+| D direct | sim pass; HIT reading weak | the requirement: does 312 V reach skin through a dry coat | the load question above | fallback, and the cheapest front-end test vehicle |
+| E hybrid | energy path sim only | does a 312 V store follow a kV-struck arc through hair; trigger coil ratings unread | arc-sustain literature (desk), then a bench arc test | parked, viable |
+| B Marx (film) | sequences sim pass; opto inside its 850 Vpk rating only into high-impedance loads (A3b) | most parts (173), biggest kV board but C, 3.1 kV reach ceiling, 79-board film stock | revive only if the transformer route fails and ≤ 3 kV is shown enough | parked |
+| MARXE | built for 1 J; cold ESR cuts it to ~20 % at -40 °C | 1 J itself, and cold | revive only if 1 J stays the target | parked |
+| C ladder | sim only | largest board (5194 mm²), stages that can't be dumped | none planned | parked |
+
+**Shared front end** (charger, OV cut, dump, FIRE, HIT): the same in every option, so its unknowns are worth more than any
+one output stage's: charger transformer saturation (TDK NRND; XR6014D Isat not on its sheet), efficiency and charge
+time at -40 °C, HIT sensing. Those are physics of real parts: the first physical build, when one is justified, should be
+the front end with D's output into a resistor bank (no animal), because what it measures transfers to every option.
+**What simulation is still good for:** checking a supplier's transformer numbers once we have them (xfmr_sat.py takes
+N·Ae, Lm, leakage), and the hair/air loads for A3b if the Marx is revived. Not for ranking options further.
 
 ## How the owner frames the options (2026-12-08, LEANING (owner), not a choice)
 Each option is a **V1 collar pulse board** (the one that goes into the first collar), not a bench board. His set:
