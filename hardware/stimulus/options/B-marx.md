@@ -222,3 +222,22 @@ model is near its limits there. Parts: +1 per stage (CD and 1 MΩ in, the 68 Ω 
 longer has to light nine LEDs from the cell at once (9 × 27-44 mA today). Fault behaviour: a stage that fails to fire
 stops the chain above it (less energy, not more). Not run: hair (50 pF) and air (15 pF) loads. Still needed whichever
 way: an opto whose datasheet states a repetitive-peak isolation rating, and its real turn-on time.
+
+### The opto rating, read (2026-12-08, onsemi MOC3051M/MOC3052M datasheet, Rev 1.7, via JLC C8965)
+- **VIORM (maximum working insulation, repetitive peak) 850 Vpeak; VIOTM (highest allowable transient overvoltage)
+  6000 Vpeak**; installation class I-IV below 150 Vrms (DIN VDE table). The certified ordering codes carry a V
+  (MOC3052SR2VM, C899825, 201 at JLC, $0.80); the plain SMD part (MOC3052SR2M, C19864, 4706, $1.11) is the same die
+  without the certificate. The UMW part on the board today (C3014301) states no such table.
+- Timing: guaranteed to trigger at IFT 10 mA with a **3 µs** LED pulse; the switching edge t(f) is ~1 µs; shorter
+  pulses need more current (its Figure 6). So A3's 0.7-1.5 µs pulse is too short on paper too, and A3b's 45 mA for
+  ~22 µs is ample. The sim's 2-5 µs TAU_ON rows are the ones to read.
+| Trigger | Worst stress on one opto (sim) | Against VIORM 850 Vpk |
+|---|---|---|
+| A2, every LED at ground (on the board today) | ~2.8 kV, the top stage, every pulse | **3.3× over** |
+| A3b, chained, 2 kΩ (the kV-reach case) | 484-623 V | inside |
+| A3b, chained, 400 Ω | 616-896 V | at or just over |
+| A3b, chained, 50 Ω | 758-1743 V | over (and the stack barely erects there) |
+Read (reason): with a rated part, A3b is the first Marx trigger that sits inside a published insulation rating, but
+only into high-impedance loads; a wet, low-resistance contact pushes it over, for µs per pulse. Whether µs repetitive
+excursions above VIORM but far below VIOTM wear the insulation is a partial-discharge question the datasheet does not
+answer (qualified review or a test). Not swapped on the board yet: the trigger choice (A2 vs A3b) comes first.
