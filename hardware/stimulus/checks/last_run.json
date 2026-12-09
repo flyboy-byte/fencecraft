@@ -1,9 +1,9 @@
 {
  "date": "2026-12-09",
- "git_head": "de25934",
+ "git_head": "5ba6879",
  "runner": {
   "checks/run_all.py": "b4497bd1306a",
-  "checks/checks.json": "0b477db2606b",
+  "checks/checks.json": "2b63b1f64e43",
   "checks/kicad_check.py": "e15032dfe647"
  },
  "results": [
@@ -40,69 +40,6 @@
    "files": {
     "gen/gen_sch.py": "f78f1fd45b78"
    }
-  },
-  {
-   "name": "system sim, D DIRECT variant (known fail: HIT 0.31 V < 0.5 V, options/D-direct.md)",
-   "status": "fail",
-   "summary": "FAIL system sim: T1 {'pulses': 1, 'vcap_before': 311.882982, 'isec_pk': 0.776297166, 'e_400': 0.32895533968934715, 'vcap_1s_after': 2.05857409958, 'hit': 0.312217812}",
-   "files": {
-    "sim/system.py": "ff90957cd17b"
-   },
-   "advisory": "D only here; the other options have their own entries below"
-  },
-  {
-   "name": "system sim, E HYBRID (known fail: HIT 0.30 V, as D)",
-   "status": "fail",
-   "summary": "FAIL system sim: T1 {'pulses': 1, 'vcap_before': 311.769749, 'isec_pk': 0.773984524, 'e_400': 0.1615843032751526, 'vcap_1s_after': 1.43575264724, 'hit': 0.295993541} | T3 {'isec_pk_at_fire': 3.13522834e-07, 'vcap_0p49': 312.1274765275, 'vcap_0p7': 312.00022035769996}",
-   "files": {
-    "sim/system.py": "ff90957cd17b"
-   },
-   "advisory": "option under comparison, not the chosen design (2026-12-08)"
-  },
-  {
-   "name": "system sim, MARXE electrolytic Marx 1 J",
-   "status": "pass",
-   "summary": "PASS system sim",
-   "files": {
-    "sim/system.py": "ff90957cd17b"
-   },
-   "advisory": "option under comparison, not the chosen design (2026-12-08)"
-  },
-  {
-   "name": "system sim, F SPLIT two rails",
-   "status": "pass",
-   "summary": "PASS system sim",
-   "files": {
-    "sim/system.py": "ff90957cd17b"
-   },
-   "advisory": "option under comparison, not the chosen design (2026-12-08)"
-  },
-  {
-   "name": "system sim, film MARX in two phases (known fail: T3 precondition; see t3_early)",
-   "status": "fail",
-   "summary": "FAIL film Marx system sim: T3 {'isec_pk_at_fire': 3.0932928e-07, 'vcap_0p49': 312.9158288667, 'vcap_0p7': 300.02534528245}",
-   "files": {
-    "sim/marx_system.py": "ae70cedffdeb"
-   },
-   "advisory": "option under comparison, not the chosen design (2026-12-08)"
-  },
-  {
-   "name": "T3 inside the charge, F",
-   "status": "pass",
-   "summary": "SPLIT {'isec_pk': 0.0, 'vcap_0p19': 251.6709, 'vcap_0p32': 293.416} PASS",
-   "files": {
-    "sim/t3_early.py": "3215884505af"
-   },
-   "advisory": "option under comparison, not the chosen design (2026-12-08)"
-  },
-  {
-   "name": "T3 inside the charge, film MARX",
-   "status": "pass",
-   "summary": "MARX {'isec_pk': 0.0, 'vcap_0p19': 237.6701, 'vcap_0p32': 278.5971} PASS",
-   "files": {
-    "sim/t3_early.py": "3215884505af"
-   },
-   "advisory": "option under comparison, not the chosen design (2026-12-08)"
   },
   {
    "name": "board A: DRC, error level (HV/MV/LV clearances from board/stimulus_a.kicad_dru)",

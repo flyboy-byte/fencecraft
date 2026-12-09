@@ -88,7 +88,7 @@ Mark a stage done only when its exit condition is true. Strike through, don't de
 - **P1-P3 fixes applied (owner, 2026-12-09, "Apply all"):** TP2021 OV cut on VBAT, lighter pump, R290 on FIRE. Why: the cut and interlock didn't work on the real pump.
 - **2026-12-08 (owner, #116):** the collar pulse stage, not a bench board; **output transformer to kV**; ~~600 V~~ **~300 V single-rail storage** (reversed same day after Claude's correction);
   patents not a design input for now. 1 J per shock as 3-4 pulses (owner, after the output sweep); voltage multipliers
-  (charger to 600 V, or transformerless output) set aside on Claude's reasoning only, not ruled out.
+  (charger to 600 V, or transformerless output) ~~set aside on Claude's reasoning only, not ruled out~~ **ruled out (owner, 2026-12-09): transformer only; D, E, F and the Marx options too, D included as a fallback.** Their advisory sims left `checks/checks.json` the same day (files kept in `sim/` and `options/` as history).
 - **1 J stored for cattle** (owner, 2026-12-08, decisions #113): 33 µF at 250 V is the 1 J fit; caps swapped bigger or smaller
   from there. Firmware ceiling 1000 mJ. Cattle only: the sheep variant in `DESIGN.md` is dropped.
 - **Mechanical waits for hardware** (owner, 2026-12-08): enclosure, strap, electrodes and the board's place on the collar are
@@ -158,13 +158,6 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
 | system sim: whole stage through 7 safety sequences (ngspice, averaged charger) | PASS | PASS system sim | 2026-12-09 | `system.py` ff90957cd17b, `charger.py` ecd197371331 |
 | system sim, first-generation candidate A (16.8 uF, 12 uH): T1-T8 (ngspice) | PASS | PASS system sim | 2026-12-09 | `system.py` ff90957cd17b, `charger.py` ecd197371331 |
 | schematic self-check: every variant's netlist (connectivity, required nets, LCSC) | PASS | PASS schematic self-check | 2026-12-09 | `gen_sch.py` f78f1fd45b78 |
-| system sim, D DIRECT variant (known fail: HIT 0.31 V < 0.5 V, options/D-direct.md) | FAIL (advisory) | FAIL system sim: T1 {'pulses': 1, 'vcap_before': 311.882982, 'isec_pk': 0.776297166, 'e_400': 0.32895533968934715, 'vcap_1s_after': 2.05857409958, 'hit': 0.312217812} | 2026-12-09 | `system.py` ff90957cd17b |
-| system sim, E HYBRID (known fail: HIT 0.30 V, as D) | FAIL (advisory) | FAIL system sim: T1 {'pulses': 1, 'vcap_before': 311.769749, 'isec_pk': 0.773984524, 'e_400': 0.1615843032751526, 'vcap_1s_after': 1.43575264724, 'hit': 0.295993541} / T3 {'isec_pk_at_fire': 3.13522834e-07, 'vcap_0p49': 312.1274765275, 'vcap_0p7': 312.00022035769996} | 2026-12-09 | `system.py` ff90957cd17b |
-| system sim, MARXE electrolytic Marx 1 J | PASS (advisory) | PASS system sim | 2026-12-09 | `system.py` ff90957cd17b |
-| system sim, F SPLIT two rails | PASS (advisory) | PASS system sim | 2026-12-09 | `system.py` ff90957cd17b |
-| system sim, film MARX in two phases (known fail: T3 precondition; see t3_early) | FAIL (advisory) | FAIL film Marx system sim: T3 {'isec_pk_at_fire': 3.0932928e-07, 'vcap_0p49': 312.9158288667, 'vcap_0p7': 300.02534528245} | 2026-12-09 | `marx_system.py` ae70cedffdeb |
-| T3 inside the charge, F | PASS (advisory) | SPLIT {'isec_pk': 0.0, 'vcap_0p19': 251.6709, 'vcap_0p32': 293.416} PASS | 2026-12-09 | `t3_early.py` 3215884505af |
-| T3 inside the charge, film MARX | PASS (advisory) | MARX {'isec_pk': 0.0, 'vcap_0p19': 237.6701, 'vcap_0p32': 278.5971} PASS | 2026-12-09 | `t3_early.py` 3215884505af |
 | board A: DRC, error level (HV/MV/LV clearances from board/stimulus_a.kicad_dru) | PASS | DRC 0 errors (report checks/out/stimulus_a-drc.json) | 2026-12-09 | `stimulus_a.kicad_pcb` 8ca3b99a004c, `stimulus_a.kicad_pro` a1fed0e7712a, `stimulus_a.kicad_dru` e07352e70872 |
 | board A: the custom DRC rules fire (deliberate breaks in a copy: HV-LV, HV-PWR, HV-MV3, a foreign track inside Q4, MV1-LV, HV-HV, edge) | PASS | rules fire: all cases PASS | 2026-12-09 | `stimulus_a.kicad_pcb` 8ca3b99a004c, `stimulus_a.kicad_dru` e07352e70872, `rules_fire.py` 09eca8ab9e70 |
 | board A: DRC record, every severity, tied to the board's sha256; no exempt part without a courtyard | PASS | drc record: 0 errors, 0 unconnected, 56 warnings; no courtyard: none; board 8ca3b99a004c | 2026-12-09 | `stimulus_a.kicad_pcb` 8ca3b99a004c, `stimulus_a.kicad_pro` a1fed0e7712a, `stimulus_a.kicad_dru` e07352e70872, `drc_record.py` da2d479b8b18 |
@@ -174,7 +167,7 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
 | board A: drawn schematic matches the netlist, pin for pin (gen/gen_sch_kicad_a.py --check) | PASS | schematic self-check: 55 nets, 0 problems | 2026-12-09 | `netlist_XFMR.json` e9427b450fa1, `gen_sch_kicad_a.py` a819eafef6f5, `B1.kicad_sch` 063b459d3442, `B2.kicad_sch` 44ad178c7640, `B3.kicad_sch` b2cf6eb8f704, `B4.kicad_sch` c1a5015f1960, `B5.kicad_sch` f9577d651137, `B6.kicad_sch` 671601d71b8d, `B7.kicad_sch` 27f47de5b767, `B8.kicad_sch` 2e87f823c76a, `B9.kicad_sch` 66bc02f5775e, `B11.kicad_sch` d17ecad6702b |
 | parts: stress budget, every fitted part against its ratings at 345 V (normal) and 442 V (fault), -40..85 C | PASS | PASS stress budget | 2026-12-09 | `stress.py` b6b7589fa198, `netlist_XFMR.json` e9427b450fa1 |
 
-Written by `checks/run_all.py` at commit de25934. Don't edit by hand.
+Written by `checks/run_all.py` at commit 5ba6879. Don't edit by hand.
 <!-- checks:end -->
 
 ## Bring-up results

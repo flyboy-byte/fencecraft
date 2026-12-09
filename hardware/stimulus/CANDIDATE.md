@@ -1,7 +1,7 @@
 # First-generation candidate: pulse module A (store → SCR → output transformer)
 
 Status 2026-12-08: **reviewed once (`../../docs/audits/claude-pulse-candidate-review-2026-12-09.md`): A holds as the
-provisional candidate, D as the live fallback; three blockers open, all physical (below). Not authorised for fabrication or animal use.**
+provisional candidate, ~~D as the live fallback~~ (no fallback: transformer only, owner 2026-12-09); three blockers open, all physical (below). Not authorised for fabrication or animal use.**
 Preference PROPOSED (Claude), after the owner asked for convergence (2026-12-08). The other five architectures stay in
 `options/` and in the generator; none is deleted, none is advanced further for now. Evidence tags: DOC (datasheet or
 listing), sim (ngspice, this repo), INF (reasoned), phys (needs a measurement; none made).
@@ -23,9 +23,7 @@ Part count excludes the transformer, which dominates cost and risk: don't compar
 **Against it:** the output transformer is the one part no one sells. Hand-wound on a catalog core is still custom
 magnetics (review finding 4; the earlier "catalog core, so not custom" framing is withdrawn): acceptable for a
 prototype, not a product claim against #116 j. A bought fence-energiser transformer would remove that objection.
-**The fallback is D** (direct 312 V, no transformer). D uses the same front end and board, so if the transformer can't be made, the
-module still exists. F (split rail) is the second kV option if A's transformer proves too lossy; it needs a 1:20
-winding instead of 1:40.
+~~**The fallback is D** (direct 312 V, no transformer). D uses the same front end and board, so if the transformer can't be made, the module still exists. F (split rail) is the second kV option if A's transformer proves too lossy; it needs a 1:20 winding instead of 1:40.~~ **Ruled out (owner, 2026-12-09): transformer only, no fallback topology.** If T2 can't be made as specced, the answer is a different transformer (core, ratio, winding), not a different output.
 
 ## The module
 Shared front end, unchanged from the six-way design (`BLOCKS.md` B1-B8, B11; `gen/gen_sch.py`):
