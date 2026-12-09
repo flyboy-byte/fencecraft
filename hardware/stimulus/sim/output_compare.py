@@ -80,7 +80,7 @@ CW out 0 15p
 {LOADS[load]}
 {SW}
 """
-    return net, "i(LSER)", 400e-6, "meas tran vcend find v(cp) at=399u", dict(parts="1 custom transformer (1:40, ~30:1200 t), 1 SCR, 1 cap 6.8 uF 450 V")
+    return net, "i(LSER)", 400e-6, "meas tran vcend find v(cp) at=399u\nlet lam = integ(v(d))\nmeas tran lampk max lam\nmeas tran tlam when lam=lampk*0.5\nmeas tran ipri max i(LSER)", dict(parts="1 custom transformer (1:40, ~30:1200 t), 1 SCR, 1 cap 6.8 uF 450 V")
 
 
 def marx(load, n=10):
@@ -209,7 +209,7 @@ def run(kind, load):
     res = subprocess.run(["ngspice", "-b", path], capture_output=True, text=True, timeout=900)
     os.unlink(path)
     m = {}
-    for key in ("eload", "qload", "vpk", "vmin", "vend", "isw", "vcend", "vtop"):
+    for key in ("eload", "qload", "vpk", "vmin", "vend", "isw", "vcend", "vtop", "lampk", "ipri"):
         mm = re.search(rf"^{key}\s*=\s*([-+0-9.eE]+)", res.stdout, re.M)
         if mm: m[key] = float(mm.group(1))
     if "eload" not in m or "aborted" in res.stdout:
@@ -228,6 +228,8 @@ def main():
         vp = max(abs(r["vpk"]), abs(r["vmin"]))
         left = r.get("vcend", r.get("vtop", r.get("vend", float("nan"))))
         print(f"{r['kind']:>5} {r['load']:>5} {r['eload']:8.3f} {r.get('qload', float('nan'))*1e6:8.1f} uC {vp/1e3:7.2f} {abs(r['isw']):10.1f} {left:9.0f} V  vend {r.get('vend', float('nan')):8.0f}")
+    for r in rows:
+        if 'lampk' in r: print(f"{r['kind']} {r['load']}: primary volt-seconds peak {r['lampk']*1e6:.0f} uVs, primary I pk {r['ipri']:.0f} A")
     for k in kinds:
         print(f"{k}: {next(r['parts'] for r in rows if r['kind'] == k)}")
     json.dump(rows, open(os.path.join(OUT, f"output_compare_{'_'.join(kinds)}_{E:g}J.json"), "w"), indent=1, default=float)

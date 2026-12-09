@@ -65,7 +65,8 @@ Battery energiser output transformers (Gallagher/Speedrite/Patriot spares, 0.1-0
 
 ## The two transformer routes the owner named (2026-12-08)
 **A1, self-wound (prototype route).** Turns follow from N_pri·Ae ≥ ~100 turn·cm² at 0.33 J (sim, xfmr_sat.py); at 1 J
-the pulse is ~1.7× longer (√3, reason), so ~170. Catalog ferrite E-cores (Ae from maker tables, to confirm: E25/13/7
+the pulse is ~1.7× longer (√3, reason), so ~170. **Superseded 2026-12-08 by sim:** at 0.45 J into 500 Ω (17.5 µF)
+N·Ae 100 is still enough; saturation only clips dry-skin loads (`energy-decision.md`, "The core at 0.45 J"). Catalog ferrite E-cores (Ae from maker tables, to confirm: E25/13/7
 ~0.52 cm², E32/16/9 ~0.83, ETD39 ~1.25, ETD44 ~1.73):
 | Core | Primary turns (0.33 J / 1 J) | Secondary at 1:40 (0.33 J / 1 J) |
 |---|---|---|

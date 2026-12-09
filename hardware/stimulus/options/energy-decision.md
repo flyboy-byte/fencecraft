@@ -81,9 +81,7 @@ energy per pulse, pulses before detection), not one joule figure.
 | 0.94 J (19.3 µF) | 0.548 J | 58 % | 0.089 J | 0.810 J | 8.2 | 293 A |
 | 1.2 J (24.7 µF) | 0.720 J | 60 % | 0.122 J | 1.03 J | 8.5 | 315 A |
 Interpolated: 0.45 J into 500 Ω at ~0.79 J stored (~16 µF). What the sim cannot show, and what grows with it:
-- **The transformer core.** The model transformer is linear (never saturates). A bigger store means a longer pulse
-  and more volt-seconds on the primary, so a real core needs roughly proportionally more cross-section (or more
-  primary turns, which raises leakage): ~2.4× the 6.8 µF design's. This is now A's biggest unknown, bigger than the cap.
+- **The transformer core:** see "The core at 0.45 J" below: it does not need to grow.
 - **The SCR** (FUXINSEMI BT151D datasheet, C967628, read 2026-12-08): ITSM 95 A and I²t 45 A²s at tp = 10 ms
   (non-repetitive), dIT/dt 50 A/µs at IG = 2 × IGT, Tj -40 to +125 °C; Fig. 5 gives ITSM for tp < 10 ms (a curve, not
   read off). Our pulse: ~280 A for ~20 µs, I²t ≈ 280² × ½ × 20 µs ≈ 0.8 A²s, about 2 % of the fusing figure, so heating
@@ -98,6 +96,25 @@ Interpolated: 0.45 J into 500 Ω at ~0.79 J stored (~16 µF). What the sim canno
 - **Charge time** scales with the store: 6.8 µF reaches ~300 V in ~0.7 s (`sim/system.py` XFMR T3: 271 V at 0.49 s,
   299 V at 0.7 s), so ~16 µF takes ~1.6 s: inside CHARGE_TIMEOUT_MS 3000 and the 5 s minimum pulse interval. No firmware
   change needed (reasoned from the sim, not simulated at 16 µF). Battery energy per pulse ~0.8 J ÷ charger efficiency.
+
+**The core at 0.45 J** (`sim/xfmr_sat.py --only A45 --nae ...`, 2026-12-08, sim; saturating core, B_sat 0.3 T, no core
+loss; 17.5 µF, 12 µH, 1:40). This model gives 0.48 J into 500 Ω where `output_compare.py` gives 0.42 (different
+leakage modelling); the trend is what counts.
+| N·Ae (turn·cm²) | 500 Ω | 400 Ω | 3.2 kΩ (dry) | Open air: SCR peak, di/dt |
+|---|---|---|---|---|
+| 40 | 0.39 J | 0.38 J | 0.19 J | 325 A, 54 A/µs (over the 50 rating) |
+| 60 | 0.47 J | 0.42 J | 0.30 J | 318 A, 44 A/µs |
+| 80 | 0.48 J | 0.42 J | 0.39 J | 312 A, 36 A/µs |
+| 100 | 0.48 J | 0.42 J | 0.48 J | 305 A, 30 A/µs |
+| 170 | 0.48 J | 0.42 J | 0.68 J | 282 A, 24 A/µs |
+| linear | 0.48 J | 0.42 J | 0.77 J | 29 A, 24 A/µs |
+- **The core does not need to grow with the store.** N·Ae ≈ 100, the size already estimated for 0.33 J, passes the full
+  500 Ω and 400 Ω pulse. The earlier "~170 at 1 J" (A-transformer.md, reasoned from pulse length) overstated it:
+  low-impedance pulses are short and never reach saturation.
+- **Saturation acts as an energy cap on dry skin:** at N·Ae 100 the 3.2 kΩ pulse is held at 0.48 J instead of 0.77 J.
+  Choosing the core sets that cap, which is a safety feature (INF; unmodelled: core loss, hysteresis, temperature).
+- **The floor is the SCR into open air:** below ~80 the saturated core lets di/dt climb past the BT151D's 50 A/µs.
+  Proposed (Claude): N·Ae 100 with 12 µH (e.g. ~80 primary turns on an ETD39, 3,200 secondary, per A-transformer.md).
 
 So the ceiling feeds straight back into the architecture ranking: at 0.45 J delivered, A's size advantage over the
 Marx shrinks or reverses unless a real transformer transfers better than the model. That is a reason to get the

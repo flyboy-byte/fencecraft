@@ -23,11 +23,13 @@ import output_compare as oc
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 KIND = {"A": dict(c=6.8e-6, v0=312.0, n=40, lser=7.5e-6, note="XFMR: 6.8 uF film at 312 V, 1:40"),
+        "A45": dict(c=17.5e-6, v0=312.0, n=40, lser=12e-6, note="XFMR sized to 0.45 J into 500 ohm (energy-decision.md, 2026-12-08): 17.5 uF, 12 uH"),
         "F": dict(c=3.3e-6 / 2, v0=624.0, n=20, lser=30e-6, note="SPLIT: 2 x 3.3 uF in series across 624 V, 1:20")}
-NAE = [17, 50, 100, 170, None]     # turn.cm^2; None = linear
-LOADS = {"50": "RL out 0 50", "400": "RL out 0 400", "3200": "RL out 0 3200",
+NAE = [17, 50, 100, 170, None]
+if "--nae" in sys.argv: NAE = [None if x == "lin" else float(x) for x in sys.argv[sys.argv.index("--nae") + 1].split(",")]     # turn.cm^2; None = linear
+LOADS = {"50": "RL out 0 50", "500": "RL out 0 500", "400": "RL out 0 400", "3200": "RL out 0 3200",
          "open": "RL out 0 100Meg\nCL out 0 15p", "gap 2 kV": oc.GAP.format(vbd=2000)}
-RL = {"50": 50, "400": 400, "3200": 3200}
+RL = {"50": 50, "500": 500, "400": 400, "3200": 3200}
 
 
 def net(k, nae, load, dat):
