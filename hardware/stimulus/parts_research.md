@@ -33,7 +33,7 @@ Normal = store at 345 V (OV cut worst high), cell 4.2 V. Fault = OV cut failed, 
 | R18 R19 R20 R21 | FOJAN FRC1206F2494 2.49 MOhm | -55..155 °C (JLC listing) | V (each of 4) | 200 V | 82.5 | 107 | 41 % | OK | FOJAN table: 1206 200 V working / 400 V overload; DG clamped at 15 V |
 | R400 R410 R420 R430 | UNI-ROYAL 1206W4F1004 1 MOhm | -55..155 °C (JLC listing) | V (each of 4) | 200 V | 85.8 | 110 | 43 % | OK | UNI-ROYAL table: 1206 200 V / 400 V |
 | R16 R17 | UNI-ROYAL HP122WF1002T4E 10 kOhm 2 W | -55..155 °C (catalogue HP series) | V (each of 2) | 300 V | 172 | 221 | 58 % | OK | UNI-ROYAL HP12 (2512): 300 V working / 500 V overload; dump start, Q4 on (P5, 2026-12-09) |
-|  |  |  | P peak, each | 2 W | 2.98 | 4.88 | 149 % | RISK | 2 W continuous vs a dump with tau 20k x 16.8 uF = 0.34 s, ~0.5 J each at 345 V; short-time overload class (2.5 x rated V, 5 s) is tens of J (INF, HP table row not read for it) |
+|  |  |  | P peak, each | 2 W | 2.98 | 4.88 | 149 % | RISK | 2 W continuous vs a dump with tau 20k x 16.8 uF = 0.34 s, ~0.5 J each at 345 V; short-time overload (HP12 datasheet C2765765, read 2026-12-09): 2.5 x RCWV 141 V = 354 V for 5 s, 12.5 W, 62 J |
 | Q4 | Diodes BSS127S-7 | -55..150 °C (JLC listing) | VDS | 600 V | 345 | 442 | 58 % | OK | datasheet VDSS 600 V |
 |  |  |  | ID | 70 mA | 17.2 | 22.1 | 25 % | OK | listing 70 mA; dump current through 20 kOhm |
 | Q8 | FUXINSEMI BT151D | -40..125 °C (JLC listing) | VDRM | 600 V | 345 | 442 | 58 % | OK | datasheet 600 V; anode (SW) at the store at rest |

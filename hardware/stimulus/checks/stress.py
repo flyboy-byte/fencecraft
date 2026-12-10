@@ -60,7 +60,7 @@ row("R400 R410 R420 R430", "UNI-ROYAL 1206W4F1004 1 MOhm", (-55, 155), "JLC list
 row("R16 R17", "UNI-ROYAL HP122WF1002T4E 10 kOhm 2 W", (-55, 155), "catalogue HP series",
     [("V (each of 2)", 300, "V", VN / 2, VF / 2, "v500", "UNI-ROYAL HP12 (2512): 300 V working / 500 V overload; dump start, Q4 on (P5, 2026-12-09)"),
      ("P peak, each", 2.0, "W", (VN / 2) ** 2 / 10e3, (VF / 2) ** 2 / 10e3, "pulse",
-      "2 W continuous vs a dump with tau 20k x 16.8 uF = 0.34 s, ~0.5 J each at 345 V; short-time overload class (2.5 x rated V, 5 s) is tens of J (INF, HP table row not read for it)")])
+      "2 W continuous vs a dump with tau 20k x 16.8 uF = 0.34 s, ~0.5 J each at 345 V; short-time overload (HP12 datasheet C2765765, read 2026-12-09): 2.5 x RCWV 141 V = 354 V for 5 s, 12.5 W, 62 J")])
 row("Q4", "Diodes BSS127S-7", (-55, 150), "JLC listing",
     [("VDS", 600, "V", VN, VF, "abs", "datasheet VDSS 600 V"),
      ("ID", 70, "mA", VN / 20e3 * 1e3, VF / 20e3 * 1e3, "abs", "listing 70 mA; dump current through 20 kOhm")])

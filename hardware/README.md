@@ -3,7 +3,7 @@
 The one custom part: the pulse (stimulus) board, the project's go/no-go (#50). Paused with the rest of the hardware (#58); the collar's brain is an off-the-shelf board (Wio Tracker L1, #101, see the collar room).
 
 ## Run it
-Nothing to run yet. Start at `stimulus/STATE.md`, then `stimulus/SCOPE.md` and `stimulus/DESIGN.md`.
+Start at [stimulus/README.md](stimulus/README.md) (read order, folder map, how to run the checks and get the datasheets).
 
 ## Pieces
 | Piece | What |
@@ -15,8 +15,9 @@ Nothing to run yet. Start at `stimulus/STATE.md`, then `stimulus/SCOPE.md` and `
 ## Talks to
 - **Collar room:** the firmware drives it (`firmware/common/src/stim.cpp`).
 
-## State (2026-12-01)
-Design proposal only; nothing built or measured.
+## State (2026-12-09)
+Pulse board rev A laid out, checked and engineering-audited (E1-E12, no blocker); not ordered, nothing built or measured.
+Reviewers: start at [stimulus/README.md](stimulus/README.md).
 
 ## Docs in this room
 | Doc | What |

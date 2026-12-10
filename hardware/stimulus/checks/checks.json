@@ -155,5 +155,18 @@
    "checks/stress.py",
    "gen/out/netlist_XFMR.json"
   ]
+ },
+ {
+  "name": "datasheet index: docs/datasheets.md lists every fitted part's datasheet (for reviewers working from the repo)",
+  "cmd": [
+   "python3",
+   "checks/datasheets.py",
+   "--check"
+  ],
+  "files": [
+   "checks/datasheets.py",
+   "gen/gen_sch.py",
+   "docs/datasheets.md"
+  ]
  }
 ]

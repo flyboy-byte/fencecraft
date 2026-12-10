@@ -8,16 +8,16 @@ digraph A {
   B4 [label="B4 ARM detect\ncharge pump (page 5)"];
   B7 [label="B7 FIRE one-shot\n+ interlock (page 8)"];
   B2 [label="B2 flyback charger\nQ1, T1 1:10.2, D3 (page 3)"];
-  B3 [label="B3 store C6+C6B 16.8 µF\nOV cut U2/U3 327 V, TVS D5 D6 (page 4)", fillcolor="#fde2e2"];
+  B3 [label="B3 store C6+C6B 16.8 µF\nOV cut U2 333 V (322-345), TVS D5 D6, clamp D4 (page 4)", fillcolor="#fde2e2"];
   B5 [label="B5 dump Q4\n+ charged lamp D20 (page 6)"];
-  B6 [label="B6 VCAP divider\n÷110.6 (page 7)"];
+  B6 [label="B6 VCAP divider\n÷133.8 (page 7)"];
   B8 [label="B8 SCR Q8 (page 9)", fillcolor="#fde2e2"];
   T2 [label="T2 off board\nP1 P2 primary, S2 return (page 10)", fillcolor="#fff2cc"];
   B11 [label="B11 shunt R36 0.1 Ω\npeak hold (page 11)"];
-  MCU -> B4 [label="ARM square wave"]; MCU -> B7 [label="FIRE edge"];
-  BAT -> B2 [label="VBAT"]; B4 -> B2 [label="CHGF: runs the charger"]; B4 -> B5 [label="CHGS: holds the dump off"];
-  B2 -> B3 [label="HV up to 327 V"]; B3 -> B2 [label="OV cut", style=dashed];
-  B3 -> B6; B6 -> MCU [label="VCAP 0-3.1 V"]; B3 -> B5 [label="HV"]; B3 -> T2 [label="HV on P1"];
+  MCU -> B4 [label="ARM square wave"]; MCU -> B2 [label="ARM edges (C4)"]; MCU -> B7 [label="FIRE edge"];
+  BAT -> B2 [label="VBAT through F1 1 A"]; B4 -> B7 [label="CHGF: blocks FIRE while charging"]; B4 -> B5 [label="CHGS: holds the dump off"];
+  B2 -> B3 [label="HV, 312 V target"]; B3 -> B2 [label="OV cut", style=dashed];
+  B3 -> B6; B6 -> MCU [label="VCAP 0-3.3 V"]; B3 -> B5 [label="HV"]; B3 -> T2 [label="HV on P1"];
   B7 -> B8 [label="gate pulse ~120 µs"]; T2 -> B8 [label="P2 (SW)"]; T2 -> B11 [label="secondary return S2"];
   B11 -> MCU [label="HIT"];
 }

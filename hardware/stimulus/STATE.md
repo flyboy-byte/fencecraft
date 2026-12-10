@@ -169,9 +169,10 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
 | board A: JLC rotation, origin and pin names from each part's EasyEDA footprint | PASS | jlc rotation: 85 parts measured, 12 need a correction, 0 problem(s) | 2026-12-09 | `stimulus_a.kicad_pcb` 4812ee137c67, `jlc_rotation.py` f8daa7898351, `netlist_XFMR.json` d5a7e54be20c |
 | board A: fab files (refuses unless DRC clean and rotation check passes) | PASS | fab files: match the board | 2026-12-09 | `stimulus_a.kicad_pcb` 4812ee137c67, `fab_a.py` ee79b91c7f3b, `stimulus_a-gerbers.zip` 92d8507ae02b, `stimulus_a-bom.csv` 00b9ca9ff1d2, `stimulus_a-cpl.csv` 518eda6afe90, `not-fitted.csv` 94394cc9be6c, `owner-parts.csv` a12973ee2527 |
 | board A: drawn schematic matches the netlist, pin for pin (gen/gen_sch_kicad_a.py --check) | PASS | schematic self-check: 56 nets, 0 problems | 2026-12-09 | `netlist_XFMR.json` d5a7e54be20c, `gen_sch_kicad_a.py` a819eafef6f5, `B1.kicad_sch` 8cd36d81ccd0, `B2.kicad_sch` 781fea33b9a4, `B3.kicad_sch` f8c0c734c2d4, `B4.kicad_sch` c1a5015f1960, `B5.kicad_sch` f9577d651137, `B6.kicad_sch` 671601d71b8d, `B7.kicad_sch` 27f47de5b767, `B8.kicad_sch` 2e87f823c76a, `B9.kicad_sch` 66bc02f5775e, `B11.kicad_sch` d17ecad6702b |
-| parts: stress budget, every fitted part against its ratings at 345 V (normal) and 442 V (fault), -40..85 C | PASS | PASS stress budget | 2026-12-09 | `stress.py` ce2b4a42c1d3, `netlist_XFMR.json` d5a7e54be20c |
+| parts: stress budget, every fitted part against its ratings at 345 V (normal) and 442 V (fault), -40..85 C | PASS | PASS stress budget | 2026-12-09 | `stress.py` 09f4418e17ad, `netlist_XFMR.json` d5a7e54be20c |
+| datasheet index: docs/datasheets.md lists every fitted part's datasheet (for reviewers working from the repo) | PASS | PASS datasheet index: 54 parts | 2026-12-09 | `datasheets.py` 03c32b6e2d13, `gen_sch.py` f78686c42004, `datasheets.md` 462b74a1b5d0 |
 
-Written by `checks/run_all.py` at commit 9d7da87. Don't edit by hand.
+Written by `checks/run_all.py` at commit fabed43. Don't edit by hand.
 <!-- checks:end -->
 
 ## Bring-up results

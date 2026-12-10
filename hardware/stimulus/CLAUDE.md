@@ -44,6 +44,7 @@ The procedure lives in that skill; this file only says where the state lives.
 ## Files
 | File | Role |
 | --- | --- |
+| `README.md` | Front door for reviewers and newcomers: read order, folder map, how to run checks and fetch datasheets (keep its map current when a file is added or retired) |
 | `STATE.md` | Living state: stage, revision, decisions, checks, open items |
 | `REQUIREMENTS.md` | The owner's answers; what the board must do and fit |
 | `parts_research.md` | Per-part facts with a source URL for every value |

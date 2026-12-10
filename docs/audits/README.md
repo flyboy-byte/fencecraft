@@ -41,7 +41,8 @@ tools/local-ranch.sh up 10                                       # the simulated
 ```
 
 ## 4. The report
-- **One file:** `docs/audits/<model>-<topic>-<YYYY-MM-DD>.md`, from [TEMPLATE.md](TEMPLATE.md).
+- **One file:** `docs/audits/<model>-<topic>-<YYYY-MM-DD>.md`, from [TEMPLATE.md](TEMPLATE.md). **Exception, the pulse board:** it has its
+  own review folder and template; follow [hardware/stimulus/review/README.md](../../hardware/stimulus/review/README.md).
 - **First line:** your one-sentence verdict.
 - **Then:** what you covered and didn't, then findings, most severe first.
 - **Add a row** to the audits table in `docs/README.md`.

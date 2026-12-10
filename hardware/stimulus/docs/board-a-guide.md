@@ -12,8 +12,9 @@ A picture of this diagram is `block-a.png` (for viewers without mermaid).
 flowchart LR
   MCU["collar MCU<br/>(J1 cable, or J2 header)"] -- "ARM square wave" --> B4["B4 ARM detect<br/>charge pump"]
   MCU -- "FIRE edge" --> B7["B7 FIRE one-shot<br/>+ interlock"]
-  BAT["battery J3<br/>3.0-4.2 V"] --> B2["B2 flyback charger<br/>Q1, T1 1:10.2, D3"]
-  B4 -- "CHGF (runs the charger)" --> B2
+  BAT["battery J3<br/>3.0-4.2 V"] -- "through F1 1 A" --> B2["B2 flyback charger<br/>Q1, T1 1:10.2, D3"]
+  MCU -- "ARM edges (C4)" --> B2
+  B4 -- "CHGF (blocks FIRE while charging)" --> B7
   B4 -- "CHGS (holds the dump off)" --> B5["B5 dump Q4<br/>+ charged lamp D20"]
   B2 -- "HV up to 312 V" --> B3["B3 store C6+C6B 16.8 µF<br/>OV cut U2, TVS D5 D6"]
   B3 -- "OV cut" --> B2
@@ -58,14 +59,15 @@ Store at 312 V (the firmware target) and 330 V (just above the OV cut, the worst
 
 | Net (class) | Volts to GND | How it is known |
 | --- | --- | --- |
+| VBAT_T1 (PWR) | VBAT less F1's drop (≤ 75 mV at the 1 A peak) | F1 feeds only the charger (T1, C1, C2, C5/R5): audit E4-1, 2026-12-09 |
 | HV (HV) | 312 V target; OV cut 333 V nominal, 322-345 V worst case; TVS pair (2 × SMBJ180A, 400-442 V) above that | design; OV cut by the U2 comparator (bringup-a.md) |
 | SW = P2 (HV) | ≈ HV at rest (through T2's primary); low while the SCR conducts; ring-back above HV not simulated | INF |
 | SA, SB, SEC (HV) | up to HV + one diode drop at the end of charge; about -43 V while Q1 is on (4.2 V × 10.2) | calculated from the T1 ratio |
 | DMPD, DM1 (HV, MV2) | HV while Q4 is off; falling to 0 while it dumps (DM1 about half way) | calculated |
 | OV1 / OV2 / OV3 (MV) | 248 / 166 / 83 V at 330 V | divider 4 × 2.74 MΩ + 41.2 kΩ |
 | OVD | 1.248 V at the cut (333 V): U2's internal reference, where it trips | divider |
-| VS1 / VS2 / VS3 (MV) | 235 / 157 / 80 V at 312 V | divider 4 × 2.74 MΩ + 100 kΩ |
-| VCAP_ADC | 2.82 V at 312 V | same divider |
+| VS1 / VS2 / VS3 (MV) | 235 / 157 / 80 V at 312 V | divider 4 × 2.74 MΩ + 82.5 kΩ (R27, P13) |
+| VCAP_ADC | 2.33 V at 312 V (store / 133.8); 3.30 V at the 442 V TVS ceiling | same divider; was 2.82 V with the old 100 kΩ, corrected 2026-12-09 |
 | GF1 / GF2 / GF3 (MV) | 238 / 164 / 89 V at 312 V | 4 × 2.49 MΩ, 30 µA into the 15 V clamp |
 | DG | 15 V (D9 clamp) or about 0 V while Q5 holds the dump off | design |
 | LC1 / LC2 / LC3 (MV) | 234 / 157 / 79 V at 312 V | 4 × 1 MΩ, 78 µA through the lamp |
