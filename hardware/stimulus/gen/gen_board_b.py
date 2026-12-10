@@ -135,13 +135,17 @@ def layout(variant, W, H):
         ("DMPD", [(T - 18.5 - 2.96, rows["DUMP"]), (T - 25.0 + 0.94, rows["DUMP"])], 0.5),
         ("SCRK", scrk, 0.8),
         # dump gate, as gen_board_a.py: leave Q4 pin 1 away from its drain (the router keeps 2.6 mm from DMPD and can't)
-        ("DG", [(T - 25.0 - 0.94, rows["DUMP"] - 0.95), (T - 25.0 - 3.5, rows["DUMP"] - 0.95)], 0.3),
+        # rev B: DG goes R21 pin 2 -> via -> B.Cu -> via at the end of Q4 pin 1's stub (the router found no path between the lamp and
+        # dump rows at 62 and 65 mm wide); DG is LV, allowed on B.Cu under C6
+        ("DG", [(T - 24.51, rows["GF"]), (T - 25.8, rows["GF"])], 0.3),
+        ("DG", [(T - 25.0 - 0.94, rows["DUMP"] - 0.95), (T - 28.5, rows["DUMP"] - 0.95)], 0.3),   # away from Q4's drain (DMPD, HV)
     ]
     for y, first in ((rows["OV"], "R6"), (rows["VS"], "R23"), (rows["GF"], "R18"), (rows["LC"], "R400")):
         HV.append(("HV", [(T - 7.5 + 1.46, y), (T, y)], 0.6))
     HV.append(("HV", [(T - 9.5 + 2.96, rows["DUMP"]), (T, rows["DUMP"])], 0.6))
     B = [("DRAIN", [s(33.0, 11.5), s(33.0, 6.2)], 0.5, 0.7, 0.35),
-         ("SB", [s(39.0, 13.6), s(55.48, 13.6), s(55.48, 15.48)], 0.6, 0.8, 0.4)]
+         ("SB", [s(39.0, 13.6), s(55.48, 13.6), s(55.48, 15.48)], 0.6, 0.8, 0.4),
+         ("DG", [(T - 25.8, rows["GF"]), (T - 25.8, rows["DUMP"] - 3.2), (T - 28.5, rows["DUMP"] - 3.2), (T - 28.5, rows["DUMP"] - 0.95)], 0.3, 0.6, 0.3)]
     # Everything else is packed by pack() below: each group, in this order, part by part into the free spot nearest
     # its anchor (the pins it wires to), clear of fixed parts and of the HV/MV class gaps.
     lo = T - 26.6                    # left of the chains' low ends
@@ -594,6 +598,8 @@ def finish(variant, W, H, out, ses):
     os.environ["PATH"] = os.path.dirname(KICAD_CLI) + os.pathsep + os.environ["PATH"]   # finish_routes calls kicad-cli
     board, nets, L, overflow, path = write_base(variant, W, H, out)
     pcbnew.ImportSpecctraSES(board, ses)
+    for t in board.GetTracks():   # rev B: Freerouting leaves 0.15-0.18 mm pad-entry slivers; the board's floor is 0.2 mm
+        if t.Type() == pcbnew.PCB_TRACE_T and t.GetWidth() < mm(0.2): t.SetWidth(mm(0.2))
     board.Save(path)
     sys.path.insert(0, os.path.join(STIM, "checks")); import finish_routes
     finish_routes.CLEAR = 0.3

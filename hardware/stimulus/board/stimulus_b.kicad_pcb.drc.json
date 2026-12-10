@@ -1,0 +1,198 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-09T22:54:22",
+    "ignored_checks": [
+        {
+            "description": "Footprint has no courtyard defined",
+            "key": "missing_courtyard"
+        },
+        {
+            "description": "Track endpoint not centered on via",
+            "key": "track_not_centered_on_via"
+        },
+        {
+            "description": "Tuning profile track geometries",
+            "key": "tuning_profile_track_geometries"
+        },
+        {
+            "description": "Footprint doesn't match symbol's footprint filters",
+            "key": "footprint_filters_mismatch"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads",
+            "key": "footprint_type_mismatch"
+        }
+    ],
+    "included_severities": [
+        "error"
+    ],
+    "kicad_version": "10.0.8",
+    "schematic_parity": [],
+    "source": "stimulus_b.kicad_pcb",
+    "unconnected_items": [
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [VBAT_T1] on B.Cu, length 7.2266 mm",
+                    "pos": {
+                        "x": 70.7996,
+                        "y": 65.8668
+                    },
+                    "uuid": "87d87c97-f18f-4183-9216-f4a48b245540"
+                },
+                {
+                    "description": "Pad 1 [VBAT_T1] of T1 on F.Cu",
+                    "pos": {
+                        "x": 73.415,
+                        "y": 59.1
+                    },
+                    "uuid": "0f3bb581-f9d8-4966-abe2-37b7f02e1f72"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 2 [TRIG] of Q7 on F.Cu",
+                    "pos": {
+                        "x": 60.9625,
+                        "y": 105.6
+                    },
+                    "uuid": "607147a5-758b-4862-a550-02a1fdebd801"
+                },
+                {
+                    "description": "Track [TRIG] on F.Cu, length 2.5456 mm",
+                    "pos": {
+                        "x": 70.55,
+                        "y": 106.25
+                    },
+                    "uuid": "68a0aad0-2c35-49d4-a4cf-a9551c361556"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 1 [DG] of D9 on F.Cu",
+                    "pos": {
+                        "x": 74.9,
+                        "y": 84.55
+                    },
+                    "uuid": "ae877950-3e9a-4fe5-a784-c47c3bd50247"
+                },
+                {
+                    "description": "Track [DG] on F.Cu, length 2.5600 mm",
+                    "pos": {
+                        "x": 79.36,
+                        "y": 84.65
+                    },
+                    "uuid": "ef1298c9-cf6a-4e7c-8bd1-1b35e89c832b"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 3 [DG] of Q5 on F.Cu",
+                    "pos": {
+                        "x": 76.8375,
+                        "y": 87.4
+                    },
+                    "uuid": "23eeb38c-f201-4e2b-8742-db1d661720a7"
+                },
+                {
+                    "description": "Track [DG] on F.Cu, length 2.5600 mm",
+                    "pos": {
+                        "x": 79.36,
+                        "y": 84.65
+                    },
+                    "uuid": "ef1298c9-cf6a-4e7c-8bd1-1b35e89c832b"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [ARM] on F.Cu, length 0.2243 mm",
+                    "pos": {
+                        "x": 60.9875,
+                        "y": 87.1757
+                    },
+                    "uuid": "16a9baf1-f13e-473e-b0e9-68e43fb4a953"
+                },
+                {
+                    "description": "Track [ARM] on B.Cu, length 3.3298 mm",
+                    "pos": {
+                        "x": 57.38,
+                        "y": 78.9
+                    },
+                    "uuid": "dfbbb53a-22ea-475b-a6d4-dae27f50f299"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        }
+    ],
+    "violations": [
+        {
+            "description": "Clearance violation (netclass 'Default' clearance 0.2500 mm; actual 0.2328 mm)",
+            "items": [
+                {
+                    "description": "Pad 3 [PMP] of D7 on F.Cu",
+                    "pos": {
+                        "x": 62.8375,
+                        "y": 84.15
+                    },
+                    "uuid": "82a04c0b-2c34-4623-8f71-970e895bf46f"
+                },
+                {
+                    "description": "Track [CHGF] on F.Cu, length 1.1828 mm",
+                    "pos": {
+                        "x": 61.2797,
+                        "y": 84.7828
+                    },
+                    "uuid": "d0ac72d8-c34b-4268-b5ff-7f8010f04e48"
+                }
+            ],
+            "severity": "error",
+            "type": "clearance"
+        },
+        {
+            "description": "Clearance violation (netclass 'Default' clearance 0.2500 mm; actual 0.2328 mm)",
+            "items": [
+                {
+                    "description": "Track [CHGF] on F.Cu, length 0.2749 mm",
+                    "pos": {
+                        "x": 62.4625,
+                        "y": 84.7828
+                    },
+                    "uuid": "576ebbf3-1488-413b-8ae6-5c30889967c5"
+                },
+                {
+                    "description": "Pad 3 [PMP] of D7 on F.Cu",
+                    "pos": {
+                        "x": 62.8375,
+                        "y": 84.15
+                    },
+                    "uuid": "82a04c0b-2c34-4623-8f71-970e895bf46f"
+                }
+            ],
+            "severity": "error",
+            "type": "clearance"
+        }
+    ]
+}

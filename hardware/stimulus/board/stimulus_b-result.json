@@ -1,10 +1,13 @@
 {
  "errors": 2,
- "unconnected": 7,
- "signal_vias": 58,
- "vias": 126,
- "W": 62.0,
+ "unconnected": 5,
+ "signal_vias": 66,
+ "vias": 147,
+ "W": 65.0,
  "H": 60.0,
  "variant": "B",
- "solid_gnd_pads": []
+ "solid_gnd_pads": [
+  "R27.2",
+  "R27.2"
+ ]
 }

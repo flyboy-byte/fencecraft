@@ -150,6 +150,19 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
 | order | **owner** | JLC order (money) | Row in `ORDERS.md` |
 | bring-up | owner + Claude | T1-T9 on the multimeter, spark, fence tester, an L1 driving ARM/FIRE, GPS watched while it fires | Results below |
 
+## v1 layout attempts (2026-12-10, from `docs/v1-layout-brief.md`; drafts, nothing ordered)
+| Run | Size | Change | Result |
+|---|---|---|---|
+| L1 | 62 × 60 | brief applied: D4 beside Q8/P1, J3 beside J1, cap footprints W15/W11, keepout under caps | 20 errors (17 stitch vias in the keepout), 5 unconnected |
+| L2 | 62 × 60 | keepout narrowed to HV/MV by a DRU rule (the brief's wording); stitch vias kept out | 2 errors (FIRE slivers), 7 unconnected, all in the LV cluster (left) |
+| L3 | 65 × 60 | +3 mm width (goes to the middle) | 4 errors (slivers), 4 unconnected; DG (R21→Q4) failed at both sizes |
+| L4 | 65 × 60 | DG hand-routed on B.Cu, leaving Q4 away from DMPD (HV); slivers widened to 0.2 mm | 2 errors (widened CHGF now too close to D7), 5 unconnected (VBAT_T1, TRIG, DG at D9/Q5, ARM) |
+
+Reading: the HV side meets the brief (trunk on F.Cu, D4 at P1, only cap pads and GND on B.Cu under the caps; DRC clean there).
+The leftovers are all in the low-voltage cluster on the left, and they move from run to run: the cluster is full at this width.
+Next options: give the cluster room (68-70 mm wide, still middle-sized) or hand-route the 4-5 stragglers at 65 mm.
+Freerouting's 0.15-0.18 mm pad-entry slivers are fabricable at JLC (min ~0.1 mm, inferred from their published capability) but under this board's own 0.2 mm floor.
+
 ## Open questions (with Claude's proposed default)
 - ~~**Charger chip**~~ DECIDED day 1 (2026-12-08, PROPOSED (Claude)): **discrete flyback** on a TDK ATB322524 xenon-flash
   transformer, peak-current cut in hardware, frequency from firmware; LT3751 not needed. Sim passes (`sim/charger.py`).
