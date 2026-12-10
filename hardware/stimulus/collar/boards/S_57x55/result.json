@@ -1,0 +1,12 @@
+{
+ "errors": 0,
+ "unconnected": 0,
+ "signal_vias": 45,
+ "vias": 78,
+ "W": 57.0,
+ "H": 55.0,
+ "variant": "S",
+ "solid_gnd_pads": [
+  "R29.2"
+ ]
+}

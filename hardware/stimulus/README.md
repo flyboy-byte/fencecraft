@@ -48,6 +48,7 @@ authorised for animals.** The collar firmware that drives it: `../../firmware/co
 | `CANDIDATE.md`, `BLOCKS.md`, `DESIGN.md` | Candidate A (the transformer module board A builds), the block-by-block spec, and the collar stage as of 2026-12-08 (DESIGN.md still shows the 6.8 µF v0 store; board A has 16.8 µF) | background: the why behind board A |
 | `SCOPE.md` | The original scope (2026-11-26), partly superseded (its own banner says what) | history |
 | `AUDIT.md`, `audit/` | Layout/file audit rounds 1-4 (2026-12-09): `audit/FINDINGS-*.md` are the findings; the `A-*` folders are the packs those reviewers got | history; all findings fixed or accepted (STATE.md) |
+| `collar/` | Collar-size layouts of board A, 57 × 55 and 60 × 52 mm (sidewinderzz, PR #80, folded in 2026-12-10); pre-F1/D4, needs the fixes in its README | start of the collar layout |
 | `options/`, `archive/` | The six output options compared on 2026-12-08 (transformer chosen, the rest out); older design history | history |
 | `lib/`, `renders/`, `review.html` | Project footprints; board pictures; the review page source | support |
 | `fab/`, `firmware/` | Empty until an order (`checks/release.py` is the only way in); no MCU on this board | empty on purpose |

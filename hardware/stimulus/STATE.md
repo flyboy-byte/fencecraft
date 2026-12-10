@@ -184,11 +184,9 @@ Written by `checks/run_all.py` at commit fabed43. Don't edit by hand.
 | --- | --- | --- |
 
 ## Open
-- **Collar-size layout input: PR #80** (draft, Shelby's AI, 2026-12-10; owner: "take it into consideration", nothing posted). Board A's
-  netlist laid out at 57 × 55 and 60 × 52 mm, 2 layers, film caps on the back; my DRC run with our rules: 0 errors both. Before it can be
-  used (Claude's read, 2026-12-10): built on `b1e2911`, so no F1 and the old SMA D4; re-route with Freerouting 2.5; P1 (HV) 5.7 mm
-  centre to centre from H4 (~1.5 mm to an M3 head: nylon screw or move the hole); HV copper under the film caps (coating can't reach);
-  D4 can move to the T2/Q8 corner there (E9-1).
+- **Collar-size layout: `collar/`** (folded in from PR #80, sidewinderzz, 2026-12-10, owner: "We can fold"). 57 × 55 and 60 × 52 mm,
+  0 DRC errors with our rules; pre-F1/D4. What it needs before use: `collar/README.md` table (re-generate with F1 and S5MC D4, re-route
+  with 2.5, HV pads 1.05-1.30 mm from the edge, P1 near H4's screw, HV under the caps, D4 to the T2/Q8 corner).
 - **Rev A board (2026-12-09, Claude; owner asked for the board and how to order it):**
   - 95 × 83 mm (3.74 × 3.27 in) since round 1 (was 75 mm; J4/J5 pads), 2 layers, 4 × M3 corner holes. 84 SMD parts placed by JLC (44 BOM lines, all in stock,
     Economic assembly allowed, `jlc_get_parts` 2026-12-09); the owner hand-solders C6, C6B, J2 and J3 (`owner-parts.csv`).

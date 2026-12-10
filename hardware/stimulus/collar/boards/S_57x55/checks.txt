@@ -1,0 +1,133 @@
+Logan's board checks (hardware/stimulus/checks at b1e2911, run from a scratch copy), KiCad 10.0.8, 2026-12-09
+board sha256/12: 12d326be4c27
+--- checks/kicad_check.py drc
+DRC 0 errors (report checks/out\collar-drc.json)
+exit 0
+--- checks/rules_fire.py
+Adding duplicate image handler for 'PNG file'
+Adding duplicate image handler for 'JPEG file'
+Adding duplicate image handler for 'TIFF file'
+Adding duplicate image handler for 'GIF file'
+Adding duplicate image handler for 'PNM file'
+Adding duplicate image handler for 'PCX file'
+Adding duplicate image handler for 'IFF file'
+Adding duplicate image handler for 'Windows icon file'
+Adding duplicate image handler for 'Windows cursor file'
+Adding duplicate image handler for 'Windows animated cursor file'
+Adding duplicate image handler for 'TGA file'
+Adding duplicate image handler for 'XPM file'
+Adding duplicate image handler for 'WebP file'
+Adding duplicate image handler for 'PNG file'
+Adding duplicate image handler for 'JPEG file'
+Adding duplicate image handler for 'TIFF file'
+Adding duplicate image handler for 'GIF file'
+Adding duplicate image handler for 'PNM file'
+Adding duplicate image handler for 'PCX file'
+Adding duplicate image handler for 'IFF file'
+Adding duplicate image handler for 'Windows icon file'
+Adding duplicate image handler for 'Windows cursor file'
+Adding duplicate image handler for 'Windows animated cursor file'
+Adding duplicate image handler for 'TGA file'
+Adding duplicate image handler for 'XPM file'
+Adding duplicate image handler for 'WebP file'
+Adding duplicate image handler for 'PNG file'
+Adding duplicate image handler for 'JPEG file'
+Adding duplicate image handler for 'TIFF file'
+Adding duplicate image handler for 'GIF file'
+Adding duplicate image handler for 'PNM file'
+Adding duplicate image handler for 'PCX file'
+Adding duplicate image handler for 'IFF file'
+Adding duplicate image handler for 'Windows icon file'
+Adding duplicate image handler for 'Windows cursor file'
+Adding duplicate image handler for 'Windows animated cursor file'
+Adding duplicate image handler for 'TGA file'
+Adding duplicate image handler for 'XPM file'
+Adding duplicate image handler for 'WebP file'
+Adding duplicate image handler for 'PNG file'
+Adding duplicate image handler for 'JPEG file'
+Adding duplicate image handler for 'TIFF file'
+Adding duplicate image handler for 'GIF file'
+Adding duplicate image handler for 'PNM file'
+Adding duplicate image handler for 'PCX file'
+Adding duplicate image handler for 'IFF file'
+Adding duplicate image handler for 'Windows icon file'
+Adding duplicate image handler for 'Windows cursor file'
+Adding duplicate image handler for 'Windows animated cursor file'
+Adding duplicate image handler for 'TGA file'
+Adding duplicate image handler for 'XPM file'
+Adding duplicate image handler for 'WebP file'
+Adding duplicate image handler for 'PNG file'
+Adding duplicate image handler for 'JPEG file'
+Adding duplicate image handler for 'TIFF file'
+Adding duplicate image handler for 'GIF file'
+Adding duplicate image handler for 'PNM file'
+Adding duplicate image handler for 'PCX file'
+Adding duplicate image handler for 'IFF file'
+Adding duplicate image handler for 'Windows icon file'
+Adding duplicate image handler for 'Windows cursor file'
+Adding duplicate image handler for 'Windows animated cursor file'
+Adding duplicate image handler for 'TGA file'
+Adding duplicate image handler for 'XPM file'
+Adding duplicate image handler for 'WebP file'
+Adding duplicate image handler for 'PNG file'
+Adding duplicate image handler for 'JPEG file'
+Adding duplicate image handler for 'TIFF file'
+Adding duplicate image handler for 'GIF file'
+Adding duplicate image handler for 'PNM file'
+Adding duplicate image handler for 'PCX file'
+Adding duplicate image handler for 'IFF file'
+Adding duplicate image handler for 'Windows icon file'
+Adding duplicate image handler for 'Windows cursor file'
+Adding duplicate image handler for 'Windows animated cursor file'
+Adding duplicate image handler for 'TGA file'
+Adding duplicate image handler for 'XPM file'
+Adding duplicate image handler for 'WebP file'
+Adding duplicate image handler for 'PNG file'
+Adding duplicate image handler for 'JPEG file'
+Adding duplicate image handler for 'TIFF file'
+Adding duplicate image handler for 'GIF file'
+Adding duplicate image handler for 'PNM file'
+Adding duplicate image handler for 'PCX file'
+Adding duplicate image handler for 'IFF file'
+Adding duplicate image handler for 'Windows icon file'
+Adding duplicate image handler for 'Windows cursor file'
+Adding duplicate image handler for 'Windows animated cursor file'
+Adding duplicate image handler for 'TGA file'
+Adding duplicate image handler for 'XPM file'
+Adding duplicate image handler for 'WebP file'
+ok   unbroken board: 0 clearance errors
+ok   HV-LV: Clearance violation (rule 'HV-LV' clearance 2.5000 mm; actual 1.5750 mm)
+ok   HV-PWR: Clearance violation (rule 'HV-PWR' clearance 2.5000 mm; actual 0.6500 mm)
+ok   HV-MV3: Clearance violation (rule 'HV-MV3' clearance 1.2500 mm; actual 0.1000 mm)
+ok   foreign track inside Q4: Clearance violation (rule 'HV-LV' clearance 2.5000 mm; actual 0.8944 mm)
+ok   MV1-LV: Clearance violation (rule 'MV1-LV' clearance 1.2500 mm; actual 0.2171 mm)
+ok   HV-HV: Clearance violation (rule 'HV-HV' clearance 2.5000 mm; actual 0.7446 mm)
+ok   edge: Board edge clearance violation (rule 'edge' clearance 0.5000 mm; actual 0.0000 mm)
+rules fire: all cases PASS
+exit 0
+--- checks/drc_record.py
+drc record: 0 errors, 0 unconnected, 122 warnings; no courtyard: C6, C6B; board 12d326be4c27
+exit 0
+--- checks/via_in_pad.py
+via in pad: 0 new, 0 baseline
+exit 0
+--- checks/jlc_rotation.py (PCB path pointed at this board in the scratch copy)
+  D7   C47546   BAT54S,215             correction 180  CPL   180  fit 0.22 mm  offset 0.05 mm
+  J1: our pads ['MP'] have no EasyEDA pad (EasyEDA pads ['1', '2', '3', '4', '5', '6', '7', '8']); fitted on the rest
+  J1: paired by pin name: our 1 = EasyEDA 6, our 2 = EasyEDA 5, our 3 = EasyEDA 4, our 4 = EasyEDA 3, our 5 = EasyEDA 2, our 6 = EasyEDA 1
+  J1   C225129  A1257WR-S-6P           correction   0  CPL   270  fit 0.00 mm  offset 0.25 mm
+  Q1   C7420347 HL2310A                correction 180  CPL   180  fit 0.08 mm  offset 0.02 mm
+  Q2   C20526   MMBT3904               correction 180  CPL   270  fit 0.08 mm  offset 0.02 mm
+  Q3   C20526   MMBT3904               correction 180  CPL   270  fit 0.08 mm  offset 0.02 mm
+  Q4   C154890  BSS127S-7              correction 180  CPL   180  fit 0.28 mm  offset 0.07 mm
+  Q5   C20526   MMBT3904               correction 180  CPL   270  fit 0.08 mm  offset 0.02 mm
+  Q6   C20526   MMBT3904               correction 180  CPL   270  fit 0.08 mm  offset 0.02 mm
+  Q7   C2150    SS8050_C2150           correction 180  CPL   180  fit 0.08 mm  offset 0.02 mm
+  Q8: tab pad(s) ['2'] left out of the fit and origin
+  Q8   C967628  BT151D                 correction 180  CPL   180  fit 0.01 mm  offset 1.61 mm
+  U1   C151394  74LVC1G17W5-7          correction 270  CPL     0  fit 0.31 mm  offset 0.05 mm
+  U2: EasyEDA pin names not used: TP2021-TR: EasyEDA names pin 4 GND; the 3PEAK datasheet pin table says -In (pin 2 is V-)
+  U2   C126712  TP2021-TR              correction 180  CPL   180  fit 0.21 mm  offset 0.00 mm
+  U5   C151394  74LVC1G17W5-7          correction 270  CPL   270  fit 0.31 mm  offset 0.05 mm
+jlc rotation: 79 parts measured, 12 need a correction, 0 problem(s)
+exit 0

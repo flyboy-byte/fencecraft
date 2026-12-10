@@ -1,0 +1,169 @@
+{
+ "variant": "S",
+ "W": 57.0,
+ "H": 55.0,
+ "runs": [
+  {
+   "errors": 3,
+   "unconnected": 1,
+   "signal_vias": 54,
+   "vias": 92,
+   "W": 57.0,
+   "H": 55.0,
+   "variant": "S",
+   "solid_gnd_pads": [
+    "U5.3",
+    "R1.2"
+   ],
+   "run": 0,
+   "via": 30,
+   "dir": 1.8,
+   "ok": true,
+   "fr_s": 36,
+   "fr_last": "PASS 12 incomplete=11 best=11@11 secs=1.37"
+  },
+  {
+   "errors": 0,
+   "unconnected": 0,
+   "signal_vias": 53,
+   "vias": 87,
+   "W": 57.0,
+   "H": 55.0,
+   "variant": "S",
+   "solid_gnd_pads": [
+    "C20.2"
+   ],
+   "run": 1,
+   "via": 35,
+   "dir": 2.3,
+   "ok": true,
+   "fr_s": 45,
+   "fr_last": "PASS 18 incomplete=10 best=10@15 secs=1.08"
+  },
+  {
+   "errors": 0,
+   "unconnected": 1,
+   "signal_vias": 50,
+   "vias": 92,
+   "W": 57.0,
+   "H": 55.0,
+   "variant": "S",
+   "solid_gnd_pads": [
+    "U5.3"
+   ],
+   "run": 2,
+   "via": 40,
+   "dir": 2.0,
+   "ok": true,
+   "fr_s": 48,
+   "fr_last": "PASS 10 incomplete=11 best=11@6 secs=2.18"
+  },
+  {
+   "errors": 0,
+   "unconnected": 0,
+   "signal_vias": 45,
+   "vias": 78,
+   "W": 57.0,
+   "H": 55.0,
+   "variant": "S",
+   "solid_gnd_pads": [
+    "R29.2"
+   ],
+   "run": 3,
+   "via": 50,
+   "dir": 2.5,
+   "ok": true,
+   "fr_s": 40,
+   "fr_last": "PASS 11 incomplete=10 best=10@9 secs=1.44"
+  },
+  {
+   "errors": 0,
+   "unconnected": 1,
+   "signal_vias": 42,
+   "vias": 79,
+   "W": 57.0,
+   "H": 55.0,
+   "variant": "S",
+   "solid_gnd_pads": [
+    "R271.2"
+   ],
+   "run": 4,
+   "via": 65,
+   "dir": 3.0,
+   "ok": true,
+   "fr_s": 49,
+   "fr_last": "PASS 13 incomplete=11 best=11@9 secs=1.28"
+  },
+  {
+   "errors": 0,
+   "unconnected": 1,
+   "signal_vias": 48,
+   "vias": 81,
+   "W": 57.0,
+   "H": 55.0,
+   "variant": "S",
+   "solid_gnd_pads": [
+    "R29.2"
+   ],
+   "run": 5,
+   "via": 100,
+   "dir": 1.5,
+   "ok": true,
+   "fr_s": 34,
+   "fr_last": "PASS 12 incomplete=11 best=11@8 secs=1.60"
+  },
+  {
+   "errors": 0,
+   "unconnected": 3,
+   "signal_vias": 53,
+   "vias": 82,
+   "W": 57.0,
+   "H": 55.0,
+   "variant": "S",
+   "solid_gnd_pads": [
+    "U5.3",
+    "Q2.2"
+   ],
+   "run": 6,
+   "via": 45,
+   "dir": 2.0,
+   "ok": true,
+   "fr_s": 53,
+   "fr_last": "PASS 16 incomplete=15 best=15@8 secs=1.81"
+  },
+  {
+   "errors": 0,
+   "unconnected": 0,
+   "signal_vias": 49,
+   "vias": 83,
+   "W": 57.0,
+   "H": 55.0,
+   "variant": "S",
+   "solid_gnd_pads": [],
+   "run": 7,
+   "via": 80,
+   "dir": 2.5,
+   "ok": true,
+   "fr_s": 51,
+   "fr_last": "PASS 15 incomplete=9 best=9@15 secs=1.16"
+  }
+ ],
+ "best": {
+  "errors": 0,
+  "unconnected": 0,
+  "signal_vias": 45,
+  "vias": 78,
+  "W": 57.0,
+  "H": 55.0,
+  "variant": "S",
+  "solid_gnd_pads": [
+   "R29.2"
+  ],
+  "run": 3,
+  "via": 50,
+  "dir": 2.5,
+  "ok": true,
+  "fr_s": 40,
+  "fr_last": "PASS 11 incomplete=10 best=10@9 secs=1.44"
+ }
+}
