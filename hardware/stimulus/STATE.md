@@ -66,6 +66,17 @@ Board re-routed (0 DRC errors, 0 unconnected); all 18 checks pass. The design no
 - ~~U5's thresholds are TI's (the TECH PUBLIC clone's datasheet is image-only)~~: U1/U5 are now Diodes Inc 74LVC1G17W5-7
   (C151394, 2026-12-09), VT+ 1.50-2.00 V at 3 V and 2.16-2.74 V at 4.5 V in its own datasheet (DS35124 p.3): margins hold.
 
+## v1 prep: three stages (owner, 2026-12-10, CHOSEN)
+Owner: "I think there's 3 stages to this prep. Where we're at is 1. 2 is the next one, which is kina audits and engineering and math. 3rd is, is it ready to order. Any of these 3 can revert the state to the previous." Why: not recorded. The 0-11 table below is the detailed checklist inside these three.
+
+| # | Stage | Covers (table below) | Exit condition (PROPOSED, Claude) | Now |
+| --- | --- | --- | --- | --- |
+| 1 | Design | 1-7: requirements, parts, schematic, fit, placement, routing, 3D | v1 routed with 0 DRC errors and 0 open, `run_all.py` all pass, fit page and renders shown to the owner, owner says stage 1 is done | **here** (2026-12-10): routed, 18/18 checks, fit page shown |
+| 2 | Audits, engineering, math | 9 and the E-series: outside layout review (`review/TASKS-v1.md`), engineering re-derivation, sims | an audit round on the current commit with no open BLOCKER or BUG; engineering weak points closed or accepted by the owner | |
+| 3 | Ready to order? | 8 and 10: fab files, `release.py`, the order | fab files built and checked, `release.py` passes, owner says order | |
+
+**Going back:** any stage can send v1 back to the one before (a stage-2 BLOCKER that needs a layout change → stage 1; a stage-3 file problem that needs a fresh review → stage 2). Record each step back here with the date and why.
+
 ## Stages
 Mark a stage done only when its exit condition is true. Strike through, don't delete.
 
