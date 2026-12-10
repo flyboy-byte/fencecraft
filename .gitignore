@@ -30,3 +30,4 @@ runs/
 *.db-shm
 backups/
 _site/
+*.sc.bak
