@@ -5,6 +5,10 @@ Written as a fresh-context pass (no memory of the design threads), using the
 [parts method](../docs/parts-selection-method.md). **PROPOSED**; findings are for the owner to pick from, not gates.
 Commit reviewed: `git rev-parse --short HEAD` at the time of the PR. Tags as in the framework.
 
+> **Scope note (added 2026-12-10, later).** Rev A is the proof design and is never ordered; **v1 (board B) is the one to order** (#120, #129). R5-1/R5-2 are kept
+> as the lesson (a review verdict must name the hash it covers, and a copper change sends the review back); the stage-2 pass on v1 is
+> [audit/FINDINGS-B-round1-claude-2026-12-10.md](../audit/FINDINGS-B-round1-claude-2026-12-10.md).
+
 ## What I could and could not run
 | Done | Result |
 |---|---|
