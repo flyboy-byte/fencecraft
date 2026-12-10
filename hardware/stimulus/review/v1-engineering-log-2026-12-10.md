@@ -37,6 +37,7 @@ maker's document), SIM, REPORTED (third party), INFERRED (Claude's reasoning), O
 | E12 | **Board A's fab files were regenerated** for the new C6B so the 13 checks stay green; board A is the proof design and is not to be ordered. | Someone reading `gen/out/fab_a` could take it for v1. | — |
 
 | E13 | **Wio L1 pads and pin functions come from Seeed's outline drawing labels; the nRF52840 mapping (02 = AIN0, 29 = AIN5, 09/10 = NFC) is from memory**, and the drawing is the full L1 (OLED/e-ink connectors), not the Lite we chose (#101). Units of the DXF taken as inches. | The pulse board takes all 4 pads; if any mapping is wrong, a pin is missing. | nRF52840 product spec pin table; a Wio Lite in hand |
+| E14 | **T2 size is a first-principles estimate**: volt-seconds 312 V × 20-30 µs (pulse length assumed from the sim's 12 µH leakage and 15 µF), usable ΔB 0.3 T ferrite / 1.2 T thin steel (typical values, not a datasheet), "~45 mm cube, ~100 g potted" is a guess from core families. | It sets the top unit's size and mass and the counterweight. | A wound sample, or a measured donor energiser transformer |
 
 ## Corrections made during the stretch
 - My "3.0 mm HV gap" suggestion was margin, not a requirement (the TVS fault voltage stays in the 2.5 mm band): retracted the same hour.
