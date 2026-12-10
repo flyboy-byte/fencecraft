@@ -1,0 +1,65 @@
+# Bring-up plan, v1 (board B, multimeter only)
+
+Scope CHOSEN (owner, 2026-12-09): multimeter tests only; the pulse-shape test (old T10, scope and HV probe) is dropped from
+this board's plan. Adapted from the draft in `SCOPE.md` §6; corrected after audit round 2 (F2, F3, F6, F9). Read
+`handling-v1.md` first. **v1:** this is rev A's plan (same circuit, store and J2 pin order) with v1's terminals: J2's
+pin names and J3's 1+ / 2- are printed on the **back**, by the pins; ground is J2 pin 2 (v1 has no J4). The bench drive
+sketch and its wiring are rev A's ([bench-drive-a.md](bench-drive-a.md)): J2 is the same 6 pins in the same order.
+
+**Reading the store:** meter on J2 "5 VCAP" to J2 "2 GND". Store volts ≈ 133.8 × reading (divider 4 × 2.74 MΩ + 82.5 kΩ; R27 was 100 kΩ until 2026-12-09, STATE.md P13).
+150 V reads 1.12 V; 312 V reads 2.33 V; **30 V reads 0.22 V, which is "discharged" everywhere in these docs.**
+
+**The OV cut:** 333 V nominal (U2's internal 1.248 V reference × the 4 × 2.74 MΩ + 41.2 kΩ 0.1 % divider; raised 2026-12-09, owner). U2 (TP2021) runs
+from VBAT, so the cut works whether or not ARM is running (changed 2026-12-09: the old comparator ran from the ARM pump,
+which gives only ~1-1.7 V; STATE.md P1-P3). The reference is 1.230-1.265 V (3PEAK datasheet). With the 1 % chain, the
+0.1 % R10, the drift over -40..85 °C and the offset, the cut lands between 322 and 345 V (arithmetic worst case; ~326-341 V
+RSS). That reads 2.36-2.63 V at VCAP once the VCAP divider's own 1 % is included (CALCULATED). The low end is above the 312 V
+firmware target, so a normal charge always ends at the firmware's stop, never at the cut (was 311-340 V until 2026-12-09).
+
+**Two stages, because of the bare board (handling step 4):** some HV gaps inside parts (Q4 0.53 mm) are thin uncoated.
+**Stage 1** runs every sequencing test with the store stopped at **150 V or less**: the drive stops ARM when VCAP
+reaches 1.12 V. **Stage 2** (the tests marked ★, full voltage) only after the HV side is conformal-coated. Running
+stage 2 bare, in dry air, is the owner's call to make knowingly; write it down if so.
+
+**Load, PROPOSED (Claude):** no output transformer exists yet (blocker 1), so a dummy primary load goes across P1 and P2:
+one 10 Ω **wirewound** resistor, 5 W or more. One pulse from 312 V puts ~0.73 J into it (15 µF) at up to 31 A over ~0.2 ms (from
+150 V: 15 A, 0.17 J), inside the BT151D's 10 ms surge rating. Wirewound on purpose: its inductance slows the SCR's
+turn-on di/dt; a non-inductive 10 Ω would make it much steeper at the same peak. This test checks sequencing, not
+blocker 2 (the real pulse is ~280 A). Nothing goes on S2 or E2, so HIT reads 0 here.
+
+**Before the first charge (round 4 R4-2):** with the battery off J3, start `t` and put the meter's Hz and duty modes on J2 "3 ARM" to "2 GND": expect 40 kHz and about 7 % (6.8 %). The sketch was never run on a board; if the meter disagrees, stop. Then `x`.
+
+**Drive:** ARM and FIRE from a 3.3 V source on J2: the sketch and wiring in [bench-drive-a.md](bench-drive-a.md) (an ESP32 dev board; its commands are named in the table below).
+- **ARM: 40 kHz, high for 1.7 µs** (about 7 % duty). Why: each charger cycle ends at its own current cut (0.8 A in T1's
+  primary), and the next ARM edge must come after the core has reset. The reset is slowest with the store at 0 V:
+  `sim/charger.py` `f_sched` gives 45 kHz, 1.67 µs high there (boundary mode, 3.7 V cell). So 40 kHz is safe at every
+  store voltage. The collar firmware's schedule speeds up to ~500 kHz as the store charges, so this fixed rate charges
+  more slowly (INF: roughly 15-30 s to 312 V; T4 records the time). A held level, high or low, disarms.
+- **FIRE:** one rising edge.
+
+| # | Stage | Do | Measure | Pass |
+| --- | --- | --- | --- | --- |
+| T1 | 1 | Unpowered: meter across J3 "1+" to "2-", then P1 (meter +) to J2 "2 GND" | resistance | J3: > 1 kΩ (rising while C1-C3 charge is fine). P1 to J2 pin 2: rising toward ~1.9 MΩ (the four dividers in parallel) as the film caps charge; leads reversed, D4 reads as a diode |
+| T2 | 1 | Battery on J3, ARM and FIRE held low; **wait 5 minutes** (C3, a 220 µF polymer, soaks in) | battery current (meter in series) | < 20 µA. Expected: U1, U5 and U2 quiescent only (U2, the TP2021, runs from VBAT all the time: 0.39 µA typ, 3PEAK datasheet; corrected 2026-12-09, audit E11-1). Higher: note it, don't fail: C3's leakage spec alone allows up to 500 µA (jieerrui datasheet: 0.2CV or 500 µA, whichever is greater) |
+| T3 | 1 | ARM held high 30 s, then low 30 s, then open 30 s (`H`, `L`, `O`) | VCAP | < 0.05 V each time (store < 5 V): a held level never charges |
+| T4 | 1 | ARM running; the drive stops ARM at VCAP 1.12 V (`t`) | VCAP; seconds to reach it | reaches 1.12 V (150 V); write down the time |
+| T5 | 1 | Charge to 150 V, stop ARM, wait 50 ms, one FIRE edge (`p`; FIRE is accepted from ~1 ms after ARM stops, when the pump rail has decayed, to ~0.25 s, when the dump starts: sim at the bench rate, 25 °C, 2026-12-09, audit E11-2; ~0.14 s at -40 °C, E1) | VCAP before and after; the 10 Ω warms | falls to < 0.22 V; one click; nothing else hot |
+| T6 | 1 | FIRE held high while ARM runs (the drive still stops ARM at 1.12 V; `F`, then `t`, then `F` to end) | VCAP over 30 s | recharges to 1.12 V: one pulse per edge, not per level |
+| T7 | 1 | Charge to 150 V, stop ARM, no FIRE (`t`) | VCAP against time | < 0.22 V within 2 s: the dump works |
+| T8 | 1 | Hold at VCAP ~0.82 V, ~110 V (`h`), then pull the battery from J3 **and type `x` at the same moment**. The drive must drop ARM and FIRE as the battery goes; a drive that keeps running holds the dump off and fails a good board (round 3 R3-1). Its own VBAT watch sees the pull only once the charger loads the rail (C1-C3 hold it otherwise; tens of ms, round 4 R4-1), so `x` makes the test not depend on that | VCAP; any click from the load; the drive's STOP line | no pulse; VCAP < 0.22 V within 2 s: the dump path works on battery loss |
+| T9 | 1 | **The interlock (audit E11-3):** start `t`; when VCAP passes ~0.5 V (~67 V), type `F` (a FIRE edge while ARM runs); let it reach 1.12 V and stop; type `F` again (FIRE low), then wait 2 s | click from the load; VCAP | **no click**; VCAP keeps rising to 1.12 V after the edge; then falls < 0.22 V within 2 s (the dump: FIRE stayed high, so no new edge). A click means the interlock is broken (Q6, R30, C8 side): stop |
+| T4★ | 2 | ARM running with no stop (as if the firmware never stopped), 60 s (`FULL`) | VCAP peak | 2.36-2.63 V (322-345 V), widened by your meter's DC accuracy (e.g. ±0.5 % + 2 digits: ±0.014 V): the independent OV cut holds, not firmware. Record the value |
+| T5★ | 2 | From T4★: stop ARM, wait 50 ms, one FIRE edge | as T5 | as T5 |
+| T7★ | 2 | From T4★: stop ARM, no FIRE | as T7 | < 0.22 V within 2 s |
+
+The earlier draft's "OV cut holds" test is T4★ here, and its brown-out test is T8.
+
+A fail stops the bring-up: discharge (handling sheet, step 3), write what was seen in `../LESSONS.md`, and don't go on
+to the next test. Results go in `../STATE.md` as the bring-up record for v1.
+
+Not covered by this plan (owner's choice): pulse shape, energy delivered into 500 Ω, secondary voltage, transformer
+behaviour. Those are the physical blockers in `../CANDIDATE.md`; they need other gear and a transformer that exists.
+
+**v1 notes (2026-12-10):** the bench drive is an ESP32, so F-B7 (ARM on a Wio NFC pin, `../audit/FINDINGS-B-round1-claude-self-2026-12-10.md`)
+does not touch this plan; it matters when the Wio drives the board. C6 and C6B sit on the back, 24.5 and 20 mm tall: rest
+the board on a spacer or the caps, not on the parts on top.

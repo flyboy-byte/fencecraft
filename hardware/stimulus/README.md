@@ -6,8 +6,8 @@ stage, built first as a hand-held bench board to test the circuit. **Nothing is 
 measured on a bench.** The collar firmware that drives it: `../../firmware/common/src/stim.cpp`.
 
 > [!WARNING]
-> The store holds ~0.73 J at 312 V (~1.6 J if the over-voltage cut fails). Read [docs/handling-a.md](docs/handling-a.md)
-> before touching a built board.
+> The store holds ~0.73 J at 312 V (~1.6 J if the over-voltage cut fails). Read [docs/handling-v1.md](docs/handling-v1.md)
+> (v1, the board to order) before touching a built board; rev A's is [docs/handling-a.md](docs/handling-a.md).
 
 **State:** [STATE.md](STATE.md), top line (the one state file for this board). Engineering audit E1-E12 done
 2026-12-09, no blocker: [review/ENGINEERING-AUDIT.md](review/ENGINEERING-AUDIT.md), summary at its end.
@@ -28,6 +28,7 @@ measured on a bench.** The collar firmware that drives it: `../../firmware/commo
 | # | File | What it gives you |
 |---|---|---|
 | 1 | [STATE.md](STATE.md) | Status, decisions already made (don't re-ask), the parts-stage findings P1-P17, the checks table |
+| 1b | **v1 (board B), the one to order:** [docs/bringup-v1.md](docs/bringup-v1.md), [docs/handling-v1.md](docs/handling-v1.md), [board/sch_b/schematic_b.pdf](board/sch_b/schematic_b.pdf); fab files `python3 gen/fab_a.py B` → `gen/out/fab_b/`; stage in STATE.md "v1 prep: three stages" | Rev A's circuit at 68 × 60 mm for the collar's top unit; rev A below is the proof design, never ordered |
 | 2 | [docs/board-a-guide.md](docs/board-a-guide.md) | Board A in one page: block diagram, wiring by silkscreen terminal, the voltage on every net |
 | 3 | [board/sch_a/schematic_a.pdf](board/sch_a/schematic_a.pdf) | The drawn schematic, 10 sheets (B1-B11) and a block diagram |
 | 4 | [gen/gen_sch.py](gen/gen_sch.py) | **The netlist is code:** every part, its nets, its LCSC number and *why* it has that value. The schematic and board are generated from it |
@@ -39,11 +40,11 @@ measured on a bench.** The collar firmware that drives it: `../../firmware/commo
 
 | Path | Role | Current? |
 |---|---|---|
-| `gen/` | Generators: `gen_sch.py` (netlist), `gen_board_a.py` (placement, routing), `gen_sch_kicad_a.py` (drawn schematic), `fab_a.py` (fab files) | current |
-| `board/` | Generated KiCad files: `stimulus_a.kicad_pcb`, `.kicad_dru` (clearance rules by voltage class), `sch_a/` | current, generated |
+| `gen/` | Generators: `gen_sch.py` (netlist), `gen_board_a.py` / `gen_board_b.py` (placement, routing; B = v1), `gen_sch_kicad_a.py` (drawn schematic; `B` for v1), `fab_a.py` (fab files; `B` for v1) | current |
+| `board/` | Generated KiCad files: `stimulus_a.kicad_pcb` (rev A) and `stimulus_b.kicad_pcb` (v1), each with its `.kicad_dru` (clearance rules by voltage class), `sch_a/`, `sch_b/` | current, generated |
 | `checks/` | Every check (`checks.json` lists them, `run_all.py` runs them): DRC, rule fire tests, rotation/pin names, stress budget, schematic self-check, sims, datasheet index | current |
 | `sim/` | ngspice sims: `charger.py` (flyback), `system.py` (whole stage through safety sequences T1-T8), `xfmr_sat.py` and others | current; the MARX/split files are for dropped options |
-| `docs/` | Board A's documents (guide, bring-up, bench drive, handling, pin check, changelog, datasheet index); `t2-core-2026-12-10.md`: T2's core and what the board needs from it; `v1-layout-brief.md`: every constraint the v1 layout must meet | current |
+| `docs/` | Board A's documents (guide, bring-up, bench drive, handling, pin check, changelog, datasheet index); v1's `bringup-v1.md` and `handling-v1.md` (rev A's with v1's terminals); `t2-core-2026-12-10.md`: T2's core and what the board needs from it; `v1-layout-brief.md`: every constraint the v1 layout must meet | current |
 | `review/` | How to review, the engineering audit, prompts and templates; [fresh reassessment 2026-12-10](review/reassessment-2026-12-10.md) | current |
 | `REQUIREMENTS.md`, `parts_research.md`, `LESSONS.md`, `ORDERS.md` | The owner's answers; per-part facts; mistakes caught; orders (none) | current |
 | `CANDIDATE.md`, `BLOCKS.md`, `DESIGN.md` | Candidate A (the transformer module board A builds), the block-by-block spec, and the collar stage as of 2026-12-08 (DESIGN.md still shows the 6.8 µF v0 store; board A has 16.8 µF) | background: the why behind board A |
