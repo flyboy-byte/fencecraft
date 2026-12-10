@@ -54,7 +54,8 @@ BUG found is fixed or accepted by the owner. This is in addition to the release 
 | E6 | in session | Claude, 2026-12-09 | **done: no BLOCKER/BUG; 1 RISK (interlock can fail silently; T3 finds it), 4 NOTE** |
 | E7 | in session | Claude, 2026-12-09 | **done: 1 BUG fixed (D4 to S5MC, owner); 6 NOTE; corrects E2's after-pulse paragraph** |
 | E8 | in session | Claude, 2026-12-09 | **done: no BLOCKER/BUG for rev A; 5 NOTE, all for the collar's coated design (IEC numbers INF)** |
-| E9-E12 | not built | — | — |
+| E9 | in session | Claude, 2026-12-09 | **done: no BLOCKER/BUG; 4 NOTE (D4's freewheel loop crosses the board; HIT not Kelvin)** |
+| E10-E12 | not built | — | — |
 
 ## E1 result: whole circuit, theory pass (Claude, in session, 2026-12-09, commit after `d414661`)
 **Verdict: no BLOCKER or BUG.** Each block (B1-B11) does what its reason in `gen/gen_sch.py` says, and the four safe
@@ -232,3 +233,23 @@ is to be confirmed against the standard. Region altitude ~800-1200 m (Texas panh
 | E8-3 | NOTE | **Gaps inside parts that the board, not the maker, provides.** The parts are rated, but the bare PCB between their pads is ours: T1 secondary to primary pads 0.78 mm edge to edge at up to ~345 V; Q4 drain (DMPD, up to 345 V) to gate/source pads ~0.6 mm (SOT-23); D3 pads 1.5 mm at ~390 V reverse. B2 would want 2.5 mm. Camera flash boards run ~330 V across T1-class gaps uncoated, so it is common practice, not a rating (INF) | footprint pad positions from `board/stimulus_a.kicad_pcb`, measured with pcbnew | Collar: coat these parts and keep flux residue off (wash after assembly). Rev A: none |
 | E8-4 | NOTE | **HV copper reaches 2.15 mm from the board edge** (D3 pad 1, top edge; the "edge" rule is 0.5 mm for every class). The edge is where hands and the bench are | pcbnew bounding boxes (conservative) | Rev A: hold the board by the left edge (LV connectors); the DANGER silkscreen is there. Collar: HV ≥ 2.5 mm from the edge and the box wall |
 | E8-5 | NOTE | **kV never lands on the board, by design** (T2's hot lead goes straight to electrode 1; P1/P2/S2 at 10 mm pitch). What the board can't control: T2's own primary-to-secondary insulation (a breakdown puts the kV winding onto P1/P2 and the store; the TVS pair then clamps what it can) and electrode 1's lead routing to the collar's ground (E7-6) | `gen/gen_sch.py` E1/T2 notes | Collar: T2 with rated reinforced insulation primary-to-secondary, and a lead-routing rule; bench: keep electrode 1's lead in the air, away from the board |
+
+## E9 result: ground, return currents, interference (Claude, in session, 2026-12-09)
+**Verdict: no BLOCKER or BUG. The big loops are local and away from the logic, with one exception the D4 swap made
+visible: D4's freewheel loop (up to 262 A) crosses the middle of the board. 4 NOTE, layout proposals for the collar.**
+Pad positions from `board/stimulus_a.kicad_pcb` (pcbnew, mm from the top-left corner). Sheet resistance of 1 oz copper
+~0.5 mΩ/square; F.Cu and B.Cu GND pours stitched (229 vias), so roughly half that (INF).
+
+| Loop | Current | Path | Near the logic? |
+|---|---|---|---|
+| Pulse (primary) | 250-296 A, ~45 µs rise | C6/C6B GND (90.5, 16.5 / 37) → T2 P1 (66, 71) → P2 → Q8 → R35 (83, 54) → GND → C6/C6B | No: right side, x ≥ 63 |
+| Freewheel | up to 262 A, 0.16-0.24 ms (24 ms open at 28 A) | R35 GND (83, 54) → GND pour → **D4 anode (47.6, 27)** → HV trunk → T2 → Q8 | Middle of the board; logic is at x ≤ 37 |
+| Charger | 1 A peaks, 500 kHz | C1/C2 (31, 22-25) → T1 (36, 10) → Q1 → R3 → GND | Top left, ~10 mm loop; U1 10 mm away |
+| Delivery | ~6.5 A | S2 (86, 71) → R36 (88, 66) → GND → R40 (92.5, 56) → electrode 2 | No: right edge |
+
+| ID | Sev | Finding | Arithmetic / evidence | Proposal |
+|---|---|---|---|---|
+| E9-1 | NOTE | **D4's freewheel crosses the board.** D4 sits by the store's HV end (47.6, 27), its partner R35 at (83, 54): ~45 mm of GND pour carries up to 262 A. Plane spreading resistance ≈ (0.25 mΩ / π) × ln(45 mm / 1 mm) ≈ 0.3 mΩ: **~80 mV** between the ends, and a loop of ~12 cm² radiating. The OV comparator, VCAP divider and FIRE one-shot are 10-20 mm left of D4's anode: a few tens of mV of ground shift during a pulse, when none of them is being read | arithmetic | Collar layout: D4 across P1 and R35's ground, at the T2/Q8 corner, so the freewheel loop is as small as the pulse loop. Rev A: optional (a layout change, ~30 min); not done |
+| E9-2 | NOTE | **HIT is not a Kelvin measurement.** D10 takes RET from R36's top; C14's ground is at (80.8, 49), R36's at (88, 60), and the primary pulse returns between them (C6B GND → R35). The ground difference adds to the 0.65 V shunt signal (tens of mV to ~0.1 V, INF). The primary current is the secondary's × ~40 plus magnetising, so most of it is a gain error a bring-up calibration absorbs | pad positions; arithmetic | Calibrate HIT on the bench (already E7-7). Collar layout: a Kelvin pair from R36's pads to D10 and C14 |
+| E9-3 | NOTE | **Bench ground loops.** The pulse loop is local, so no pulse current needs the cable. A scope ground clip on the board plus the MCU on USB to the same PC makes a second ground path; its metres of lead (µH) keep the share small over ~0.2 ms, but clip the scope ground at R35's GND or C6B's GND, not at J2 | reading the layout | Bring-up doc: where to clip the scope ground (for E11) |
+| E9-4 | NOTE | **On the collar: the radio and GNSS.** The core rule keeps the radio out of the cue loop, so a pulse corrupting a LoRa packet only costs a retry. GNSS matters more: fence logic uses it ("heading outward"). A pulse's field and electrode 1's kV edge can upset the receiver for a moment (INF). Charging draws 1 A peaks at 500 kHz from the cell the MCU and radio share: on a cold cell (~0.2-0.3 Ω, INF) ~0.3 V of ripple | INF | Collar firmware: don't transmit while charging; ignore GNSS fixes for ~1 s after a pulse; keep F1/C1/C2's charger branch and the MCU's supply split at C3 |
