@@ -49,7 +49,8 @@ BUG found is fixed or accepted by the owner. This is in addition to the release 
 | E1 | in session (pack `audit/E1-2026-12-09/` not sent) | Claude, 2026-12-09 | **done: no BLOCKER/BUG; 2 RISK, 2 NOTE** (below) |
 | E2 | in session | Claude, 2026-12-09 | **done: 1 BUG (doc, fixed), 1 RISK (di/dt set by T2), 3 NOTE** (below) |
 | E3 | in session | Claude, 2026-12-09 | **done: cap holds at 1.11 J under any single fault; 1 RISK (firmware reading vs the cut: calibrate per board), 3 NOTE** |
-| E4-E12 | not built | — | — |
+| E4 | in session | Claude, 2026-12-09 | **done: 2 RISK (no VBAT fuse: owner's call; ARM pin must be high drive), 3 NOTE** |
+| E5-E12 | not built | — | — |
 
 ## E1 result: whole circuit, theory pass (Claude, in session, 2026-12-09, commit after `d414661`)
 **Verdict: no BLOCKER or BUG.** Each block (B1-B11) does what its reason in `gen/gen_sch.py` says, and the four safe
@@ -140,3 +141,19 @@ kept it; P12 cut range; `checks/stress.py` rows C6, C6B, D5, D6) and aren't repe
 So the core rule ("a hardware energy cap firmware cannot exceed") holds at 1.11 J for any single fault; the TVS pair is
 the backstop for a double fault. With the OV path failed and the firmware running away, the TVS pair takes the
 charger's ~1 W continuously (INF from the sim's charger power): SMB parts take that for the 3 s timeout, not forever.
+
+## E4 result: charger, Q1, T1 and the current cut (Claude, in session, 2026-12-09)
+**Verdict: the charger works as designed with a stiff ARM pin; one RISK needs a circuit choice from the owner (no fuse:
+a shorted Q1 puts ~6 W into R3 with nothing to stop it), one needs a firmware setting (ARM pin drive).**
+T1 (TDK ATB322524-0110, `datasheets/C249001_*`): 7.0 µH ±20 %, leakage ≤ 0.4 µH, 0.7 A rms, primary DCR ≤ 0.5 Ω,
+-40..85 °C; inductance vs DC bias (p.2, read as an image): **5.65 µH at 0.8 A, 5.35 µH at 1.0 A, 2.9 µH at 1.5 A**,
+a soft roll-off with no hard saturation. Q1 (HL2310A): 60 V, VGS(th) 0.9-2.0 V, RDS(on) ≤ 125 mΩ at 4.5 V (no 3 V
+figure), IDM 10 A.
+
+| ID | Sev | Finding | Arithmetic / evidence | Proposal |
+|---|---|---|---|---|
+| E4-1 | RISK (owner's choice) | **No fuse on VBAT. A shorted Q1 (or T1 primary to drain) puts T1 and R3 straight across the cell;** the current cut works by turning Q1 off, so it can't help, and no firmware action stops it. | 4.2 V / (R3 0.75 + T1 DCR ≤ 0.5 + Q1 short ~0.1 + cell and its protection ~0.15 Ω) ≈ **2.8 A**: R3 (1206, ~0.25 W class) takes 2.8² × 0.75 = **5.9 W** until it burns open; T1 up to 3.9 W in a 3.2 × 2.5 mm part. A cell protection circuit typically trips at 3-5 A or more (INF), so it may not. On a collar: a burnt board under the cover, not a shock hazard | A fuse or PTC in the pulse board's VBAT, ~1 A, -40 °C rated (e.g. a 1206 fast fuse). A circuit change: owner decides; fits rev A's roomy layout |
+| E4-2 | RISK (firmware setting) | **The charger needs a stiff ARM pin.** `sim/charger.py` drives ARM from an ideal source. With the pin's own resistance added and U1 modelled with hysteresis (VT+ 1.75 V, VT- 0.9 V, INF from DS35124's range), one turn-on per ARM pulse holds from 1 Ω to 300 Ω; **at 600 Ω (3.0-3.7 V cell) the charger doesn't switch at all**. Without the hysteresis the same model double-pulses from 50 Ω up, so the real 74LVC1G17's hysteresis matters. | Run 2026-12-09 (`ngspice`, cases 3.0 V/300 V, 3.7 V/150 V, 4.2 V/50 V × 1-600 Ω; script in the session scratchpad, numbers here). Peak current stays ≤ 1.14 A in every case (the cut holds). nRF52840 standard drive ~ 1 kΩ-class, high drive ~ 50-80 Ω (**INF**, from memory of the product spec's VOH at 0.5 / 5 mA: check) | Collar firmware: ARM pin in high drive (nRF `H0H1`). Bench: the ESP32's default drive is strong (INF). Add the pin resistance and hysteresis to `sim/charger.py` when it is next touched |
+| E4-3 | NOTE | **T1 at the cold cut.** Q2's VBE ≈ 0.6 V at 25 °C, ~0.73 V at -40 °C (-2 mV/°C), so the cut is 0.8 A warm, **~1.0 A cold**, ~0.7 A at +60 °C | 5.35 µH at 1.0 A (-24 %), -20 % tolerance → 4.3 µH: still no hard saturation (the curve's knee is past 1.2 A). rms at 500 kHz, cold: t_on = 5.35 µH × 1 A / 3.6 V = 1.5 µs, D ≈ 0.74, I_rms = 1 × √(0.74/3) = 0.50 A against 0.7 A | None |
+| E4-4 | NOTE | **Q1 gate at a 3.0 V cell.** VGS = VBAT (U1 on VBAT) = 3.0 V against VGS(th) ≤ 2.0 V (25 °C, +~0.2 V cold, INF): 0.8 V overdrive at 0.8-1 A. RDS(on) isn't specified below 4.5 V; even at an assumed 0.4 Ω, 0.4 V lost out of 3.0 V (plus R3's 0.6 V at the cut) slows the ramp and adds to E1-2's charge time | Firmware pulses only above 15 % (~3.6 V, INF) | None |
+| E4-5 | NOTE | **ARM held high or low:** no switching after the first edge (`sim/charger.py` dc mode: < 50 mW). **ARM at the wrong rate** (`fast` mode, 300 kHz at 0 V): peak current 1.0 A, bounded by the cut. Leakage spike: P10 (Q1 36.5-39.3 V, 45 V at the fault ceiling, of 60 V) | sim | None |
