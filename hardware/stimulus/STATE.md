@@ -153,7 +153,7 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
 ## Waiting for the owner (logged 2026-12-10 while he sleeps; Claude kept going on the defaults named)
 | # | Decision | Default Claude is using | Why it needs him |
 |---|---|---|---|
-| W1 | v1 board size: 68 × 60 mm (2.68 × 2.36 in) | 68 × 60, PROPOSED (L6 best; 62/65 left nets open, 70 worse) | He asked for "middle, not smallest"; this is 4 mm wider than the 59 × 56 draft. Confirm at the fit check |
+| W1 | ~~v1 board size~~ **LEANING (owner, 2026-12-10): 68 × 60 mm** ("I think that's a good size"; wanted smaller only because there was time to research it, not at the cost of more failures; ChatGPT agreed per the owner). Caveat recorded: 68 is what the automatic placer routes, not a physical minimum (a hand-tuned LV cluster might fit 62-65); not yet checked against the top unit (W4) | 68 × 60 | He asked for "middle, not smallest"; this is 4 mm wider than the 59 × 56 draft. Confirm at the fit check |
 | W2 | Under the film caps: ban only HV/MV copper (brief's wording) rather than all copper | HV/MV only, PROPOSED (L2) | The blanket ban cost ~22 % of B.Cu; LV tracks under a cap body still collect dirt, at low voltage |
 | W3 | T2 core: EI steel or nanocrystalline | both open (owner, "Keep both open") | Decided at the first wound sample; not a board change |
 | W4 | Top-unit arrangement (side by side vs stacked) | held (owner, "Reason more") | Waits for T2's real size |
