@@ -299,6 +299,13 @@ multimeter can't make.** Rules from `AGENTS.md` "Core design rules"; limits from
 | Safe state on fault, low battery, bad GPS, no valid fence | Hardware where it can: ARM or FIRE held at a level does nothing (T3, T6); losing the battery dumps the store (E5-1, T8); a dead pump stalls the charge (E6-2); every dump fault fails safe-side (E5-4). A hung CPU with the PWM still running keeps the store charged but can't fire (E1-3: watchdog) | E1, E5, E6, bench T3/T6/T8/T9 | Watchdog and the dump-failed check (E5-5) are collar firmware, not built |
 | No dog-collar 433 MHz triggering; purpose-built stage | Hardware: no radio on the board; SCR capacitor discharge into a large-animal transformer | schematic | None |
 
+## After the audit: store 10 + 5 µF (2026-12-10, #121)
+C6B changed from JURCC 6.8 µF (no dv/dt or peak-current rating in its datasheet, 28 mm tall) to KNSCHA 5 µF 600 V
+(C55250715, 65 V/µs = 325 A, 32 × 20 × 11 mm). Store 15 µF: 0.73 J at 312 V, 0.89 J at the 345 V worst cut, 0.98 J
+with +10 % tolerance, so the single-fault figure in E3 (1.11 J) falls under 1 J. Dump τ 20 kΩ × 15 µF = 0.30 s. System
+sim XFMRC (15 µF): T1-T8 pass, 0.394 J into 400 Ω, OV cut holds at 335 V; stress 4 RISK, 0 FAIL. Q8/D4 I²t figures
+in E7 used 16.8 µF and stay as conservative bounds.
+
 ## Summary of E1-E12 (2026-12-09)
 **No BLOCKER. Three BUGs found and fixed with the owner or in the docs; two circuit changes made with the owner's yes.**
 

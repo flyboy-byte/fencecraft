@@ -8,7 +8,7 @@ digraph A {
   B4 [label="B4 ARM detect\ncharge pump (page 5)"];
   B7 [label="B7 FIRE one-shot\n+ interlock (page 8)"];
   B2 [label="B2 flyback charger\nQ1, T1 1:10.2, D3 (page 3)"];
-  B3 [label="B3 store C6+C6B 16.8 µF\nOV cut U2 333 V (322-345), TVS D5 D6, clamp D4 (page 4)", fillcolor="#fde2e2"];
+  B3 [label="B3 store C6+C6B 15 µF\nOV cut U2 333 V (322-345), TVS D5 D6, clamp D4 (page 4)", fillcolor="#fde2e2"];
   B5 [label="B5 dump Q4\n+ charged lamp D20 (page 6)"];
   B6 [label="B6 VCAP divider\n÷133.8 (page 7)"];
   B8 [label="B8 SCR Q8 (page 9)", fillcolor="#fde2e2"];

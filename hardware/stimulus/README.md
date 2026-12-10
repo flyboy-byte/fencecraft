@@ -1,6 +1,6 @@
 # Pulse board (stimulus stage), rev A
 
-A bench board that charges a 16.8 µF film capacitor to ~312 V from one Li-ion cell (3.0-4.2 V) and fires it through an
+A bench board that charges a 15 µF film store (10 + 5 µF) to ~312 V from one Li-ion cell (3.0-4.2 V) and fires it through an
 SCR into an off-board step-up transformer (T2) driving two electrodes. ~0.8 J stored. It is the cattle collar's pulse
 stage, built first as a hand-held bench board to test the circuit. **Nothing is built or ordered; nothing is
 authorised for animals.** The collar firmware that drives it: `../../firmware/common/src/stim.cpp`.

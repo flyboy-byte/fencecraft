@@ -1,9 +1,9 @@
 {
  "date": "2026-12-09",
- "git_head": "fabed43",
+ "git_head": "30e780f",
  "runner": {
   "checks/run_all.py": "b4497bd1306a",
-  "checks/checks.json": "90c8b7128232",
+  "checks/checks.json": "400a4c24a551",
   "checks/kicad_check.py": "e15032dfe647"
  },
  "results": [
@@ -20,16 +20,16 @@
    "status": "pass",
    "summary": "PASS system sim",
    "files": {
-    "sim/system.py": "ff90957cd17b",
+    "sim/system.py": "34d8d55874b4",
     "sim/charger.py": "ecd197371331"
    }
   },
   {
-   "name": "system sim, first-generation candidate A (16.8 uF, 12 uH): T1-T8 (ngspice)",
+   "name": "system sim, store 10 + 5 uF (15 uF, 12 uH): T1-T8 (ngspice)",
    "status": "pass",
    "summary": "PASS system sim",
    "files": {
-    "sim/system.py": "ff90957cd17b",
+    "sim/system.py": "34d8d55874b4",
     "sim/charger.py": "ecd197371331"
    }
   },
@@ -38,7 +38,7 @@
    "status": "pass",
    "summary": "PASS schematic self-check",
    "files": {
-    "gen/gen_sch.py": "f78686c42004"
+    "gen/gen_sch.py": "39a8d2d43530"
    }
   },
   {
@@ -87,7 +87,7 @@
    "files": {
     "board/stimulus_a.kicad_pcb": "4812ee137c67",
     "checks/jlc_rotation.py": "f8daa7898351",
-    "gen/out/netlist_XFMR.json": "d5a7e54be20c"
+    "gen/out/netlist_XFMR.json": "399ee5d971ec"
    }
   },
   {
@@ -101,7 +101,7 @@
     "gen/out/fab_a/stimulus_a-bom.csv": "00b9ca9ff1d2",
     "gen/out/fab_a/stimulus_a-cpl.csv": "518eda6afe90",
     "gen/out/fab_a/not-fitted.csv": "94394cc9be6c",
-    "gen/out/fab_a/owner-parts.csv": "a12973ee2527"
+    "gen/out/fab_a/owner-parts.csv": "588b91b1c376"
    }
   },
   {
@@ -109,7 +109,7 @@
    "status": "pass",
    "summary": "schematic self-check: 56 nets, 0 problems",
    "files": {
-    "gen/out/netlist_XFMR.json": "d5a7e54be20c",
+    "gen/out/netlist_XFMR.json": "399ee5d971ec",
     "gen/gen_sch_kicad_a.py": "a819eafef6f5",
     "board/sch_a/B1.kicad_sch": "8cd36d81ccd0",
     "board/sch_a/B2.kicad_sch": "781fea33b9a4",
@@ -128,8 +128,8 @@
    "status": "pass",
    "summary": "PASS stress budget",
    "files": {
-    "checks/stress.py": "09f4418e17ad",
-    "gen/out/netlist_XFMR.json": "d5a7e54be20c"
+    "checks/stress.py": "e2ad759c844a",
+    "gen/out/netlist_XFMR.json": "399ee5d971ec"
    }
   },
   {
@@ -138,8 +138,8 @@
    "summary": "PASS datasheet index: 54 parts",
    "files": {
     "checks/datasheets.py": "03c32b6e2d13",
-    "gen/gen_sch.py": "f78686c42004",
-    "docs/datasheets.md": "462b74a1b5d0"
+    "gen/gen_sch.py": "39a8d2d43530",
+    "docs/datasheets.md": "9c5163807754"
    }
   }
  ]

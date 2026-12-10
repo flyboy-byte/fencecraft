@@ -70,7 +70,7 @@ constexpr uint32_t ARM_LEAD_MS = 2000;         // ARM starts this long before th
 constexpr uint32_t CHARGE_TIMEOUT_MS = 3000;
 // Charge-rise rule (2026-12-08, hardware/stimulus/CANDIDATE.md): a shorted output SCR or store holds V_CAP near 0 V
 // while the charger runs (sim/system.py T8: 0 V for candidate A; DC-coupled options leak DC through the animal until
-// this fires). A normal charge of the candidate's 16.8 uF passes ~150 V by 300 ms (sim), so 50 V leaves margin for a
+// this fires). A normal charge of the candidate's 16.8 uF passed ~150 V by 300 ms (sim; the store is 15 uF since #121 and charges faster), so 50 V leaves margin for a
 // cold, low cell. Judged only on a charge that started below the threshold.
 constexpr uint32_t CHARGE_RISE_MS = 300;
 constexpr uint32_t CHARGE_RISE_MIN_MV = 50000;

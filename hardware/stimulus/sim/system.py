@@ -229,8 +229,8 @@ def run(name, tstop, arm, fire, vbat=None, fw_stops=True, scr_short=False):
     tstop = sh(tstop)
     net = NET.format(vbat=pwl(vbat or [(0, 3.7), (tstop, 3.7)]), arm=pwl(arm), fire=pwl(fire), armexpr=armexpr,
                      ptable=ptable(), tstop=tstop, dat=dat)
-    if VARIANT == "XFMRC":   # first-generation candidate (CANDIDATE.md, 2026-12-08): 10 + 6.8 uF film, 12 uH series/leakage
-        net = net.replace("CS vc 0 6.8u IC=0", "CS vc 0 16.8u IC=0").replace("LSER vc ls1 7.5u", "LSER vc ls1 12u")
+    if VARIANT == "XFMRC":   # store 10 + 5 uF film (#121, 2026-12-10; was 10 + 6.8), 12 uH series/leakage
+        net = net.replace("CS vc 0 6.8u IC=0", "CS vc 0 15u IC=0").replace("LSER vc ls1 7.5u", "LSER vc ls1 12u")
     if VARIANT == "SPLIT":
         a = net.index("* ---- B9 output"); b = net.index("* ---- B11 peak hold")
         net = net[:a] + B9_SPLIT.replace("{ptable}", ptable()) + net[b:]

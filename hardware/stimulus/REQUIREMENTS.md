@@ -10,7 +10,7 @@ Scope and reasoning: `SCOPE.md`. Control/trigger rules: `../docs/stimulus-scope.
 | --- | --- | --- |
 | What the board does | ARM + FIRE logic in, one energy-capped pulse out to two electrodes, VCAP sense back | PROPOSED (Claude). Topology: owner's idea, SCR capacitor discharge (#43, OPEN) |
 | What rev A is | **The collar's pulse stage (the real circuit), laid out roomy** (95 × 83 mm) for now; a collar-sized layout of the same circuit comes later | CHOSEN (owner, 2026-12-09): "It's a collar board, but I like the roomy framing." So the circuit's requirements are the collar's (outdoors, on an animal); only the size is relaxed for rev A |
-| Energy per pulse | OPEN (owner, 2026-12-08: "I don't know" whether 1 J is per pulse or per shock). Rev A carries both by fitting: C6 + C6B = 16.8 µF, ~0.82 J per pulse at 312 V; C6B alone = 6.8 µF, ~0.33 J | INF from the fitted values; not re-asked |
+| Energy per pulse | OPEN (owner, 2026-12-08: "I don't know" whether 1 J is per pulse or per shock). Rev A carries both by fitting: C6 + C6B = 15 µF, ~0.73 J per pulse at 312 V (#121, 2026-12-10; was 16.8 µF / 0.82 J); C6 alone = 10 µF, ~0.49 J; C6B alone = 5 µF, ~0.24 J | INF from the fitted values; not re-asked |
 | Is a breakout board or perfboard enough? | Perfboard for stage 0 (bench proof); PCB for collars | PROPOSED (Claude); owner to confirm stage 0 |
 | Size target, and which edge is the hard limit | OPEN | Fits the collar box; est. ~30 × 40 mm (1.2 × 1.6 in), INF |
 | Wire edge | Logic + VBAT on one short edge; HV secondary leaves the opposite edge | PROPOSED (Claude): deliberately not the skill's one-edge rule, to keep HV away from logic |

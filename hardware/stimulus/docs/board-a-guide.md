@@ -16,7 +16,7 @@ flowchart LR
   MCU -- "ARM edges (C4)" --> B2
   B4 -- "CHGF (blocks FIRE while charging)" --> B7
   B4 -- "CHGS (holds the dump off)" --> B5["B5 dump Q4<br/>+ charged lamp D20"]
-  B2 -- "HV up to 312 V" --> B3["B3 store C6+C6B 16.8 µF<br/>OV cut U2, TVS D5 D6"]
+  B2 -- "HV up to 312 V" --> B3["B3 store C6+C6B 15 µF<br/>OV cut U2, TVS D5 D6"]
   B3 -- "OV cut" --> B2
   B3 --> B6["B6 VCAP divider"] -- "VCAP 0-3.3 V" --> MCU
   B3 --> B5

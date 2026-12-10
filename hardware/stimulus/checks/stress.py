@@ -38,10 +38,10 @@ def row(refs, part, temp, tsrc, checks):
 # ---------------- HV store and its protection
 row("C6", "KNSCHA MPD106K2HFSKN5V8P0 10 uF 500 V PP", (-40, 105), "datasheet p.2",
     [("V (DC)", 500, "V", VN, VF, "v750", "datasheet: Un 500 VDC, 1.5 Un 10 s between leads"),
-     ("dv/dt", 65, "V/us", IPRI * VN / 312 / 16.8, IPRI * VF / 312 / 16.8, "abs", "datasheet: Î = C·dv/dt, dv/dt 65; store dv/dt = 207 A at 312 V (scales with V) / 16.8 uF")])
-row("C6B", "JURCC JWMPP85-685K500VDCP27.5F4 6.8 uF 500 V PP", (-40, 110), "JLC listing",
-    [("V (DC)", 500, "V", VN, VF, "abs", "listing 500 VDC (overload not in the text)"),
-     ("dv/dt", None, "V/us", IPRI * VN / 312 / 16.8, IPRI * VF / 312 / 16.8, "abs", "UNKNOWN: not in the datasheet (scanned, read 2026-12-09; STATE.md P6)")])
+     ("dv/dt", 65, "V/us", IPRI * VN / 312 / 15, IPRI * VF / 312 / 15, "abs", "datasheet: Î = C·dv/dt, dv/dt 65; store dv/dt = 207 A at 312 V (the 16.8 uF sim, kept as the conservative figure; scales with V) / 15 uF")])
+row("C6B", "KNSCHA MPD505K1UFEKN5V8P0 5 uF 600 V PP", (-40, 105), "datasheet p.2 (C55250715)",
+    [("V (DC)", 600, "V", VN, VF, "abs", "datasheet: Un 600 VDC"),
+     ("dv/dt", 65, "V/us", IPRI * VN / 312 / 15, IPRI * VF / 312 / 15, "abs", "datasheet: Î = C·dv/dt, dv/dt 65 (325 A); same store dv/dt as C6 (#121, 2026-12-10)")])
 row("D4", "hongjiacheng S5MC", (-55, 150), "datasheet",
     [("VRRM", 1000, "V", VN, VF, "abs", "datasheet VRRM 1000 V; reverse across the store"),
      ("I2t (freewheel)", 93, "A2s", 1.93, 3.66, "pulse", "150 A IFSM, 8.3 ms half sine -> 93 A2s; sim E7-1: 1.93 A2s at 25 ohm, 3.66 A2s open electrodes (column 2: worst case); 262 A peak")])
@@ -60,7 +60,7 @@ row("R400 R410 R420 R430", "UNI-ROYAL 1206W4F1004 1 MOhm", (-55, 155), "JLC list
 row("R16 R17", "UNI-ROYAL HP122WF1002T4E 10 kOhm 2 W", (-55, 155), "catalogue HP series",
     [("V (each of 2)", 300, "V", VN / 2, VF / 2, "v500", "UNI-ROYAL HP12 (2512): 300 V working / 500 V overload; dump start, Q4 on (P5, 2026-12-09)"),
      ("P peak, each", 2.0, "W", (VN / 2) ** 2 / 10e3, (VF / 2) ** 2 / 10e3, "pulse",
-      "2 W continuous vs a dump with tau 20k x 16.8 uF = 0.34 s, ~0.5 J each at 345 V; short-time overload (HP12 datasheet C2765765, read 2026-12-09): 2.5 x RCWV 141 V = 354 V for 5 s, 12.5 W, 62 J")])
+      "2 W continuous vs a dump with tau 20k x 15 uF = 0.30 s, ~0.45 J each at 345 V; short-time overload (HP12 datasheet C2765765, read 2026-12-09): 2.5 x RCWV 141 V = 354 V for 5 s, 12.5 W, 62 J")])
 row("Q4", "Diodes BSS127S-7", (-55, 150), "JLC listing",
     [("VDS", 600, "V", VN, VF, "abs", "datasheet VDSS 600 V"),
      ("ID", 70, "mA", VN / 20e3 * 1e3, VF / 20e3 * 1e3, "abs", "listing 70 mA; dump current through 20 kOhm")])

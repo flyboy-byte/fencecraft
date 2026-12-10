@@ -1447,7 +1447,7 @@
 				)
 			)
 		)
-		(property "Description" "store 1 of 2. First-generation candidate (CANDIDATE.md, 2026-12-08): C6 + C6B = 16.8 uF, 0.82 J at 312 V, 0.91 J at the 330 V OV cut (under the 1 J stored cap); ~0.45 J into 500 ohm (sim, a research assumption, options/energy-decision.md). Film, not electrolytic (ESR cuts the transformer's output 58-90 %, BLOCKS.md B9). KNSCHA MPD106K2HFSKN5V8P0, 27.5 mm pitch, -40..105 C, 1390 in stock; no datasheet on JLC: box size and pulse rating unconfirmed. Not reflow-safe (hand/wave solder)"
+		(property "Description" "store 1 of 2. C6 + C6B = 15 uF (owner 2026-12-10, #121: both pulse-rated, in stock; was 10 + 6.8 = 16.8 uF): 0.73 J at 312 V, 0.82 J at the 330 V OV cut, 0.89 J at the 345 V worst cut, 0.98 J with +10 % tolerance (under 1 J stored, #113). Film, not electrolytic (ESR cuts the transformer's output 58-90 %, BLOCKS.md B9). KNSCHA MPD106K2HFSKN5V8P0, 27.5 mm pitch, 31 x 15 x 24.5 mm, -40..105 C, peak current C x 65 V/us = 650 A (KNSCHA datasheet, C55250713). Not reflow-safe (hand/wave solder)"
 			(at 30.48 64.77 0)
 			(hide yes)
 			(effects
@@ -1500,7 +1500,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "6.8uF 500V PP film"
+		(property "Value" "5uF 600V PP film"
 			(at 56.11 66.37 0)
 			(effects
 				(font
@@ -1527,7 +1527,7 @@
 				)
 			)
 		)
-		(property "Description" "store 2 of 2 (see C6): JURCC JWMPP85-685K500VDCP27.5F4, -40..110 C, 131 in stock; same pitch, so either position takes 5, 6.8 or 10 uF from either maker (#113: caps swapped from there)"
+		(property "Description" "store 2 of 2 (see C6): KNSCHA MPD505K1UFEKN5V8P0, 27.5 mm pitch, 32 x 20 x 11 mm, -40..105 C, peak current C x 65 V/us = 325 A (KNSCHA datasheet, C55250715); 1512 in stock. Replaced JURCC 6.8 uF C47279143 (no pulse rating, 28 mm tall; owner 2026-12-10, #121)"
 			(at 53.34 64.77 0)
 			(hide yes)
 			(effects
@@ -1536,7 +1536,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C47279143"
+		(property "LCSC" "C55250715"
 			(at 53.34 64.77 0)
 			(hide yes)
 			(effects

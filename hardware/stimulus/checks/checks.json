@@ -21,7 +21,7 @@
   ]
  },
  {
-  "name": "system sim, first-generation candidate A (16.8 uF, 12 uH): T1-T8 (ngspice)",
+  "name": "system sim, store 10 + 5 uF (15 uF, 12 uH): T1-T8 (ngspice)",
   "cmd": [
    "python3",
    "sim/system.py",

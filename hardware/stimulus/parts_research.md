@@ -21,9 +21,9 @@ Normal = store at 345 V (OV cut worst high), cell 4.2 V. Fault = OV cut failed, 
 | Refs | Part | Temp (req. -40..85 °C) | Stress | Rating | Normal (345 V) | Fault (442 V) | Normal / rating | Level | Source / basis |
 |---|---|---|---|---|---|---|---|---|---|
 | C6 | KNSCHA MPD106K2HFSKN5V8P0 10 uF 500 V PP | -40..105 °C (datasheet p.2) | V (DC) | 500 V | 345 | 442 | 69 % | OK | datasheet: Un 500 VDC, 1.5 Un 10 s between leads |
-|  |  |  | dv/dt | 65 V/us | 13.6 | 17.5 | 21 % | OK | datasheet: Î = C·dv/dt, dv/dt 65; store dv/dt = 207 A at 312 V (scales with V) / 16.8 uF |
-| C6B | JURCC JWMPP85-685K500VDCP27.5F4 6.8 uF 500 V PP | -40..110 °C (JLC listing) | V (DC) | 500 V | 345 | 442 | 69 % | OK | listing 500 VDC (overload not in the text) |
-|  |  |  | dv/dt | ? V/us | 13.6 | 17.5 | ? | RISK | UNKNOWN: not in the datasheet (scanned, read 2026-12-09; STATE.md P6) |
+|  |  |  | dv/dt | 65 V/us | 15.3 | 19.6 | 23 % | OK | datasheet: Î = C·dv/dt, dv/dt 65; store dv/dt = 207 A at 312 V (the 16.8 uF sim, kept as the conservative figure; scales with V) / 15 uF |
+| C6B | KNSCHA MPD505K1UFEKN5V8P0 5 uF 600 V PP | -40..105 °C (datasheet p.2 (C55250715)) | V (DC) | 600 V | 345 | 442 | 58 % | OK | datasheet: Un 600 VDC |
+|  |  |  | dv/dt | 65 V/us | 15.3 | 19.6 | 23 % | OK | datasheet: Î = C·dv/dt, dv/dt 65 (325 A); same store dv/dt as C6 (#121, 2026-12-10) |
 | D4 | hongjiacheng S5MC | -55..150 °C (datasheet) | VRRM | 1000 V | 345 | 442 | 34 % | OK | datasheet VRRM 1000 V; reverse across the store |
 |  |  |  | I2t (freewheel) | 93 A2s | 1.93 | 3.66 | 2 % | OK | 150 A IFSM, 8.3 ms half sine -> 93 A2s; sim E7-1: 1.93 A2s at 25 ohm, 3.66 A2s open electrodes (column 2: worst case); 262 A peak |
 | D3 | MDD US1M | -55..150 °C (JLC listing) | VRRM | 1000 V | 388 | 485 | 39 % | OK | store + secondary swing while Q1 conducts (VBAT x 10.2) |
@@ -33,7 +33,7 @@ Normal = store at 345 V (OV cut worst high), cell 4.2 V. Fault = OV cut failed, 
 | R18 R19 R20 R21 | FOJAN FRC1206F2494 2.49 MOhm | -55..155 °C (JLC listing) | V (each of 4) | 200 V | 82.5 | 107 | 41 % | OK | FOJAN table: 1206 200 V working / 400 V overload; DG clamped at 15 V |
 | R400 R410 R420 R430 | UNI-ROYAL 1206W4F1004 1 MOhm | -55..155 °C (JLC listing) | V (each of 4) | 200 V | 85.8 | 110 | 43 % | OK | UNI-ROYAL table: 1206 200 V / 400 V |
 | R16 R17 | UNI-ROYAL HP122WF1002T4E 10 kOhm 2 W | -55..155 °C (catalogue HP series) | V (each of 2) | 300 V | 172 | 221 | 58 % | OK | UNI-ROYAL HP12 (2512): 300 V working / 500 V overload; dump start, Q4 on (P5, 2026-12-09) |
-|  |  |  | P peak, each | 2 W | 2.98 | 4.88 | 149 % | RISK | 2 W continuous vs a dump with tau 20k x 16.8 uF = 0.34 s, ~0.5 J each at 345 V; short-time overload (HP12 datasheet C2765765, read 2026-12-09): 2.5 x RCWV 141 V = 354 V for 5 s, 12.5 W, 62 J |
+|  |  |  | P peak, each | 2 W | 2.98 | 4.88 | 149 % | RISK | 2 W continuous vs a dump with tau 20k x 15 uF = 0.30 s, ~0.45 J each at 345 V; short-time overload (HP12 datasheet C2765765, read 2026-12-09): 2.5 x RCWV 141 V = 354 V for 5 s, 12.5 W, 62 J |
 | Q4 | Diodes BSS127S-7 | -55..150 °C (JLC listing) | VDS | 600 V | 345 | 442 | 58 % | OK | datasheet VDSS 600 V |
 |  |  |  | ID | 70 mA | 17.2 | 22.1 | 25 % | OK | listing 70 mA; dump current through 20 kOhm |
 | Q8 | FUXINSEMI BT151D | -40..125 °C (JLC listing) | VDRM | 600 V | 345 | 442 | 58 % | OK | datasheet 600 V; anode (SW) at the store at rest |

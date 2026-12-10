@@ -2,7 +2,7 @@
 
 Adapted from the round 1 review (2026-12-09). Bench board only, not for animals.
 
-1. **Charged means about 312 V on 16.8 µF (0.8 J).** When ARM stops, the dump empties the store in about a second. If
+1. **Charged means about 312 V on 15 µF (0.73 J).** When ARM stops, the dump empties the store in about a second. If
    the dump has failed, the dividers bleed it in a few minutes. Never assume it is empty: measure it.
 2. **Measure:** VCAP on J2 pin 5 (0-3.3 V). Store volts ≈ 134 × the pin voltage (312 V reads 2.33 V). Under 0.22 V at
    the pin (30 V on the store) counts as discharged.

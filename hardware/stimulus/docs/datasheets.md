@@ -45,7 +45,6 @@ rating check; every number in the audits names the file it came from by this LCS
 | C45783 | 22uF 16V X5R | C1 C2 | C45783_CL21A226MAQNNNE.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C45783) · [LCSC page](https://www.lcsc.com/product-detail/C45783.html) |
 | C46550458 | 220uF 6.3V polymer | C3 | C46550458_MA10V220M6X8.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C46550458) · [LCSC page](https://www.lcsc.com/product-detail/C46550458.html) |
 | C46653 | 1nF | C10 C12 | C46653_CL21B102KBCNNNC.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C46653) · [LCSC page](https://www.lcsc.com/product-detail/C46653.html) |
-| C47279143 | 6.8uF 500V PP film | C6B | C47279143_JWMPP85-685K500V.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C47279143) · [LCSC page](https://www.lcsc.com/product-detail/C47279143.html) |
 | C47546 | BAT54S | D7 | C47546_BAT54S.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C47546) · [LCSC page](https://www.lcsc.com/product-detail/C47546.html) |
 | C48580004 | JST PH 2p | J3 | C48580004.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C48580004) · [LCSC page](https://www.lcsc.com/product-detail/C48580004.html) |
 | C488718 | 2.74M 1% | R23 R24 R25 R26 R6 R7 R8 R9 | C488718_RC1206FR-072M74L.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C488718) · [LCSC page](https://www.lcsc.com/product-detail/C488718.html) |
@@ -53,6 +52,7 @@ rating check; every number in the audits names the file it came from by this LCS
 | C49678 | 100nF | C11 C14 C20 C7 | C49678_CC0805KRX7R9BB104.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C49678) · [LCSC page](https://www.lcsc.com/product-detail/C49678.html) |
 | C52766632 | XR6014D-S251018 (hand-fitted) | T1B | C52766632.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C52766632) · [LCSC page](https://www.lcsc.com/product-detail/C52766632.html) |
 | C55250713 | 10uF 500V PP film | C6 | C55250713_MPD106K2HFSKN5V8P0.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C55250713) · [LCSC page](https://www.lcsc.com/product-detail/C55250713.html) |
+| C55250715 | 5uF 600V PP film | C6B | C55250715.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C55250715) · [LCSC page](https://www.lcsc.com/product-detail/C55250715.html) |
 | C62774 | 1nF C0G | C4 | C62774_CC0805JRNPO9BN102.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C62774) · [LCSC page](https://www.lcsc.com/product-detail/C62774.html) |
 | C7420017 | 2m 1% | R35 R40 | C7420017.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C7420017) · [LCSC page](https://www.lcsc.com/product-detail/C7420017.html) |
 | C7420347 | HL2310A 60V | Q1 | C7420347_HL2310A.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C7420347) · [LCSC page](https://www.lcsc.com/product-detail/C7420347.html) |
