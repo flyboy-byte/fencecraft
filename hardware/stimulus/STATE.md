@@ -176,6 +176,8 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
 | H2 | 68 × 60 | HIT and VCAP_ADC as fixed B.Cu lanes from J2's pads (a grid probe showed both walled in) | 0 errors, 4 open: **HIT and VCAP_ADC closed**; the rest in the charger corner |
 | H3 | 68 × 60 | C2 fixed 1.6 mm from T1 pin 1 with 0.8 mm copper; U2's GND pin gets a dogleg stub (boxed in by its neighbours); stub check matched to the 0.25 mm rule | 0 errors, 3 open (SRC, VBAT_T1, a GND island) |
 | H4 | 68 × 60 | charger power stage by hand: R3 under Q1's source (0.8 mm SRC link), VBAT_T1 as a fixed B.Cu trunk C2/T1 → F1, F1 fixed at its foot | 0 errors, 4 open (ACIN, VBAT to U2 and U1, an F.Cu GND island). Committed as the current board |
+| H5 | 68 × 60 | Freerouting neck-down on (trial) | 19 errors (copper to the edge), 6 open: reverted |
+| H6 | 68 × 60 | supply nets (VBAT, VBAT_T1, GND) in their own class at **0.5 mm** (avg 0.12-0.40 A, ~1 A peak, sim/out/charger.json; 0.5 mm 1 oz outer ~1.5 A at 10 °C rise, IPC-2221, inferred), PROPOSED (Claude); pulse/switch paths stay 0.8 mm; HV/MV gaps unchanged (the "-LV" DRU rules cover the new class) | **0 errors, 1 open** (an F.Cu GND island under the VCAP divider) |
 
 **Conclusion after L1-L9 (2026-12-10):** router tweaks have plateaued at 4 open connections. The limit is the automatic placement of the low-voltage cluster (charger corner and the pump/fire groups on the left), not board size. Next, PROPOSED: place that cluster by hand in the generator (fixed positions, short nets, the J1/J2 signals given a clear corridor), then route once. This is also what could bring the board back toward 62-65 mm (W1 caveat).
 

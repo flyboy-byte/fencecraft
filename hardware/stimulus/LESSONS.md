@@ -87,3 +87,8 @@ netlist before layout.
   load the full store energy for ~24 ms. Caught by the engineering audit (E7-1), probing D4's current in the sim.
 - **Lesson:** for every diode, ask what current it carries in each state, not only what voltage it blocks; and probe
   each part's current in the sim, not just the nodes the design is about.
+
+## 2026-12-10: inline comments added by sed/string edits swallowed code (3 times in one session)
+Appending `# comment` inside a line that continued (a dict line with more entries, a list closed by `],`) dropped C3,
+then D5/D6/C3, then a comma. Caught by the placer ("no place for C3") and a SyntaxError. Fix: put comments on their own
+line, and run `python3 -c "import ast; ast.parse(...)"` after every scripted edit to a generator.

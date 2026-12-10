@@ -46,11 +46,15 @@ CLASSES = {
     "MV1": (["OV1", "VS1", "GF1", "LC1"], 1.3, 0.3),
     "MV2": (["TVM", "OV2", "VS2", "GF2", "DM1", "LC2"], 1.3, 0.3),
     "MV3": (["OV3", "VS3", "GF3", "LC3"], 0.65, 0.3),
-    "PWR": (["VBAT", "VBAT_T1", "GND", "DRAIN", "SRC", "SCRK", "RET", "E2"], 0.25, 0.8),
+    "PWR": (["DRAIN", "SRC", "SCRK", "RET", "E2"], 0.25, 0.8),
+    # rev B (H6): supply nets sized to their current, not the pulse paths': VBAT avg 0.12-0.40 A, ~1 A peak
+    # (sim/out/charger.json); 0.5 mm 1 oz outer ~1.5 A at 10 C rise (IPC-2221, inferred). The hot-loop copper is fixed 0.8 mm.
+    "SUP": (["VBAT", "VBAT_T1", "GND"], 0.25, 0.5),
 }
 PAIR_MIN = {("HV", "LV"): 2.5, ("HV", "PWR"): 2.5, ("HV", "MV3"): 1.25, ("HV", "MV2"): 1.25, ("HV", "MV1"): 0.6,
             ("MV1", "LV"): 1.25, ("MV1", "PWR"): 1.25, ("MV1", "MV3"): 1.25, ("MV1", "MV2"): 0.6,
-            ("MV2", "LV"): 1.25, ("MV2", "PWR"): 1.25, ("MV2", "MV3"): 0.6, ("MV3", "LV"): 0.6, ("MV3", "PWR"): 0.6}
+            ("MV2", "LV"): 1.25, ("MV2", "PWR"): 1.25, ("MV2", "MV3"): 0.6, ("MV3", "LV"): 0.6, ("MV3", "PWR"): 0.6,
+            ("HV", "SUP"): 2.5, ("MV1", "SUP"): 1.25, ("MV2", "SUP"): 1.25, ("MV3", "SUP"): 0.6}
 SKIP = {"T1B", "C4B"}                                         # as gen_board_a.py: second-source charger, not fitted
 DROP = {"J4", "J5"}   # swap pads only; J2 and the lamp stay (owner, 2026-12-10)
 BACK = {"C6", "C6B"}
@@ -209,7 +213,7 @@ def outline(board, W, H, r=CORNER_R):
     arc((r, r), 0); arc((W - r, r), 1); arc((W - r, H - r), 2); arc((r, H - r), 3)
 
 
-GAP_LV = {"HV": 2.5, "MV1": 1.25, "MV2": 1.25, "MV3": 0.6, "PWR": 0.25, "LV": 0.25}   # pair minimum to LV/PWR copper
+GAP_LV = {"HV": 2.5, "MV1": 1.25, "MV2": 1.25, "MV3": 0.6, "PWR": 0.25, "SUP": 0.25, "LV": 0.25}   # pair minimum to LV/PWR copper
 PACK_GRID, PACK_GAP = 0.25, 0.3
 
 
@@ -344,7 +348,9 @@ def hand_routes(board, nets, L):
             v.SetNet(nets[n]); v.SetLocked(True); board.Add(v)
 
 
-GND_VIAS = ["Q4", "U2", "U1", "D6", "Q5", "Q3", "C2", "R3"]   # rev B: D4 joins the pour directly (its stub would point at H4)   # their GND pad gets a short outward stub and a via to the B.Cu pour
+GND_VIAS = ["Q4", "U2", "U1", "D6", "Q5", "Q3", "C2", "R3", "R27", "C11", "C10", "D9"]   # rev B: D4 joins the pour directly (its stub would point at H4)   # their GND pad gets a short outward stub and a via to the B.Cu pour
+
+# R27/C11 (VCAP_ADC divider: the ADC's ground reference) and C10/D9 sat on an F.Cu GND island with no via (H6)
 
 
 def gnd_vias(board, fps):
