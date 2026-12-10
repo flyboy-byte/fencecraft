@@ -344,13 +344,12 @@
  "D4": {
   "correction": 0,
   "cpl_rot": 180.0,
-  "fit_mm": 0.565,
+  "fit_mm": 0.286,
   "kicad_rot": 180.0,
-  "lcsc": "C412437",
+  "lcsc": "C18199106",
   "origin_offset_mm": 0.0,
   "paired_by": [
-   "name",
-   "number"
+   "name"
   ],
   "pins": 2,
   "polarized": true,

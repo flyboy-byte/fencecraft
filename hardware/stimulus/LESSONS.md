@@ -80,3 +80,10 @@ netlist before layout.
 - **Lesson:** build the sim's sense divider from the same values as the generator, not a rounded number. And a charge
   target within a volt or two of where a rail tops out fails as "never fires", not as a fault: keep the target
   well under the charger's ceiling (the same point as STATE.md P12).
+
+- **2026-12-09 — A reverse clamp across a discharge store is a power part.** D4 (US1M, 1 A) was chosen as "the store
+  can't go negative" and its voltage rating checked, never its current. In a capacitor discharge into an inductive load
+  the clamp carries the whole freewheel current from the moment the store reaches 0 V: 262 A peak, and with an open
+  load the full store energy for ~24 ms. Caught by the engineering audit (E7-1), probing D4's current in the sim.
+- **Lesson:** for every diode, ask what current it carries in each state, not only what voltage it blocks; and probe
+  each part's current in the sim, not just the nodes the design is about.

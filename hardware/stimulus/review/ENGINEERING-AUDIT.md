@@ -52,7 +52,8 @@ BUG found is fixed or accepted by the owner. This is in addition to the release 
 | E4 | in session | Claude, 2026-12-09 | **done: 2 RISK (no VBAT fuse: F1 added, owner; ARM pin must be high drive), 3 NOTE** |
 | E5 | in session | Claude, 2026-12-09 | **done: no BLOCKER/BUG; dump self-powered, every single fault safe-side; 5 NOTE (2 for firmware)** |
 | E6 | in session | Claude, 2026-12-09 | **done: no BLOCKER/BUG; 1 RISK (interlock can fail silently; T3 finds it), 4 NOTE** |
-| E7-E12 | not built | — | — |
+| E7 | in session | Claude, 2026-12-09 | **done: 1 BUG fixed (D4 to S5MC, owner); 6 NOTE; corrects E2's after-pulse paragraph** |
+| E8-E12 | not built | — | — |
 
 ## E1 result: whole circuit, theory pass (Claude, in session, 2026-12-09, commit after `d414661`)
 **Verdict: no BLOCKER or BUG.** Each block (B1-B11) does what its reason in `gen/gen_sch.py` says, and the four safe
@@ -111,7 +112,7 @@ dVD/dt ≥ 200 V/µs (gate open, 125 °C), Tj -40..125 °C.
 | E2-4 | NOTE | **R35 lifts the cathode during the pulse.** 245 A × 2 mΩ = 0.49 V, plus trace inductance (~5 nH × 29 A/µs = 0.15 V, INF). | Cold gate drive with a 3.3 V cell: TRIG ≈ 3.3 - 0.1 - 0.85 = 2.35 V; at the current peak (2.35 - 0.64 - 1.3) / 22 Ω ≈ 19 mA. By then Q8 has latched (IL 50 mA is passed in well under 1 µs); the 2 × IGT turn-on condition applies in the first µs, when the cathode hasn't moved | None |
 | E2-5 | NOTE | **Faults on Q8.** Shorted: the store can't charge (T1 → D3 → T2 primary → Q8 → GND), firmware `STIM_FAULT_NO_RISE` at 0.3 s. Open: no pulse, `STIM_MISFIRE`, then the dump. Gate-cathode short (C13): same as open. R33 open: dVD/dt sensitivity up; the store charges at ~312 V / 2 s = 0.00016 V/µs, so no false trigger from charging. All safe | `firmware/common/src/stim.cpp` | None |
 
-**After the pulse:** the primary current reverses at the half period and Q8 turns off (current below IH). D4 stops the
+**After the pulse:** ~~the primary current reverses at the half period and Q8 turns off (current below IH).~~ Wrong, corrected in E7: D4 holds the store at 0 V and the current freewheels through D4 and Q8 for 0.16-0.24 ms (24 ms with open electrodes). D4 stops the
 store going negative. The magnetising current (Lm ~2 mH) then rings the anode; dv/dt there depends on T2's winding
 capacitance, unknown. A re-trigger would only discharge what is left in the store (residual, not a second full
 pulse). Left to E7 (T2 interface).
@@ -190,3 +191,27 @@ starts ≥ ~140 ms after).
 | E6-3 | NOTE | **FIRE twice or late.** C12 passes edges only: a held FIRE gives one ~120 µs pulse, a bouncing FIRE gives one per rising edge, but the first empties the store and ARM is off, so the second fires nothing. FIRE later than ~140 ms after ARM stops meets a store the dump has started to drain: a weaker pulse, never a stronger one. Glitch on FIRE inside the window: E1-4 | arithmetic; E1 | None |
 | E6-4 | NOTE (adds to E4-2) | **The ARM pin also feeds the pump**: R13 1 kΩ into C7 (3.3 mA peak), plus C4's edge current into R1 2.2 kΩ (1.5 mA). ~5 mA peak per edge: an nRF52840 pin in standard drive (~0.5 mA class, INF) can't hold the edge; high drive (~5 mA at 0.4 V, INF) can. Same proposal as E4-2: ARM on a high-drive pin | arithmetic; INF figures to check against the nRF52840 product spec | Firmware: ARM in high drive (E4-2) |
 | E6-5 | NOTE | **Q6's hold at -40 °C.** Base ~25 µA (R30 33 kΩ from CHG_FAST 1.57 V); the FIRE edge through R290 10 kΩ pushes ≤ 330 µA into FT: Q6 needs hFE ≥ 13 at -40 °C and µA collector current. MMBT3904 hFE ≥ 40 at 0.1 mA, 25 °C (datasheet class figure, INF); cold roughly halves it: ~20, a 1.5× margin. `interlock_fix.cir` passed with the model's hFE | arithmetic; sim | Bench T3 in the freezer run (already listed) |
+
+## E7 result: output, transformer interface and HIT sense (Claude, in session, 2026-12-09)
+**Verdict: one BUG, fixed with the owner (D4 was a 1 A diode carrying the whole freewheel current); no BLOCKER. It also
+corrects E2's "after the pulse" paragraph: with D4 across the store the primary current doesn't reverse. It freewheels
+through D4 and Q8 and decays, so Q8 conducts for 0.16-0.24 ms, not 45 µs, and with open electrodes for ~24 ms.**
+Sim: `sim/system.py --variant XFMRC` (16.8 µF, 12 µH, T2 as 2 mH / 1:40, k 0.99975, all assumed), a probe on D4, T1
+sequence (charge, FIRE), loads 400 Ω, 25 Ω and open (1 MΩ). Max step 20 µs, so the peaks are approximate. Script in the
+session scratchpad, numbers here.
+
+| Load | Q8 peak | Q8 I²t | D4 peak | D4 I²t | Q8 conducts | Store minimum |
+|---|---|---|---|---|---|---|
+| 400 Ω | 250 A | 1.80 A²s | 188 A | 0.58 A²s | 159 µs | -19 V (the diode model's 0.1 Ω) |
+| 25 Ω (wet) | 296 A | 3.43 A²s | 262 A | 1.93 A²s | 241 µs | -27 V |
+| open | 28 A | 3.92 A²s | 28 A | 3.66 A²s | **~24 ms** | -3 V |
+
+| ID | Sev | Finding | Arithmetic / evidence | Proposal |
+|---|---|---|---|---|
+| E7-1 | ~~BUG~~ **fixed 2026-12-09 (owner: "Swap to S5MC")** | **D4 (US1M, 1 A, 30 A surge) carries the freewheel current after every pulse**: up to 262 A, and with open electrodes (the common case: no skin contact) 28 A for ~24 ms, 3.7 A²s, the US1M's whole 8.3 ms surge rating (30² × 8.3 ms / 2) | sim above | **Done:** D4 = S5MC (hongjiacheng, C18199106, JLC preferred): 1 kV, 5 A, 150 A surge (~93 A²s), -55..150 °C (datasheet). SMC footprint; D4-D6 moved down 1.5 mm to clear the SB trace (2.5 mm); board regenerated, 0 DRC errors. Slow recovery doesn't matter: the current decays to zero, it is never forced off |
+| E7-2 | NOTE (corrects E2) | **Q8 at 3.9 A²s, not 1.4.** E2-3 assumed a 45 µs half sine; the freewheel tail more than doubles it. Still 9 % of the BT151D's 45 A²s. 24 ms at 28 A with open electrodes is a long conduction for an SCR rated 12 A rms; I²t says fine, temperature per pulse small (INF) | sim | None; bench: scope Q8's current with electrodes open |
+| E7-3 | NOTE | **Open electrodes put the whole store into T2's magnetising inductance** (sim: 28 A = 312 V × √(16.8 µF / 2 mH)) and then into D4, Q8 and T2's winding as heat. A real core that saturates (as fence-energiser cores do, `sim/xfmr_sat.py`) lets that current rise further. The sim's 2 mH is an assumption | arithmetic; sim | Bench: measure T2's magnetising inductance and scope D4's current, electrodes open. Firmware hard limits (pulses per event and day) already bound how often this happens |
+| E7-4 | NOTE | **The TVS pair also conducts the freewheel.** With the store driven negative, D5 and D6 are forward biased in series across it, in parallel with D4. The sim models only D4 and one TVS lump. S5MC's lower drop should take most of it; unmeasured (INF) | reading the circuit | Bench: when scoping D4, check the TVS pair stays cool after a burst |
+| E7-5 | NOTE | **D4's feed trace (0.8 mm, 1 oz) takes the same I²t.** Onderdonk: 0.028 mm² (55 cmil) fuses at ~65 A²s; 3.7 A²s gives ~25 K rise per pulse | arithmetic (Onderdonk) | None |
+| E7-6 | NOTE | **The secondary is ground-referenced, not isolated.** S2 returns through R36 to GND; electrode 2 lands on GND through R40. Electrode 1 sits at ~20 kV+ to the collar's own ground in open air. A flashover from electrode 1 to anything on the collar's ground returns through R36 and reads as a HIT: HIT can't tell an animal from an arc to the collar | reading the circuit; E1's 21-24 kV open-air figure | For E8 (insulation): keep electrode 1's lead and the collar's ground apart; firmware: treat HIT as "current flowed", not "animal touched" |
+| E7-7 | NOTE | **HIT has a floor.** R36 0.1 Ω: a secondary peak needs ~3 A before D10 (BAT54, ~0.3 V at a few mA) charges C14 at all; 6.5 A gives ~0.3 V on HIT. A light, dry contact may read as zero, the same as open. BAT54's drop moves -2 mV/°C (INF), so the cold reading is lower. T2 wired backwards (S2 swinging negative) reads zero on every pulse | arithmetic | Calibrate the HIT threshold on the bench (bring-up) and treat it as yes/no; silkscreen already marks S2. Collar: a larger shunt (0.5 Ω, as the sim once had) if HIT needs to grade contact |

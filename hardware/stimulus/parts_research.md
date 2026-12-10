@@ -24,7 +24,8 @@ Normal = store at 345 V (OV cut worst high), cell 4.2 V. Fault = OV cut failed, 
 |  |  |  | dv/dt | 65 V/us | 13.6 | 17.5 | 21 % | OK | datasheet: Î = C·dv/dt, dv/dt 65; store dv/dt = 207 A at 312 V (scales with V) / 16.8 uF |
 | C6B | JURCC JWMPP85-685K500VDCP27.5F4 6.8 uF 500 V PP | -40..110 °C (JLC listing) | V (DC) | 500 V | 345 | 442 | 69 % | OK | listing 500 VDC (overload not in the text) |
 |  |  |  | dv/dt | ? V/us | 13.6 | 17.5 | ? | RISK | UNKNOWN: not in the datasheet (scanned, read 2026-12-09; STATE.md P6) |
-| D4 | MDD US1M | -55..150 °C (JLC listing) | VRRM | 1000 V | 345 | 442 | 34 % | OK | datasheet VRRM 1000 V; reverse across the store |
+| D4 | hongjiacheng S5MC | -55..150 °C (datasheet) | VRRM | 1000 V | 345 | 442 | 34 % | OK | datasheet VRRM 1000 V; reverse across the store |
+|  |  |  | I2t (freewheel) | 93 A2s | 1.93 | 3.66 | 2 % | OK | 150 A IFSM, 8.3 ms half sine -> 93 A2s; sim E7-1: 1.93 A2s at 25 ohm, 3.66 A2s open electrodes (column 2: worst case); 262 A peak |
 | D3 | MDD US1M | -55..150 °C (JLC listing) | VRRM | 1000 V | 388 | 485 | 39 % | OK | store + secondary swing while Q1 conducts (VBAT x 10.2) |
 | D2 | MDD US1M | -55..150 °C (JLC listing) | VRRM | 1000 V | 38 | 47.5 | 4 % | OK | drain clamp: holds C5's voltage when Q1 is on |
 | D5 D6 | RUILON SMBJ180A | -55..150 °C (JLC listing) | V vs VWM | 180 V | 172 | 221 | 96 % | RISK | VWM 180, VBR 200-221: each holds half the store; fault = they clamp, by design (P17: imbalance is benign) |

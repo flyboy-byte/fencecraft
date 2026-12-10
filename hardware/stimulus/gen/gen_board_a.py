@@ -38,7 +38,7 @@ CLASSES = {   # name: (nets, routing clearance, track width)
 PAIR_MIN = {("HV", "LV"): 2.5, ("HV", "PWR"): 2.5, ("HV", "MV3"): 1.25, ("HV", "MV2"): 1.25, ("HV", "MV1"): 0.6,
             ("MV1", "LV"): 1.25, ("MV1", "PWR"): 1.25, ("MV1", "MV3"): 1.25, ("MV1", "MV2"): 0.6,
             ("MV2", "LV"): 1.25, ("MV2", "PWR"): 1.25, ("MV2", "MV3"): 0.6, ("MV3", "LV"): 0.6, ("MV3", "PWR"): 0.6}
-EXEMPT = ["T1", "Q4", "Q8", "D3", "D4", "D5", "D6"]   # maker-rated spacing inside the part (flash transformer, 600 V SOT-23, DPAK SCR, 1 kV SMA)
+EXEMPT = ["T1", "Q4", "Q8", "D3", "D4", "D5", "D6"]   # maker-rated spacing inside the part (flash transformer, 600 V SOT-23, DPAK SCR, 1 kV SMA/SMC)
 NEAR = ["T1"]   # T1's secondary pads sit 0.78 mm (edge to edge) from its primary pads: HV copper leaving them can't clear 2.5 mm there
 
 # Placement: ref -> (x, y, rotation deg), board mm from the top-left corner. Chains run right (HV end) to left.
@@ -54,7 +54,7 @@ PLACE = {
     # secondary polarity links as a square (SA top-left, SEC top-right, SB bottom-right, GND bottom-left): the four
     # links form one loop, so nothing crosses. Fit R200 + R201 (option A) or R202 + R203 (option B).
     "R202": (51, 5, 0), "R200": (45, 11, -90), "R201": (57, 11, 90), "R203": (51, 17, 180),
-    "D3": (61, 3, 180), "D4": (51, 27, 180), "D5": (51, 32, 180), "D6": (47, 37, 0),
+    "D3": (61, 3, 180), "D4": (51, 27, 180), "D5": (51, 33.5, 180), "D6": (47, 38.5, 0),
     "C6": (63, 16.5, 0), "C6B": (63, 37, 0),
     # chains (rot 180: pin 1, the high end, on the right)
     "R6": (58, 48, 180), "R7": (52.8, 48, 180), "R8": (47.6, 48, 180), "R9": (42.4, 48, 180),
@@ -85,10 +85,10 @@ HV_ROUTES = [
     ("SEC", [(53.96, 5), (57, 5), (57, 8.04)], 0.6), ("SEC", [(57, 5), (59, 3)], 0.6),
     ("HV", [(63, 3), (TRUNK, 3), (TRUNK, 69.5), (66, 71)], 1.5),
     ("HV", [(63, 16.5), (TRUNK, 16.5)], 1.5), ("HV", [(63, 37), (TRUNK, 37)], 1.5),
-    ("HV", [(TRUNK, 27), (53.6, 27), (53.6, 32), (53.15, 32)], 0.8),
+    ("HV", [(TRUNK, 27), (53.6, 27), (53.6, 33.5), (53.15, 33.5)], 0.8),
     ("HV", [(59.46, 48), (TRUNK, 48)], 0.6), ("HV", [(59.46, 51), (TRUNK, 51)], 0.6), ("HV", [(59.46, 54), (TRUNK, 54)], 0.6),
     ("HV", [(59.46, 57), (TRUNK, 57)], 0.6), ("HV", [(58.96, 61.5), (TRUNK, 61.5)], 0.6),
-    ("TVM", [(48.85, 32), (44.85, 32), (44.85, 37)], 0.5),
+    ("TVM", [(48.85, 33.5), (44.85, 33.5), (44.85, 38.5)], 0.5),
     ("SW", [(76, 64.26), (76, 71)], 2.0),
     ("DMPD", [(44.04, 61.5), (41.44, 61.5)], 0.5),
     # T1 primary leaves left, away from the secondary pads (the router keeps 2.6 mm from those and can't reach them)

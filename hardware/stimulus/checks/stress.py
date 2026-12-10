@@ -42,8 +42,9 @@ row("C6", "KNSCHA MPD106K2HFSKN5V8P0 10 uF 500 V PP", (-40, 105), "datasheet p.2
 row("C6B", "JURCC JWMPP85-685K500VDCP27.5F4 6.8 uF 500 V PP", (-40, 110), "JLC listing",
     [("V (DC)", 500, "V", VN, VF, "abs", "listing 500 VDC (overload not in the text)"),
      ("dv/dt", None, "V/us", IPRI * VN / 312 / 16.8, IPRI * VF / 312 / 16.8, "abs", "UNKNOWN: not in the datasheet (scanned, read 2026-12-09; STATE.md P6)")])
-row("D4", "MDD US1M", (-55, 150), "JLC listing",
-    [("VRRM", 1000, "V", VN, VF, "abs", "datasheet VRRM 1000 V; reverse across the store")])
+row("D4", "hongjiacheng S5MC", (-55, 150), "datasheet",
+    [("VRRM", 1000, "V", VN, VF, "abs", "datasheet VRRM 1000 V; reverse across the store"),
+     ("I2t (freewheel)", 93, "A2s", 1.93, 3.66, "pulse", "150 A IFSM, 8.3 ms half sine -> 93 A2s; sim E7-1: 1.93 A2s at 25 ohm, 3.66 A2s open electrodes (column 2: worst case); 262 A peak")])
 row("D3", "MDD US1M", (-55, 150), "JLC listing",
     [("VRRM", 1000, "V", VN + VB * 10.2, VF + VB * 10.2, "abs", "store + secondary swing while Q1 conducts (VBAT x 10.2)")])
 row("D2", "MDD US1M", (-55, 150), "JLC listing",

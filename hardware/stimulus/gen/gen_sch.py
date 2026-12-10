@@ -30,7 +30,7 @@ FP = {  # KiCad 10 standard library footprints (checked to exist 2026-12-08) or 
     "2512": "Resistor_SMD:R_2512_6332Metric", "C0805": "Capacitor_SMD:C_0805_2012Metric",
     "C1206": "Capacitor_SMD:C_1206_3216Metric", "F1206": "Fuse:Fuse_1206_3216Metric", "SOT23": "Package_TO_SOT_SMD:SOT-23",
     "SOT235": "Package_TO_SOT_SMD:SOT-23-5", "SOT236": "Package_TO_SOT_SMD:SOT-23-6", "DPAK": "Package_TO_SOT_SMD:TO-252-2",
-    "SMA": "Diode_SMD:D_SMA", "SMB": "Diode_SMD:D_SMB", "SOD123": "Diode_SMD:D_SOD-123",
+    "SMA": "Diode_SMD:D_SMA", "SMC": "Diode_SMD:D_SMC", "SMB": "Diode_SMD:D_SMB", "SOD123": "Diode_SMD:D_SOD-123",
     "ELEC10": "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm", "ELEC8": "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm", "POLY": "Capacitor_SMD:CP_Elec_6.3x7.7", "ELECSMD63": "Capacitor_SMD:CP_Elec_6.3x9.9",
     "FILM10": "Capacitor_THT:C_Rect_L13.0mm_W6.0mm_P10.00mm_FKS3_FKP3_MKS4",
     "FILM27": "Capacitor_THT:C_Rect_L31.5mm_W17.0mm_P27.50mm_MKS4",   # JURCC F4 case 31 x 16.5 x 28 mm (datasheet)
@@ -146,7 +146,7 @@ P("C6", "10uF 500V PP film", "FILM27", {"1": "HV", "2": "GND"}, "B3", "store 1 o
   lcsc="C55250713", variants=("XFMR",))
 P("C6B", "6.8uF 500V PP film", "FILM27", {"1": "HV", "2": "GND"}, "B3", "store 2 of 2 (see C6): JURCC JWMPP85-685K500VDCP27.5F4, -40..110 C, 131 in stock; same pitch, so either position takes 5, 6.8 or 10 uF from either maker (#113: caps swapped from there)",
   lcsc="C47279143", variants=("XFMR",))
-D("D4", "US1M", "GND", "HV", "B3", "reverse clamp: a ringing discharge can't reverse the store", fp="SMA")
+D("D4", "S5MC", "GND", "HV", "B3", "reverse clamp: the store can't go negative, so after the pulse the primary current freewheels through D4 and Q8. Sim (E7-1, XFMRC, 2026-12-09): 188 A peak at 400 ohm, 262 A at 25 ohm, and with open electrodes 28 A for ~24 ms (3.7 A2s, the US1M's whole 30 A surge rating). S5MC (owner 2026-12-09, \"Swap to S5MC\"): 1 kV, 5 A, 150 A surge (~93 A2s), -55..150 C (hongjiacheng datasheet). Slow recovery is fine: the current decays to zero, it is never commutated", fp="SMC", lcsc="C18199106")
 D("D5", "SMBJ180A", "TVM", "HV", "B3", "TVS backup, 2 x VBR 200-221 V = 400-442 V; above the 345 V worst-case cut (each holds <= 172.5 V of its 180 V stand-off). Ruilon C28657 (hongjiacheng C41376103 has no EasyEDA footprint for the rotation check). Was SMBJ170A (C78411) until the cut was raised (owner, 2026-12-09)", fp="SMB", lcsc="C28657")
 D("D6", "SMBJ180A", "GND", "TVM", "B3", "second TVS in series", fp="SMB", lcsc="C28657")
 for i, (a, b) in enumerate([("HV", "OV1"), ("OV1", "OV2"), ("OV2", "OV3"), ("OV3", "OVD")]):

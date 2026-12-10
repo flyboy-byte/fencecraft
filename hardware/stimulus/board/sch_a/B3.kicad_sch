@@ -1580,7 +1580,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "US1M"
+		(property "Value" "S5MC"
 			(at 78.97 66.37 90)
 			(effects
 				(font
@@ -1589,7 +1589,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Diode_SMD:D_SMA"
+		(property "Footprint" "Diode_SMD:D_SMC"
 			(at 76.2 64.77 0)
 			(hide yes)
 			(effects
@@ -1607,7 +1607,7 @@
 				)
 			)
 		)
-		(property "Description" "reverse clamp: a ringing discharge can't reverse the store"
+		(property "Description" "reverse clamp: the store can't go negative, so after the pulse the primary current freewheels through D4 and Q8. Sim (E7-1, XFMRC, 2026-12-09): 188 A peak at 400 ohm, 262 A at 25 ohm, and with open electrodes 28 A for ~24 ms (3.7 A2s, the US1M's whole 30 A surge rating). S5MC (owner 2026-12-09, \"Swap to S5MC\"): 1 kV, 5 A, 150 A surge (~93 A2s), -55..150 C (hongjiacheng datasheet). Slow recovery is fine: the current decays to zero, it is never commutated"
 			(at 76.2 64.77 0)
 			(hide yes)
 			(effects
@@ -1616,7 +1616,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C412437"
+		(property "LCSC" "C18199106"
 			(at 76.2 64.77 0)
 			(hide yes)
 			(effects
