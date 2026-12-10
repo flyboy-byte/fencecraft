@@ -242,3 +242,26 @@ TEST(base_frames_that_fail_authentication_take_no_collar_slot) {
   b.on_rx(fr, real.frame(MT_STATUS, 0, 16, 1, fr), RxMeta(), 2000);
   CHECK_EQ(int(b.rx_ok()), 1);
 }
+
+// Codex #92 F1: the agent sets the time once at connect; uplink and status stamps must keep advancing on the
+// radio's own clock, not stay at the connect time.
+TEST(base_time_advances_between_syncs) {
+  static BaseRadio base;
+  const uint8_t ranch[16] = {7};
+  base.init(5, 1, ranch);
+  uint8_t out[256];
+  size_t len = 0;
+  base.poll_tx(3'000, out, len);
+  while (base.usb_take(out, sizeof out)) {}
+  base.set_time(1'700'000'000);
+  base.poll_tx(5'000, out, len);   // anchors here
+  base.poll_tx(65'000, out, len);  // one minute later on the radio clock
+  CHECK(base.utc_now() == 1'700'000'060u);
+  base.emit_status();
+  UsbDeframer d;
+  uint32_t stamp = 0;
+  while (size_t n = base.usb_take(out, sizeof out))
+    for (size_t i = 0; i < n; ++i)
+      if (d.feed(out[i]) && d.data()[0] == USB_BASE_STATUS) stamp = get_u32(d.data() + 1);
+  CHECK(stamp == 1'700'000'060u);
+}

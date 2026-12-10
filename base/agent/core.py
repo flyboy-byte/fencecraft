@@ -16,6 +16,9 @@ FC_RANGE = 4096
 FC_LOW = 1024
 
 
+TIME_RESYNC_S = 3600  # re-send the time to the radio this often
+
+
 class Agent:
     def __init__(self, store, radio_write, clock=time.time):
         """radio_write(bytes) sends to the base radio. It may drop data while the radio is away: everything that
@@ -24,9 +27,19 @@ class Agent:
         self.deframer = UsbDeframer()
         self.on_stored = None  # called after new uplinks are committed
         self.base_status: dict = {}
+        self.time_sent = 0.0  # clock() when the radio was last given the time
 
     def _send(self, msg: bytes):
         self.write(usb_frame(msg))
+
+    def _send_time(self):
+        self.time_sent = self.clock()
+        self._send(usb_set_time(int(self.time_sent)))
+
+    def _resync_time(self):
+        """Hourly: the radio counts on its own crystal between syncs (Codex #92 F1); this bounds the drift."""
+        if self.time_sent and self.clock() - self.time_sent >= TIME_RESYNC_S:
+            self._send_time()
 
     def _send_downlink(self, collar: int, grp: int, d: dict):
         self._send(usb_downlink(collar, grp, d["tag"], [(t, bytes.fromhex(p)) for t, p in d["frames"]]))
@@ -34,7 +47,7 @@ class Agent:
     def radio_connected(self):
         """A radio appeared (first start, replug, or it restarted): give back counters and unfinished downlinks."""
         self.deframer = UsbDeframer()
-        self._send(usb_set_time(int(self.clock())))
+        self._send_time()
         base_fc, collars = self.store.get("base_fc", 0), self.store.collar_counters()
         # Codex audit R1 (2026-12-02): restarting twice before the radio reported a newer counter gave the same
         # restore value twice, so two downlinks could share a nonce. Reserve a fresh range on disk first: each restore
@@ -51,6 +64,7 @@ class Agent:
 
     def radio_bytes(self, data: bytes):
         msgs = self.deframer.feed(data)
+        self._resync_time()
         if not msgs:
             return
         confirm = []

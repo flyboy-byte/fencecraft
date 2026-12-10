@@ -77,7 +77,7 @@ size_t BaseRadio::usb_take(uint8_t* out, size_t max) {
 void BaseRadio::emit_status() {
   uint8_t m[32];
   m[0] = USB_BASE_STATUS;
-  put_u32(m + 1, time_s_);
+  put_u32(m + 1, utc_now());
   put_u32(m + 5, rx_ok_);
   put_u32(m + 9, rx_bad_);
   put_u32(m + 13, rx_replay_);
@@ -95,7 +95,7 @@ void BaseRadio::schedule(Collar& c) {
 }
 
 void BaseRadio::on_rx(const uint8_t* frame, size_t len, const RxMeta& meta, uint64_t now) {
-  now_ = now;
+  tick(now);
   FrameHeader h;
   if (!header_read(frame, len, h) || h.net != net_ || h.dst != id_) return;
   // A slot only for a frame that authenticates: unknown sources with bad tags must not fill the table (Codex audit
@@ -133,7 +133,7 @@ void BaseRadio::on_rx(const uint8_t* frame, size_t len, const RxMeta& meta, uint
   // Forward to the Pi.
   uint8_t m[24 + kMaxPayload];
   m[0] = USB_UPLINK;
-  put_u32(m + 1, time_s_);
+  put_u32(m + 1, utc_now());
   put_u32(m + 5, h.src);
   m[9] = h.type;
   m[10] = h.flags;
@@ -210,7 +210,7 @@ bool BaseRadio::build_next(Collar& c, uint64_t now, Frame& fr, bool& more) {
 }
 
 bool BaseRadio::poll_tx(uint64_t now, uint8_t* out, size_t& len) {
-  now_ = now;
+  tick(now);
   Collar* best = nullptr;
   for (auto& c : collars_)
     if (c.used && c.burst_at && c.burst_at <= now && (!best || c.burst_at < best->burst_at)) best = &c;
@@ -319,7 +319,7 @@ void BaseRadio::handle_usb(const uint8_t* m, size_t n) {
       break;
     }
     case USB_SET_TIME:
-      if (n >= 5) time_s_ = get_u32(m + 1);
+      if (n >= 5) set_time(get_u32(m + 1));
       break;
     case USB_EVENT_STORED: {
       if (n < 7) return;

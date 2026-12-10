@@ -55,7 +55,10 @@ class BaseRadio {
   static constexpr uint32_t kResyncHi = 32;   // unknown collar after a restart: search this many high counter words
 
   void init(uint16_t net, uint32_t base_id, const uint8_t ranch_key[16]);
-  void set_time(uint32_t time_s) { time_s_ = time_s; }
+  // UTC seconds from the Pi. Held against the radio's own ms clock from the next on_rx/poll_tx, so stamps advance
+  // between syncs (Codex #92 F1: the agent sends the time only at connect and then hourly).
+  void set_time(uint32_t time_s) { time_s_ = time_s; anchor_pending_ = true; }
+  uint32_t utc_now() const { return time_s_ ? time_s_ + uint32_t((now_ - anchor_ms_) / 1000) : 0; }
   // A frame heard on air that ended at now_ms.
   void on_rx(const uint8_t* frame, size_t len, const RxMeta& m, uint64_t now_ms);
   // A frame to transmit now, if one is due. The caller sends it and calls again when the radio is free.
@@ -120,7 +123,10 @@ class BaseRadio {
   uint32_t fc_ = 1;
   uint32_t fc_ceil_ = 0;    // first counter the Pi hasn't reserved (0: none given). No downlink reaches it (F22)
   bool ceil_told_ = false;  // asked the Pi for more
-  uint32_t time_s_ = 0;
+  uint32_t time_s_ = 0;      // UTC at anchor_ms_ (0: never set)
+  uint64_t anchor_ms_ = 0;
+  bool anchor_pending_ = false;
+  void tick(uint64_t now) { now_ = now; if (anchor_pending_) { anchor_ms_ = now; anchor_pending_ = false; } }
   uint64_t now_ = 0;
   Collar collars_[kMaxCollars];
   Blob blobs_[kBlobs];

@@ -166,3 +166,19 @@ def test_a_full_outbox_drops_the_oldest_reports_and_keeps_events_and_acks(tmp_pa
     assert min(m["i"] for m in left if m["kind"] == "uplink" and m["type"] == 1) > 60  # the oldest reports went first
     store.close()
     assert Store(str(tmp_path / "a.db")).dropped() == 60  # the count survives a restart
+
+
+def test_time_is_resent_hourly(tmp_path):
+    """Codex #92 F1: the radio counts on its own clock between syncs; the agent re-sends the time each hour."""
+    store, agent, sent = make(tmp_path / "a.db")
+    now = [1_780_000_000]
+    agent.clock = lambda: now[0]
+    agent.radio_connected()
+    times = lambda: [m for m in sent if m[0] == USB_SET_TIME]
+    assert len(times()) == 1
+    now[0] += 1800
+    agent.radio_bytes(uplink(1000, 7, 50))
+    assert len(times()) == 1
+    now[0] += 1800
+    agent.radio_bytes(uplink(1000, 8, 51))
+    assert [struct.unpack_from("<I", m, 1)[0] for m in times()] == [1_780_000_000, 1_780_003_600]
