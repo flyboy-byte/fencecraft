@@ -18,6 +18,19 @@ models, Gerbers and the copper/placement pictures (all still in PR #80's commit)
 | 5 | HV on the back under the film caps: creepage and coating look | His own risk note; coating can't reach under the cap bodies |
 | 6 | Move D4 to the T2/Q8 corner | Audit E9-1: shrinks the 262 A freewheel loop |
 
+**Where it went (2026-12-10):** this layout set the direction for v1, the one board we order (#120): a merge of the
+proof design (old rev A) and this collar layout, at a middle size, not the smallest. v1's generator is
+`../gen/gen_board_b.py`, which starts from `gen_board_collar.py`. Items 1 and 2 above are done there (F1, S5MC D4,
+Freerouting 2.5), and items 3 and 4 are now DRC rules in `../board/stimulus_b.kicad_dru` (HV 2.5 mm from the edge,
+3.65 mm from the screw holes). Items 5 and 6 are engineering topics 1 and 3 in `../STATE.md`, settled before the
+layout. PR #80 was closed with thanks once this was in.
+
+**What v1 kept from his work:** film caps on the back and SB dropped to B.Cu under the square (the size saving),
+edge-relative placement that re-runs at any size, the pack-by-anchor placer, the no-via strips along the edges
+(Freerouting ignores the edge rule for vias near rounded corners), a via for every GND pour island, solid pads where
+the pour starves a thermal, and the ~37 mm stack-height figure for the top unit. His notes that are still open: the
+creepage look for HV on B.Cu, the silkscreen tidy, and the Wio L1 outline (unmeasured).
+
 Paths: `gen_board_collar.py` finds the repo three folders up, which is still true here. Where his text below says
 `fab_preview/`, those files are in PR #80 only.
 
