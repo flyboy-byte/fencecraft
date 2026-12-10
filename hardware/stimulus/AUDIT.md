@@ -222,3 +222,26 @@ ChatGPT withdrew GP3-10 as a purchase blocker. Both: stop auditing this copper u
 | R4-7 | NOTE | AUDIT.md GP3-10 | Informal owner quote in a public table | "owner chose to order" | fixed (also PLAN.md) |
 | GP4 | NOTE | process | Pre-layout circuit and test-plan review for future boards; give reviewers KiCad/ngspice | Skill proposal | owner's choice (not done) |
 
+
+### Round 5 — 2026-12-10, v1 (board B): Claude self-review (NOT independent) plus a fresh Claude session's partial pass (#93)
+Commit: 5c6c10a
+Who: Claude, the session that laid v1 out, so a **self-review** (owner, 2026-12-10: outside review deferred until Codex
+credits, "Do it for now, your capable"); plus a fresh Claude session's partial pass, PR #93. Raw reports:
+`audit/FINDINGS-B-round1-claude-self-2026-12-10.md`, `audit/FINDINGS-B-round1-claude-2026-12-10.md`. Tasks: `review/TASKS-v1.md`.
+Copper reviewed at 156d724; after it only silkscreen, the drawn schematic, docs and checks changed: copper, mask, paste,
+outline and drill Gerbers of 156d724 and 5c6c10a compared byte for byte (dates stripped), identical.
+
+| ID | Severity | Location | Finding | Fix | Status |
+|---|---|---|---|---|---|
+| F-B1 | RISK | SCRK, Q8.1 → R35.1 | The whole pulse ran ~5 mm on 0.8 mm copper (~40 K per pulse, INFERRED) | 2.0 mm, board and generator | fixed (owner, "Widen to 2 mm") |
+| F-B2 | NOTE | D4 vs R35 GND | Freewheel loop ~4.5 cm² (rev A ~12) | — | accepted |
+| F-B3 | NOTE | DRC check | No zone refill before DRC | `--refill-zones` | fixed |
+| F-B4 | NOTE | C6/C6B GND leads | Six top parts within 1 mm of the leads | C6/C6B hand-soldered (fab owner-parts.csv) | fixed (hand-soldered) |
+| F-B5 | NOTE | checks.json | Charger check named for 6.8 µF | renamed | fixed |
+| F-B6 | NOTE | HV-edge | 2.55 mm against 2.5 mm | DRC enforces it; rule proven to fire | accepted |
+| F-B7 | RISK | pin map | ARM (40 kHz) planned on a Wio NFC pin, "low frequency I/O only" (Nordic) | settle with a Wio in hand; not a board change | accepted (owner, stage 2 exit: to bring-up) |
+| F-B8 | NOTE | silkscreen | v1 had no J2/J3 pin labels or bleed marker; the board said "not ordered" | back-side labels, board name (`gen_board_b.py` SILK_BACK) | fixed |
+| B1-3 | NOTE | #93 | "No GND pour": wrong, pours exist and are filled | — | accepted (not a finding) |
+
+No BLOCKER, no BUG. Not independent: an outside round (Codex or ChatGPT, `review/PROMPT-v1.md`) is still wanted when the
+owner has credits.
