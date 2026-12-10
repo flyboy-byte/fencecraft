@@ -52,6 +52,14 @@
     "via_diameter": 0.8,
     "via_drill": 0.4,
     "priority": 4
+   },
+   {
+    "name": "SUP",
+    "clearance": 0.25,
+    "track_width": 0.5,
+    "via_diameter": 0.8,
+    "via_drill": 0.4,
+    "priority": 5
    }
   ],
   "meta": {
@@ -140,18 +148,6 @@
    },
    {
     "netclass": "PWR",
-    "pattern": "VBAT"
-   },
-   {
-    "netclass": "PWR",
-    "pattern": "VBAT_T1"
-   },
-   {
-    "netclass": "PWR",
-    "pattern": "GND"
-   },
-   {
-    "netclass": "PWR",
     "pattern": "DRAIN"
    },
    {
@@ -169,6 +165,18 @@
    {
     "netclass": "PWR",
     "pattern": "E2"
+   },
+   {
+    "netclass": "SUP",
+    "pattern": "VBAT"
+   },
+   {
+    "netclass": "SUP",
+    "pattern": "VBAT_T1"
+   },
+   {
+    "netclass": "SUP",
+    "pattern": "GND"
    }
   ]
  },

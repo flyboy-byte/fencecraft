@@ -64,6 +64,7 @@ pieces · talks to · state · docs). Index of rooms and cross-room docs: `docs/
 | Ranch app | `app/` |
 | Base agent | `base/` |
 | Pulse board (paused) | `hardware/` |
+| Enclosure, electrode, image or CAD ideas (agents with those tools) | `hardware/docs/enclosure-handoff.md` |
 | Deploy, live demo | `deploy/` (`deploy/vps/README.md`) |
 | Business, competitors, research | `docs/business/`, `docs/research/` (openpasture is a peer, #103) |
 

@@ -150,6 +150,15 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
 | order | **owner** | JLC order (money) | Row in `ORDERS.md` |
 | bring-up | owner + Claude | T1-T9 on the multimeter, spark, fence tester, an L1 driving ARM/FIRE, GPS watched while it fires | Results below |
 
+## Waiting for the owner (logged 2026-12-10 while he sleeps; Claude kept going on the defaults named)
+| # | Decision | Default Claude is using | Why it needs him |
+|---|---|---|---|
+| W1 | v1 board size: 68 × 60 mm (2.68 × 2.36 in), **PROPOSED (Claude)**. Owner's principle (2026-12-10): do good engineering work; smaller is worth chasing only where it doesn't raise the chance of failure. Caveats: 68 is what the automatic placer routes, not a physical minimum (a hand-tuned LV cluster might fit 62-65); not yet checked against the top unit (W4) | 68 × 60 | Size follows from the engineering, so it is settled by the fit check, not by a pick |
+| W2 | Under the film caps: ban only HV/MV copper (brief's wording) rather than all copper | HV/MV only, PROPOSED (L2) | The blanket ban cost ~22 % of B.Cu; LV tracks under a cap body still collect dirt, at low voltage |
+| W3 | T2 core: EI steel or nanocrystalline | both open (owner, "Keep both open") | Decided at the first wound sample; not a board change |
+| W4 | Top-unit arrangement (side by side vs stacked) | held (owner, "Reason more") | Waits for T2's real size |
+| W5 | Power feed (split at the cell vs via the Wio) | both kept on the board (J3 and J1 VBAT) | Deferred by him; no layout change either way |
+
 ## v1 layout attempts (2026-12-10, from `docs/v1-layout-brief.md`; drafts, nothing ordered)
 | Run | Size | Change | Result |
 |---|---|---|---|
@@ -162,6 +171,15 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
 | L6 | 68 × 60 | bulk caps placed first at T1 (C2 5.5 mm, C1 7.9 mm from pin 1); F1 its own later group; GND via stubs now avoid other pads (latent: the packer never saw them) | **0 errors**, 4 unconnected (U2 GND pin, VCAP_ADC, HIT to J1/J2) |
 | L7 | 70 × 60 | +2 mm more | 0 errors, **7** unconnected (charger cluster). Worse: width past 68 doesn't help; 68 × 60 kept |
 | L8 | 68 × 60 | HIT and VCAP_ADC pre-routed with `finish_routes.negotiate()` (locked) | 1 error, **10** unconnected: the locked nets took others' paths. Reverted (`PRE_NEG = []`), L6 board kept |
+| L9 | 68 × 60 (scratch, not committed) | rip-up and re-route of the LV cluster with `finish_routes.negotiate()` (two processes: KiCad's Python breaks after `Remove()` or a second `LoadBoard()` in one process) | first pass 22 of 23 nets, HIT and VCAP_ADC closed, ACIN left; a wider pass timed out at 50 min; a two-stage rerun ended at **7** open. Not converging: L6 board kept |
+| H1 | 68 × 60 | J2 (bench header) moved beside J1, same pin order: it shares ARM/FIRE/VCAP_ADC/HIT with J1 and sat 20 mm away (my rev B placement) | 0 errors, 4 open, vias 69 → 54 |
+| H2 | 68 × 60 | HIT and VCAP_ADC as fixed B.Cu lanes from J2's pads (a grid probe showed both walled in) | 0 errors, 4 open: **HIT and VCAP_ADC closed**; the rest in the charger corner |
+| H3 | 68 × 60 | C2 fixed 1.6 mm from T1 pin 1 with 0.8 mm copper; U2's GND pin gets a dogleg stub (boxed in by its neighbours); stub check matched to the 0.25 mm rule | 0 errors, 3 open (SRC, VBAT_T1, a GND island) |
+| H4 | 68 × 60 | charger power stage by hand: R3 under Q1's source (0.8 mm SRC link), VBAT_T1 as a fixed B.Cu trunk C2/T1 → F1, F1 fixed at its foot | 0 errors, 4 open (ACIN, VBAT to U2 and U1, an F.Cu GND island). Committed as the current board |
+| H5 | 68 × 60 | Freerouting neck-down on (trial) | 19 errors (copper to the edge), 6 open: reverted |
+| H6 | 68 × 60 | supply nets (VBAT, VBAT_T1, GND) in their own class at **0.5 mm** (avg 0.12-0.40 A, ~1 A peak, sim/out/charger.json; 0.5 mm 1 oz outer ~1.5 A at 10 °C rise, IPC-2221, inferred), PROPOSED (Claude); pulse/switch paths stay 0.8 mm; HV/MV gaps unchanged (the "-LV" DRU rules cover the new class) | **0 errors, 1 open** (an F.Cu GND island under the VCAP divider) |
+
+**Conclusion after L1-L9 (2026-12-10):** router tweaks have plateaued at 4 open connections. The limit is the automatic placement of the low-voltage cluster (charger corner and the pump/fire groups on the left), not board size. Next, PROPOSED: place that cluster by hand in the generator (fixed positions, short nets, the J1/J2 signals given a clear corridor), then route once. This is also what could bring the board back toward 62-65 mm (W1 caveat).
 
 Reading: the HV side meets the brief (trunk on F.Cu, D4 at P1, only cap pads and GND on B.Cu under the caps; DRC clean there).
 The leftovers are all in the low-voltage cluster on the left, and they move from run to run: the cluster is full at this width.
