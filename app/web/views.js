@@ -389,8 +389,8 @@ function escapeCard(app, c) {
   const seen = c.last_fix ? ago(c.last_fix, c.ranch_time) : "never";
   const switched = c.state === 4;
   const collar = switched
-    ? "The fence switched on while she was outside, so her collar stays quiet until she is well inside: it won't sound "
-      + "or pulse, however she walks. Walking her in costs her nothing."
+    ? "The fence switched on while she was outside. Her collar sounds (never pulses) while she walks further out, and "
+      + "goes quiet the moment she turns back or stops; after 30 minutes it stops helping. Walking her in costs her nothing."
     : "Her collar helps while she is out: it sounds while she walks further out, goes quiet the moment she turns back "
       + "or stops, and may pulse (a few times an escape, only after the sound). After 30 minutes out it stops "
       + "helping. If you walk her in, expect it to cue her if she heads the wrong way.";

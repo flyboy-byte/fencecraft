@@ -119,7 +119,8 @@ collar's belief). Findings (Claude, seeds 1-2, so SEEN not settled):
 - Not reproduced: Logan's screenshot (4 cows 150-250 m out, 2 h after a move). Needs his sandbox's history; run
   `tools/vps-pull.sh` or send the ranch export.
 - Open (firmware, owner's call): an escaped cow stays ESCAPED until 5 m past the warning zone, and gets no outward
-  warning between the line and 5 m outside; OUTSIDE_ON_ACTIVATION is never guided home.
+  warning between the line and 5 m outside. ~~OUTSIDE_ON_ACTIVATION is never guided home~~ built as a PROPOSAL, sound
+  only, no pulse (#123, tests in `test_cue.cpp`).
 
 ## Last session (2026-12-10, pulse board)
 Pulse board v1 (rev B, #120): engineering topics 1-4 reasoned and written (`hardware/stimulus/review/v1-engineering-log-2026-12-10.md`, 14 weak

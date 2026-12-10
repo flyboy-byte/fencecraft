@@ -165,7 +165,8 @@ void CueEngine::guide_home(const CueInputs& in, const PulseHistory& hist, CueOut
   out.buzzer_hz = uint16_t(2000 + (el >= scale_ms ? 2000 : 2000 * el / scale_ms));
   const uint8_t before = uint8_t(away_turns_ - (turn_counted_ ? 1 : 0));  // warned turns before this one
   const uint32_t due_ms = before >= limits::RETURN_SOUND_TURNS ? limits::RETURN_TURN_MS : scale_ms;
-  const bool may = home_pulses_ < limits::PULSE_MAX_PER_EVENT && caps_allow(in, hist);
+  // A fence that switched on around her gives sound only: she did not choose to cross it, so no pulse (owner's call).
+  const bool may = state_ == CueState::ESCAPED && home_pulses_ < limits::PULSE_MAX_PER_EVENT && caps_allow(in, hist);
   if (!armed_ && may && el + in.arm_lead_ms >= due_ms) {
     armed_ = true;
     out.stim_cmd = CMD_ARM;
@@ -209,6 +210,11 @@ void CueEngine::on_fence_switch(const FenceEval& fe) {
   event_pulses_ = 0;
   if (state_ == CueState::SAFE) return;
   state_ = (fe.ok && fe.margin_m < 0) ? CueState::OUTSIDE_ON_ACTIVATION : CueState::IDLE;
+  from_safe_ = false;
+  clock_set_ = false;  // set at her first step, when the time is known
+  guiding_ = false;
+  away_turns_ = 0;
+  turn_counted_ = false;
 }
 
 void CueEngine::change_line(uint64_t now_ms) {
@@ -261,6 +267,8 @@ CueOutputs CueEngine::step(const CueInputs& in, PulseHistory& hist) {
     // Leaving SAFE never cues an animal that is already outside.
     if (in.fe.ok && in.fe.margin_m < 0) {
       state_ = CueState::OUTSIDE_ON_ACTIVATION;
+      from_safe_ = true;
+      clock_set_ = false;
       out.event = EV_OUTSIDE_ON_ACTIVATION;
     } else {
       enter_idle(in, false);
@@ -351,7 +359,19 @@ CueOutputs CueEngine::step(const CueInputs& in, PulseHistory& hist) {
       }
       break;
     case CueState::OUTSIDE_ON_ACTIVATION:
-      if (in.fe.margin_m >= limits::RETURN_MARGIN_M) enter_idle(in, false);
+      if (in.fe.margin_m >= limits::RETURN_MARGIN_M) {
+        guiding_ = false;
+        enter_idle(in, false);
+        break;
+      }
+      if (from_safe_) break;
+      if (!clock_set_) {  // 30 minutes of way-home sound from the first step outside the new fence
+        clock_set_ = true;
+        escaped_at_ms_ = in.now_ms;
+        home_pulses_ = 0;
+        away_turns_ = 0;
+      }
+      guide_home(in, hist, out);
       break;
     case CueState::SAFE:
       break;

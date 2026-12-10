@@ -196,6 +196,48 @@ TEST(cue_fence_moved_onto_animal) {
   CHECK(s.cue.state() == CueState::IDLE);
 }
 
+// A fence that switches on around a cow already outside: she gets the way-home sound while she walks further out, never
+// a pulse (she did not choose to cross it), silence when she turns, and nothing after RETURN_GUIDE_MAX_MS.
+TEST(cue_fence_moved_onto_animal_guides_by_sound_only) {
+  Sim s;
+  FenceEval fe;
+  fe.ok = true;
+  fe.margin_m = -20;
+  s.cue.on_fence_switch(fe);
+  CHECK(s.cue.state() == CueState::OUTSIDE_ON_ACTIVATION);
+  s.run(-20, false, true, 20000);  // walking in or grazing: silent
+  CHECK_EQ(s.cue.audio_cues(), 0u);
+  s.run(-25, true, true, 4000);  // heading further out: sound
+  CHECK(s.cue.audio_cues() > 0);
+  const uint32_t heard = s.cue.audio_cues();
+  s.run(-25, false, true, 20000);  // turned: silent
+  CHECK_EQ(s.cue.audio_cues(), heard);
+  s.run(-40, true, true, 120000);  // on and on: the tone keeps rising, but no arm and no pulse
+  CHECK_EQ(s.arms, 0);
+  CHECK_EQ(s.pulses, 0);
+  CHECK(s.cue.state() == CueState::OUTSIDE_ON_ACTIVATION);
+  s.run(-40, true, true, limits::RETURN_GUIDE_MAX_MS);
+  const uint32_t at_end = s.cue.audio_cues();
+  s.run(-40, true, true, 30000);
+  CHECK_EQ(s.cue.audio_cues(), at_end);  // given up: quiet until she is back
+  s.run(6, false, true, 200);
+  CHECK(s.cue.state() == CueState::IDLE);
+}
+
+// Leaving SAFE outside the fence stays silent for good: that was a fault, not a fence she could have known.
+TEST(cue_leaving_safe_outside_is_never_guided) {
+  Sim s;
+  s.in.safe = SAFE_GPS_BAD;
+  s.run(-30, true, true, 1000);
+  CHECK(s.cue.state() == CueState::SAFE);
+  s.in.safe = SAFE_NONE;
+  s.run(-30, true, true, 200);
+  CHECK(s.cue.state() == CueState::OUTSIDE_ON_ACTIVATION);
+  s.run(-40, true, true, 60000);
+  CHECK_EQ(s.cue.audio_cues(), 0u);
+  CHECK_EQ(s.pulses, 0);
+}
+
 TEST(cue_backstop_far_outside) {
   Sim s;
   s.run(8, true, true, 2000);
