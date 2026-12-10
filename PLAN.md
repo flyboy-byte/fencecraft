@@ -106,6 +106,8 @@ Not yet: the simulator still models SF8/BW250 (82 vs 77 ms a status frame, recei
 way), `tools/battery_budget.py` likewise.
 
 ## Last session (2026-12-09)
+**Pulse board v1 (2026-12-10, #120):** the one board we order is a merge of the proof design (old rev A) and PR #80's collar layout, letter B, middle size, in the top unit; keeps J2 and the lamp. Owner: reason through the engineering before choosing one layout. Topics in order: HV isolation, store caps, pulse loop, wires and edges, then size (`hardware/stimulus/STATE.md`). First draft route 59 × 56: 24 DRC errors, not chased. PR #80 closed with a thank-you (owner OK), its content on main.
+
 **PR #80 (draft, Shelby's AI):** a collar-size layout of pulse board A (57 × 55 / 60 × 52 mm). Owner: take it into consideration;
 recorded in `hardware/stimulus/STATE.md` "Open" with what it needs (rebase for F1/D4, screw near P1, HV under the caps). Review
 from the repo, no packs: `hardware/stimulus/README.md` (owner, 2026-12-09).
