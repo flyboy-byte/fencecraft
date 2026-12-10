@@ -8,6 +8,11 @@ One row per order, written the day it is placed and finished when it arrives. Co
 ## What went wrong, per order
 - <order #>: <problem> — <what caught it> — <lesson in LESSONS.md?>
 
+## Planned: v1 (revision B, released 2026-12-10, not placed)
+Same steps as rev A below, with `fab/B/` files: upload `stimulus_b-gerbers.zip`, 2 layers, 1.6 mm; assembly top side, Economic;
+`stimulus_b-bom.csv` + `stimulus_b-cpl.csv`, remark "No substitutions"; hand-solder parts from `fab/B/owner-parts.csv`
+(C6, C6B go on the **back**). In the preview check Q8, the diode bands, U pin 1s, T1. Pay (owner), then a row above.
+
 ## Planned: rev A (not placed; release gate first)
 How to order, once `checks/release.py A ...` has copied the files to `fab/A/` (it needs one audit round in AUDIT.md first):
 1. jlcpcb.com → Order now → upload `fab/A/stimulus_a-gerbers.zip`. 2 layers, 1.6 mm, HASL lead-free is fine, qty 5.
