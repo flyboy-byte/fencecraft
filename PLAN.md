@@ -105,7 +105,23 @@ single-channel case; BW250 needed hopping. SF9 vs SF8 (OpenCollar's plan) is pic
 Not yet: the simulator still models SF8/BW250 (82 vs 77 ms a status frame, receive sensitivity fixed at -124 dBm either
 way), `tools/battery_budget.py` likewise.
 
-## Last session (2026-12-10)
+## Last session (2026-12-10, sim assessment, `tools/ranch_diag.py`)
+Owner: "why can't we dial in cows, fences and moves"; asked for a top-down look, not another research doc. Method: one
+reproducible 50-head sandbox ranch, every true fence crossing logged with each layer's state (truth kept apart from the
+collar's belief). Findings (Claude, seeds 1-2, so SEEN not settled):
+- Clean runs (Starting paddock; big paddock then guided move into it; plain send) **do not strand cows**: all moves
+  completed, every step-out returned within minutes. The cow model and the move logic held up in these.
+- **GPS sleep is what lets cows out.** Same seed, 4 days: demo preset (`gnss_mode = 1`, owner 2026-12-04, battery) 29
+  line crossings and 4 escapes; continuous GPS 11 crossings, 0 escapes. A firmware power setting, not the cows. **Presets now continuous GPS (owner, #122).**
+- **The app contradicted the firmware.** The "Outside the fence" card said the collar stays quiet after an escape; since
+  #112 it guides her home (sound while she heads further out, 30 min). Card now says which case (escaped vs fence
+  switched on while outside, which really is silent).
+- Not reproduced: Logan's screenshot (4 cows 150-250 m out, 2 h after a move). Needs his sandbox's history; run
+  `tools/vps-pull.sh` or send the ranch export.
+- Open (firmware, owner's call): an escaped cow stays ESCAPED until 5 m past the warning zone, and gets no outward
+  warning between the line and 5 m outside; OUTSIDE_ON_ACTIVATION is never guided home.
+
+## Last session (2026-12-10, pulse board)
 Pulse board v1 (rev B, #120): engineering topics 1-4 reasoned and written (`hardware/stimulus/review/v1-engineering-log-2026-12-10.md`, 14 weak
 points for auditors), store 10 + 5 µF (#121), T2 core note (EI steel and nanocrystalline kept open, owner), layout brief
 (`hardware/stimulus/docs/v1-layout-brief.md`). Layout runs L1-L8 in `hardware/stimulus/STATE.md`: best is **68 × 60 mm (2.68 × 2.36 in), 0 DRC
