@@ -36,6 +36,8 @@ maker's document), SIM, REPORTED (third party), INFERRED (Claude's reasoning), O
 | E11 | **The v1 draft board (`../gen/gen_board_b.py`, `../board/stimulus_b.*`) is a first route only**: 24 DRC errors, 6 unconnected; its first HV-screw rule hit SMD pads (fixed to NPTH only); the HV-screw distance 3.65 mm assumes an M3 head radius of 2.75 mm (INFERRED) + 2.5 mm. | It is not a candidate: the layout waits for the engineering topics. | — |
 | E12 | **Board A's fab files were regenerated** for the new C6B so the 13 checks stay green; board A is the proof design and is not to be ordered. | Someone reading `gen/out/fab_a` could take it for v1. | — |
 
+| E13 | **Wio L1 pads and pin functions come from Seeed's outline drawing labels; the nRF52840 mapping (02 = AIN0, 29 = AIN5, 09/10 = NFC) is from memory**, and the drawing is the full L1 (OLED/e-ink connectors), not the Lite we chose (#101). Units of the DXF taken as inches. | The pulse board takes all 4 pads; if any mapping is wrong, a pin is missing. | nRF52840 product spec pin table; a Wio Lite in hand |
+
 ## Corrections made during the stretch
 - My "3.0 mm HV gap" suggestion was margin, not a requirement (the TVS fault voltage stays in the 2.5 mm band): retracted the same hour.
 - "Long metal strips down the strap" → short bars just below the module (owner's circled photo).
