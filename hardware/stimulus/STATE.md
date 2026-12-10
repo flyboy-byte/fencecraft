@@ -171,6 +171,9 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
 | L6 | 68 × 60 | bulk caps placed first at T1 (C2 5.5 mm, C1 7.9 mm from pin 1); F1 its own later group; GND via stubs now avoid other pads (latent: the packer never saw them) | **0 errors**, 4 unconnected (U2 GND pin, VCAP_ADC, HIT to J1/J2) |
 | L7 | 70 × 60 | +2 mm more | 0 errors, **7** unconnected (charger cluster). Worse: width past 68 doesn't help; 68 × 60 kept |
 | L8 | 68 × 60 | HIT and VCAP_ADC pre-routed with `finish_routes.negotiate()` (locked) | 1 error, **10** unconnected: the locked nets took others' paths. Reverted (`PRE_NEG = []`), L6 board kept |
+| L9 | 68 × 60 (scratch, not committed) | rip-up and re-route of the LV cluster with `finish_routes.negotiate()` (two processes: KiCad's Python breaks after `Remove()` or a second `LoadBoard()` in one process) | first pass 22 of 23 nets, HIT and VCAP_ADC closed, ACIN left; a wider pass timed out at 50 min; a two-stage rerun ended at **7** open. Not converging: L6 board kept |
+
+**Conclusion after L1-L9 (2026-12-10):** router tweaks have plateaued at 4 open connections. The limit is the automatic placement of the low-voltage cluster (charger corner and the pump/fire groups on the left), not board size. Next, PROPOSED: place that cluster by hand in the generator (fixed positions, short nets, the J1/J2 signals given a clear corridor), then route once. This is also what could bring the board back toward 62-65 mm (W1 caveat).
 
 Reading: the HV side meets the brief (trunk on F.Cu, D4 at P1, only cap pads and GND on B.Cu under the caps; DRC clean there).
 The leftovers are all in the low-voltage cluster on the left, and they move from run to run: the cluster is full at this width.
