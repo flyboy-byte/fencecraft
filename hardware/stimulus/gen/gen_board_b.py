@@ -135,17 +135,23 @@ def layout(variant, W, H):
         ("DMPD", [(T - 18.5 - 2.96, rows["DUMP"]), (T - 25.0 + 0.94, rows["DUMP"])], 0.5),
         ("SCRK", scrk, 0.8),
         # dump gate, as gen_board_a.py: leave Q4 pin 1 away from its drain (the router keeps 2.6 mm from DMPD and can't)
-        ("DG", [(T - 25.0 - 0.94, rows["DUMP"] - 0.95), (T - 25.0 - 3.5, rows["DUMP"] - 0.95)], 0.3),
+        # rev B: DG goes R21 pin 2 -> via -> B.Cu -> via at the end of Q4 pin 1's stub (the router found no path between the lamp and
+        # dump rows at 62 and 65 mm wide); DG is LV, allowed on B.Cu under C6
+        ("DG", [(T - 24.51, rows["GF"]), (T - 25.8, rows["GF"])], 0.3),
+        ("DG", [(T - 25.0 - 0.94, rows["DUMP"] - 0.95), (T - 28.5, rows["DUMP"] - 0.95)], 0.3),   # away from Q4's drain (DMPD, HV)
     ]
     for y, first in ((rows["OV"], "R6"), (rows["VS"], "R23"), (rows["GF"], "R18"), (rows["LC"], "R400")):
         HV.append(("HV", [(T - 7.5 + 1.46, y), (T, y)], 0.6))
     HV.append(("HV", [(T - 9.5 + 2.96, rows["DUMP"]), (T, rows["DUMP"])], 0.6))
     B = [("DRAIN", [s(33.0, 11.5), s(33.0, 6.2)], 0.5, 0.7, 0.35),
-         ("SB", [s(39.0, 13.6), s(55.48, 13.6), s(55.48, 15.48)], 0.6, 0.8, 0.4)]
+         ("SB", [s(39.0, 13.6), s(55.48, 13.6), s(55.48, 15.48)], 0.6, 0.8, 0.4),
+         ("DG", [(T - 25.8, rows["GF"]), (T - 25.8, rows["DUMP"] - 3.2), (T - 28.5, rows["DUMP"] - 3.2), (T - 28.5, rows["DUMP"] - 0.95)], 0.3, 0.6, 0.3)]
     # Everything else is packed by pack() below: each group, in this order, part by part into the free spot nearest
     # its anchor (the pins it wires to), clear of fixed parts and of the HV/MV class gaps.
     lo = T - 26.6                    # left of the chains' low ends
     GROUPS = [
+        # rev B (brief, charger hot loop): the input caps go first, at T1 pin 1; placed after "primary" they landed ~13 mm away
+        ("bulk", ["C1", "C2"], (t1x - 2.0, t1y + 2.0)),
         ("ov", ["R10", "U2", "C20", "R12", "Q3"], (lo - 2.0, rows["OV"])),
         ("vs", ["R27", "C11"], (lo - 2.0, rows["VS"])),
         ("gf", ["D9", "C10", "R22", "Q5"], (lo - 2.0, rows["GF"] + 2.0)),
@@ -153,7 +159,7 @@ def layout(variant, W, H):
         ("e2", ["R40"], (P["E2"][0] - 1.0, yt2 - 4.5)),
         ("ret", ["R36", "D10", "R37", "C14", "R38", "D11"], (p1x - 24.0, yt2 - 5.0)),
         ("primary", ["R2", "U1", "R3", "R4", "Q2", "C4", "R1", "D1", "C5", "R5"], (t1x - 6.0, 14.0)),
-        ("bulk", ["F1", "C1", "C2"], (t1x - 3.0, 15.0)),
+        ("fuse", ["F1"], (t1x - 4.0, 23.0)),   # series fuse, not in the hot loop: after the groups that are
         ("lamp", ["D20"], (lo - 2.0, rows["LC"])),
         ("bench", ["J2"], (4.0, 20.0)),
         ("pump", ["R13", "C7", "D7", "C8", "R14", "D8", "C9", "R15"], (12.0, j1y - 9.0)),
@@ -337,7 +343,16 @@ def gnd_vias(board, fps):
             if pad.GetNetname() != "GND" or pad.GetAttribute() != pcbnew.PAD_ATTRIB_SMD: continue
             p = pad.GetPosition(); vx, vy = p.x - c.x, p.y - c.y; n = math.hypot(vx, vy) or 1
             ext = max(pcbnew.ToMM(pad.GetBoundingBox().GetWidth()), pcbnew.ToMM(pad.GetBoundingBox().GetHeight())) / 2 + 0.75
-            q = pcbnew.VECTOR2I(int(p.x + vx / n * mm(ext)), int(p.y + vy / n * mm(ext)))
+            # rev B: the packer can't see these stubs, so try outward, then sideways, then back; skip if none clears
+            others = [o for g in board.GetFootprints() for o in g.Pads() if o.GetNetname() != "GND"]
+            q = None
+            for ux, uy in ((vx, vy), (-vy, vx), (vy, -vx), (-vx, -vy)):
+                cand = pcbnew.VECTOR2I(int(p.x + ux / n * mm(ext)), int(p.y + uy / n * mm(ext)))
+                seg = pcbnew.SEG(p, cand)
+                if not any(o.HitTest(cand, mm(0.3 + 0.3)) or o.GetEffectivePolygon(pcbnew.F_Cu).Collide(seg, mm(0.15 + 0.25))
+                           for o in others if o.IsOnLayer(pcbnew.F_Cu)):
+                    q = cand; break
+            if q is None: print(f"gnd_vias: {ref} pad {pad.GetNumber()} has no clear stub; left to the pour"); continue
             t = pcbnew.PCB_TRACK(board); t.SetStart(p); t.SetEnd(q); t.SetWidth(mm(0.3)); t.SetLayer(pcbnew.F_Cu)
             t.SetNet(pad.GetNet()); t.SetLocked(True); board.Add(t)
             v = pcbnew.PCB_VIA(board); v.SetPosition(q); v.SetWidth(mm(0.6)); v.SetDrill(mm(0.3)); v.SetNet(pad.GetNet())
@@ -398,6 +413,9 @@ def cap_keepouts(board, fps):
         board.Add(z)
 
 
+PRE_NEG = []   # L8: pre-routing HIT + VCAP_ADC made it worse (10 open vs 4); hook kept
+
+
 def write_base(variant, W, H, out):
     os.makedirs(out, exist_ok=True)
     board, fps, nets, L, overflow = build(variant, W, H)
@@ -406,6 +424,11 @@ def write_base(variant, W, H, out):
     gnd_vias(board, fps)
     cap_keepouts(board, fps)
     edge_via_strips(board, W, H)
+    if PRE_NEG:   # rev B: nets Freerouting kept leaving open at 68 x 60 (L6) are routed first, locked
+        sys.path.insert(0, os.path.join(STIM, "checks")); import finish_routes
+        finish_routes.CLEAR = 0.3
+        finish_routes.CLEAR_BY_NET = {n: PAIR_MIN[(c, "LV")] for c, (nl, _, _) in CLASSES.items() if (c, "LV") in PAIR_MIN for n in nl}
+        finish_routes.negotiate(board, PRE_NEG)
     silk(board, L, W, H)
     path = os.path.join(out, "collar.kicad_pcb")
     project(path.replace(".kicad_pcb", ".kicad_pro"))
@@ -594,6 +617,8 @@ def finish(variant, W, H, out, ses):
     os.environ["PATH"] = os.path.dirname(KICAD_CLI) + os.pathsep + os.environ["PATH"]   # finish_routes calls kicad-cli
     board, nets, L, overflow, path = write_base(variant, W, H, out)
     pcbnew.ImportSpecctraSES(board, ses)
+    for t in board.GetTracks():   # rev B: Freerouting leaves 0.15-0.18 mm pad-entry slivers; the board's floor is 0.2 mm
+        if t.Type() == pcbnew.PCB_TRACE_T and t.GetWidth() < mm(0.2): t.SetWidth(mm(0.2))
     board.Save(path)
     sys.path.insert(0, os.path.join(STIM, "checks")); import finish_routes
     finish_routes.CLEAR = 0.3
