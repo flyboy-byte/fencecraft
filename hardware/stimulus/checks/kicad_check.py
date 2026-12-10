@@ -17,6 +17,7 @@ def main(kind, path, *flags):
     cmd = ['kicad-cli', 'pcb' if kind == 'drc' else 'sch', kind, *sev, '--format', 'json', '-o', out, path]
     if kind == 'drc':   # every error on a track, not only the first found (which varies run to run)
         cmd.insert(3, '--all-track-errors')
+        cmd.insert(3, '--refill-zones')   # pours refilled in memory first: a stale fill can't hide a gap (v1 F-B3)
     r = subprocess.run(cmd, capture_output=True, text=True)
     try:
         d = json.load(open(out))

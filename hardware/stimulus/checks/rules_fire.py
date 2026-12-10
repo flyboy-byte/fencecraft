@@ -92,6 +92,38 @@ def hv_track(b):
     KEEP.append(t)
 
 
+def hv_piece(b, x, y, dx=0, dy=mm(3), w=0.4):
+    """A short track on net HV at (x, y)."""
+    t = pcbnew.PCB_TRACK(b)
+    t.SetStart(pcbnew.VECTOR2I(x, y)); t.SetEnd(pcbnew.VECTOR2I(x + dx, y + dy))
+    t.SetWidth(mm(w)); t.SetLayer(pcbnew.F_Cu); t.SetNet(b.FindNet('HV'))
+    b.Add(t)
+    KEEP.append(t)
+
+
+def hv_near_edge(b):
+    """v1: HV copper 1.5 mm from the right edge (general edge rule 0.5 mm passes it, HV-edge 2.5 mm must not)."""
+    e = b.GetBoardEdgesBoundingBox()
+    hv_piece(b, e.GetRight() - mm(1.5 + 0.2), e.GetTop() + mm(28))
+
+
+def hv_near_screw(b):
+    """v1: HV copper 2 mm from a mounting hole's edge (HV-screw wants 3.65 mm)."""
+    h = b.FindFootprintByReference('H2').Pads()[0]
+    c, r = h.GetPosition(), h.GetDrillSize().x // 2
+    hv_piece(b, c.x - r - mm(2.0 + 0.2), c.y - mm(1.5))
+
+
+def hv_under_cap(b):
+    """v1: an HV via inside a CAPKEEP area (under a film cap's body)."""
+    z = [z for z in b.Zones() if z.GetIsRuleArea() and z.GetZoneName() == 'CAPKEEP'][0]
+    c = z.GetBoundingBox().GetCenter()
+    v = pcbnew.PCB_VIA(b)
+    v.SetPosition(c); v.SetWidth(mm(0.8)); v.SetDrill(mm(0.4)); v.SetNet(b.FindNet('HV'))
+    b.Add(v)
+    KEEP.append(v)
+
+
 def main():
     base = [x for x in drc(PCB) if x['type'] == 'clearance' and x['severity'] == 'error']
     print(f"{'ok  ' if not base else 'FAIL'} unbroken board: {len(base)} clearance errors")
@@ -112,6 +144,10 @@ def main():
     ok &= case('MV1-LV', put('R37', px, py + mm(0.9 + 0.8 + 0.7)), lambda x: "'MV1-LV'" in x['description'] or "'MV1-PWR'" in x['description'])
     ok &= case('HV-HV', hv_track, lambda x: "'HV-HV'" in x['description'])
     ok &= case('edge', put('R37', edge.GetRight() - mm(0.6), edge.GetTop() + mm(30)), lambda x: 'edge' in x['type'])
+    if any(z.GetIsRuleArea() and z.GetZoneName() == 'CAPKEEP' for z in b.Zones()):   # v1's extra rules (board B)
+        ok &= case('HV-edge (v1)', hv_near_edge, lambda x: "'HV-edge'" in x['description'])
+        ok &= case('HV-screw (v1)', hv_near_screw, lambda x: "'HV-screw'" in x['description'])
+        ok &= case('HV-under-caps (v1)', hv_under_cap, lambda x: "HV-under-caps" in x['description'])
     print('rules fire:', 'all cases PASS' if ok else 'FAILED')
     return 0 if ok else 1
 

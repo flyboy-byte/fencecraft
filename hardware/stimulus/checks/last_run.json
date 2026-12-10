@@ -1,14 +1,14 @@
 {
  "date": "2026-12-10",
- "git_head": "aac79a6",
+ "git_head": "bf3da13",
  "runner": {
   "checks/run_all.py": "b4497bd1306a",
-  "checks/checks.json": "3ae725614c9b",
-  "checks/kicad_check.py": "e15032dfe647"
+  "checks/checks.json": "2ae6eb0f4151",
+  "checks/kicad_check.py": "fdff8c54d21e"
  },
  "results": [
   {
-   "name": "charger sim, current design: 0.33 J to ~312 V on 6.8 uF (ngspice)",
+   "name": "charger sim, rev A store: 0.33 J to ~312 V on 6.8 uF (ngspice); v1's 10 + 5 uF store is the system-sim check below",
    "status": "pass",
    "summary": "PASS charger sim",
    "files": {
@@ -58,7 +58,7 @@
    "files": {
     "board/stimulus_a.kicad_pcb": "4812ee137c67",
     "board/stimulus_a.kicad_dru": "a03ab222efc6",
-    "checks/rules_fire.py": "72c47804c5cc"
+    "checks/rules_fire.py": "a40935f2b6bd"
    }
   },
   {
@@ -148,7 +148,7 @@
    "files": {
     "board/stimulus_b.kicad_pcb": "242b34fed0b0",
     "board/stimulus_b.kicad_dru": "b7739e04e856",
-    "checks/rules_fire.py": "72c47804c5cc"
+    "checks/rules_fire.py": "a40935f2b6bd"
    }
   },
   {

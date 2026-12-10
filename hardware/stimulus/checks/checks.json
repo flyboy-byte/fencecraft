@@ -1,6 +1,6 @@
 [
  {
-  "name": "charger sim, current design: 0.33 J to ~312 V on 6.8 uF (ngspice)",
+  "name": "charger sim, rev A store: 0.33 J to ~312 V on 6.8 uF (ngspice); v1's 10 + 5 uF store is the system-sim check below",
   "cmd": [
    "python3",
    "sim/charger.py"
