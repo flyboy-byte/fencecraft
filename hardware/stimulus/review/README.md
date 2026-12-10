@@ -7,7 +7,7 @@ a reviewer don't need a review pack"). The folder map and read order are in [../
 
 1. `python3 checks/datasheets.py --fetch` (54 PDFs into `datasheets/`; index: [../docs/datasheets.md](../docs/datasheets.md)).
 2. Note the commit you review: `git rev-parse --short HEAD`. Everything you report is about that commit.
-3. With a shell: `python3 checks/run_all.py` (13 checks). Without one, read `checks/last_run.json` and say you didn't run them.
+3. With a shell: `python3 checks/run_all.py` (18 checks). Without one, read `checks/last_run.json` and say you didn't run them.
 
 ## What is already known (don't re-report it; do challenge it)
 
@@ -27,7 +27,8 @@ or worse than written.
 | Kind | Question | Start with |
 |---|---|---|
 | **Engineering** (most wanted now) | Is the circuit sound? Re-derive E1-E12's numbers; look for what they missed | `ENGINEERING-AUDIT.md`, the "Scope" table at its top: E1-E12 |
-| **Layout and files** | Would you order these files as they are? | `TASKS.md` (TK list) and `gen/out/fab_a/` |
+| **v1 layout** (wanted now, 2026-12-10) | Is the routed v1 (`board/stimulus_b.kicad_pcb`) right, and what is missing before it can be ordered? | `TASKS-v1.md` |
+| **Layout and files** (rev A, done: rounds 1-4) | Would you order these files as they are? | `TASKS.md` (TK list) and `gen/out/fab_a/` |
 | **Docs** | Could you build and bring up the board from the docs alone? | `../docs/bringup-a.md`, `../docs/board-a-guide.md`, `../docs/handling-a.md` |
 
 ## Rules
