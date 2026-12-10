@@ -142,7 +142,7 @@ def main(rev, files):
                'files': {os.path.basename(f): verified_files[os.path.abspath(f)] for f in files}, 'checks': run['results']},
               open(os.path.join(dst, 'RELEASE.json'), 'w'), indent=1)
     print(f'RELEASED {rev} at {head} to {dst}/')
-    print(f'Now: fill {dst}/README.md, add {rev} to "Revisions used" in STATE.md, add the order to ORDERS.md, commit today.')
+    print(f'Now: update fab/{rev}/README.md (commit, checks) and commit. Not ordered yet: re-releasing {rev} replaces it. When ordered: order number in that README, {rev} in STATE.md "Revisions used", a row in ORDERS.md')
     return 0
 
 

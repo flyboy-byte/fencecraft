@@ -1,6 +1,6 @@
 # Fab files — v1 (revision B)
 
-**Released 2026-12-10 at commit 55c60b9 by `checks/release.py B`. Not ordered yet.** Re-releasing B replaces these files until then (`release.py`, owner 2026-12-10). When the order is placed, add the date,
+**Released 2026-12-10, last at commit dcd34dc by `checks/release.py B`. Not ordered yet.** Re-releasing B replaces these files until then (`release.py`, owner 2026-12-10). When the order is placed, add the date,
 fab and order number here and a row in `../../ORDERS.md`; these files are then the exact upload.
 
 | File | What |

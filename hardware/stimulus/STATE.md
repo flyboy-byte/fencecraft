@@ -8,7 +8,7 @@ Status (2026-12-10): **Direction (owner LEANING, #120): v1 is the collar-size bo
 ~~Status (2026-12-08): Stage 1, collar pulse stage, six output options + MARXE, none chosen, nothing built.~~
 Talking to the owner: call this board **v1** (owner, 2026-12-10: "We haven't ordered one so we're still on the first version"). "B" is only the file/revision letter (gen_board_b, stimulus_b); never say "rev B" to the owner.
 Revision in progress: B (collar-size, #120)   Revisions used (never reused): A (bench 95 × 83, designed 2026-12-09, never ordered)
-Released, not ordered (re-releasable until ordered, owner 2026-12-10): B = v1 (collar 68 × 60, fab/B/ at 55c60b9)
+Released, not ordered (re-releasable until ordered, owner 2026-12-10): B = v1 (collar 68 × 60, fab/B/ at dcd34dc)
 Review pages: rev A fit check and renders, https://claude.ai/artifact/XVqUm4gVV8GTcwfhKS9gLJ (2026-12-09, page source `renders/A/index.html`); rev B (v1) fit check, https://claude.ai/artifact/7A2Fz4iuQvjQhPrMqwPymR (2026-12-10, page source `renders/B/index.html`)
 
 ## Skill check (2026-12-09, owner asked "are you following the PCB skill pretty close?")

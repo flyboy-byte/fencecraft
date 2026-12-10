@@ -98,3 +98,8 @@ line, and run `python3 -c "import ast; ast.parse(...)"` after every scripted edi
 - What caught it: listing each GND pour island with no via, and the pads and tracks touching it.
 - What worked: one via where there was room (U5), and a fixed track from R29 to it; then routing the two nets that kept failing (CHGF, TRIG) first, locked. A post-route via search found no spot (the island was 2 mm tall, the board's via floor 0.6 mm).
 - Rule: a stub or via check must see fixed routes as well as pads (H12 put GND stubs on DG and VCAP_ADC when a group moved); for shorts 0.25 mm is enough, DRC holds the HV/MV gaps.
+
+- 2026-12-10: `release.py` burned a letter on release, so the first v1 release would have forced "C" for any later fix
+  although nothing was built; and the release's own `fab/` files counted as design changes. Caught by: the owner
+  ("Why couldn't we keep pushing updates to the same version"). Fix: a letter is used once ORDERED; an unordered release
+  is replaced; `fab/` is ignored as a design change. Tested by re-releasing B (55c60b9 → dcd34dc).
