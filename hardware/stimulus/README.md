@@ -2,8 +2,8 @@
 
 A bench board that charges a 15 µF film store (10 + 5 µF) to ~312 V from one Li-ion cell (3.0-4.2 V) and fires it through an
 SCR into an off-board step-up transformer (T2) driving two electrodes. ~0.8 J stored. It is the cattle collar's pulse
-stage, built first as a hand-held bench board to test the circuit. **Nothing is built or ordered; nothing is
-authorised for animals.** The collar firmware that drives it: `../../firmware/common/src/stim.cpp`.
+stage, built first as a hand-held bench board to test the circuit. **Nothing is built or ordered yet, and nothing has been
+measured on a bench.** The collar firmware that drives it: `../../firmware/common/src/stim.cpp`.
 
 > [!WARNING]
 > The store holds ~0.73 J at 312 V (~1.6 J if the over-voltage cut fails). Read [docs/handling-a.md](docs/handling-a.md)

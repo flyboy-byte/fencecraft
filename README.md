@@ -14,7 +14,7 @@ keeps the cow inside it with a rising tone, and only if she keeps walking out, a
 
 > [!IMPORTANT]
 > **Pre-hardware.** Everything below runs in software: the real collar firmware drives simulated cows. No collar has
-> been built, no animal has worn one, and no rancher has used it yet. Not for animal use.
+> been built, no animal has worn one, and no rancher has used it yet.
 
 ---
 
