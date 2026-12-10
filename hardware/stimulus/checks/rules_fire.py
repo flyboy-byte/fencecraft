@@ -8,7 +8,8 @@ Round 1 lesson (LESSONS.md, 2026-12-09): rules written `A.NetClass == 'HV'` neve
 net in a temporary copy (with the .kicad_pro and .kicad_dru beside it) and expects a clearance error naming the rule:
   HV-LV   R37 (HIT peak hold, LV) dropped 1.5 mm from the HV trunk         expects rule 'HV-LV'   (2.5 mm)
   MV1-LV  R37 dropped 0.8 mm beside an MV1 chain node (R7 pad 1, OV1)      expects rule 'MV1-LV'  (1.25 mm)
-  HV-PWR  C1 (VBAT/GND) dropped 1.3 mm from the HV trunk                    expects rule 'HV-PWR'  (2.5 mm)
+  HV-PWR  C1 (VBAT/GND) dropped 1.3 mm from the HV trunk                    expects rule 'HV-PWR'  (2.5 mm; 'HV-LV' on board B,
+          where C1's nets are class SUP)
   HV-MV3  R8 (OV2/OV3) dropped 1.0 mm from the HV trunk                     expects rule 'HV-MV3'  (1.25 mm)
   foreign track inside Q4: an LV track 0.5 mm from Q4's drain, inside its courtyard  expects 'HV-LV' (the exemption
           covers only Q4's own nets; round 2 F5)
@@ -103,7 +104,9 @@ def main():
     edge = b.GetBoardEdgesBoundingBox()
     ok = not base
     ok &= case('HV-LV', put('R37', tx - mm(0.75 + 1.5 + 1.5), ty), lambda x: "'HV-LV'" in x['description'])
-    ok &= case('HV-PWR', put('C1', tx - mm(0.75 + 1.5 + 1.3), ty), lambda x: "'HV-PWR'" in x['description'])
+    # board B moved VBAT/VBAT_T1/GND into class SUP (H6), which the HV-LV rule covers at the same 2.5 mm; expect the rule for C1's class
+    c1 = 'PWR' if any(p.GetNetClassName().startswith('PWR') for p in b.FindFootprintByReference('C1').Pads()) else 'LV'
+    ok &= case(f'HV-{c1} (C1, supply)', put('C1', tx - mm(0.75 + 1.5 + 1.3), ty), lambda x: f"'HV-{c1}'" in x['description'] and 'C1' in str(x['items']))
     ok &= case('HV-MV3', put('R8', tx - mm(0.75 + 1.0 + 1.6), ty), lambda x: "'HV-MV3'" in x['description'])
     ok &= case('foreign track inside Q4', foreign_track, lambda x: "'HV-LV'" in x['description'] and 'HIT' in str(x['items']))
     ok &= case('MV1-LV', put('R37', px, py + mm(0.9 + 0.8 + 0.7)), lambda x: "'MV1-LV'" in x['description'] or "'MV1-PWR'" in x['description'])

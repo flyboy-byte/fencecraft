@@ -170,6 +170,19 @@
   ]
  },
  {
+  "name": "board B (v1): the custom DRC rules fire (same deliberate breaks as board A, in a copy)",
+  "cmd": [
+   "python3",
+   "checks/rules_fire.py",
+   "board/stimulus_b.kicad_pcb"
+  ],
+  "files": [
+   "board/stimulus_b.kicad_pcb",
+   "board/stimulus_b.kicad_dru",
+   "checks/rules_fire.py"
+  ]
+ },
+ {
   "name": "parts: stress budget, every fitted part against its ratings at 345 V (normal) and 442 V (fault), -40..85 C",
   "cmd": [
    "python3",
