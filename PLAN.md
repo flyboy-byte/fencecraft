@@ -124,6 +124,11 @@ P1-P17, decisions there and in #113/#116. **Stopped at:** parts stage done, 12 c
   **Not deployed yet** (owner: deploy once this is in).
   The first release try (2026-12-09) stopped on 2 older failures, both fixed: the walk page's `collar.wasm` was stale
   after the charge-rise fault (`9285a78`), and the home-pulse monitor test's fake lacked `audio_scale_s` (`bf159e9`).
+  Live `5c432c6` (2026-12-09); the sandbox move stepped again at once (fences 20, 21). **Cows "getting out" of the
+  target (owner report):** sandbox logs show 364 leave events by all 50 cows, 325 under fence 15 (the step frozen
+  2026-06-08 23:26 to 06-11 12:35 ranch time by the water hold), 362 with no warning zone: they walked back into the
+  opened ground their collars still allowed (old paddock + lane + target) to graze it, not out of any fence. No
+  ESCAPE events; 23 pulses, none inside the target. The stall was the cause; the final fence still waits for all.
 - Outside the repo: ADHD output mode always on (the i-have-adhd plugin's flag), and a `big-picture` rundown skill.
 - **Next on the board:** the pre-order audit round (Claude, ~1-2 h), only when the owner says go. Then, on owner's word
   only, `release.py`. Not run: a deploy (nothing user-visible changed).
