@@ -259,6 +259,22 @@ TEST(cue_escaped_cow_back_in_the_zone_is_warned_if_she_heads_out_again) {
   CHECK_EQ(s.pulses, 0);
 }
 
+// Armed on the way home beyond 5 m out, then back into the band still heading out: the store is dumped at once, and a
+// long walk out through the band never arms or pulses (review of #124).
+TEST(cue_way_home_arm_dumped_in_the_band_and_never_rearmed_there) {
+  Sim s;
+  s.run(-45, true, true, 1000);
+  CHECK(s.cue.state() == CueState::ESCAPED);
+  for (int i = 0; i < 600 && s.arms == 0; ++i) s.run(-45, true, true, 100);
+  CHECK(s.arms > 0);
+  const int pulses = s.pulses, arms = s.arms, aborts = s.aborts;
+  s.run(-2, true, true, 200);  // back in the band, still heading out
+  CHECK(s.aborts > aborts);
+  s.run(-2, true, true, 120000);  // a long walk out through the band: sound only
+  CHECK_EQ(s.arms, arms);
+  CHECK_EQ(s.pulses, pulses);
+}
+
 TEST(cue_backstop_far_outside) {
   Sim s;
   s.run(8, true, true, 2000);

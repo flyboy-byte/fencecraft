@@ -170,6 +170,12 @@ void CueEngine::guide_home(const CueInputs& in, const PulseHistory& hist, CueOut
   // while still inside the line (the third zone's sound ran out), and she has had her pulses for that.
   const bool may = state_ == CueState::ESCAPED && in.fe.margin_m < -limits::RETURN_MARGIN_M &&
                    home_pulses_ < limits::PULSE_MAX_PER_EVENT && caps_allow(in, hist);
+  // Armed beyond 5 m out and she stepped back into the band still heading out: dump now. Waiting for the tone to end
+  // held a charged store for up to the whole scale (review of #124, 2026-12-10).
+  if (armed_ && in.fe.margin_m >= -limits::RETURN_MARGIN_M) {
+    out.stim_cmd = CMD_ABORT;
+    armed_ = false;
+  }
   if (!armed_ && may && el + in.arm_lead_ms >= due_ms) {
     armed_ = true;
     out.stim_cmd = CMD_ARM;
