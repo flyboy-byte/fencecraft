@@ -196,6 +196,85 @@ TEST(cue_fence_moved_onto_animal) {
   CHECK(s.cue.state() == CueState::IDLE);
 }
 
+// A fence that switches on around a cow already outside: she gets the way-home sound while she walks further out, never
+// a pulse (she did not choose to cross it), silence when she turns, and nothing after RETURN_GUIDE_MAX_MS.
+TEST(cue_fence_moved_onto_animal_guides_by_sound_only) {
+  Sim s;
+  FenceEval fe;
+  fe.ok = true;
+  fe.margin_m = -20;
+  s.cue.on_fence_switch(fe);
+  CHECK(s.cue.state() == CueState::OUTSIDE_ON_ACTIVATION);
+  s.run(-20, false, true, 20000);  // walking in or grazing: silent
+  CHECK_EQ(s.cue.audio_cues(), 0u);
+  s.run(-25, true, true, 4000);  // heading further out: sound
+  CHECK(s.cue.audio_cues() > 0);
+  const uint32_t heard = s.cue.audio_cues();
+  s.run(-25, false, true, 20000);  // turned: silent
+  CHECK_EQ(s.cue.audio_cues(), heard);
+  s.run(-40, true, true, 120000);  // on and on: the tone keeps rising, but no arm and no pulse
+  CHECK_EQ(s.arms, 0);
+  CHECK_EQ(s.pulses, 0);
+  CHECK(s.cue.state() == CueState::OUTSIDE_ON_ACTIVATION);
+  s.run(-40, true, true, limits::RETURN_GUIDE_MAX_MS);
+  const uint32_t at_end = s.cue.audio_cues();
+  s.run(-40, true, true, 30000);
+  CHECK_EQ(s.cue.audio_cues(), at_end);  // given up: quiet until she is back
+  s.run(6, false, true, 200);
+  CHECK(s.cue.state() == CueState::IDLE);
+}
+
+// Leaving SAFE outside the fence stays silent for good: that was a fault, not a fence she could have known.
+TEST(cue_leaving_safe_outside_is_never_guided) {
+  Sim s;
+  s.in.safe = SAFE_GPS_BAD;
+  s.run(-30, true, true, 1000);
+  CHECK(s.cue.state() == CueState::SAFE);
+  s.in.safe = SAFE_NONE;
+  s.run(-30, true, true, 200);
+  CHECK(s.cue.state() == CueState::OUTSIDE_ON_ACTIVATION);
+  s.run(-40, true, true, 60000);
+  CHECK_EQ(s.cue.audio_cues(), 0u);
+  CHECK_EQ(s.pulses, 0);
+}
+
+// She went out, came back inside the line but not past the zone (still ESCAPED), and heads out again: she hears it
+// from the warning zone on, not only once she is 5 m outside again.
+TEST(cue_escaped_cow_back_in_the_zone_is_warned_if_she_heads_out_again) {
+  Sim s;
+  s.run(-45, true, true, 1000);
+  CHECK(s.cue.state() == CueState::ESCAPED);
+  s.run(3, false, true, 20000);  // back inside the line, inside the 10 m zone: silent while she is not heading out
+  CHECK(s.cue.state() == CueState::ESCAPED);
+  const uint32_t quiet = s.cue.audio_cues();
+  s.run(3, true, true, 4000);  // heading out again from 3 m inside: sound, but never a pulse in this band
+  CHECK(s.cue.audio_cues() > quiet);
+  CHECK_EQ(s.pulses, 0);
+  CHECK_EQ(s.arms, 0);
+  s.run(12, true, true, 4000);  // past the zone but not 5 m beyond it: no way-home cue yet, no restart
+  const uint32_t heard = s.cue.audio_cues();
+  s.run(16, false, true, 200);
+  CHECK(s.cue.state() == CueState::IDLE);
+  CHECK_EQ(s.cue.audio_cues(), heard);
+  CHECK_EQ(s.pulses, 0);
+}
+
+// Armed on the way home beyond 5 m out, then back into the band still heading out: the store is dumped at once, and a
+// long walk out through the band never arms or pulses (review of #124).
+TEST(cue_way_home_arm_dumped_in_the_band_and_never_rearmed_there) {
+  Sim s;
+  s.run(-45, true, true, 1000);
+  CHECK(s.cue.state() == CueState::ESCAPED);
+  for (int i = 0; i < 600 && s.arms == 0; ++i) s.run(-45, true, true, 100);
+  CHECK(s.arms > 0);
+  const int pulses = s.pulses, arms = s.arms, aborts = s.aborts;
+  s.run(-2, true, true, 200);  // back in the band, still heading out
+  CHECK(s.aborts > aborts);
+  s.run(-2, true, true, 120000);  // a long walk out through the band: sound only
+  CHECK_EQ(s.arms, arms);
+  CHECK_EQ(s.pulses, pulses);
+}
+
 TEST(cue_backstop_far_outside) {
   Sim s;
   s.run(8, true, true, 2000);

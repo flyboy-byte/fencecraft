@@ -146,9 +146,9 @@ void CueEngine::enter_escaped(const CueInputs& in) {
 
 // She is out. Each turn further away starts the sound and each turn back or stop ends it, which is what tells her the
 // way. The warnings are remembered across turns: after RETURN_SOUND_TURNS of them, the next turn is a short beep and the
-// pulse. Only past RETURN_MARGIN_M outside, so GPS noise at the line never counts as being out.
+// pulse. Only past RETURN_MARGIN_M outside, so GPS noise at the line never counts as being out (an escaped cow: from the warning zone, see guide_below_m).
 void CueEngine::guide_home(const CueInputs& in, const PulseHistory& hist, CueOutputs& out) {
-  if (!homing(in.now_ms) || in.fe.margin_m >= -limits::RETURN_MARGIN_M || !in.hd.outward || in.hd.stationary) {
+  if (!homing(in.now_ms) || in.fe.margin_m >= guide_below_m(in.zone_w_m) || !in.hd.outward || in.hd.stationary) {
     if (armed_) out.stim_cmd = CMD_ABORT;
     armed_ = false;
     guiding_ = false;
@@ -165,7 +165,17 @@ void CueEngine::guide_home(const CueInputs& in, const PulseHistory& hist, CueOut
   out.buzzer_hz = uint16_t(2000 + (el >= scale_ms ? 2000 : 2000 * el / scale_ms));
   const uint8_t before = uint8_t(away_turns_ - (turn_counted_ ? 1 : 0));  // warned turns before this one
   const uint32_t due_ms = before >= limits::RETURN_SOUND_TURNS ? limits::RETURN_TURN_MS : scale_ms;
-  const bool may = home_pulses_ < limits::PULSE_MAX_PER_EVENT && caps_allow(in, hist);
+  // A fence that switched on around her gives sound only: she did not choose to cross it, so no pulse (owner's call).
+  // In the band between the warning zone and 5 m outside she hears it but is never pulsed: a cow can be ESCAPED
+  // while still inside the line (the third zone's sound ran out), and she has had her pulses for that.
+  const bool may = state_ == CueState::ESCAPED && in.fe.margin_m < -limits::RETURN_MARGIN_M &&
+                   home_pulses_ < limits::PULSE_MAX_PER_EVENT && caps_allow(in, hist);
+  // Armed beyond 5 m out and she stepped back into the band still heading out: dump now. Waiting for the tone to end
+  // held a charged store for up to the whole scale (review of #124, 2026-12-10).
+  if (armed_ && in.fe.margin_m >= -limits::RETURN_MARGIN_M) {
+    out.stim_cmd = CMD_ABORT;
+    armed_ = false;
+  }
   if (!armed_ && may && el + in.arm_lead_ms >= due_ms) {
     armed_ = true;
     out.stim_cmd = CMD_ARM;
@@ -209,6 +219,11 @@ void CueEngine::on_fence_switch(const FenceEval& fe) {
   event_pulses_ = 0;
   if (state_ == CueState::SAFE) return;
   state_ = (fe.ok && fe.margin_m < 0) ? CueState::OUTSIDE_ON_ACTIVATION : CueState::IDLE;
+  from_safe_ = false;
+  clock_set_ = false;  // set at her first step, when the time is known
+  guiding_ = false;
+  away_turns_ = 0;
+  turn_counted_ = false;
 }
 
 void CueEngine::change_line(uint64_t now_ms) {
@@ -261,6 +276,8 @@ CueOutputs CueEngine::step(const CueInputs& in, PulseHistory& hist) {
     // Leaving SAFE never cues an animal that is already outside.
     if (in.fe.ok && in.fe.margin_m < 0) {
       state_ = CueState::OUTSIDE_ON_ACTIVATION;
+      from_safe_ = true;
+      clock_set_ = false;
       out.event = EV_OUTSIDE_ON_ACTIVATION;
     } else {
       enter_idle(in, false);
@@ -351,7 +368,19 @@ CueOutputs CueEngine::step(const CueInputs& in, PulseHistory& hist) {
       }
       break;
     case CueState::OUTSIDE_ON_ACTIVATION:
-      if (in.fe.margin_m >= limits::RETURN_MARGIN_M) enter_idle(in, false);
+      if (in.fe.margin_m >= limits::RETURN_MARGIN_M) {
+        guiding_ = false;
+        enter_idle(in, false);
+        break;
+      }
+      if (from_safe_) break;
+      if (!clock_set_) {  // 30 minutes of way-home sound from the first step outside the new fence
+        clock_set_ = true;
+        escaped_at_ms_ = in.now_ms;
+        home_pulses_ = 0;
+        away_turns_ = 0;
+      }
+      guide_home(in, hist, out);
       break;
     case CueState::SAFE:
       break;

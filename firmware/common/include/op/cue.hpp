@@ -105,9 +105,16 @@ class CueEngine {
   // stay, so changing lines never gives fresh pulses.
   void change_line(uint64_t now_ms);
   // Escaped recently enough that she is still being guided home (the GPS stays on).
+  // The same for a cow a new fence switched on around while she was already outside (not from SAFE): sound only.
   bool homing(uint64_t now_ms) const {
-    return (state_ == CueState::ESCAPED) && now_ms - escaped_at_ms_ < limits::RETURN_GUIDE_MAX_MS;
+    const bool out = state_ == CueState::ESCAPED || (state_ == CueState::OUTSIDE_ON_ACTIVATION && !from_safe_ && clock_set_);
+    return out && now_ms - escaped_at_ms_ < limits::RETURN_GUIDE_MAX_MS;
   }
+
+  // Margin below which way-home guidance applies: an escaped cow is helped from the warning zone on (she is still
+  // ESCAPED until RETURN_MARGIN_M past it, and heading out again there must not go unheard); a cow a new fence left
+  // outside only once clearly outside, so GPS noise at the line is not a cue.
+  float guide_below_m(float zone_w_m) const { return state_ == CueState::ESCAPED ? zone_w_m : -limits::RETURN_MARGIN_M; }
 
   CueState state() const { return state_; }
   bool fired_home() const { return fire_home_; }  // for logs and the sim's safety monitor
@@ -140,6 +147,8 @@ class CueEngine {
   bool fire_home_ = false;   // the last FIRE was a way-home pulse (a short beep may precede it, #112)
   uint8_t away_turns_ = 0;   // turns away that were warned, since the last way-home pulse
   bool turn_counted_ = false;
+  bool from_safe_ = false;   // OUTSIDE_ON_ACTIVATION reached by leaving SAFE: never cued (a fault, not a new fence)
+  bool clock_set_ = false;   // escaped_at_ms_ holds the time she was found outside the new fence
 };
 
 }  // namespace op

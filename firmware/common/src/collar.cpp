@@ -176,7 +176,7 @@ bool Collar::need_continuous_gnss() const {
   if (!fence_.valid) return false;
   CueState s = cue_.state();
   if (s == CueState::WARN || s == CueState::PULSING || seq_.busy()) return true;
-  if (cue_.homing(hal_->now_ms()) && fe_.ok && fe_.margin_m < -limits::RETURN_MARGIN_M) return true;  // guiding home
+  if (cue_.homing(hal_->now_ms()) && fe_.ok && fe_.margin_m < cue_.guide_below_m(fence_.zone_width_m())) return true;  // guiding home
   if (s == CueState::ESCAPED || s == CueState::OUTSIDE_ON_ACTIVATION || s == CueState::SAFE) return false;
   if (!fe_.ok) return true;
   const float zone = fence_.zone_width_m();
