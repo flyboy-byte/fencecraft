@@ -1,7 +1,7 @@
 # First-generation candidate: pulse module A (store → SCR → output transformer)
 
 Status 2026-12-08: **reviewed once (`../../docs/audits/claude-pulse-candidate-review-2026-12-09.md`): A holds as the
-provisional candidate, ~~D as the live fallback~~ (no fallback: transformer only, owner 2026-12-09); three blockers open, all physical (below). Not authorised for fabrication or animal use.**
+provisional candidate, ~~D as the live fallback~~ (no fallback: transformer only, owner 2026-12-09); three blockers open, all physical (below). Not yet built or ordered.**
 Preference PROPOSED (Claude), after the owner asked for convergence (2026-12-08). The other five architectures stay in
 `options/` and in the generator; none is deleted, none is advanced further for now. Evidence tags: DOC (datasheet or
 listing), sim (ngspice, this repo), INF (reasoned), phys (needs a measurement; none made).

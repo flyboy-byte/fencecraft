@@ -8,7 +8,7 @@ Adapted from the round 1 review (2026-12-09). Bench board only, not for animals.
    the pin (30 V on the store) counts as discharged.
 3. **Discharge on purpose:** stop ARM and wait 2 s (the dump). Then measure (step 2). If it is still above 0.22 V, the
    dump has failed: with the battery off, clip one end of a 10 kΩ, 5 W (or bigger) resistor to **J4 (GND)** first, then
-   touch the other end to **P1** (both marked BLEED) with an insulated clip or probe, for 2 s (τ = 0.17 s), and measure again. Never short the store with a screwdriver: the film caps and D4
+   touch the other end to **P1** (both marked BLEED) with an insulated clip or probe, for 2 s (τ = 0.15 s), and measure again. Never short the store with a screwdriver: the film caps and D4
    take that current.
 4. **Coat or stay low:** some HV gaps inside parts are under 2.5 mm (Q4 0.5 mm, T1 1.2 mm; their makers rate them).
    On the bare board keep the store at 150 V or less (VCAP 1.12 V) until the HV side is conformal-coated: the

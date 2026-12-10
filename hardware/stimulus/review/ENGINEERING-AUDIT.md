@@ -39,9 +39,9 @@ Pick-any-order, each standing alone. Hazard × unknown is the suggested order.
 | E11 | Test plan theory | For each bring-up test: can a good board fail it, can a bad board pass it, and is every pass number derived with its tolerance stack? (Round 2 caught T4, round 3 caught T8) |
 | E12 | The board against the project's safety rules | Does the board enforce what `SPEC.md` and AGENTS.md promise? (Pulse never commanded over the air; a hardware energy cap firmware can't exceed; far below IEC 60335-2-76's 5 J / 1 Hz / 10 ms; safe on fault, low battery, bad GPS.) Which of those are hardware, which firmware, and which only paper? |
 
-## Order gate (PROPOSED, owner decides)
+## Independent-review plan before ordering (PROPOSED, owner decides)
 The order waits until every audit E1-E12 has had one independent reviewer with the datasheets, and every BLOCKER or
-BUG found is fixed or accepted by the owner. This is in addition to the release gate (`checks/release.py`).
+BUG found is fixed or accepted by the owner. This is in addition to the release check (`checks/release.py`).
 
 ## Status
 | ID | Pack | Reviewer | Result |
@@ -327,5 +327,5 @@ in E7 used 16.8 µF and stay as conservative bounds.
 | E4-2 / E6-4 ARM on a high-drive pin; E1-3 watchdog; E5-5 dump-failed check; E9-4 radio/GNSS timing | Collar firmware |
 | E8 insulation numbers, E9-1 D4 placement, Kelvin HIT | The collar layout |
 
-The order gate above (one independent reviewer per audit, PROPOSED) is the owner's call; this series is Claude's own
+The independent-review plan above (one reviewer per audit, PROPOSED) is the owner's call; this series is Claude's own
 pass, not that review.

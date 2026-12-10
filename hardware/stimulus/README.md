@@ -2,8 +2,8 @@
 
 A bench board that charges a 15 µF film store (10 + 5 µF) to ~312 V from one Li-ion cell (3.0-4.2 V) and fires it through an
 SCR into an off-board step-up transformer (T2) driving two electrodes. ~0.8 J stored. It is the cattle collar's pulse
-stage, built first as a hand-held bench board to test the circuit. **Nothing is built or ordered; nothing is
-authorised for animals.** The collar firmware that drives it: `../../firmware/common/src/stim.cpp`.
+stage, built first as a hand-held bench board to test the circuit. **Nothing is built or ordered yet, and nothing has been
+measured on a bench.** The collar firmware that drives it: `../../firmware/common/src/stim.cpp`.
 
 > [!WARNING]
 > The store holds ~0.73 J at 312 V (~1.6 J if the over-voltage cut fails). Read [docs/handling-a.md](docs/handling-a.md)
@@ -33,6 +33,7 @@ authorised for animals.** The collar firmware that drives it: `../../firmware/co
 | 4 | [gen/gen_sch.py](gen/gen_sch.py) | **The netlist is code:** every part, its nets, its LCSC number and *why* it has that value. The schematic and board are generated from it |
 | 5 | [review/ENGINEERING-AUDIT.md](review/ENGINEERING-AUDIT.md) | E1-E12: the circuit audited block by block, with the arithmetic, sims and open items |
 | 6 | [docs/](docs/) | Board A's own documents: guide, bring-up plan, bench drive sketch, handling, pin check, datasheet index |
+| 7 | [docs/engineering-review-framework.md](docs/engineering-review-framework.md) | **How we self-audit a board before ordering (PROPOSED)**: audit stages, checklists, reasoning methods, who reviews what; with the [math workbook](docs/electrical-math-workbook.md) and [parts method](docs/parts-selection-method.md) |
 
 ## Map of this folder
 

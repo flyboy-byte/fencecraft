@@ -6,16 +6,19 @@ think in parallel without editing the same files or grading their own work.
 
 ## The principle
 Split by **what each can verify**, not by presumed strengths. Whoever has the tools runs the checks; whoever wrote a
-thing does not sign it off; the owner decides intent, budget and gates. (From the round-4 review,
+thing does not sign it off; the owner decides intent, budget and what to do with findings. (From the round-4 review,
 `reviews/ROUND4-MERGED-PACKAGE-2026-12-09.md` in the project files, section 5.)
 
 ## The roles
 | Who | Does | Does not |
 |---|---|---|
-| **Logan (owner)** | Intent, budget, gates (order, bench, use), anything physical or outward-facing; all decisions | |
+| **Logan (owner)** | Intent, budget, when to order and bench, anything physical or outward-facing; all decisions | |
 | **Claude Code** | Design and engineering reasoning; circuit and firmware design; the pulse board (decision #118); keeps PLAN.md, decisions and docs true; large cross-room changes; deploys on the owner's word | Grade its own pulse-board work without a fresh-context review |
 | **Codex** | Well-scoped code tasks with a test: bug fixes from audit findings, test gaps, tools, sim and engine changes inside one room, doc/number checks; reproduces findings by running things; runs KiCad/ngspice or other tools if its environment has them (neither reviewer has had them so far) | Pulse-board architecture or any stimulus number; decisions; deploys; editing PLAN/ROADMAP/decisions beyond one line saying what it did |
-| **ChatGPT** | Independent intent and direction reviewer: "are we building the right thing", provenance, scope discipline, wording that sounds like validation but isn't (it found the round-1 provenance defect and kept the three questions apart: can it be made, does the circuit do what is intended, does hardware behave as assumed). Works from packs, no repo access | Edit the repo; approve energising or animal use; stand in for a qualified human on hazardous work |
+| **ChatGPT** | Independent intent and direction reviewer: "are we building the right thing", provenance, scope discipline, wording that sounds like validation but isn't (it found the round-1 provenance defect and kept the three questions apart: can it be made, does the circuit do what is intended, does hardware behave as assumed). Works from packs, no repo access | Edit the repo; sign off energising a board; stand in for a qualified human on hazardous bench work |
+
+Pulse-board self-audit stages (which agent authors, which reviews, and the fresh-context circuit review before layout) are in
+[hardware/stimulus/docs/engineering-review-framework.md](../hardware/stimulus/docs/engineering-review-framework.md) §3 and §8 (PROPOSED).
 
 Overlap that is deliberate: Claude and ChatGPT both review the pulse board, independently, and merged findings go to the
 owner (rounds 1-4: ChatGPT found provenance and scope problems, Claude found circuit and test-plan defects). Overlap

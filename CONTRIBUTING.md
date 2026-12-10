@@ -41,7 +41,7 @@ check runs once, before a deploy or as a PR's last step.
 5. Cows choose their own movement: a fence move changes the enclosure, never a cow's destination (#97).
 6. Provenance: the owner's choices are CHOSEN, his ideas LEANING; anything an agent suggests is PROPOSED (its name).
    Never write a proposal as the owner's decision, and never put words in his mouth.
-7. No secrets in the repo; no visitor data off the server. Not authorised for animal use.
+7. No secrets in the repo; no visitor data off the server. No hardware has been built or tested on animals yet.
 
 Changing one of these needs the owner and a dated row in `docs/decisions.md`.
 
