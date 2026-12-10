@@ -90,6 +90,7 @@ Auditing? Start at [audits/README.md](audits/README.md): what kind of review is 
 | [claude-full-audit-2026-12-02.md](audits/claude-full-audit-2026-12-02.md) | Claude | Full audit: built vs promised, phone walkthrough, cows, engine; fixed same day (PLAN §4b) |
 | [codex-training-evidence-2026-12-05.md](audits/codex-training-evidence-2026-12-05.md) | Codex | Reproduced settling warnings counted as evidence of turning back on sound, with proposed telemetry and UI checks |
 | [claude-three-part-thesis-2026-12-07.md](audits/claude-three-part-thesis-2026-12-07.md) | Claude | ChatGPT PRs #78/#79 worked through: FOSS, openpasture and business as three projects; sim stops being the business simulator; 1-2 J above Nofence's 0.7 J; device-message seam; proposed reorder of PLAN Next |
+| [Rev B product fit](audits/codex-rev-b-product-fit-2026-12-10.md) | Codex | Usable cavity, underside fit, balance and first-100 cost sensitivity |
 New audits: `audits/<model>-<topic>-<YYYY-MM-DD>.md` and a row here ([CONTRIBUTING.md](../CONTRIBUTING.md)).
 ## Paused hardware (#81)
 Hardware work is paused, not cancelled (#58, #70). These may be stale; check [decisions.md](decisions.md) and
