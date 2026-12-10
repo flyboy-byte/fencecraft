@@ -150,6 +150,15 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
 | order | **owner** | JLC order (money) | Row in `ORDERS.md` |
 | bring-up | owner + Claude | T1-T9 on the multimeter, spark, fence tester, an L1 driving ARM/FIRE, GPS watched while it fires | Results below |
 
+## Waiting for the owner (logged 2026-12-10 while he sleeps; Claude kept going on the defaults named)
+| # | Decision | Default Claude is using | Why it needs him |
+|---|---|---|---|
+| W1 | v1 board size: 68 × 60 mm (2.68 × 2.36 in) | 68 × 60, PROPOSED (L6 best; 62/65 left nets open, 70 worse) | He asked for "middle, not smallest"; this is 4 mm wider than the 59 × 56 draft. Confirm at the fit check |
+| W2 | Under the film caps: ban only HV/MV copper (brief's wording) rather than all copper | HV/MV only, PROPOSED (L2) | The blanket ban cost ~22 % of B.Cu; LV tracks under a cap body still collect dirt, at low voltage |
+| W3 | T2 core: EI steel or nanocrystalline | both open (owner, "Keep both open") | Decided at the first wound sample; not a board change |
+| W4 | Top-unit arrangement (side by side vs stacked) | held (owner, "Reason more") | Waits for T2's real size |
+| W5 | Power feed (split at the cell vs via the Wio) | both kept on the board (J3 and J1 VBAT) | Deferred by him; no layout change either way |
+
 ## v1 layout attempts (2026-12-10, from `docs/v1-layout-brief.md`; drafts, nothing ordered)
 | Run | Size | Change | Result |
 |---|---|---|---|
