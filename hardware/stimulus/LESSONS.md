@@ -92,3 +92,9 @@ netlist before layout.
 Appending `# comment` inside a line that continued (a dict line with more entries, a list closed by `],`) dropped C3,
 then D5/D6/C3, then a comma. Caught by the placer ("no place for C3") and a SyntaxError. Fix: put comments on their own
 line, and run `python3 -c "import ast; ast.parse(...)"` after every scripted edit to a generator.
+
+## 2026-12-10: a GND pin can be routed and still be cut off (v1 H7-H13)
+- What happened: DRC reported a GND zone island as 'unconnected' while every GND pad looked routed. The router had joined R29's and U5's GND pins to a small F.Cu pour island with no via. A via on every GND pin (H8) and a via at R29 (H9) both crowded the FIRE corner and opened other nets.
+- What caught it: listing each GND pour island with no via, and the pads and tracks touching it.
+- What worked: one via where there was room (U5), and a fixed track from R29 to it; then routing the two nets that kept failing (CHGF, TRIG) first, locked. A post-route via search found no spot (the island was 2 mm tall, the board's via floor 0.6 mm).
+- Rule: a stub or via check must see fixed routes as well as pads (H12 put GND stubs on DG and VCAP_ADC when a group moved); for shorts 0.25 mm is enough, DRC holds the HV/MV gaps.

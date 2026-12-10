@@ -145,6 +145,31 @@
   ]
  },
  {
+  "name": "board B (v1): DRC, error level (HV/MV/LV clearances from board/stimulus_b.kicad_dru)",
+  "cmd": [
+   "python3",
+   "checks/kicad_check.py",
+   "drc",
+   "board/stimulus_b.kicad_pcb"
+  ],
+  "files": [
+   "board/stimulus_b.kicad_pcb",
+   "board/stimulus_b.kicad_pro",
+   "board/stimulus_b.kicad_dru"
+  ]
+ },
+ {
+  "name": "board B (v1): no via drill in an SMD pad",
+  "cmd": [
+   "python3",
+   "checks/via_in_pad.py",
+   "board/stimulus_b.kicad_pcb"
+  ],
+  "files": [
+   "board/stimulus_b.kicad_pcb"
+  ]
+ },
+ {
   "name": "parts: stress budget, every fitted part against its ratings at 345 V (normal) and 442 V (fault), -40..85 C",
   "cmd": [
    "python3",

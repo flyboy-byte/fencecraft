@@ -215,6 +215,8 @@ def outline(board, W, H, r=CORNER_R):
 
 GAP_LV = {"HV": 2.5, "MV1": 1.25, "MV2": 1.25, "MV3": 0.6, "PWR": 0.25, "SUP": 0.25, "LV": 0.25}   # pair minimum to LV/PWR copper
 PACK_GRID, PACK_GAP = 0.25, 0.3
+# H12: wider gaps in the groups the router kept leaving open (OVOUT, VBAT_T1 to R5, CHGF in H7-H11); free board beside them
+GROUP_GAP = {"primary": 0.7, "ov": 0.6}
 
 
 def _r(b):
@@ -252,6 +254,7 @@ def pack(fps, L, W, H):
     overflow = []
     for name, refs, (ax, ay) in L["GROUPS"]:
         cands = sorted(((x, y) for x in xs for y in ys), key=lambda q: (q[0] - ax) ** 2 + (q[1] - ay) ** 2)
+        gap = GROUP_GAP.get(name, PACK_GAP)
         for r in refs:
             if r not in fps: continue
             f = fps[r]; best = None
@@ -348,7 +351,10 @@ def hand_routes(board, nets, L):
             v.SetNet(nets[n]); v.SetLocked(True); board.Add(v)
 
 
-GND_VIAS = ["Q4", "U2", "U1", "D6", "Q5", "Q3", "C2", "R3", "R27", "C11", "C10", "D9"]   # rev B: D4 joins the pour directly (its stub would point at H4)   # their GND pad gets a short outward stub and a via to the B.Cu pour
+GND_VIAS = ["Q4", "U2", "U1", "D6", "Q5", "Q3", "C2", "R3", "R27", "C11", "C10", "D9", "U5"]
+# U5 added in H10: R29 and U5 GND sat on a dead F.Cu island in H7. H8 (a via on every GND pin) left 4 open, H9 (R29 via,
+# class-aware stub check) 3: both crowded the FIRE filter. Old stub check kept. Each listed part's GND pad gets a short
+# outward stub and a via to the B.Cu pour; D4 joins the pour directly (its stub would point at H4).
 
 # R27/C11 (VCAP_ADC divider: the ADC's ground reference) and C10/D9 sat on an F.Cu GND island with no via (H6)
 
@@ -363,10 +369,23 @@ def gnd_vias(board, fps):
             ext = max(pcbnew.ToMM(pad.GetBoundingBox().GetWidth()), pcbnew.ToMM(pad.GetBoundingBox().GetHeight())) / 2 + 0.75
             # rev B: the packer can't see these stubs, so try outward, then sideways, then back; skip if none clears
             others = [o for g in board.GetFootprints() for o in g.Pads() if o.GetNetname() != "GND"]
+            fixed = [t for t in board.GetTracks() if t.GetNetname() != "GND"]
             def clear(path):
+                # pads: 0.25 mm, as through H11 (a class gap here cost Q4 its stub in H9). Fixed tracks and vias (hand and
+                # B.Cu routes): 0.25 mm, the via on both layers (H12: a moved OV group put stubs on DG/VCAP_ADC)
                 segs = [pcbnew.SEG(a, b) for a, b in zip(path, path[1:])]
-                return not any(o.HitTest(path[-1], mm(0.3 + 0.25)) or any(o.GetEffectivePolygon(pcbnew.F_Cu).Collide(sg, mm(0.15 + 0.25)) for sg in segs)
-                               for o in others if o.IsOnLayer(pcbnew.F_Cu))
+                if any(o.HitTest(path[-1], mm(0.3 + 0.25)) or any(o.GetEffectivePolygon(pcbnew.F_Cu).Collide(sg, mm(0.15 + 0.25)) for sg in segs)
+                       for o in others if o.IsOnLayer(pcbnew.F_Cu)): return False
+                for t in fixed:
+                    g = 0.25   # shorts and the LV gap only: the class gap cost Q4 (dump FET) its stub again; DRC below holds the HV/MV rules
+                    if t.Type() == pcbnew.PCB_VIA_T:
+                        if (t.GetPosition() - path[-1]).EuclideanNorm() < mm(0.3 + g + 0.3): return False
+                        if any(sg.Distance(t.GetPosition()) < mm(0.15 + g + 0.3) for sg in segs): return False
+                    else:
+                        ts = pcbnew.SEG(t.GetStart(), t.GetEnd()); hw = t.GetWidth() // 2
+                        if ts.Distance(path[-1]) < mm(0.3 + g) + hw: return False
+                        if t.GetLayer() == pcbnew.F_Cu and any(ts.Distance(sg) < mm(0.15 + g) + hw for sg in segs): return False
+                return True
             def at_(ux, uy, d, base=p): return pcbnew.VECTOR2I(int(base.x + ux / n * mm(d)), int(base.y + uy / n * mm(d)))
             path = None
             for k, (ux, uy) in [(k, d) for k in (1.0, 1.8) for d in ((vx, vy), (-vy, vx), (vy, -vx), (-vx, -vy))]:
@@ -438,7 +457,23 @@ def cap_keepouts(board, fps):
         board.Add(z)
 
 
-PRE_NEG = []   # L8: pre-routing HIT + VCAP_ADC made it worse (10 open vs 4); hook kept
+PRE_NEG = ["CHGF", "TRIG"]   # H13: the two FIRE-corner nets left open in H12 (CHGF also in H9 and H11). L8: pre-routing HIT + VCAP_ADC made it worse (10 open vs 4); hook kept
+
+
+def r29_to_u5(board, fps, nets, w=0.3):
+    """H11: R29's GND pad joins U5's GND pad (which has its own via, H10) by a fixed F.Cu track down the gap between
+    U5's pad rows. In H7 and H10 the router left R29's GND on a pour island with no via; a via of its own (H9) blocked
+    the FIRE filter. Placed from the pads, so it follows the packer; skipped if the parts are not arranged as assumed."""
+    def pad(ref, n): return next(p for p in fps[ref].Pads() if p.GetNumber() == n)
+    a, g = pad("R29", "2").GetPosition(), pad("U5", "3").GetPosition()
+    x1, x5 = pad("U5", "1").GetPosition().x, pad("U5", "5").GetPosition().x
+    mid = (x1 + x5) // 2
+    if not (a.y < g.y and min(x1, x5) < mid < max(x1, x5) and abs(fps["U5"].GetOrientationDegrees()) < 1):
+        print("r29_to_u5: parts not where assumed; skipped"); return
+    pts = [a, pcbnew.VECTOR2I(mid, a.y + abs(a.x - mid)), pcbnew.VECTOR2I(mid, g.y), g]
+    for s_, e_ in zip(pts, pts[1:]):
+        t = pcbnew.PCB_TRACK(board); t.SetStart(s_); t.SetEnd(e_); t.SetWidth(mm(w))
+        t.SetLayer(pcbnew.F_Cu); t.SetNet(nets["GND"]); t.SetLocked(True); board.Add(t)
 
 
 def write_base(variant, W, H, out):
@@ -447,6 +482,7 @@ def write_base(variant, W, H, out):
     prerouted_chains(board, fps)
     hand_routes(board, nets, L)
     gnd_vias(board, fps)
+    r29_to_u5(board, fps, nets)
     cap_keepouts(board, fps)
     edge_via_strips(board, W, H)
     if PRE_NEG:   # rev B: nets Freerouting kept leaving open at 68 x 60 (L6) are routed first, locked
