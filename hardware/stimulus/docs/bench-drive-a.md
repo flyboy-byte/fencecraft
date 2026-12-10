@@ -37,7 +37,7 @@ Leave J2 "6 HIT" unconnected; nothing is on S2/E2 in these tests.
 | `H` / `L` / `O` | ARM held high / low / open (input) | T3 |
 | `t` | Charge to VCAP 1.12 V and stop; prints the time | T4, T7 |
 | `p` | As `t`, then 50 ms later one FIRE edge (1 ms high) | T5 |
-| `F` | FIRE level toggle (high stays high) | T6 (`F`, then `t`) |
+| `F` | FIRE level toggle (high stays high) | T6 (`F`, then `t`); T9 (`t`, then `F` mid-charge) |
 | `h` | Hold about 0.82 V (110 V): ARM runs below 0.84 V and never rests more than 50 ms | T8 |
 | `FULL` | ARM 60 s with no stop | T4★ (stage 2, after coating) |
 | `x` | ARM and FIRE low | any time |
