@@ -46,5 +46,48 @@ BUG found is fixed or accepted by the owner. This is in addition to the release 
 ## Status
 | ID | Pack | Reviewer | Result |
 | --- | --- | --- | --- |
-| E1 | `audit/E1-2026-12-09/` at commit of 2026-12-09 (zip adds the 47 datasheets; not in git) | — | built, **not sent**: on hold until stages 1-2 are done (owner, 2026-12-09) |
+| E1 | in session (pack `audit/E1-2026-12-09/` not sent) | Claude, 2026-12-09 | **done: no BLOCKER/BUG; 2 RISK, 2 NOTE** (below) |
 | E2-E12 | not built | — | — |
+
+## E1 result: whole circuit, theory pass (Claude, in session, 2026-12-09, commit after `d414661`)
+**Verdict: no BLOCKER or BUG.** Each block (B1-B11) does what its reason in `gen/gen_sch.py` says, and the four safe
+states hold from the circuit alone. Four findings, worst first. Arithmetic shown; datasheets in `datasheets/`.
+Nothing was powered; the parts-stage findings P1-P17 (STATE.md) are not repeated.
+
+| ID | Sev | Finding | Arithmetic / evidence | Proposal |
+|---|---|---|---|---|
+| E1-1 | RISK | **The OV cut can fail silently.** One open resistor in R6-R9 (or R10 shorted) leaves OVD at ~0 V and the cut never trips; nothing reports it. The firmware still stops at 312 V (its own VCAP divider, B6, independent: one failed resistor can't defeat both), so a *second* fault (firmware or VCAP sense) is needed to go higher; then the TVS pair holds the store at 400-442 V. | 0.5 × 18.5 µF (16.8 µF +10 %) × 442² = **1.81 J** worst case, against the 1 J design cap (#113) and IEC 60335-2-76's 5 J. Bring-up T4★ (`docs/bringup-a.md`) proves the cut once per board, never again in the field. | Accept for rev A (bench). For the collar: a firmware self-test is not possible without charging past the target; a hardware option is two OV comparators on two dividers (OR into Q3). Owner's call when the collar layout starts. |
+| E1-2 | RISK (known) | **Charge time against the 3 s firmware timeout.** `sim/out/charger.json` times are for 0.33 J on 6.8 µF; charge time scales with C (dt = C·V·dV/P(V), P independent of C), so 16.8 µF is ×2.47. | 3.6 V cell (the 15 % pulse floor): 0.81 s × 2.47 = 2.0 s, +10 % C = 2.2 s (27 % margin). 3.0 V: 1.10 × 2.47 × 1.1 = **3.0 s = the timeout**. Cold cell sag not modelled. Already in STATE.md (`CHARGE_TIMEOUT_MS`). | Re-run `sim/charger.py` at 16.8 µF and -40 °C cell resistance before the collar firmware sets the timeout; on the bench, T4 records the real time. |
+| E1-3 | NOTE | **A hung CPU with the ARM PWM still running holds the store charged.** The nRF PWM peripheral runs without the CPU. The charger then stops at the OV cut (≤ 345 V), CHG_SLOW keeps the dump off, CHG_FAST blocks FIRE: no pulse is possible, but the store stays charged until a reset. | B4/B5: dump needs ARM to stop for ~0.14 s (below). | Collar firmware: a watchdog, and confirm a watchdog reset stops the PWM (nRF52840: peripherals reset with the CPU, INF from the reference manual's reset behaviour; check on the board). |
+| E1-4 | NOTE | **A FIRE glitch inside the ~0.14 s after ARM stops fires once.** E.g. an MCU reset whose GPIO toggles high at boot. Outside that window the store is dumped and the interlock is open on nothing. | Window below. The pulse it fires is the one about to be fired anyway (ARM only runs to charge for a pulse). | None for rev A. Collar: keep FIRE low through boot (pull-down R28 already; check the pin's reset state). |
+
+**TK5, the safe states, from the circuit alone:**
+| Claim | Holds? | How |
+|---|---|---|
+| ARM idle = no charge | yes | C4 AC-couples ARM: a held level, high or low, gives no gate edges (B2) |
+| ARM stops or battery lost = dump | yes | Q4's gate is fed from the store itself (4 × 2.49 MΩ), so the dump needs no battery; it waits only for CHG_SLOW to fall |
+| OV cut stops the charger | yes, unless E1-1 | U2 on VBAT trips at 322-345 V, Q3 pulls the buffer input low |
+| FIRE only after ARM stops | yes | Q6 holds FT low while CHG_FAST is up (P3 fix, R290) |
+
+**The FIRE window (TK2/TK5):** after ARM stops, CHG_FAST (C8 10 nF × R14 100 kΩ = 1 ms) falls from ~1.6 V to Q6's
+~0.5 V in ~1.2 ms: FIRE is accepted from then. CHG_SLOW (C9 1 µF × R15 220 kΩ = 0.22 s) holds Q5, and so the dump,
+until it falls from ~1.4 V (CHG_FAST minus D8) to Q5's ~0.5-0.65 V: 0.22 × ln(1.4/0.5) = 0.23 s at 25 °C;
+0.187 s (C9 -15 % cold) × ln(1.4/0.65) = **0.14 s at -40 °C**, plus ~10 ms for C10 × 10 MΩ to lift Q4's gate. The
+firmware fires at `ARM_OFF_SETTLE_MS` = 80 ms (`firmware/common/include/op/limits.hpp:77`): inside, ~60 ms margin cold.
+INF: Q5's release voltage at µA collector current is estimated, not from the MMBT3904 datasheet curves.
+
+**TK3, energy:**
+| Case | Voltage | Energy (16.8 µF -10 % … +10 %) |
+|---|---|---|
+| Firmware target | 312 V | 0.74 … 0.90 J |
+| OV cut (hardware cap, any firmware fault) | 322-345 V | 0.78 … **1.10 J** (owner accepted 2026-12-09, #113) |
+| TVS ceiling (OV cut and firmware both failed) | 400-442 V | 1.21 … **1.81 J** |
+Where it goes: on a pulse, ~0.45 J into 500 Ω (sim, a research assumption), the rest in T2, Q8, D4 and R35; on a dump,
+all of it in R16/R17 (≤ 0.55 J each; peak 345²/20 kΩ = 6 W shared, τ 0.34 s: E5 checks the pulse rating).
+
+**TK6, hidden assumptions no document states:** the collar MCU holds FIRE low through reset (E1-4); a watchdog stops
+the ARM PWM (E1-3); the cell can deliver ~1 A peaks at -40 °C without browning out the MCU (C3 is sized at 25 °C);
+T2's primary inductance and leakage, which set Q8's di/dt (E2/E7: the board is only safe with a T2 that limits it).
+
+**TK7, what matters most next:** E3 (the energy cap, E1-1 is its open question), E2 (Q8 di/dt depends on T2), E5 (dump
+resistor pulse rating), then E7 (T2 assumptions, since any transformer may go on the pads for a first test).
