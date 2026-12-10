@@ -17,6 +17,9 @@ thing does not sign it off; the owner decides intent, budget and gates. (From th
 | **Codex** | Well-scoped code tasks with a test: bug fixes from audit findings, test gaps, tools, sim and engine changes inside one room, doc/number checks; reproduces findings by running things; runs KiCad/ngspice or other tools if its environment has them (neither reviewer has had them so far) | Pulse-board architecture or any stimulus number; decisions; deploys; editing PLAN/ROADMAP/decisions beyond one line saying what it did |
 | **ChatGPT** | Independent intent and direction reviewer: "are we building the right thing", provenance, scope discipline, wording that sounds like validation but isn't (it found the round-1 provenance defect and kept the three questions apart: can it be made, does the circuit do what is intended, does hardware behave as assumed). Works from packs, no repo access | Edit the repo; approve energising or animal use; stand in for a qualified human on hazardous work |
 
+Pulse-board review stages (which agent authors, which reviews, and the fresh-context circuit review before layout) are in
+[hardware/stimulus/docs/engineering-review-framework.md](../hardware/stimulus/docs/engineering-review-framework.md) §3 and §8 (PROPOSED).
+
 Overlap that is deliberate: Claude and ChatGPT both review the pulse board, independently, and merged findings go to the
 owner (rounds 1-4: ChatGPT found provenance and scope problems, Claude found circuit and test-plan defects). Overlap
 that is not wanted: two agents editing the same room at once, or an agent reviewing its own change.

@@ -14,6 +14,7 @@ a reviewer don't need a review pack"). The folder map and read order are in [../
 | Where | What |
 |---|---|
 | [v1-engineering-log-2026-12-10.md](v1-engineering-log-2026-12-10.md) | The v1 engineering stretch (store 10 + 5 µF, power feed, electrodes, architecture): decisions, evidence, and **12 weak points to check first** |
+| [../docs/engineering-review-framework.md](../docs/engineering-review-framework.md) | The process this series follows from v1 on (PROPOSED): gates, test-plan review, fault and node tables; workbook and parts method beside it |
 | [ENGINEERING-AUDIT.md](ENGINEERING-AUDIT.md), "Summary of E1-E12" | Claude's own engineering pass, 2026-12-09: what was fixed and the open items, each with who settles it |
 | [../STATE.md](../STATE.md) "Parts stage findings" (P1-P17) and "Decisions already made" | Datasheet findings and the owner's decisions; RISK rows accepted for rev A say so |
 | `../audit/FINDINGS-A-round*-*.md` | Layout and file review rounds 1-4: all fixed or accepted |
