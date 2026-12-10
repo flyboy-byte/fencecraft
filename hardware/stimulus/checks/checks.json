@@ -210,6 +210,24 @@
   ]
  },
  {
+  "name": "board B (v1): fab files (refuses unless DRC clean and rotation check passes)",
+  "cmd": [
+   "python3",
+   "gen/fab_a.py",
+   "B",
+   "--check"
+  ],
+  "files": [
+   "board/stimulus_b.kicad_pcb",
+   "gen/fab_a.py",
+   "gen/out/fab_b/stimulus_b-gerbers.zip",
+   "gen/out/fab_b/stimulus_b-bom.csv",
+   "gen/out/fab_b/stimulus_b-cpl.csv",
+   "gen/out/fab_b/not-fitted.csv",
+   "gen/out/fab_b/owner-parts.csv"
+  ]
+ },
+ {
   "name": "parts: stress budget, every fitted part against its ratings at 345 V (normal) and 442 V (fault), -40..85 C",
   "cmd": [
    "python3",

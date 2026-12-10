@@ -3,6 +3,7 @@
 into fab/<rev>/; nothing here orders anything. Adapted from flyboy-byte/wideband-work gen/export_fab.py.
 
   python3 gen/fab_a.py            write the files
+  python3 gen/fab_a.py B          the same for v1 (board B, the one to order): board/stimulus_b.kicad_pcb -> gen/out/fab_b/
   python3 gen/fab_a.py --check    regenerate into a temporary folder and compare with gen/out/fab_a/ (Gerber date and
                                   generator lines ignored): the check checks/checks.json runs, so the hashes it records
                                   are those of the files release.py will copy
@@ -21,19 +22,24 @@ import pcbnew
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-PCB = os.path.join(ROOT, 'board', 'stimulus_a.kicad_pcb')
+REV = 'b' if 'B' in sys.argv[1:] else 'a'   # v1 is board B (STATE.md "v1 prep: three stages")
+STEM = f'stimulus_{REV}'
+PCB = os.path.join(ROOT, 'board', STEM + '.kicad_pcb')
 NETLIST = os.path.join(HERE, 'out', 'netlist_XFMR.json')
-OUT = os.path.join(HERE, 'out', 'fab_a')
+OUT = os.path.join(HERE, 'out', 'fab_' + REV)
+ROT = os.path.join(ROOT, 'checks', 'jlc_rotation.json' if REV == 'a' else f'jlc_rotation_{STEM}.json')
 CHECK = '--check' in sys.argv
 HAND = {   # through-hole: the owner solders these (STATE.md, 2026-12-08); bought with the order from LCSC
     'C6': 'film store 10 uF 500 V, 27.5 mm pitch: hand-soldered (through-hole)',
-    'C6B': 'film store 6.8 uF 500 V, 27.5 mm pitch: hand-soldered (through-hole)',
+    'C6B': ('film store 6.8 uF 500 V' if REV == 'a' else 'film store 5 uF 600 V (#121)') + ', 27.5 mm pitch: hand-soldered (through-hole)',
     'J2': 'bench header 1x6 2.54 mm: hand-soldered (through-hole)',
     'J3': 'battery JST PH 2-pin: hand-soldered (through-hole); check pin 1 = BAT+ on the silk against the battery lead',
 }
 WIRES = {'T2': 'off-board output transformer: wire pads P1 P2 S2, no part', 'E2': 'electrode 2 wire pad, no part',
          'J4': 'GND wire pad (bleed resistor to P1; swap-in SCR cathode; swap-in diode anode), no part',
          'J5': 'SCR gate wire pad (swap-in SCR gate), no part'}
+if REV == 'b':   # v1 dropped the swap pads (D4 fitted, gen_board_b.py DROP); the caps sit on the back, still hand-soldered
+    del WIRES['J4'], WIRES['J5']
 LAYERS = 'F.Cu,B.Cu,F.Paste,B.Paste,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,Edge.Cuts'
 FAB_WARN = ('hole_to_hole', 'copper_edge_clearance', 'drill_out_of_range', 'annular_width', 'hole_clearance')
 
@@ -58,7 +64,7 @@ def main():
     print(f"DRC: {len(err)} errors, {len(d['unconnected_items'])} unconnected, {len(fabw)} fab-relevant warnings")
     if err or d['unconnected_items'] or fabw:
         why.append('DRC')
-    rc, out = sh('python3', 'checks/jlc_rotation.py')
+    rc, out = sh('python3', 'checks/jlc_rotation.py', *([] if REV == 'a' else [PCB]))
     print(('ok   ' if rc == 0 else 'FAIL ') + (out.splitlines()[-1] if out else 'jlc_rotation'))
     if rc:
         why.append('jlc_rotation')
@@ -67,7 +73,7 @@ def main():
 
     T = pcbnew.ToMM
     board = pcbnew.LoadBoard(PCB)
-    rot = json.load(open(os.path.join(ROOT, 'checks', 'jlc_rotation.json')))
+    rot = json.load(open(ROT))
     parts = {p['ref']: p for p in json.load(open(NETLIST))['parts']}
     fps = {f.GetReference(): f for f in board.GetFootprints()}
     nf = dict(WIRES)
@@ -119,7 +125,7 @@ def compare(new, old):
     bad = []
     for n in sorted(os.listdir(new)):
         a, b = os.path.join(new, n), os.path.join(old, n)
-        if not os.path.exists(b): bad.append(f'{n}: missing in gen/out/fab_a (run gen/fab_a.py)'); continue
+        if not os.path.exists(b): bad.append(f'{n}: missing in gen/out/fab_{REV} (run gen/fab_a.py {REV.upper()})'); continue
         if n.endswith('.zip'):
             za, zb = zipfile.ZipFile(a), zipfile.ZipFile(b)
             if sorted(za.namelist()) != sorted(zb.namelist()): bad.append(f'{n}: different file list'); continue
@@ -129,7 +135,7 @@ def compare(new, old):
             bad.append(f'{n} differs from the board')
     shutil.rmtree(new)
     for b in bad: print('FAIL', b)
-    print(f'fab files: {"match the board" if not bad else str(len(bad)) + " differ: run gen/fab_a.py"}')
+    print(f'fab files: {"match the board" if not bad else str(len(bad)) + " differ: run gen/fab_a.py " + REV.upper()}')
     return 1 if bad else 0
 
 
@@ -145,7 +151,7 @@ def write(board, rot, parts, fps, nf, OUT):
         names = sorted(os.listdir(g))
         # byte-stable zip (round 1, CL1): no creation dates in the files, a fixed timestamp on every entry, sorted, so
         # the same board always gives the same hash and release.py's record matches what is uploaded
-        with zipfile.ZipFile(os.path.join(OUT, 'stimulus_a-gerbers.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
+        with zipfile.ZipFile(os.path.join(OUT, STEM + '-gerbers.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
             for n in names:
                 zi = zipfile.ZipInfo(n, date_time=(2026, 1, 1, 0, 0, 0)); zi.compress_type = zipfile.ZIP_DEFLATED
                 zi.external_attr = 0o644 << 16
@@ -156,11 +162,11 @@ def write(board, rot, parts, fps, nf, OUT):
     for ref, r in rot.items():
         groups.setdefault(r['lcsc'], {'value': parts[ref]['value'].split(' (')[0], 'fp': parts[ref]['fp'].split(':')[1],
                                       'refs': []})['refs'].append(ref)
-    with open(os.path.join(OUT, 'stimulus_a-bom.csv'), 'w', newline='') as fh:
+    with open(os.path.join(OUT, STEM + '-bom.csv'), 'w', newline='') as fh:
         w = csv.writer(fh); w.writerow(['Comment', 'Designator', 'Footprint', 'LCSC Part #'])
         for lcsc, gr in sorted(groups.items(), key=lambda kv: refkey(sorted(kv[1]['refs'], key=refkey)[0])):
             w.writerow([gr['value'], ','.join(sorted(gr['refs'], key=refkey)), gr['fp'], lcsc])
-    with open(os.path.join(OUT, 'stimulus_a-cpl.csv'), 'w', newline='') as fh:
+    with open(os.path.join(OUT, STEM + '-cpl.csv'), 'w', newline='') as fh:
         w = csv.writer(fh); w.writerow(['Designator', 'Mid X', 'Mid Y', 'Layer', 'Rotation'])
         for ref in sorted(rot, key=refkey):
             f, r = fps[ref], rot[ref]
@@ -171,7 +177,7 @@ def write(board, rot, parts, fps, nf, OUT):
         w = csv.writer(fh); w.writerow(['Designator', 'Reason'])
         for ref in sorted(nf, key=refkey): w.writerow([ref, nf[ref]])
     # plain-text lists for a reviewer without KiCad (a chat model): every footprint and every net, board mm, Y down
-    with open(os.path.join(OUT, 'stimulus_a-parts.txt'), 'w') as fh:
+    with open(os.path.join(OUT, STEM + '-parts.txt'), 'w') as fh:
         fh.write('# ref | value | LCSC | x mm | y mm | rot deg | fitted by  (board origin top-left, Y down; KiCad frame)\n')
         for ref in sorted(fps, key=refkey):
             f = fps[ref]; who = 'JLC' if ref in rot else 'owner' if ref in HAND else 'not fitted'
@@ -181,8 +187,8 @@ def write(board, rot, parts, fps, nf, OUT):
     for f in fps.values():
         for pad in f.Pads():
             if pad.GetNetname(): nets.setdefault(pad.GetNetname(), []).append(f"{f.GetReference()}.{pad.GetNumber()}")
-    with open(os.path.join(OUT, 'stimulus_a-nets.txt'), 'w') as fh:
-        fh.write('# net (class) : pads   classes: board/stimulus_a.kicad_pro, rules: board/stimulus_a.kicad_dru\n')
+    with open(os.path.join(OUT, STEM + '-nets.txt'), 'w') as fh:
+        fh.write(f'# net (class) : pads   classes: board/{STEM}.kicad_pro, rules: board/{STEM}.kicad_dru\n')
         for n in sorted(nets):
             nc = board.FindNet(n).GetNetClassName()
             fh.write(f"{n} ({nc}): {' '.join(sorted(nets[n], key=lambda x: refkey(x.split('.')[0])))}\n")
