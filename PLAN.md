@@ -105,6 +105,22 @@ single-channel case; BW250 needed hopping. SF9 vs SF8 (OpenCollar's plan) is pic
 Not yet: the simulator still models SF8/BW250 (82 vs 77 ms a status frame, receive sensitivity fixed at -124 dBm either
 way), `tools/battery_budget.py` likewise.
 
+## Last session (2026-12-10, sim assessment, `tools/ranch_diag.py`)
+Owner: "why can't we dial in cows, fences and moves"; asked for a top-down look, not another research doc. Method: one
+reproducible 50-head sandbox ranch, every true fence crossing logged with each layer's state (truth kept apart from the
+collar's belief). Findings (Claude, seeds 1-2, so SEEN not settled):
+- Clean runs (Starting paddock; big paddock then guided move into it; plain send) **do not strand cows**: all moves
+  completed, every step-out returned within minutes. The cow model and the move logic held up in these.
+- **GPS sleep is what lets cows out.** Same seed, 4 days: demo preset (`gnss_mode = 1`, owner 2026-12-04, battery) 29
+  line crossings and 4 escapes; continuous GPS 11 crossings, 0 escapes. A firmware power setting, not the cows.
+- **The app contradicted the firmware.** The "Outside the fence" card said the collar stays quiet after an escape; since
+  #112 it guides her home (sound while she heads further out, 30 min). Card now says which case (escaped vs fence
+  switched on while outside, which really is silent).
+- Not reproduced: Logan's screenshot (4 cows 150-250 m out, 2 h after a move). Needs his sandbox's history; run
+  `tools/vps-pull.sh` or send the ranch export.
+- Open (firmware, owner's call): an escaped cow stays ESCAPED until 5 m past the warning zone, and gets no outward
+  warning between the line and 5 m outside; OUTSIDE_ON_ACTIVATION is never guided home.
+
 ## Last session (2026-12-09)
 **Pulse board v1 (2026-12-10, #120):** the one board we order is a merge of the proof design (old rev A) and PR #80's collar layout, letter B, middle size, in the top unit; keeps J2 and the lamp. Owner: reason through the engineering before choosing one layout. Topics in order: HV isolation, store caps, pulse loop, wires and edges, then size (`hardware/stimulus/STATE.md`). First draft route 59 × 56: 24 DRC errors, not chased. PR #80 closed with a thank-you (owner OK), its content on main. Settled 2026-12-10: power feed splits at the cell (LEANING); store 10 + 5 µF KNSCHA, 0.73 J, worst fault 0.98 J (#121, CHOSEN). Collar architecture A (LEANING): pulse stage and T2 in the top unit, electrodes run down the strap from it (as eShepherd, Nofence and the owner's field photo). Topic 4 (2026-12-10): T2 core reasoned (`hardware/stimulus/docs/t2-core-2026-12-10.md`; EI steel and nanocrystalline kept open; T2 must give ≥ 7 µH series L); Wio L1 measured from Seeed's DXF (50.8 × 52 mm; its 4 pads are all the pulse board's); box arrangement held until T2 is real. All v1 layout constraints in `hardware/stimulus/docs/v1-layout-brief.md`. Audit trail with 14 weak points: `hardware/stimulus/review/v1-engineering-log-2026-12-10.md`.
 

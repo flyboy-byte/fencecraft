@@ -382,18 +382,25 @@ export function herdView(app, simulationCard = null) {
   ];
 }
 
-// B5 (Monil audit): a cow outside gets a short what-to-do, from how the collar behaves: after an escape it stays
-// quiet (no sound, no pulse) until she is back inside past the warning zone, so walking her in never shocks her.
+// B5 (Monil audit): a cow outside gets a short what-to-do, from how the collar behaves. Two different cases, and the
+// card must say which (2026-12-10: it said "stays quiet" for both, but an escaped cow is guided home, #112):
+// state 3 she went out through the fence; state 4 the fence switched on while she was already outside.
 function escapeCard(app, c) {
   const seen = c.last_fix ? ago(c.last_fix, c.ranch_time) : "never";
+  const switched = c.state === 4;
+  const collar = switched
+    ? "The fence switched on while she was outside, so her collar stays quiet until she is well inside: it won't sound "
+      + "or pulse, however she walks. Walking her in costs her nothing."
+    : "Her collar helps while she is out: it sounds while she walks further out, goes quiet the moment she turns back "
+      + "or stops, and may pulse (a few times an escape, only after the sound). After 30 minutes out it stops "
+      + "helping. If you walk her in, expect it to cue her if she heads the wrong way.";
   return h("section", { class: "card escape" },
-    h("div", { class: "eyebrow bad" }, "Outside the fence"),
+    h("div", { class: "eyebrow bad" }, switched ? "Outside the new fence" : "Outside the fence"),
     h("ol", { class: "todo" },
       h("li", {}, h("b", {}, "Find her. "), `Last position ${seen}; the track on the map shows where she went out.`),
       h("li", {}, h("b", {}, "Check that stretch. "), "Water or feed on the far side, a gap, a gate left open, "
         + "the herd moved off without her."),
-      h("li", {}, h("b", {}, "Walk her back in. "), "Her collar stays quiet until she is well inside, so it won't "
-        + "sound or pulse while you bring her."),
+      h("li", {}, h("b", {}, "Walk her back in. "), collar),
       h("li", {}, h("b", {}, "If she keeps going out, "), "move the fence to include what she is after, or take her ",
         h("b", {}, "Off fence"), " below until you can deal with her.")));
 }

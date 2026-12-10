@@ -27,6 +27,7 @@
   `opsim.cattle.calibrate` keeps its finished runs the same way.
 - `live_ranch_trial.py`: the public ranch's layout (static owner, 4 paddocks, troughs, looping rotation) on this
   computer; says whether the rotation's moves finish and where the herd waits.
+- `ranch_diag.py` (`--scenario start|money|send`, `--gnss-mode`): one reproducible sandbox ranch (50 head by default), every time a cow truly crosses the active fence logged with what each layer was doing (her own reason, the collar's state and margin, the fence version it held, the sound). Truth and the collar's belief are kept apart, so a cow outside can be told from a collar that thinks she is. Same needs as `herd_move_trial.py`; makes its own database.
 - `herd_move_trial.py` (`--water back|front`): runs Move herd on simulated cows through the real engine and firmware, and says how long
   crossing took and whether anyone was left outside a fence.
 - `rehearse/`: upgrade and rollback rehearsals run before a deploy, on this computer. Build `old/`, `new/` (`git
