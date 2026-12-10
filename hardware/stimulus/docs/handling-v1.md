@@ -1,7 +1,7 @@
 # How to handle the v1 pulse board (one page, ships with the board)
 
 v1 is board B (`board/stimulus_b.kicad_pcb`), the collar-size board, 68 × 60 mm. Same circuit and store as rev A, so
-this is `handling-a.md` (round 1 review, 2026-12-09) with v1's terminals. **Labels:** J2's pin names, J3's 1+ / 2- and
+this is `../archive/rev-a/handling-a.md` (round 1 review, 2026-12-09) with v1's terminals. **Labels:** J2's pin names, J3's 1+ / 2- and
 the BLEED note are printed on the **back** (the top is full there); P1, P2, S2, E2 and DANGER 345 V are on the top.
 Bench-test it first (multimeter and the ESP32 sketch), then the collar (owner, 2026-12-10). Not for animals until the
 bring-up passes.

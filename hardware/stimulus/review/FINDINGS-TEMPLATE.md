@@ -7,7 +7,7 @@ Tools I could run: <shell yes/no, KiCad yes/no, ngspice + TI model yes/no, firmw
 
 Would I order these files as they are? **<yes / no>**: <one sentence why>.
 
-## Coverage (one row per task in TASKS.md; fill it in as you go, not at the end)
+## Coverage (one row per task in ../archive/rev-a/TASKS.md; fill it in as you go, not at the end)
 
 | Task | Status | Finding IDs | What I did (command, file, calculation) |
 | --- | --- | --- | --- |

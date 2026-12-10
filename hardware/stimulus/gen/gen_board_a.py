@@ -250,7 +250,7 @@ def rules():
         out.append(f"(rule \"{a}-{b}\" (constraint clearance (min {v}mm)) (condition \"({ca} && {cb}) || ({ca.replace('A.', 'B.')} && {cb.replace('B.', 'A.')})\"))")
     # Same class, different nets: HV nets can be a full store apart (SEC swings to -43 V while HV is 312 V: 355 V), so
     # 2.5 mm; MV nets of one class sit at the same step of parallel chains (OV1 248, VS1 235, GF1 238, LC1 234 V: < 20 V
-    # apart, bringup-a.md voltage map), so 0.6 mm. Before round 2 these pairs were checked only by accident (the LV bug).
+    # apart, ../archive/rev-a/bringup-a.md voltage map), so 0.6 mm. Before round 2 these pairs were checked only by accident (the LV bug).
     for c, v in (("HV", 2.5), ("MV1", 0.6), ("MV2", 0.6), ("MV3", 0.6)):
         out.append(f"(rule \"{c}-{c}\" (constraint clearance (min {v}mm)) (condition \"A.hasNetclass('{c}') && B.hasNetclass('{c}') && A.NetName != B.NetName\"))")
     # Exemptions cover only copper on the part's OWN nets inside its courtyard (its pads and the tracks leaving them),

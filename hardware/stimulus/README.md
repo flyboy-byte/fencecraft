@@ -7,7 +7,7 @@ measured on a bench.** The collar firmware that drives it: `../../firmware/commo
 
 > [!WARNING]
 > The store holds ~0.73 J at 312 V (~1.6 J if the over-voltage cut fails). Read [docs/handling-v1.md](docs/handling-v1.md)
-> (v1, the board to order) before touching a built board; rev A's is [docs/handling-a.md](docs/handling-a.md).
+> (v1, the board to order) before touching a built board; rev A's is [archive/rev-a/handling-a.md](archive/rev-a/handling-a.md).
 
 **State:** [STATE.md](STATE.md), top line (the one state file for this board). Engineering audit E1-E12 done
 2026-12-09, no blocker: [review/ENGINEERING-AUDIT.md](review/ENGINEERING-AUDIT.md), summary at its end.
@@ -29,7 +29,7 @@ measured on a bench.** The collar firmware that drives it: `../../firmware/commo
 |---|---|---|
 | 1 | [STATE.md](STATE.md) | Status, decisions already made (don't re-ask), the parts-stage findings P1-P17, the checks table |
 | 1b | **v1 (board B), the one to order:** [docs/bringup-v1.md](docs/bringup-v1.md), [docs/handling-v1.md](docs/handling-v1.md), [board/sch_b/schematic_b.pdf](board/sch_b/schematic_b.pdf); fab files `python3 gen/fab_a.py B` → `gen/out/fab_b/`; stage in STATE.md "v1 prep: three stages" | Rev A's circuit at 68 × 60 mm for the collar's top unit; rev A below is the proof design, never ordered |
-| 2 | [docs/board-a-guide.md](docs/board-a-guide.md) | Board A in one page: block diagram, wiring by silkscreen terminal, the voltage on every net |
+| 2 | [archive/rev-a/board-a-guide.md](archive/rev-a/board-a-guide.md) | Board A in one page: block diagram, wiring by silkscreen terminal, the voltage on every net |
 | 3 | [board/sch_a/schematic_a.pdf](board/sch_a/schematic_a.pdf) | The drawn schematic, 10 sheets (B1-B11) and a block diagram |
 | 4 | [gen/gen_sch.py](gen/gen_sch.py) | **The netlist is code:** every part, its nets, its LCSC number and *why* it has that value. The schematic and board are generated from it |
 | 5 | [review/ENGINEERING-AUDIT.md](review/ENGINEERING-AUDIT.md) | E1-E12: the circuit audited block by block, with the arithmetic, sims and open items |

@@ -27,7 +27,7 @@ blocker 2 (the real pulse is ~280 A). Nothing goes on S2 or E2, so HIT reads 0 h
 
 **Before the first charge (round 4 R4-2):** with the battery off J3, start `t` and put the meter's Hz and duty modes on J2 "3 ARM" to "2 GND": expect 40 kHz and about 7 % (6.8 %). The sketch was never run on a board; if the meter disagrees, stop. Then `x`.
 
-**Drive:** ARM and FIRE from a 3.3 V source on J2: the sketch and wiring in [bench-drive-a.md](bench-drive-a.md) (an ESP32 dev board; its commands are named in the table below).
+**Drive:** ARM and FIRE from a 3.3 V source on J2: the sketch and wiring in [bench-drive-a.md](../../docs/bench-drive-a.md) (an ESP32 dev board; its commands are named in the table below).
 - **ARM: 40 kHz, high for 1.7 µs** (about 7 % duty). Why: each charger cycle ends at its own current cut (0.8 A in T1's
   primary), and the next ARM edge must come after the core has reset. The reset is slowest with the store at 0 V:
   `sim/charger.py` `f_sched` gives 45 kHz, 1.67 µs high there (boundary mode, 3.7 V cell). So 40 kHz is safe at every
@@ -52,8 +52,8 @@ blocker 2 (the real pulse is ~280 A). Nothing goes on S2 or E2, so HIT reads 0 h
 
 The earlier draft's "OV cut holds" test is T4★ here, and its brown-out test is T8.
 
-A fail stops the bring-up: discharge (handling sheet, step 3), write what was seen in `../LESSONS.md`, and don't go on
-to the next test. Results go in `../STATE.md` as the bring-up record for rev A.
+A fail stops the bring-up: discharge (handling sheet, step 3), write what was seen in `../../LESSONS.md`, and don't go on
+to the next test. Results go in `../../STATE.md` as the bring-up record for rev A.
 
 Not covered by this plan (owner's choice): pulse shape, energy delivered into 500 Ω, secondary voltage, transformer
-behaviour. Those are the physical blockers in `../CANDIDATE.md`; they need other gear and a transformer that exists.
+behaviour. Those are the physical blockers in `../../CANDIDATE.md`; they need other gear and a transformer that exists.

@@ -29,8 +29,8 @@ or worse than written.
 | **Engineering** (most wanted now) | Is the circuit sound? Re-derive E1-E12's numbers; look for what they missed | `ENGINEERING-AUDIT.md`, the "Scope" table at its top: E1-E12 |
 | **v1 layout** (wanted now, 2026-12-10) | Is the routed v1 (`board/stimulus_b.kicad_pcb`) right, and what is missing before it can be ordered? | `TASKS-v1.md` |
 | **v1 pass** (owner's repeat passes, 2026-12-10) | One stage 2 or 3 pass on v1: pick a focus, log it as an AUDIT.md round | [`PASS.md`](PASS.md) |
-| **Layout and files** (rev A, done: rounds 1-4) | Would you order these files as they are? | `TASKS.md` (TK list) and `gen/out/fab_a/` |
-| **Docs** | Could you build and bring up the board from the docs alone? | `../docs/bringup-a.md`, `../docs/board-a-guide.md`, `../docs/handling-a.md` |
+| **Layout and files** (rev A, done: rounds 1-4) | Would you order these files as they are? | `../archive/rev-a/TASKS.md` (TK list) and `gen/out/fab_a/` |
+| **Docs** | Could you build and bring up the board from the docs alone? | `../archive/rev-a/bringup-a.md`, `../archive/rev-a/board-a-guide.md`, `../archive/rev-a/handling-a.md` |
 
 ## Rules
 
@@ -64,5 +64,5 @@ don't wait for replies.
 | File | What |
 |---|---|
 | [ENGINEERING-AUDIT.md](ENGINEERING-AUDIT.md) | The E1-E12 scope and results |
-| [TASKS.md](TASKS.md), [FINDINGS-TEMPLATE.md](FINDINGS-TEMPLATE.md) | Layout/file review task list; the findings template (both modes) |
-| [PROMPT.md](PROMPT.md), [PROMPT-E.md](PROMPT-E.md), `E1-*.md` | Pack-mode prompts and the first engineering pack's handoff (history: packs are no longer used) |
+| [../archive/rev-a/TASKS.md](../archive/rev-a/TASKS.md), [FINDINGS-TEMPLATE.md](FINDINGS-TEMPLATE.md) | Layout/file review task list; the findings template (both modes) |
+| [PROMPT.md](PROMPT.md), [../archive/rev-a/PROMPT-E.md](../archive/rev-a/PROMPT-E.md), `E1-*.md` | Pack-mode prompts and the first engineering pack's handoff (history: packs are no longer used) |

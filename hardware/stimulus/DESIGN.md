@@ -2,7 +2,7 @@
 
 > **Not board A (note added 2026-12-09).** This page is the collar stage as of 2026-12-08 (6.8 µF store, US1M clamp). Board A, the
 > one being reviewed, builds candidate A: 16.8 µF (C6 + C6B), F1 fuse, D4 = S5MC, OV cut 322-345 V. For board A read
-> [docs/board-a-guide.md](docs/board-a-guide.md) and `gen/gen_sch.py`; kept here as the why behind it (owner: useful, keep).
+> [archive/rev-a/board-a-guide.md](archive/rev-a/board-a-guide.md) and `gen/gen_sch.py`; kept here as the why behind it (owner: useful, keep).
 
 Only the current design. How it got here (v0, the rev A bench board, the split ±300 V charger, the 1 J sweeps and the
 corrections): [archive/design-history-to-2026-12-08.md](archive/design-history-to-2026-12-08.md).

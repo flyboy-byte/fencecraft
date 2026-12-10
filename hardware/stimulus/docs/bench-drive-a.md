@@ -55,7 +55,7 @@ It prints VCAP (and the store volts, ×133.8), VBAT, ARM and FIRE every 100 ms.
 //   J2 "1 VBAT" -> 1M -> GPIO34, and 1M + 10nF from GPIO34 to GND (reads VBAT/2)
 // Serial 115200, each command then Enter: t charge to 1.12 V and stop | p charge, stop, 50 ms, one FIRE edge | F FIRE level toggle
 //   H / L / O  ARM held high / low / open | h hold about 0.82 V (for T8) | x stop all | FULL then Enter: 60 s, no stop
-// ARM is 40 kHz, 1.7 us high (docs/bringup-a.md "Drive"). The 1.12 V stop is a convenience, not a safety device:
+// ARM is 40 kHz, 1.7 us high (../archive/rev-a/bringup-a.md "Drive"). The 1.12 V stop is a convenience, not a safety device:
 // the board's own OV cut (333 V) is the limit. ADC error about 2-3 %: check VCAP with the meter.
 
 const int PIN_ARM = 25, PIN_FIRE = 26, PIN_VCAP = 35, PIN_VBAT = 34;

@@ -7,7 +7,7 @@ Per-option files: `options/` (README, A-F, interface.md), 2026-12-08.
 - **The diff** is `delta-52a1930.patch` (design and check files; docs included). In it:
   1. `gen/assembly_a.py` and `docs/assembly-a.pdf`: T1B and C4B now read "no footprint" in the parts table (R3-5).
      The release gate counts any generator change as a design change, so it needs this look.
-  2. `docs/bringup-a.md` T8 and the new `docs/bench-drive-a.md`: the battery-pull test (R3-1) and an ESP32 bench
+  2. `archive/rev-a/bringup-a.md` T8 and the new `docs/bench-drive-a.md`: the battery-pull test (R3-1) and an ESP32 bench
      drive sketch (R3-2). Is T8 now able to pass on a good board? Is the sketch's ARM 40 kHz / 1.71 µs right against
      `charger.py` `f_sched`, and does it drop ARM and FIRE when VBAT goes?
   3. `checks/rules_fire.py`: a new HV-HV case, and `--all-track-errors` on every DRC call (the flaky case's cause).
@@ -20,7 +20,7 @@ Per-option files: `options/` (README, A-F, interface.md), 2026-12-08.
 ## Round 3 hand-off (2026-12-09: rev A bench board, round 3, confirming the round-2 fixes)
 - **Round 3 is a confirmation round.** Round 2 (an independent Claude) said "almost: yes after six small fixes, none of
   which touches the layout". The copper is unchanged since round 2 (`stimulus_a.kicad_pcb` sha256 starts 5f5ad726e288,
-  as in round 2's pack). What changed is listed in `changelog-a.md` and the Round 2 table in `AUDIT.md`.
+  as in round 2's pack). What changed is listed in `archive/rev-a/changelog-a.md` and the Round 2 table in `AUDIT.md`.
 - **Check first:** (1) the DRC rules file `stimulus_a.kicad_dru`, rewritten after round 2 found two real rule bugs:
   is "LV" now truly "none of the named classes", are the part exemptions limited to the part's own nets, are the
   same-class rules (HV-HV 2.5 mm, MVn-MVn 0.6 mm) justified by the voltage map? With KiCad: run DRC and
@@ -35,12 +35,12 @@ Per-option files: `options/` (README, A-F, interface.md), 2026-12-08.
 
 ## Round 2 hand-off (2026-12-09: rev A bench board, round 2 after the round-1 fixes)
 - **Round 2 is a re-check, not a fresh audit.** Round 1 (Claude + ChatGPT) said "not yet": provenance, no swap path for
-  the SCR/D4, no drawn schematic or wiring/assembly docs. What changed since then is in `changelog-a.md`; how each finding
+  the SCR/D4, no drawn schematic or wiring/assembly docs. What changed since then is in `archive/rev-a/changelog-a.md`; how each finding
   was handled is in `AUDIT.md` (Round 1 table). The board is now 95 × 83 mm (was 75 mm tall).
 - **Check first in round 2:** (1) open the board in KiCad (if you can) and run DRC yourself: neither round-1 reviewer could;
   (2) the new pads J4 (GND, 10 mm left of P1) and J5 (SCR gate): clearance, and whether the swap recipes in
-  `handling-a.md` step 8 really isolate Q8 and D4; (3) the drawn schematic `schematic_a.pdf` against `gen_sch.py` and the
-  board; (4) the bring-up plan `bringup-a.md` (multimeter only, owner's choice): are the pass numbers right, is the
+  `archive/rev-a/handling-a.md` step 8 really isolate Q8 and D4; (3) the drawn schematic `schematic_a.pdf` against `gen_sch.py` and the
+  board; (4) the bring-up plan `archive/rev-a/bringup-a.md` (multimeter only, owner's choice): are the pass numbers right, is the
   dummy 10 Ω primary load safe for the SCR, D4 and the film caps; (5) the fab zip hash: rerun `fab_a.py --check` or
   hash the zip against `last_run.json`.
 - **Round 1's brief, still valid:**
@@ -160,9 +160,9 @@ taken as the owner's word as relayed, not heard here directly.
 | GP-F3 | NOTE | — | Physical qualification open | Separate an order gate from a use gate | fixed (PLAN.md) |
 | GP-F4 | NOTE | pack INDEX | Generate / record / review / authorise are different states | Say which state the pack is in | ~~fixed (PROMPT.md)~~ **wrongly marked fixed**: round 2 found nothing in the pack. Fixed for real 2026-12-09 after round 2 (PROMPT.md "State of this pack") |
 | Docs: schematic | GAP | — | No drawn schematic ("the biggest gap") | Generate one | done: `board/sch_a/schematic_a.pdf`, 10 block sheets from `gen/gen_sch_kicad_a.py`; its self-check matches the netlist on all 54 nets |
-| Docs: wiring, assembly, block diagram, voltage map | GAP | — | Asked for in the findings' documentation set | Write them | done: `docs/board-a-guide.md` (block diagram, wiring by silkscreen terminal, net voltage map), `docs/assembly-a.pdf` from `gen/assembly_a.py` |
-| Docs: bring-up, handling | GAP | — | Bring-up draft needed the owner's agreement | Agree and write | done: `docs/bringup-a.md` (owner 2026-12-09: multimeter only, T10 dropped; dummy 10 Ω primary load PROPOSED), `docs/handling-a.md` |
-| TK4 | done here | gen_sch.py | Not checked by the reviewers | Datasheet pin table | done: `docs/pin-check-a.md`, every multi-pin part matches |
+| Docs: wiring, assembly, block diagram, voltage map | GAP | — | Asked for in the findings' documentation set | Write them | done: `archive/rev-a/board-a-guide.md` (block diagram, wiring by silkscreen terminal, net voltage map), `docs/assembly-a.pdf` from `gen/assembly_a.py` |
+| Docs: bring-up, handling | GAP | — | Bring-up draft needed the owner's agreement | Agree and write | done: `archive/rev-a/bringup-a.md` (owner 2026-12-09: multimeter only, T10 dropped; dummy 10 Ω primary load PROPOSED), `archive/rev-a/handling-a.md` |
+| TK4 | done here | gen_sch.py | Not checked by the reviewers | Datasheet pin table | done: `archive/rev-a/pin-check-a.md`, every multi-pin part matches |
 
 ### Round 2 — 2026-12-09, Claude (independent reviewer, fresh context), on pack A-r2 at 4c35fe5
 Commit: 4c35fe5
@@ -173,13 +173,13 @@ of which touches the layout". No KiCad on the reviewer's side (DRC, rotation and
 | --- | --- | --- | --- | --- | --- |
 | F1 | BUG (gate) | schematic_a.pdf | Parts with net labels, no wires: can't follow the circuit; C4B/T1B drawn but have no footprint | Draw wires, volts on HV nodes, drop C4B/T1B, ship the .kicad_sch | fixed: wires routed between same-net pins (dividers as chains, charger loop, gate network), flags only where a net leaves the sheet, volts noted at every HV/MV node, block diagram as page 1, T1B/C4B not drawn (noted); self-check now compares pin groups, 54 nets, 0 problems; `.kicad_sch` files in the pack |
 | F2 | BUG | handling vs bring-up | Handling: ≤ 150 V until coated; bring-up charged to 330 V with no coating step | T0 coat, or say dry air | fixed: bring-up in two stages, stage 1 at ≤ 150 V on the bare board, full-voltage tests (★) after coating; bare full voltage is the owner's call, written down |
-| F3 | BUG ×3 | bringup-a.md | (a) T4 ≤ 2.98 V fails a good board; (b) no ARM frequency/duty; (c) 5 µA not credible with C3 | Fix numbers | fixed: OV cut recomputed 327 V nominal, 317-337 V (VCAP 2.81-3.11 V) with 1 % parts; ARM 40 kHz, 1.7 µs high, from `sim/charger.py` f_sched at 0 V; T2 after 5 min soak, < 20 µA, note-don't-fail |
-| F4 | BUG (doc) | handling step 8, guide | IGBT unsupported (120 µs drive); swapped SCR has no R33/C13 | Drop IGBT; add external gate network | fixed in handling-a.md, board-a-guide.md, gen_sch.py (J5 note), fab_a.py |
+| F3 | BUG ×3 | archive/rev-a/bringup-a.md | (a) T4 ≤ 2.98 V fails a good board; (b) no ARM frequency/duty; (c) 5 µA not credible with C3 | Fix numbers | fixed: OV cut recomputed 327 V nominal, 317-337 V (VCAP 2.81-3.11 V) with 1 % parts; ARM 40 kHz, 1.7 µs high, from `sim/charger.py` f_sched at 0 V; T2 after 5 min soak, < 20 µA, note-don't-fail |
+| F4 | BUG (doc) | handling step 8, guide | IGBT unsupported (120 µs drive); swapped SCR has no R33/C13 | Drop IGBT; add external gate network | fixed in archive/rev-a/handling-a.md, archive/rev-a/board-a-guide.md, gen_sch.py (J5 note), fab_a.py |
 | F5 | RISK | DRC evidence | No board hash; no HV-PWR case; exemption leak untested | Hash, more cases | fixed, and it found two real rule bugs: (1) `NetClass == 'Default'` matched HV/MV copper in KiCad 10, so MV3-LV (0.6 mm) overrode HV-MV3 and MV1-MV3 (1.25 mm); (2) courtyard exemptions covered any track crossing the courtyard. Both fixed in `gen_board_a.py` rules(); board unchanged and still 0 errors; `rules_fire.py` now 6 cases incl. HV-PWR, HV-MV3, a foreign track inside Q4; `checks/drc_record.py` records every severity with the board sha256 and lists footprints without a courtyard (none) |
 | F6 | NOTE | handling 2-3 | Bleed order; 0.25 vs 0.27 V | One number, safe order | fixed: 0.27 V (30 V) everywhere; clip to J4 first, battery off, insulated touch to P1 |
 | F7 | NOTE | assembly-a.pdf | T2 pads not labelled | Label P1/P2/S2 | fixed: P1 marked "HV 312 V" |
 | F8 | NOTE | schematic_a.pdf | 316 JavaScript pop-ups | Export without | fixed: `--exclude-pdf-property-popups`; no JavaScript actions left |
-| F9 | NOTE | bringup-a.md | Say wirewound and why | Note it | fixed |
+| F9 | NOTE | archive/rev-a/bringup-a.md | Say wirewound and why | Note it | fixed |
 | GP-F4 | (round 1) | pack | Was marked fixed but wasn't | — | fixed for real (PROMPT.md "State of this pack") |
 | CL7 | (round 1) | PLAN.md | Not in the pack | Ship it | PLAN.md in the next pack |
 | TK1 | open | CPL | Rotation check needs pcbnew; reviewer could not run it | Owner looks at JLC's placement preview before paying | stays: ORDERS.md step 4 |
@@ -192,7 +192,7 @@ sims). The adjudication is a reviewer's view, not an owner decision.
 
 | ID | Severity | Location | Evidence | Smallest fix | Status |
 | --- | --- | --- | --- | --- | --- |
-| R3-1 | BUG (doc) | bringup-a.md T8 | Battery pulled while the bench ARM drive runs: the ARM pump keeps the dump held off, a good board fails | Stop the drive with the battery | fixed: the bench drive watches VBAT on J2 "1" and drops ARM/FIRE under 2.5 V, as the collar MCU dies with its cell; T8 rewritten |
+| R3-1 | BUG (doc) | archive/rev-a/bringup-a.md T8 | Battery pulled while the bench ARM drive runs: the ARM pump keeps the dump held off, a good board fails | Stop the drive with the battery | fixed: the bench drive watches VBAT on J2 "1" and drops ARM/FIRE under 2.5 V, as the collar MCU dies with its cell; T8 rewritten |
 | R3-2 | BUG (doc) | bring-up | No bench drive for ARM 40 kHz / 1.7 µs, FIRE edge, stop at 1.36 V | A sketch or generator setting | fixed: `docs/bench-drive-a.md`, ESP32 sketch, compiled (core 3.3.11), not run; 40 kHz / 1.71 µs checked against `f_sched` over 3.0-4.2 V cells |
 | R3-3 / GP3-03 | NOTE | pack | Two Marx sim files absent; handling/bring-up docs not hash-tied | Ship or say A-only | next pack ships `marx_system.py` and `t3_early.py` |
 | GP3-04 | BUG (reporting) | run_all.py | Film-Marx entry "pass" with a FAIL summary (script exits 0) | Report the outcome | fixed: a last line starting FAIL is a fail (advisory, so it doesn't block) |
@@ -214,7 +214,7 @@ ChatGPT withdrew GP3-10 as a purchase blocker. Both: stop auditing this copper u
 | ID | Severity | Location | Evidence | Smallest fix | Status |
 | --- | --- | --- | --- | --- | --- |
 | R4-1 | NOTE | bench drive, T8 | VBAT watch sees the pull only once the charger loads the rail (C1-C3 hold it); still passes | Type `x` at the pull | fixed: T8 and bench-drive-a.md |
-| R4-2 | NOTE | stage 1 | Sketch never run; no scope | Meter Hz/duty on ARM before first charge | fixed: bringup-a.md "Before the first charge" |
+| R4-2 | NOTE | stage 1 | Sketch never run; no scope | Meter Hz/duty on ARM before first charge | fixed: archive/rev-a/bringup-a.md "Before the first charge" |
 | R4-3 | NOTE | sketch | ADC saturates near 3.1 V; 3-5 % not 2-3 % | Meter for stage 2 | fixed: bench-drive-a.md |
 | R4-4 | NOTE | drc_record.py | Record lacked flags and script hash | Add both | fixed: `drc_flags`, `script_sha256` |
 | R4-5 | NOTE | run_all.py | FAIL prefix also matched "Failures: 0" | `^FAIL\b` | fixed |

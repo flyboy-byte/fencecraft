@@ -232,7 +232,7 @@ LABEL_AT = {'B3': {'HV': ('C6', '1')}, 'B5': {'HV': ('R18', '1')}, 'B2': {'HV': 
 LABEL_ALL = {'B3': {'VREF'}}
 TEXT_LEFT = {'B2': {'R1'}, 'B3': {'R6', 'R7', 'R8', 'R9', 'R10'}, 'B5': {'R18', 'R19', 'R20', 'R21', 'R400', 'R410', 'R420', 'R430'},
              'B6': {'R23', 'R24', 'R25', 'R26', 'R27'}}
-# Volts at the nodes that matter (from docs/board-a-guide.md, net voltage map): (x, y, text)
+# Volts at the nodes that matter (from ../archive/rev-a/board-a-guide.md, net voltage map): (x, y, text)
 NOTES = {
     'B2': [(40.64, 100.33, 'Each ARM edge starts one charge cycle; Q2 ends it at 0.8 A in T1\'s primary (R3 0.75 ohm).'),
            (40.64, 104.14, 'DRAIN: about 35 V while charging (4.2 + 312/10.2) plus the spike, clamped by D2, C5, R5. Q1 is rated 60 V.'),

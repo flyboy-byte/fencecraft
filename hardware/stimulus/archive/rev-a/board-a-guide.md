@@ -2,7 +2,7 @@
 
 Rev A bench board, 95 × 83 mm (3.74 × 3.27 in). Written 2026-12-09 for round 1 of the audit (the documentation set).
 Circuit source: `gen/gen_sch.py` (the reason for every value). Drawn schematic: `board/sch_a/schematic_a.pdf`, one sheet
-per block below. Parts on the board: `docs/assembly-a.pdf`. Handling first: `docs/handling-a.md`.
+per block below. Parts on the board: `docs/assembly-a.pdf`. Handling first: `handling-a.md`.
 
 ## Block diagram
 
