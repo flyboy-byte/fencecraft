@@ -32,7 +32,7 @@ def design_changes(since, audit=False):
         return None
     def counts(f):
         dirs = f.split('/')[:-1]
-        if f.endswith('.md') or f.endswith('checks/last_run.json') or 'audit' in dirs:
+        if f.endswith('.md') or f.endswith('checks/last_run.json') or 'audit' in dirs or 'fab' in dirs:   # fab/ is release output
             return False
         if 'checks' in dirs:                      # checks/out/ is check output; the scripts count unless audit=True
             return not audit and 'out' not in dirs
