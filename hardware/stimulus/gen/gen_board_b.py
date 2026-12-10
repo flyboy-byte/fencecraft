@@ -54,6 +54,8 @@ PAIR_MIN = {("HV", "LV"): 2.5, ("HV", "PWR"): 2.5, ("HV", "MV3"): 1.25, ("HV", "
 SKIP = {"T1B", "C4B"}                                         # as gen_board_a.py: second-source charger, not fitted
 DROP = {"J4", "J5"}   # swap pads only; J2 and the lamp stay (owner, 2026-12-10)
 BACK = {"C6", "C6B"}
+# rev B: footprints sized to the real bodies (KNSCHA datasheets: C6 31 x 15 x 24.5, C6B 32 x 11 x 20 mm); board A keeps W17
+FP_OVERRIDE = {"C6": "Capacitor_THT:C_Rect_L31.5mm_W15.0mm_P27.50mm_MKS4", "C6B": "Capacitor_THT:C_Rect_L31.5mm_W11.0mm_P27.50mm_MKS4"}
 CORNER_R = 3.0
 
 
@@ -67,15 +69,15 @@ def net_class(n):
 def layout(variant, W, H):
     """Placement (x, y, rot) in board mm from the top-left corner, hand routes, pack regions. Everything is placed
     relative to the edges so the same layout can be tried a few mm smaller or bigger."""
-    T = W - 9.0                      # HV trunk, x (rev B: 2 mm further in, HV-edge rule)
+    T = W - 9.7                      # HV trunk, x (rev B: in from the edge and 3.65 mm from H2's hole, HV rules)
     xd = W - 4.15                    # D4/D5/D6 column right of the trunk (GND pads 2.5 mm clear of it and of C6 pin 1)
     t1x, t1y = T - 31.0, 10.6   # rev B: 0.6 mm lower, D3's HV pad off the top edge        # T1; the secondary cluster keeps gen_board_a.py's geometry, shifted
     dx, dy = t1x - 36.0, t1y - 10.0
     s = lambda x, y: (x + dx, y + dy)
     yt2_ = H - 4.0
     # back-side caps: C6B ends 0.6 mm above the T2 wire pads (their solder joints must stay reachable)
-    yc6b = yt2_ - 1.5 - 0.6 - 8.8
-    yc6 = yc6b - 17.7
+    yc6b = yt2_ - 1.5 - 0.6 - 5.75   # rev B: W11 body
+    yc6 = yt2_ - 1.5 - 0.6 - 8.8 - 17.7   # C6 where it was (its GND pin clears the dump row's Q4)
     yt2 = H - 4.0                    # T2 wire pads row (bottom edge): S2 P2 P1 from left
     p1x = T - 2.2                    # P1 a little left of the trunk, clear of the corner hole
     qy = yt2 - 8.0                   # SCR row: tab over P2
@@ -100,14 +102,14 @@ def layout(variant, W, H):
         "D3": s(61, 3) + (180,),
         "Q1": s(30, 12) + (0,), "D2": s(31, 4) + (0,),
         # D4 (HV-GND, pin 1 down), D5/D6 (TVS pair, pin 1 up) in a column right of the trunk: D4 and D5 meet on HV
-        "D4": (xd, 10.6, 90), "D5": (xd, 18.1, -90), "D6": (xd, 25.6, -90),
+        "D4": (xd, H - 14.0, -90), "D5": (xd, 18.1, -90), "D6": (xd, 25.6, -90),   # rev B (E9-1): D4 beside P1, cathode (HV) up
         # film caps on the back: pin 1 (HV) on the trunk, pin 2 (GND) 27.5 mm to the left
         "C6": (T, yc6, 0), "C6B": (T, yc6b, 0),
         # T2 wire pads, rotated so P1 sits under the trunk; SCR with its tab over P2
         "T2": (p1x, yt2, 180), "Q8": (q8x, qy, 0),
         "R35": (r35_x, r35_y1 - 2.96, 90),     # pin 1 (SCRK) down, pin 2 (GND) up
         "E2": (23.6, yt2 + 0.5, 0),
-        "J1": (4.0, j1y, -90), "J3": (3.5, 12.0, 90), "C3": (4.2, 21.5, 90),
+        "J1": (4.0, j1y, -90), "J3": (3.5, j1y - 9.0, 90), "C3": (4.2, 21.5, 90),   # rev B: J3 beside J1, grounds together (topic 1)
     }
     for name, refs, y in (("OV", ["R6", "R7", "R8", "R9"], rows["OV"]), ("VS", ["R23", "R24", "R25", "R26"], rows["VS"]),
                           ("GF", ["R18", "R19", "R20", "R21"], rows["GF"]), ("LC", ["R400", "R410", "R420", "R430"], rows["LC"])):
@@ -127,7 +129,7 @@ def layout(variant, W, H):
         ("DRAIN", [s(33.0, 6.2), s(33.0, 4.9)], 0.5),
         # trunk: D3 pin 1 to the right, down past both caps to T2 P1
         ("HV", [s(63, 3), (T, s(63, 3)[1]), (T, yt2 - 3.0), (p1x, yt2 - 1.5), (p1x, yt2)], 1.5),
-        ("HV", [(T, 14.35), (xd, 14.35)], 0.8), ("HV", [(xd, 14.0), (xd, 15.95)], 0.8),   # D4 (SMC) pin 1 at +3.4
+        ("HV", [(T, 14.35), (xd, 14.35)], 0.8), ("HV", [(xd, 14.35), (xd, 15.95)], 0.8), ("HV", [(T, H - 17.4), (xd, H - 17.4)], 0.8),   # D5 pin 1; D4 cathode (SMC pin 1 at -3.4)
         ("TVM", [(xd, 20.25), (xd, 23.45)], 0.5),
         ("SW", [(p1x - 10, qy), (p1x - 10, yt2)], 2.0),
         ("DMPD", [(T - 18.5 - 2.96, rows["DUMP"]), (T - 25.0 + 0.94, rows["DUMP"])], 0.5),
@@ -153,7 +155,7 @@ def layout(variant, W, H):
         ("primary", ["R2", "U1", "R3", "R4", "Q2", "C4", "R1", "D1", "C5", "R5"], (t1x - 6.0, 14.0)),
         ("bulk", ["F1", "C1", "C2"], (t1x - 3.0, 15.0)),
         ("lamp", ["D20"], (lo - 2.0, rows["LC"])),
-        ("bench", ["J2"], (4.0, H / 2)),
+        ("bench", ["J2"], (4.0, 20.0)),
         ("pump", ["R13", "C7", "D7", "C8", "R14", "D8", "C9", "R15"], (12.0, j1y - 9.0)),
         ("fire", ["R28", "R290", "C12", "R29", "R30", "Q6", "U5", "R31", "Q7", "R271"], (12.0, j1y)),
     ]
@@ -264,7 +266,7 @@ def build(variant, W, H):
     fps = {}
     for p in d["parts"]:
         if p["ref"] in SKIP | DROP: continue
-        f = load(p["fp"]); f.SetReference(p["ref"]); f.SetValue(p["value"].split(" (")[0])
+        f = load(FP_OVERRIDE.get(p["ref"], p["fp"])); f.SetReference(p["ref"]); f.SetValue(p["value"].split(" (")[0])
         board.Add(f); fps[p["ref"]] = f
         for pad in f.Pads():
             n = p["pins"].get(pad.GetNumber())
@@ -324,7 +326,7 @@ def hand_routes(board, nets, L):
             v.SetNet(nets[n]); v.SetLocked(True); board.Add(v)
 
 
-GND_VIAS = ["Q4", "U2", "U1", "D4", "D6", "Q5", "Q3"]   # their GND pad gets a short outward stub and a via to the B.Cu pour
+GND_VIAS = ["Q4", "U2", "U1", "D6", "Q5", "Q3"]   # rev B: D4 joins the pour directly (its stub would point at H4)   # their GND pad gets a short outward stub and a via to the B.Cu pour
 
 
 def gnd_vias(board, fps):
@@ -381,12 +383,27 @@ def edge_via_strips(board, W, H, s=1.0):
         board.Add(z)
 
 
+def cap_keepouts(board, fps):
+    """Rev B (brief): no tracks or vias on B.Cu under the film-cap bodies (dirt and dew collect there, coating
+    doesn't reach); their own pads and the GND pour stay allowed."""
+    for ref in BACK:
+        b = fps[ref].GetCourtyard(pcbnew.B_CrtYd).BBox()
+        z = pcbnew.ZONE(board); z.SetIsRuleArea(True); z.SetDoNotAllowVias(True); z.SetDoNotAllowTracks(True)
+        z.SetDoNotAllowPads(False); z.SetDoNotAllowZoneFills(False)
+        ls = pcbnew.LSET(); ls.AddLayer(pcbnew.B_Cu); z.SetLayerSet(ls)
+        o = z.Outline(); o.NewOutline()
+        for x, y in [(b.GetLeft(), b.GetTop()), (b.GetRight(), b.GetTop()), (b.GetRight(), b.GetBottom()), (b.GetLeft(), b.GetBottom())]:
+            o.Append(x, y)
+        board.Add(z)
+
+
 def write_base(variant, W, H, out):
     os.makedirs(out, exist_ok=True)
     board, fps, nets, L, overflow = build(variant, W, H)
     prerouted_chains(board, fps)
     hand_routes(board, nets, L)
     gnd_vias(board, fps)
+    cap_keepouts(board, fps)
     edge_via_strips(board, W, H)
     silk(board, L, W, H)
     path = os.path.join(out, "collar.kicad_pcb")
