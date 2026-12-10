@@ -384,11 +384,12 @@ def edge_via_strips(board, W, H, s=1.0):
 
 
 def cap_keepouts(board, fps):
-    """Rev B (brief): no tracks or vias on B.Cu under the film-cap bodies (dirt and dew collect there, coating
-    doesn't reach); their own pads and the GND pour stay allowed."""
+    """Rev B (brief): no HV or MV copper on B.Cu under the film-cap bodies (dirt and dew collect there, coating
+    doesn't reach). The areas are named rule areas that forbid nothing themselves; stimulus_b.kicad_dru bans HV/MV
+    tracks and vias inside them. GND stitching vias also stay out (in_keepout)."""
     for ref in BACK:
         b = fps[ref].GetCourtyard(pcbnew.B_CrtYd).BBox()
-        z = pcbnew.ZONE(board); z.SetIsRuleArea(True); z.SetDoNotAllowVias(True); z.SetDoNotAllowTracks(True)
+        z = pcbnew.ZONE(board); z.SetIsRuleArea(True); z.SetZoneName("CAPKEEP"); z.SetDoNotAllowVias(False); z.SetDoNotAllowTracks(False)
         z.SetDoNotAllowPads(False); z.SetDoNotAllowZoneFills(False)
         ls = pcbnew.LSET(); ls.AddLayer(pcbnew.B_Cu); z.SetLayerSet(ls)
         o = z.Outline(); o.NewOutline()
@@ -445,6 +446,15 @@ def prune(board):
         if not gone: break
 
 
+def in_keepout(board, c, r):
+    """True if a via of radius r at c would touch a rule area that forbids vias (rev B: under the film caps)."""
+    for z in board.Zones():
+        if z.GetIsRuleArea() and z.GetZoneName() == "CAPKEEP":
+            o = z.Outline()
+            if o.Contains(c) or o.Collide(c, mm(r)): return True
+    return False
+
+
 def stitch(board, nets, W, H, pitch=3.0, r=0.3):
     gap = {n: PAIR_MIN[(c, "PWR")] for c, (nl, _, _) in CLASSES.items() if (c, "PWR") in PAIR_MIN for n in nl}
     items = [p for f in board.GetFootprints() for p in f.Pads()] + list(board.GetTracks())
@@ -453,7 +463,7 @@ def stitch(board, nets, W, H, pitch=3.0, r=0.3):
         for j in range(int(H / pitch)):
             x, y = 2.0 + i * pitch, 2.0 + j * pitch
             if not (1.5 < x < W - 1.5 and 1.5 < y < H - 1.5): continue
-            c = at(x, y); ok = True
+            c = at(x, y); ok = not in_keepout(board, c, r)
             for it in items:
                 nn = it.GetNetname()
                 smd = it.Type() == pcbnew.PCB_PAD_T and it.GetAttribute() == pcbnew.PAD_ATTRIB_SMD
@@ -495,7 +505,7 @@ def island_vias(board, nets, W, H, r=0.3):
                         ring = [pcbnew.VECTOR2I(int(x + mm(r + 0.05) * math.cos(k * math.pi / 4)), int(y + mm(r + 0.05) * math.sin(k * math.pi / 4))) for k in range(8)] + [pcbnew.VECTOR2I(x, y)]
                         if not all(o.PointInside(q) for q in ring): continue
                         if not all(any(op.Contains(q) for op in poly(other)) for q in ring): continue
-                        c = pcbnew.VECTOR2I(x, y); ok = True
+                        c = pcbnew.VECTOR2I(x, y); ok = not in_keepout(board, c, r)
                         for it in items:
                             nn = it.GetNetname()
                             smd = it.Type() == pcbnew.PCB_PAD_T and it.GetAttribute() == pcbnew.PAD_ATTRIB_SMD

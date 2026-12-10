@@ -28,3 +28,7 @@
 (rule "edge" (constraint edge_clearance (min 0.5mm)))
 (rule "HV-edge" (constraint edge_clearance (min 2.5mm)) (condition "A.hasNetclass('HV')"))
 (rule "HV-screw" (constraint hole_clearance (min 3.65mm)) (condition "A.hasNetclass('HV') && B.Pad_Type == 'NPTH, mechanical'"))
+
+(rule "HV-under-caps"
+  (constraint disallow track via)
+  (condition "(A.hasNetclass('HV') || A.hasNetclass('MV1') || A.hasNetclass('MV2')) && A.intersectsArea('CAPKEEP')"))

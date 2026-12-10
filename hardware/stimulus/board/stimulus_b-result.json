@@ -1,13 +1,10 @@
 {
- "errors": 24,
- "unconnected": 6,
- "signal_vias": 79,
- "vias": 128,
- "W": 59.0,
- "H": 56.0,
+ "errors": 2,
+ "unconnected": 7,
+ "signal_vias": 58,
+ "vias": 126,
+ "W": 62.0,
+ "H": 60.0,
  "variant": "B",
- "solid_gnd_pads": [
-  "U5.3",
-  "U5.3"
- ]
+ "solid_gnd_pads": []
 }
