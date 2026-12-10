@@ -7,7 +7,7 @@ Status (2026-12-10): **Direction (owner LEANING, #120): v1 is the collar-size bo
 ~~Status (2026-12-09): **Rev A bench board laid out, routed and DRC-clean; fab files built and checked; not released, not ordered.** Owner 2026-12-08: "just make the pulse board ... figure out how to order it" (candidate A only, XFMR netlist). Board: `board/stimulus_a.kicad_pcb` from `gen/gen_board_a.py`; fab files: `gen/fab_a.py` → `gen/out/fab_a/`. Next: one audit round (AUDIT.md), then `checks/release.py A ...`, then the owner orders (steps in ORDERS.md). Older picture (six options): `options/README.md`, BLOCKS.md.~~
 ~~Status (2026-12-08): Stage 1, collar pulse stage, six output options + MARXE, none chosen, nothing built.~~
 Revision in progress: B (collar-size, #120)   Revisions used (never reused): A (bench 95 × 83, designed 2026-12-09, never ordered)
-Review pages: rev A fit check and renders, https://claude.ai/artifact/XVqUm4gVV8GTcwfhKS9gLJ (2026-12-09, page source `renders/A/index.html`)
+Review pages: rev A fit check and renders, https://claude.ai/artifact/XVqUm4gVV8GTcwfhKS9gLJ (2026-12-09, page source `renders/A/index.html`); rev B (v1) fit check, https://claude.ai/artifact/7A2Fz4iuQvjQhPrMqwPymR (2026-12-10, page source `renders/B/index.html`)
 
 ## Skill check (2026-12-09, owner asked "are you following the PCB skill pretty close?")
 No. Checked against the pcb-design skill's stages:

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pulse board v1 fit check</title>
+<meta name="claude:search" content="Fit-check sheet for a small two-layer circuit board that charges film capacitors to about 312 V and fires them through an off-board transformer. Shows 3D renders front and back, the board's size and heights, the checks it passes and what is still open before fab files. Laid out like a printed job traveller with large figures and a red accent.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain engineering review, a fit-check sheet
+   IDEA: a printed board-house job traveller: figures down the left, the board itself as the picture
+   PICTURE: the 3D render, large, front and back first, then flat views in a scroller
+   COLOUR and TYPE: white, black, signal red for the HV warning; Archivo wide for figures
+   LAYOUT: thick top rule, huge numerals in a left column, tables full width */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#eee);--mute:light-dark(#666,#9a9a9a);--rule:light-dark(#111,#eee);--red:#e4002b;--line:light-dark(#ddd,#2a2a2a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+header.band{border-top:10px solid var(--rule)}
+h1{font-stretch:112%;font-weight:800;font-size:clamp(30px,4.6vw,50px);line-height:1.05;margin:0 0 12px;text-wrap:balance}
+h2{font-stretch:112%;font-weight:800;font-size:24px;margin:0 0 14px;border-top:3px solid var(--rule);padding-top:10px}
+.lede{max-width:68ch;margin:0}
+.warn{color:var(--red);font-weight:700}
+.grid{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start}
+.figs{display:grid;gap:18px}
+.n{font-stretch:125%;font-weight:800;font-size:clamp(34px,4vw,52px);line-height:1;white-space:nowrap}
+.n small{font-size:15px;font-weight:500;font-stretch:100%;color:var(--mute);display:block;margin-top:4px;line-height:1.3;white-space:normal}
+.gallery{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;border-radius:6px}
+.gallery figure{flex:0 0 100%;scroll-snap-align:start;margin:0;background:#000;border-radius:6px}
+.gallery img{display:block;width:100%;height:auto}
+.gallery figcaption{color:#ccc;font-size:14px;padding:8px 12px}
+.nav{display:flex;gap:8px;margin-top:10px;align-items:center}
+.nav span{color:var(--mute);font-size:14px;margin-left:6px}
+button{font:600 15px Archivo,sans-serif;min-height:44px;padding:0 16px;border:2px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:4px;cursor:pointer}
+button:focus-visible,.gallery:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;border-bottom:2px solid var(--rule)}
+td.num{text-align:right;white-space:nowrap}
+.pass{font-weight:700}
+.src{color:var(--mute);font-size:13px;white-space:nowrap}
+code{font-size:14px;overflow-wrap:anywhere}
+.note{color:var(--mute);font-size:14px;max-width:75ch}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<header class="band">
+<h1>Pulse board v1 is routed at 68 × 60 mm: check the fit before fab files</h1>
+<p class="lede">The collar's pulse board (rev B): a charger takes one Li-ion cell up to about 312 V on a 10 + 5 µF film store, and an SCR fires it through the output transformer T2, which stays <b>off the board</b> on wire pads. Fully routed, 18 checks pass. Not released, not ordered, no fab files yet. <span class="warn">The store holds 0.73 J at 312 V and stays charged after power is removed.</span></p>
+</header>
+
+<section class="band grid" aria-label="Board at a glance">
+<div class="figs">
+ <div class="n">68 × 60<small>mm, 2.68 × 2.36 in, 2 layers, 4 × M3 corner holes</small></div>
+ <div class="n">26<small>mm below the board's top face: 1.6 mm board + C6 24.5 mm (KNSCHA datasheet). C6B is 20 mm.</small></div>
+ <div class="n">85<small>SMD parts placed by JLC, rotation-checked against EasyEDA</small></div>
+ <div class="n">4<small>through-hole parts you solder: C6 and C6B (back), J2, J3</small></div>
+</div>
+<div>
+ <div class="gallery" id="g" tabindex="0" aria-label="Board renders, use the arrow keys">
+  <figure><img src="iso.png" alt="3D view of the top: connectors at left, divider chains in the middle, SCR and transformer pads along the bottom edge"><figcaption>Top, 3D. J1 and J2 at the left edge; the 312 V side on the right; T2 and electrode wire pads along the bottom.</figcaption></figure>
+  <figure><img src="iso-back.png" alt="3D view of the back: two red film capacitor bodies"><figcaption>Back, 3D. The two red boxes are the pulse store, C6 (31 × 15 × 24.5 mm) and C6B (32 × 11 × 20 mm), at their datasheet sizes.</figcaption></figure>
+  <figure><img src="top.png" alt="Flat top view of the board"><figcaption>Top, flat. Left: charger and logic. Right: high voltage.</figcaption></figure>
+  <figure><img src="bottom.png" alt="Flat bottom view of the board"><figcaption>Bottom, flat: the caps, the ground pour and low-voltage lanes.</figcaption></figure>
+  <figure><img src="copper-top.png" alt="Top copper and silkscreen"><figcaption>Top copper. The wide gaps around the HV copper are the 2.5 mm high-voltage clearance.</figcaption></figure>
+ </div>
+ <div class="nav"><button id="prev" type="button">Previous</button><button id="next" type="button">Next</button><span id="pos">1 of 5</span></div>
+</div>
+</section>
+
+<section class="band">
+<h2>What to check for fit</h2>
+<table class="stack"><thead><tr><th>Question</th><th>Number</th><th>Source</th></tr></thead><tbody>
+<tr><td>Does the board fit the collar housing you have in mind?</td><td class="num">68 × 60 mm (2.68 × 2.36 in)</td><td class="src">board file</td></tr>
+<tr><td>Depth: the store hangs below the board</td><td class="num">≈ 26 mm (1.0 in) under, plus top parts</td><td class="src">datasheet; top not measured</td></tr>
+<tr><td>Where the wires leave</td><td>J1/J2 (collar logic) on the left edge; T2 and electrode pads on the bottom edge</td><td class="src">board file</td></tr>
+<tr><td>T2, the output transformer, sits beside it</td><td class="num">about a 45 mm cube, ~100 g (1.8 in, 3.5 oz)</td><td class="src">inferred, part not chosen</td></tr>
+<tr><td>Mounting</td><td>4 × M3 holes in the corners</td><td class="src">board file</td></tr>
+</tbody></table>
+<p class="note">The enclosure agents' brief (<code>hardware/docs/enclosure-handoff.md</code>) has these numbers too.</p>
+</section>
+
+<section class="band">
+<h2>Checks on the current files (18 pass)</h2>
+<table class="stack"><thead><tr><th>Check</th><th>Result</th><th>What it means</th></tr></thead><tbody>
+<tr><td>DRC with voltage classes</td><td class="pass">0 errors, 0 open</td><td>HV copper at least 2.5 mm from logic; divider chains stepped 0.6 to 1.25 mm.</td></tr>
+<tr><td>The rules fire</td><td class="pass">7 of 7</td><td>Copies of the board broken on purpose (HV near logic, near the supply, a foreign track inside the dump FET, at the edge): DRC catches every one.</td></tr>
+<tr><td>Via in pad</td><td class="pass">Pass</td><td>No via drill sits in an SMD pad.</td></tr>
+<tr><td>DRC record</td><td class="pass">0 errors</td><td>Every severity, tied to the board's hash. Only silkscreen warnings remain; drill holes that sat too close were removed.</td></tr>
+<tr><td>JLC rotation and pin names</td><td class="pass">0 problems</td><td>85 parts against their EasyEDA footprints; 12 need a turn, written for the placement file.</td></tr>
+<tr><td>Circuit sims</td><td class="pass">Pass</td><td>Safety sequences T1 to T8 on the 10 + 5 µF store. Simulation only.</td></tr>
+</tbody></table>
+</section>
+
+<section class="band">
+<h2>Still open before an order</h2>
+<table class="stack"><thead><tr><th>Item</th><th>Why it matters</th><th>Next</th></tr></thead><tbody>
+<tr><td>T2, the output transformer</td><td>The last big physical unknown; its core (EI steel or nanocrystalline) is still open.</td><td>Your pick of core; then wind or buy.</td></tr>
+<tr><td>Fab files for rev B</td><td>Gerbers, BOM and placement file do not exist yet.</td><td>Port board A's fab script after the fit check.</td></tr>
+<tr><td>Audit round</td><td>The release gate refuses fab files without one.</td><td>A second model reviews the board.</td></tr>
+<tr><td>A 65 mm try</td><td>Smaller only where it does not raise the chance of failure.</td><td>Optional, after the fit check.</td></tr>
+<tr><td>Peak-current sims at 15 µF</td><td>The SCR's limit (50 A/µs) depends on T2's inductance.</td><td>Rerun once T2's numbers exist.</td></tr>
+</tbody></table>
+<p class="note">Source: <code>hardware/stimulus/gen/gen_board_b.py</code> (layout), <code>STATE.md</code> (state, attempts H1 to H13). Renders made 2026-12-10 from <code>board/stimulus_b.kicad_pcb</code>.</p>
+</section>
+
+<script>{
+const g=document.getElementById('g'),pos=document.getElementById('pos'),n=g.children.length;
+const idx=()=>Math.round(g.scrollLeft/g.clientWidth);
+const step=d=>{const i=Math.max(0,Math.min(n-1,idx()+d));g.scrollTo({left:i*g.clientWidth,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
+document.getElementById('prev').addEventListener('click',()=>step(-1));
+document.getElementById('next').addEventListener('click',()=>step(1));
+g.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}if(e.key==='ArrowRight'){e.preventDefault();step(1)}});
+g.addEventListener('scroll',()=>{pos.textContent=(idx()+1)+' of '+n},{passive:true});
+}</script>
+</body></html>
