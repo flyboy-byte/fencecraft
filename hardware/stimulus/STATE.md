@@ -172,6 +172,10 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
 | L7 | 70 × 60 | +2 mm more | 0 errors, **7** unconnected (charger cluster). Worse: width past 68 doesn't help; 68 × 60 kept |
 | L8 | 68 × 60 | HIT and VCAP_ADC pre-routed with `finish_routes.negotiate()` (locked) | 1 error, **10** unconnected: the locked nets took others' paths. Reverted (`PRE_NEG = []`), L6 board kept |
 | L9 | 68 × 60 (scratch, not committed) | rip-up and re-route of the LV cluster with `finish_routes.negotiate()` (two processes: KiCad's Python breaks after `Remove()` or a second `LoadBoard()` in one process) | first pass 22 of 23 nets, HIT and VCAP_ADC closed, ACIN left; a wider pass timed out at 50 min; a two-stage rerun ended at **7** open. Not converging: L6 board kept |
+| H1 | 68 × 60 | J2 (bench header) moved beside J1, same pin order: it shares ARM/FIRE/VCAP_ADC/HIT with J1 and sat 20 mm away (my rev B placement) | 0 errors, 4 open, vias 69 → 54 |
+| H2 | 68 × 60 | HIT and VCAP_ADC as fixed B.Cu lanes from J2's pads (a grid probe showed both walled in) | 0 errors, 4 open: **HIT and VCAP_ADC closed**; the rest in the charger corner |
+| H3 | 68 × 60 | C2 fixed 1.6 mm from T1 pin 1 with 0.8 mm copper; U2's GND pin gets a dogleg stub (boxed in by its neighbours); stub check matched to the 0.25 mm rule | 0 errors, 3 open (SRC, VBAT_T1, a GND island) |
+| H4 | 68 × 60 | charger power stage by hand: R3 under Q1's source (0.8 mm SRC link), VBAT_T1 as a fixed B.Cu trunk C2/T1 → F1, F1 fixed at its foot | 0 errors, 4 open (ACIN, VBAT to U2 and U1, an F.Cu GND island). Committed as the current board |
 
 **Conclusion after L1-L9 (2026-12-10):** router tweaks have plateaued at 4 open connections. The limit is the automatic placement of the low-voltage cluster (charger corner and the pump/fire groups on the left), not board size. Next, PROPOSED: place that cluster by hand in the generator (fixed positions, short nets, the J1/J2 signals given a clear corridor), then route once. This is also what could bring the board back toward 62-65 mm (W1 caveat).
 

@@ -98,6 +98,10 @@ def layout(variant, W, H):
     rows = {"OV": 22.6, "VS": 25.6, "GF": 28.6, "LC": 31.6, "DUMP": rows_dump}
     P = {
         "T1": (t1x, t1y, -90),
+        # rev B (brief, hot loop): C2 right at T1 pin 1 (C1 above it collided with the DRAIN back route; C1 is packed next to it) (pin 1 = (t1x - 0.84, t1y - 1.45), measured), pad 1 toward it
+        "C2": (t1x - 0.84 - 2.6, t1y - 1.45, 180),
+        # rev B (hot loop, L-H4): R3 (current sense) right under Q1's source pin; F1 at the foot of a B.Cu VBAT_T1 trunk
+        "R3": (s(30, 12)[0] - 0.94, s(30, 12)[1] + 4.4, -90), "F1": (t1x - 1.69, 23.45, 90),
         "R202": s(51, 5) + (0,), "R200": s(45, 11) + (-90,), "R201": s(57, 11) + (90,), "R203": s(51, 17) + (180,),
         "D3": s(61, 3) + (180,),
         "Q1": s(30, 12) + (0,), "D2": s(31, 4) + (0,),
@@ -109,7 +113,7 @@ def layout(variant, W, H):
         "T2": (p1x, yt2, 180), "Q8": (q8x, qy, 0),
         "R35": (r35_x, r35_y1 - 2.96, 90),     # pin 1 (SCRK) down, pin 2 (GND) up
         "E2": (23.6, yt2 + 0.5, 0),
-        "J1": (4.0, j1y, -90), "J3": (3.5, j1y - 9.0, 90), "C3": (4.2, 21.5, 90),   # rev B: J3 beside J1, grounds together (topic 1)
+        "J1": (4.0, j1y, -90), "J3": (3.5, j1y - 9.0, 90), "J2": (9.6, j1y - 6.3, 0), "C3": (4.2, 21.5, 90),   # rev B: J3 beside J1 (one ground point); J2 beside J1, same pin order (they share 4 signals)
     }
     for name, refs, y in (("OV", ["R6", "R7", "R8", "R9"], rows["OV"]), ("VS", ["R23", "R24", "R25", "R26"], rows["VS"]),
                           ("GF", ["R18", "R19", "R20", "R21"], rows["GF"]), ("LC", ["R400", "R410", "R420", "R430"], rows["LC"])):
@@ -134,6 +138,9 @@ def layout(variant, W, H):
         ("SW", [(p1x - 10, qy), (p1x - 10, yt2)], 2.0),
         ("DMPD", [(T - 18.5 - 2.96, rows["DUMP"]), (T - 25.0 + 0.94, rows["DUMP"])], 0.5),
         ("SCRK", scrk, 0.8),
+        ("VBAT_T1", [(t1x - 0.84 - 1.65, t1y - 1.45), (t1x - 0.84, t1y - 1.45)], 0.8),               # C2 pad 1 -> T1 pin 1
+        ("SRC", [(s(30, 12)[0] - 0.94, s(30, 12)[1] + 0.95), (s(30, 12)[0] - 0.94, s(30, 12)[1] + 2.94)], 0.8),   # Q1 source -> R3 pad 1
+        ("VBAT_T1", [(t1x - 1.69, 20.6), (t1x - 1.69, 22.05)], 0.8),                                  # trunk via -> F1 pad 2
         # dump gate, as gen_board_a.py: leave Q4 pin 1 away from its drain (the router keeps 2.6 mm from DMPD and can't)
         # rev B: DG goes R21 pin 2 -> via -> B.Cu -> via at the end of Q4 pin 1's stub (the router found no path between the lamp and
         # dump rows at 62 and 65 mm wide); DG is LV, allowed on B.Cu under C6
@@ -145,23 +152,26 @@ def layout(variant, W, H):
     HV.append(("HV", [(T - 9.5 + 2.96, rows["DUMP"]), (T, rows["DUMP"])], 0.6))
     B = [("DRAIN", [s(33.0, 11.5), s(33.0, 6.2)], 0.5, 0.7, 0.35),
          ("SB", [s(39.0, 13.6), s(55.48, 13.6), s(55.48, 15.48)], 0.6, 0.8, 0.4),
-         ("DG", [(T - 25.8, rows["GF"]), (T - 25.8, rows["DUMP"] - 3.2), (T - 28.5, rows["DUMP"] - 3.2), (T - 28.5, rows["DUMP"] - 0.95)], 0.3, 0.6, 0.3)]
+         ("VBAT_T1", [(t1x - 1.69, t1y - 1.45), (t1x - 1.69, 20.6)], 0.8, 0.8, 0.4),   # trunk: C2-T1 link down to F1 (L-H4)
+         ("DG", [(T - 25.8, rows["GF"]), (T - 25.8, rows["DUMP"] - 3.2), (T - 28.5, rows["DUMP"] - 3.2), (T - 28.5, rows["DUMP"] - 0.95)], 0.3, 0.6, 0.3),
+         # rev B lanes for the two long Wio signals, from J2's THT pads (no via there) to a via by their circuit; the
+         # router kept walling them in (L6-L9). J2 pin n is at y = j1y - 6.3 + 2.54 (n - 1)
+         ("HIT", [(9.6, j1y + 6.4), (24.0, j1y + 6.4)], 0.3, 0.6, 0.3, (False, True)),
+         ("VCAP_ADC", [(9.6, j1y + 3.86), (12.0, j1y + 3.86), (24.0, j1y + 3.86 - 12.0), (24.0, rows["VS"] + 3.0)], 0.3, 0.6, 0.3, (False, True))]
     # Everything else is packed by pack() below: each group, in this order, part by part into the free spot nearest
     # its anchor (the pins it wires to), clear of fixed parts and of the HV/MV class gaps.
     lo = T - 26.6                    # left of the chains' low ends
     GROUPS = [
         # rev B (brief, charger hot loop): the input caps go first, at T1 pin 1; placed after "primary" they landed ~13 mm away
-        ("bulk", ["C1", "C2"], (t1x - 2.0, t1y + 2.0)),
+        ("bulk", ["C1"], (t1x - 4.0, t1y + 1.5)),
         ("ov", ["R10", "U2", "C20", "R12", "Q3"], (lo - 2.0, rows["OV"])),
         ("vs", ["R27", "C11"], (lo - 2.0, rows["VS"])),
         ("gf", ["D9", "C10", "R22", "Q5"], (lo - 2.0, rows["GF"] + 2.0)),
         ("gate", ["R33", "C13", "R32"], (pin_x - 2.0, qy + 3.5)),
         ("e2", ["R40"], (P["E2"][0] - 1.0, yt2 - 4.5)),
         ("ret", ["R36", "D10", "R37", "C14", "R38", "D11"], (p1x - 24.0, yt2 - 5.0)),
-        ("primary", ["R2", "U1", "R3", "R4", "Q2", "C4", "R1", "D1", "C5", "R5"], (t1x - 6.0, 14.0)),
-        ("fuse", ["F1"], (t1x - 4.0, 23.0)),   # series fuse, not in the hot loop: after the groups that are
+        ("primary", ["R2", "U1", "R4", "Q2", "C4", "R1", "D1", "C5", "R5"], (t1x - 6.0, 14.0)),
         ("lamp", ["D20"], (lo - 2.0, rows["LC"])),
-        ("bench", ["J2"], (4.0, 20.0)),
         ("pump", ["R13", "C7", "D7", "C8", "R14", "D8", "C9", "R15"], (12.0, j1y - 9.0)),
         ("fire", ["R28", "R290", "C12", "R29", "R30", "Q6", "U5", "R31", "Q7", "R271"], (12.0, j1y)),
     ]
@@ -222,7 +232,7 @@ def obstacles(fps, L, W, H):
         g = GAP_LV[net_class(n)] - 0.25 + w / 2
         for (a, b), (c, e) in zip(pts, pts[1:]):
             obs.append((min(a, c) - g, min(b, e) - g, max(a, c) + g, max(b, e) + g))
-    for n, pts, w, vd, _ in L["B"]:
+    for n, pts, w, vd, _, *ends in L["B"]:
         g = GAP_LV[net_class(n)] - 0.25 + vd / 2
         for x, y in (pts[0], pts[-1]): obs.append((x - g, y - g, x + g, y + g))
     for x, y in [(3.5, 3.5), (W - 3.5, 3.5), (3.5, H - 3.5), (W - 3.5, H - 3.5)]:
@@ -323,16 +333,18 @@ def hand_routes(board, nets, L):
         for (a, b), (c, e) in zip(pts, pts[1:]):
             t = pcbnew.PCB_TRACK(board); t.SetStart(at(a, b)); t.SetEnd(at(c, e)); t.SetWidth(mm(w))
             t.SetLayer(pcbnew.F_Cu); t.SetNet(nets[n]); t.SetLocked(True); board.Add(t)
-    for n, pts, w, vd, vh in L["B"]:
+    for n, pts, w, vd, vh, *ends in L["B"]:
+        ends = ends[0] if ends else (True, True)
         for (a, b), (c, e) in zip(pts, pts[1:]):
             t = pcbnew.PCB_TRACK(board); t.SetStart(at(a, b)); t.SetEnd(at(c, e)); t.SetWidth(mm(w))
             t.SetLayer(pcbnew.B_Cu); t.SetNet(nets[n]); t.SetLocked(True); board.Add(t)
-        for x, y in (pts[0], pts[-1]):
+        for (x, y), want in zip((pts[0], pts[-1]), ends):
+            if not want: continue
             v = pcbnew.PCB_VIA(board); v.SetPosition(at(x, y)); v.SetWidth(mm(vd)); v.SetDrill(mm(vh))
             v.SetNet(nets[n]); v.SetLocked(True); board.Add(v)
 
 
-GND_VIAS = ["Q4", "U2", "U1", "D6", "Q5", "Q3"]   # rev B: D4 joins the pour directly (its stub would point at H4)   # their GND pad gets a short outward stub and a via to the B.Cu pour
+GND_VIAS = ["Q4", "U2", "U1", "D6", "Q5", "Q3", "C2", "R3"]   # rev B: D4 joins the pour directly (its stub would point at H4)   # their GND pad gets a short outward stub and a via to the B.Cu pour
 
 
 def gnd_vias(board, fps):
@@ -345,16 +357,23 @@ def gnd_vias(board, fps):
             ext = max(pcbnew.ToMM(pad.GetBoundingBox().GetWidth()), pcbnew.ToMM(pad.GetBoundingBox().GetHeight())) / 2 + 0.75
             # rev B: the packer can't see these stubs, so try outward, then sideways, then back; skip if none clears
             others = [o for g in board.GetFootprints() for o in g.Pads() if o.GetNetname() != "GND"]
-            q = None
-            for ux, uy in ((vx, vy), (-vy, vx), (vy, -vx), (-vx, -vy)):
-                cand = pcbnew.VECTOR2I(int(p.x + ux / n * mm(ext)), int(p.y + uy / n * mm(ext)))
-                seg = pcbnew.SEG(p, cand)
-                if not any(o.HitTest(cand, mm(0.3 + 0.3)) or o.GetEffectivePolygon(pcbnew.F_Cu).Collide(seg, mm(0.15 + 0.25))
-                           for o in others if o.IsOnLayer(pcbnew.F_Cu)):
-                    q = cand; break
-            if q is None: print(f"gnd_vias: {ref} pad {pad.GetNumber()} has no clear stub; left to the pour"); continue
-            t = pcbnew.PCB_TRACK(board); t.SetStart(p); t.SetEnd(q); t.SetWidth(mm(0.3)); t.SetLayer(pcbnew.F_Cu)
-            t.SetNet(pad.GetNet()); t.SetLocked(True); board.Add(t)
+            def clear(path):
+                segs = [pcbnew.SEG(a, b) for a, b in zip(path, path[1:])]
+                return not any(o.HitTest(path[-1], mm(0.3 + 0.25)) or any(o.GetEffectivePolygon(pcbnew.F_Cu).Collide(sg, mm(0.15 + 0.25)) for sg in segs)
+                               for o in others if o.IsOnLayer(pcbnew.F_Cu))
+            def at_(ux, uy, d, base=p): return pcbnew.VECTOR2I(int(base.x + ux / n * mm(d)), int(base.y + uy / n * mm(d)))
+            path = None
+            for k, (ux, uy) in [(k, d) for k in (1.0, 1.8) for d in ((vx, vy), (-vy, vx), (vy, -vx), (-vx, -vy))]:
+                if clear([p, at_(ux, uy, ext * k)]): path = [p, at_(ux, uy, ext * k)]; break   # straight, then a longer reach
+            if path is None:   # dogleg: out of the pin row, then sideways (a middle pin boxed in by its neighbours, U2 pin 2)
+                for side in ((-vy, vx), (vy, -vx)):
+                    m = at_(vx, vy, 1.15); q2 = at_(side[0], side[1], 1.85, m)
+                    if clear([p, m, q2]): path = [p, m, q2]; break
+            if path is None: print(f"gnd_vias: {ref} pad {pad.GetNumber()} has no clear stub; left to the pour"); continue
+            q = path[-1]
+            for a_, b_ in zip(path, path[1:]):
+                t = pcbnew.PCB_TRACK(board); t.SetStart(a_); t.SetEnd(b_); t.SetWidth(mm(0.3)); t.SetLayer(pcbnew.F_Cu)
+                t.SetNet(pad.GetNet()); t.SetLocked(True); board.Add(t)
             v = pcbnew.PCB_VIA(board); v.SetPosition(q); v.SetWidth(mm(0.6)); v.SetDrill(mm(0.3)); v.SetNet(pad.GetNet())
             v.SetLocked(True); board.Add(v)
 
