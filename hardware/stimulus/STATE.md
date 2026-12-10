@@ -75,6 +75,8 @@ Owner: "I think there's 3 stages to this prep. Where we're at is 1. 2 is the nex
 | 2 | Audits, engineering, math | 9 and the E-series: outside layout review (`review/TASKS-v1.md`), engineering re-derivation, sims | an audit round on the current commit with no open BLOCKER or BUG; engineering weak points closed or accepted by the owner | **here** (2026-12-10). Outside review: `review/TASKS-v1.md`, `review/PROMPT-v1.md`. Claude also works stage 2 (owner: "u also can perform 2 too"); a Claude pass is a self-review, not independent, and is labelled so |
 | 3 | Ready to order? | 8 and 10: fab files, `release.py`, the order | fab files built and checked, `release.py` passes, owner says order | |
 
+**Steps back so far:** 2026-12-10, stage 2 → 1 → 2 for F-B1 (Claude self-review: the pulse ran on a 0.8 mm SCRK track; owner: "Widen to 2 mm"). Widened in place (board sha256 242b34fed0b0) and in the generator; 18/18 checks.
+
 **Going back:** any stage can send v1 back to the one before (a stage-2 BLOCKER that needs a layout change → stage 1; a stage-3 file problem that needs a fresh review → stage 2). Record each step back here with the date and why.
 
 ## Stages
@@ -240,15 +242,15 @@ Freerouting's 0.15-0.18 mm pad-entry slivers are fabricable at JLC (min ~0.1 mm,
 | board A: JLC rotation, origin and pin names from each part's EasyEDA footprint | PASS | jlc rotation: 85 parts measured, 12 need a correction, 0 problem(s) | 2026-12-10 | `stimulus_a.kicad_pcb` 4812ee137c67, `jlc_rotation.py` cfd0ce3e0191, `netlist_XFMR.json` 399ee5d971ec |
 | board A: fab files (refuses unless DRC clean and rotation check passes) | PASS | fab files: match the board | 2026-12-10 | `stimulus_a.kicad_pcb` 4812ee137c67, `fab_a.py` ee79b91c7f3b, `stimulus_a-gerbers.zip` 92d8507ae02b, `stimulus_a-bom.csv` 00b9ca9ff1d2, `stimulus_a-cpl.csv` 518eda6afe90, `not-fitted.csv` 94394cc9be6c, `owner-parts.csv` 588b91b1c376 |
 | board A: drawn schematic matches the netlist, pin for pin (gen/gen_sch_kicad_a.py --check) | PASS | schematic self-check: 56 nets, 0 problems | 2026-12-10 | `netlist_XFMR.json` 399ee5d971ec, `gen_sch_kicad_a.py` a819eafef6f5, `B1.kicad_sch` 8cd36d81ccd0, `B2.kicad_sch` 781fea33b9a4, `B3.kicad_sch` d9e7a7d9fd94, `B4.kicad_sch` c1a5015f1960, `B5.kicad_sch` f9577d651137, `B6.kicad_sch` 671601d71b8d, `B7.kicad_sch` 27f47de5b767, `B8.kicad_sch` 2e87f823c76a, `B9.kicad_sch` 66bc02f5775e, `B11.kicad_sch` d17ecad6702b |
-| board B (v1): DRC, error level (HV/MV/LV clearances from board/stimulus_b.kicad_dru) | PASS | DRC 0 errors (report checks/out/stimulus_b-drc.json) | 2026-12-10 | `stimulus_b.kicad_pcb` 86c0490d63b0, `stimulus_b.kicad_pro` 745ede3c8c66, `stimulus_b.kicad_dru` b7739e04e856 |
-| board B (v1): no via drill in an SMD pad | PASS | via in pad: 0 new, 0 baseline | 2026-12-10 | `stimulus_b.kicad_pcb` 86c0490d63b0 |
-| board B (v1): the custom DRC rules fire (same deliberate breaks as board A, in a copy) | PASS | rules fire: all cases PASS | 2026-12-10 | `stimulus_b.kicad_pcb` 86c0490d63b0, `stimulus_b.kicad_dru` b7739e04e856, `rules_fire.py` 72c47804c5cc |
-| board B (v1): DRC record, every severity, tied to the board's sha256; no part without a courtyard (front or back) | PASS | drc record: 0 errors, 0 unconnected, 139 warnings; no courtyard: none; board 86c0490d63b0 | 2026-12-10 | `stimulus_b.kicad_pcb` 86c0490d63b0, `stimulus_b.kicad_pro` 745ede3c8c66, `stimulus_b.kicad_dru` b7739e04e856, `drc_record.py` cd35559845b0 |
-| board B (v1): JLC rotation, origin and pin names from each part's EasyEDA footprint | PASS | jlc rotation: 85 parts measured, 12 need a correction, 0 problem(s) | 2026-12-10 | `stimulus_b.kicad_pcb` 86c0490d63b0, `jlc_rotation.py` cfd0ce3e0191, `netlist_XFMR.json` 399ee5d971ec |
+| board B (v1): DRC, error level (HV/MV/LV clearances from board/stimulus_b.kicad_dru) | PASS | DRC 0 errors (report checks/out/stimulus_b-drc.json) | 2026-12-10 | `stimulus_b.kicad_pcb` 242b34fed0b0, `stimulus_b.kicad_pro` 745ede3c8c66, `stimulus_b.kicad_dru` b7739e04e856 |
+| board B (v1): no via drill in an SMD pad | PASS | via in pad: 0 new, 0 baseline | 2026-12-10 | `stimulus_b.kicad_pcb` 242b34fed0b0 |
+| board B (v1): the custom DRC rules fire (same deliberate breaks as board A, in a copy) | PASS | rules fire: all cases PASS | 2026-12-10 | `stimulus_b.kicad_pcb` 242b34fed0b0, `stimulus_b.kicad_dru` b7739e04e856, `rules_fire.py` 72c47804c5cc |
+| board B (v1): DRC record, every severity, tied to the board's sha256; no part without a courtyard (front or back) | PASS | drc record: 0 errors, 0 unconnected, 139 warnings; no courtyard: none; board 242b34fed0b0 | 2026-12-10 | `stimulus_b.kicad_pcb` 242b34fed0b0, `stimulus_b.kicad_pro` 745ede3c8c66, `stimulus_b.kicad_dru` b7739e04e856, `drc_record.py` cd35559845b0 |
+| board B (v1): JLC rotation, origin and pin names from each part's EasyEDA footprint | PASS | jlc rotation: 85 parts measured, 12 need a correction, 0 problem(s) | 2026-12-10 | `stimulus_b.kicad_pcb` 242b34fed0b0, `jlc_rotation.py` cfd0ce3e0191, `netlist_XFMR.json` 399ee5d971ec |
 | parts: stress budget, every fitted part against its ratings at 345 V (normal) and 442 V (fault), -40..85 C | PASS | PASS stress budget | 2026-12-10 | `stress.py` e2ad759c844a, `netlist_XFMR.json` 399ee5d971ec |
 | datasheet index: docs/datasheets.md lists every fitted part's datasheet (for reviewers working from the repo) | PASS | PASS datasheet index: 54 parts | 2026-12-10 | `datasheets.py` 03c32b6e2d13, `gen_sch.py` 39a8d2d43530, `datasheets.md` 9c5163807754 |
 
-Written by `checks/run_all.py` at commit 0c98d8d. Don't edit by hand.
+Written by `checks/run_all.py` at commit aac79a6. Don't edit by hand.
 <!-- checks:end -->
 
 ## Bring-up results

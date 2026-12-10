@@ -141,7 +141,7 @@ def layout(variant, W, H):
         ("TVM", [(xd, 20.25), (xd, 23.45)], 0.5),
         ("SW", [(p1x - 10, qy), (p1x - 10, yt2)], 2.0),
         ("DMPD", [(T - 18.5 - 2.96, rows["DUMP"]), (T - 25.0 + 0.94, rows["DUMP"])], 0.5),
-        ("SCRK", scrk, 0.8),
+        ("SCRK", scrk, 2.0),   # v1 self-review F-B1 (owner 2026-12-10): the whole pulse runs here, as wide as SW
         ("VBAT_T1", [(t1x - 0.84 - 1.65, t1y - 1.45), (t1x - 0.84, t1y - 1.45)], 0.8),               # C2 pad 1 -> T1 pin 1
         ("SRC", [(s(30, 12)[0] - 0.94, s(30, 12)[1] + 0.95), (s(30, 12)[0] - 0.94, s(30, 12)[1] + 2.94)], 0.8),   # Q1 source -> R3 pad 1
         ("VBAT_T1", [(t1x - 1.69, 20.6), (t1x - 1.69, 22.05)], 0.8),                                  # trunk via -> F1 pad 2
