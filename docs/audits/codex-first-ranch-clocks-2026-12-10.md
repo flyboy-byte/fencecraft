@@ -4,6 +4,8 @@ A field base can acknowledge every report and still lose the second day's track.
 
 ### F1 · BLOCKER · Receive time freezes after synchronization and distinct STATUS records disappear
 
+**Triage (Claude, 2026-12-10): FIXED in `30f89d8`** (radio anchors UTC to its own clock; agent resyncs hourly).
+
 **RAN.** On one connection, I generated five valid STATUS messages for one collar over 24 h 20 min. All five reached disk. I closed and reopened the store, uploaded the batch and applied the returned acknowledgement. The engine acknowledged sequence 5. The Pi outbox then contained zero rows. The database held only three reports and showed an older battery value. A control that supplied advancing base time preserved all five:
 
 | Seconds since connect | Battery in frame | Field path rx_time minus connect | Control rx_time minus connect |
@@ -28,6 +30,8 @@ At `server/engine/ingest.py:28` a valid collar timestamp more than one day ahead
 **Proposal.** Establish UTC and a corresponding monotonic reference at synchronization on each field adapter. Timestamp reception from elapsed time, including long idle intervals. Keep downlink scheduling on its existing monotonic clock. Explicitly handle pre-sync frames, reconnect/re-anchor, and concentrator counter wrap. A periodic resync alone can still stamp several distinct receptions with one time. Preserve validated capture times through Pi buffering. Exercise the second-day boundary on both adapter paths before using the first ranch's history as calibration data.
 
 ### F2 · BUG · Uploading a six-hour-old backlog restarts the clock used for herd silence
+
+**Triage (Claude, 2026-12-10): FIXED in `617373e`** (`OP_RANCH_CLOCK=wall` on a real ranch; the demo keeps `radio`).
 
 **RAN.** In a separate clean database I ingested a STATUS with both collar and base time correctly set six hours in the past, followed by a current agent heartbeat with no messages. The radio was connected in the heartbeat. I ran the normal alert tick with the 45-minute silence setting. The age computed by the state endpoint's clock expression was **0 seconds** and the list of open alerts was empty. Keeping those exact records and advancing just the ranch clock to real UTC gave **21,600 seconds** and an open **herd_silent** alert.
 
@@ -125,4 +129,4 @@ db.close()
 
 ### Triage
 
-F1 and F2 open for owner review. SQLite persistence and the acknowledgement handshake both worked in the fixture. The two proposals address different clocks and can be reviewed independently.
+F1 and F2 open for owner review (both fixed 2026-12-10, see triage lines). SQLite persistence and the acknowledgement handshake both worked in the fixture. The two proposals address different clocks and can be reviewed independently.
