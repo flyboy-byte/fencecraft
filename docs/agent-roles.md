@@ -34,8 +34,8 @@ PLAN.md "Last session" block, and pick a task nobody has an open PR on.
 
 ## How work arrives
 - **Branch per task**, named `codex/<topic>` or `claude/<topic>`. Rebase on `main` before asking for merge so it
-  fast-forwards (the owner's preference); one topic per PR, small, finished. PROPOSED: this replaces "straight to main"
-  for Codex until the owner says otherwise (#99 covers Claude; Codex was already merged through PRs, e.g. #71).
+  fast-forwards (the owner's preference); one topic per PR, small, finished. Codex works this way, not straight to main
+  (#125, CHOSEN owner 2026-12-10) (#99 covers Claude; Codex was already merged through PRs, e.g. #71).
 - PR body: fill the template ([.github/pull_request_template.md](../.github/pull_request_template.md)): what and why, which
   room, the command that proves it. Say what you did **not** run.
 - Anything an agent suggests that looks like a decision is marked PROPOSED (agent name), never as the owner's choice.
@@ -47,8 +47,7 @@ All of [AGENTS.md](../AGENTS.md) "Core design rules" and [CONTRIBUTING.md](../CO
 1. **Cows choose their own movement** (#97). Nothing in code, sim or docs moves a cow toward a paddock; a move changes the
    enclosure and collar cues only.
 2. **Demos and results are never staged.** No scripted herd, no hand-placed cow, no tuned seed shown as typical, no
-   number that wasn't produced by the real firmware and engine on a run you can name. (Owner's standing rule as
-   relayed on 2026-12-10; it has no decisions row yet.)
+   number that wasn't produced by the real firmware and engine on a run you can name. (#126, CHOSEN owner 2026-12-10.)
 3. **Pulse limits are compile-time constants.** Never OTA-settable, never raised to make a test pass.
 4. **No deploys, orders, posts to openpasture, or GitHub comments outside your PR** without the owner's word. The repo is
    public: whatever is pushed is published.
@@ -58,7 +57,7 @@ All of [AGENTS.md](../AGENTS.md) "Core design rules" and [CONTRIBUTING.md](../CO
 ## Codex quick start
 ```sh
 git fetch --all && gh pr list                                    # who is working on what
-cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests   # 58 tests, 0 failed checks
+cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build && firmware/build/op_tests   # 62 tests, 0 failed checks
 python -m venv .venv && .venv/bin/pip install -e '.[dev]'
 .venv/bin/pytest -q tests/<file>.py                               # the one file you touched (owner's rule: reason first, test last)
 .venv/bin/pytest -q -m "not db and not native and not browser"    # fast set, no Docker
