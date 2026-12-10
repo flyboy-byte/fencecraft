@@ -320,13 +320,17 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--cow", action="append", default=[], metavar="NAME=VALUE")
     ap.add_argument("--fence", action="store_true", help="also B1-B6 (needs a firmware build)")
-    ap.add_argument("--fence-seeds", type=int, nargs="+", default=[1, 2, 3],
-                    help="seeds of the fence runs (B, G1): fit on some, score once on the others (F8)")
+    ap.add_argument("--fence-seeds", type=int, nargs="+", default=None,
+                    help="seeds of the fence runs (B, G1): fit on some, score once on the others (F8). "
+                         "Default: --seed, --seed+1, --seed+2 (1 2 3 for seed 1). Before 2026-12-10 the default was always "
+                         "1 2 3, so --seed 2 and --seed 3 re-ran the same fence runs")
     ap.add_argument("--skip-behaviour", action="store_true")
     ap.add_argument("--classes", action="store_true", help="cattle classes C1-C7")
     ap.add_argument("--fence-classes", action="store_true", help="D1-D2: dry cows against pairs behind the fence")
     ap.add_argument("--out", default="runs/calibrate")
     a = ap.parse_args(argv)
+    if a.fence_seeds is None:
+        a.fence_seeds = [a.seed, a.seed + 1, a.seed + 2]
     Path(a.out).mkdir(parents=True, exist_ok=True)
     rows = [] if a.skip_behaviour else behaviour(a)
     if a.fence:
