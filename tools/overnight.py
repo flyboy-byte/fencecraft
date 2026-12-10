@@ -76,7 +76,7 @@ class Run:
             self.code = self.dir / "code"
             if not self.code.exists():
                 self.code.mkdir()
-                tar = subprocess.run(["git", "-C", str(ROOT), "archive", "HEAD", "sim", "tools"], capture_output=True)
+                tar = subprocess.run(["git", "-C", str(ROOT), "archive", "HEAD", "sim", "tools", "firmware"], capture_output=True)  # firmware: ranchfile reads sim.cpp
                 subprocess.run(["tar", "-x", "-C", str(self.code)], input=tar.stdout, check=True)
                 src = Path(self.lib) if self.lib else ROOT / "firmware/build/sim/libopsim.so"
                 if src.exists():

@@ -41,6 +41,10 @@ broad random-seed failure hunting (the lab did it).
   for the integrated arms, so use `--seeds 12` first. Run `bench` before choosing.
 
 ## How to run
+One command for the whole night, in this order, laptop kept awake: `tools/overnight_night.sh` (log and reports in
+`runs/overnight/night-<date>/`; rerun with the same date to resume). Smoke-tested 2026-12-10 at tiny sizes: all
+ablation arms, stepcheck and sensitivity complete (before that, `--snapshot` left out `firmware/` and every collar arm
+crashed). The steps one by one:
 ```
 python -m venv .venv && .venv/bin/pip install -e '.[dev]'          # once, if not done
 cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build
