@@ -21,6 +21,10 @@ class Settings:
     silent_min: int = 45         # a collar silent this long (at least 4 report intervals)
     base_offline_s: int = 180
     pulses_per_day: int = 5      # welfare flag
+    # Ranch clock (Codex #92 F2): "wall" on a real ranch, the engine's own UTC, so an old backlog arriving after an
+    # outage can't wind the clock back and hide silence; "radio" takes it from the newest message (the demo's
+    # simulated ranch runs on its own clock).
+    ranch_clock: str = "radio"
     # Public demo (server/engine/public.py, #59). Off on a real ranch.
     public: bool = False         # anyone may watch and edit fences and names without logging in
     sandbox_presets: Path = Path(__file__).resolve().parents[2] / "sim" / "ranches"
@@ -45,6 +49,7 @@ class Settings:
         s.tick_s = float(e("OP_TICK_S", s.tick_s))
         s.silent_min = int(e("OP_SILENT_MIN", s.silent_min))
         s.pulses_per_day = int(e("OP_PULSES_PER_DAY", s.pulses_per_day))
+        s.ranch_clock = e("OP_RANCH_CLOCK", s.ranch_clock)
         s.public = e("OP_PUBLIC", "") == "1"
         s.sandbox_presets = Path(e("OP_SANDBOX_PRESETS", str(s.sandbox_presets)))
         s.sandbox = e("OP_SANDBOX", "") == "1"

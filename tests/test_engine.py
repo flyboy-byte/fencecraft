@@ -1033,3 +1033,19 @@ def test_a_cow_behind_the_moving_line_is_shown_and_clears_when_she_is_back(app):
     assert ("behind_line", 1000) not in open_alerts(app, h)
     feed.send(feed.event(1000, T0 + 300, 14, 3, value=v))  # an older BEHIND arriving late
     assert ("behind_line", 1000) not in open_alerts(app, h)
+
+
+def test_old_backlog_does_not_wind_back_a_real_ranch_clock(app):
+    """Codex #92 F2: the base comes back after six hours and uploads what it held. On a real ranch (wall clock) the
+    records keep their old times and the herd still shows as silent until a collar is heard now."""
+    app.settings.ranch_clock = "wall"  # the same object create_app closed over
+    h, feed = login(app), Feed(app)
+    old = int(time.time()) - 6 * 3600
+    feed.send(*[feed.status(c, old) for c in (1000, 1001, 1002)])
+    st = app.get("/api/state", headers=h).json()
+    assert abs(st["ranch_time"] - time.time()) < 5
+    tick(app)
+    assert open_alerts(app, h) == {("herd_silent", None)}
+    feed.send(feed.status(1000, int(time.time())))
+    tick(app)
+    assert ("herd_silent", None) not in open_alerts(app, h)

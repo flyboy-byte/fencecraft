@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import logging
 import struct
+import time
 from datetime import datetime, timezone
 
 import psycopg
@@ -154,7 +155,8 @@ def report_times(items: list[dict]) -> set[int]:
     return {t for t in out if EARLIEST - 86400 * 365 * 60 < t < MAX_BASE_CLOCK}
 
 
-def ingest(db, base_id: str, store_id: str, stats: dict, items: list[dict], *, sim_clock=None) -> int:
+def ingest(db, base_id: str, store_id: str, stats: dict, items: list[dict], *, sim_clock=None,
+           wall_clock=False) -> int:
     """Apply a batch; returns the highest sequence number the agent may now delete."""
     db.ensure_partitions(report_times(items))
     with db.connection() as conn:
@@ -182,6 +184,8 @@ def ingest(db, base_id: str, store_id: str, stats: dict, items: list[dict], *, s
         if sim_clock is not None:
             ranch_s, speed, paused = sim_clock
             set_ranch_clock(conn, ranch_s, speed=speed, paused=paused, sandbox=True, heartbeat=True)
+        elif wall_clock:  # a real ranch: old records are stored as they were, the clock stays now (Codex #92 F2)
+            set_ranch_clock(conn, int(time.time()))
         elif clock:
             set_ranch_clock(conn, clock)
         alerts.note_heard(conn, heard)

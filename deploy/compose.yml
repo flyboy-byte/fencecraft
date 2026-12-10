@@ -43,6 +43,7 @@ services:
       OP_NTFY_TOKEN: ${OP_NTFY_TOKEN:-}
       # Public demo (#59): anyone watches and edits fences; visitors logged by IP. Never on a real ranch.
       OP_PUBLIC: ${OP_PUBLIC:-0}
+      OP_RANCH_CLOCK: ${OP_RANCH_CLOCK:-wall}   # radio: the simulated demo ranch's own clock
       OP_PUBLIC_EDITS: ${OP_PUBLIC_EDITS:-20}
       OP_VISITOR_DAYS: ${OP_VISITOR_DAYS:-30}
       # Only the proxy on this machine can reach the port, so its X-Forwarded headers are believed.

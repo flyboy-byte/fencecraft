@@ -186,6 +186,8 @@ Limits: a mark can't be moved or renamed (delete and add); marks are not in the 
 | Hasn't moved | a collar still for 8 h while 85 % of the herd moved 100 m+ | it moves |
 | Rotation needs you | a rotation step can't start (no lane, a move under way) | the step starts |
 
+**Ranch clock** (`OP_RANCH_CLOCK`, Codex #92 F2): silence and other time-based rules run on the ranch clock. `wall` (the compose default for a real ranch) is the engine's own UTC, so a backlog uploaded after an outage keeps its old times and can't wind the clock back. `radio` (the default outside compose, used by the public demo) takes it from the newest message, because the simulated ranch runs on its own clock. Sandboxes use the simulator's clock either way.
+
 `OP_NTFY_URL` turns on pushes. Messages hold animal names and numbers, never positions. The queue goes most urgent
 first. Up to five at once go one by one; more: escapes still go alone (up to five), the rest as one message that names
 every alert (`alerts.bundle`). Each alert's `phone` in `/api/alerts`: off, muted, sent, unsent (cleared first), failed,

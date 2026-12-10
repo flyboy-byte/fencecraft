@@ -353,7 +353,8 @@ def create_app(settings: Settings) -> FastAPI:
     # ---- base agent ----
     @app.post("/api/agent/ingest", dependencies=[Depends(agent)])
     def agent_ingest(batch: AgentBatch, d: Database = Depends(db)):
-        acked = ingest(d, "base1", batch.store_id, batch.stats, [i.model_dump() for i in batch.items])
+        acked = ingest(d, "base1", batch.store_id, batch.stats, [i.model_dump() for i in batch.items],
+                       wall_clock=settings.ranch_clock == "wall")
         if batch.items:
             state["rev"] += 1
         return {"acked": acked}
