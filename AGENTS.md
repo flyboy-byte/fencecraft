@@ -35,6 +35,9 @@ Authoritative for all agents (Claude, Codex, others). `CLAUDE.md` imports this f
   severity tags, [TEMPLATE.md](docs/audits/TEMPLATE.md), triage). Findings are proposals; don't rewrite decisions, ROADMAP or PLAN; the owner
   picks what to act on. Contributing (both lanes): [CONTRIBUTING.md](CONTRIBUTING.md).
 
+- **Three agents work here (Claude, Codex, ChatGPT) plus the owner:** lanes, how work arrives and starter tasks for Codex are in
+  [docs/agent-roles.md](docs/agent-roles.md) (PROPOSED, 2026-12-10). Two agents never edit one room's files at once; check `gh pr list` first.
+
 ## Where state lives (keep these current; a stale one is a bug)
 | When this happens | Update |
 |---|---|

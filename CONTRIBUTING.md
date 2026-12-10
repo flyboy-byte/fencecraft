@@ -6,7 +6,7 @@ Reviewing rather than changing code? Go to [docs/audits/README.md](docs/audits/R
 ## 1. Pick your lane
 | You are | How your work arrives | Where you start |
 |---|---|---|
-| **The owner's own agents** (Claude Code, Codex sessions he runs) | Commit straight to `main`, no PRs (#99) | [AGENTS.md](AGENTS.md), then PLAN.md "Next" (take the top open item) |
+| **The owner's own agents** (Claude Code, Codex sessions he runs) | Claude: straight to `main`, no PRs (#99). Codex: a `codex/<topic>` branch and a PR rebased to fast-forward (#125, [agent-roles.md](docs/agent-roles.md)) | [AGENTS.md](AGENTS.md), then PLAN.md "Next" (take the top open item) |
 | **Anyone else** (a person, or an AI agent acting for one) | Fork and open a pull request; the template asks the questions | This page, then an issue labelled `good first issue` or `help wanted`, or open one first for anything bigger than a fix |
 
 Owner's agents share one checkout: run `git status` before you start, and never overwrite another agent's uncommitted
