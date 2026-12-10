@@ -11,7 +11,10 @@ Refuses (exit 1, every reason listed) unless:
   - the latest round in AUDIT.md (the highest round number, wherever it sits in the file) names a commit after which only
     notes (*.md), check scripts and reviewers' audit folders changed, and has no open BLOCKER or BUG;
   - every release input has a matching hash in a passing check and a unique output name;
-  - REV is not already used (fab/REV/ absent, REV not in STATE.md's "Revisions used" line).
+  - REV is not already used: not in STATE.md's "Revisions used" line, and fab/REV/ is absent or not ordered.
+A revision is used once it is ORDERED (owner, 2026-12-10: "Why couldn't we keep pushing updates to the same version").
+Until then, a new release of the same REV replaces fab/REV/ (git keeps the old one): fab/REV/README.md must still say
+"Not ordered yet". Writing the order number into that README (and REV into "Revisions used") freezes it for good.
 On success writes fab/REV/RELEASE.json (commit, hashes, checks) and reminds you what to record."""
 import datetime, hashlib, json, os, re, shutil, subprocess, sys
 
@@ -115,15 +118,24 @@ def main(rev, files):
     except OSError:
         why.append('no AUDIT.md')
     used = re.search(r'Revisions used[^:]*:(.*)', open('STATE.md').read()) if os.path.exists('STATE.md') else None
-    if os.path.exists(os.path.join('fab', rev)) or (used and re.search(rf'(?<![\w.]){re.escape(rev)}(?![\w.])', used.group(1))):
-        why.append(f'revision {rev} is already used; pick the next one')
+    dst = os.path.join('fab', rev)
+    readme = os.path.join(dst, 'README.md')
+    unordered = os.path.isfile(readme) and 'Not ordered yet' in open(readme).read()
+    if (os.path.exists(dst) and not unordered) or (used and re.search(rf'(?<![\w.]){re.escape(rev)}(?![\w.])', used.group(1))):
+        why.append(f'revision {rev} is already used (ordered); pick the next one')
     if why:
         print(f'REFUSED: revision {rev} is not ready to order')
         for w in why:
             print('  - ' + w)
         return 1
-    dst = os.path.join('fab', rev)
-    os.makedirs(dst)
+    if os.path.exists(dst):                       # an unordered earlier release of this REV: replace it, keep its README
+        keep = open(readme).read()
+        shutil.rmtree(dst)
+        os.makedirs(dst)
+        open(readme, 'w').write(keep)
+        print(f'replacing the unordered release in {dst}/ (README kept: update its commit and check table)')
+    else:
+        os.makedirs(dst)
     for f in files:
         shutil.copy2(f, dst)
     json.dump({'revision': rev, 'date': datetime.date.today().isoformat(), 'commit': head,
