@@ -1,0 +1,15 @@
+{
+ "errors": 0,
+ "unconnected": 0,
+ "signal_vias": 53,
+ "vias": 96,
+ "W": 60.0,
+ "H": 52.0,
+ "variant": "P",
+ "solid_gnd_pads": [
+  "R15.2",
+  "Q6.2",
+  "C20.2",
+  "R10.2"
+ ]
+}

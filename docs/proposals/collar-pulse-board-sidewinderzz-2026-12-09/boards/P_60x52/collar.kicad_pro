@@ -1,0 +1,182 @@
+{
+ "meta": {
+  "filename": "collar.kicad_pro",
+  "version": 3
+ },
+ "net_settings": {
+  "classes": [
+   {
+    "name": "Default",
+    "clearance": 0.25,
+    "track_width": 0.3,
+    "via_diameter": 0.7,
+    "via_drill": 0.35,
+    "priority": 2147483647
+   },
+   {
+    "name": "HV",
+    "clearance": 2.6,
+    "track_width": 0.8,
+    "via_diameter": 0.8,
+    "via_drill": 0.4,
+    "priority": 0
+   },
+   {
+    "name": "MV1",
+    "clearance": 1.3,
+    "track_width": 0.3,
+    "via_diameter": 0.8,
+    "via_drill": 0.4,
+    "priority": 1
+   },
+   {
+    "name": "MV2",
+    "clearance": 1.3,
+    "track_width": 0.3,
+    "via_diameter": 0.8,
+    "via_drill": 0.4,
+    "priority": 2
+   },
+   {
+    "name": "MV3",
+    "clearance": 0.65,
+    "track_width": 0.3,
+    "via_diameter": 0.8,
+    "via_drill": 0.4,
+    "priority": 3
+   },
+   {
+    "name": "PWR",
+    "clearance": 0.25,
+    "track_width": 0.8,
+    "via_diameter": 0.8,
+    "via_drill": 0.4,
+    "priority": 4
+   }
+  ],
+  "meta": {
+   "version": 4
+  },
+  "netclass_patterns": [
+   {
+    "netclass": "HV",
+    "pattern": "HV"
+   },
+   {
+    "netclass": "HV",
+    "pattern": "SEC"
+   },
+   {
+    "netclass": "HV",
+    "pattern": "SA"
+   },
+   {
+    "netclass": "HV",
+    "pattern": "SB"
+   },
+   {
+    "netclass": "HV",
+    "pattern": "SW"
+   },
+   {
+    "netclass": "HV",
+    "pattern": "DMPD"
+   },
+   {
+    "netclass": "MV1",
+    "pattern": "OV1"
+   },
+   {
+    "netclass": "MV1",
+    "pattern": "VS1"
+   },
+   {
+    "netclass": "MV1",
+    "pattern": "GF1"
+   },
+   {
+    "netclass": "MV1",
+    "pattern": "LC1"
+   },
+   {
+    "netclass": "MV2",
+    "pattern": "TVM"
+   },
+   {
+    "netclass": "MV2",
+    "pattern": "OV2"
+   },
+   {
+    "netclass": "MV2",
+    "pattern": "VS2"
+   },
+   {
+    "netclass": "MV2",
+    "pattern": "GF2"
+   },
+   {
+    "netclass": "MV2",
+    "pattern": "DM1"
+   },
+   {
+    "netclass": "MV2",
+    "pattern": "LC2"
+   },
+   {
+    "netclass": "MV3",
+    "pattern": "OV3"
+   },
+   {
+    "netclass": "MV3",
+    "pattern": "VS3"
+   },
+   {
+    "netclass": "MV3",
+    "pattern": "GF3"
+   },
+   {
+    "netclass": "MV3",
+    "pattern": "LC3"
+   },
+   {
+    "netclass": "PWR",
+    "pattern": "VBAT"
+   },
+   {
+    "netclass": "PWR",
+    "pattern": "GND"
+   },
+   {
+    "netclass": "PWR",
+    "pattern": "DRAIN"
+   },
+   {
+    "netclass": "PWR",
+    "pattern": "SRC"
+   },
+   {
+    "netclass": "PWR",
+    "pattern": "SCRK"
+   },
+   {
+    "netclass": "PWR",
+    "pattern": "RET"
+   },
+   {
+    "netclass": "PWR",
+    "pattern": "E2"
+   }
+  ]
+ },
+ "board": {
+  "design_settings": {
+   "rules": {
+    "min_clearance": 0.2,
+    "min_track_width": 0.2,
+    "min_via_diameter": 0.6,
+    "min_through_hole_diameter": 0.3,
+    "min_copper_edge_clearance": 0.5
+   }
+  }
+ }
+}
