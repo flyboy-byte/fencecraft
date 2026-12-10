@@ -1,11 +1,12 @@
 # STATE — Open Pasture pulse board
 
-Status (2026-12-09, after the engineering audit): **Rev A bench board; E1-E12 done (`review/ENGINEERING-AUDIT.md`, summary at the end), no BLOCKER; F1 (1 A fuse) added and D4 swapped to S5MC with the owner's yes; 12 checks pass; not released, not ordered.** Next: the owner's call on the order gate (an independent review of E1-E12) or the order.
+Status (2026-12-10): **Direction (owner LEANING, #120): v1 is the collar-size board, rev B, ordered once, after more engineering and audits.** Starting from `collar/` (PR #80 layout, pre-F1/D4). Rev A (95 × 83 bench) not ordered; its letter is burned.
+~~Status (2026-12-09, after the engineering audit): **Rev A bench board; E1-E12 done (`review/ENGINEERING-AUDIT.md`, summary at the end), no BLOCKER; F1 (1 A fuse) added and D4 swapped to S5MC with the owner's yes; 12 checks pass; not released, not ordered.** Next: the owner's call on the order gate (an independent review of E1-E12) or the order.~~
 ~~Status (2026-12-09, after round 4): **Rev A bench board, 95 × 83 mm (3.74 × 3.27 in); four layout/document audit rounds done, all findings fixed or accepted; NOT ordering yet (owner, #118): the electrical engineering audit series comes first (`review/ENGINEERING-AUDIT.md`, E1-E12, datasheets in each pack, no testing). Not released, not ordered.**~~
 ~~Status (2026-12-09, after round 1): **Rev A bench board, 95 × 83 mm, round-1 findings fixed and the documentation set written; round 2 not yet run; not released, not ordered.** Owner 2026-12-08: "just make the pulse board ... figure out how to order it". Board: `board/stimulus_a.kicad_pcb` from `gen/gen_board_a.py`; fab: `gen/fab_a.py` → `gen/out/fab_a/` (byte-stable). Docs: schematic `board/sch_a/schematic_a.pdf`, `docs/` (guide, assembly, handling, bring-up, pin check, changelog). Next: audit round 2 (ideally a reviewer who can open KiCad), then `checks/release.py A ...`, then the owner orders (ORDERS.md). Order gate vs use gate: PLAN.md. Older picture (six options): `options/README.md`, BLOCKS.md.~~
 ~~Status (2026-12-09): **Rev A bench board laid out, routed and DRC-clean; fab files built and checked; not released, not ordered.** Owner 2026-12-08: "just make the pulse board ... figure out how to order it" (candidate A only, XFMR netlist). Board: `board/stimulus_a.kicad_pcb` from `gen/gen_board_a.py`; fab files: `gen/fab_a.py` → `gen/out/fab_a/`. Next: one audit round (AUDIT.md), then `checks/release.py A ...`, then the owner orders (steps in ORDERS.md). Older picture (six options): `options/README.md`, BLOCKS.md.~~
 ~~Status (2026-12-08): Stage 1, collar pulse stage, six output options + MARXE, none chosen, nothing built.~~
-Revision in progress: A (bench board, candidate A)   Revisions used (never reused): none
+Revision in progress: B (collar-size, #120)   Revisions used (never reused): A (bench 95 × 83, designed 2026-12-09, never ordered)
 Review pages: rev A fit check and renders, https://claude.ai/artifact/XVqUm4gVV8GTcwfhKS9gLJ (2026-12-09, page source `renders/A/index.html`)
 
 ## Skill check (2026-12-09, owner asked "are you following the PCB skill pretty close?")
@@ -99,6 +100,8 @@ Mark a stage done only when its exit condition is true. Strike through, don't de
   spark, a fence tester and stored energy from the cap voltage; no scope purchase.
 - **No hardware rate limit** (owner, 2026-12-08): firmware limits are enough; a frozen MCU stops the ARM wave, which stops charging.
 - **Levels 0.25 / 0.5 / 1.0 J** (owner, 2026-12-08), firmware `LEVEL_ENERGY_MJ`.
+- **Rev B lives in the collar's top unit; smallest board that routes** (owner, 2026-12-10, "Top unit, smallest board"): not the counterweight pod. Target ~57 × 55 mm (2.24 × 2.17 in) before F1, the SMC D4, J2 and the lamp are added back.
+- **Rev B keeps the 6-pad bench header J2 and the charged lamp (D20 + R400-R430)** (owner, 2026-12-10, both "Recommended"): rev B is bench-tested first with a multimeter and the ESP32 sketch, then goes on the collar; the lamp is the only no-meter warning that the store is live, plus a ~32 s passive bleed.
 - **D4 = S5MC (5 A, 150 A surge), not US1M** (owner, 2026-12-09, "Swap to S5MC"; audit E7-1): D4 carries the freewheel current after every pulse, up to 262 A, and 28 A for ~24 ms with open electrodes.
 - **F1, a 1 A fast fuse on the charger branch** (owner, 2026-12-09, "Add a ~1 A fuse"; audit E4-1): a shorted Q1 would otherwise put ~6 W in R3 with nothing to stop it. Littelfuse 0466001.NRHF, net VBAT_T1.
 - **Skip perfboard; rev A is a JLC-assembled bench PCB** (owner, 2026-12-08), replacing stage 0 (#48 LEANING).
