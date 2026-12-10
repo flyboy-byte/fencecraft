@@ -134,6 +134,14 @@ points for auditors), store 10 + 5 µF (#121), T2 core note (EI steel and nanocr
 (`hardware/stimulus/docs/v1-layout-brief.md`). Layout runs L1-L8 in `hardware/stimulus/STATE.md`: best is **68 × 60 mm (2.68 × 2.36 in), 0 DRC
 errors, 4 open connections** (U2 GND pin, VCAP_ADC, HIT to J1/J2); 62, 65 and 70 mm wide and pre-routing were worse. Next: hand-route
 those 4 in `gen/gen_board_b.py`, then renders and the fit check with the owner. Nothing ordered; release.py not run.
+**Later the same day:** v1 fully routed at 68 × 60, 0 errors, 0 open (H13), 18 checks pass, fit-check page with renders
+(`hardware/stimulus/STATE.md`). Codex #89 (checked): it does not fit the v0 top unit (29 mm clear height; ~26 mm under the
+board plus top parts, T2 ~45 mm cube). **Owner chose: grow the top unit around rev B + T2 (#127).** Next: resize the top-unit
+CAD around the board, T2 and cells, re-check balance (#89 F2), then fab files for rev B. PRs #78-#91 all merged (Codex audits
+#89-#91 as records; their findings open for the owner). Fixed #90 F2: a failed GPS suspend left the GPS rail off for good
+(`firmware/collar/src/board_hal.cpp`; builds for the Wio, not run on a board). Open from Codex: #90 F1 (a fallback battery
+or temperature reading can clear a real alert), #91 F1 (walk replay motion mode 0 vs the Wio's 1), #91 F2 (walk page calls a
+clean 30 m walk "standing"), #89 F3 (first-100 cost leaves out the pulse stage).
 
 ## Last session (2026-12-09)
 **Overnight runner (2026-12-10, owner asked):** `tools/overnight.py` (bench, ablation, sensitivity, stepcheck; assessment in `docs/research/overnight-compute-2026-12-10.md`). Tested on tiny runs only; nothing run at scale or on the owner's laptop (start with `bench`). Also fixed: `calibrate --seed N` now moves the fence seeds (they were always 1 2 3).

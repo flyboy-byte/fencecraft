@@ -158,7 +158,7 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
 | W3 | T2 core: EI steel or nanocrystalline | both open (owner, "Keep both open") | Decided at the first wound sample; not a board change |
 | W4 | Top-unit arrangement (side by side vs stacked) | held (owner, "Reason more") | Waits for T2's real size |
 | W5 | Power feed (split at the cell vs via the Wio) | both kept on the board (J3 and J1 VBAT) | Deferred by him; no layout change either way |
-| W6 | Fit check of the routed v1: 68 × 60 mm, store ~26 mm below, T2 (~45 mm cube) beside (page in the header) | fab files wait | Owner, 2026-12-10: "Not sure yet" (looking at the page and the enclosure ideas first). Options he saw: fits → fab files; too deep → caps flat; too big → 65 mm |
+| W6 | Fit check of the routed v1: 68 × 60 mm, store ~26 mm below, T2 (~45 mm cube) beside (page in the header) | fab files wait | Owner, 2026-12-10: "Not sure yet"; then, after Codex #89 F1 (rev B + T2 do not fit the v0 top unit's 29 mm), **chose: grow the top unit (#127)**, board unchanged. Next: top-unit CAD resized, balance re-checked, then fab files |
 
 ## v1 layout attempts (2026-12-10, from `docs/v1-layout-brief.md`; drafts, nothing ordered)
 | Run | Size | Change | Result |

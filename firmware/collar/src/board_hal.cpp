@@ -120,6 +120,9 @@ void BoardHal::gnss_power(bool on) {
   if (failed_ & P_GNSS) return;
   int rc = pm_device_action_run(kGnss, on ? PM_DEVICE_ACTION_RESUME : PM_DEVICE_ACTION_SUSPEND);
   if (rc && rc != -EALREADY && !(failed_ & P_GNSS_PM)) {
+    // Codex #90 F2: on a failed suspend the rail was already switched off above, and once P_GNSS_PM is set it is never
+    // written again, so "left on" really left it off for good (no fixes, collar in SAFE). Switch it on before giving up.
+    gpio_pin_set_dt(&kGnssEnable, 1);  // the rail only: gnss_on_ still follows what the core asked for
     failed_ |= P_GNSS_PM;  // it stays powered: costs battery, never a missed fix
     LOG_WRN("gnss power control: %d (left on)", rc);
   }
