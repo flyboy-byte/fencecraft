@@ -112,7 +112,7 @@ collar's belief). Findings (Claude, seeds 1-2, so SEEN not settled):
 - Clean runs (Starting paddock; big paddock then guided move into it; plain send) **do not strand cows**: all moves
   completed, every step-out returned within minutes. The cow model and the move logic held up in these.
 - **GPS sleep is what lets cows out.** Same seed, 4 days: demo preset (`gnss_mode = 1`, owner 2026-12-04, battery) 29
-  line crossings and 4 escapes; continuous GPS 11 crossings, 0 escapes. A firmware power setting, not the cows.
+  line crossings and 4 escapes; continuous GPS 11 crossings, 0 escapes. A firmware power setting, not the cows. **Presets now continuous GPS (owner, #122).**
 - **The app contradicted the firmware.** The "Outside the fence" card said the collar stays quiet after an escape; since
   #112 it guides her home (sound while she heads further out, 30 min). Card now says which case (escaped vs fence
   switched on while outside, which really is silent).
