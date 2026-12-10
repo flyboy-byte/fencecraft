@@ -413,6 +413,9 @@ def cap_keepouts(board, fps):
         board.Add(z)
 
 
+PRE_NEG = []   # L8: pre-routing HIT + VCAP_ADC made it worse (10 open vs 4); hook kept
+
+
 def write_base(variant, W, H, out):
     os.makedirs(out, exist_ok=True)
     board, fps, nets, L, overflow = build(variant, W, H)
@@ -421,6 +424,11 @@ def write_base(variant, W, H, out):
     gnd_vias(board, fps)
     cap_keepouts(board, fps)
     edge_via_strips(board, W, H)
+    if PRE_NEG:   # rev B: nets Freerouting kept leaving open at 68 x 60 (L6) are routed first, locked
+        sys.path.insert(0, os.path.join(STIM, "checks")); import finish_routes
+        finish_routes.CLEAR = 0.3
+        finish_routes.CLEAR_BY_NET = {n: PAIR_MIN[(c, "LV")] for c, (nl, _, _) in CLASSES.items() if (c, "LV") in PAIR_MIN for n in nl}
+        finish_routes.negotiate(board, PRE_NEG)
     silk(board, L, W, H)
     path = os.path.join(out, "collar.kicad_pcb")
     project(path.replace(".kicad_pcb", ".kicad_pro"))

@@ -105,6 +105,13 @@ single-channel case; BW250 needed hopping. SF9 vs SF8 (OpenCollar's plan) is pic
 Not yet: the simulator still models SF8/BW250 (82 vs 77 ms a status frame, receive sensitivity fixed at -124 dBm either
 way), `tools/battery_budget.py` likewise.
 
+## Last session (2026-12-10)
+Pulse board v1 (rev B, #120): engineering topics 1-4 reasoned and written (`hardware/stimulus/review/v1-engineering-log-2026-12-10.md`, 14 weak
+points for auditors), store 10 + 5 µF (#121), T2 core note (EI steel and nanocrystalline kept open, owner), layout brief
+(`hardware/stimulus/docs/v1-layout-brief.md`). Layout runs L1-L8 in `hardware/stimulus/STATE.md`: best is **68 × 60 mm (2.68 × 2.36 in), 0 DRC
+errors, 4 open connections** (U2 GND pin, VCAP_ADC, HIT to J1/J2); 62, 65 and 70 mm wide and pre-routing were worse. Next: hand-route
+those 4 in `gen/gen_board_b.py`, then renders and the fit check with the owner. Nothing ordered; release.py not run.
+
 ## Last session (2026-12-09)
 **Pulse board v1 (2026-12-10, #120):** the one board we order is a merge of the proof design (old rev A) and PR #80's collar layout, letter B, middle size, in the top unit; keeps J2 and the lamp. Owner: reason through the engineering before choosing one layout. Topics in order: HV isolation, store caps, pulse loop, wires and edges, then size (`hardware/stimulus/STATE.md`). First draft route 59 × 56: 24 DRC errors, not chased. PR #80 closed with a thank-you (owner OK), its content on main. Settled 2026-12-10: power feed splits at the cell (LEANING); store 10 + 5 µF KNSCHA, 0.73 J, worst fault 0.98 J (#121, CHOSEN). Collar architecture A (LEANING): pulse stage and T2 in the top unit, electrodes run down the strap from it (as eShepherd, Nofence and the owner's field photo). Topic 4 (2026-12-10): T2 core reasoned (`hardware/stimulus/docs/t2-core-2026-12-10.md`; EI steel and nanocrystalline kept open; T2 must give ≥ 7 µH series L); Wio L1 measured from Seeed's DXF (50.8 × 52 mm; its 4 pads are all the pulse board's); box arrangement held until T2 is real. All v1 layout constraints in `hardware/stimulus/docs/v1-layout-brief.md`. Audit trail with 14 weak points: `hardware/stimulus/review/v1-engineering-log-2026-12-10.md`.
 

@@ -160,10 +160,12 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
 
 | L5 | 68 × 60 | +3 mm more (owner: "Widen to ~68-70 mm") | **0 errors**, 4 unconnected; but C1 (charger input cap) ~13 mm from T1 pin 1: brief's tight hot loop broken |
 | L6 | 68 × 60 | bulk caps placed first at T1 (C2 5.5 mm, C1 7.9 mm from pin 1); F1 its own later group; GND via stubs now avoid other pads (latent: the packer never saw them) | **0 errors**, 4 unconnected (U2 GND pin, VCAP_ADC, HIT to J1/J2) |
+| L7 | 70 × 60 | +2 mm more | 0 errors, **7** unconnected (charger cluster). Worse: width past 68 doesn't help; 68 × 60 kept |
+| L8 | 68 × 60 | HIT and VCAP_ADC pre-routed with `finish_routes.negotiate()` (locked) | 1 error, **10** unconnected: the locked nets took others' paths. Reverted (`PRE_NEG = []`), L6 board kept |
 
 Reading: the HV side meets the brief (trunk on F.Cu, D4 at P1, only cap pads and GND on B.Cu under the caps; DRC clean there).
 The leftovers are all in the low-voltage cluster on the left, and they move from run to run: the cluster is full at this width.
-Next options: give the cluster room (68-70 mm wide, still middle-sized) or hand-route the 4-5 stragglers at 65 mm.
+~~Next options: give the cluster room (68-70 mm wide) or hand-route at 65 mm.~~ Owner chose widen (2026-12-10); 68 × 60 is best (L6), 70 is worse (L7). **Next:** finish L6's 4 open connections (U2's GND pin, VCAP_ADC, HIT to J1 and J2) by hand routes in the generator, one at a time, checking each doesn't push another net out; then the renders and the fit check with the owner.
 Freerouting's 0.15-0.18 mm pad-entry slivers are fabricable at JLC (min ~0.1 mm, inferred from their published capability) but under this board's own 0.2 mm floor.
 
 ## Open questions (with Claude's proposed default)
@@ -197,11 +199,11 @@ Freerouting's 0.15-0.18 mm pad-entry slivers are fabricable at JLC (min ~0.1 mm,
 | board A: no via drill in an SMD pad | PASS | via in pad: 0 new, 0 baseline | 2026-12-09 | `stimulus_a.kicad_pcb` 4812ee137c67 |
 | board A: JLC rotation, origin and pin names from each part's EasyEDA footprint | PASS | jlc rotation: 85 parts measured, 12 need a correction, 0 problem(s) | 2026-12-09 | `stimulus_a.kicad_pcb` 4812ee137c67, `jlc_rotation.py` f8daa7898351, `netlist_XFMR.json` 399ee5d971ec |
 | board A: fab files (refuses unless DRC clean and rotation check passes) | PASS | fab files: match the board | 2026-12-09 | `stimulus_a.kicad_pcb` 4812ee137c67, `fab_a.py` ee79b91c7f3b, `stimulus_a-gerbers.zip` 92d8507ae02b, `stimulus_a-bom.csv` 00b9ca9ff1d2, `stimulus_a-cpl.csv` 518eda6afe90, `not-fitted.csv` 94394cc9be6c, `owner-parts.csv` 588b91b1c376 |
-| board A: drawn schematic matches the netlist, pin for pin (gen/gen_sch_kicad_a.py --check) | PASS | schematic self-check: 56 nets, 0 problems | 2026-12-09 | `netlist_XFMR.json` 399ee5d971ec, `gen_sch_kicad_a.py` a819eafef6f5, `B1.kicad_sch` 8cd36d81ccd0, `B2.kicad_sch` 781fea33b9a4, `B3.kicad_sch` f8c0c734c2d4, `B4.kicad_sch` c1a5015f1960, `B5.kicad_sch` f9577d651137, `B6.kicad_sch` 671601d71b8d, `B7.kicad_sch` 27f47de5b767, `B8.kicad_sch` 2e87f823c76a, `B9.kicad_sch` 66bc02f5775e, `B11.kicad_sch` d17ecad6702b |
+| board A: drawn schematic matches the netlist, pin for pin (gen/gen_sch_kicad_a.py --check) | PASS | schematic self-check: 56 nets, 0 problems | 2026-12-09 | `netlist_XFMR.json` 399ee5d971ec, `gen_sch_kicad_a.py` a819eafef6f5, `B1.kicad_sch` 8cd36d81ccd0, `B2.kicad_sch` 781fea33b9a4, `B3.kicad_sch` d9e7a7d9fd94, `B4.kicad_sch` c1a5015f1960, `B5.kicad_sch` f9577d651137, `B6.kicad_sch` 671601d71b8d, `B7.kicad_sch` 27f47de5b767, `B8.kicad_sch` 2e87f823c76a, `B9.kicad_sch` 66bc02f5775e, `B11.kicad_sch` d17ecad6702b |
 | parts: stress budget, every fitted part against its ratings at 345 V (normal) and 442 V (fault), -40..85 C | PASS | PASS stress budget | 2026-12-09 | `stress.py` e2ad759c844a, `netlist_XFMR.json` 399ee5d971ec |
 | datasheet index: docs/datasheets.md lists every fitted part's datasheet (for reviewers working from the repo) | PASS | PASS datasheet index: 54 parts | 2026-12-09 | `datasheets.py` 03c32b6e2d13, `gen_sch.py` 39a8d2d43530, `datasheets.md` 9c5163807754 |
 
-Written by `checks/run_all.py` at commit 30e780f. Don't edit by hand.
+Written by `checks/run_all.py` at commit d698481. Don't edit by hand.
 <!-- checks:end -->
 
 ## Bring-up results
