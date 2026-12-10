@@ -142,6 +142,7 @@ CAD around the board, T2 and cells, re-check balance (#89 F2), then fab files fo
 (`firmware/collar/src/board_hal.cpp`; builds for the Wio, not run on a board). Open from Codex: #90 F1 (a fallback battery
 or temperature reading can clear a real alert), #91 F1 (walk replay motion mode 0 vs the Wio's 1), #91 F2 (walk page calls a
 clean 30 m walk "standing"), #89 F3 (first-100 cost leaves out the pulse stage).
+**Top unit v1 built (#128):** concept 1, 75 × 141 × 58 mm, 0 interferences (`hardware/collar/cad/top-unit-v1.json`, renders in `hardware/collar/renders/`). Balance (Codex #89 F2): top ~463 g (inferred) vs the 315 g counterweight. **Owner, 2026-12-10: weights wait until parts are ordered and can be weighed** ("plan the weights till I have ordered stuff"). Next: fix the base clock (Codex #92 F1, confirmed).
 
 ## Last session (2026-12-09)
 **Overnight runner (2026-12-10, owner asked):** `tools/overnight.py` (bench, ablation, sensitivity, stepcheck; assessment in `docs/research/overnight-compute-2026-12-10.md`). Tested on tiny runs only; nothing run at scale or on the owner's laptop (start with `bench`). Also fixed: `calibrate --seed N` now moves the fence seeds (they were always 1 2 3).
