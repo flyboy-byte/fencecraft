@@ -53,7 +53,8 @@ BUG found is fixed or accepted by the owner. This is in addition to the release 
 | E5 | in session | Claude, 2026-12-09 | **done: no BLOCKER/BUG; dump self-powered, every single fault safe-side; 5 NOTE (2 for firmware)** |
 | E6 | in session | Claude, 2026-12-09 | **done: no BLOCKER/BUG; 1 RISK (interlock can fail silently; T3 finds it), 4 NOTE** |
 | E7 | in session | Claude, 2026-12-09 | **done: 1 BUG fixed (D4 to S5MC, owner); 6 NOTE; corrects E2's after-pulse paragraph** |
-| E8-E12 | not built | — | — |
+| E8 | in session | Claude, 2026-12-09 | **done: no BLOCKER/BUG for rev A; 5 NOTE, all for the collar's coated design (IEC numbers INF)** |
+| E9-E12 | not built | — | — |
 
 ## E1 result: whole circuit, theory pass (Claude, in session, 2026-12-09, commit after `d414661`)
 **Verdict: no BLOCKER or BUG.** Each block (B1-B11) does what its reason in `gen/gen_sch.py` says, and the four safe
@@ -215,3 +216,19 @@ session scratchpad, numbers here.
 | E7-5 | NOTE | **D4's feed trace (0.8 mm, 1 oz) takes the same I²t.** Onderdonk: 0.028 mm² (55 cmil) fuses at ~65 A²s; 3.7 A²s gives ~25 K rise per pulse | arithmetic (Onderdonk) | None |
 | E7-6 | NOTE | **The secondary is ground-referenced, not isolated.** S2 returns through R36 to GND; electrode 2 lands on GND through R40. Electrode 1 sits at ~20 kV+ to the collar's own ground in open air. A flashover from electrode 1 to anything on the collar's ground returns through R36 and reads as a HIT: HIT can't tell an animal from an arc to the collar | reading the circuit; E1's 21-24 kV open-air figure | For E8 (insulation): keep electrode 1's lead and the collar's ground apart; firmware: treat HIT as "current flowed", not "animal touched" |
 | E7-7 | NOTE | **HIT has a floor.** R36 0.1 Ω: a secondary peak needs ~3 A before D10 (BAT54, ~0.3 V at a few mA) charges C14 at all; 6.5 A gives ~0.3 V on HIT. A light, dry contact may read as zero, the same as open. BAT54's drop moves -2 mV/°C (INF), so the cold reading is lower. T2 wired backwards (S2 swinging negative) reads zero on every pulse | arithmetic | Calibrate the HIT threshold on the bench (bring-up) and treat it as yes/no; silkscreen already marks S2. Collar: a larger shunt (0.5 Ω, as the sim once had) if HIT needs to grade contact |
+
+## E8 result: insulation and spacing (Claude, in session, 2026-12-09)
+**Verdict: no BLOCKER or BUG for rev A (bench, dry indoor air, uncoated, REQUIREMENTS.md "Sealing", owner). The board's
+rules follow IPC-2221B B2 (uncoated, ≤ 3050 m) at the normal 345 V ceiling. Three places fall short of a stricter
+reading, all for the collar design to settle, where conformal coating in a sealed box (owner, CHOSEN) changes the
+numbers.** Standard figures below are from memory of the tables (**INF**); `STATE.md` already says the B2 transcription
+is to be confirmed against the standard. Region altitude ~800-1200 m (Texas panhandle to Midland, INF): under IPC's
+3050 m and IEC 60664-1's 2000 m, so no altitude correction.
+
+| ID | Sev | Finding | Arithmetic / evidence | Proposal |
+|---|---|---|---|---|
+| E8-1 | NOTE | **MV1 nodes at the TVS ceiling sit in the next IPC band.** MV1 (first tap of each 4-resistor chain, ¾ of the store): 259 V at 345 V (B2 band 251-300 V: 1.25 mm, the rule) but **331 V at 442 V** (band 301-500 V: 2.5 mm). The rule MV1-LV / MV1-PWR is 1.25 mm. 442 V needs the OV cut failed (E1-1: it can fail silently) | IPC-2221B Table 6-1 B2 (INF transcription) | Rev A: none (dry bench; 1.25 mm of clean air holds well over 1 kV). Collar: size MV1 for 442 V, or the coated column B4 (0.8 mm at 301-500 V) covers it |
+| E8-2 | NOTE | **IEC 60664-1 creepage asks more than IPC for the uncoated HV-LV gap.** Working 345 V, pollution degree 2, FR-4 (material group IIIb): ~3.5 mm (interpolating 3.2 mm at 320 V and 4.0 mm at 400 V, INF); pollution degree 3 (outdoor, condensation): ~5.5 mm. The board has 2.5 mm. IEC 60335-2-76 (energisers) builds on these tables | INF table values | Rev A: none (indoor, dry). Collar: coating per IEC 60664-3 and the sealed box make it PD1 under the coat; design the collar's HV gaps to the coated numbers and add slots where a gap is short |
+| E8-3 | NOTE | **Gaps inside parts that the board, not the maker, provides.** The parts are rated, but the bare PCB between their pads is ours: T1 secondary to primary pads 0.78 mm edge to edge at up to ~345 V; Q4 drain (DMPD, up to 345 V) to gate/source pads ~0.6 mm (SOT-23); D3 pads 1.5 mm at ~390 V reverse. B2 would want 2.5 mm. Camera flash boards run ~330 V across T1-class gaps uncoated, so it is common practice, not a rating (INF) | footprint pad positions from `board/stimulus_a.kicad_pcb`, measured with pcbnew | Collar: coat these parts and keep flux residue off (wash after assembly). Rev A: none |
+| E8-4 | NOTE | **HV copper reaches 2.15 mm from the board edge** (D3 pad 1, top edge; the "edge" rule is 0.5 mm for every class). The edge is where hands and the bench are | pcbnew bounding boxes (conservative) | Rev A: hold the board by the left edge (LV connectors); the DANGER silkscreen is there. Collar: HV ≥ 2.5 mm from the edge and the box wall |
+| E8-5 | NOTE | **kV never lands on the board, by design** (T2's hot lead goes straight to electrode 1; P1/P2/S2 at 10 mm pitch). What the board can't control: T2's own primary-to-secondary insulation (a breakdown puts the kV winding onto P1/P2 and the store; the TVS pair then clamps what it can) and electrode 1's lead routing to the collar's ground (E7-6) | `gen/gen_sch.py` E1/T2 notes | Collar: T2 with rated reinforced insulation primary-to-secondary, and a lead-routing rule; bench: keep electrode 1's lead in the air, away from the board |
