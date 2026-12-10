@@ -106,6 +106,10 @@ Not yet: the simulator still models SF8/BW250 (82 vs 77 ms a status frame, recei
 way), `tools/battery_budget.py` likewise.
 
 ## Last session (2026-12-09)
+**PR #80 (draft, Shelby's AI):** a collar-size layout of pulse board A (57 × 55 / 60 × 52 mm). Owner: take it into consideration;
+recorded in `hardware/stimulus/STATE.md` "Open" with what it needs (rebase for F1/D4, screw near P1, HV under the caps). Review
+from the repo, no packs: `hardware/stimulus/README.md` (owner, 2026-12-09).
+
 **Pulse board engineering audit E1-E12 done (Claude in session, 2026-12-09, `hardware/stimulus/review/ENGINEERING-AUDIT.md`, summary at its end).**
 No BLOCKER. Owner said yes to two circuit changes, both on the board with 12 checks passing: **F1**, a 1 A fuse on the charger branch (a shorted Q1
 put ~6 W in R3, E4-1), and **D4 = S5MC** (the 1 A reverse clamp carried up to 262 A of freewheel current, E7-1). Bench plan gained **T9**, the
