@@ -78,7 +78,7 @@ bound without T2's load: the store into the primary-loop inductance L.
   (a curve of ITSM vs pulse length exists in most SCR datasheets: read it, don't extrapolate).
 - **I²t is for fusing, not for µs surges.** The datasheet's I²t (RECALLED: of order 10²A²s for a 10 ms BT151) is defined
   for pulses ≥ ~1 ms; the 4 A²s above is 25× below it, but that comparison alone is not valid below 1 ms. The valid test
-  is the datasheet's surge curve or a bench measurement. This is the reason the SCR surge margin is still an open blocker.
+  is the datasheet's surge curve or a bench measurement. This is why the SCR surge margin is still an open question.
 - **dv/dt, di/dt and latching in the drive:** gate current must exceed I_GT at the cold, low-battery corner with the real
   driver (LESSONS 2026-12-08), and the anode current must pass I_L before the gate pulse ends. A FIRE edge while charging
   can latch the SCR (STATE P3): the check is I_anode(t) vs I_L over the gate window, with the 312 V anode.
@@ -100,9 +100,9 @@ Core requirement: **N · A_e ≥ V·s / ΔB**, with ΔB the usable swing before 
   At 1:40 and 312 V the open-circuit output would be 12.5 kV before ringing; the repo quotes 21-24 kV open (DOC handling sheet), so its ratio or ringing is higher than my 1:40 example: use the real winding data.
 - **Saturation test:** the primary must reach its peak current *before* the core saturates; once saturated the primary
   inductance collapses, di/dt jumps and the SCR sees it (STATE `sim/xfmr_sat.py`). That coupling is why core choice
-  belongs to the SCR blocker, not just the output blocker.
+  belongs to the SCR surge question, not just the output question.
 - **Leakage vs insulation:** leakage inductance is helpful for the SCR (≥ 7 µH) and harmful to the output pulse shape;
-  insulation spacing between windings raises leakage. The two pull against each other, which is the reason both are blockers (INF).
+  insulation spacing between windings raises leakage. The two pull against each other, which is why both stay open questions (INF).
 - Wire fill: winding area ≥ N × (copper area) / fill factor; at 3,200 turns even 0.1 mm wire (RECALLED: 0.008 mm² copper) × 3,200 = 25 mm² + insulation
   and interlayer tape; check the winding window before the core size (INF). This is the check the round-1 ETD39 finding failed.
 
@@ -116,7 +116,7 @@ panhandle < 2000 m), whether coated, and whether the gap is *clearance* (air) or
   their makers. These match the "external, uncoated" column of IPC-2221B for 301-500 V (2.5 mm) and 151-300 V (1.25 mm) as
   I recall the table (RECALLED, check the standard; IPC-2221 is a board-spacing guide, not a safety standard).
 - **Do not substitute for a safety standard on the kV side.** Creepage by IEC 60664-1 depends on pollution degree and CTI
-  and for 345 V peak is a table lookup (the table is not in the repo; don't quote from memory). Whoever signs G7 uses the real table.
+  and for 345 V peak is a table lookup (the table is not in the repo; don't quote from memory). Whoever audits the kV side should use the real table.
 - **Air breakdown on the secondary, order of magnitude (INF):** ~3 kV/mm in a uniform field, much lower at points; 24 kV needs
   ≥ 8 mm of clean air at the absolute minimum, and several times that around electrodes with sharp edges; surface
   tracking under humidity or dirt is lower again. Hence potting, ribs and distance, and the instruction "never leave the

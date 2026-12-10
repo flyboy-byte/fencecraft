@@ -123,10 +123,10 @@ collar's belief). Findings (Claude, seeds 1-2, so SEEN not settled):
   only, no pulse (#123, tests in `test_cue.cpp`).
 
 ## Last session (2026-12-10, review framework)
-Added `hardware/stimulus/docs/engineering-review-framework.md` (gates G1-G7, checklists, reasoning methods, review split),
+Added `hardware/stimulus/docs/engineering-review-framework.md` (self-audit stages A1-A8, checklists, reasoning methods, review split; no pass/block gates),
 `electrical-math-workbook.md` and `parts-selection-method.md` (all PROPOSED, nothing decided; no hardware or board file changed).
 Found while writing: handling sheet bleeder τ fixed to 0.15 s (was 0.17 s, 16.8 µF); E3's double-fault 1.81 J still uses 16.8 µF
-(about 1.6 J at 15 µF, not yet edited). Owner picks: adopt the gates for v1 (a decisions row), and the pre-layout fresh-context circuit review.
+(about 1.6 J at 15 µF, not yet edited). Owner picks: whether v1 adopts these audit methods (a decisions row), and the pre-layout fresh-context circuit review.
 
 ## Last session (2026-12-10, pulse board)
 Pulse board v1 (rev B, #120): engineering topics 1-4 reasoned and written (`hardware/stimulus/review/v1-engineering-log-2026-12-10.md`, 14 weak

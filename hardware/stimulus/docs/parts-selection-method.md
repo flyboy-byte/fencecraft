@@ -1,6 +1,6 @@
 # Parts selection, checking, second-sourcing and ordering
 
-**PROPOSED (Claude, 2026-12-10).** The method behind gates G3 and G5 of the
+**PROPOSED (Claude, 2026-12-10).** The method behind audit stages A3 and A5 of the
 [engineering review framework](engineering-review-framework.md), built from what went wrong on rev A (LESSONS.md and
 STATE.md P1-P17). Arithmetic is in the [workbook](electrical-math-workbook.md). Tags: **DOC / sim / phys / INF / RECALLED**
 as in the framework. Numbers named as examples are from this board's own files.
@@ -24,7 +24,7 @@ A shop page is a summary somebody typed. Every item below was found by reading t
 1. **Function and stress budget first, part second.** Write what the part must do and what the worst credible case puts on
    it: voltage (working, pulse, fault), current (RMS, peak, duration), power and energy (continuous and per pulse), dv/dt,
    di/dt, temperature (cold too), mechanical (height, user-handled, vibration), lifetime. Pull each number from the
-   circuit review (G2) tables, not from a feeling. Rows in `checks/stress.py`.
+   circuit review (A2) tables, not from a feeling. Rows in `checks/stress.py`.
 2. **Find 3-5 candidates** by parametric search (the distributor's filters; JLC/LCSC for this project because the board
    is assembled there) and by *who makes it* (a real maker with a text datasheet beats a no-name listing).
 3. **Read the datasheet for the stresses that matter.** For each stress: the rating table and its test conditions, the
@@ -34,7 +34,7 @@ A shop page is a summary somebody typed. Every item below was found by reading t
    disagrees, the maker wins (parts_research.md rule). Pin 1 and polarity marks checked pad by pad in the assembly
    preview; rotations checked by script (`checks/jlc_rotation.py`) *and* by eye in JLC's preview.
 5. **Availability now:** stock count, MOQ, lifecycle (NRND, obsolete, last-time-buy), basic/preferred/extended class and
-   its fee, price breaks. Record the date; stock is a snapshot. Re-check at G5 and at every reorder.
+   its fee, price breaks. Record the date; stock is a snapshot. Re-check at A5 and at every reorder.
 6. **Hazard and handling:** user-handled or tall parts need an access check; HV parts need their own working and surge
    rating, not the next-size-down part's.
 7. **Decision row:** chosen part, why this one, the stress margin, the alternate or the reason for none, who chose
@@ -64,7 +64,7 @@ Where none exists, write the plan: a last-time buy quantity, a redesign trigger,
 Examples from here: C1/C2 successor CL21A226MAYNNNE (C602037); C6B swap candidate KNSCHA 5 µF 600 V (C55250715) now fitted.
 Keep alternates in one table next to the BOM, not in comments in the generator.
 
-## 5. Ordering (G5)
+## 5. Order check (A5)
 **Before paying:**
 - [ ] Release script has produced `fab/<rev>/`, hash recorded; commit is the one reviewed.
 - [ ] BOM re-checked against live stock *today*; any line that dropped is replaced through the §4 test, not at the checkout.
