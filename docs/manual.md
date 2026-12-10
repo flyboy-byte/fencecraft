@@ -49,7 +49,7 @@ collar keeps its last fence and keeps working.
 | IDLE | Inside, nothing happening | no | no | green "OK" |
 | WARN | In the boundary zone and heading out: rising sound (5-20 s) | yes | no | amber "Cued" |
 | PULSING | The sound ran its whole scale and she still headed out: one pulse | after it | **one** | amber "Cued" |
-| ESCAPED | More than 3 zones out, or the third zone's sound ran out. More than 5 m outside and heading further away, for 30 min: guided home (sound, then a pulse; silent as soon as she turns; the warnings are remembered across her turns, so after 2 warned turns away the next one is a 3 s beep and then the pulse; 2 pulses at most per escape) | when guiding | when guiding | red "Outside" + alert |
+| ESCAPED | More than 3 zones out, or the third zone's sound ran out. Heading further away from the warning zone on, for 30 min: guided home (sound from the zone, never a pulse inside 5 m outside; beyond that, sound then a pulse; silent as soon as she turns; the warnings are remembered across her turns, so after 2 warned turns away the next one is a 3 s beep and then the pulse; 2 pulses at most per escape) | when guiding | when guiding | red "Outside" + alert |
 | OUTSIDE_ON_ACTIVATION | A new fence switched on while she was outside it. More than 5 m outside and heading further away, for 30 min: the rising sound, silent as soon as she turns; never a pulse (PROPOSED, #123). Leaving SAFE outside stays silent | when guiding | **never** | red "Outside" + alert |
 | SAFE | Something is wrong (below): no cues at all | no | no | purple "Check collar" (or blue while waiting for GPS/fence) |
 

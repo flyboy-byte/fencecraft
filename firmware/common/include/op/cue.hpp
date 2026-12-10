@@ -111,6 +111,11 @@ class CueEngine {
     return out && now_ms - escaped_at_ms_ < limits::RETURN_GUIDE_MAX_MS;
   }
 
+  // Margin below which way-home guidance applies: an escaped cow is helped from the warning zone on (she is still
+  // ESCAPED until RETURN_MARGIN_M past it, and heading out again there must not go unheard); a cow a new fence left
+  // outside only once clearly outside, so GPS noise at the line is not a cue.
+  float guide_below_m(float zone_w_m) const { return state_ == CueState::ESCAPED ? zone_w_m : -limits::RETURN_MARGIN_M; }
+
   CueState state() const { return state_; }
   bool fired_home() const { return fire_home_; }  // for logs and the sim's safety monitor
   uint8_t zone() const { return zone_; }

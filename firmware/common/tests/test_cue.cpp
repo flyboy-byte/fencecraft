@@ -238,6 +238,27 @@ TEST(cue_leaving_safe_outside_is_never_guided) {
   CHECK_EQ(s.pulses, 0);
 }
 
+// She went out, came back inside the line but not past the zone (still ESCAPED), and heads out again: she hears it
+// from the warning zone on, not only once she is 5 m outside again.
+TEST(cue_escaped_cow_back_in_the_zone_is_warned_if_she_heads_out_again) {
+  Sim s;
+  s.run(-45, true, true, 1000);
+  CHECK(s.cue.state() == CueState::ESCAPED);
+  s.run(3, false, true, 20000);  // back inside the line, inside the 10 m zone: silent while she is not heading out
+  CHECK(s.cue.state() == CueState::ESCAPED);
+  const uint32_t quiet = s.cue.audio_cues();
+  s.run(3, true, true, 4000);  // heading out again from 3 m inside: sound, but never a pulse in this band
+  CHECK(s.cue.audio_cues() > quiet);
+  CHECK_EQ(s.pulses, 0);
+  CHECK_EQ(s.arms, 0);
+  s.run(12, true, true, 4000);  // past the zone but not 5 m beyond it: no way-home cue yet, no restart
+  const uint32_t heard = s.cue.audio_cues();
+  s.run(16, false, true, 200);
+  CHECK(s.cue.state() == CueState::IDLE);
+  CHECK_EQ(s.cue.audio_cues(), heard);
+  CHECK_EQ(s.pulses, 0);
+}
+
 TEST(cue_backstop_far_outside) {
   Sim s;
   s.run(8, true, true, 2000);
