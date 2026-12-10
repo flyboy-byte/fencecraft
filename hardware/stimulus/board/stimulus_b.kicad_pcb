@@ -18944,10 +18944,142 @@
 			)
 		)
 	)
-	(gr_text "Fencecraft pulse B (collar) - not ordered"
-		(at 84 108 0)
+	(gr_text "2-"
+		(at 57 85.55 0)
 		(layer "B.SilkS")
-		(uuid "bff45cd1-28dc-44e2-9459-dc1a8bd93b8c")
+		(uuid "d657c033-45d1-4f72-a882-9de2947ead4f")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.16)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "1+"
+		(at 57 87.55 0)
+		(layer "B.SilkS")
+		(uuid "c8fc036f-42ef-4c9b-9c34-bb202be1e731")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.16)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "J3"
+		(at 58 83.7 0)
+		(layer "B.SilkS")
+		(uuid "72ec48f0-f15b-4830-a2c9-1aa0d5b7efa1")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.16)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "J2 (back view)"
+		(at 64.599999 88.2 0)
+		(layer "B.SilkS")
+		(uuid "34aa9c8c-1f20-4907-bd1a-d0de80385822")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.16)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "1 VBAT"
+		(at 64.599999 90.25 0)
+		(layer "B.SilkS")
+		(uuid "42618193-8d8d-438d-afb7-d2fb6a98eb54")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.16)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "2 GND"
+		(at 64.599999 92.789999 0)
+		(layer "B.SilkS")
+		(uuid "19497a21-5540-47be-a227-80789920e86c")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.16)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "3 ARM"
+		(at 64.599999 95.33 0)
+		(layer "B.SilkS")
+		(uuid "5a3da029-0679-442d-b400-22146662a6cb")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.16)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "4 FIRE"
+		(at 64.599999 97.87 0)
+		(layer "B.SilkS")
+		(uuid "be64e577-bd84-4bd4-ac47-ff26513d91c8")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.16)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "5 VCAP"
+		(at 64.599999 100.41 0)
+		(layer "B.SilkS")
+		(uuid "9c46348a-4337-402b-b37c-0d74451d3a6c")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.16)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "6 HIT"
+		(at 64.599999 102.95 0)
+		(layer "B.SilkS")
+		(uuid "1fb3bf0b-9889-4a42-a27e-b698c3fd54f0")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.16)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "Fencecraft pulse v1 (rev B) - DANGER 345 V, store stays charged"
+		(at 84 51.6 0)
+		(layer "B.SilkS")
+		(uuid "9e0f9622-a762-4491-ba19-17ff267dc3e8")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.16)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "BLEED: resistor J2 pin 2 (GND) to P1"
+		(at 94 108.7 0)
+		(layer "B.SilkS")
+		(uuid "051a99db-6e85-4d38-989c-cfa8a0e200e7")
 		(effects
 			(font
 				(size 0.8 0.8)

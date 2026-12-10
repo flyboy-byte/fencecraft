@@ -426,9 +426,24 @@ def silk(board, L, W, H):
     for txt, x, y, h in items:
         t = pcbnew.PCB_TEXT(board); t.SetText(txt); t.SetPosition(at(x, y)); t.SetLayer(pcbnew.F_SilkS)
         t.SetTextSize(pcbnew.VECTOR2I(mm(h), mm(h))); t.SetTextThickness(mm(max(0.16, h * 0.15))); board.Add(t)
-    t = pcbnew.PCB_TEXT(board); t.SetText("Fencecraft pulse B (collar) - not ordered"); t.SetLayer(pcbnew.B_SilkS)
-    t.SetPosition(at(W / 2, H - 2.0)); t.SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8))); t.SetTextThickness(mm(0.16))
-    t.SetMirrored(True); board.Add(t)
+    silk_back(board, W, H)
+
+
+# Back silkscreen (v1, 2026-12-10): the top is full beside J2 and J3, so their pin names go on the back, behind the
+# pins, read with the board turned over; the bleed point for the handling sheet (no J4 on v1); the board's name.
+# Positions are board mm (origin top-left), measured from the routed board: J2 pins x 9.65, y 40.25 + 2.54 n;
+# J3 pin 1 (3.55, 37.55), pin 2 (3.55, 35.55).
+SILK_BACK = [(f"{n} {name}", 14.6, 40.25 + 2.54 * (n - 1), 0.8) for n, name in
+             enumerate(("VBAT", "GND", "ARM", "FIRE", "VCAP", "HIT"), 1)] + [
+    ("J2 (back view)", 14.6, 38.2, 0.8), ("J3", 8.0, 33.7, 0.8), ("2-", 7.0, 35.55, 0.8), ("1+", 7.0, 37.55, 0.8),
+    ("BLEED: resistor J2 pin 2 (GND) to P1", 44.0, 58.7, 0.8),
+    ("Fencecraft pulse v1 (rev B) - DANGER 345 V, store stays charged", 34.0, 1.6, 0.8)]
+
+
+def silk_back(board, W, H):
+    for txt, x, y, h in SILK_BACK:
+        t = pcbnew.PCB_TEXT(board); t.SetText(txt); t.SetLayer(pcbnew.B_SilkS); t.SetPosition(at(x, y))
+        t.SetTextSize(pcbnew.VECTOR2I(mm(h), mm(h))); t.SetTextThickness(mm(0.16)); t.SetMirrored(True); board.Add(t)
 
 
 def edge_via_strips(board, W, H, s=1.0):

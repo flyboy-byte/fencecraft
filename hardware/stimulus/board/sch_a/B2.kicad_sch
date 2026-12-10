@@ -4459,7 +4459,7 @@
 		)
 		(uuid "3a693cc4-ebd2-51c4-bacd-e67b9c8345c0")
 	)
-	(text "gen_sch.py) have no footprint on rev A and are not drawn."
+	(text "gen_sch.py) have no footprint on this board and are not drawn."
 		(exclude_from_sim no)
 		(at 40.64 115.57 0)
 		(effects

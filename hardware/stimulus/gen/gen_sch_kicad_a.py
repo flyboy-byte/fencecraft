@@ -3,6 +3,7 @@
 
   python3 gen/gen_sch_kicad_a.py          generate sheets, PDF and self-check (needs kicad-cli, pdfunite)
   python3 gen/gen_sch_kicad_a.py --check  self-check the existing sheets only
+  add B to either: v1 (board B, the one to order) -> board/sch_b/schematic_b.pdf, without J4/J5 (dropped on v1)
 
 Input: gen/out/netlist_XFMR.json (from gen/gen_sch.py, the source of truth). Output: board/sch_a/<block>.kicad_sch and
 board/sch_a/schematic_a.pdf. Symbols come from KiCad's installed libraries, embedded in each sheet; T1, T2 get their pin
@@ -19,7 +20,8 @@ import collections, json, math, os, re, subprocess, sys, tempfile, uuid, xml.etr
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 NETLIST = os.path.join(HERE, 'out', 'netlist_XFMR.json')
-OUT = os.path.join(ROOT, 'board', 'sch_a')
+REV = 'b' if 'B' in sys.argv[1:] else 'a'   # v1 is board B
+OUT = os.path.join(ROOT, 'board', 'sch_' + REV)
 LIBS = '/usr/share/kicad/symbols'
 NS = uuid.UUID('3b0a9f1e-6c44-4f1b-8d1e-5a2b7c9e0a11')
 
@@ -31,11 +33,11 @@ BLOCKS = [
     ('B5', 'B5 dump Q4 and the store-charged lamp D20'),
     ('B6', 'B6 VCAP sense: divider to the MCU ADC (J2 pin 5)'),
     ('B7', 'B7 FIRE one-shot and interlock'),
-    ('B8', 'B8 output SCR Q8 (swap pads J4/J5 on sheet B9)'),
-    ('B9', 'B9 output: T2 off-board transformer pads P1 P2 S2, electrode E2, bench pads J4 J5'),
+    ('B8', 'B8 output SCR Q8' + (' (swap pads J4/J5 on sheet B9)' if REV == 'a' else '')),
+    ('B9', 'B9 output: T2 off-board transformer pads P1 P2 S2, electrode E2' + (', bench pads J4 J5' if REV == 'a' else '')),
     ('B11', 'B11 delivery sense: shunt R36, peak hold to HIT (J2 pin 6)'),
 ]
-TITLE = 'Fencecraft pulse board A (rev A, bench only)'
+TITLE = 'Fencecraft pulse board A (rev A, bench only)' if REV == 'a' else 'Fencecraft pulse board v1 (rev B, collar top unit)'
 
 
 def symbol_for(p):
@@ -236,7 +238,7 @@ NOTES = {
            (40.64, 104.14, 'DRAIN: about 35 V while charging (4.2 + 312/10.2) plus the spike, clamped by D2, C5, R5. Q1 is rated 60 V.'),
            (40.64, 107.95, 'SA / SB / SEC: up to HV at the end of charge, about -43 V while Q1 is on. HV: up to 333 V (the OV cut, 345 V worst case).'),
            (40.64, 111.76, 'R200, R201 fitted set T1\'s polarity; R202, R203 (DNP) reverse it. T1B and C4B (second-source charger in'),
-           (40.64, 115.57, 'gen_sch.py) have no footprint on rev A and are not drawn.')],
+           (40.64, 115.57, 'gen_sch.py) have no footprint on this board and are not drawn.')],
     'B3': [(25.4, 53.34, 'HV 312 V target; OV cut 333 V (322-345 V worst case)'), (129.54, 68.58, 'OV1 248 V'),
            (129.54, 76.2, 'OV2 166 V'), (129.54, 83.82, 'OV3 83 V'), (129.54, 89.66, 'OVD 1.248 V'),
            (99.06, 68.58, 'TVM'),
@@ -252,9 +254,13 @@ NOTES = {
            (30.48, 124.46, 'R290 limits the edge current so Q6 can hold FT low against it (sim/interlock_fix.cir).'),
            (30.48, 120.65, 'Q6 holds FT low while CHGF is up: no FIRE while the charger runs.')],
     'B8': [(30.48, 116.84, 'SW (Q8 anode) = T2 P2: about HV at rest, switched to ground when Q8 fires. Swap pads J4 / J5 on sheet 9:'),
-           (30.48, 120.65, 'lift R35 to take Q8 out; a swapped SCR needs its own 1 k + 10 nF gate to cathode (R33, C13 stay on Q8).')],
+           (30.48, 120.65, 'lift R35 to take Q8 out; a swapped SCR needs its own 1 k + 10 nF gate to cathode (R33, C13 stay on Q8).')]
+           if REV == 'a' else
+           [(30.48, 116.84, 'SW (Q8 anode) = T2 P2: about HV at rest, switched to ground when Q8 fires. R35 (2 mOhm) carries the whole'),
+            (30.48, 120.65, 'pulse; its SCRK track is 2 mm (v1 F-B1). v1 has no swap pads.')],
     'B9': [(30.48, 116.84, 'P1 carries the store (312 V) whenever it is charged. The T2 secondary high end goes to electrode 1 off the'),
-           (30.48, 120.65, 'board (21-24 kV with no load). Bench load: secondary high end -> load -> E2. BLEED: resistor J4 to P1.')],
+           (30.48, 120.65, 'board (21-24 kV with no load). Bench load: secondary high end -> load -> E2. BLEED: resistor '
+            + ('J4' if REV == 'a' else 'J2 pin 2 (GND)') + ' to P1.')],
     'B11': [(30.48, 116.84, 'RET: up to ~4.8 V at 48 A (wet load, sim) across the 0.1 ohm shunt; HIT holds the peak for the MCU ADC.')],
 }
 POWER_NETS = {'GND': ('power', 'GND'), 'VBAT': ('power', '+BATT')}
@@ -361,7 +367,7 @@ def sheet(block, title, parts, page, pages, offsheet):
             node.append(prop('LCSC', p['lcsc'], x, y, True))
         for num in sorted(pins):
             node.append(['pin', Q(num), ['uuid', uid('pin', key, num)]])
-        node.append(['instances', ['project', Q('sch_a'), ['path', Q('/' + uid('sheet', block)), ['reference', Q(p['ref'])], ['unit', '1']]]])
+        node.append(['instances', ['project', Q('sch_' + REV), ['path', Q('/' + uid('sheet', block)), ['reference', Q(p['ref'])], ['unit', '1']]]])
         items.append(node)
         outs = pin_out(sym)
         for num, (ex, ey) in ends.items():
@@ -380,7 +386,7 @@ def sheet(block, title, parts, page, pages, offsheet):
                       ['uuid', uid('pwr', key)], prop('Reference', '#PWR', pt[0], pt[1] + 6, True),
                       prop('Value', net, pt[0] + d[0] * 7.0, pt[1] + (d[1] * 4.6 if d[1] else 0), net == 'GND'),
                       ['pin', Q('1'), ['uuid', uid('pwrpin', key)]],
-                      ['instances', ['project', Q('sch_a'), ['path', Q('/' + uid('sheet', block)), ['reference', Q('#PWR' + key.replace('.', ''))], ['unit', '1']]]]])
+                      ['instances', ['project', Q('sch_' + REV), ['path', Q('/' + uid('sheet', block)), ['reference', Q('#PWR' + key.replace('.', ''))], ['unit', '1']]]]])
 
     def glabel(net, pt, d, key):
         ang = {(1, 0): 0, (-1, 0): 180, (0, 1): 270, (0, -1): 90}[d]
@@ -498,7 +504,7 @@ def sheet(block, title, parts, page, pages, offsheet):
                   ['effects', ['font', ['size', '1.27', '1.27']], ['justify', 'left']], ['uuid', uid('note', block)]])
     sch = ['kicad_sch', ['version', '20260306'], ['generator', Q('eeschema')], ['generator_version', Q('10.0')],
            ['uuid', uid('sheet', block)], ['paper', Q('A4')],
-           ['title_block', ['title', Q(TITLE)], ['date', Q('2026-12-09')], ['rev', Q('A')],
+           ['title_block', ['title', Q(TITLE)], ['date', Q('2026-12-09' if REV == 'a' else '2026-12-10')], ['rev', Q(REV.upper())],
             ['comment', '1', Q(title)], ['comment', '2', Q(f'Sheet {page} of {pages}; generated by gen/gen_sch_kicad_a.py')]],
            ['lib_symbols'] + libsyms] + items + \
           [['sheet_instances', ['path', Q('/'), ['page', Q(str(page))]]], ['embedded_fonts', 'no']]
@@ -506,6 +512,8 @@ def sheet(block, title, parts, page, pages, offsheet):
 
 
 NOT_ON_BOARD = {'T1B', 'C4B'}   # second-source charger parts in gen_sch.py with no footprint on rev A (gen_board_a.py SKIP)
+if REV == 'b':
+    NOT_ON_BOARD |= {'J4', 'J5'}   # v1 dropped the swap pads (gen_board_b.py DROP)
 
 
 def main():
@@ -528,8 +536,8 @@ def main():
                                capture_output=True, text=True)
             if r.returncode: sys.exit(f'PDF export failed for {b}: {r.stderr[-400:]}')
             pdfs.append(pdf)
-        subprocess.run(['pdfunite', *pdfs, os.path.join(OUT, 'schematic_a.pdf')], check=True)
-    print('wrote', os.path.relpath(OUT, ROOT), f'({len(BLOCKS)} sheets and a block diagram, schematic_a.pdf)')
+        subprocess.run(['pdfunite', *pdfs, os.path.join(OUT, f'schematic_{REV}.pdf')], check=True)
+    print('wrote', os.path.relpath(OUT, ROOT), f'({len(BLOCKS)} sheets and a block diagram, schematic_{REV}.pdf)')
     return selfcheck()
 
 
