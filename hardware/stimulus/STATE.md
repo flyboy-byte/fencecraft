@@ -1,29 +1,10 @@
 # STATE — Open Pasture pulse board
 
-Status (2026-12-10): **Direction (owner LEANING, #120): v1 is the collar-size board, rev B, ordered once, after more engineering and audits.** Starting from `collar/` (PR #80 layout, pre-F1/D4). Rev A (95 × 83 bench) not ordered; its letter is burned.
-~~Status (2026-12-09, after the engineering audit): **Rev A bench board; E1-E12 done (`review/ENGINEERING-AUDIT.md`, summary at the end), no BLOCKER; F1 (1 A fuse) added and D4 swapped to S5MC with the owner's yes; 12 checks pass; not released, not ordered.** Next: the owner's call on the order gate (an independent review of E1-E12) or the order.~~
-~~Status (2026-12-09, after round 4): **Rev A bench board, 95 × 83 mm (3.74 × 3.27 in); four layout/document audit rounds done, all findings fixed or accepted; NOT ordering yet (owner, #118): the electrical engineering audit series comes first (`review/ENGINEERING-AUDIT.md`, E1-E12, datasheets in each pack, no testing). Not released, not ordered.**~~
-~~Status (2026-12-09, after round 1): **Rev A bench board, 95 × 83 mm, round-1 findings fixed and the documentation set written; round 2 not yet run; not released, not ordered.** Owner 2026-12-08: "just make the pulse board ... figure out how to order it". Board: `board/stimulus_a.kicad_pcb` from `gen/gen_board_a.py`; fab: `gen/fab_a.py` → `gen/out/fab_a/` (byte-stable). Docs: schematic `board/sch_a/schematic_a.pdf`, `docs/` (guide, assembly, handling, bring-up, pin check, changelog). Next: audit round 2 (ideally a reviewer who can open KiCad), then `checks/release.py A ...`, then the owner orders (ORDERS.md). Order gate vs use gate: PLAN.md. Older picture (six options): `options/README.md`, BLOCKS.md.~~
-~~Status (2026-12-09): **Rev A bench board laid out, routed and DRC-clean; fab files built and checked; not released, not ordered.** Owner 2026-12-08: "just make the pulse board ... figure out how to order it" (candidate A only, XFMR netlist). Board: `board/stimulus_a.kicad_pcb` from `gen/gen_board_a.py`; fab files: `gen/fab_a.py` → `gen/out/fab_a/`. Next: one audit round (AUDIT.md), then `checks/release.py A ...`, then the owner orders (steps in ORDERS.md). Older picture (six options): `options/README.md`, BLOCKS.md.~~
-~~Status (2026-12-08): Stage 1, collar pulse stage, six output options + MARXE, none chosen, nothing built.~~
+Status (2026-12-10): **v1 (the collar-size board, letter B) is in stage 3 and released to `fab/B/` (dcd34dc). Not ordered: the owner is doing more stage 2 and 3 passes first** (one pass = [review/PASS.md](review/PASS.md); re-releasing B replaces `fab/B/` until it is ordered). Rev A (95 × 83 bench) was never ordered; its letter is burned. Old status lines and the 2026-12-09 skill check: [archive/STATE-history.md](archive/STATE-history.md).
 Talking to the owner: call this board **v1** (owner, 2026-12-10: "We haven't ordered one so we're still on the first version"). "B" is only the file/revision letter (gen_board_b, stimulus_b); never say "rev B" to the owner.
 Revision in progress: B (collar-size, #120)   Revisions used (never reused): A (bench 95 × 83, designed 2026-12-09, never ordered)
 Released, not ordered (re-releasable until ordered, owner 2026-12-10): B = v1 (collar 68 × 60, fab/B/ at dcd34dc)
 Review pages: rev A fit check and renders, https://claude.ai/artifact/XVqUm4gVV8GTcwfhKS9gLJ (2026-12-09, page source `renders/A/index.html`); rev B (v1) fit check, https://claude.ai/artifact/7A2Fz4iuQvjQhPrMqwPymR (2026-12-10, page source `renders/B/index.html`)
-
-## Skill check (2026-12-09, owner asked "are you following the PCB skill pretty close?")
-No. Checked against the pcb-design skill's stages:
-- **Stage 1 Requirements: not met.** `REQUIREMENTS.md` still says "Not answered by the owner yet"; the risk probes
-  (battery, power conversion, switching a load, high voltage) were never asked; the bring-up tests live in
-  `docs/bringup-a.md`, not agreed in `REQUIREMENTS.md`.
-- **Stage 2 Parts: not met.** `parts_research.md` has 4 rows, two of them stale (C_STORE is a 33 µF electrolytic that
-  is not on the board). The board has 44 BOM lines. No datasheet was read part by part; they were first downloaded
-  on 2026-12-09 (`datasheets/`, git-ignored). No part stress budget (the skill's "budget every part" check).
-- Stage 0 (perfboard proof) was skipped; stages 4 and 7 (owner approves the fit check and renders) are not recorded.
-- Nothing in the table below was ever marked done, yet layout, fab files and four audit rounds went ahead. The
-  reviewers had no datasheets because stage 2 was never done.
-**So:** back to stage 1, then stage 2, before any more review. The E-series (`review/ENGINEERING-AUDIT.md`) waits; the
-E1 pack was built but is not to be sent (owner: "we're not ready for another review").
 
 ## Parts stage findings (started 2026-12-09, owner: requirements and parts in parallel)
 From the datasheets (`datasheets/`, git-ignored) and first principles. Severity as in the audits. P1-P3 fixed in the design 2026-12-09 (below); the rest open.
