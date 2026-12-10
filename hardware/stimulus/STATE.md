@@ -71,8 +71,8 @@ Owner: "I think there's 3 stages to this prep. Where we're at is 1. 2 is the nex
 
 | # | Stage | Covers (table below) | Exit condition (PROPOSED, Claude) | Now |
 | --- | --- | --- | --- | --- |
-| 1 | Design | 1-7: requirements, parts, schematic, fit, placement, routing, 3D | v1 routed with 0 DRC errors and 0 open, `run_all.py` all pass, fit page and renders shown to the owner, owner says stage 1 is done | **here** (2026-12-10): routed, 18/18 checks, fit page shown |
-| 2 | Audits, engineering, math | 9 and the E-series: outside layout review (`review/TASKS-v1.md`), engineering re-derivation, sims | an audit round on the current commit with no open BLOCKER or BUG; engineering weak points closed or accepted by the owner | |
+| 1 | Design | 1-7: requirements, parts, schematic, fit, placement, routing, 3D | v1 routed with 0 DRC errors and 0 open, `run_all.py` all pass, fit page and renders shown to the owner, owner says stage 1 is done ~~here~~ **done 2026-12-10** (owner: "Yes move to 2"): routed, 18/18 checks, fit page shown |
+| 2 | Audits, engineering, math | 9 and the E-series: outside layout review (`review/TASKS-v1.md`), engineering re-derivation, sims | an audit round on the current commit with no open BLOCKER or BUG; engineering weak points closed or accepted by the owner | **here** (2026-12-10). Outside review: `review/TASKS-v1.md`, `review/PROMPT-v1.md`. Claude also works stage 2 (owner: "u also can perform 2 too"); a Claude pass is a self-review, not independent, and is labelled so |
 | 3 | Ready to order? | 8 and 10: fab files, `release.py`, the order | fab files built and checked, `release.py` passes, owner says order | |
 
 **Going back:** any stage can send v1 back to the one before (a stage-2 BLOCKER that needs a layout change → stage 1; a stage-3 file problem that needs a fresh review → stage 2). Record each step back here with the date and why.
