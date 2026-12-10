@@ -66,7 +66,7 @@ row("Q4", "Diodes BSS127S-7", (-55, 150), "JLC listing",
      ("ID", 70, "mA", VN / 20e3 * 1e3, VF / 20e3 * 1e3, "abs", "listing 70 mA; dump current through 20 kOhm")])
 row("Q8", "FUXINSEMI BT151D", (-40, 125), "JLC listing",
     [("VDRM", 600, "V", VN, VF, "abs", "datasheet 600 V; anode (SW) at the store at rest"),
-     ("I2t", 45, "A2s", IPRI ** 2 * 15e-6 / 2, IPRI ** 2 * 15e-6 / 2 * (VF / VN) ** 2, "abs", "datasheet 45 A2s; ~207 A x ~15 us half-sine (BLOCKS.md B9, INF)"),
+     ("I2t", 45, "A2s", 3.43, 3.92, "abs", "datasheet 45 A2s; sim E7 (XFMRC, D4 probe, 2026-12-09): the pulse plus the freewheel tail through D4, 3.43 A2s at 25 ohm, 3.92 A2s with open electrodes (28 A for ~24 ms); was 207 A x 15 us half-sine (0.32 A2s), which missed the tail"),
      ("di/dt", 50, "A/us", 37 * VN / 312, 37 * VF / 312, "pulse", "datasheet 50 A/us at IG = 2 IGT; sim 37 A/us at 312 V (BLOCKS.md B9), scales with V. Firing at the fault ceiling also needs the firmware to fire above its ceiling (stim.cpp:75 latches a fault): a double fault, so RISK not FAIL")])
 row("R35", "FOJAN FPM253WFR002TML 2 mOhm alloy (SCR cathode link)", (-55, 170), "datasheet p.4",
     [("E per pulse", 75, "J", IPRI ** 2 * 2e-3 * 7.5e-6 * 1e3 / 1e3, 245 ** 2 * 2e-3 * 7.5e-6 * (VF / VN) ** 2, "abs",

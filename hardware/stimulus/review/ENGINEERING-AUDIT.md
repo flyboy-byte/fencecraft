@@ -55,7 +55,8 @@ BUG found is fixed or accepted by the owner. This is in addition to the release 
 | E7 | in session | Claude, 2026-12-09 | **done: 1 BUG fixed (D4 to S5MC, owner); 6 NOTE; corrects E2's after-pulse paragraph** |
 | E8 | in session | Claude, 2026-12-09 | **done: no BLOCKER/BUG for rev A; 5 NOTE, all for the collar's coated design (IEC numbers INF)** |
 | E9 | in session | Claude, 2026-12-09 | **done: no BLOCKER/BUG; 4 NOTE (D4's freewheel loop crosses the board; HIT not Kelvin)** |
-| E10-E12 | not built | — | — |
+| E10 | in session | Claude, 2026-12-09 | **done: no BLOCKER/BUG; all 85 parts stress-checked to -40 °C; Q8 I²t row corrected (3.9 A²s), F1 and D4 rows added** |
+| E11-E12 | not built | — | — |
 
 ## E1 result: whole circuit, theory pass (Claude, in session, 2026-12-09, commit after `d414661`)
 **Verdict: no BLOCKER or BUG.** Each block (B1-B11) does what its reason in `gen/gen_sch.py` says, and the four safe
@@ -253,3 +254,15 @@ Pad positions from `board/stimulus_a.kicad_pcb` (pcbnew, mm from the top-left co
 | E9-2 | NOTE | **HIT is not a Kelvin measurement.** D10 takes RET from R36's top; C14's ground is at (80.8, 49), R36's at (88, 60), and the primary pulse returns between them (C6B GND → R35). The ground difference adds to the 0.65 V shunt signal (tens of mV to ~0.1 V, INF). The primary current is the secondary's × ~40 plus magnetising, so most of it is a gain error a bring-up calibration absorbs | pad positions; arithmetic | Calibrate HIT on the bench (already E7-7). Collar layout: a Kelvin pair from R36's pads to D10 and C14 |
 | E9-3 | NOTE | **Bench ground loops.** The pulse loop is local, so no pulse current needs the cable. A scope ground clip on the board plus the MCU on USB to the same PC makes a second ground path; its metres of lead (µH) keep the share small over ~0.2 ms, but clip the scope ground at R35's GND or C6B's GND, not at J2 | reading the layout | Bring-up doc: where to clip the scope ground (for E11) |
 | E9-4 | NOTE | **On the collar: the radio and GNSS.** The core rule keeps the radio out of the cue loop, so a pulse corrupting a LoRa packet only costs a retry. GNSS matters more: fence logic uses it ("heading outward"). A pulse's field and electrode 1's kV edge can upset the receiver for a moment (INF). Charging draws 1 A peaks at 500 kHz from the cell the MCU and radio share: on a cold cell (~0.2-0.3 Ω, INF) ~0.3 V of ripple | INF | Collar firmware: don't transmit while charging; ignore GNSS fixes for ~1 s after a pulse; keep F1/C1/C2's charger branch and the MCU's supply split at C3 |
+
+## E10 result: parts, ratings, derating, temperature (Claude, in session, 2026-12-09)
+**Verdict: no BLOCKER or BUG. `checks/stress.py` covers all 85 fitted parts (51 checks over 91 parts incl. variants),
+every one rated to -40 °C or below (J1 is now the CJT A1257WR, -40..105 °C, so the old -25 °C note is closed). 0 FAIL,
+the same 5 RISK rows the parts stage accepted. This audit added or corrected three rows.**
+
+| ID | Sev | Finding | Evidence | Done / proposal |
+|---|---|---|---|---|
+| E10-1 | NOTE (fixed) | Q8's I²t row assumed a 207 A × 15 µs half sine (0.32 A²s); the sim with the freewheel tail gives 3.43-3.92 A²s (E7-2) | sim E7 | Row corrected: 9 % of 45 A²s, still OK |
+| E10-2 | NOTE (added) | New rows: F1 (63 V; 0.50 A rms against the 0.75 A derated rating, E4-1) and D4 S5MC (1 kV; freewheel I²t 3.66 of 93 A²s, E7-1) | datasheets in `datasheets/` | Done |
+| E10-3 | NOTE | **The 5 standing RISK rows**, all accepted in the parts stage (STATE.md P-rows): C6B dv/dt not in its datasheet (P6); D5/D6 at 96 % of VWM (by design, P17); R16/R17 peak 3 W against 2 W continuous (E5-3: ~14 K adiabatic); Q8 di/dt 41-52 A/µs against 50 (set by T2's leakage, E2-2); R36 peak 3.9-6.4 W for ~50 µs, ~0.2 mJ | `checks/stress.py` | None new: E2-2's bench measurement of T2's leakage settles the di/dt row |
+| E10-4 | NOTE | **Pin and footprint check** passes with the two new parts: `checks/jlc_rotation.py`, 85 parts measured against their EasyEDA footprints, 0 problems (F1 C151135 and D4 C18199106 fetched 2026-12-09). Lifecycle: F1 active (Digi-Key via pcbparts, 2026-12-04); D4 (hongjiacheng) not tracked by Digi-Key; S5MC is made by many houses (30 listed at JLC), so a swap is easy | check run 2026-12-09 | None |

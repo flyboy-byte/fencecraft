@@ -1,6 +1,6 @@
 {
  "date": "2026-12-09",
- "git_head": "690586c",
+ "git_head": "9d7da87",
  "runner": {
   "checks/run_all.py": "b4497bd1306a",
   "checks/checks.json": "2b63b1f64e43",
@@ -128,7 +128,7 @@
    "status": "pass",
    "summary": "PASS stress budget",
    "files": {
-    "checks/stress.py": "16a162fdf8a6",
+    "checks/stress.py": "ce2b4a42c1d3",
     "gen/out/netlist_XFMR.json": "d5a7e54be20c"
    }
   }
