@@ -44,7 +44,7 @@ measured on a bench.** The collar firmware that drives it: `../../firmware/commo
 | `checks/` | Every check (`checks.json` lists them, `run_all.py` runs them): DRC, rule fire tests, rotation/pin names, stress budget, schematic self-check, sims, datasheet index | current |
 | `sim/` | ngspice sims: `charger.py` (flyback), `system.py` (whole stage through safety sequences T1-T8), `xfmr_sat.py` and others | current; the MARX/split files are for dropped options |
 | `docs/` | Board A's documents (guide, bring-up, bench drive, handling, pin check, changelog, datasheet index); `t2-core-2026-12-10.md`: T2's core and what the board needs from it; `v1-layout-brief.md`: every constraint the v1 layout must meet | current |
-| `review/` | How to review, the engineering audit, prompts and templates | current |
+| `review/` | How to review, the engineering audit, prompts and templates; [fresh reassessment 2026-12-10](review/reassessment-2026-12-10.md) | current |
 | `REQUIREMENTS.md`, `parts_research.md`, `LESSONS.md`, `ORDERS.md` | The owner's answers; per-part facts; mistakes caught; orders (none) | current |
 | `CANDIDATE.md`, `BLOCKS.md`, `DESIGN.md` | Candidate A (the transformer module board A builds), the block-by-block spec, and the collar stage as of 2026-12-08 (DESIGN.md still shows the 6.8 µF v0 store; board A has 16.8 µF) | background: the why behind board A |
 | `SCOPE.md` | The original scope (2026-11-26), partly superseded (its own banner says what) | history |

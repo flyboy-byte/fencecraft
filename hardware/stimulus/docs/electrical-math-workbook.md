@@ -21,8 +21,10 @@ E = ½ C V². Worked at C = 15 µF (10 + 5 µF films, DOC STATE.md #121):
 
 Method: (1) take the *largest* credible C (rated tolerance, +10 % INF for film; check the datasheet's tolerance code),
 (2) take the *largest* credible V (the cut's worst high, then the clamp's worst high for a double fault), (3) report both
-single-fault and double-fault energy. **Drift found:** the E3 double-fault figure (1.81 J) was computed with 16.8 µF
-before #121; at 15 µF it is about 1.6 J (row 5). Recompute and update E3 and the README's "~1.6 J" together.
+single-fault and double-fault energy. **Drift found and checked (2026-12-10):** the E3 double-fault figure 1.81 J is ½ × 18.48 µF (16.8 µF + 10 %) × 442² = 1.805 J,
+so it is the old store. At 15 µF it is **1.61 J with +10 %, 1.47 J nominal** (row 5, INF, recomputed in Python). The README's
+"~1.6 J" is right; E3 in `review/ENGINEERING-AUDIT.md` keeps its dated text with a correction line, and STATE P12's "1.10 J" is
+0.98 J at 15 µF (row 4).
 
 Why the energy matters: it sets heat, handling hazard, and the delivered-energy ceiling. IEC 60335-2-76's 5 J per impulse
 (DOC pulse-stage-evidence-scope) is stored-energy-into-500 Ω in a different regime; none of these rows is a comparison
@@ -40,7 +42,7 @@ Time to fall from V₀ to V₁: t = τ ln(V₀/V₁).
 
 So "wait 2 s, then measure" holds with 2.7× margin (INF). Dump power at the instant ARM stops: V²/R = 345²/20 kΩ = 5.9 W
 total, 3.0 W per resistor, against a 2 W continuous rating. That is acceptable only because the power decays with a
-time constant of τ/2 = 0.15 s: each resistor absorbs half the stored energy, ≈ 0.45-0.49 J (INF; matches DOC STATE P5).
+time constant of τ/2 = 0.15 s: each resistor absorbs half the stored energy, ≈ 0.45 J at 15 µF and 345 V (0.446 J, INF; STATE P5's 0.49 J is the 16.8 µF store).
 Whether a 2512 survives 0.49 J in ~0.3 s depends on its pulse curve, which listings often omit: read the datasheet
 before relying on it (it is the part's own stress row, not this sheet's).
 Hold-mode duty: the dump runs only while ARM is off and the store is above its target; the firmware tops up after a ~15 V
@@ -69,16 +71,18 @@ bound without T2's load: the store into the primary-loop inductance L.
 | Short-circuit peak (no load reflected) | V √(C/L) | 505 A | 386 A |
 | Half-period of the ring | π √(L C) | 32 µs | 42 µs |
 | Half-sine I²t | Ipk² · T / 2 | 4.1 A²s | 3.1 A²s |
-| Volt-seconds at the primary | V₀ √(L C) | 3.2 mV·s | 4.2 mV·s |
+| Volt-seconds at the primary | V₀ √(L C) | 3.5 mV·s | 4.6 mV·s |
 
 - **7 µH comes from V/(di/dt max):** 345 V / 50 A/µs = 6.9 µH; that is why T2's leakage plus wiring must be ≥ 7 µH (DOC E2-2). The margin to the rating is 1.5 % at 7 µH: choose a design target above it (e.g. 10 µH, INF) and verify at bench.
 - **Peak vs rating:** compare Ipk to the SCR's ITSM *and* to its repetitive or short-pulse rating, not only its continuous
-  one. ITSM is specified for a 10 ms (half-cycle at 50 Hz) pulse (RECALLED, as for BT151-series); a 32 µs pulse of the same
+  one. ITSM is specified for a full 50 Hz cycle, 20 ms (DOC, BT151 series datasheet, WAYON copy read 2026-12-10: ITSM 120 A; the repo's
+  FUXINSEMI BT151D PDF is git-ignored and was not re-read); a 32 µs pulse of the same
   peak carries ~300× less energy, so it is a conservative bound only if the datasheet's rating curve supports it
   (a curve of ITSM vs pulse length exists in most SCR datasheets: read it, don't extrapolate).
-- **I²t is for fusing, not for µs surges.** The datasheet's I²t (RECALLED: of order 10²A²s for a 10 ms BT151) is defined
-  for pulses ≥ ~1 ms; the 4 A²s above is 25× below it, but that comparison alone is not valid below 1 ms. The valid test
+- **I²t is for fusing, not for µs surges.** The datasheet's I²t (DOC: 72 A²s at 10 ms in the WAYON BT151 copy; 45 A²s in the repo's stress budget for the BT151D, which is the one to use) is defined
+  for pulses ≥ ~1 ms; the 4 A²s above is 11× below 45 A²s, but that comparison alone is not valid below 1 ms. The valid test
   is the datasheet's surge curve or a bench measurement. This is why the SCR surge margin is still an open question.
+- **Latching and gate numbers (DOC, WAYON BT151 copy):** IGT ≤ 15 mA (VD = 12 V), IL ≤ 40 mA (IG = 1.2 IGT), IH ≤ 30 mA, dI/dt 50 A/µs at IG = 2 IGT. At −40 °C the board's note scales IGT by 2.4 (INF from the BT151D's Fig. 6), so 2 × IGT_max ≈ 72 mA there, against the "~60 mA" in `gen_sch.py` R32 and the "71 mA" in CANDIDATE.md: those two figures disagree with each other, and the cold worst case is marginal at the *maximum* IGT. A typical part (IGT ~4 mA) has about 3× margin. NOTE, not a defect; settle by one cold or low-battery fire test.
 - **dv/dt, di/dt and latching in the drive:** gate current must exceed I_GT at the cold, low-battery corner with the real
   driver (LESSONS 2026-12-08), and the anode current must pass I_L before the gate pulse ends. A FIRE edge while charging
   can latch the SCR (STATE P3): the check is I_anode(t) vs I_L over the gate window, with the 312 V anode.
@@ -86,15 +90,15 @@ bound without T2's load: the store into the primary-loop inductance L.
   secondary the primary rings with only leakage. Both cases are in the fault table; the bound above is the open-secondary-like one.
 
 ## 5. Transformer sizing: volt-seconds, turns, core
-For a primary driven by a cap discharge, flux swing ΔΦ = ∫V dt ≈ V₀√(LC) over the first half-cycle (INF, treating the
+For a primary driven by a cap discharge, flux swing ΔΦ = ∫V dt ≈ V₀√(LC) over the first half-cycle (INF, at 345 V, 12 µH and 15 µF; the first version of this table used 312 V under a 345 V header, 10 % low; treating the
 primary as the loop's L and the store as C; see [t2-core-2026-12-10.md](t2-core-2026-12-10.md) for the real model).
 Core requirement: **N · A_e ≥ V·s / ΔB**, with ΔB the usable swing before saturation.
 
-| Core | ΔB | N · A_e for 4.2 mV·s | Note |
+| Core | ΔB | N · A_e for 4.6 mV·s | Note |
 |---|---|---|---|
-| Ferrite (unipolar) | ~0.22 T (INF) | 4.2e-3 / 0.22 = 0.019 m²·turn = **190 cm²·turn** | Fits no small core with 3,200 turns; the failed ETD39 case |
-| EI silicon steel | ~1.0 T (INF) | **42 cm²·turn** | Hundreds of secondary turns at 1:40 |
-| Nanocrystalline | ~1.2 T typical (RECALLED) | ~35 cm²·turn | Cost and availability are the issue, owner kept it open |
+| Ferrite (unipolar) | ~0.22 T (INF) | 4.6e-3 / 0.22 = 0.021 m²·turn = **210 cm²·turn** | Fits no small core with 3,200 turns; the failed ETD39 case |
+| EI silicon steel | ~1.0 T (INF) | **46 cm²·turn** | Hundreds of secondary turns at 1:40 |
+| Nanocrystalline | ~1.2 T typical (RECALLED) | ~38 cm²·turn | Cost and availability are the issue, owner kept it open |
 
 - Primary turns N_p = (N·A_e) / A_e; secondary N_s = N_p × ratio. For the target output k V on the secondary, ratio = V_out/V_in.
   At 1:40 and 312 V the open-circuit output would be 12.5 kV before ringing; the repo quotes 21-24 kV open (DOC handling sheet), so its ratio or ringing is higher than my 1:40 example: use the real winding data.
@@ -113,8 +117,8 @@ panhandle < 2000 m), whether coated, and whether the gap is *clearance* (air) or
 
 - **Board rules in use (DOC, `board/stimulus_a.kicad_dru`):** HV to LV/PWR 2.5 mm, HV to HV (different nets) 2.5 mm, HV to MV2/MV3
   1.25 mm, HV to MV1 0.6 mm, MV to MV 0.6 mm, board edge 0.5 mm, small exceptions inside parts (Q4 0.5 mm, T1 1.2 mm) rated by
-  their makers. These match the "external, uncoated" column of IPC-2221B for 301-500 V (2.5 mm) and 151-300 V (1.25 mm) as
-  I recall the table (RECALLED, check the standard; IPC-2221 is a board-spacing guide, not a safety standard).
+  their makers. These match the "external, uncoated, to 3050 m" column of IPC-2221 Table 1 for 301-500 V (2.5 mm) and 151-300 V (1.25 mm)
+  (checked 2026-12-10 against a published copy of the table, ProtoExpress; the standard itself was not read; IPC-2221 is a board-spacing guide, not a safety standard).
 - **Do not substitute for a safety standard on the kV side.** Creepage by IEC 60664-1 depends on pollution degree and CTI
   and for 345 V peak is a table lookup (the table is not in the repo; don't quote from memory). Whoever audits the kV side should use the real table.
 - **Air breakdown on the secondary, order of magnitude (INF):** ~3 kV/mm in a uniform field, much lower at points; 24 kV needs
@@ -149,7 +153,7 @@ rating read from the datasheet table that matches the conditions (temperature, p
 - Divider ratio = (R_top + R_bot) / R_bot. VCAP (DOC): ratio 133.8 so that 312 V → 2.33 V, 418 V → 3.12 V.
 - Worst case at the fault ceiling must be under the ADC pin's absolute max (VDD + 0.3 V): the pin ran at 3.78 V before R27 changed (STATE P13).
 - Source impedance vs ADC: with ~99 kΩ source, the sampling cap needs time to settle; add a C to ground (INF) or slow the sample.
-- **Meter loading:** a 10 MΩ meter across a 99 kΩ source node reads about 1 % low (INF: 99 k / 10 M). For nodes with source impedance in the MΩ range (the OV-cut divider is 11 MΩ end to end, DOC), the error is tens of percent: don't meter them directly; infer from the cut voltage or use a buffer.
+- **Meter loading:** a 10 MΩ meter across the VCAP node (R27 82.5 kΩ in parallel with the 11 MΩ top, about 82 kΩ) reads about 0.8 % low (INF: 82 k / 10 M). For nodes with source impedance in the MΩ range (the OV-cut divider is 11 MΩ end to end, DOC), the error is tens of percent: don't meter them directly; infer from the cut voltage or use a buffer.
 - ESP32 ADC (bench drive): saturates near 3.1 V at 11 dB and carries 3-5 % error with a 100 kΩ source (round-4 R4-3): read values near the top of range with the meter.
 
 ## 9. Battery, charger and thermal
@@ -169,3 +173,13 @@ rating read from the datasheet table that matches the conditions (temperature, p
 | Rating or limit it is compared to | 1 J (DOC #113) |
 | Margin | 2 % (thin: see "owner accepted 1.07 J" in E3) |
 | Who settles it if open | owner / bench / scope |
+
+## 11. Verification log (2026-12-10, fresh pass)
+| Item | Result | Source |
+|---|---|---|
+| E3 1.81 J | = 18.48 µF × 442² / 2; 1.61 J at 15 µF + 10 % | recomputed here |
+| IPC-2221 external uncoated spacing, 151-300 V and 301-500 V | 1.25 mm and 2.5 mm: correct | ProtoExpress copy of Table 1 |
+| IEC 60335-2-76 limits (5 J per impulse in the 500 Ω part, ≤ 1 Hz, ≤ 10 ms) | correct for the 1997 + A1:1999 text, clause 5.101; the 2018 edition was not readable (preview only; it says EU allows energy-limited energisers only) | iTeh sample of the 1997 amendment |
+| BT151 ITSM, I²t, IL, IH, IGT, dI/dt | corrected above (20 ms, 72 A²s, 40 / 30 / 15 mA, 50 A/µs) | WAYON BT151 datasheet via TME |
+| Copper area of 0.1 mm wire | π × 0.05² = 0.0079 mm²; 3,200 turns = 25 mm²: correct | arithmetic |
+| Still RECALLED (not checked) | FR-4 CTI group IIIa; IPC-2152 rise tables; nanocrystalline ~1.2 T; film-cap C range accuracy; MLCC DC-bias fractions | |

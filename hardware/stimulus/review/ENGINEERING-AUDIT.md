@@ -122,6 +122,8 @@ capacitance, unknown. A re-trigger would only discharge what is left in the stor
 pulse). Left to E7 (T2 interface).
 
 ## E3 result: store, OV cut and the energy ceiling (Claude, in session, 2026-12-09)
+> **Correction, 2026-12-10:** the figures below use the 16.8 µF store. At 15 µF (#121): worst single fault 0.98 J (was 1.10-1.11 J), TVS double fault 1.61 J with +10 % (was 1.81 J), 1.47 J nominal. See `docs/electrical-math-workbook.md` §1.
+
 **Verdict: the hardware energy cap holds under any single fault (1.10 J), no BLOCKER or BUG. One new RISK for the
 collar firmware: the margin between the firmware's 312 V stop and the OV cut's low end is smaller than the error in
 the firmware's own reading.** The store parts' ratings were settled in the parts stage (P6 C6B dv/dt unknown, owner
