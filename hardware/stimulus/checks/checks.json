@@ -183,6 +183,33 @@
   ]
  },
  {
+  "name": "board B (v1): DRC record, every severity, tied to the board's sha256; no part without a courtyard (front or back)",
+  "cmd": [
+   "python3",
+   "checks/drc_record.py",
+   "board/stimulus_b.kicad_pcb"
+  ],
+  "files": [
+   "board/stimulus_b.kicad_pcb",
+   "board/stimulus_b.kicad_pro",
+   "board/stimulus_b.kicad_dru",
+   "checks/drc_record.py"
+  ]
+ },
+ {
+  "name": "board B (v1): JLC rotation, origin and pin names from each part's EasyEDA footprint",
+  "cmd": [
+   "python3",
+   "checks/jlc_rotation.py",
+   "board/stimulus_b.kicad_pcb"
+  ],
+  "files": [
+   "board/stimulus_b.kicad_pcb",
+   "checks/jlc_rotation.py",
+   "gen/out/netlist_XFMR.json"
+  ]
+ },
+ {
   "name": "parts: stress budget, every fitted part against its ratings at 345 V (normal) and 442 V (fault), -40..85 C",
   "cmd": [
    "python3",

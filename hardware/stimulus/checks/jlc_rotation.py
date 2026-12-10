@@ -8,7 +8,8 @@ GPL repo). For every SMD part with an LCSC number this measures, from the EasyED
   3. pin names: EasyEDA's name on each pad against ours (PIN_FN below; this board has no .kicad_sch, its netlist is
      gen/out/netlist_XFMR.json).
 
-  python3 checks/jlc_rotation.py [-v] [--fetch]     writes checks/jlc_rotation.json (designator -> CPL rotation)
+  python3 checks/jlc_rotation.py [-v] [--fetch] [board]   writes checks/jlc_rotation.json (board A) or
+                                                          checks/jlc_rotation_<board>.json (designator -> CPL rotation)
 
 EasyEDA data is cached in checks/easyeda/<LCSC>.json (public part data; --fetch gets missing ones with curl). Exit 1 on: a
 part with no data, no quarter turn that fits clearly better than the others, an origin offset over MAX_OFFSET, or a pad
@@ -19,10 +20,12 @@ import json, math, os, re, subprocess, sys, time, urllib.request, xml.etree.Elem
 import pcbnew
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PCB = os.path.join(HERE, '..', 'board', 'stimulus_a.kicad_pcb')
+_args = [a for a in sys.argv[1:] if not a.startswith('-')]   # optional board path (board B: board/stimulus_b.kicad_pcb)
+PCB = os.path.abspath(_args[0]) if _args else os.path.join(HERE, '..', 'board', 'stimulus_a.kicad_pcb')
 NETLIST = os.path.join(HERE, '..', 'gen', 'out', 'netlist_XFMR.json')
 CACHE = os.path.join(HERE, 'easyeda')
-OUT = os.path.join(HERE, 'jlc_rotation.json')
+_stem = os.path.splitext(os.path.basename(PCB))[0]
+OUT = os.path.join(HERE, 'jlc_rotation.json' if _stem == 'stimulus_a' else f'jlc_rotation_{_stem}.json')   # board A keeps its name (fab_a.py reads it)
 VERBOSE = '-v' in sys.argv
 MODULE = False
 UNIT = 0.254          # EasyEDA footprint unit: 10 mil

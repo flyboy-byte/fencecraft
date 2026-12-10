@@ -14,7 +14,7 @@ Usage (run gen/gen_sch.py first):
   python3 gen/gen_board_b.py auto 57 55        place, route, finish -> board/stimulus_b.kicad_pcb
   python3 gen/gen_board_b.py place 57 55 OUT   placement only (fit check), + DSN
 """
-import json, os, shutil, subprocess, sys, tempfile
+import glob, json, os, shutil, subprocess, sys, tempfile
 import pcbnew
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -637,6 +637,56 @@ def counts(d):
     return sum(v["severity"] == "error" for v in d["violations"]), len(d["unconnected_items"])
 
 
+def tidy_one(path):
+    """H13 DRC record: same-net drill holes too close (two GND vias 0.2 mm apart, two VCAP_ADC vias, a GND via against
+    C6's pin hole), a via on one layer only, a lane tail left dangling. Removes ONE such via or track and returns True,
+    or False when there is nothing left to remove. A locked via only if GND or dangling; never a pad. Kept (put back)
+    when removing it opens a connection. One per process: after board.Remove() the pcbnew wrappers break (L-series)."""
+    board = pcbnew.LoadBoard(path)
+    d = drc(path); _, u0 = counts(d)
+    order = [v for v in d["violations"] if v["type"] in ("hole_to_hole", "via_dangling")] + \
+            [v for v in d["violations"] if v["type"] == "track_dangling"]
+    tried = set(json.load(open(path + ".tidykeep"))) if os.path.exists(path + ".tidykeep") else set()
+    for v in order:
+        if v["type"] == "hole_to_hole" and len({i["description"].split("[")[1].split("]")[0] for i in v["items"]}) > 1: continue
+        for it in v["items"][::-1]:   # the later item: on a via pair the second; against a pad, the via
+            key = f'{it["pos"]["x"]:.4f},{it["pos"]["y"]:.4f}'
+            if key in tried: continue
+            q = pcbnew.VECTOR2I(mm(it["pos"]["x"]), mm(it["pos"]["y"]))
+            if it["description"].startswith("Via"):
+                t = next((t for t in board.GetTracks() if t.Type() == pcbnew.PCB_VIA_T and t.GetPosition() == q and
+                          (not t.IsLocked() or t.GetNetname() == "GND" or v["type"] == "via_dangling")), None)
+            elif it["description"].startswith("Track") and v["type"] == "track_dangling":
+                t = next((t for t in board.GetTracks() if t.Type() == pcbnew.PCB_TRACE_T and t.HitTest(q, mm(0.05))), None)
+            else:
+                t = None
+            if t is None: continue
+            net = t.GetNetname(); kind = "via" if t.Type() == pcbnew.PCB_VIA_T else "track"
+            board.Remove(t); pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+            tmp = path + ".tidy.kicad_pcb"; board.Save(tmp)
+            for ext in (".kicad_pro", ".kicad_dru"):
+                src = os.path.splitext(path)[0] + ext
+                if os.path.exists(src): shutil.copyfile(src, os.path.splitext(tmp)[0] + ext)
+            if counts(drc(tmp))[1] > u0:   # it carries the net: leave the file as it was, remember the spot
+                tried.add(key); json.dump(sorted(tried), open(path + ".tidykeep", "w"))
+                print(f"tidy: {net} {kind} at {key} is needed; kept"); os.remove(tmp); return True
+            shutil.move(tmp, path)
+            print(f"tidy: removed a {net} {kind} ({v['type']})"); return True
+    return False
+
+
+def tidy(path, rounds=12):
+    """Runs tidy_one in fresh processes until nothing is left to remove."""
+    for _ in range(rounds):
+        r = subprocess.run([sys.executable, os.path.abspath(__file__), "tidy1", path], capture_output=True, text=True)
+        for ln in r.stdout.splitlines():
+            if ln.startswith("tidy:"): print(ln)
+        if r.returncode != 0: break
+    for ext in (".tidykeep",):
+        if os.path.exists(path + ext): os.remove(path + ext)
+    for f in glob.glob(path + ".tidy.*"): os.remove(f)
+
+
 def unstarve(board, path):
     """GND pads the pour reaches with fewer than 2 spokes get a solid connection (small SMD pads, reflowed by JLC)."""
     for _ in range(2):
@@ -693,6 +743,7 @@ def finish(variant, W, H, out, ses):
     drc_prune(board, path)
     board.Save(path)
     unstarve(board, path)
+    board.Save(path); tidy(path)   # works on the file in fresh processes; nothing below saves the board again
     d = drc(path, os.path.join(out, "drc.json"))
     e, u = counts(d)
     vias = sum(1 for t in board.GetTracks() if t.Type() == pcbnew.PCB_VIA_T and t not in STITCHED and t.GetNetname() != "GND")
@@ -734,6 +785,11 @@ if __name__ == "__main__":
     mode = sys.argv[1]
     if mode == "auto":
         auto(float(sys.argv[2]), float(sys.argv[3]))
+    elif mode == "tidy1":   # one removal (see tidy_one); exit 0 if it did something, 3 if not
+        sys.exit(0 if tidy_one(sys.argv[2]) else 3)
+    elif mode == "tidy":   # the clean-up on the committed board, without re-routing
+        P = os.path.join(STIM, "board", "stimulus_b.kicad_pcb"); tidy(P)
+        d = drc(P, os.path.join(STIM, "board", "stimulus_b.kicad_pcb.drc.json")); print("tidy: errors, unconnected", counts(d))
     elif mode == "place":
         W, H, out = float(sys.argv[2]), float(sys.argv[3]), sys.argv[4]
         _, _, _, overflow, path = write_base("B", W, H, out)

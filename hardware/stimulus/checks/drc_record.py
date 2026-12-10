@@ -15,7 +15,7 @@ import pcbnew
 HERE = os.path.dirname(os.path.abspath(__file__))
 PCB = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'board', 'stimulus_a.kicad_pcb'))
 EXEMPT = ['T1', 'Q4', 'Q8', 'D3', 'D4', 'D5', 'D6']   # as gen/gen_board_a.py
-OUT = os.path.join(HERE, 'out', 'stimulus_a-drc-record.json')
+OUT = os.path.join(HERE, 'out', os.path.splitext(os.path.basename(PCB))[0] + '-drc-record.json')
 FLAGS = ['--all-track-errors', '--severity-all']   # written into the record (round 4 R4-4)
 sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
 
@@ -28,7 +28,7 @@ def main():
         d = json.load(open(j))
     ver = subprocess.run(['kicad-cli', 'version'], capture_output=True, text=True).stdout.strip()
     b = pcbnew.LoadBoard(PCB)
-    no_cy = sorted(f.GetReference() for f in b.GetFootprints() if f.GetCourtyard(pcbnew.F_CrtYd).OutlineCount() == 0)
+    no_cy = sorted(f.GetReference() for f in b.GetFootprints() if f.GetCourtyard(pcbnew.F_CrtYd).OutlineCount() == 0 and f.GetCourtyard(pcbnew.B_CrtYd).OutlineCount() == 0)   # back-side parts (board B's C6/C6B) have B_CrtYd
     count = collections.Counter(f"{v['severity']}:{v['type']}" for v in d['violations'])
     rec = {'board': os.path.basename(PCB), 'sha256': {os.path.basename(base + e): sha(base + e) for e in ('.kicad_pcb', '.kicad_pro', '.kicad_dru')},
            'kicad': ver, 'drc_flags': FLAGS, 'script_sha256': sha(os.path.abspath(__file__)), 'errors': sum(v['severity'] == 'error' for v in d['violations']),

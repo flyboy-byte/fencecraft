@@ -1,9 +1,9 @@
 {
  "date": "2026-12-10",
- "git_head": "0ddfa0c",
+ "git_head": "0c98d8d",
  "runner": {
   "checks/run_all.py": "b4497bd1306a",
-  "checks/checks.json": "8f8fece19cbb",
+  "checks/checks.json": "3ae725614c9b",
   "checks/kicad_check.py": "e15032dfe647"
  },
  "results": [
@@ -69,7 +69,7 @@
     "board/stimulus_a.kicad_pcb": "4812ee137c67",
     "board/stimulus_a.kicad_pro": "c947f157af90",
     "board/stimulus_a.kicad_dru": "a03ab222efc6",
-    "checks/drc_record.py": "da2d479b8b18"
+    "checks/drc_record.py": "cd35559845b0"
    }
   },
   {
@@ -86,7 +86,7 @@
    "summary": "jlc rotation: 85 parts measured, 12 need a correction, 0 problem(s)",
    "files": {
     "board/stimulus_a.kicad_pcb": "4812ee137c67",
-    "checks/jlc_rotation.py": "f8daa7898351",
+    "checks/jlc_rotation.py": "cfd0ce3e0191",
     "gen/out/netlist_XFMR.json": "399ee5d971ec"
    }
   },
@@ -128,8 +128,8 @@
    "status": "pass",
    "summary": "DRC 0 errors (report checks/out/stimulus_b-drc.json)",
    "files": {
-    "board/stimulus_b.kicad_pcb": "4769f7e32476",
-    "board/stimulus_b.kicad_pro": "44acbb086386",
+    "board/stimulus_b.kicad_pcb": "86c0490d63b0",
+    "board/stimulus_b.kicad_pro": "745ede3c8c66",
     "board/stimulus_b.kicad_dru": "b7739e04e856"
    }
   },
@@ -138,7 +138,7 @@
    "status": "pass",
    "summary": "via in pad: 0 new, 0 baseline",
    "files": {
-    "board/stimulus_b.kicad_pcb": "4769f7e32476"
+    "board/stimulus_b.kicad_pcb": "86c0490d63b0"
    }
   },
   {
@@ -146,9 +146,30 @@
    "status": "pass",
    "summary": "rules fire: all cases PASS",
    "files": {
-    "board/stimulus_b.kicad_pcb": "4769f7e32476",
+    "board/stimulus_b.kicad_pcb": "86c0490d63b0",
     "board/stimulus_b.kicad_dru": "b7739e04e856",
     "checks/rules_fire.py": "72c47804c5cc"
+   }
+  },
+  {
+   "name": "board B (v1): DRC record, every severity, tied to the board's sha256; no part without a courtyard (front or back)",
+   "status": "pass",
+   "summary": "drc record: 0 errors, 0 unconnected, 139 warnings; no courtyard: none; board 86c0490d63b0",
+   "files": {
+    "board/stimulus_b.kicad_pcb": "86c0490d63b0",
+    "board/stimulus_b.kicad_pro": "745ede3c8c66",
+    "board/stimulus_b.kicad_dru": "b7739e04e856",
+    "checks/drc_record.py": "cd35559845b0"
+   }
+  },
+  {
+   "name": "board B (v1): JLC rotation, origin and pin names from each part's EasyEDA footprint",
+   "status": "pass",
+   "summary": "jlc rotation: 85 parts measured, 12 need a correction, 0 problem(s)",
+   "files": {
+    "board/stimulus_b.kicad_pcb": "86c0490d63b0",
+    "checks/jlc_rotation.py": "cfd0ce3e0191",
+    "gen/out/netlist_XFMR.json": "399ee5d971ec"
    }
   },
   {
