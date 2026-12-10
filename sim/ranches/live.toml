@@ -20,4 +20,4 @@ move_days = 1.0
 edits_per_week = 0.0          # no random edits on the public demo: one leaves cows outside (#94)
 
 [firmware]
-gnss_mode = 1.0                # battery saving: continuous GPS by time to the line (owner, 2026-12-04)
+gnss_mode = 0.0                # continuous GPS (owner, 2026-12-10: battery saving let cows out; same seed 4 days: 4 escapes vs 0). 1.0 = battery saving, owner 2026-12-04
