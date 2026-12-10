@@ -158,6 +158,9 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
 | L3 | 65 × 60 | +3 mm width (goes to the middle) | 4 errors (slivers), 4 unconnected; DG (R21→Q4) failed at both sizes |
 | L4 | 65 × 60 | DG hand-routed on B.Cu, leaving Q4 away from DMPD (HV); slivers widened to 0.2 mm | 2 errors (widened CHGF now too close to D7), 5 unconnected (VBAT_T1, TRIG, DG at D9/Q5, ARM) |
 
+| L5 | 68 × 60 | +3 mm more (owner: "Widen to ~68-70 mm") | **0 errors**, 4 unconnected; but C1 (charger input cap) ~13 mm from T1 pin 1: brief's tight hot loop broken |
+| L6 | 68 × 60 | bulk caps placed first at T1 (C2 5.5 mm, C1 7.9 mm from pin 1); F1 its own later group; GND via stubs now avoid other pads (latent: the packer never saw them) | **0 errors**, 4 unconnected (U2 GND pin, VCAP_ADC, HIT to J1/J2) |
+
 Reading: the HV side meets the brief (trunk on F.Cu, D4 at P1, only cap pads and GND on B.Cu under the caps; DRC clean there).
 The leftovers are all in the low-voltage cluster on the left, and they move from run to run: the cluster is full at this width.
 Next options: give the cluster room (68-70 mm wide, still middle-sized) or hand-route the 4-5 stragglers at 65 mm.

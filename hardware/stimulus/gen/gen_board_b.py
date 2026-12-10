@@ -150,6 +150,8 @@ def layout(variant, W, H):
     # its anchor (the pins it wires to), clear of fixed parts and of the HV/MV class gaps.
     lo = T - 26.6                    # left of the chains' low ends
     GROUPS = [
+        # rev B (brief, charger hot loop): the input caps go first, at T1 pin 1; placed after "primary" they landed ~13 mm away
+        ("bulk", ["C1", "C2"], (t1x - 2.0, t1y + 2.0)),
         ("ov", ["R10", "U2", "C20", "R12", "Q3"], (lo - 2.0, rows["OV"])),
         ("vs", ["R27", "C11"], (lo - 2.0, rows["VS"])),
         ("gf", ["D9", "C10", "R22", "Q5"], (lo - 2.0, rows["GF"] + 2.0)),
@@ -157,7 +159,7 @@ def layout(variant, W, H):
         ("e2", ["R40"], (P["E2"][0] - 1.0, yt2 - 4.5)),
         ("ret", ["R36", "D10", "R37", "C14", "R38", "D11"], (p1x - 24.0, yt2 - 5.0)),
         ("primary", ["R2", "U1", "R3", "R4", "Q2", "C4", "R1", "D1", "C5", "R5"], (t1x - 6.0, 14.0)),
-        ("bulk", ["F1", "C1", "C2"], (t1x - 3.0, 15.0)),
+        ("fuse", ["F1"], (t1x - 4.0, 23.0)),   # series fuse, not in the hot loop: after the groups that are
         ("lamp", ["D20"], (lo - 2.0, rows["LC"])),
         ("bench", ["J2"], (4.0, 20.0)),
         ("pump", ["R13", "C7", "D7", "C8", "R14", "D8", "C9", "R15"], (12.0, j1y - 9.0)),
@@ -341,7 +343,16 @@ def gnd_vias(board, fps):
             if pad.GetNetname() != "GND" or pad.GetAttribute() != pcbnew.PAD_ATTRIB_SMD: continue
             p = pad.GetPosition(); vx, vy = p.x - c.x, p.y - c.y; n = math.hypot(vx, vy) or 1
             ext = max(pcbnew.ToMM(pad.GetBoundingBox().GetWidth()), pcbnew.ToMM(pad.GetBoundingBox().GetHeight())) / 2 + 0.75
-            q = pcbnew.VECTOR2I(int(p.x + vx / n * mm(ext)), int(p.y + vy / n * mm(ext)))
+            # rev B: the packer can't see these stubs, so try outward, then sideways, then back; skip if none clears
+            others = [o for g in board.GetFootprints() for o in g.Pads() if o.GetNetname() != "GND"]
+            q = None
+            for ux, uy in ((vx, vy), (-vy, vx), (vy, -vx), (-vx, -vy)):
+                cand = pcbnew.VECTOR2I(int(p.x + ux / n * mm(ext)), int(p.y + uy / n * mm(ext)))
+                seg = pcbnew.SEG(p, cand)
+                if not any(o.HitTest(cand, mm(0.3 + 0.3)) or o.GetEffectivePolygon(pcbnew.F_Cu).Collide(seg, mm(0.15 + 0.25))
+                           for o in others if o.IsOnLayer(pcbnew.F_Cu)):
+                    q = cand; break
+            if q is None: print(f"gnd_vias: {ref} pad {pad.GetNumber()} has no clear stub; left to the pour"); continue
             t = pcbnew.PCB_TRACK(board); t.SetStart(p); t.SetEnd(q); t.SetWidth(mm(0.3)); t.SetLayer(pcbnew.F_Cu)
             t.SetNet(pad.GetNet()); t.SetLocked(True); board.Add(t)
             v = pcbnew.PCB_VIA(board); v.SetPosition(q); v.SetWidth(mm(0.6)); v.SetDrill(mm(0.3)); v.SetNet(pad.GetNet())
