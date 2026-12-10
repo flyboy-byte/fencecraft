@@ -57,7 +57,7 @@ BUG found is fixed or accepted by the owner. This is in addition to the release 
 | E9 | in session | Claude, 2026-12-09 | **done: no BLOCKER/BUG; 4 NOTE (D4's freewheel loop crosses the board; HIT not Kelvin)** |
 | E10 | in session | Claude, 2026-12-09 | **done: no BLOCKER/BUG; all 85 parts stress-checked to -40 °C; Q8 I²t row corrected (3.9 A²s), F1 and D4 rows added** |
 | E11 | in session | Claude, 2026-12-09 | **done: 1 BUG fixed (no bench interlock test: T9 added); 3 doc lines corrected** |
-| E12 | not built | — | — |
+| E12 | in session | Claude, 2026-12-09 | **done: the hardware enforces the energy cap, edge-only firing, the interlock and the battery-loss dump; timing and cue rules are firmware's** |
 
 ## E1 result: whole circuit, theory pass (Claude, in session, 2026-12-09, commit after `d414661`)
 **Verdict: no BLOCKER or BUG.** Each block (B1-B11) does what its reason in `gen/gen_sch.py` says, and the four safe
@@ -281,3 +281,44 @@ that.** For each test: can a good board fail it, can a bad board pass it? `docs/
 | E11-4 | NOTE (fixed) | T4★'s pass band (2.36-2.63 V) had no room for the meter's own error: a good board at the band edge could fail by a digit | arithmetic | Band now says "widened by your meter's DC accuracy" with an example |
 | E11-5 | NOTE | The tests that discriminate well: T7 (dump works: 150 → 30 V in ~0.8 s against a 2 s pass; a dead dump bleeds in ~51 s, fails clearly), T8 (dump without battery, E5-1), T4★ (the OV cut, not firmware, stops the charge). T1's "~1.9 MΩ" matches E5's bleed sum (1.88 MΩ) | E5 arithmetic | None |
 | E11-6 | NOTE | Not tested on this board, by the owner's scope (multimeter only): the freewheel current through D4 (E7-1), HIT calibration (E7-7), T2's leakage and di/dt (E2-2), cold behaviour. These stay open until a scope and a transformer exist | `docs/bringup-a.md` "Not covered" | Listed in E12 |
+
+## E12 result: the board against the project's safety rules (Claude, in session, 2026-12-09)
+**Verdict: the board enforces in hardware what a pulse stage can: an energy ceiling firmware can't pass, edge-only
+firing, no fire while charging, a dump that needs no battery, a charge rate that keeps full pulses far under 1 Hz. The
+rules about *when* to pulse are firmware's and the board can't check them. The open gaps are the bench measurements a
+multimeter can't make.** Rules from `AGENTS.md` "Core design rules"; limits from `firmware/common/include/op/limits.hpp`.
+
+| Rule | Enforced by | Evidence | Gap |
+|---|---|---|---|
+| Hardware energy cap firmware cannot exceed | **Hardware.** OV cut U2 on VBAT with its own reference, independent of firmware: 1.11 J worst case, any single fault (E3); TVS pair 1.81 J if the cut fails (E1-1), the figure the owner accepted in #113 | E1, E3; bench T4★ | The cut can fail silently (E1-1); collar proposal: two comparators |
+| Far below IEC 60335-2-76: 5 J | Hardware: 1.11 J single fault, 1.81 J double | E3 | None |
+| ≤ 1 Hz | **Hardware for full pulses**: a full charge takes 1.5-3 s (E1-2), and FIRE only works after ARM has stopped (interlock). Firmware: `PULSE_MIN_INTERVAL_S` = 5 | E1, E6 | Firmware could fire small partial charges faster: a firmware rule only |
+| ≤ 10 ms impulse | Hardware: the delivered pulse is ~0.05-0.2 ms into a load (E7). With open electrodes Q8 conducts ~24 ms, but no current reaches an animal then | E7 sim | IEC measures into its standard load: a bench measurement, not done on rev A (E11-6) |
+| The pulse is never commanded over the air | Firmware and system: the board has no radio; FIRE is a GPIO | — | Not a board property |
+| Pulse only after full audio escalation, only while heading outward | Firmware (`cue.cpp`) | — | Not a board property |
+| Safe state on fault, low battery, bad GPS, no valid fence | Hardware where it can: ARM or FIRE held at a level does nothing (T3, T6); losing the battery dumps the store (E5-1, T8); a dead pump stalls the charge (E6-2); every dump fault fails safe-side (E5-4). A hung CPU with the PWM still running keeps the store charged but can't fire (E1-3: watchdog) | E1, E5, E6, bench T3/T6/T8/T9 | Watchdog and the dump-failed check (E5-5) are collar firmware, not built |
+| No dog-collar 433 MHz triggering; purpose-built stage | Hardware: no radio on the board; SCR capacitor discharge into a large-animal transformer | schematic | None |
+
+## Summary of E1-E12 (2026-12-09)
+**No BLOCKER. Three BUGs found and fixed with the owner or in the docs; two circuit changes made with the owner's yes.**
+
+| What changed | Why | Status |
+|---|---|---|
+| **F1** 1 A fuse on the charger branch (owner) | E4-1: a shorted Q1 put ~6 W into R3 with nothing to stop it | On the board, checks pass |
+| **D4 = S5MC** (owner) | E7-1: the 1 A reverse clamp carried up to 262 A of freewheel current, and 28 A for 24 ms with open electrodes | On the board, checks pass |
+| T9, the bench interlock test | E11-3: no bench test checked "no FIRE while charging" | In `docs/bringup-a.md` |
+| STATE.md "D = board with a jumper" | E2-1: a jumper on P1-P2 is a 1.8 kA short | Corrected |
+
+**Open, and who settles it:**
+| Item | Settled by |
+|---|---|
+| E2-2 di/dt depends on T2's leakage (≥ 7 µH) | Bench, with a transformer and a scope |
+| E7-3 / E7-4 freewheel current with a real T2, TVS sharing | Bench, scope |
+| E7-7 / E9-2 HIT threshold and calibration | Bench |
+| E1-1 silent OV-cut failure (two comparators) | Owner, for the collar design |
+| E3-1 firmware's 312 V target vs the cut: calibrate per board from T4★ | Collar firmware |
+| E4-2 / E6-4 ARM on a high-drive pin; E1-3 watchdog; E5-5 dump-failed check; E9-4 radio/GNSS timing | Collar firmware |
+| E8 insulation numbers, E9-1 D4 placement, Kelvin HIT | The collar layout |
+
+The order gate above (one independent reviewer per audit, PROPOSED) is the owner's call; this series is Claude's own
+pass, not that review.

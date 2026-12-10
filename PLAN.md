@@ -106,6 +106,13 @@ Not yet: the simulator still models SF8/BW250 (82 vs 77 ms a status frame, recei
 way), `tools/battery_budget.py` likewise.
 
 ## Last session (2026-12-09)
+**Pulse board engineering audit E1-E12 done (Claude in session, 2026-12-09, `hardware/stimulus/review/ENGINEERING-AUDIT.md`, summary at its end).**
+No BLOCKER. Owner said yes to two circuit changes, both on the board with 12 checks passing: **F1**, a 1 A fuse on the charger branch (a shorted Q1
+put ~6 W in R3, E4-1), and **D4 = S5MC** (the 1 A reverse clamp carried up to 262 A of freewheel current, E7-1). Bench plan gained **T9**, the
+FIRE interlock test (no bench test checked it, E11-3). Open: bench measurements a multimeter can't make (T2 leakage and di/dt, freewheel current,
+HIT calibration) and collar firmware/layout items (ARM high-drive pin, watchdog, dump-failed check, two OV comparators: owner). Not ordered;
+the order gate (independent reviewer per audit, PROPOSED) is the owner's call.
+
 Pulse board A, parts stage (Claude in session; owner calls via the question tool). Detail: `hardware/stimulus/STATE.md`
 P1-P17, decisions there and in #113/#116. **Stopped at:** parts stage done, 12 checks pass (`ae03a11`), not ordered.
 - Fixed before any money was spent: the OV cut and FIRE interlock didn't work on the real ARM pump (P1-P3); the VCAP pin
