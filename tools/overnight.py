@@ -13,8 +13,8 @@ Every command takes --out (default runs/overnight/<command>-<date>), --workers (
 timeout; a crash is a result, not the end. Nothing here edits code, touches git, or reaches the network.
 
 What each one is for (the reasoning is in docs/research/overnight-compute-2026-12-10.md):
-  ablation     Same herd, seed and grazed-down paddock, five arms: cows alone (no collars) -> collars with clean GPS and
-               clean radio -> real GPS error only -> real radio only -> both. The first arm where containment drops, or
+  ablation     Same herd, seed and grazed-down paddock, six arms: cows alone (no collars) -> collars with clean GPS and
+               clean radio -> real GPS error only -> real radio only -> both -> both with battery-saving GPS. The first arm where containment drops, or
                pulses and warnings jump, is the layer that creates the problem. Many seeds say whether that is
                systematic. Does not include the engine/database/app layer (needs the ranch stack: tools/live_ranch_trial.py).
   sensitivity  One-at-a-time, +-40 % on every positive float in cattle/params.py, common seeds. Says which settings are
@@ -142,7 +142,7 @@ def me() -> list[str]:
 
 
 # ---------------------------------------------------------------- ablation
-ARMS = ("alone", "clean", "gps", "radio", "both")
+ARMS = ("alone", "clean", "gps", "radio", "both", "saver")  # saver = both + battery-saving GPS (gnss_mode 1)
 
 
 def ablation_jobs(a, run: Run) -> list[dict]:
@@ -165,6 +165,9 @@ def ablation_jobs(a, run: Run) -> list[dict]:
             if arm in ("clean", "gps"):
                 for s in CLEAN_RADIO:
                     cmd += ["--set", s]
+            # gnss_mode 0 = continuous GPS near the line, 1 = battery saving (sleeps between fixes). Stated in every arm, so
+            # a changed firmware default can't move the ladder. PR 82: with saving on, 4 escapes against 0 in 4 days.
+            cmd += ["--set", f"gnss_mode={1 if arm == 'saver' else 0}"]
             jobs.append({"id": jid, "cmd": cmd, "timeout_s": 6 * 3600, "meta": meta, "post": post_sim})
     return jobs
 
@@ -198,14 +201,17 @@ def post_sim(d, out, err, rc):
     return rec
 
 
-def run_alone(spec: dict):
+def alone_metrics(spec: dict) -> dict:
     """Cows with no collars on the same grazed-down paddock, fenced at BOX: how hard do they lean on a line nobody guards?"""
     import numpy as np
     from opsim.run import graze_inside
     from opsim.scenario import rect
     from opsim.simulation import Scenario, Simulation
     x0, y0, x1, y1 = BOX
-    w = Simulation(Scenario(cows=spec["cows"], cattle="dry", seed=spec["seed"], start_box=[x0 + 10, y0 + 10, x1 - 10, y1 - 10]))
+    # The same herd as the integrated arms: Runner draws its cows from SeedSequence(seed).spawn(5)[0] and starts them in the
+    # Simulation's default box (west third). Plain default_rng(seed) would be a different herd under the same seed number.
+    herd_rng = np.random.default_rng(np.random.SeedSequence(spec["seed"]).spawn(5)[0])
+    w = Simulation(Scenario(cows=spec["cows"], cattle="dry", seed=spec["seed"], cow_params=spec.get("cow_params", {})), rng=herd_rng)
     if spec["grazed"] < 1:
         graze_inside(w.pasture, [rect(*BOX)], spec["grazed"])
     n, secs = spec["cows"], int(spec["days"] * 86400)
@@ -223,8 +229,13 @@ def run_alone(spec: dict):
         exits += int((was & ~ins).sum())
         escapes += int((far & ~was_far).sum())
         was, was_far = ins, far
-    print(json.dumps({"containment": round(inside / total, 5), "escapes": escapes, "line_exits": exits,
-                      "pulses": 0, "audio_cues": 0, "violations": 0}))
+    cd = n * secs / 86400
+    return {"containment": round(inside / total, 5), "escapes": escapes, "line_exits": exits,
+            "exits_per_cow_day": exits / cd, "far_per_cow_day": escapes / cd, "pulses": 0, "audio_cues": 0, "violations": 0}
+
+
+def run_alone(spec: dict):
+    print(json.dumps(alone_metrics(spec)))
 
 
 # ---------------------------------------------------------------- sensitivity
@@ -240,7 +251,8 @@ def sens_jobs(a, run: Run) -> list[dict]:
         for name, f in [(None, 1.0)] + [(n, f) for n in names for f in (1 - a.size, 1 + a.size)]:
             val = None if name is None else getattr(base, name) * f
             jid = f"sens-base-s{seed}" if name is None else f"sens-{name}-x{f:.2f}-s{seed}"
-            spec = {"seed": seed, "cows": a.cows, "days": a.days, "dt": a.dt, "cow": [] if name is None else [f"{name}={val:.6g}"]}
+            spec = {"seed": seed, "cows": a.cows, "days": a.days, "dt": a.dt, "pressure_days": a.pressure_days, "grazed": a.grazed_inside,
+                    "cow": [] if name is None else [f"{name}={val:.6g}"]}
             jobs.append({"id": jid, "cmd": me() + ["_sens", json.dumps(spec)], "timeout_s": 4 * 3600, "post": post_json,
                          "meta": {"kind": "sens", "param": name or "base", "factor": f, "seed": seed}})
     return jobs
@@ -252,6 +264,11 @@ def run_sens(spec: dict):
     out = {"km_day": m["km_day"]["median"], "km_day_p90": m["km_day"]["p90"], "graze_h": m["graze_h"]["median"],
            "step_graze_m": m["step_graze_m"]["median"], "km_rest": m["km_rest"], "animal_spread": m["animal_spread"],
            "graze_by_hour": m["graze_by_hour"]}
+    if spec.get("pressure_days"):  # what a fence has to hold: line exits of unguarded cows on a grazed-down paddock
+        cp = dict(x.split("=") for x in spec["cow"])
+        out.update({k: v for k, v in alone_metrics({"seed": spec["seed"], "cows": spec["cows"], "days": spec["pressure_days"],
+                                                     "grazed": spec["grazed"], "cow_params": {k: float(v) for k, v in cp.items()}}).items()
+                    if k in ("exits_per_cow_day", "far_per_cow_day")})
     print(json.dumps(out, default=float))
 
 
@@ -323,19 +340,24 @@ def report(a):
         seeds = sorted({r["seed"] for r in ok if all(any(x["arm"] == arm and x["seed"] == r["seed"] for x in ok) for arm in ARMS)})
         out += [f"{len(seeds)} seeds completed every arm (mean +- standard error across seeds; same seed = same herd and grass "
                 "in every arm, but cows answer each arm's cues, so paths diverge).", "",
-                "| arm | containment | escapes | pulses | audio cues | violations |", "|---|---|---|---|---|---|"]
+                "| arm | containment | escapes | pulses | audio cues | violations | lowest charge |", "|---|---|---|---|---|---|---|"]
         for arm in ARMS:
-            row = [mean_se([next(r[k] for r in ok if r["arm"] == arm and r["seed"] == s) for s in seeds])
-                   for k in ("containment", "escapes", "pulses", "audio_cues", "violations")]
+            row = [mean_se([next(r.get(k) for r in ok if r["arm"] == arm and r["seed"] == s) for s in seeds])
+                   for k in ("containment", "escapes", "pulses", "audio_cues", "violations", "soc_min")]
             out.append(f"| {arm} | " + " | ".join(f"{m:.4g} +- {e:.2g}" for m, e, _ in row) + " |")
+        alone = [r["containment"] for r in ok if r["arm"] == "alone"]
+        if alone and sum(alone) / len(alone) >= 0.995:
+            out += ["", "**WARNING: no pressure.** Unguarded cows stay inside 99.5 % of the time, so every arm will look perfect and the "
+                    "ladder says nothing (the lab's O71 mistake). Rerun with a lower `--grazed-inside`."]
         out += ["", "Reading: `alone` is the pull on the line with nobody guarding it. `clean` is the firmware's own logic. `gps` and "
-                "`radio` each add one imperfect layer, `both` is the ranch default. An escape is the collar's state (3 warning zones out); in `alone` it is counted as 45 m past the line, the same distance. `alone` also records plain line exits in results.jsonl (`line_exits`).", ""]
+                "`radio` each add one imperfect layer, `both` is real GPS and radio with continuous GPS near the line, `saver` is `both` with battery-saving GPS (what the demo preset used until 2026-12-10). An escape is the collar's state (3 warning zones out); in `alone` it is counted as 45 m past the line, the same distance. `alone` also records plain line exits in results.jsonl (`line_exits`).", ""]
     elif kind == "sensitivity":
         base = {}
         for r in recs:
             if r.get("param") == "base" and "km_day" in r:
                 base[r["seed"]] = r
-        keys = ("km_day", "km_day_p90", "graze_h", "step_graze_m", "km_rest", "animal_spread")
+        keys = tuple(k for k in ("km_day", "km_day_p90", "graze_h", "step_graze_m", "km_rest", "animal_spread", "exits_per_cow_day",
+                                 "far_per_cow_day") if any(k in b for b in base.values()))
         noise = {k: (sum((x[k] - sum(b[k] for b in base.values()) / len(base)) ** 2 for x in base.values()) / max(1, len(base) - 1)) ** 0.5
                  for k in keys} if len(base) > 1 else {k: float("nan") for k in keys}
         out += [f"{len(base)} baseline seeds. Seed-to-seed spread of a baseline run (SD): " +
@@ -387,6 +409,9 @@ def main():
     p.add_argument("--seeds", type=int, default=4); p.add_argument("--cows", type=int, default=20)
     p.add_argument("--days", type=int, default=3); p.add_argument("--dt", type=int, default=5)
     p.add_argument("--size", type=float, default=0.4, help="move each setting by +-this share"); p.add_argument("--only", nargs="*")
+    p.add_argument("--pressure-days", type=float, default=1, help="also run this many days of unguarded cows on a grazed paddock "
+                   "(line exits per cow-day); 0 = skip")
+    p.add_argument("--grazed-inside", type=float, default=0.4)
     p = sp.add_parser("stepcheck"); common(p)
     p.add_argument("--seeds", type=int, default=6); p.add_argument("--cows", type=int, default=20); p.add_argument("--days", type=int, default=3)
     p = sp.add_parser("report"); p.add_argument("dir")
