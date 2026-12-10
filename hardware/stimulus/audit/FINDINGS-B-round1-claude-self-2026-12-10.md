@@ -39,6 +39,26 @@ is a BLOCKER; the gaps in TK8 must be closed before stage 3.
   tracks. Spokes are ~0.5 mm long against the pad's heat sink: a few K per pulse (INFERRED), against ~40 K on the old SCRK.
   GND is one net piece (DRC 0 unconnected with zones refilled).
 
+## Engineering weak points (`review/v1-engineering-log-2026-12-10.md` E1-E14), desk status 2026-12-10
+| # | Status | Why |
+|---|---|---|
+| E2 | closed (owner answered, in the log) | — |
+| E3 | **closed by reasoning, no re-run** | `checks/stress.py` keeps the 16.8 µF peaks on purpose; a 15 µF store only lowers them (~√(15/16.8) = 0.95× on peak, #93 B1-5). Tightest margins: Q8 I²t 3.92 / 45 A²s, D4 3.66 / 93 A²s. A re-run could not change a decision (owner's testing rule) |
+| E5 | **superseded** | The store is 10 + 5 µF (#121); a 6-7 µF part is no longer wanted |
+| E6 | closed by #93 (B1-6) | IPC-2221 2.5 mm for 301-500 V external uncoated, checked against a published table |
+| E11 | **stale** | v1 now routes 0 DRC errors, 0 unconnected (H13, then F-B1) |
+| E12 | noted | `gen/out/fab_a` is rev A, never ordered |
+| E13 | **mapping confirmed; new RISK F-B7** | Nordic's nRF52840 pin table: P0.02 = AIN0; P0.09/P0.10 = NFC1/NFC2, GPIO when NFC is off ([pin table](https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/pin.html)). P0.29 = AIN5 only from a third-party schematic ([makerdiary](https://wiki.makerdiary.com/nrf52840-connectkit/assets/attachments/nrf52840-connect-kit-schematic-v1.0.pdf)) |
+| E1, E4, E7, E8, E9, E14 | open, need hardware | a Wio in hand, a real T2, a scope, a Monil collar |
+
+**F-B7 | RISK | pin map (STATE "v1 topic 4 notes") | ARM on P0.09 or P0.10 (NFC pins).** Nordic marks the NFC pins
+"standard drive, low frequency I/O only" (pin table above). ARM is the charger's 40 kHz switching drive (`review/TASKS.md` TK3,
+`sim/charger.py`). A 40 kHz edge on a low-frequency pin is outside Nordic's recommendation (INFERRED consequence: radio
+interference and slower edges; magnitude unknown). The Wio exposes only 02, 29, 09, 10 plus Grove. **Smallest fix options for
+the owner:** ARM on a Grove pin (if the accel moves or shares I²C), or check the Wio Lite's real pin list for a normal-drive pin;
+FIRE (a single edge) can stay on an NFC pin. Not a board change: the pulse board just has an ARM pin on J1. Settle with a Wio
+in hand (#101).
+
 ## Gaps before stage 3 (TK8)
 1. No v1 fab generator (rev A's is `gen/fab_a.py`): BOM, CPL, Gerbers for `stimulus_b`.
 2. No v1 schematic PDF (rev A's: `board/sch_a/`); v1 = rev A's netlist + F1 + S5MC, still worth its own drawn sheet.

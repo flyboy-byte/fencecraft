@@ -21,6 +21,8 @@ maker's document), SIM, REPORTED (third party), INFERRED (Claude's reasoning), O
 
 ## Where this stretch could be wrong (check these first)
 
+**Desk status 2026-12-10 (stage 2, Claude):** E3 closed by reasoning, E5 superseded, E6 closed (#93), E11 stale, E13 confirmed with a new RISK (ARM on an NFC pin): see `../audit/FINDINGS-B-round1-claude-self-2026-12-10.md`.
+
 | # | Weak point | Why it matters | How to check |
 |---|---|---|---|
 | E1 | **D5's why compared peak switch current with a connector rating.** I said "the charger draws up to ~1 A" against the Wio's "3.7V — 1A" battery connector. The 0.6-1.0 A figures are Q1's switch peaks; the charger sim's **average battery current is 0.12-0.40 A** (`sim/out/charger.json`, `ibat`, 3.0-4.2 V). With the Wio's own load (radio TX ~0.12 A, INFERRED) the total stays under 1 A. | The split may still be right (charger noise and ground current stay out of the Wio's path; the Wio's battery path and protection are unknown), but not for the reason given. Owner should re-confirm D5 knowing this. | Re-read the charger sim; with a Wio in hand, measure its battery path |
