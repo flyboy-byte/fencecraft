@@ -41,6 +41,7 @@ Tests: `tests/` (Python, all rooms) and `firmware/common/tests/` (C++).
 | [prior-art-github.md](research/prior-art-github.md) | Open projects to reuse before building |
 | [market-and-funding.md](research/market-and-funding.md) | Market, pricing, funding |
 | [collar-electrodes-2026-12-10.md](research/collar-electrodes-2026-12-10.md) | Where commercial cattle collars put the electrodes: chains from a top housing (eShepherd, Nofence, Vence, Corral), belt (Halter) |
+| [overnight-compute-2026-12-10.md](research/overnight-compute-2026-12-10.md) | What overnight local runs can and cannot tell us, and how to run `tools/overnight.py` |
 | [commercial-app-screens.md](research/commercial-app-screens.md) | Five vendors' app screens and flows against ours; how each moves a herd (2026-11-30) |
 | [engine-process-2026-12-01.md](research/engine-process-2026-12-01.md) | How PX4, ArduPilot, Gazebo, Zephyr, CARLA and Renode organise development: growth order, scenario tests, CI, starting points (parked, #105) |
 | [engine-prior-art-2026-12-01.md](research/engine-prior-art-2026-12-01.md) | Engines that run real software in a simulated world (BabbleSim, PX4 SITL/HITL, ArduPilot, Gazebo, Factorio): 8 patterns for the ranch engine |
