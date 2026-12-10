@@ -48,7 +48,8 @@ BUG found is fixed or accepted by the owner. This is in addition to the release 
 | --- | --- | --- | --- |
 | E1 | in session (pack `audit/E1-2026-12-09/` not sent) | Claude, 2026-12-09 | **done: no BLOCKER/BUG; 2 RISK, 2 NOTE** (below) |
 | E2 | in session | Claude, 2026-12-09 | **done: 1 BUG (doc, fixed), 1 RISK (di/dt set by T2), 3 NOTE** (below) |
-| E3-E12 | not built | — | — |
+| E3 | in session | Claude, 2026-12-09 | **done: cap holds at 1.11 J under any single fault; 1 RISK (firmware reading vs the cut: calibrate per board), 3 NOTE** |
+| E4-E12 | not built | — | — |
 
 ## E1 result: whole circuit, theory pass (Claude, in session, 2026-12-09, commit after `d414661`)
 **Verdict: no BLOCKER or BUG.** Each block (B1-B11) does what its reason in `gen/gen_sch.py` says, and the four safe
@@ -111,3 +112,31 @@ dVD/dt ≥ 200 V/µs (gate open, 125 °C), Tj -40..125 °C.
 store going negative. The magnetising current (Lm ~2 mH) then rings the anode; dv/dt there depends on T2's winding
 capacitance, unknown. A re-trigger would only discharge what is left in the store (residual, not a second full
 pulse). Left to E7 (T2 interface).
+
+## E3 result: store, OV cut and the energy ceiling (Claude, in session, 2026-12-09)
+**Verdict: the hardware energy cap holds under any single fault (1.10 J), no BLOCKER or BUG. One new RISK for the
+collar firmware: the margin between the firmware's 312 V stop and the OV cut's low end is smaller than the error in
+the firmware's own reading.** The store parts' ratings were settled in the parts stage (P6 C6B dv/dt unknown, owner
+kept it; P12 cut range; `checks/stress.py` rows C6, C6B, D5, D6) and aren't repeated.
+
+| ID | Sev | Finding | Arithmetic / evidence | Proposal |
+|---|---|---|---|---|
+| E3-1 | RISK | **The firmware's 312 V can be the OV cut's 322 V.** P12 kept the cut's low end (322 V) above the target (312 V), a 3.2 % gap, assuming the firmware reads the store exactly. It reads it through its own divider and the MCU's ADC. If a board reads low, the cut stops the charger before the reading reaches 312 V and every pulse ends in `STIM_FAULT_TIMEOUT`. | Reading error, worst case: divider ratio ±2 % (four 2.74 MΩ 1 % over 82.5 kΩ 1 %), temperature ±1.3 % (±100 ppm/°C differential × 65 °C, INF: RC1206 datasheet class), nRF52840 SAADC gain error ±3 % (**INF**, from memory of the nRF52 product spec, check it): **±6.3 %** worst, ±3.4 % RSS. Reading 3.4 % low = 323 V real: at or past the cut's 322 V. | Per board, once: bring-up T4★ already runs the charger into the cut and records VCAP there (`docs/bringup-a.md`). Store that reading on the collar and set the target a fixed 4 % under it (312 V nominal). The firmware then calibrates against the cut itself; no tighter parts needed. Collar firmware item, nothing on board A changes. |
+| E3-2 | NOTE | **Temperature drift is not in the 322-345 V cut range.** | Chain TCR ±100 ppm/°C (INF, class) × 65 °C = ±0.65 % → **~320-347 V**; 0.5 × 18.5 µF × 347² = **1.11 J** (was 1.10). | Update the range in P12 when the collar's resistors are picked |
+| E3-3 | NOTE | **The cut acts fast enough; the charger then regulates at it.** | TP2021 propagation 13 µs (datasheet p.1). Per charger cycle ½·L·I² ≈ ½ × 6 µH (INF) × 0.8² ≈ 2 µJ; ~7 cycles at 500 kHz in 13 µs = 13 µJ → ΔV = E/(C·V) = 13 µJ / (16.8 µF × 333 V) ≈ 2 mV. Hysteresis 3-7 mV at OVD × 267 = 0.8-1.9 V at the store: the charger toggles in that band while ARM runs | None |
+| E3-4 | NOTE | **TVS pair stays above the cut, cold too.** | VBR 200-221 V each at 25 °C; TC ~+0.1 %/°C (INF, class): -40 °C → 187 V min each, **374 V** pair, above 347 V. Stand-off 180 V each against 172.5 V at the cut (even sharing) and 156 V at the 312 V target. Unequal leakage could push one past its stand-off at the cut: it then leaks µA-mA, draining a little. Only reached if the firmware already failed | None |
+
+**The energy cap, single faults:**
+| Fault | What stops the charge | Worst stored energy |
+|---|---|---|
+| none | firmware at 312 V | 0.90 J |
+| firmware (any) | OV cut, 322-347 V | **1.11 J** |
+| R6-R9 open, R10 short, U2 output stuck low, R12 open, Q3 open (the OV path, silent: E1-1) | firmware at 312 V | 0.90 J |
+| R10 open, U2 output stuck high, Q3 shorted | nothing charges: `STIM_FAULT_NO_RISE` | 0 |
+| D5 or D6 shorted | the other TVS clamps at 187-221 V: firmware timeout | 0.45 J |
+| C6 or C6B open | less capacitance | less |
+| firmware **and** the OV path (double) | TVS 374-442 V | 1.81 J (under IEC's 5 J) |
+
+So the core rule ("a hardware energy cap firmware cannot exceed") holds at 1.11 J for any single fault; the TVS pair is
+the backstop for a double fault. With the OV path failed and the firmware running away, the TVS pair takes the
+charger's ~1 W continuously (INF from the sim's charger power): SMB parts take that for the 3 s timeout, not forever.
