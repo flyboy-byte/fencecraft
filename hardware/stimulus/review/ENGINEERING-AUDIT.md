@@ -47,7 +47,8 @@ BUG found is fixed or accepted by the owner. This is in addition to the release 
 | ID | Pack | Reviewer | Result |
 | --- | --- | --- | --- |
 | E1 | in session (pack `audit/E1-2026-12-09/` not sent) | Claude, 2026-12-09 | **done: no BLOCKER/BUG; 2 RISK, 2 NOTE** (below) |
-| E2-E12 | not built | — | — |
+| E2 | in session | Claude, 2026-12-09 | **done: 1 BUG (doc, fixed), 1 RISK (di/dt set by T2), 3 NOTE** (below) |
+| E3-E12 | not built | — | — |
 
 ## E1 result: whole circuit, theory pass (Claude, in session, 2026-12-09, commit after `d414661`)
 **Verdict: no BLOCKER or BUG.** Each block (B1-B11) does what its reason in `gen/gen_sch.py` says, and the four safe
@@ -91,3 +92,22 @@ T2's primary inductance and leakage, which set Q8's di/dt (E2/E7: the board is o
 
 **TK7, what matters most next:** E3 (the energy cap, E1-1 is its open question), E2 (Q8 di/dt depends on T2), E5 (dump
 resistor pulse rating), then E7 (T2 assumptions, since any transformer may go on the pads for a first test).
+
+## E2 result: fire stage, SCR Q8 (Claude, in session, 2026-12-09)
+**Verdict: Q8 is adequate with the T2 the sims assume; one documentation BUG (fixed), one RISK that the "any
+transformer on the pads" bench plan makes live.** BT151D figures from `datasheets/C967628_BT151D.pdf` (FUXINSEMI):
+VDRM 600 V, ITSM 95 A (10 ms), I²t 45 A²s, dIT/dt 50 A/µs at IG = 2 × IGT, IGT ≤ 10 mA, VGT ≤ 1.3 V, IL ≤ 50 mA,
+dVD/dt ≥ 200 V/µs (gate open, 125 °C), Tj -40..125 °C.
+
+| ID | Sev | Finding | Arithmetic / evidence | Proposal |
+|---|---|---|---|---|
+| E2-1 | ~~BUG~~ fixed 2026-12-09 | **STATE.md said "D = board A with a jumper in place of T2".** A jumper across P1-P2 is a dead short of the store through Q8. | Wiring ~0.5 µH: peak √(16.8 µF / 0.5 µH) × 312 V ≈ **1.8 kA**, di/dt 312 V / 0.5 µH ≈ 620 A/µs against 50 A/µs: Q8 and R35 (2 mΩ, 10 A-class part) fail | Corrected in STATE.md: D = electrode 1 on P1 through ≥ 7 µH, electrode 2 on P2 |
+| E2-2 | RISK | **di/dt is set by T2, which is off the board.** Turn-on current rises at V / L_series, L_series = T2 leakage (secondary loaded) + wiring. The board has no di/dt inductor of its own. | ≤ 50 A/µs needs L ≥ 345 V / 50 = **6.9 µH** at the OV cut, 442 / 50 = 8.8 µH at the TVS ceiling. The sim's candidate assumes 12 µH (`sim/system.py` XFMRC): 29 A/µs at 345 V. An ignition coil's or a fence-energiser transformer's leakage is unknown until measured | Bench rule for any stand-in transformer: measure its primary inductance with the secondary shorted (that is the leakage); under 7 µH, put an inductor ≥ 7 µH, ≥ 250 A peak-rated or air-cored, in series with P1. Written into STATE.md with E2-1 |
+| E2-3 | NOTE | **Peak current 213-245 A against ITSM 95 A.** ITSM is for a 10 ms half sine; the pulse is ~45 µs. | Pulse width: π√(L·C) = π√(12 µH × 16.8 µF) = 45 µs. I²t of a half sine: I²·tp/2 = 245² × 45 µs / 2 = **1.4 A²s** against 45 A²s (3 %). The datasheet's ITSM-vs-tp curve (image) wasn't read; very short pulses are limited by turn-on spreading, which the di/dt rule covers | None if E2-2 holds |
+| E2-4 | NOTE | **R35 lifts the cathode during the pulse.** 245 A × 2 mΩ = 0.49 V, plus trace inductance (~5 nH × 29 A/µs = 0.15 V, INF). | Cold gate drive with a 3.3 V cell: TRIG ≈ 3.3 - 0.1 - 0.85 = 2.35 V; at the current peak (2.35 - 0.64 - 1.3) / 22 Ω ≈ 19 mA. By then Q8 has latched (IL 50 mA is passed in well under 1 µs); the 2 × IGT turn-on condition applies in the first µs, when the cathode hasn't moved | None |
+| E2-5 | NOTE | **Faults on Q8.** Shorted: the store can't charge (T1 → D3 → T2 primary → Q8 → GND), firmware `STIM_FAULT_NO_RISE` at 0.3 s. Open: no pulse, `STIM_MISFIRE`, then the dump. Gate-cathode short (C13): same as open. R33 open: dVD/dt sensitivity up; the store charges at ~312 V / 2 s = 0.00016 V/µs, so no false trigger from charging. All safe | `firmware/common/src/stim.cpp` | None |
+
+**After the pulse:** the primary current reverses at the half period and Q8 turns off (current below IH). D4 stops the
+store going negative. The magnetising current (Lm ~2 mH) then rings the anode; dv/dt there depends on T2's winding
+capacitance, unknown. A re-trigger would only discharge what is left in the store (residual, not a second full
+pulse). Left to E7 (T2 interface).
