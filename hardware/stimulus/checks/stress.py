@@ -89,6 +89,9 @@ row("C1 C2", "Samsung CL21A226MAQNNNE 22 uF 25 V (obsolete, kept for rev A)", X5
     [("V", 25, "V", VB, VB, "abs", "listing 25 V")])
 row("C3", "jieerrui MA10V220M6X8 220 uF 10 V polymer", (-55, 105), "JLC listing",
     [("V", 10, "V", VB, VB, "abs", "listing 10 V (gen_sch.py's value text says 6.3 V: the part is 10 V)")])
+row("F1", "Littelfuse 0466001.NRHF 1 A fast fuse", (-55, 90), "datasheet",
+    [("V", 63, "V", VB, VB, "abs", "datasheet 63 V max"),
+     ("I rms (75 % rule)", 0.75, "A", 0.50, 0.50, "abs", "datasheet 1 A; Littelfuse: run at <= 75 % of rating; charger primary ~0.50 A rms at the cold 1.0 A cut and 500 kHz (E4-3)")])
 row("R3", "FOJAN FRL1206FR750 0.75 Ohm", (-55, 155), "JLC listing",
     [("P", 0.25, "W", 0.33 ** 2 * 0.75, 0.33 ** 2 * 0.75, "abs", "listing 250 mW; charger primary ~0.33 A rms (INF)")])
 row("R36", "FOJAN FRL2512FR100 0.1 Ohm", (-55, 155), "JLC listing",

@@ -144,6 +144,10 @@
    },
    {
     "netclass": "PWR",
+    "pattern": "VBAT_T1"
+   },
+   {
+    "netclass": "PWR",
     "pattern": "GND"
    },
    {

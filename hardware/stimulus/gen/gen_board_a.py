@@ -32,7 +32,7 @@ CLASSES = {   # name: (nets, routing clearance, track width)
     "MV1": (["OV1", "VS1", "GF1", "LC1"], 1.3, 0.3),
     "MV2": (["TVM", "OV2", "VS2", "GF2", "DM1", "LC2"], 1.3, 0.3),
     "MV3": (["OV3", "VS3", "GF3", "LC3"], 0.65, 0.3),
-    "PWR": (["VBAT", "GND", "DRAIN", "SRC", "SCRK", "RET", "E2"], 0.25, 0.8),
+    "PWR": (["VBAT", "VBAT_T1", "GND", "DRAIN", "SRC", "SCRK", "RET", "E2"], 0.25, 0.8),
 }
 # DRC minimum clearances between classes (IPC-2221B B2 by the voltage between them, see the docstring)
 PAIR_MIN = {("HV", "LV"): 2.5, ("HV", "PWR"): 2.5, ("HV", "MV3"): 1.25, ("HV", "MV2"): 1.25, ("HV", "MV1"): 0.6,
@@ -46,7 +46,7 @@ PLACE = {
     # bench connectors (left edge) and the MCU cable (bottom edge, opening toward the edge)
     "J3": (11, 4, 0), "J2": (4, 12, 0), "J1": (16, 78, 0),
     # charger primary; T1's secondary pads face right (SA top, SB bottom)
-    "C3": (18, 24.5, 0), "C1": (31, 22, 0), "C2": (31, 25, 0),
+    "C3": (18, 24.5, 0), "F1": (25.5, 24.5, 0), "C1": (31, 22, 0), "C2": (31, 25, 0),
     "T1": (36, 10, -90),
     "Q1": (30, 12, 0), "R3": (30, 16, 0), "R4": (25, 16, 0), "Q2": (25, 20, 0), "R2": (25, 12, 0), "U1": (20, 12, 0),
     "C4": (14, 9, 0), "R1": (14, 14, 0), "D1": (14, 17, 0),
@@ -92,7 +92,7 @@ HV_ROUTES = [
     ("SW", [(76, 64.26), (76, 71)], 2.0),
     ("DMPD", [(44.04, 61.5), (41.44, 61.5)], 0.5),
     # T1 primary leaves left, away from the secondary pads (the router keeps 2.6 mm from those and can't reach them)
-    ("VBAT", [(35.11, 8.5), (33.0, 8.5)], 0.5), ("DRAIN", [(35.11, 11.5), (33.0, 11.5), (32.5, 12), (30.94, 12)], 0.5),
+    ("VBAT_T1", [(35.11, 8.5), (33.0, 8.5)], 0.5), ("DRAIN", [(35.11, 11.5), (33.0, 11.5), (32.5, 12), (30.94, 12)], 0.5),
     ("DRAIN", [(33.0, 6.2), (33.0, 4.9)], 0.5),
     # dump gate: Q5 pin 3 to Q4 pin 1, leaving Q4 away from its drain (the router keeps 2.6 mm from DMPD and can't)
     ("DG", [(39.56, 60.55), (37.0, 60.55), (35.94, 61.6), (35.94, 64.5)], 0.3),

@@ -28,7 +28,7 @@ OUT = os.path.join(HERE, "out")
 FP = {  # KiCad 10 standard library footprints (checked to exist 2026-12-08) or CUSTOM:<what>
     "0805": "Resistor_SMD:R_0805_2012Metric", "1206": "Resistor_SMD:R_1206_3216Metric",
     "2512": "Resistor_SMD:R_2512_6332Metric", "C0805": "Capacitor_SMD:C_0805_2012Metric",
-    "C1206": "Capacitor_SMD:C_1206_3216Metric", "SOT23": "Package_TO_SOT_SMD:SOT-23",
+    "C1206": "Capacitor_SMD:C_1206_3216Metric", "F1206": "Fuse:Fuse_1206_3216Metric", "SOT23": "Package_TO_SOT_SMD:SOT-23",
     "SOT235": "Package_TO_SOT_SMD:SOT-23-5", "SOT236": "Package_TO_SOT_SMD:SOT-23-6", "DPAK": "Package_TO_SOT_SMD:TO-252-2",
     "SMA": "Diode_SMD:D_SMA", "SMB": "Diode_SMD:D_SMB", "SOD123": "Diode_SMD:D_SOD-123",
     "ELEC10": "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm", "ELEC8": "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm", "POLY": "Capacitor_SMD:CP_Elec_6.3x7.7", "ELECSMD63": "Capacitor_SMD:CP_Elec_6.3x9.9",
@@ -102,8 +102,13 @@ P("J2", "header 1x6 2.54", "HDR6", {"1": "VBAT", "2": "GND", "3": "ARM", "4": "F
 P("J3", "JST PH 2p", "PH2", {"1": "VBAT", "2": "GND"}, "B1",
   "bench: one Li-ion cell straight in (pin 1 +). Only one battery at a time: not both this and the collar's VBAT on J1/J2. CJT A2001WV-2P, PH-compatible, -40..105 C (2026-12-09, P8; was JST B2B-PH-K C131337, -25 C)",
   lcsc="C48580004", variants=("XFMR",))
-C("C1", "22uF 16V X5R", "VBAT", "GND", "B1", "flyback primary current loop, close to T1")
-C("C2", "22uF 16V X5R", "VBAT", "GND", "B1", "second; ESR shared")
+P("F1", "1A fast fuse", "F1206", {"1": "VBAT", "2": "VBAT_T1"}, "B1",
+  "charger branch fuse (E4-1, owner 2026-12-09 \"Add a ~1 A fuse\"): a shorted Q1 would put T1 + R3 across the cell (~2.8 A, ~6 W in R3) "
+  "with nothing to stop it; the cut works by turning Q1 off. Littelfuse 0466001.NRHF: 1 A, 0.075 ohm cold, opens <= 5 s at 200 %, "
+  "<= 0.2 s at 300 %, I2t 0.0423, -55..90 C (datasheet). After C3 so the plug-in inrush into C3 doesn't age it; C1/C2's inrush is ~5 % of its I2t",
+  lcsc="C151135")
+C("C1", "22uF 16V X5R", "VBAT_T1", "GND", "B1", "flyback primary current loop, close to T1 (after F1)")
+C("C2", "22uF 16V X5R", "VBAT_T1", "GND", "B1", "second; ESR shared")
 P("C3", "220uF 6.3V polymer", "POLY", {"1": "VBAT", "2": "GND"}, "B1", "bulk: ~1 A pulses without browning out the MCU")
 # ---- B2 charger (sim/charger.py)
 C("C4", "1nF C0G", "ARM", "ACIN", "B2", "AC coupling: a held ARM level gives no switching; sets the longest on-time with R1")
@@ -117,14 +122,14 @@ P("Q1", "HL2310A 60V", "SOT23", {"1": "GATE", "2": "SRC", "3": "DRAIN"}, "B2", "
 R("R3", "0.75 1%", "SRC", "GND", "B2", "current sense: NPN at ~0.6 V -> ~0.8 A cut (sim/charger.py)", fp="1206")
 R("R4", "22", "SRC", "QB", "B2", "base resistor of the cut")
 NPN("Q2", "QB", "GND", "ACIN", "B2", "peak-current cut: pulls the buffer input low at ~0.8 A")
-P("T1", "TDK ATB322524-0110", "ATB", {"1": "VBAT", "4": "DRAIN", "2": "SA", "3": "SB"}, "B2",
+P("T1", "TDK ATB322524-0110", "ATB", {"1": "VBAT_T1", "4": "DRAIN", "2": "SA", "3": "SB"}, "B2",
   "1:10.2 flash transformer; primary 1-4, secondary 2-3 (datasheet circuit diagram); NRND at Mouser, fallback Coilcraft DA2032 (#116 j)",
   lcsc="C249001")
 # Secondary polarity is not on the datasheet (no dots): both orientations on 2512 links, one pair fitted, confirmed on the first board.
 # Second source (2026-12-08, options/README.md shared front end): XR6014D-S251018, not fitted; fit it and C4B instead of T1
 # and the R200-R203 links. Dots on its sheet: primary start 8, secondary start 4 -> 8 to VBAT, 4 to GND (flyback). Its
 # 14.5 uH primary needs the longer on-time: C4 + C4B = 2.8 nF (sim: 2.7 nF passes, charger.py run 2026-12-08).
-P("T1B", "XR6014D-S251018", "XR8", {"8": "VBAT", "5": "DRAIN", "4": "GND", "1": "SEC", "2": "NC_T1B2", "3": "NC_T1B3", "6": "NC_T1B6", "7": "NC_T1B7"}, "B2",
+P("T1B", "XR6014D-S251018", "XR8", {"8": "VBAT_T1", "5": "DRAIN", "4": "GND", "1": "SEC", "2": "NC_T1B2", "3": "NC_T1B3", "6": "NC_T1B6", "7": "NC_T1B7"}, "B2",
   "second-source charger transformer 14.5 uH 1:10; saturation current and temperature range not on its sheet", lcsc="C52766632", dnf=True)
 C("C4B", "1.8nF C0G", "ARM", "ACIN", "B2", "fitted only with T1B: longer on-time for its 14.5 uH primary", dnf=True)
 R("R200", "0", "SA", "GND", "B2", "secondary polarity option A (fitted): pin 2 to GND", fp="2512")
@@ -132,8 +137,8 @@ R("R201", "0", "SB", "SEC", "B2", "secondary polarity option A (fitted): pin 3 t
 R("R202", "0", "SA", "SEC", "B2", "secondary polarity option B (not fitted)", fp="2512", dnf=True)
 R("R203", "0", "SB", "GND", "B2", "secondary polarity option B (not fitted)", fp="2512", dnf=True)
 D("D2", "US1M", "DRAIN", "CLP", "B2", "drain clamp diode", fp="SMA")
-C("C5", "22nF 100V", "CLP", "VBAT", "B2", "clamp cap")
-R("R5", "22k", "CLP", "VBAT", "B2", "clamp: 22k so it takes the leakage spike, not the flyback (sim/charger.py)", fp="1206")
+C("C5", "22nF 100V", "CLP", "VBAT_T1", "B2", "clamp cap")
+R("R5", "22k", "CLP", "VBAT_T1", "B2", "clamp: 22k so it takes the leakage spike, not the flyback (sim/charger.py)", fp="1206")
 D("D3", "US1M", "SEC", "HV", "B2", "HV rectifier, 1 kV (CW: the ladder rectifies)", fp="SMA",
   variants=("MARX", "XFMR", "DIRECT", "HYBRID", "SPLIT"))
 # ---- B3 storage and ceiling

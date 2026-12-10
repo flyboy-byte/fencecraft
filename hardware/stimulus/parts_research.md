@@ -48,6 +48,8 @@ Normal = store at 345 V (OV cut worst high), cell 4.2 V. Fault = OV cut failed, 
 | Q1 | hongjiacheng HL2310A 60 V | -55..150 °C (JLC listing) | VDS | 60 V | 39.8 | 45 | 66 % | OK | listing 60 V; sim/charger.py run() at 345 / 442 V, 4.2 V cell, T1 leakage 0.4 uH (TDK max), RCD clamp: drain peak incl. the spike (2026-12-09, P10). Board loop inductance not modelled |
 | C1 C2 | Samsung CL21A226MAQNNNE 22 uF 25 V (obsolete, kept for rev A) | -55..85 °C (X5R class) | V | 25 V | 4.2 | 4.2 | 17 % | OK | listing 25 V |
 | C3 | jieerrui MA10V220M6X8 220 uF 10 V polymer | -55..105 °C (JLC listing) | V | 10 V | 4.2 | 4.2 | 42 % | OK | listing 10 V (gen_sch.py's value text says 6.3 V: the part is 10 V) |
+| F1 | Littelfuse 0466001.NRHF 1 A fast fuse | -55..90 °C (datasheet) | V | 63 V | 4.2 | 4.2 | 7 % | OK | datasheet 63 V max |
+|  |  |  | I rms (75 % rule) | 0.75 A | 0.5 | 0.5 | 67 % | OK | datasheet 1 A; Littelfuse: run at <= 75 % of rating; charger primary ~0.50 A rms at the cold 1.0 A cut and 500 kHz (E4-3) |
 | R3 | FOJAN FRL1206FR750 0.75 Ohm | -55..155 °C (JLC listing) | P | 0.25 W | 0.0817 | 0.0817 | 33 % | OK | listing 250 mW; charger primary ~0.33 A rms (INF) |
 | R36 | FOJAN FRL2512FR100 0.1 Ohm | -55..155 °C (JLC listing) | P peak | 1 W | 3.89 | 6.39 | 389 % | RISK | 1 W continuous; 6.24 A secondary peak at 400 Ohm (sim/system.py XFMRC T1), ~6.5 A wet; ~50 us, ~0.2 mJ |
 | J1 | CJT A1257WR-S-6P (GH-compatible) | -40..105 °C (JLC listing) | V | 50 V | 4.2 | 4.2 | 8 % | OK | listing 50 V, 1 A |

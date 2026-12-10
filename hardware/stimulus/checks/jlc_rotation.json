@@ -444,6 +444,23 @@
    0.0
   ]
  },
+ "F1": {
+  "correction": 0,
+  "cpl_rot": 0.0,
+  "fit_mm": 0.045,
+  "kicad_rot": 0.0,
+  "lcsc": "C151135",
+  "origin_offset_mm": 0.0,
+  "paired_by": [
+   "number"
+  ],
+  "pins": 2,
+  "polarized": false,
+  "pos_shift_mm": [
+   0.0,
+   0.0
+  ]
+ },
  "J1": {
   "correction": 0,
   "cpl_rot": 0.0,

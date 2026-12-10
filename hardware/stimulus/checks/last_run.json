@@ -1,6 +1,6 @@
 {
  "date": "2026-12-09",
- "git_head": "5ba6879",
+ "git_head": "b1e2911",
  "runner": {
   "checks/run_all.py": "b4497bd1306a",
   "checks/checks.json": "2b63b1f64e43",
@@ -38,7 +38,7 @@
    "status": "pass",
    "summary": "PASS schematic self-check",
    "files": {
-    "gen/gen_sch.py": "f78f1fd45b78"
+    "gen/gen_sch.py": "2f7b7d9353c0"
    }
   },
   {
@@ -46,9 +46,9 @@
    "status": "pass",
    "summary": "DRC 0 errors (report checks/out/stimulus_a-drc.json)",
    "files": {
-    "board/stimulus_a.kicad_pcb": "8ca3b99a004c",
-    "board/stimulus_a.kicad_pro": "a1fed0e7712a",
-    "board/stimulus_a.kicad_dru": "e07352e70872"
+    "board/stimulus_a.kicad_pcb": "334b02c82188",
+    "board/stimulus_a.kicad_pro": "c947f157af90",
+    "board/stimulus_a.kicad_dru": "a03ab222efc6"
    }
   },
   {
@@ -56,19 +56,19 @@
    "status": "pass",
    "summary": "rules fire: all cases PASS",
    "files": {
-    "board/stimulus_a.kicad_pcb": "8ca3b99a004c",
-    "board/stimulus_a.kicad_dru": "e07352e70872",
+    "board/stimulus_a.kicad_pcb": "334b02c82188",
+    "board/stimulus_a.kicad_dru": "a03ab222efc6",
     "checks/rules_fire.py": "09eca8ab9e70"
    }
   },
   {
    "name": "board A: DRC record, every severity, tied to the board's sha256; no exempt part without a courtyard",
    "status": "pass",
-   "summary": "drc record: 0 errors, 0 unconnected, 56 warnings; no courtyard: none; board 8ca3b99a004c",
+   "summary": "drc record: 0 errors, 0 unconnected, 56 warnings; no courtyard: none; board 334b02c82188",
    "files": {
-    "board/stimulus_a.kicad_pcb": "8ca3b99a004c",
-    "board/stimulus_a.kicad_pro": "a1fed0e7712a",
-    "board/stimulus_a.kicad_dru": "e07352e70872",
+    "board/stimulus_a.kicad_pcb": "334b02c82188",
+    "board/stimulus_a.kicad_pro": "c947f157af90",
+    "board/stimulus_a.kicad_dru": "a03ab222efc6",
     "checks/drc_record.py": "da2d479b8b18"
    }
   },
@@ -77,17 +77,17 @@
    "status": "pass",
    "summary": "via in pad: 0 new, 0 baseline",
    "files": {
-    "board/stimulus_a.kicad_pcb": "8ca3b99a004c"
+    "board/stimulus_a.kicad_pcb": "334b02c82188"
    }
   },
   {
    "name": "board A: JLC rotation, origin and pin names from each part's EasyEDA footprint",
    "status": "pass",
-   "summary": "jlc rotation: 84 parts measured, 12 need a correction, 0 problem(s)",
+   "summary": "jlc rotation: 85 parts measured, 12 need a correction, 0 problem(s)",
    "files": {
-    "board/stimulus_a.kicad_pcb": "8ca3b99a004c",
+    "board/stimulus_a.kicad_pcb": "334b02c82188",
     "checks/jlc_rotation.py": "f8daa7898351",
-    "gen/out/netlist_XFMR.json": "e9427b450fa1"
+    "gen/out/netlist_XFMR.json": "b6c4da060126"
    }
   },
   {
@@ -95,11 +95,11 @@
    "status": "pass",
    "summary": "fab files: match the board",
    "files": {
-    "board/stimulus_a.kicad_pcb": "8ca3b99a004c",
+    "board/stimulus_a.kicad_pcb": "334b02c82188",
     "gen/fab_a.py": "ee79b91c7f3b",
-    "gen/out/fab_a/stimulus_a-gerbers.zip": "163906b46f7f",
-    "gen/out/fab_a/stimulus_a-bom.csv": "52704fa6eea1",
-    "gen/out/fab_a/stimulus_a-cpl.csv": "f01db299f5a2",
+    "gen/out/fab_a/stimulus_a-gerbers.zip": "ec845753ba02",
+    "gen/out/fab_a/stimulus_a-bom.csv": "b62a2212b558",
+    "gen/out/fab_a/stimulus_a-cpl.csv": "174e0cbce71e",
     "gen/out/fab_a/not-fitted.csv": "94394cc9be6c",
     "gen/out/fab_a/owner-parts.csv": "a12973ee2527"
    }
@@ -107,12 +107,12 @@
   {
    "name": "board A: drawn schematic matches the netlist, pin for pin (gen/gen_sch_kicad_a.py --check)",
    "status": "pass",
-   "summary": "schematic self-check: 55 nets, 0 problems",
+   "summary": "schematic self-check: 56 nets, 0 problems",
    "files": {
-    "gen/out/netlist_XFMR.json": "e9427b450fa1",
+    "gen/out/netlist_XFMR.json": "b6c4da060126",
     "gen/gen_sch_kicad_a.py": "a819eafef6f5",
-    "board/sch_a/B1.kicad_sch": "063b459d3442",
-    "board/sch_a/B2.kicad_sch": "44ad178c7640",
+    "board/sch_a/B1.kicad_sch": "8cd36d81ccd0",
+    "board/sch_a/B2.kicad_sch": "781fea33b9a4",
     "board/sch_a/B3.kicad_sch": "b2cf6eb8f704",
     "board/sch_a/B4.kicad_sch": "c1a5015f1960",
     "board/sch_a/B5.kicad_sch": "f9577d651137",
@@ -128,8 +128,8 @@
    "status": "pass",
    "summary": "PASS stress budget",
    "files": {
-    "checks/stress.py": "b6b7589fa198",
-    "gen/out/netlist_XFMR.json": "e9427b450fa1"
+    "checks/stress.py": "31354aaba902",
+    "gen/out/netlist_XFMR.json": "b6c4da060126"
    }
   }
  ]

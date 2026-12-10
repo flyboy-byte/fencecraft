@@ -98,6 +98,7 @@ Mark a stage done only when its exit condition is true. Strike through, don't de
   spark, a fence tester and stored energy from the cap voltage; no scope purchase.
 - **No hardware rate limit** (owner, 2026-12-08): firmware limits are enough; a frozen MCU stops the ARM wave, which stops charging.
 - **Levels 0.25 / 0.5 / 1.0 J** (owner, 2026-12-08), firmware `LEVEL_ENERGY_MJ`.
+- **F1, a 1 A fast fuse on the charger branch** (owner, 2026-12-09, "Add a ~1 A fuse"; audit E4-1): a shorted Q1 would otherwise put ~6 W in R3 with nothing to stop it. Littelfuse 0466001.NRHF, net VBAT_T1.
 - **Skip perfboard; rev A is a JLC-assembled bench PCB** (owner, 2026-12-08), replacing stage 0 (#48 LEANING).
 - Topology idea (SCR capacitor discharge, fence-charger style, dialed back) is the owner's leaning (#43 LEANING). Topology idea (SCR capacitor discharge, fence-charger style, dialed back) is the owner's leaning, **not a final choice** (`docs/decisions.md` #43 LEANING). Don't treat it as decided.
 
@@ -158,17 +159,17 @@ and fires through an off-board transformer into a 500 Ω load or spark gap. A be
 | charger sim, current design: 0.33 J to ~312 V on 6.8 uF (ngspice) | PASS | PASS charger sim | 2026-12-09 | `charger.py` ecd197371331 |
 | system sim: whole stage through 7 safety sequences (ngspice, averaged charger) | PASS | PASS system sim | 2026-12-09 | `system.py` ff90957cd17b, `charger.py` ecd197371331 |
 | system sim, first-generation candidate A (16.8 uF, 12 uH): T1-T8 (ngspice) | PASS | PASS system sim | 2026-12-09 | `system.py` ff90957cd17b, `charger.py` ecd197371331 |
-| schematic self-check: every variant's netlist (connectivity, required nets, LCSC) | PASS | PASS schematic self-check | 2026-12-09 | `gen_sch.py` f78f1fd45b78 |
-| board A: DRC, error level (HV/MV/LV clearances from board/stimulus_a.kicad_dru) | PASS | DRC 0 errors (report checks/out/stimulus_a-drc.json) | 2026-12-09 | `stimulus_a.kicad_pcb` 8ca3b99a004c, `stimulus_a.kicad_pro` a1fed0e7712a, `stimulus_a.kicad_dru` e07352e70872 |
-| board A: the custom DRC rules fire (deliberate breaks in a copy: HV-LV, HV-PWR, HV-MV3, a foreign track inside Q4, MV1-LV, HV-HV, edge) | PASS | rules fire: all cases PASS | 2026-12-09 | `stimulus_a.kicad_pcb` 8ca3b99a004c, `stimulus_a.kicad_dru` e07352e70872, `rules_fire.py` 09eca8ab9e70 |
-| board A: DRC record, every severity, tied to the board's sha256; no exempt part without a courtyard | PASS | drc record: 0 errors, 0 unconnected, 56 warnings; no courtyard: none; board 8ca3b99a004c | 2026-12-09 | `stimulus_a.kicad_pcb` 8ca3b99a004c, `stimulus_a.kicad_pro` a1fed0e7712a, `stimulus_a.kicad_dru` e07352e70872, `drc_record.py` da2d479b8b18 |
-| board A: no via drill in an SMD pad | PASS | via in pad: 0 new, 0 baseline | 2026-12-09 | `stimulus_a.kicad_pcb` 8ca3b99a004c |
-| board A: JLC rotation, origin and pin names from each part's EasyEDA footprint | PASS | jlc rotation: 84 parts measured, 12 need a correction, 0 problem(s) | 2026-12-09 | `stimulus_a.kicad_pcb` 8ca3b99a004c, `jlc_rotation.py` f8daa7898351, `netlist_XFMR.json` e9427b450fa1 |
-| board A: fab files (refuses unless DRC clean and rotation check passes) | PASS | fab files: match the board | 2026-12-09 | `stimulus_a.kicad_pcb` 8ca3b99a004c, `fab_a.py` ee79b91c7f3b, `stimulus_a-gerbers.zip` 163906b46f7f, `stimulus_a-bom.csv` 52704fa6eea1, `stimulus_a-cpl.csv` f01db299f5a2, `not-fitted.csv` 94394cc9be6c, `owner-parts.csv` a12973ee2527 |
-| board A: drawn schematic matches the netlist, pin for pin (gen/gen_sch_kicad_a.py --check) | PASS | schematic self-check: 55 nets, 0 problems | 2026-12-09 | `netlist_XFMR.json` e9427b450fa1, `gen_sch_kicad_a.py` a819eafef6f5, `B1.kicad_sch` 063b459d3442, `B2.kicad_sch` 44ad178c7640, `B3.kicad_sch` b2cf6eb8f704, `B4.kicad_sch` c1a5015f1960, `B5.kicad_sch` f9577d651137, `B6.kicad_sch` 671601d71b8d, `B7.kicad_sch` 27f47de5b767, `B8.kicad_sch` 2e87f823c76a, `B9.kicad_sch` 66bc02f5775e, `B11.kicad_sch` d17ecad6702b |
-| parts: stress budget, every fitted part against its ratings at 345 V (normal) and 442 V (fault), -40..85 C | PASS | PASS stress budget | 2026-12-09 | `stress.py` b6b7589fa198, `netlist_XFMR.json` e9427b450fa1 |
+| schematic self-check: every variant's netlist (connectivity, required nets, LCSC) | PASS | PASS schematic self-check | 2026-12-09 | `gen_sch.py` 2f7b7d9353c0 |
+| board A: DRC, error level (HV/MV/LV clearances from board/stimulus_a.kicad_dru) | PASS | DRC 0 errors (report checks/out/stimulus_a-drc.json) | 2026-12-09 | `stimulus_a.kicad_pcb` 334b02c82188, `stimulus_a.kicad_pro` c947f157af90, `stimulus_a.kicad_dru` a03ab222efc6 |
+| board A: the custom DRC rules fire (deliberate breaks in a copy: HV-LV, HV-PWR, HV-MV3, a foreign track inside Q4, MV1-LV, HV-HV, edge) | PASS | rules fire: all cases PASS | 2026-12-09 | `stimulus_a.kicad_pcb` 334b02c82188, `stimulus_a.kicad_dru` a03ab222efc6, `rules_fire.py` 09eca8ab9e70 |
+| board A: DRC record, every severity, tied to the board's sha256; no exempt part without a courtyard | PASS | drc record: 0 errors, 0 unconnected, 56 warnings; no courtyard: none; board 334b02c82188 | 2026-12-09 | `stimulus_a.kicad_pcb` 334b02c82188, `stimulus_a.kicad_pro` c947f157af90, `stimulus_a.kicad_dru` a03ab222efc6, `drc_record.py` da2d479b8b18 |
+| board A: no via drill in an SMD pad | PASS | via in pad: 0 new, 0 baseline | 2026-12-09 | `stimulus_a.kicad_pcb` 334b02c82188 |
+| board A: JLC rotation, origin and pin names from each part's EasyEDA footprint | PASS | jlc rotation: 85 parts measured, 12 need a correction, 0 problem(s) | 2026-12-09 | `stimulus_a.kicad_pcb` 334b02c82188, `jlc_rotation.py` f8daa7898351, `netlist_XFMR.json` b6c4da060126 |
+| board A: fab files (refuses unless DRC clean and rotation check passes) | PASS | fab files: match the board | 2026-12-09 | `stimulus_a.kicad_pcb` 334b02c82188, `fab_a.py` ee79b91c7f3b, `stimulus_a-gerbers.zip` ec845753ba02, `stimulus_a-bom.csv` b62a2212b558, `stimulus_a-cpl.csv` 174e0cbce71e, `not-fitted.csv` 94394cc9be6c, `owner-parts.csv` a12973ee2527 |
+| board A: drawn schematic matches the netlist, pin for pin (gen/gen_sch_kicad_a.py --check) | PASS | schematic self-check: 56 nets, 0 problems | 2026-12-09 | `netlist_XFMR.json` b6c4da060126, `gen_sch_kicad_a.py` a819eafef6f5, `B1.kicad_sch` 8cd36d81ccd0, `B2.kicad_sch` 781fea33b9a4, `B3.kicad_sch` b2cf6eb8f704, `B4.kicad_sch` c1a5015f1960, `B5.kicad_sch` f9577d651137, `B6.kicad_sch` 671601d71b8d, `B7.kicad_sch` 27f47de5b767, `B8.kicad_sch` 2e87f823c76a, `B9.kicad_sch` 66bc02f5775e, `B11.kicad_sch` d17ecad6702b |
+| parts: stress budget, every fitted part against its ratings at 345 V (normal) and 442 V (fault), -40..85 C | PASS | PASS stress budget | 2026-12-09 | `stress.py` 31354aaba902, `netlist_XFMR.json` b6c4da060126 |
 
-Written by `checks/run_all.py` at commit 5ba6879. Don't edit by hand.
+Written by `checks/run_all.py` at commit b1e2911. Don't edit by hand.
 <!-- checks:end -->
 
 ## Bring-up results
