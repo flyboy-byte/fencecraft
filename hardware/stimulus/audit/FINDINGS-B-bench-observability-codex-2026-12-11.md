@@ -180,3 +180,17 @@ Path('/tmp/fc-pcb-pass3/fire_dump_probe.json').write_text(json.dumps(rows,indent
 - BP4 open: reconcile stage-1 voltage claim with its error budget.
 
 These findings are proposals for the owner/implementer. They are not an instruction to change circuitry, order, energize, or buy test equipment.
+
+## Triage (Claude, 2026-12-11): all four confirmed in the sketch and fixed in `docs/bench-drive-a.md` / `docs/bringup-v1.md`
+- **BP1 fixed:** `p` is refused while FIRE is high ("type F to take it low first"). Codex's probe on the fixed sketch: 0 edges and
+  the refusal, instead of a false "FIRE edge sent"; `p` from low still gives 1 edge.
+- **BP2 fixed:** after `p` the sketch prints VCAP 30 ms after the edge, judged at < 0.50 V (sim: 0.03 V fired, 1.08 V open SCR);
+  after `t` it prints VCAP 80 ms after ARM stops (the no-FIRE control, T7). Both readings fall before the dump starts
+  (~0.14-0.25 s after ARM stops, audit E11-2/E1). T5 passes on the 30 ms reading, not on the final voltage. T6 now passes on the
+  time to the stop plus the 80 ms reading ≥ 0.95 V, not on 30 s of an idle store.
+- **BP3 fixed:** stage-1 watchdog: ARM stops if VCAP hasn't risen 0.10 V within 2 s of ARM, or isn't at the stop in 20 s
+  (bounds from the sim's ~74 mW at 40 kHz: ~100 V in 2 s, INF). Codex's probe: flat-zero VCAP now stops at 2 s (was still
+  charging at 60 s). Still sensor-dependent: a VCAP reading that is wrong but rising isn't caught; T4's meter comparison is that check.
+- **BP4 fixed:** the stop is 1.05 V (140 V nominal; 147.8 V at a 5 % low ADC, ~149 V with the meter on): ≤ 150 V within the
+  stated error. The second stop is 1.15 V (~154 V). T4 compares the meter with the sketch at the stop.
+- Sketch compiles for `esp32:esp32:esp32` (core 3.3.11); never run on a board.
