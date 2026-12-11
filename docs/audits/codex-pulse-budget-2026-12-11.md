@@ -271,7 +271,7 @@ Outputs contain `fail_save`/`partial` flags before the values summarized above. 
   failed save latches `STIM_FAULT_NV_SAVE` (no FIRE; the collar goes SAFE). The result then adds the same entry in RAM; with
   no edge, the next save drops it (a failure there leaves one pulse too many on flash: the safe side). This also closes the
   reset-after-edge window. Codex's probe: failed save → **0** FIRE edges, faulted; after a reboot still 0, SAFE.
-- Choices made by Claude (PROPOSED, for the owner): a reserved pulse that never fires is only dropped by the next save; a
+- Owner 2026-12-11: keep SAFE on a failed save (CHOSEN). Claude's other choice (PROPOSED): a reserved pulse that never fires is only dropped by the next save; a
   failed history save latches a stimulus fault, so the collar is SAFE (no sound, no pulse) until a reboot; the next pulse after that tries the save again. A flash that stays bad keeps it SAFE.
 - New host test `sequencer_edge_sent_spends_the_budget`, 67/67. Wio build with `FC_PULSE_BOARD=y` OK. Not run on a board.
 - `firmware/docs/firmware-spec.md` budget line updated.
