@@ -1,6 +1,6 @@
 # PLAN: the one state file
 
-**Live `e566c15` (2026-12-08 03:53Z).** Collar firmware 3, Walk the fence with GPS evidence, the gateway base, collar v0 BOM and CAD. Updated 2026-12-11 (main is ahead: pulse board v1 released to `fab/B/` 2026-12-10, not ordered; Codex audits #94-#100 merged and triaged).
+**Live `4dd7e19` (2026-12-11, owner's word; 396 tests passed).** Fresh escape alerts skip a backlog, the demo models pulse board v1 (15 µF / 312 V), pulse records say what HIT saw, app wording fixes, map first-load fix. Earlier live: `e566c15` (firmware 3, walk page). Pulse board v1 released to `fab/B/`, not ordered; Wio pulse driver built, never run.
 
 This is the only file that says where Fencecraft stands and what is next. No other plan, handoff or open list. When
 something ships, breaks or is decided, change this file. History (every older plan, list, handoff and the detail behind
@@ -68,14 +68,14 @@ Reordered 2026-12-07 (owner, #115): evidence first. Why: [the three-part thesis]
 | 7 | **Enclosure research** (`hardware/docs/collar-enclosure-research.md`) | How cattle collars are built (Nofence, Gallagher, Halter, Vence, openpasture's CC-BY collar docs): top unit and weight, strap, buckle, sizes and weights, sealing, UV and cold, antennas, buzzer, panel, pulse contacts, tamper, repair, small-batch routes and costs; a recommended first form factor; claims tagged **2026-12-07: superseded by a concept, not a research doc:** `hardware/collar/` (top-unit CAD in SolidCraft, on OpenCollar's strap standard) |
 | 8 | **Collar hardware on paper** | Real sizes and weights of the Wio L1, cell, panel and pulse board; how the pulse reaches the cow through hair; a priced shopping list for 1 and 5 collars (not ordered); a rough box in SolidCraft; accelerometer or not (the L1 has no IMU). Off-the-shelf boards through the first 5-10 collars; a carrier board only after hand-building 5 shows where wiring fails **2026-12-07:** BOM with mass and cost done (`hardware/collar/bom.py`: $99 finished at ~100, 683 g); pulse board left out (requirements first) |
 | 9 | **Business** | A one-page answer to Gallagher (price over 5 years, 3 ft accuracy, warranty); cost of goods at 1, 50 and 500 from real part prices; service priced with site visits in it (one panhandle visit is a day); a proposed price and model, PROPOSED until ranchers (item 2) answer **2026-12-07:** `tools/ranch_quote.py`: a first ranch's kit, our cost, five years against Nofence, Gallagher, Halter, Vence |
-| 10 | **App polish, screen by screen** | Aimed first at what item 2's ranchers see. Every screen walked at 390 and 412 px (screenshots to the owner), each problem fixed: map and move card (closed ground darkened like openpasture), Herd tab, cow sheet, Fence tab and Move herd, alerts, More, private-ranch start; a newcomer can make a ranch, draw a paddock and move the herd unaided | **2026-12-11 (Claude):** Map, Fence, Alerts, Herd and History walked at 390 px on the live demo with the new JS swapped in: "1 escapes" → "1 escape" (all tiles), herd rows show 🔋 so the pulse count isn't cut off, "30 running · 0 stored · 0 not yet received" → "All 30 collars have this fence", a finished move says how long ago, a closed alert says "resolved", and a map console error on first load (zone styled before the style loaded) is guarded. On main, not deployed. Not walked yet: cow sheet, Move herd, private-ranch start, 412 px |
+| 10 | **App polish, screen by screen** | Aimed first at what item 2's ranchers see. Every screen walked at 390 and 412 px (screenshots to the owner), each problem fixed: map and move card (closed ground darkened like openpasture), Herd tab, cow sheet, Fence tab and Move herd, alerts, More, private-ranch start; a newcomer can make a ranch, draw a paddock and move the herd unaided | **2026-12-11 (Claude):** Map, Fence, Alerts, Herd and History walked at 390 px on the live demo with the new JS swapped in: "1 escapes" → "1 escape" (all tiles), herd rows show 🔋 so the pulse count isn't cut off, "30 running · 0 stored · 0 not yet received" → "All 30 collars have this fence", a finished move says how long ago, a closed alert says "resolved", and a map console error on first load (zone styled before the style loaded) is guarded. Deployed 4dd7e19. Not walked yet: cow sheet, Move herd, private-ranch start, 412 px |
 **Waiting for a real GPS track (item 3)**, not before: wrapping fence v8 (the owner may still try one in his private
 ranch), road sides and urgent alerts ("more aggressive on largest borders"), more cow-model work. **Waiting for the
 owner:** the three-part README and folders.
 
 ## Codex audits (2026-12-11, merged #94-#100, triaged by Claude)
 Each report's Triage section says taken / done / declined. Open from them, in order:
-- ~~**Pulse record says more than it saw**~~ (B-I2) — DONE 2026-12-11 on main, not deployed: the sequencer reads HIT
+- ~~**Pulse record says more than it saw**~~ (B-I2) — DONE 2026-12-11 deployed 4dd7e19: the sequencer reads HIT
   (`StimHal::hit_mv`, peak over the 50 ms check) and EV_PULSE's value carries the level plus none / seen / not_seen;
   `/api/events` and the CSV show it; the pulse counts either way. Threshold `HIT_SEEN_MIN_MV` 150 mV is PROPOSED, set it
   from bring-up. Sim and phone model HIT as always seen (no open-electrode model). Wio StimHal written 2026-12-11
@@ -83,9 +83,9 @@ Each report's Triage section says taken / done / declined. Open from them, in or
   Still open: check the pads on a Wio in hand; `hardware/stimulus/pinmap.csv` still lacks HIT and the pads (it feeds
   the schematic generator, so it changes with the next design pass, not now). Done (B-I1): the Wio, the sim
   (cattle) and the phone collar all model pulse board v1, 15 µF / 312 V, OV cut 333 V (owner, 2026-12-11: "Switch to v1");
-  levels now give 183 / 258 / 312 V instead of 224 / 250 / 250. On main, not deployed; sim numbers quoted before
+  levels now give 183 / 258 / 312 V instead of 224 / 250 / 250. Deployed 4dd7e19; sim numbers quoted before
   2026-12-11 are on the old 10 µF / 250 V board.
-- ~~**Escape alert stuck behind backfill**~~ (#95 F1) — DONE 2026-12-11 on main, **not deployed**: while a backlog drains
+- ~~**Escape alert stuck behind backfill**~~ (#95 F1) — DONE 2026-12-11, deployed 4dd7e19: while a backlog drains
   the agent sends up to 50 queued events ahead (`early`), the engine applies them once and the ack never passes unsent
   rows (`tests/test_engine.py` early_event, `tests/test_agent.py`). An older engine ignores `early`. Still open: a
   freshness target and a real modem trial (#94's steps).
