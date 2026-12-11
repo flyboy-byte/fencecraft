@@ -255,7 +255,7 @@ class Runner:
         for i, cid in enumerate(ids):
             if self.resumed:
                 self.sim.nv_import(i, self.resumed[f"nv{i}"].tobytes())
-            self.sim.collar_init(i, cid, species, 6800 if species == 0 else 10000)
+            self.sim.collar_init(i, cid, species, 6800 if species == 0 else 15000)
             if self.resumed and "batteries" in self.resumed:
                 self.sim.battery_import(i, self.resumed["batteries"][i])
         for i in np.flatnonzero(self.dead):
@@ -364,7 +364,7 @@ class Runner:
         self.dead[i] = False
         self.dropped[i] = np.nan
         self.ids[i] = new_id
-        self.sim.collar_init(i, new_id, int(self.species[i]), 6800 if self.species[i] == 0 else 10000)
+        self.sim.collar_init(i, new_id, int(self.species[i]), 6800 if self.species[i] == 0 else 15000)
         self.sim.inject(i, 0)  # a new pulse board
         self._pulse_broken[i] = False
         self.backend.refit(i, new_id, now)

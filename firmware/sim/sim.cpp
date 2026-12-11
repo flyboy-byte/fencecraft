@@ -37,7 +37,8 @@ struct Params {
   double ttff_hot_ms = 3000, ttff_cold_ms = 32000, hot_keep_s = 4 * 3600;
   double batt_mah = 3000, soc0 = 0.85, vbat = 3.7, charger_eff = 0.75, solar_min_c = 0, solar_max_c = 45;
   // Pulse board (hardware/stimulus/DESIGN.md): charger power, regulation, CHG node, interlock, dump, bleed.
-  double chg_w = 1.0, v_max = 250, v_ov = 265, tau_chg_off = 0.10, tau_chg_on = 0.005, interlock_below = 0.5;
+  double chg_w = 1.0, v_max = 312, v_ov = 333,  // pulse board v1 (owner, 2026-12-11; was 250/265)
+  tau_chg_off = 0.10, tau_chg_on = 0.005, interlock_below = 0.5;
   double dump_below = 0.3, tau_dump = 0.22, tau_bleed = 40, cap_meas_sigma = 0.02;
   double load_fraction = 0.8;  // share of stored energy that reaches the animal (INF)
   // Movement strategy for collars created after this is set (#54).

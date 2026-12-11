@@ -64,7 +64,7 @@ class FencecraftBank:
         self._sim = NativeSim(self.n, self.seed, self.t0, net=0x4F50, ranch_key=bytes(range(16)))
         self.ids = [1000 + i for i in range(self.n)]
         for i, cid in enumerate(self.ids):
-            self._sim.collar_init(i, cid, 1, 10000)
+            self._sim.collar_init(i, cid, 1, 15000)
         self._now = self.t0
         self.backend = SimBackend(self._sim, self.pasture, self.ids, FenceBook(), lambda: self._now)
 

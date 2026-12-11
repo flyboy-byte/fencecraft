@@ -77,8 +77,10 @@ owner:** the three-part README and folders.
 ## Codex audits (2026-12-11, merged #94-#100, triaged by Claude)
 Each report's Triage section says taken / done / declined. Open from them, in order:
 - **Pulse record says more than it saw** (B-I2): when the Wio StimHal is written, split EV_PULSE into attempted / store
-  discharge seen / delivery seen (HIT). Until then a pulse record means "store discharged". Done meanwhile (B-I1): the Wio
-  boots with pulse board v1's 15 µF / 312 V; the sim and phone model keep 10 µF / 250 V (owner's call to change the demo).
+  discharge seen / delivery seen (HIT). Until then a pulse record means "store discharged". Done (B-I1): the Wio, the sim
+  (cattle) and the phone collar all model pulse board v1, 15 µF / 312 V, OV cut 333 V (owner, 2026-12-11: "Switch to v1");
+  levels now give 183 / 258 / 312 V instead of 224 / 250 / 250. On main, not deployed; sim numbers quoted before
+  2026-12-11 are on the old 10 µF / 250 V board.
 - ~~**Escape alert stuck behind backfill**~~ (#95 F1) — DONE 2026-12-11 on main, **not deployed**: while a backlog drains
   the agent sends up to 50 queued events ahead (`early`), the engine applies them once and the ack never passes unsent
   rows (`tests/test_engine.py` early_event, `tests/test_agent.py`). An older engine ignores `early`. Still open: a

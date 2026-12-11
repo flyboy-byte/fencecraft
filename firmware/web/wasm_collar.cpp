@@ -46,7 +46,7 @@ namespace {
 // Pulse board model, the same shape as the sim's (firmware/sim/sim.cpp Board): ARM charges the cap at ~1 W up to V_MAX;
 // with ARM off the CHG node decays and the dump empties the cap; FIRE is blocked while CHG is high (interlock).
 struct Board {
-  double c = 10e-6, v = 0, chg = 0, v_max = 250;
+  double c = 15e-6, v = 0, chg = 0, v_max = 312;  // pulse board v1 (owner, 2026-12-11; was 10 uF / 250 V)
   bool arm = false;
   uint64_t t = 0;
   void advance(uint64_t now) {
@@ -204,6 +204,8 @@ WF_EXPORT void wf_boot(double now_ms, uint8_t species, uint8_t motion_mode) {
   ident.id = 1;
   ident.species = species;
   ident.motion_mode = motion_mode;
+  ident.cap_nf = uint32_t(hal.board.c * 1e9 + 0.5);
+  ident.vmax_mv = uint32_t(hal.board.v_max * 1000);
   collar = Collar();
   collar.boot(&hal, ident);
 }
