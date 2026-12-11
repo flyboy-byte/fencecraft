@@ -268,6 +268,24 @@ TP2021 3,178: each far over 2× a 2-board order.
 
 No BLOCKER, no open BUG. Still wanted: an independent electrical review of the whole board (`review/PROMPT-v1.md`).
 
+### Round 8 — 2026-12-11, v1 (board B): sidewinderzz's order audit (PR #117, Claude Opus 5.5 run from the files only, independent of Logan's sessions; not of Claude as a model) plus Claude's delta check of the fix (self-review, NOT independent)
+Commit: 1e63315
+Who: `review/findings/claude-sidewinderzz-v1-order-2026-12-10.md` (S1-S4), reviewed at 8429fd1; all three board findings
+re-confirmed on the post-92ce20b board before fixing; triage at the end of that file.
+Delta check: board patched in place (`gen/patch_b_2026_12_11b.py`, in `checks/board_b_recipe.py`): every part at the same
+place, every track and via identical except the one stray VCAP_ADC segment removed (1,050 → 1,049); the F.Cu GND pour
+refilled under the fixed rules; silkscreen moved. Measured after: GND pour to D4 pad 1 (HV) 2.5 mm, Q4 pad 3 (DMPD) 2.5 mm,
+D6 pad 1 (TVM, 172 V) 1.25 mm (its class rule). DRC 0 errors, 0 unconnected, 132 warnings (silk only; the 4 edge and 1
+dangling gone). `checks/run_all.py` 20/20. Collar firmware commits since round 7 (#131, #132, bring-up console) change no
+board or fab file and are not reviewed here.
+
+| ID | Severity | Location | Finding | Fix | Status |
+|---|---|---|---|---|---|
+| S1 | BUG | stimulus_b.kicad_dru `inside` rules | GND pour 0.20 mm from D4/Q4 345 V and D6 172 V pads | zones excluded from the exemptions; refilled | fixed |
+| S2 | BUG | F.SilkS | "DANGER 345 V" half off the bottom edge; C3/J3/D4 refs over the edge | moved to clear spots | fixed |
+| S3 | NOTE | B.Cu VCAP_ADC | 17 mm dangling router leftover | deleted | fixed |
+| S4 | NOTE | board/sch_b | no root sheet, so whole-design ERC/parity can't run | netlist-vs-board check covers connectivity | open (NOTE) |
+
 ### Round 7 — 2026-12-11, v1 (board B): Codex PR #111 (two passes) and #112 (independent), plus Claude's delta check of the re-release (self-review, NOT independent)
 Commit: d7a1fab
 Who: Codex `audit/FINDINGS-B-premortem-codex-2026-12-11.md` (CP1-CP4), `audit/FINDINGS-B-readiness-codex-2026-12-11.md`
