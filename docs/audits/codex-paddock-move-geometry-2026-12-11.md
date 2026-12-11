@@ -1,6 +1,6 @@
 Keep ordinary open-and-close moves as the first field workflow. The current guided and generated geometry has counterexamples that can remove occupied ground or lose a keep-out. More dynamic shapes magnify those problems.
 
-**Reviewed** `a7f5a6b` · **Codex** · **PROPOSED**. Read the default operator flow, strip generation, split, v6 and experimental v8. Ran three geometry counterexamples, including a real PostGIS split and a native firmware decode of the transmitted fallback geometry. Ten existing geometry tests passed. Ran the existing guided-move integration case with a disposable UTF-8 PostGIS database. Checked public product instructions on 2026-12-11. No animal behavior, operating safety or competitor field performance was measured.
+**Reviewed** `a7f5a6b` · **Codex** · **PROPOSED**. Read the default operator flow, strip generation, split, v6 and experimental v8. Ran four geometry counterexamples, including a real PostGIS split and a native firmware decode of the transmitted fallback geometry. Ten existing geometry tests passed. Ran the existing guided-move integration case with a disposable UTF-8 PostGIS database. Checked public product instructions on 2026-12-11. No animal behavior, operating safety or competitor field performance was measured.
 
 ## What actually moves the herd
 
@@ -29,6 +29,12 @@ The default move opens the current paddock, destination and any connecting lane.
 **RAN.** The existing `test_a_guided_move_closes_in_behind_the_herd_and_never_leaves_a_cow_outside` passed against the real API and PostGIS. Querying its report history showed only versions `0` and `4`. The intermediate and final sends occurred before any collar reported the opened or intermediate version. The existing test correctly verifies final confirmation. It also demonstrates that the move planner can advance without confirming each shrinking geometry. A fresh location from a collar on an old fence does not establish the transition's cue history or prove its fallback is active.
 
 **Proposal.** Display requested, active on collar, and observed across as separate facts. Design an explicit rule for which affected collars must confirm a predecessor before shrinking again. Exercise one lagging radio and a cow turning back while fence versions differ. Keep the ordinary open phase available while recovery is pending.
+
+### F5 · BUG (experimental v8) · Smoothing can reopen ground during a shrink
+
+**RAN.** On an 800 × 400 m rectangular envelope, I supplied an inset previous wrap, the full destination at the right, and a stationary collar near the existing rear edge. The actual `wrap.step` returned a step with **29,123 m² removed** and **1,217 m² newly allowed beyond the prior outline**. The code clips to the current shape, then buffers and clips to the *original* envelope at `server/engine/wrap.py:50–54`. A net area reduction does not establish geometric containment within the previous step.
+
+**Proposal.** Make the decoded monotonic subset check explicit for a shrinking policy. If the planner needs to deliberately reopen ground, show it as such and check the reopened area and confirmation separately. Include this case in the v8 comparison before expanding its use.
 
 ## Competition and direction
 
@@ -114,6 +120,25 @@ int main() {
 }
 ```
 
+
+For the v8 case, add the following to the Python fixture:
+
+```python
+from engine import wrap
+
+opened = [ring([(0,0),(800,0),(800,400),(0,400)])]
+dest = [ring([(600,0),(800,0),(800,400),(600,400)])]
+previous = [ring([(100,70),(600,70),(600,0),(800,0),(800,400),
+                  (600,400),(600,330),(100,330)])]
+lon, lat = back((110,200))
+cows = [dict(id=1, lon=lon, lat=lat, last_fix=10000)]
+plan = guide.setup(opened, dest, cows)
+plan.update(opened_rings=opened, destination=dest, wrap_rings=previous)
+step = wrap.step(None, plan, 10000, cows, {1:(0,0,0,0)}, 600, 15)
+before, after = guide._poly(previous,to), guide._poly(step["rings"],to)
+print("removed", before.difference(after).area, "reopened", after.difference(before).area)
+```
+
 ## Triage
 
-F1–F4 open for owner review. Geometry checks used fixture positions. The commercial descriptions are workflows, with no field performance inference.
+F1–F5 open for owner review. Geometry checks used fixture positions. The commercial descriptions are workflows, with no field performance inference.
