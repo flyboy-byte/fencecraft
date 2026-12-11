@@ -361,14 +361,14 @@ void Collar::run_cues(uint64_t now) {
       break;
     case CMD_FIRE: {
       // The budget entry is on flash before the edge (Codex PR #113 F2): a failed save or a reset after the edge can't
-      // hand back pulses. No save, no FIRE: the stimulus faults and the collar goes SAFE.
+      // hand back pulses. No save, no FIRE: this pulse is skipped with a fault alert; the next event tries again.
       PulseHistory h = hist_;
       h.add(in.time_s);
       if (hal_->nv_save(NV_PULSES, reinterpret_cast<const uint8_t*>(&h), sizeof h)) {
         fire_time_s_ = in.time_s;
         seq_.request_fire(now);
       } else {
-        seq_.latch(STIM_FAULT_NV_SAVE);
+        seq_.fail(STIM_FAULT_NV_SAVE);
       }
       break;
     }

@@ -42,7 +42,10 @@ class PulseSequencer {
   // A FIRE edge went out in this sequence (set at the edge, cleared at arm). The budget is spent on the edge, not on the
   // V_CAP drop: a partial discharge reads MISFIRE and an abort after the edge reads ABORTED (Codex PR #113 F1).
   bool edge_sent() const { return edge_sent_; }
-  void latch(StimResult r) { latch_fault(r); }  // a fault found outside the sequencer (STIM_FAULT_NV_SAVE)
+  // A fault found outside the sequencer (STIM_FAULT_NV_SAVE): ends this sequence with no FIRE, not latched.
+  // Latched (no pulses until reboot) only when the board is dangerous: over voltage, charged with no ARM, or V_CAP
+  // falling with no FIRE. A slow charge, no rise or a failed save alert and retry on the next event (owner 2026-12-11).
+  void fail(StimResult r) { finish(r); }
   bool busy() const { return st_ != IDLE && st_ != FAULT; }
   // Takes the result of the last finished sequence (STIM_NONE if none since the last call).
   StimResult take_result();

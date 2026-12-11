@@ -42,7 +42,7 @@ Commands on the Wio's USB console:
 | `stop` or `x` | ARM off now |
 
 Results: 1 fired, 2 misfire, 3 aborted, 4 skipped, 5 timeout (no target in 3 s), 6 overvolt, 7 uncommanded drop, 8 charged
-before start, 9 no rise. A fault prints "fault r" and ARM goes off.
+before start, 9 no rise. 5 and 9 end that pulse only (the next command tries again, #131); 6, 7 and 8 latch: "fault r", ARM off.
 
 **Wiring:** five jumper wires from the Wio to J2: GND to "2 GND", pad 09 to "3 ARM", pad 10 to "4 FIRE", pad 02 to
 "5 VCAP", pad 29 to "6 HIT". The pads are INFERRED from Seeed's drawing (`pinmap.csv`): check them on the Wio's own pinout

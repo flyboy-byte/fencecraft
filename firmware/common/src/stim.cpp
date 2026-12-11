@@ -109,10 +109,10 @@ void PulseSequencer::tick(uint64_t now) {
         t_stop_ = now;
         st_ = fire_req_ ? SETTLE : HOLD;
       } else if (now - t0_ > limits::CHARGE_TIMEOUT_MS) {
-        latch_fault(STIM_FAULT_TIMEOUT);
+        finish(STIM_FAULT_TIMEOUT);  // not latched (owner 2026-12-11): alert, retry on the next event
       } else if (v_start_ < limits::CHARGE_RISE_MIN_MV && now - t0_ >= limits::CHARGE_RISE_MS &&
                  v < limits::CHARGE_RISE_MIN_MV) {
-        latch_fault(STIM_FAULT_NO_RISE);
+        finish(STIM_FAULT_NO_RISE);  // not latched (owner 2026-12-11)
       } else if (fire_req_ && now - t_fire_req_ > limits::FIRE_GRACE_MS) {
         finish(STIM_SKIPPED_BAND);
       }

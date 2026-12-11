@@ -77,7 +77,7 @@ These are compile-time constants. Nothing sent over the air can change them.
 | No fence | none received, bad CRC, or taken **Off fence** (#106) | a valid fence arrives |
 | GPS bad | no usable fix | a good fix |
 | Low battery | below the cutoff | charged |
-| Pulse board fault | the board's checks failed (latched) | **the collar is reset** |
+| Pulse board fault | slow charge, no charge or a failed save: that pulse is skipped, the next event tries again. Over voltage, charged on its own or the store dropping with no FIRE: latched | latched: **the collar is reset**; otherwise you mark it seen |
 | Too hot | over 60 °C | cools |
 | Watchdog | the collar restarted itself | good fix and fence confirmed |
 

@@ -394,9 +394,12 @@ TEST(sequencer_charge_timeout_and_overvolt) {
   uint64_t t = 0;
   q.arm(150000, t);
   run_seq(q, s, t, 3500);
-  CHECK(q.faulted());
-  CHECK_EQ(q.fault_reason(), STIM_FAULT_NO_RISE);  // no rise at all is caught at 300 ms, before the timeout
+  // No rise at all is caught at 300 ms, before the timeout. Not latched (owner 2026-12-11): an alert, and the next
+  // event tries again, so a collar with a flaky board keeps trying to hold the fence.
+  CHECK(!q.faulted());
+  CHECK_EQ(q.take_result(), STIM_FAULT_NO_RISE);
   CHECK(!s.arm_on);
+  CHECK(q.arm(150000, t));
   // A charger that rises, then stalls short of target: the timeout catches it.
   FakeStim w;
   PulseSequencer p;
@@ -409,8 +412,9 @@ TEST(sequencer_charge_timeout_and_overvolt) {
     if (w.v > 100) w.v = 100;
     p.tick(t);
   }
-  CHECK(p.faulted());
-  CHECK_EQ(p.fault_reason(), STIM_FAULT_TIMEOUT);
+  CHECK(!p.faulted());
+  CHECK_EQ(p.take_result(), STIM_FAULT_TIMEOUT);
+  CHECK(!w.arm_on);
   FakeStim o;
   o.v = 300;
   PulseSequencer r;
@@ -431,10 +435,10 @@ TEST(sequencer_no_rise_shorted_switch) {
     f.advance(0.01);
     f.v = 2;  // the short holds it down
     q.tick(t);
-    if (q.faulted()) break;
+    if (q.state() == PulseSequencer::IDLE) break;
   }
-  CHECK(q.faulted());
-  CHECK_EQ(q.fault_reason(), STIM_FAULT_NO_RISE);
+  CHECK(!q.faulted());
+  CHECK_EQ(q.take_result(), STIM_FAULT_NO_RISE);
   CHECK(!f.arm_on);
   CHECK(t <= 320);
   // A normal charge (400 V/s here, ~120 V at 300 ms) is not tripped, nor is a top-up that starts high.
