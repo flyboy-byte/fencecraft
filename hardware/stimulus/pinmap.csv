@@ -1,5 +1,6 @@
 signal,mcu_pin,fw_pin,net,terminal,label,direction,level,notes
-ARM,TBD,TBD,ARM,J1-3,ARM,out,3.3V square wave,PROPOSED: dynamic enable; a held level (high or low) disarms. Collar board pin chosen with the board (not a strapping pin)
-FIRE,TBD,TBD,FIRE,J1-4,FIRE,out,3.3V edge,PROPOSED: AC-coupled; one edge = one gate pulse. Pull-down on this board
-VCAP_SENSE,TBD,TBD,VCAP_SENSE,J1-5,VCAP,in (ADC),0-3.0V,PROPOSED: divider from the storage cap; full scale above V_MAX + margin
-# one row per MCU pin in use; MCU is on the collar board (not chosen yet), so mcu_pin/fw_pin are TBD
+ARM,Wio pad 09 (P0.09 NFC1),9,ARM,J1-3,ARM,out,3.3V square wave,"Wio Tracker L1 (#101); fw_pin = nRF52840 P0.n, Zephyr: pwm1 ch0 arm_pwm. Pad INFERRED from Seeed's drawing (STATE v1 topic 4), check with a Wio in hand. NFC pin: GPIO via nfct-pins-as-gpios, high drive; Nordic calls it low-frequency I/O and ARM runs to ~500 kHz (AUDIT F-B7); fallback Grove D0/D1. firmware/collar/boards/wio_tracker_l1.overlay. A held level disarms"
+FIRE,Wio pad 10 (P0.10 NFC2),10,FIRE,J1-4,FIRE,out,3.3V edge,"Zephyr fire-gpios gpio0 10. INFERRED pad as ARM. AC-coupled on the board: one rising edge = one gate pulse (board_hal fire_edge: 1 ms high). R28 100k pull-down on this board"
+VCAP_ADC,Wio pad 02 (P0.02 AIN0),2,VCAP_ADC,J1-5,VCAP,in (ADC),0-3.3V,"Zephyr adc ch0 vcap. Store / 133.8 (4 x 2.74M over 82.5k). SAADC gain 1/6, 0.6 V ref (3.6 V full scale), 40 us acquisition. INFERRED pad"
+HIT,Wio pad 29 (P0.29 AIN5),29,HIT,J1-6,HIT,in (ADC),0-1V,"Zephyr adc ch5 hit. Delivery shunt peak hold (0.1 ohm, BAT54, 100 nF); ~0.44 V peak in sim (Codex CP2); firmware threshold 150 mV. INFERRED pad"
+# J1-1 VBAT and J1-2 GND: the Wio's battery and ground (power, not MCU pins). J2 (bench header) carries the same six signals in the same order for the ESP32 bench drive (docs/bench-drive-a.md: GPIO25 ARM, GPIO26 FIRE, GPIO35 VCAP, GPIO34 VBAT/2)

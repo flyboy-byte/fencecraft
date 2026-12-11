@@ -42,6 +42,10 @@ higher once coated, and measures the numbers no sim can (T1's capacitance, the r
 - **Fixed 2026-12-11 (CP1):** the Wio drove ARM at a fixed 40 kHz, which settles near ~265 V and misses the charge deadlines.
   `op::arm_schedule` now follows `sim/charger.py` `f_sched` (~45 kHz empty to ~500 kHz near 300 V), re-set from each V_CAP
   reading; ARM pin on high drive. Host test passes (66/66), builds for the Wio with `FC_PULSE_BOARD=y`; **never run on a board**.
+- **Set from bring-up, not the sim (Claude A1/A2, 2026-12-11, `audit/FINDINGS-B-assess-claude-2026-12-11.md`):** the collar stops
+  charging only when its reading reaches `vmax_mv` (312 V) and faults after `CHARGE_TIMEOUT_MS` (3 s); a fault keeps it SAFE until
+  reboot. An OV cut at its low end (322 V) with an ADC reading a few % low, or a slower charger (T1 at 20 pF, a cold cell), faults a
+  good collar. Both numbers come from T4★ (the cut or plateau, and the charge time). Firmware only: no new board.
 - Pads 09/10 are the nRF52840's NFC pins, which Nordic calls low-frequency I/O; ARM now runs up to ~500 kHz there (AUDIT F-B7,
   unchanged: check with a Wio in hand; Grove D0/D1 is the fallback).
 
