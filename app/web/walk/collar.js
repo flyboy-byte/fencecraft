@@ -88,11 +88,8 @@ export function derivedMotion(prev, cur) {
 }
 
 // ---- evidence from a recorded walk (the page shows it; tools/walk_replay.mjs prints it) ----
-// Two tests a phone can do today, with no collar hardware:
-// - stand still for a few minutes: the scatter of fixes around their median is this GPS's error at that spot (CEP50 /
-//   CEP95), and it says how wide a warning zone must be before a standing cow is warned by noise alone;
-// - walk along a real fence (corners tapped on the aerial photo, not marked by the same GPS): the distance of each fix
-//   from the drawn line is the cross-track error a collar would see at that fence.
+// Fix scatter is centred on the track's own median. It measures repeatability when the phone stayed in one spot.
+// Distance to the drawn fence includes the shape of the walk and any offset in the drawn line.
 const R = 6371008.8, RAD = Math.PI / 180;
 function local(lat0, lon0) {
   const kx = R * RAD * Math.cos(lat0 * RAD), ky = R * RAD;
@@ -126,8 +123,7 @@ export function evidence(walk) {
     minutes: round(minutes),
     medianGapS: round(quantile(gaps, 0.5)),
     phoneAccuracyMedianM: round(quantile(fx.map((f) => f.accuracy), 0.5)),
-    // Meaningful when she stood still: error around one spot.
-    standing: round(quantile(scatter, 0.95)) < 25,
+    standing: walk.stationaryTest === true,
     cep50M: round(quantile(scatter, 0.5)),
     cep95M: round(quantile(scatter, 0.95)),
     maxM: round(Math.max(...scatter)),
