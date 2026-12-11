@@ -117,3 +117,10 @@ line, and run `python3 -c "import ast; ast.parse(...)"` after every scripted edi
   `HV-under-caps` case fires through the rule's MV2 term, not its HV term. Open: move that case's via to clear copper
   (any spot it lands on another net fails the check). Also open: `checks/generated.json` records board A only, so
   `drift.py` (and the release gate's drift step) does not watch v1's board for hand edits.
+- **A part's terminal variant was checked against the wrong drawing (2026-12-11, caught by Codex CP4).** R35/R40's
+  FOJAN FPM253…TML is the "L" large-electrode variant (2.1 mm terminals); STATE recorded the standard 0.95 mm and called the
+  KiCad 2512 land a fit. Read the suffix table in the datasheet for every alloy shunt. Also: a full regen to change one
+  land re-packed and re-routed most of the board; an in-place footprint swap (tracks checked identical) kept the reviewed
+  copper.
+- **A MOSFET was called "full on" from Vth alone (caught by Codex CP3).** With a source resistor the gate sees
+  VBAT − I·R; check RDS(on) is specified at that Vgs, not at 4.5 V.

@@ -41,6 +41,7 @@ rating check; every number in the audits names the file it came from by this LCS
 | C2960832 | 0.1 1% | R36 | C2960832_FRL2512FR100.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C2960832) · [LCSC page](https://www.lcsc.com/product-detail/C2960832.html) |
 | C2999533 | 2.49M | R18 R19 R20 R21 | C2999533_FRC1206F2494.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C2999533) · [LCSC page](https://www.lcsc.com/product-detail/C2999533.html) |
 | C3013228 | 82.5k 1% | R27 | C3013228.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C3013228) · [LCSC page](https://www.lcsc.com/product-detail/C3013228.html) |
+| C37130 | AO3422 55V | Q1 | C37130_AO3422.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C37130) · [LCSC page](https://www.lcsc.com/product-detail/C37130.html) |
 | C412437 | US1M (K=1) | D2 D3 | C412437_US1M.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C412437) · [LCSC page](https://www.lcsc.com/product-detail/C412437.html) |
 | C45783 | 22uF 16V X5R | C1 C2 | C45783_CL21A226MAQNNNE.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C45783) · [LCSC page](https://www.lcsc.com/product-detail/C45783.html) |
 | C46550458 | 220uF 6.3V polymer | C3 | C46550458_MA10V220M6X8.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C46550458) · [LCSC page](https://www.lcsc.com/product-detail/C46550458.html) |
@@ -55,7 +56,6 @@ rating check; every number in the audits names the file it came from by this LCS
 | C55250715 | 5uF 600V PP film | C6B | C55250715.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C55250715) · [LCSC page](https://www.lcsc.com/product-detail/C55250715.html) |
 | C62774 | 1nF C0G | C4 | C62774_CC0805JRNPO9BN102.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C62774) · [LCSC page](https://www.lcsc.com/product-detail/C62774.html) |
 | C7420017 | 2m 1% | R35 R40 | C7420017.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C7420017) · [LCSC page](https://www.lcsc.com/product-detail/C7420017.html) |
-| C7420347 | HL2310A 60V | Q1 | C7420347_HL2310A.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C7420347) · [LCSC page](https://www.lcsc.com/product-detail/C7420347.html) |
 | C7502705 | BAT54 (K=1) | D1 D10 D8 | C7502705_BAT54W.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C7502705) · [LCSC page](https://www.lcsc.com/product-detail/C7502705.html) |
 | C94868 | LED red | D20 | C94868.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C94868) · [LCSC page](https://www.lcsc.com/product-detail/C94868.html) |
 | C967628 | BT151D | Q8 | C967628_BT151D.pdf | [JLC copy](https://pcbparts.dev/mcp/datasheet/C967628) · [LCSC page](https://www.lcsc.com/product-detail/C967628.html) |

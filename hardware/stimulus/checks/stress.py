@@ -82,8 +82,8 @@ row("C5", "Yageo CC0805KRX7R0BB223 22 nF 100 V", X7R, "X7R class",
     [("V", 100, "V", REFL_N + VB, REFL_F + VB, "abs", "holds the drain clamp level (reflected store + cell)")])
 row("R5", "FOJAN FRC1206F2202 22 kOhm", (-55, 155), "JLC listing",
     [("P", 0.25, "W", (REFL_N + VB) ** 2 / 22e3, (REFL_F + VB) ** 2 / 22e3, "abs", "listing 250 mW; bleeds C5 continuously")])
-row("Q1", "hongjiacheng HL2310A 60 V", (-55, 150), "JLC listing",
-    [("VDS", 60, "V", 39.8, 45.0, "abs", "listing 60 V; sim/charger.py run() at 345 / 442 V, 4.2 V cell, T1 leakage 0.4 uH (TDK max), RCD clamp: drain peak incl. the spike (2026-12-09, P10). Board loop inductance not modelled")])
+row("Q1", "AOS AO3422 55 V", (-55, 150), "datasheet",
+    [("VDS", 55, "V", 39.8, 45.0, "abs", "datasheet 55 V (was HL2310A 60 V, CP3); sim/charger.py run() at 345 / 442 V, 4.2 V cell, T1 leakage 0.4 uH (TDK max), RCD clamp: drain peak incl. the spike (2026-12-09, P10). Board loop inductance not modelled")])
 
 # ---------------- cell side
 row("C1 C2", "Samsung CL21A226MAQNNNE 22 uF 25 V (obsolete, kept for rev A)", X5R, "X5R class",

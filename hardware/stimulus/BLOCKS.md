@@ -62,7 +62,7 @@ time; the connector is keyed). Open: the collar cell's own pulse capability (cel
 
 ## B2 Charger (simulated, `sim/charger.py`, the check)
 Discrete flyback, TDK ATB322524 (1:10.2, 7 µH, C249001). ARM PWM → 1 nF / 2.2 kΩ AC coupling + BAT54 DC restore →
-74LVC1G17 Schmitt buffer on VBAT → HL2310A (60 V, C7420347) → 0.75 Ω sense → GND; NPN (MMBT3904) from sense (22 Ω)
+74LVC1G17 Schmitt buffer on VBAT → AO3422 (55 V, C37130; was HL2310A, Codex CP3 2026-12-11) → 0.75 Ω sense → GND; NPN (MMBT3904) from sense (22 Ω)
 pulls the buffer input low at ~0.8 A. RCD clamp: US1M-class fast diode, 22 nF ∥ 22 kΩ to VBAT. Output US1M → C_STORE.
 Result: 0 → 0.33 J (312 V) in 0.85 s at 3.5 V; ≤ 1.0 A; drain ≤ 37 V; DC ARM: no switching. Options considered and
 dropped: LT3750/LT3751 (stock), split ±300 V (600 V dropped). Open: buffer part check at 3.0 V; ATB NRND (fallback

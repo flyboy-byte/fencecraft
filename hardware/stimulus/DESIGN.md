@@ -24,7 +24,7 @@ Superseded figures still in older files: SCOPE.md's 0.45 J / sheep ceiling, REQU
 
 ## Block diagram
 ```
-VBAT ─ TDK ATB322524 primary ─ NMOS (HL2310A) ─ 0.75 Ω ─ GND        secondary ─ US1M ─► +312 V ─ C_STORE 6.8 µF 450 V
+VBAT ─ TDK ATB322524 primary ─ NMOS (AO3422) ─ 0.75 Ω ─ GND        secondary ─ US1M ─► +312 V ─ C_STORE 6.8 µF 450 V
 ARM (MCU PWM 3.3 V) ─ 1 nF ─┬─ 2.2 kΩ ─ GND      (AC coupling: DC, low or floating ARM = no switching)
                             ├─ Schottky to GND    (DC restore)
                             ├─ NPN collector      (peak-current cut, base from the 0.75 Ω sense: ~0.8 A)

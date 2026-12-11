@@ -28,7 +28,7 @@ OUT = os.path.join(HERE, "out")
 FP = {  # KiCad 10 standard library footprints (checked to exist 2026-12-08) or CUSTOM:<what>
     "0805": "Resistor_SMD:R_0805_2012Metric", "1206": "Resistor_SMD:R_1206_3216Metric",
     "2512": "Resistor_SMD:R_2512_6332Metric", "C0805": "Capacitor_SMD:C_0805_2012Metric",
-    "C1206": "Capacitor_SMD:C_1206_3216Metric", "F1206": "Fuse:Fuse_1206_3216Metric", "SOT23": "Package_TO_SOT_SMD:SOT-23",
+    "C1206": "Capacitor_SMD:C_1206_3216Metric", "F1206": "Fuse:Fuse_1206_3216Metric", "SOT23": "Package_TO_SOT_SMD:SOT-23", "2512L": "fencecraft:R_2512_FOJAN_L",
     "SOT235": "Package_TO_SOT_SMD:SOT-23-5", "SOT236": "Package_TO_SOT_SMD:SOT-23-6", "DPAK": "Package_TO_SOT_SMD:TO-252-2",
     "SMA": "Diode_SMD:D_SMA", "SMC": "Diode_SMD:D_SMC", "SMB": "Diode_SMD:D_SMB", "SOD123": "Diode_SMD:D_SOD-123",
     "ELEC10": "Capacitor_THT:CP_Radial_D10.0mm_P5.00mm", "ELEC8": "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm", "POLY": "Capacitor_SMD:CP_Elec_6.3x7.7", "ELECSMD63": "Capacitor_SMD:CP_Elec_6.3x9.9",
@@ -117,8 +117,8 @@ D("D1", "BAT54", "GND", "ACIN", "B2", "DC restore: keeps peak current from falli
 P("U1", "74LVC1G17", "SOT235", {"1": "NC_U1", "2": "ACIN", "3": "GND", "4": "GBUF", "5": "VBAT"}, "B2",
   "Schmitt buffer on VBAT: full VBAT gate drive", lcsc="C151394")
 R("R2", "4.7", "GBUF", "GATE", "B2", "gate resistor")
-P("Q1", "HL2310A 60V", "SOT23", {"1": "GATE", "2": "SRC", "3": "DRAIN"}, "B2", "flyback switch; Vds <= 37 V in sim",
-  lcsc="C7420347")
+P("Q1", "AO3422 55V", "SOT23", {"1": "GATE", "2": "SRC", "3": "DRAIN"}, "B2", "flyback switch; Vds <= 37 V in sim. AOS AO3422 (2026-12-11, owner; Codex CP3): RDS(on) 200 mOhm max at Vgs 2.5 V, so it switches from a 3.0 V cell with R3's 0.6 V under its source. Was HL2310A, specified only at 4.5/10 V",
+  lcsc="C37130")
 R("R3", "0.75 1%", "SRC", "GND", "B2", "current sense: NPN at ~0.6 V -> ~0.8 A cut (sim/charger.py)", fp="1206")
 R("R4", "22", "SRC", "QB", "B2", "base resistor of the cut")
 NPN("Q2", "QB", "GND", "ACIN", "B2", "peak-current cut: pulls the buffer input low at ~0.8 A")
@@ -226,7 +226,7 @@ P("Q8", "BT151D", "DPAK", {"1": "SCRK", "2": "SW", "3": "GO"}, "B8",
 R("R33", "1k", "GO", "SCRK", "B8", "gate-cathode", variants=NOSPLIT)
 C("C13", "10nF", "GO", "SCRK", "B8", "gate dv/dt", variants=NOSPLIT)
 R("R34", "0", "SCRK", "RET", "B8", "MARX, DIRECT, HYBRID: SCR cathode through the shunt (load current = SCR current)", fp="2512", variants=("MARX", "DIRECT", "HYBRID"))
-R("R35", "2m 1%", "SCRK", "GND", "B8", "XFMR: SCR cathode to ground (primary current is not delivery). Metal-alloy 2 mOhm, not a 0 Ohm jumper: it carries the 207-245 A primary pulse (thick-film jumper max 10 A, STATE.md P14); 0.4 V, ~0.6 mJ per pulse", fp="2512", lcsc="C7420017", variants=("XFMR",))
+R("R35", "2m 1%", "SCRK", "GND", "B8", "XFMR: SCR cathode to ground (primary current is not delivery). Metal-alloy 2 mOhm, not a 0 Ohm jumper: it carries the 207-245 A primary pulse (thick-film jumper max 10 A, STATE.md P14); 0.4 V, ~0.6 mJ per pulse", fp="2512L", lcsc="C7420017", variants=("XFMR",))
 # ---- B11 delivery sense
 R("R36", "0.1 1%", "RET", "GND", "B11", "shunt: XFMR secondary ~6-6.5 A at 25-400 ohm (sim/out/capability.json; the transformer limits a wet load) -> 0.65 V. The 48 A wet figure was the Marx. Was 0.5 ohm in sim/system.py", fp="2512")
 D("D10", "BAT54", "RET", "HPK", "B11", "peak detector")

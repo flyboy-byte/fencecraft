@@ -480,10 +480,10 @@
  "Q1": {
   "correction": 180,
   "cpl_rot": 180.0,
-  "fit_mm": 0.083,
+  "fit_mm": 0.283,
   "kicad_rot": 0.0,
-  "lcsc": "C7420347",
-  "origin_offset_mm": 0.021,
+  "lcsc": "C37130",
+  "origin_offset_mm": 0.071,
   "paired_by": [
    "name"
   ],
@@ -1126,7 +1126,7 @@
  "R35": {
   "correction": 0,
   "cpl_rot": 90.0,
-  "fit_mm": 0.763,
+  "fit_mm": 0.138,
   "kicad_rot": 90.0,
   "lcsc": "C7420017",
   "origin_offset_mm": 0.0,
@@ -1403,7 +1403,7 @@
   "lcsc": "C151394",
   "origin_offset_mm": 0.052,
   "paired_by": [
-   "number"
+   "name"
   ],
   "pins": 5,
   "polarized": false,
@@ -1437,7 +1437,7 @@
   "lcsc": "C151394",
   "origin_offset_mm": 0.052,
   "paired_by": [
-   "number"
+   "name"
   ],
   "pins": 5,
   "polarized": false,

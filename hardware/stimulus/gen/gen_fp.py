@@ -15,6 +15,9 @@ XR6014D_SMD8      XR6014D-S251018 SMD transformer (C52766632), from its approval
 OPTO_SMD4_LS10.3  4-pin SMD phototransistor opto (PC817C GOODWORK, C3025164): pads 2.5 x 1.5 mm at x +-4.3, y +-1.27,
                   from the EasyEDA footprint for C3025164 (OPTO-SMD-4_L4.6-W6.5-P2.54-LS10.3); KiCad's SMDIP-4_W9.53mm
                   sits 0.46 mm wider. Pins: 1 anode, 2 cathode, 3 emitter, 4 collector (GOODWORK datasheet block diagram).
+R_2512_FOJAN_L    FOJAN FPM253 2512-L large-electrode alloy shunt (C7420017, R35/R40): FOJAN's recommended land, datasheet
+                  FJ-JS-3001 V1.0 p.4: recommended pads b 3.1 (along the body) x a 4.0, inner gap 1.3. Body 6.4 x
+                  3.2, terminals 2.1 (p.4). Used: pads x 1.1-3.575 at 3.35 wide (fitted to v1's routing; see main()). KiCad's R_2512_6332Metric covered only ~0.85 mm of each terminal (Codex CP4, 2026-12-11).
 Usage: python3 gen/gen_fp.py
 """
 import os
@@ -75,6 +78,14 @@ def main():
     body += rect(-2.9, -2.9, 2.9, 2.9, "F.Fab", 0.1) + rect(-3.8, -3.15, 3.8, 3.15, "F.CrtYd", 0.05)
     body += '  (fp_circle (center 3.4 2.6) (end 3.55 2.6) (stroke (width 0.12) (type solid)) (fill yes) (layer "F.SilkS"))\n'
     out["XR6014D_SMD8"] = fp("XR6014D_SMD8", "XR6014D-S251018 SMD flyback transformer, primary 8-5, secondary 4-1", "smd", body, 3.15)
+    # Fitted to v1's routed board (2026-12-11): FOJAN's full land (3.1 x 4.0 at +-2.2) shorted an E2 via and two tracks under
+    # and beside R40 and crowded R17 beside R35. This land covers the whole 2.1 mm terminal (x 1.1-3.2) plus a 0.375 mm
+    # toe, at the old 3.35 mm width: pads x 1.1-3.575, 2.475 long, centred +-2.3375. Narrower and shorter-toed than FOJAN
+    # recommends (INF: adequate; the terminal is fully on copper, which the KiCad land wasn't).
+    body = smd("1", -2.3375, 0, 2.475, 3.35) + smd("2", 2.3375, 0, 2.475, 3.35)
+    body += rect(-3.2, -1.6, 3.2, 1.6, "F.Fab", 0.1) + rect(-3.83, -1.93, 3.83, 1.93, "F.CrtYd", 0.05)
+    body += '  (model "${KICAD10_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_2512_6332Metric.step" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))\n'
+    out["R_2512_FOJAN_L"] = fp("R_2512_FOJAN_L", "FOJAN FPM253 2512-L alloy shunt, terminal-covering land 2.475 x 3.35 mm, gap 2.2 mm", "smd", body, 1.93)
     for n, t in out.items():
         open(os.path.join(LIB, n + ".kicad_mod"), "w").write(t)
     print("wrote", ", ".join(out))

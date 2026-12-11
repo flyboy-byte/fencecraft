@@ -155,6 +155,9 @@ PIN_FN = {
     "Q7": {"1": "B", "2": "E", "3": "C"},       # SS8050 NPN C2150, emitter follower on the SCR gate
     "Q1": {"1": "G", "2": "S", "3": "D"}, "Q4": {"1": "G", "2": "S", "3": "D"},
     "Q8": {"1": "K", "2": "A", "3": "G"},       # BT151D SCR, DPAK: tab = anode
+    # 74LVC1G17 SOT-23-5, Diodes datasheet p.1 (Codex readiness review 2026-12-11: U1/U5 had no functions, so the name
+    # comparison skipped them). U2 (TP2021) stays out: its EasyEDA names are wrong (BAD_EASYEDA_NAMES), checked by hand
+    **{r: {"1": "NC", "2": "A", "3": "GND", "4": "Y", "5": "VCC"} for r in ("U1", "U5")},
 }
 
 

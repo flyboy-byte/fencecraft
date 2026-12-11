@@ -9,7 +9,7 @@ covers every fitted part and is the current one.**
 | Ref | Part | LCSC# | Class (Basic/Preferred/Extended) | Pinout | Land pattern | Keep-outs | Body / height | Temp | Current / ratings | 3D model checked | Source |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | T1 | TDK ATB322524-0110-T000 flyback | C249001 | Extended | 1-4 (DOC page 3) | maker drawing p3 | — | 3.2 × 2.5 × 2.4 mm | -40..85 °C | 1:10.2, 7 µH ±20%, 0.7 A rms, 500 V rms, DCR 0.5/60 Ω max; NRND | no | https://www.lcsc.com/datasheet/lcsc_datasheet_1810201243_TDK-ATB322524-0110-T000_C249001.pdf |
-| Q1 | HL2310A NMOS | C7420347 | Preferred | G/S/D SOT-23 (check) | SOT-23 | — | SOT-23 | -55..150 °C | 60 V, 3 A, 125 mΩ@4.5 V, Vth 2 V (listing) | no | JLC listing 2026-12-08; datasheet to read |
+| Q1 | AOS AO3422 NMOS (was HL2310A C7420347 until 2026-12-11, Codex CP3) | C37130 | Extended | G1 S2 D3 (AOS datasheet p.1 top view) | SOT-23 | — | SOT-23 | -55..150 °C (datasheet) | 55 V, 2.1 A, RDS(on) ≤ 160 mΩ @4.5 V, **≤ 200 mΩ @2.5 V**, Vth 0.6-2.0 V (AOS datasheet) | no | `datasheets/C37130_AO3422.pdf`; 46k in stock 2026-12-11 |
 | SCR1 | FUXINSEMI BT151D | C967628 | Extended | K/G/A DPAK (check) | TO-252 | — | DPAK | -40..125 °C | 600 V, 12 A, I_GT 10 mA, I_H 40 mA (listing); 22,431 in stock | no | JLC listing 2026-12-08 |
 | C_STORE | AISHI EWH2WM330L20C36T 33 µF 450 V | C2923779 | Extended | radial, 7.5 mm pitch | through-hole, owner fits | 18 mm keep-out | Ø16 × 20 mm | -40..105 °C | 2,263 in stock, $0.38 | no | JLC listing 2026-12-08 |
 
@@ -46,7 +46,7 @@ Normal = store at 345 V (OV cut worst high), cell 4.2 V. Fault = OV cut failed, 
 |  |  |  | I rms | 0.7 A | 0.33 | 0.33 | 47 % | OK | datasheet 0.7 A rms; 0.8 A peak triangle at D ~0.5 -> ~0.33 A rms (INF) |
 | C5 | Yageo CC0805KRX7R0BB223 22 nF 100 V | -55..125 °C (X7R class) | V | 100 V | 38 | 47.5 | 38 % | OK | holds the drain clamp level (reflected store + cell) |
 | R5 | FOJAN FRC1206F2202 22 kOhm | -55..155 °C (JLC listing) | P | 0.25 W | 0.0657 | 0.103 | 26 % | OK | listing 250 mW; bleeds C5 continuously |
-| Q1 | hongjiacheng HL2310A 60 V | -55..150 °C (JLC listing) | VDS | 60 V | 39.8 | 45 | 66 % | OK | listing 60 V; sim/charger.py run() at 345 / 442 V, 4.2 V cell, T1 leakage 0.4 uH (TDK max), RCD clamp: drain peak incl. the spike (2026-12-09, P10). Board loop inductance not modelled |
+| Q1 | AOS AO3422 55 V | -55..150 °C (datasheet) | VDS | 55 V | 39.8 | 45 | 72 % | OK | datasheet 55 V (was HL2310A 60 V, CP3); sim/charger.py run() at 345 / 442 V, 4.2 V cell, T1 leakage 0.4 uH (TDK max), RCD clamp: drain peak incl. the spike (2026-12-09, P10). Board loop inductance not modelled |
 | C1 C2 | Samsung CL21A226MAQNNNE 22 uF 25 V (obsolete, kept for rev A) | -55..85 °C (X5R class) | V | 25 V | 4.2 | 4.2 | 17 % | OK | listing 25 V |
 | C3 | jieerrui MA10V220M6X8 220 uF 10 V polymer | -55..105 °C (JLC listing) | V | 10 V | 4.2 | 4.2 | 42 % | OK | listing 10 V (gen_sch.py's value text says 6.3 V: the part is 10 V) |
 | F1 | Littelfuse 0466001.NRHF 1 A fast fuse | -55..90 °C (datasheet) | V | 63 V | 4.2 | 4.2 | 7 % | OK | datasheet 63 V max |

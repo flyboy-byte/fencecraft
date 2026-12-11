@@ -1,4 +1,4 @@
-# Is v1 ready to order? (board B, fab/B at dcd34dc)
+# Is v1 ready to order? (board B; re-release 2026-12-11 pending, was fab/B at dcd34dc)
 
 Written 2026-12-11 by Claude; **revised the same day after two independent Codex reviews** (PR #111:
 `audit/FINDINGS-B-premortem-codex-2026-12-11.md` CP1-CP4, `audit/FINDINGS-B-readiness-codex-2026-12-11.md` RD1-RD3), which
@@ -20,9 +20,9 @@ higher once coated, and measures the numbers no sim can (T1's capacitance, the r
 | 2 | Every pad carries the intended net | pad nets against `gen/out/netlist_XFMR.json`: 0 mismatches (Claude 212 net pins; Codex 217 numbered pads incl. NC; both 0) | says the board = the netlist, not that the netlist is right |
 | 3 | Topology of each block | traced by hand (charger, OV cut, pump, dump, VCAP, FIRE one-shot and interlock, SCR, HIT): `audit/FINDINGS-B-premortem-claude-2026-12-11.md` | **behaviour is sim only**, with guessed parts models; the HIT system sim used a 0.5 Ω shunt, the board has 0.1 Ω (CP2) |
 | 4 | Pinouts | by datasheet: TP2021-TR, BT151D, ATB322524, SS8050, BAT54S (Claude); 74LVC1G17 U1/U5 against Diodes p.1 (Codex); the rest by EasyEDA pin names | `jlc_rotation.py` declares no pin functions for U1/U2/U5, so its "0 problems" doesn't cover them (Codex) |
-| 5 | Footprints and holes | SMD pad positions fitted to EasyEDA footprints; T1 against TDK's land pattern; THT holes checked; body/lead geometry for 65 of 85 parts (Codex) | **R35/R40 lands are smaller than FOJAN recommends** for the large-electrode part fitted (CP4): ~2.7 mm² of each 2.1 mm terminal sits on pad; contact exists, joint strength under the 207 A pulse unshown |
+| 5 | Footprints and holes | SMD pad positions fitted to EasyEDA footprints; T1 against TDK's land pattern; THT holes checked; body/lead geometry for 65 of 85 parts (Codex) | **R35 re-landed 2026-12-11 (owner):** pads x 1.1-3.575 mm at 3.35 mm wide cover the whole 2.1 mm terminal (KiCad's land covered ~0.85 mm). Narrower and shorter-toed than FOJAN's 3.1 × 4.0 because FOJAN's own land shorted nearby copper. **R40 keeps the old land:** E2, HIT and LEDG run between its pads; it carries ~6.5 A (INF: ample). Patched in place (`gen/patch_b_2026_12_11.py`): all 1,050 tracks identical, DRC 0 errors, 137 warnings as before |
 | 6 | Orientation in assembly | `jlc_rotation.py` 85 parts, 12 corrected, 0 problems (Claude and Codex) | **JLC's placement preview, at order: the owner's** (ORDERS.md lists what to look at) |
-| 7 | Right part on every line | BOM LCSC numbers = the design's; 51/51 in stock (2026-12-11 snapshot, min 816); `checks/stress.py` 0 FAIL, 4 RISK | stress covers Q1's VDS, **not its conduction at a low cell** (row 15) |
+| 7 | Right part on every line | BOM LCSC numbers = the design's; 51/51 in stock (2026-12-11 snapshot, min 816); `checks/stress.py` 0 FAIL, 4 RISK | Q1 now AO3422 (C37130, 46,463 in stock live 2026-12-11, Extended): VDS 45 V fault / 55 V = 82 %, a stress RISK in the OV-cut-failed case only |
 | - | DRC | 0 errors, 0 unconnected; **137 warnings** (71 silk over copper, 61 silk overlap, 4 silk at edge, 1 dangling track), none a copper short or open (Codex) | silk legibility at the factory preview |
 
 ## Only a built board can show
@@ -36,7 +36,7 @@ higher once coated, and measures the numbers no sim can (T1's capacitance, the r
 | 12 | OV cut point | cut outside 322-345 V | R10 recalibrates a divider error only |
 | 13 | SCR gate drive cold | no fire at -40 °C | R32; limited by the emitter follower and buffer, not only R32 (RD1) |
 | 14 | Delivered output, T2, HIT | (stage 3, off the board) | T2 on wire pads. HIT: the board's 0.1 Ω gives ~0.44 V peak (Codex, CP2); the firmware's 150 mV threshold sits under it. The HIT system sim still has 0.5 Ω |
-| 15 | Q1 at a low cell (CP3) | at a 3.0 V cell Q1 sees ~2.4 V gate-source at the 0.8 A cut; HL2310A is specified only at 4.5/10 V; its typical curve carries ~3 A at 2.5 V, a high-threshold part may not | slower charge near empty. Same-footprint part specified at 2.5 V: AOS AO3422 (C37130, 200 mΩ max at 2.5 V, 55 V; Q1's fault-case drain is 45 V, 82 %). Not swapped: an owner call |
+| 15 | Q1 at a low cell (CP3) | at a 3.0 V cell Q1 sees ~2.4 V gate-source at the 0.8 A cut; HL2310A is specified only at 4.5/10 V; its typical curve carries ~3 A at 2.5 V, a high-threshold part may not | **Swapped 2026-12-11 (owner):** Q1 is AOS AO3422, 200 mΩ max at Vgs 2.5 V (datasheet). Same SOT-23 pinout and rotation (180°) as HL2310A. Real switching at a 3.0 V cell still unmeasured |
 
 ## Collar firmware (not on the board, but the board is useless without it)
 - **Fixed 2026-12-11 (CP1):** the Wio drove ARM at a fixed 40 kHz, which settles near ~265 V and misses the charge deadlines.
@@ -64,4 +64,4 @@ check it). Air core: it can't saturate at 31 A.
 ## Buy with the board
 ESP32 dev board · protected 18650 with a 2-pin JST PH lead · 10 Ω ≥ 5 W wirewound plus the coil above (a 15 cm length of 3/4"
 PVC pipe and ~3 m of 22 AWG hook-up wire) · 10 kΩ ≥ 5 W bleeder · conformal coating (stage 2) · insulated clip leads ·
-2-3 spare ATB322524 (C249001) · if the owner picks it: 2 AO3422 (C37130) to try on Q1.
+2-3 spare ATB322524 (C249001).

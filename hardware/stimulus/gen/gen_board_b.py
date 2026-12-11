@@ -90,10 +90,13 @@ def layout(variant, W, H):
     rows_dump = 35.6                 # rev B: under the lamp row
     # R35 stands upright left of Q8, pin 1 (SCRK) level with Q8 pin 1, unless its GND pin 2 would then come within
     # 2.5 mm of the dump row's DMPD: then it drops just far enough and the SCRK lead takes a short jog down
-    r35_y1 = max(qy - 2.28, rows_dump + 1.68 + 2.55 + 0.62 + 5.92)   # R17 pad half-height 1.68
+    # R35 is FOJAN's 2512-L land (fencecraft:R_2512_FOJAN_L, 2026-12-11, Codex CP4): pads 4.4 mm apart, 1.55 mm half-length
+    # along the body (was KiCad's R_2512: 5.92 apart, 0.62)
+    R35_PITCH, R35_HALF = 4.4, 1.55
+    r35_y1 = max(qy - 2.28, rows_dump + 1.68 + 2.55 + R35_HALF + R35_PITCH)   # R17 pad half-height 1.68
     # if R35 drops so far that a straight jog would cross its own pad 2, it moves 1 mm further left and SCRK goes
     # down beside it (between R35 and Q8's GO pin) instead
-    r35_far = qy - 2.28 < (r35_y1 - 5.92) + 0.62 + 0.25 + 0.4
+    r35_far = qy - 2.28 < (r35_y1 - R35_PITCH) + R35_HALF + 0.25 + 0.4
     r35_x = pin_x - (5.0 if r35_far else 4.0)
     scrk = ([(pin_x, qy - 2.28), (pin_x - 2.2, qy - 2.28), (pin_x - 2.2, r35_y1), (r35_x, r35_y1)] if r35_far else
             [(pin_x, qy - 2.28), (r35_x, qy - 2.28)] + ([(r35_x, r35_y1)] if r35_y1 > qy - 2.28 else []))
@@ -115,7 +118,7 @@ def layout(variant, W, H):
         "C6": (T, yc6, 0), "C6B": (T, yc6b, 0),
         # T2 wire pads, rotated so P1 sits under the trunk; SCR with its tab over P2
         "T2": (p1x, yt2, 180), "Q8": (q8x, qy, 0),
-        "R35": (r35_x, r35_y1 - 2.96, 90),     # pin 1 (SCRK) down, pin 2 (GND) up
+        "R35": (r35_x, r35_y1 - R35_PITCH / 2, 90),     # pin 1 (SCRK) down, pin 2 (GND) up
         "E2": (23.6, yt2 + 0.5, 0),
         "J1": (4.0, j1y, -90), "J3": (3.5, j1y - 9.0, 90), "J2": (9.6, j1y - 6.3, 0), "C3": (4.2, 21.5, 90),   # rev B: J3 beside J1 (one ground point); J2 beside J1, same pin order (they share 4 signals)
     }
