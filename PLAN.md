@@ -17,7 +17,9 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
 - **No rancher has used it.** openpasture issue #35 posted 2026-12-07, no reply as of the last check.
 
 ## Next, in order
-1. **Pulse board v1 order call (the owner's).** The outside assessment is done: Codex ran it twice (PRs #115, #116),
+1. **Re-release v1, then the order call (the owner's).** The board changed after the 92ce20b release (PR #117: GND pour
+   0.2 mm from HV pads, DANGER label off the edge, a stray track; all fixed in 1e9290e, 20/20 checks), so `fab/B/` is stale
+   until `checks/release.py B` runs. The outside assessment is done: Codex ran it twice (PRs #115, #116),
    both "yes-after", every condition fixed or triaged; Claude's self-review found no order-killer. Order steps:
    `hardware/stimulus/ORDERS.md` (money: his call). Buy a Wio Tracker L1 with
    it: bring-up runs on a Wio with the collar firmware (console `vcap`, `charge`, `pulse`, `run`, `fire`, `stop`).
