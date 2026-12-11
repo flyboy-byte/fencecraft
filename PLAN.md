@@ -241,6 +241,7 @@ perimeter, provenance unknown)? How should a frightened run differ from a delibe
 §8 of the design review. The welfare shut-off question (2026-12-07, "Idk") is related.
 
 **Overnight lab (`runs/lab-2026-12-08`, pinned `8624be8`, ~6 h, 74 jobs, 0 failed, canary matching):**
+*Still valid for containment and pulse rules; its energy / charge / stim-fault figures predate pulse board v1 (15 µF, 312 V). Not re-run (Claude, 2026-12-11): sim cows don't react to energy, and no open decision depends on it. Re-run when one does (e.g. after bench numbers replace the charger model).*
 - Walk page carried stale firmware (`test_committed_collar_wasm_is_todays_firmware`) after the 1 J change: rebuilt,
   test now checks pulses ≤ 1.0 J (`20d93d4`). The live walk page is still the old build, but
   only the ceiling constant differs, so walks behave the same until the next release.
