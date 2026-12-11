@@ -69,6 +69,7 @@ Auditing? Start at [audits/README.md](audits/README.md): what kind of review is 
 | [codex-state-weather-validation-2026-12-02.md](audits/codex-state-weather-validation-2026-12-02.md) | Codex | Full current-state reassessment; weather scope, measured validation costs, end-to-end skip gap and candidate additions for the owner |
 | [opus-lab-2026-12-07.md](audits/opus-lab-2026-12-07.md) | Claude Opus | Test lab audit: track mode pulses standing cattle (firmware), low-grass and compare setup bugs, cow model has no pulse strength; OpenCollar comparison is a tie on inside |
 | [codex-fence-and-alert-delivery-2026-12-05.md](audits/codex-fence-and-alert-delivery-2026-12-05.md) | Codex | Reproduced fence confirmation rollback, missing outside alerts and an escape omitted from phone delivery |
+| [Multiple ranch radio sites](audits/codex-multi-site-radio-2026-12-11.md) | Codex | Radio addressing, overlapping coverage and per-site health |
 | [codex-radio-firmware-sim-2026-12-02.md](audits/codex-radio-firmware-sim-2026-12-02.md) | Codex | Radio topology and firmware-in-sim gaps; native medium/authentication/version probes, relay contracts and proposed acceptance gates |
 | [codex-observation-recovery-2026-12-02.md](audits/codex-observation-recovery-2026-12-02.md) | Codex | Reproduced escape-alert ordering, warning backfill inflation and false learning confidence with pending pulse history |
 | [First-ranch clocks](audits/codex-first-ranch-clocks-2026-12-10.md) | Codex | Native base to PostGIS, second-day report loss and delayed-upload freshness |
@@ -94,7 +95,6 @@ Auditing? Start at [audits/README.md](audits/README.md): what kind of review is 
 | [codex-training-evidence-2026-12-05.md](audits/codex-training-evidence-2026-12-05.md) | Codex | Reproduced settling warnings counted as evidence of turning back on sound, with proposed telemetry and UI checks |
 | [claude-three-part-thesis-2026-12-07.md](audits/claude-three-part-thesis-2026-12-07.md) | Claude | ChatGPT PRs #78/#79 worked through: FOSS, openpasture and business as three projects; sim stops being the business simulator; 1-2 J above Nofence's 0.7 J; device-message seam; proposed reorder of PLAN Next |
 | [Rev B product fit](audits/codex-rev-b-product-fit-2026-12-10.md) | Codex | Usable cavity, underside fit, balance and first-100 cost sensitivity |
-| [Multiple ranch radio sites](audits/codex-multi-site-radio-2026-12-11.md) | Codex | Radio addressing, overlapping coverage and per-site health |
 New audits: `audits/<model>-<topic>-<YYYY-MM-DD>.md` and a row here ([CONTRIBUTING.md](../CONTRIBUTING.md)).
 ## Paused hardware (#81)
 Hardware work is paused, not cancelled (#58, #70). These may be stale; check [decisions.md](decisions.md) and
