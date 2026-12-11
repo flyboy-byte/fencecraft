@@ -12,6 +12,9 @@ One row per order, written the day it is placed and finished when it arrives. Co
 Same steps as rev A below, with `fab/B/` files: upload `stimulus_b-gerbers.zip`, 2 layers, 1.6 mm; assembly top side, Economic;
 `stimulus_b-bom.csv` + `stimulus_b-cpl.csv`, remark "No substitutions"; hand-solder parts from `fab/B/owner-parts.csv`
 (C6, C6B go on the **back**). In the preview check Q8, the diode bands, U pin 1s, T1. Pay (owner), then a row above.
+Before paying (Codex B-R2, taken 2026-12-11): a fresh stock check of the BOM and `owner-parts.csv` the same day (C1/C2's
+C45783 is end-of-life; C6B's listing says "50uF" for a 5 µF part); the preview shows every expected part and orientation;
+write the owner-parts numbers, quantities and cost next to the board quote. Source T2 alongside the board, not after.
 
 ## Planned: rev A (not placed; release gate first)
 How to order, once `checks/release.py A ...` has copied the files to `fab/A/` (it needs one audit round in AUDIT.md first):

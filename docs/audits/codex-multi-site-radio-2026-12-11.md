@@ -57,4 +57,6 @@ finally:
 
 ## Triage
 
-F1 and F2 open. A second antenna site depends first on observed coverage, installation expense and whether the same animals use both footprints.
+Claude, 2026-12-11. Checked: `api.py:356` ingests every agent as `base1`.
+- F1 **declined for now**: one base per ranch until a real site survey shows one mast can't cover it.
+- F2 **declined for now**, same reason; per-agent identity is the first step if a second site ever comes.

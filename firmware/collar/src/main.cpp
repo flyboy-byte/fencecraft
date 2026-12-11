@@ -135,6 +135,11 @@ int main() {
   id.base_id = s.base_id;
   std::memcpy(id.key, s.key, sizeof(id.key));
   id.species = op::SPECIES_CATTLE;
+  // Pulse board v1 (rev B, fab/B): store C6 10 uF + C6B 5 uF, charge target 312 V (hardware/stimulus/STATE.md P12).
+  // Not the struct defaults (10 uF / 250 V, the sim's older board): Codex B-I1, 2026-12-11. Measured C replaces
+  // cap_nf at provisioning once a board exists. The StimHal is still a stub, so nothing fires yet.
+  id.cap_nf = 15000;
+  id.vmax_mv = 312000;
   id.motion_mode = 1;  // no IMU on this board: movement from the GPS track (#54)
   watchdog_start();  // only once provisioned: an unprovisioned collar waits on the console indefinitely
   g_collar.boot(&g_hal, id);

@@ -60,6 +60,10 @@ to the next test. Results go in `../STATE.md` as the bring-up record for v1.
 Not covered by this plan (owner's choice): pulse shape, energy delivered into 500 Ω, secondary voltage, transformer
 behaviour. Those are the physical blockers in `../CANDIDATE.md`; they need other gear and a transformer that exists.
 
+What a pass here shows (Codex B-R3, taken 2026-12-11): **board sequencing with the bench driver**. Record the board,
+the driver (ESP32 sketch version) and the load with the results. T8 passes with the driver told to stop; it does not show
+that the Wio and its battery drop ARM on a real brown-out. That, and delivered output, stay separate evidence.
+
 **v1 notes (2026-12-10):** the bench drive is an ESP32, so F-B7 (ARM on a Wio NFC pin, `../audit/FINDINGS-B-round1-claude-self-2026-12-10.md`)
 does not touch this plan; it matters when the Wio drives the board. C6 and C6B sit on the back, 24.5 and 20 mm tall: rest
 the board on a spacer or the caps, not on the parts on top.

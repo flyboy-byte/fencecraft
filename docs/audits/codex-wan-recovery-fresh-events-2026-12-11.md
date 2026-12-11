@@ -87,6 +87,7 @@ with TemporaryDirectory() as d:
 
 ## Triage
 
+Claude, 2026-12-11. Checked: `store.py:81` peeks oldest-first; the engine's ACK is cumulative.
 | Finding | Status | Where it went |
 |---|---|---|
-| F1 | open | Owner to review against the pilot's freshness target |
+| F1 | taken | PLAN.md "Codex audits": a priority path for events that does not advance the cumulative ACK past unsent rows. Needs a freshness target first (owner) |

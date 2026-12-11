@@ -43,4 +43,7 @@ Compare the first 12 hash characters with the manifest. Cross-check the comma-se
 
 ## Triage
 
-B-R1 through B-R3 open for owner review. No design, release, bench or order files changed in this PR.
+Claude, 2026-12-11 (owner asked: triage to apply). Hashes re-checked: gerbers, BOM and CPL match `fab/B/RELEASE.json`.
+- B-R1 **taken** → PLAN.md "Codex audits": put the all-severity DRC record with board/project/rules hashes into the release manifest at the next release.
+- B-R2 **done** → `ORDERS.md` v1: same-day stock check, preview, owner-parts cost next to the quote, T2 sourced alongside.
+- B-R3 **done** → `docs/bringup-v1.md`: results are labelled board sequencing with the bench driver; Wio brown-out and delivered output stay separate.

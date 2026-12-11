@@ -37,4 +37,7 @@ Formula: `n × 199 + 450 - (n × finished_cost × 1.13 + 359)`. These are illust
 
 ## Triage
 
-F1–F3 open. Cost sensitivities and sequencing are review proposals. No published price, warranty or supplier commitment changed.
+Claude, 2026-12-11.
+- F1 **taken** → PLAN.md "Codex audits": the cost-sensitivity table ($99-170 finished) and logging landed cost, yield and rework on the first order.
+- F2 **taken** → PLAN.md "Codex audits": add the service questions (time to a working replacement, who fixes it) to the rancher walkthrough.
+- F3 **declined**: no change; the next spend is already treated as engineering evidence.

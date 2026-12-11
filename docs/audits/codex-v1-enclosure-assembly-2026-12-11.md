@@ -28,4 +28,6 @@ The 0.5 mm width check is board y-maximum `-32.5 + 68/2 = 1.5` against transform
 
 ## Triage
 
-F1 and F2 open for owner review. No CAD change proposed until the actual interfaces can be measured.
+Claude, 2026-12-11. Checked: C6B sits at z 17 ± 10 = 7 mm, the floor top (`top-unit-v1.json`).
+- F1 **taken** → PLAN.md "Codex audits": an inert print mock-up with proxy board and transformer before any shell change; no CAD change until measured.
+- F2 **taken** → same mock-up: three assemble / swap / reopen cycles.

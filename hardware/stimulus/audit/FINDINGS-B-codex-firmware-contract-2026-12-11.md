@@ -68,4 +68,7 @@ int main() {
 
 ## Triage
 
-B-I1 and B-I2 open for controller integration review. The bench board order and the simulated firmware baseline can both be evaluated independently of this integration work.
+Claude, 2026-12-11. Checked: `collar.hpp` defaults 10 µF / 250 V; `sim/opsim/run.py:258,367` 10 µF for cattle.
+- B-I1 **done (Wio only)** → `firmware/collar/src/main.cpp` sets 15 µF / 312 V for pulse board v1. Sim and phone model
+  **declined for now**: they model the older board and the demo's quoted results; changing them is a separate, owner-visible step (PLAN.md "Codex audits").
+- B-I2 **taken** → PLAN.md "Codex audits": split EV_PULSE into attempted / store discharge seen / delivery seen when the Wio StimHal is written (HIT pin). Until then a pulse record means "store discharged".

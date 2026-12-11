@@ -1,6 +1,6 @@
 # PLAN: the one state file
 
-**Live `e566c15` (2026-12-08 03:53Z).** Collar firmware 3, Walk the fence with GPS evidence, the gateway base, collar v0 BOM and CAD. Updated 2026-12-09 (main is ahead: pulse board docs and hardware only).
+**Live `e566c15` (2026-12-08 03:53Z).** Collar firmware 3, Walk the fence with GPS evidence, the gateway base, collar v0 BOM and CAD. Updated 2026-12-11 (main is ahead: pulse board v1 released to `fab/B/` 2026-12-10, not ordered; Codex audits #94-#100 merged and triaged).
 
 This is the only file that says where Fencecraft stands and what is next. No other plan, handoff or open list. When
 something ships, breaks or is decided, change this file. History (every older plan, list, handoff and the detail behind
@@ -73,6 +73,21 @@ Reordered 2026-12-07 (owner, #115): evidence first. Why: [the three-part thesis]
 **Waiting for a real GPS track (item 3)**, not before: wrapping fence v8 (the owner may still try one in his private
 ranch), road sides and urgent alerts ("more aggressive on largest borders"), more cow-model work. **Waiting for the
 owner:** the three-part README and folders.
+
+## Codex audits (2026-12-11, merged #94-#100, triaged by Claude)
+Each report's Triage section says taken / done / declined. Open from them, in order:
+- **Pulse record says more than it saw** (B-I2): when the Wio StimHal is written, split EV_PULSE into attempted / store
+  discharge seen / delivery seen (HIT). Until then a pulse record means "store discharged". Done meanwhile (B-I1): the Wio
+  boots with pulse board v1's 15 µF / 312 V; the sim and phone model keep 10 µF / 250 V (owner's call to change the demo).
+- **Escape alert stuck behind backfill** (#95 F1): after a 72 h outage a fresh escape waits behind 43,200 rows (~46 min at
+  25 kbps). Fix: an event path that never advances the cumulative ACK past unsent rows. Needs a freshness target (owner).
+- **v1 shell has 0 mm at the floor** (#99): print an inert mock-up (proxy board and transformer), three assemble / swap /
+  reopen cycles, before any CAD change.
+- **Business** (#98): finished cost $99 → $150 cuts a 100-head kit's contribution from $8.8k to $3.0k; log landed cost,
+  yield and rework on the first order. Rancher walkthrough gains: time to a working replacement, and who fixes it.
+- **Release manifest** (B-R1): add the all-severity DRC record and source hashes at the next release.
+Reference only: `base/docs/shared-cellular-backhaul.md` (#94). Declined for now: multi-site bases (#96), one mast until a
+survey says otherwise.
 
 ## Decided 2026-12-07 (owner)
 - Moving fences carry an **outer ring**: a cow through the moving line is held by the bigger fence (#111), on every
