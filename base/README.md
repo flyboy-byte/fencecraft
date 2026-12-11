@@ -24,6 +24,7 @@ first, and the engine is told (O9). Never run with a real radio or on a Pi (arm6
 ## Docs in this room
 | Doc | What |
 |---|---|
+| [mast-installation-tradeoff.md](docs/mast-installation-tradeoff.md) | feeder loss, equipment placement and physical commissioning |
 | [base-station-scope.md](docs/base-station-scope.md) | mast, antenna, power, what is unknown |
 | [shared-cellular-backhaul.md](docs/shared-cellular-backhaul.md) | backhaul options, pilot workload and site comparison |
 | [repeater-scope.md](docs/repeater-scope.md) | repeaters for big or hilly ranches |
