@@ -1,6 +1,7 @@
 # STATE — Open Pasture pulse board
 
 Status (2026-12-10): **v1 (the collar-size board, letter B) is in stage 3 and released to `fab/B/` (dcd34dc). Not ordered: the owner is doing more stage 2 and 3 passes first** (one pass = [review/PASS.md](review/PASS.md); re-releasing B replaces `fab/B/` until it is ordered). Rev A (95 × 83 bench) was never ordered; its letter is burned. Old status lines and the 2026-12-09 skill check: [archive/STATE-history.md](archive/STATE-history.md).
+Pass log: round 6 (2026-12-11, AUDIT.md): Codex order readiness merged and triaged, stock pass 50/50 in stock, no BLOCKER or open BUG; still not ordered.
 Talking to the owner: call this board **v1** (owner, 2026-12-10: "We haven't ordered one so we're still on the first version"). "B" is only the file/revision letter (gen_board_b, stimulus_b); never say "rev B" to the owner.
 Revision in progress: B (collar-size, #120)   Revisions used (never reused): A (bench 95 × 83, designed 2026-12-09, never ordered)
 Released, not ordered (re-releasable until ordered, owner 2026-12-10): B = v1 (collar 68 × 60, fab/B/ at dcd34dc)
