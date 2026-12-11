@@ -56,7 +56,8 @@ class MainActivity : Activity() {
     private lateinit var logStatus: TextView
     private lateinit var logMain: Button
     private lateinit var logNote: Button
-    private lateinit var logExport: Button
+    private lateinit var logReport: LinearLayout
+    private var logReportFor = -1L
     private lateinit var tabs: List<Button>
     private val ui = Handler(Looper.getMainLooper())
     private var fix: Location? = null
@@ -245,8 +246,11 @@ class MainActivity : Activity() {
         }
         addView(logMain, LinearLayout.LayoutParams(MATCH_PARENT, dp(56)).apply { topMargin = dp(12) })
         logNote = small("Note the time") { note() }
-        logExport = small("Export the log") { exportLog() }
-        addView(hrow(logNote, logExport))
+        addView(logNote, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8) })
+        logReport = LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL; background = round(card, 14); setPadding(dp(14), dp(12), dp(14), dp(12))
+        }
+        addView(logReport, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(12) })
     }
 
     private fun startLog() {
@@ -297,8 +301,20 @@ class MainActivity : Activity() {
                 " (${100 * LoggerService.kept / total} % usable)" else "",
             LoggerService.detail,
         ).filter { it.isNotBlank() }.joinToString("\n")
-        logNote.isEnabled = on
-        logExport.isEnabled = !on && LoggerService.logFile(this).length() > 0
+        logNote.visibility = if (on) View.VISIBLE else View.GONE
+        val file = LoggerService.logFile(this)
+        if (on || file.length() == 0L) { logReport.visibility = View.GONE; logReportFor = -1; return }
+        logReport.visibility = View.VISIBLE
+        if (file.length() == logReportFor) return
+        logReportFor = file.length()
+        logReport.removeAllViews()
+        logReport.addView(text("Working out the report…", 13f, muted))
+        Thread {
+            val recs = try { file.readLines().mapNotNull { runCatching { org.json.JSONObject(it) }.getOrNull() } }
+                catch (_: IOException) { emptyList() }
+            val res = DayReport.compute(recs)
+            ui.post { fillReport(res, logReport, "Last day", "Export the log (JSONL)") { exportLog() } }
+        }.start()
     }
 
     private fun refresh() {
@@ -351,14 +367,15 @@ class MainActivity : Activity() {
         reportBox.addView(text("Working out the report…", 13f, muted))
         Thread {
             val res = Report.compute(log.records())
-            ui.post { fillReport(res) }
+            ui.post { fillReport(res, reportBox, "Last run", "Share the run (for walk_replay)") { share() } }
         }.start()
     }
 
-    private fun fillReport(res: Report.Result?) {
+    // Both modes' reports: findings with a coloured dot, what each means, and the project file it checks.
+    private fun fillReport(res: Report.Result?, reportBox: LinearLayout, title: String, shareLabel: String, onShare: () -> Unit) {
         reportBox.removeAllViews()
         val h = res?.hours ?: 0.0
-        reportBox.addView(text(if (res == null) "Last run" else "Last run · %d h %d min".format(h.toInt(), ((h % 1) * 60).toInt()),
+        reportBox.addView(text(if (res == null) title else "$title · %d h %d min".format(h.toInt(), ((h % 1) * 60).toInt()),
             17f, Color.WHITE, bold = true))
         if (res == null) { reportBox.addView(text("Too short to say anything.", 13f, muted)); return }
         for (f in res.findings) {
@@ -374,7 +391,7 @@ class MainActivity : Activity() {
         }
         reportBox.addView(text("Phone GPS smooths and fuses Wi-Fi: its noise is a floor for the collar's, not its value.", 11f, muted)
             .apply { setPadding(0, dp(10), 0, 0) })
-        reportBox.addView(small("Share the run (for walk_replay)") { share() },
+        reportBox.addView(small(shareLabel) { onShare() },
             LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8) })
     }
 

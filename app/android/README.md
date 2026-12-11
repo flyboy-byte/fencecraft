@@ -11,6 +11,10 @@ Two modes since 0.3.0 (owner, 2026-12-11), switched at the top; only one runs at
   keeps a fix good to 25 m and at most 5 s old (`FixQuality.kt`); a miss is written with its reason, satellites used,
   airplane mode and battery. Notes mark the time ("went inside"). Export saves `fencecraft-gps-log.jsonl`. Answers:
   how often does a pocketed phone get a usable fix through a day, where does it miss, and what does a minute's GPS cost.
+  After Stop, **Last day** reports in the collar report's shape (`DayReport.kt`), each line naming what it checks:
+  usable fixes (safe-state time), time to a fix against the battery budget's 5 s hot fix (`tools/battery_budget.py
+  fix_s`, the biggest assumption in the battery), accuracy against the 5 m pulse limit and the 10 m zone, the longest
+  stretch blind with why, and phone battery per hour. A phone has network help: its numbers are a best case.
 
 ## Run it
 Build (JDK 21; the system JDK 27 is too new for Gradle 8.14; this APK is unsigned, the release script signs it):
@@ -40,7 +44,7 @@ project, not the product.
 | `NativeCollar.kt` | The JNI surface and the phone-accuracy → HDOP/satellite mapping (the same as `collar.js`) |
 | `Report.kt` | The run's findings, each tied to the project file it checks |
 | `WalkLog.kt`, `Tone.kt`, `Prefs.kt` | Log as JSON lines, exported as a walk; square-wave buzzer; saved fence and mode |
-| `LoggerService.kt`, `FixQuality.kt` | GPS log mode (Codex #110): the minute-by-minute attempt loop and its keep/skip rule |
+| `LoggerService.kt`, `FixQuality.kt`, `DayReport.kt` | GPS log mode (Codex #110): the minute-by-minute attempt loop, its keep/skip rule, the day's report |
 
 ## How it keeps CPU and battery low
 - The firmware runs only when it asked to be woken or a fix arrives; with the screen off at most every 30 s (1 s while the
@@ -86,7 +90,7 @@ not the collar's. Motion comes from GPS speed (the collar's default), not the ph
 
 ## State (2026-12-11)
 0.3.0: GPS log mode added beside the collar (Codex #110's logger, kept whole as its own service; the PR's removal of
-the collar was not taken). Builds; unit tests pass (Report 1, FixQuality 3). Not on a phone yet.
+the collar was not taken). Builds; unit tests pass (Report 1, FixQuality 3, DayReport 2). Both modes end in a report tied to project files. Not on a phone yet.
 0.2.0: report screen, battery-mindful loop (30 s max between firmware wakes with the screen off, notification every
 5 min, buffered log). Built (`assembleRelease`, NDK 27.1, minSdk 29, arm64 + x86_64). The native sources were checked on the PC with the
 synthetic walk: same states and 4 pulses as `tools/walk_replay.mjs --synthetic`. Never installed on a phone: Doze,
