@@ -20,7 +20,7 @@ Replay a log through any later firmware: `node tools/walk_replay.mjs walk-YYYYMM
 
 ## Release (GitHub, a tool)
 `tools/release_phone_collar.sh` builds, signs with the owner's developer key (the drag-tree key, cert `ff739cf5…`,
-owner 2026-12-11) and prints the APK path; it asks for the keystore password. Then
+owner 2026-12-11; read from the same signing file as disc-tracker's `publish-beta.sh`) and prints the APK path. Then
 `gh release create phone-collar-vX.Y.Z <apk> --latest=false --title "Phone collar X.Y.Z (tool)"`: a test tool for the
 project, not the product.
 
