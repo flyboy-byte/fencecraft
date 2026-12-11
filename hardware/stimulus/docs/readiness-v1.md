@@ -1,4 +1,4 @@
-# Is v1 ready to order? (board B; re-release 2026-12-11 pending, was fab/B at dcd34dc)
+# Is v1 ready to order? (board B, fab/B re-released at 92ce20b, 2026-12-11)
 
 Written 2026-12-11 by Claude; **revised the same day after two independent Codex reviews** (PR #111:
 `audit/FINDINGS-B-premortem-codex-2026-12-11.md` CP1-CP4, `audit/FINDINGS-B-readiness-codex-2026-12-11.md` RD1-RD3), which

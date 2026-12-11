@@ -6,7 +6,7 @@ Pre-mortem (2026-12-11, Claude self-review, `audit/FINDINGS-B-premortem-claude-2
 Re-release (2026-12-11, owner, after Codex PR #111 CP3/CP4): Q1 → AO3422 (C37130); R35 → `R_2512_FOJAN_L` land covering its whole terminal (R40 keeps the old land: tracks run between its pads). Patched in place on the reviewed board (`gen/patch_b_2026_12_11.py`): tracks identical, DRC 0 errors / 137 warnings, 19/19 checks. A full regen (`gen_board_b.py auto`) re-packed Q7/R271/D11 by 8-10 mm and re-routed most nets, so it was not used; the generator carries the new R35 geometry for a future regen. Round 7 in AUDIT.md.
 Talking to the owner: call this board **v1** (owner, 2026-12-10: "We haven't ordered one so we're still on the first version"). "B" is only the file/revision letter (gen_board_b, stimulus_b); never say "rev B" to the owner.
 Revision in progress: B (collar-size, #120)   Revisions used (never reused): A (bench 95 × 83, designed 2026-12-09, never ordered)
-Released, not ordered (re-releasable until ordered, owner 2026-12-10): B = v1 (collar 68 × 60, fab/B/ at dcd34dc)
+Released, not ordered (re-releasable until ordered, owner 2026-12-10): B = v1 (collar 68 × 60, fab/B/ at 92ce20b, 2026-12-11; was dcd34dc)
 Review pages: rev A fit check and renders, https://claude.ai/artifact/XVqUm4gVV8GTcwfhKS9gLJ (2026-12-09, page source `renders/A/index.html`); rev B (v1) fit check, https://claude.ai/artifact/7A2Fz4iuQvjQhPrMqwPymR (2026-12-10, page source `renders/B/index.html`)
 
 ## Parts stage findings (started 2026-12-09, owner: requirements and parts in parallel)
