@@ -17,6 +17,7 @@
 
 #include "board_hal.hpp"
 #include "op/collar.hpp"
+#include "op/stim.hpp"
 
 LOG_MODULE_REGISTER(collar, LOG_LEVEL_INF);
 
@@ -87,6 +88,80 @@ void status() {
               unsigned(g_collar.uplinks_sent()), unsigned(g_hal.failed_parts()));
 }
 
+
+#if CONFIG_FC_PULSE_BOARD
+// Pulse board bring-up from this console (hardware/stimulus/docs/bringup-v1.md). Only while not provisioned, so the
+// collar's own cues never share the board. `charge` and `pulse` run the collar's own PulseSequencer: the code the
+// cows get. `run` holds ARM with no stop (the OV-cut test); `fire` is one raw FIRE edge.
+enum BenchCmd : uint8_t { B_NONE, B_CHARGE, B_PULSE, B_RUN, B_STOP };
+volatile uint8_t g_bench = B_NONE;
+volatile uint32_t g_bench_mv = 0;
+constexpr uint32_t kBenchMaxMv = 312000;  // the provisioned vmax_mv
+
+void bench_watch(uint64_t from, uint32_t ms) {  // VCAP every 250 ms: the dump after ARM stops
+  for (uint64_t t = from; g_hal.now_ms() - t < ms && g_bench != B_STOP; k_msleep(250))
+    std::printf("  %5u ms  %u V\n", unsigned(g_hal.now_ms() - t), unsigned(g_hal.vcap_mv() / 1000));
+}
+
+void bench_thread(void*, void*, void*) {
+  op::PulseSequencer seq;
+  seq.init(&g_hal, kBenchMaxMv);
+  for (;;) {
+    k_msleep(10);
+    const uint8_t c = g_bench;
+    if (c == B_NONE || c == B_STOP) { g_bench = B_NONE; continue; }
+    g_bench = B_NONE;
+    if (seq.faulted()) {
+      std::printf("sequencer fault %u, cleared\n", unsigned(seq.fault_reason()));
+      seq.clear_fault_for_service();
+    }
+    g_hal.battery_pct();  // a fresh cell reading for the ARM wave
+    const uint64_t t0 = g_hal.now_ms();
+    uint64_t printed = t0;
+    if (c == B_RUN) {
+      g_hal.set_arm(true);
+      uint32_t peak = 0;
+      while (g_bench != B_STOP && g_hal.now_ms() - t0 < 60000) {
+        k_msleep(10);
+        const uint32_t v = g_hal.vcap_mv();  // also steps the ARM wave with the store
+        if (v > peak) peak = v;
+        if (g_hal.now_ms() - printed >= 1000) { printed = g_hal.now_ms(); std::printf("  %u s  %u V\n", unsigned((printed - t0) / 1000), unsigned(v / 1000)); }
+      }
+      g_hal.set_arm(false);
+      std::printf("run stopped: peak %u V (store); VCAP pin %u mV\n", unsigned(peak / 1000), unsigned(peak / 1338 * 10));
+      bench_watch(g_hal.now_ms(), 3000);
+      continue;
+    }
+    if (!seq.arm(g_bench_mv, t0)) { std::printf("refused: fault %u or store already charged\n", unsigned(seq.fault_reason())); continue; }
+    if (c == B_PULSE) seq.request_fire(g_hal.now_ms());
+    bool reported = false;
+    for (;;) {
+      k_msleep(10);
+      const uint64_t now = g_hal.now_ms();
+      if (g_bench == B_STOP) { seq.abort(now); std::printf("stopped\n"); break; }
+      seq.tick(now);
+      if (c == B_CHARGE && seq.state() == op::PulseSequencer::HOLD && !reported) {
+        reported = true;
+        std::printf("reached %u V in %u ms; ARM off\n", unsigned(g_hal.vcap_mv() / 1000), unsigned(now - t0));
+        seq.abort(now);
+        break;
+      }
+      const op::StimResult r = seq.take_result();
+      if (r != op::STIM_NONE) {
+        std::printf("result %u: before %u V, after %u V, HIT peak %d mV, %u ms\n", unsigned(r),
+                    unsigned(seq.v_before_mv() / 1000), unsigned(seq.v_after_mv() / 1000), int(seq.hit_peak_mv()),
+                    unsigned(now - t0));
+        break;
+      }
+      if (seq.faulted()) { std::printf("fault %u\n", unsigned(seq.fault_reason())); break; }
+    }
+    seq.take_result();
+    bench_watch(g_hal.now_ms(), 3000);
+  }
+}
+K_THREAD_DEFINE(g_bench_tid, 2048, bench_thread, nullptr, nullptr, nullptr, 6, 0, 0);
+#endif
+
 void console_thread(void*, void*, void*) {
   console_getline_init();
   for (;;) {
@@ -113,8 +188,31 @@ void console_thread(void*, void*, void*) {
       std::printf("ok %lu: restarting\n", id);
       k_msleep(200);
       sys_reboot(SYS_REBOOT_COLD);
+#if CONFIG_FC_PULSE_BOARD
+    } else if (!std::strcmp(cmd, "stop") || !std::strcmp(cmd, "x")) {
+      g_bench = B_STOP;  // allowed even once provisioned
+    } else if (g_running && (!std::strcmp(cmd, "vcap") || !std::strcmp(cmd, "charge") || !std::strcmp(cmd, "pulse") ||
+                             !std::strcmp(cmd, "run") || !std::strcmp(cmd, "fire"))) {
+      std::printf("error: bench commands only before provisioning\n");
+    } else if (!std::strcmp(cmd, "vcap")) {
+      std::printf("store %u V, HIT %d mV, battery %u %%\n", unsigned(g_hal.vcap_mv() / 1000), int(g_hal.hit_mv()),
+                  unsigned(g_hal.battery_pct()));
+    } else if (!std::strcmp(cmd, "charge") || !std::strcmp(cmd, "pulse")) {
+      unsigned long v = 0;
+      if (std::sscanf(line, "%*s %lu", &v) != 1 || !v || v * 1000 > kBenchMaxMv) {
+        std::printf("error: %s <volts, 1-312>\n", cmd);
+        continue;
+      }
+      g_bench_mv = uint32_t(v * 1000);
+      g_bench = cmd[0] == 'c' ? B_CHARGE : B_PULSE;
+    } else if (!std::strcmp(cmd, "run")) {
+      g_bench = B_RUN;
+    } else if (!std::strcmp(cmd, "fire")) {
+      g_hal.fire_edge();
+      std::printf("FIRE edge\n");
+#endif
     } else {
-      std::printf("error: unknown command (status, provision)\n");
+      std::printf("error: unknown command (status, provision; pulse board: vcap, charge, pulse, run, fire, stop)\n");
     }
   }
 }

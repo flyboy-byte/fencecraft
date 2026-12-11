@@ -10,7 +10,7 @@ its intended net, parts and orientation check out. Whether it reaches full volta
 can be recovered with an iron, is **not proven**. The first version said "every unknown has an iron or firmware fix"; that
 was a list of parts that can be changed, not a shown recovery (RD1), and was withdrawn.
 
-What the order buys: a board that shows charge, hold, fire and dump in order with a meter and an ESP32, at ≤ 150 V bare and
+What the order buys: a board that shows charge, hold, fire and dump in order with a meter and the collar (a Wio), at ≤ 150 V bare and
 higher once coated, and measures the numbers no sim can (T1's capacitance, the real charge curve).
 
 ## Manufacturing data: a mistake here wastes the order
@@ -66,6 +66,6 @@ PVC hook-up wire close-wound on 3/4" PVC pipe (26.7 mm / 1.05" OD) ≈ 11 µH (W
 check it). Air core: it can't saturate at 31 A.
 
 ## Buy with the board
-ESP32 dev board · protected 18650 with a 2-pin JST PH lead · 10 Ω ≥ 5 W wirewound plus the coil above (a 15 cm length of 3/4"
+Seeed Wio Tracker L1 (~$40, the collar board itself; drives bring-up with the collar firmware, owner 2026-12-11) and a small LiPo for it · 5 jumper wires · protected 18650 with a 2-pin JST PH lead · 10 Ω ≥ 5 W wirewound plus the coil above (a 15 cm length of 3/4"
 PVC pipe and ~3 m of 22 AWG hook-up wire) · 10 kΩ ≥ 5 W bleeder · conformal coating (stage 2) · insulated clip leads ·
 2-3 spare ATB322524 (C249001).

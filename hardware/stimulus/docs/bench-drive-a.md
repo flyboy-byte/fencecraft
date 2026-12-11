@@ -1,5 +1,8 @@
 # Bench drive for pulse board A (ESP32 sketch)
 
+**RETIRED 2026-12-11 (owner):** bring-up runs on a Wio Tracker L1 with the collar firmware instead (`bringup-v1.md`), so
+it tests the code the cows get. Kept as history.
+
 Bench only, not for animals. Written 2026-12-09 for round 3's R3-2 (no bench drive existed). **Compiled** with
 arduino-cli for `esp32:esp32:esp32` (core 3.3.11); **never run on a board.** PROPOSED (Claude): an ESP32 dev board
 because its Arduino core is already on this laptop; any 3.3 V microcontroller with a hardware PWM and an ADC works.

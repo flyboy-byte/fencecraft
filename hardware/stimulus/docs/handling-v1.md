@@ -3,7 +3,7 @@
 v1 is board B (`board/stimulus_b.kicad_pcb`), the collar-size board, 68 × 60 mm. Same circuit and store as rev A, so
 this is `../archive/rev-a/handling-a.md` (round 1 review, 2026-12-09) with v1's terminals. **Labels:** J2's pin names, J3's 1+ / 2- and
 the BLEED note are printed on the **back** (the top is full there); P1, P2, S2, E2 and DANGER 345 V are on the top.
-Bench-test it first (multimeter and the ESP32 sketch), then the collar (owner, 2026-12-10). Not for animals until the
+Bench-test it first (multimeter and a Wio running the collar firmware, owner 2026-12-11). Not for animals until the
 bring-up passes.
 
 1. **Charged means about 312 V on 15 µF (0.73 J).** When ARM stops, the dump empties the store in about a second. If
@@ -15,7 +15,7 @@ bring-up passes.
    touch the other end to **P1** (BLEED note on the back) with an insulated clip or probe, for 2 s (τ = 0.15 s), and measure again. Never short the store with a screwdriver: the film caps and D4
    take that current.
 4. **Coat or stay low:** some HV gaps inside parts are under 2.5 mm (Q4 0.5 mm, T1 1.2 mm; their makers rate them).
-   On the bare board keep the store at 150 V or less (the sketch stops at VCAP 1.05 V, 140 V nominal) until the HV side is conformal-coated: the
+   On the bare board keep the store at 150 V or less (`charge 140` / `pulse 140` on the collar console) until the HV side is conformal-coated: the
    bring-up plan's stage 1 does exactly that. Full voltage bare, in dry air, is the owner's call, made knowingly.
 5. **Power-up order:** first meter the battery lead itself (DC volts, red probe on the plug contact that will meet J3 "1+": +3.0 to +4.2 V; a minus reading means the lead is wired the other way, so don't plug it in: nothing on v1 survives a reversed cell, PM-5). Then battery on J3 (1+ / 2-, printed on the back by the pins) with ARM low. Check VBAT, and VCAP at 0. Connect the load before the first ARM
    (a resistor, never an open lead). Then ARM, watch VCAP rise, FIRE, check VCAP falls.

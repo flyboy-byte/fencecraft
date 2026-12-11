@@ -157,6 +157,9 @@ Owner: no "ready" without the table (verified / board-only / not checked), fear 
 - Codex PRs #111-#114 merged and triaged. Fixed: Wio ARM at a fixed 40 kHz (now the charge schedule); every FIRE edge spends
   the pulse budget and the history is saved before FIRE (fail closed, owner: SAFE); bench sketch `p`/watchdog/1.05 V stop/30 ms
   SCR reading; ≥ 7 µH coil on the dummy load.
+- **Bring-up now runs on a Wio with the collar firmware (owner, 2026-12-11: no separate test bench).** Console commands
+  `vcap`, `charge`, `pulse`, `run`, `fire`, `stop` in `firmware/collar/src/main.cpp` (pulse-board build, unprovisioned only;
+  `charge`/`pulse` use the real PulseSequencer). Builds for the Wio; never run. ESP32 sketch retired. Buy a Wio with the board.
 - v1 re-released at 92ce20b (owner): Q1 AO3422, R35 land; patched in place (tracks identical), rebuild check, schematic and
   renders rebuilt, 20/20; Codex's delta check clean (D1 RISK accepted, T0 joint check).
 - Next: the owner pastes `hardware/stimulus/review/PROMPT-assess-v1-2026-12-11.md` to an outside model; then the order call.
