@@ -1,6 +1,6 @@
 # Fab files — v1 (revision B)
 
-**Released 2026-12-10; re-released 2026-12-11 at commit 92ce20b by `checks/release.py B` (Q1 AO3422, R35's land; owner, after Codex PR #111). Not ordered yet.** Re-releasing B replaces these files until then (`release.py`, owner 2026-12-10). When the order is placed, add the date,
+**Released 2026-12-10; re-released 2026-12-11 at commit 83bd3d4 by `checks/release.py B` (Q1 AO3422, R35's land, after Codex PR #111; then GND pour back to 2.5 mm from HV pads, DANGER label on the board, a stray track removed, after sidewinderzz PR #117; owner). Not ordered yet.** Re-releasing B replaces these files until then (`release.py`, owner 2026-12-10). When the order is placed, add the date,
 fab and order number here and a row in `../../ORDERS.md`; these files are then the exact upload.
 
 | File | What |
@@ -12,10 +12,10 @@ fab and order number here and a row in `../../ORDERS.md`; these files are then t
 | `owner-parts.csv` | 4 hand-soldered parts: C6, C6B (back), J2, J3 (LCSC numbers there) |
 | `RELEASE.json` | Commit, file hashes and the checks that passed |
 
-## Check table (2026-12-11, `checks/last_run.json`, 19/19)
+## Check table (2026-12-11, `checks/last_run.json`, 20/20)
 | Check | Result |
 | --- | --- |
-| DRC | 0 errors, 0 unconnected, 137 warnings (silk only; refilled; board sha ce8f9ffdc967, `checks/drc_record.py`). No `drc-report.json` here since 2026-12-11: the gate only takes files a check hashed (AUDIT B-R1, open) |
+| DRC | 0 errors, 0 unconnected, 132 warnings (silk only; refilled; board sha a3f089a7202b, `checks/drc_record.py`). No `drc-report.json` here since 2026-12-11: the gate only takes files a check hashed (AUDIT B-R1, open) |
 | CPL rotation / pin names | pass (`jlc_rotation.py`, board B table) |
 | High-voltage clearances | rules proven to fire (`rules_fire.py`); HV-screw 3.85 mm, HV-edge 2.55 mm (measured) |
 | Netlist vs board | match; schematic `board/sch_b` 56 nets, 0 problems |

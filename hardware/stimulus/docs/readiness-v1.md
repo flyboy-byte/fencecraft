@@ -1,4 +1,4 @@
-# Is v1 ready to order? (board B, fab/B re-released at 92ce20b, 2026-12-11)
+# Is v1 ready to order? (board B, fab/B re-released at 83bd3d4, 2026-12-11)
 
 Written 2026-12-11 by Claude; **revised the same day after two independent Codex reviews** (PR #111:
 `audit/FINDINGS-B-premortem-codex-2026-12-11.md` CP1-CP4, `audit/FINDINGS-B-readiness-codex-2026-12-11.md` RD1-RD3), which
@@ -23,7 +23,7 @@ higher once coated, and measures the numbers no sim can (T1's capacitance, the r
 | 5 | Footprints and holes | SMD pad positions fitted to EasyEDA footprints; T1 against TDK's land pattern; THT holes checked; body/lead geometry for 65 of 85 parts (Codex) | **R35 re-landed 2026-12-11 (owner):** pads x 1.1-3.575 mm at 3.35 mm wide cover the whole **nominal** 2.1 mm terminal (KiCad's land covered ~0.85 mm); at the datasheet's worst tolerances (body 6.2, terminal 2.35, width 3.4 mm) ~0.35 mm of each terminal is off copper (Codex D1, PR #114). Delta independently checked (PR #114): no BLOCKER or BUG; Gerbers and drills re-exported to match `fab/B`. Narrower and shorter-toed than FOJAN's 3.1 × 4.0 because FOJAN's own land shorted nearby copper. **R40 keeps the old land:** E2, HIT and LEDG run between its pads; it carries ~6.5 A (INF: ample). Patched in place (`gen/patch_b_2026_12_11.py`): all 1,050 tracks identical, DRC 0 errors, 137 warnings as before |
 | 6 | Orientation in assembly | `jlc_rotation.py` 85 parts, 12 corrected, 0 problems (Claude and Codex) | **JLC's placement preview, at order: the owner's** (ORDERS.md lists what to look at) |
 | 7 | Right part on every line | BOM LCSC numbers = the design's; 51/51 in stock (2026-12-11 snapshot, min 816); `checks/stress.py` 0 FAIL, 4 RISK | Q1 now AO3422 (C37130, 46,463 in stock live 2026-12-11, Extended): VDS 45 V fault / 55 V = 82 %, a stress RISK in the OV-cut-failed case only |
-| - | DRC | 0 errors, 0 unconnected; **137 warnings** (71 silk over copper, 61 silk overlap, 4 silk at edge, 1 dangling track), none a copper short or open (Codex) | silk legibility at the factory preview |
+| - | DRC | 0 errors, 0 unconnected; **132 warnings** (71 silk over copper, 61 silk overlap), none a copper short or open. The 4 silk-at-edge and 1 dangling track were fixed after PR #117, and the GND pour now keeps 2.5 mm from HV pads (AUDIT round 8) | silk legibility at the factory preview |
 
 ## Only a built board can show
 "Adjustment point" means a part on the board that can be changed; **recovery is not demonstrated** for any row unless it says so.

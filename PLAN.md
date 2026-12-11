@@ -9,7 +9,7 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
   collar firmware changes not yet released: every FIRE edge spends the pulse budget (`1a2b1bc`), board faults skip one
   pulse unless dangerous (#131), lockout at the energy ceiling (#132).
 - **Hardware is active (#133).** Nothing bought yet. The pulse module comes first (#117).
-- **Pulse board v1** (collar size, file letter B): released to `hardware/stimulus/fab/B/` at `92ce20b`, **not ordered**.
+- **Pulse board v1** (collar size, file letter B): released to `hardware/stimulus/fab/B/` at `83bd3d4` (after PR #117's fixes), **not ordered**.
   Manufacturing data checked; an experimental bench build; full voltage unproven until T1's winding capacitance is
   measured on a real board. Readiness table: `hardware/stimulus/docs/readiness-v1.md`. Room state: `hardware/stimulus/STATE.md`.
 - **Phone collar app** (`app/android/`): 0.3.0 released on GitHub (`phone-collar-v0.3.0`, not latest), two modes
@@ -17,9 +17,8 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
 - **No rancher has used it.** openpasture issue #35 posted 2026-12-07, no reply as of the last check.
 
 ## Next, in order
-1. **Re-release v1, then the order call (the owner's).** The board changed after the 92ce20b release (PR #117: GND pour
-   0.2 mm from HV pads, DANGER label off the edge, a stray track; all fixed in 1e9290e, 20/20 checks), so `fab/B/` is stale
-   until `checks/release.py B` runs. The outside assessment is done: Codex ran it twice (PRs #115, #116),
+1. **Pulse board v1 order call (the owner's).** Re-released at 83bd3d4 after sidewinderzz PR #117 (GND pour 0.2 mm from
+   HV pads, DANGER label off the edge, a stray track; AUDIT round 8). The outside assessment is done: Codex ran it twice (PRs #115, #116),
    both "yes-after", every condition fixed or triaged; Claude's self-review found no order-killer. Order steps:
    `hardware/stimulus/ORDERS.md` (money: his call). Buy a Wio Tracker L1 with
    it: bring-up runs on a Wio with the collar firmware (console `vcap`, `charge`, `pulse`, `run`, `fire`, `stop`).

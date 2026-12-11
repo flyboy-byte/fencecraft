@@ -1,11 +1,7 @@
 # STATE: Fencecraft pulse board
 
-Status (2026-12-11): **v1 (collar size, file letter B) is in stage 3, released to `fab/B/` at 92ce20b, not ordered.**
-**Board changed after that release (2026-12-11, sidewinderzz PR #117, all three confirmed on the board):** the F.Cu GND pour
-sat 0.20 mm from D4/Q4's 345 V pads and D6's 172 V pad (the "inside <part>" DRC exemptions matched the pour; now zones are
-excluded, gaps 2.5 / 2.5 / 1.25 mm); the front "DANGER 345 V" was half off the edge (moved above T2's pads); a 17 mm dangling
-VCAP_ADC track deleted. `gen/patch_b_2026_12_11b.py`; DRC 0 / 0, warnings 137 → 132; 20/20 checks. **`fab/B/` is now stale:
-re-release (`checks/release.py B`) before any order.**
+Status (2026-12-11): **v1 (collar size, file letter B) is in stage 3, released to `fab/B/` at 83bd3d4, not ordered.**
+**Re-released at 83bd3d4 (2026-12-11) after sidewinderzz PR #117 (AUDIT round 8):** GND pour back to 2.5 mm from D4/Q4's 345 V pads (was 0.20), front DANGER label moved onto the board, a 17 mm dangling track deleted (`gen/patch_b_2026_12_11b.py`). DRC 0 / 0, 132 warnings.
 Manufacturing data checked; an experimental bench build; full voltage unproven until T1's winding capacitance is measured
 (readiness: `docs/readiness-v1.md`). Codex PRs #111-#116 merged and triaged, every BUG/BLOCKER fixed, no new copper
 needed. Rebuild: dcd34dc board + `gen/patch_b_2026_12_11.py` (`checks/board_b_recipe.py`). Bring-up drive: a Wio running
@@ -19,7 +15,7 @@ verbatim. A citation like "STATE.md P13" in code or docs means that file's "Part
 
 Talking to the owner: call this board **v1** (owner, 2026-12-10). "B" is only the file letter; never say "rev B" to him.
 Revision in progress: B (collar-size, #120)   Revisions used (never reused): A (bench 95 × 83, designed 2026-12-09, never ordered)
-Released, not ordered (re-releasable until ordered, owner 2026-12-10): B = v1 (collar 68 × 60, fab/B/ at 92ce20b, 2026-12-11)
+Released, not ordered (re-releasable until ordered, owner 2026-12-10): B = v1 (collar 68 × 60, fab/B/ at 83bd3d4, 2026-12-11)
 Review pages: v1 fit check https://claude.ai/artifact/7A2Fz4iuQvjQhPrMqwPymR (2026-12-10, source `renders/B/index.html`)
 
 ## v1 prep: three stages (owner, 2026-12-10, CHOSEN, #129)
