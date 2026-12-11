@@ -9,6 +9,7 @@ full battery, and the sim's pulse-board model.
 |---|---|
 | `build.sh` | Builds `app/web/walk/collar.wasm` (~37 KB). Reproducible: the same clang gives the same bytes |
 | `wasm_collar.cpp` | The HAL and the exports (`wf_*`) |
+| `freestanding.cpp` | The few libc pieces the wasm build needs; the Android app (`app/android`) builds `wasm_collar.cpp` with the NDK's libc instead |
 | `shim/`, `imports.txt` | Freestanding std headers; sin/cos/atan2 come from the page's `Math` |
 
 Used by `app/web/walk/` (the "Walk the fence" page: you are the cow, on your phone's GPS) and `tools/walk_replay.mjs`

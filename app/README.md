@@ -14,6 +14,7 @@ Open the engine's address (local: `tools/local-ranch.sh up 10`, then http://127.
 | `web/fence.js`, `paddock.js`, `move.js`, `marks.js` | paddocks, rotations, strips, moves, water and gates |
 | `web/ui.js`, `app.css`, `sw.js` | helpers, styles, offline cache |
 | `web/walk/` | "Walk the fence" (`/walk/`): the real collar firmware on the phone's GPS, you are the cow; saves walks for `tools/walk_replay.mjs` |
+| `android/` | Phone collar: the same firmware in a native Android app, running all day in the background on the phone's GPS; logs walks in the same format ([README](android/README.md)) |
 
 ## Talks to
 - **Engine room:** everything through its API.

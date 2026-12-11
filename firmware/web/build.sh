@@ -9,7 +9,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 flags="--target=wasm32 -std=c++17 -O2 -ffreestanding -nostdlib -nostdinc++ -fno-exceptions -fno-rtti
        -fno-threadsafe-statics -fvisibility=hidden -Wall -Wno-unused-parameter -I$here/shim -I$root/firmware/common/include"
-for f in "$root"/firmware/common/src/*.cpp "$here/wasm_collar.cpp"; do
+for f in "$root"/firmware/common/src/*.cpp "$here/wasm_collar.cpp" "$here/freestanding.cpp"; do
   clang++ $flags -c "$f" -o "$tmp/$(basename "$f" .cpp).o"
 done
 mkdir -p "$(dirname "$out")"

@@ -73,6 +73,11 @@ Reordered 2026-12-07 (owner, #115): evidence first. Why: [the three-part thesis]
 ranch), road sides and urgent alerts ("more aggressive on largest borders"), more cow-model work. **Waiting for the
 owner:** the three-part README and folders.
 
+**Phone collar app (2026-12-11, owner asked):** `app/android/`: the collar firmware in a native Android app, in the
+background all day on the phone's GPS (GPS on only while the firmware's is), tones, a vibration per pulse, walk logs
+that `tools/walk_replay.mjs` replays. Built (APK in `runs/apk/`), native sources checked on the PC (same result as the
+wasm on the synthetic walk). **Not yet installed on a phone.** Next: owner sideloads it and carries it for a day.
+
 ## Codex audits (2026-12-11, merged #94-#100, triaged by Claude)
 Each report's Triage section says taken / done / declined. Open from them, in order:
 - ~~**Pulse record says more than it saw**~~ (B-I2) — DONE 2026-12-11 deployed 4dd7e19: the sequencer reads HIT
