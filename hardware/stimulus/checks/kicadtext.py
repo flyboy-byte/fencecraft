@@ -1,7 +1,12 @@
 """Read a .kicad_pcb as text (no KiCad needed): footprints with position and rotation, and net names."""
 import re
 
-_FP = re.compile(r'\((?:footprint|module) "?([^"\s]+)"?(.*?)(?=\n  \((?:footprint|module) |\n  \((?:gr_|segment|via|zone|net |group)|\n\)\s*\Z|\Z)', re.S)
+# A top-level item starts a line indented by exactly two spaces (KiCad 6-9) or one tab (KiCad 10); deeper lines are
+# indented further. The tab form was missed until 2026-12-10, so on KiCad 10 boards only one footprint was found
+# [reported: HV pulse board, 2026-12-10].
+_TOP = r'\n(?:  |\t)\('
+_FP = re.compile(r'\((?:footprint|module) "?([^"\s]+)"?(.*?)(?=' + _TOP + r'(?:footprint|module) |' + _TOP
+                 + r'(?:gr_|segment|via|zone|net |group|arc |embedded)|\n\)\s*\Z|\Z)', re.S)
 
 
 def footprints(text):

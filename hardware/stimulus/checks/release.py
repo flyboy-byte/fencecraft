@@ -12,7 +12,8 @@ Refuses (exit 1, every reason listed) unless:
     notes (*.md), check scripts and reviewers' audit folders changed, and has no open BLOCKER or BUG;
   - every release input has a matching hash in a passing check and a unique output name;
   - REV is not already used: not in STATE.md's "Revisions used" line, and fab/REV/ is absent or not ordered.
-A revision is used once it is ORDERED (owner, 2026-12-10: "Why couldn't we keep pushing updates to the same version").
+A revision is used once it is ORDERED, not when it is released [reported: HV pulse board, 2026-12-10: several review passes
+followed the first release; burning a letter per release would have skipped letters with no board built].
 Until then, a new release of the same REV replaces fab/REV/ (git keeps the old one): fab/REV/README.md must still say
 "Not ordered yet". Writing the order number into that README (and REV into "Revisions used") freezes it for good.
 On success writes fab/REV/RELEASE.json (commit, hashes, checks) and reminds you what to record."""
@@ -42,7 +43,7 @@ def design_changes(since, audit=False):
 
 def latest_round(audit):
     """The section of AUDIT.md for the highest-numbered round; files list rounds newest first or last, so use the number."""
-    parts = re.split(r'\n(?=### Round )', audit)[1:]
+    parts = re.split(r'\n(?=### Round )', '\n' + audit)[1:]   # '\n' +: a round on the first line counts too
     num = lambda p: int(re.match(r'### Round (\d+)', p).group(1)) if re.match(r'### Round (\d+)', p) else -1
     return max(parts, key=num) if parts else None
 
@@ -114,7 +115,7 @@ def main(rev, files):
             for row in re.findall(r'^\|(.+)\|\s*$', last, re.M):
                 cells = [c.strip() for c in row.split('|')]
                 if len(cells) >= 6 and re.match(r'(BLOCKER|BUG)\b', cells[1].upper()) and not cells[-1].lower().startswith(('fixed', 'accepted')):
-                    why.append(f'open {cells[1]} {cells[0]}: status "{cells[-1]}"')  # "BUG (gate)" counts as BUG (2026-12-09)
+                    why.append(f'open {cells[1]} {cells[0]}: status "{cells[-1]}"')  # "BUG (gate)" counts as BUG
     except OSError:
         why.append('no AUDIT.md')
     used = re.search(r'Revisions used[^:]*:(.*)', open('STATE.md').read()) if os.path.exists('STATE.md') else None
@@ -138,6 +139,10 @@ def main(rev, files):
         os.makedirs(dst)
     for f in files:
         shutil.copy2(f, dst)
+    if not os.path.exists(readme):                # first release: a README that keeps the revision re-releasable
+        open(readme, 'w').write(f'# Fab files - revision {rev}\n\nReleased {datetime.date.today().isoformat()} at commit {head}. '
+                                f'Not ordered yet: re-releasing {rev} replaces this folder.\nWhen ordered, replace that line '
+                                f'with: Ordered <date> from <fab>, order number <number>. These are the exact uploaded files.\n')
     json.dump({'revision': rev, 'date': datetime.date.today().isoformat(), 'commit': head,
                'files': {os.path.basename(f): verified_files[os.path.abspath(f)] for f in files}, 'checks': run['results']},
               open(os.path.join(dst, 'RELEASE.json'), 'w'), indent=1)

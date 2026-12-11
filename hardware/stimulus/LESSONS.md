@@ -2,11 +2,13 @@
 
 Every mistake caught on this board, with when and what caught it. At bring-up and after each order, propose the ones
 that would help any board as a line for the `pcb-design` skill (see its "Lessons back to the skill" section).
+Sent 2026-12-10: every general lesson below up to that date (stock, driver, shunt loop, KiCad 10 rules, fab zip,
+FAIL-exit-0, idealised sim, divider, clamp current, prune, pin names, clones, scripted edits, GND islands, release letter).
 
 | Date | Stage | What went wrong or nearly did | What caught it | General? | Sent to skill |
 | --- | --- | --- | --- | --- | --- |
-| 2026-12-08 | Parts | v0's charger (LT3750) was picked from a stock snapshot on 2026-11-26; live stock 12 days later: 3 | Live stock check at sprint planning | Yes: check live stock at the parts stage and again before release, not only when picking | No |
-| 2026-12-08 | Schematic | FIRE driver (emitter follower fed from the FIRE edge through 10 nF) decays in ~100 µs and sags under load: 9 Marx opto LEDs got ~10 mA for tens of µs (MOC3052 needs 12.5 mA at -40 °C for >= 100 µs); SCR gate ~31 mA cold vs 2 × 24 mA. Hidden because marx_trigger.py drove the optos from ideal 5 V sources and system.py's SCR fired on gate voltage with no gate junction | Reading the rendered datasheet temperature and pulse-width curves against the real driver, part by part | Yes: check every trigger path's current at the cold, low-battery corner from the real driver with the load's junction modelled; a sim that drives a stage from an ideal source says nothing about the stage that drives it | No |
+| 2026-12-08 | Parts | v0's charger (LT3750) was picked from a stock snapshot on 2026-11-26; live stock 12 days later: 3 | Live stock check at sprint planning | Yes: check live stock at the parts stage and again before release, not only when picking | Yes, 2026-12-10 (toolbox pcb-design) |
+| 2026-12-08 | Schematic | FIRE driver (emitter follower fed from the FIRE edge through 10 nF) decays in ~100 µs and sags under load: 9 Marx opto LEDs got ~10 mA for tens of µs (MOC3052 needs 12.5 mA at -40 °C for >= 100 µs); SCR gate ~31 mA cold vs 2 × 24 mA. Hidden because marx_trigger.py drove the optos from ideal 5 V sources and system.py's SCR fired on gate voltage with no gate junction | Reading the rendered datasheet temperature and pulse-width curves against the real driver, part by part | Yes: check every trigger path's current at the cold, low-battery corner from the real driver with the load's junction modelled; a sim that drives a stage from an ideal source says nothing about the stage that drives it | Yes, 2026-12-10 (toolbox pcb-design) |
 
 ## 2026-12-08: the delivery shunt was bypassed in the netlist (A and F)
 `gen_sch.py` put the output transformer's S2 and electrode 2 both on net E2, with the 0.1 Ω shunt hanging off E2 through
@@ -103,3 +105,15 @@ line, and run `python3 -c "import ast; ast.parse(...)"` after every scripted edi
   although nothing was built; and the release's own `fab/` files counted as design changes. Caught by: the owner
   ("Why couldn't we keep pushing updates to the same version"). Fix: a letter is used once ORDERED; an unordered release
   is replaced; `fab/` is ignored as a design change. Tested by re-releasing B (55c60b9 → dcd34dc).
+
+## 2026-12-10: porting this board's lessons into the pcb-design skill found three more
+- **`kicadtext.py` read one footprint from a KiCad 10 board.** Its pattern expected two-space indents; KiCad 10 writes
+  tabs. `drift.py` still caught changes (it compares hashes) but its list of what moved came out empty. Fixed here and in
+  the skill (97 of 97 footprints on v1). General: yes (sent to skill).
+- **`release.py` missed an audit round on the first line of AUDIT.md** (never hit here: this file starts with a header).
+  Fixed. General: yes (sent to skill).
+- **A test via saved from Python takes the net of the copper it lands on.** The skill's new general `rules_fire.py`
+  checks the net after saving; on v1 an HV via at the CAPKEEP centre came back as GF2 (class MV2). So this board's
+  `HV-under-caps` case fires through the rule's MV2 term, not its HV term. Open: move that case's via to clear copper
+  (any spot it lands on another net fails the check). Also open: `checks/generated.json` records board A only, so
+  `drift.py` (and the release gate's drift step) does not watch v1's board for hand edits.
