@@ -99,7 +99,7 @@ Each report's Triage section says taken / done / declined. Open from them, in or
 - **Business** (#98): finished cost $99 → $150 cuts a 100-head kit's contribution from $8.8k to $3.0k; log landed cost,
   yield and rework on the first order. Rancher walkthrough gains: time to a working replacement, and who fixes it.
 - **Release manifest** (B-R1): add the all-severity DRC record and source hashes at the next release.
-- **Phone collar 0.3.0: two modes** (2026-12-11, owner: "Both, as two modes"; on main, not released): Collar (the
+- **Phone collar 0.3.0: two modes** (2026-12-11, owner: "Both, as two modes"; released: GitHub `phone-collar-v0.3.0`, not latest; GPS log every 5 min default or 1 min): Collar (the
   firmware, as 0.2.0) and GPS log (Codex #110's day logger as `LoggerService`, one fix attempt a minute, misses logged
   with why), each ending in a report tied to project files; the day log's checks time to a fix against the battery
   budget's 5 s hot-fix assumption. #110 itself replaced the collar; merged its code beside it instead. Not on a phone yet.
