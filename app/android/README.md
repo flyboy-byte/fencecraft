@@ -6,17 +6,23 @@ NDK), the phone's own GPS, the firmware's own buzzer tones, a vibration for a pu
 the firmware against real GPS without having to sit with the walk page). **Not yet run on a phone.**
 
 ## Run it
-Build (JDK 21; the system JDK 27 is too new for Gradle 8.14):
+Build (JDK 21; the system JDK 27 is too new for Gradle 8.14; this APK is unsigned, the release script signs it):
 
     cd app/android
     JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew assembleRelease
-    # app/build/outputs/apk/release/app-release.apk (debug-signed, for sideloading)
+    # app/build/outputs/apk/release/app-release-unsigned.apk
 
 On the phone: install, allow location and notifications. Set a fence (a square around you, or walk to each corner and
 tap Mark corner), set the warning-zone width, tap Start, pocket the phone. A notification shows the state. Stop, then
 Share log: the walk goes to `Download/Fencecraft/` and the share sheet.
 
 Replay a log through any later firmware: `node tools/walk_replay.mjs walk-YYYYMMDDHHMM.json` (the walk page's format).
+
+## Release (GitHub, a tool)
+`tools/release_phone_collar.sh` builds, signs with the owner's developer key (the drag-tree key, cert `ff739cf5…`,
+owner 2026-12-11) and prints the APK path; it asks for the keystore password. Then
+`gh release create phone-collar-vX.Y.Z <apk> --latest=false --title "Phone collar X.Y.Z (tool)"`: a test tool for the
+project, not the product.
 
 ## Pieces
 | File | What |

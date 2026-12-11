@@ -24,7 +24,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")  // sideload build; not for a store
+            // Unsigned here; signed with the owner's developer key by tools/release_phone_collar.sh (apksigner).
         }
     }
 
