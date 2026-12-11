@@ -35,6 +35,19 @@ CAD: `cad/top-unit-v0.sc` (SolidCraft, parametric: `L`, `W`, `Hb`, `wall`, `rc`,
 - **PA12 by a print service first, moulds later** (their MANUFACTURING.md reasoning holds): the shell is plain enough
   (even walls, no undercuts) to mould without a redesign.
 
+## Whole collar, 2026-12-11 (concept, PROPOSED Claude)
+The v1 top unit (#128) worn: strap loop, Monil-style electrode bars on the strap's inner face, curved steel counterweight
+under the throat, a buckle, and a stand-in neck. `cad/collar-v1-full.sc` / `.step` (collar only), `cad/collar-v1-full.json`
+(adds the neck, for the worn picture), generator `cad/gen_collar_full.py`. Pictures in `renders/`: `collar-v1-iso`,
+`-front` (along the neck), `-unit`, `-worn`, `-inside` (see-through).
+Shapes are INFERRED from three owner photos (a black cow's neck behind the poll; two Monil collars on cattle), not measured:
+the loop is a superellipse about 236 mm wide and 350 mm deep (0.97 m round), flat-ish under the module. Two things the
+pictures raise, neither decided:
+- **The base sits on a crest.** A neck that deep and narrow bends the strap about 4-10 mm away from a flat 75 mm base at its
+  ends. The base needs to follow the neck (curved underside) or be shorter along the strap. Needs a real neck to size.
+- **Scale against Monil's module.** By eye against the hand in their photos it is a fraction of our 75 x 141 x 58 mm unit
+  (not measured). The T2 transformer (~45 mm cube) and the second cell drive our size.
+
 ## Next, in order (cheap first)
 1. Buy one Wio L1 Lite ($28.90) when the owner says: measure the board, weigh it, confirm the solar fix. (Purchase: owner.)
 2. Print the base and lid (any printer; PETG/ASA for a fit test) and check the strap channel on a real strap.
