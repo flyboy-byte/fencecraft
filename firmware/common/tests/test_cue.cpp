@@ -615,3 +615,28 @@ TEST(arm_schedule_follows_the_charger_sim) {
   CHECK(c.high_ns > b.high_ns && c.period_ns > b.period_ns);
   CHECK(arm_schedule(0, 1000).high_ns == arm_schedule(0, 2700).high_ns);  // clamped
 }
+
+TEST(sequencer_edge_sent_spends_the_budget) {
+  // Codex PR #113 F1: the budget follows the FIRE edge, not the V_CAP drop. A dead SCR reads MISFIRE but the edge went out.
+  FakeStim f;
+  f.dead_scr = true;
+  PulseSequencer q;
+  q.init(&f, 250000);
+  uint64_t t = 0;
+  q.arm(200000, t);
+  CHECK(!q.edge_sent());
+  q.request_fire(t);
+  run_seq(q, f, t, 1500);
+  CHECK_EQ(q.take_result(), STIM_MISFIRE);
+  CHECK(q.edge_sent());
+  CHECK_EQ(f.fire_edges, 1);
+  // A new sequence aborted before FIRE: no edge.
+  f.dead_scr = false;
+  f.v = 0;
+  q.arm(200000, t);
+  CHECK(!q.edge_sent());
+  run_seq(q, f, t, 200);
+  q.abort(t);
+  CHECK_EQ(q.take_result(), STIM_ABORTED);
+  CHECK(!q.edge_sent());
+}

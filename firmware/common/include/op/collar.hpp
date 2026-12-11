@@ -121,6 +121,7 @@ class Collar {
   Config cfg_;
   uint64_t cfg_until_ = 0;  // a temporary setting ends at this time (0: none)
   PulseHistory hist_;
+  uint32_t fire_time_s_ = 0;  // GPS time of the pulse saved before FIRE (its history entry)
   CueEngine cue_;
   HeadingFilter hd_;
   TrackFilter trk_;

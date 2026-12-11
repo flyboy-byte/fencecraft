@@ -24,6 +24,7 @@ enum StimResult : uint8_t {
   STIM_NONE = 0, STIM_FIRED, STIM_MISFIRE, STIM_ABORTED, STIM_SKIPPED_BAND,
   STIM_FAULT_TIMEOUT, STIM_FAULT_OVERVOLT, STIM_FAULT_UNCOMMANDED, STIM_FAULT_PRECHARGED,
   STIM_FAULT_NO_RISE,  // V_CAP did not rise while charging: shorted output switch or store
+  STIM_FAULT_NV_SAVE,  // the pulse history could not be saved before FIRE (Codex PR #113 F2): no FIRE, fail closed
 };
 
 class PulseSequencer {
@@ -38,6 +39,10 @@ class PulseSequencer {
 
   State state() const { return st_; }
   bool faulted() const { return st_ == FAULT; }
+  // A FIRE edge went out in this sequence (set at the edge, cleared at arm). The budget is spent on the edge, not on the
+  // V_CAP drop: a partial discharge reads MISFIRE and an abort after the edge reads ABORTED (Codex PR #113 F1).
+  bool edge_sent() const { return edge_sent_; }
+  void latch(StimResult r) { latch_fault(r); }  // a fault found outside the sequencer (STIM_FAULT_NV_SAVE)
   bool busy() const { return st_ != IDLE && st_ != FAULT; }
   // Takes the result of the last finished sequence (STIM_NONE if none since the last call).
   StimResult take_result();
@@ -61,6 +66,7 @@ class PulseSequencer {
   uint32_t v_start_ = 0;  // V_CAP when this charge began (charge-rise rule)
   bool fire_req_ = false;
   bool first_charge_ = false;
+  bool edge_sent_ = false;
   uint64_t idle_high_since_ = 0;
   uint32_t last_v_ = 0, v_before_ = 0, v_after_ = 0;
   uint32_t charge_ms_est_ = 1000;

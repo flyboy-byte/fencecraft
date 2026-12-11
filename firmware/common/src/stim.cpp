@@ -44,6 +44,7 @@ bool PulseSequencer::arm(uint32_t target_mv, uint64_t now) {
   if (target_mv > ceiling_mv_) target_mv = ceiling_mv_;
   target_mv_ = target_mv;
   fire_req_ = false;
+  edge_sent_ = false;
   first_charge_ = true;
   t0_ = now;
   v_start_ = v;
@@ -58,6 +59,7 @@ void PulseSequencer::request_fire(uint64_t now) {
     fire_req_ = true;
     t_fire_req_ = now;
   } else if (st_ == IDLE) {
+    edge_sent_ = false;
     result_ = STIM_ABORTED;
   }
 }
@@ -147,6 +149,7 @@ void PulseSequencer::tick(uint64_t now) {
           v_before_ = v;
           hit_base_ = hit_peak_ = hal_->hit_mv();
           hal_->fire_edge();
+          edge_sent_ = true;
           t_fire_ = now;
           st_ = CHECK;
         }

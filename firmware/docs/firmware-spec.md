@@ -62,7 +62,9 @@ any state --fault / low battery / GPS bad / no fence--> SAFE (no pulse; audio op
 ```
 Hard limits (compile-time constants, not settable over the air):
 - PULSE_MAX_PER_EVENT = 2 [default] (zones 1 and 2 only, #31)
-- PULSE_MAX_PER_DAY = 20 [default], rolling 24 h; last 20 pulse timestamps persisted in flash and reloaded at boot (#35)
+- PULSE_MAX_PER_DAY = 20 [default], rolling 24 h; last 20 pulse timestamps persisted in flash and reloaded at boot (#35). Every FIRE edge counts, whatever V_CAP did after (a partial discharge reads MISFIRE; an abort after the edge reads
+  ABORTED): MISFIRE/HIT are diagnostics only. The timestamp is saved to flash **before** the edge; if that save fails there is
+  no FIRE, the stimulus faults (STIM_FAULT_NV_SAVE) and the collar goes SAFE (Codex PR #113, 2026-12-11)
 - AUDIO_MIN_S = 5, ZONE_MIN_M = 5 [default] (floors for OTA values, #30)
 - PULSE_MIN_INTERVAL_S = 5 [default]
 - Pulse level ceiling per species (also capped in hardware)

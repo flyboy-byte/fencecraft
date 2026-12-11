@@ -359,9 +359,19 @@ void Collar::run_cues(uint64_t now) {
     case CMD_ARM:
       seq_.arm(level_target_mv(cfg_.level, id_.species, id_.cap_nf, id_.vmax_mv), now);
       break;
-    case CMD_FIRE:
-      seq_.request_fire(now);
+    case CMD_FIRE: {
+      // The budget entry is on flash before the edge (Codex PR #113 F2): a failed save or a reset after the edge can't
+      // hand back pulses. No save, no FIRE: the stimulus faults and the collar goes SAFE.
+      PulseHistory h = hist_;
+      h.add(in.time_s);
+      if (hal_->nv_save(NV_PULSES, reinterpret_cast<const uint8_t*>(&h), sizeof h)) {
+        fire_time_s_ = in.time_s;
+        seq_.request_fire(now);
+      } else {
+        seq_.latch(STIM_FAULT_NV_SAVE);
+      }
       break;
+    }
     case CMD_ABORT:
       seq_.abort(now);
       break;
@@ -375,7 +385,10 @@ void Collar::run_cues(uint64_t now) {
   if (r != STIM_NONE) {
     bool fired = r == STIM_FIRED;
     if (cue_.state() == CueState::PULSING) {
-      cue_.on_pulse_result(fired, in.time_s, hist_);
+      // Any edge spends the budget, whatever V_CAP did (Codex PR #113 F1); FIRED/MISFIRE stay diagnostics. Same time as
+      // the entry saved before FIRE, so this matches it; with no edge, the save drops it (if that fails, flash holds one
+      // pulse too many: the safe side).
+      cue_.on_pulse_result(seq_.edge_sent(), fire_time_s_, hist_);
       hal_->nv_save(NV_PULSES, reinterpret_cast<const uint8_t*>(&hist_), sizeof hist_);
     }
     if (fired) {
