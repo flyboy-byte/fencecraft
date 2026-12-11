@@ -40,7 +40,7 @@ measured on a bench.** The collar firmware that drives it: `../../firmware/commo
 
 | Path | Role | Current? |
 |---|---|---|
-| `gen/` | Generators: `gen_sch.py` (netlist), `gen_board_a.py` / `gen_board_b.py` (placement, routing; B = v1), `gen_sch_kicad_a.py` (drawn schematic; `B` for v1), `fab_a.py` (fab files; `B` for v1) | current |
+| `gen/` | Generators: `gen_sch.py` (netlist), `gen_board_a.py` / `gen_board_b.py` (placement, routing; B = v1; v1 today = the dcd34dc board + `patch_b_2026_12_11.py`, checked by `checks/board_b_recipe.py`), `render_b.sh` (v1 renders), `gen_sch_kicad_a.py` (drawn schematic; `B` for v1), `fab_a.py` (fab files; `B` for v1) | current |
 | `board/` | Generated KiCad files: `stimulus_a.kicad_pcb` (rev A) and `stimulus_b.kicad_pcb` (v1), each with its `.kicad_dru` (clearance rules by voltage class), `sch_a/`, `sch_b/` | current, generated |
 | `checks/` | Every check (`checks.json` lists them, `run_all.py` runs them): DRC, rule fire tests, rotation/pin names, stress budget, schematic self-check, sims, datasheet index | current |
 | `sim/` | ngspice sims: `charger.py` (flyback), `system.py` (whole stage through safety sequences T1-T8), `xfmr_sat.py` and others | current; the MARX/split files are for dropped options |

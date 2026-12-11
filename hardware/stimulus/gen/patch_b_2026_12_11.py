@@ -12,14 +12,17 @@ and part where it was and changes only:
 - Q1: value AO3422 (C37130, Codex CP3); same SOT-23 footprint and pinout (G1 S2 D3), so no copper change.
 gen_board_b.py carries the same footprint for a future full regen (its R35 geometry uses the new pitch).
 
-Usage: python3 gen/patch_b_2026_12_11.py   (edits board/stimulus_b.kicad_pcb, then run DRC)
+Usage: python3 gen/patch_b_2026_12_11.py [BOARD]   (default board/stimulus_b.kicad_pcb, edited in place; then run DRC)
+How v1 is rebuilt from code: gen_board_b.py auto 68 60 + tidy gave the board released at dcd34dc; this patch on that board
+gives the committed one. checks/board_b_recipe.py proves it on every check run.
 """
 import os
+import sys
 import pcbnew
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STIM = os.path.join(HERE, "..")
-PCB = os.path.join(STIM, "board", "stimulus_b.kicad_pcb")
+PCB = sys.argv[1] if len(sys.argv) > 1 else os.path.join(STIM, "board", "stimulus_b.kicad_pcb")
 LIB = os.path.join(STIM, "lib", "fencecraft.pretty")
 
 NEW = {ref: pcbnew.FootprintLoad(LIB, "R_2512_FOJAN_L") for ref in ("R35",)}   # load before the board (SWIG)

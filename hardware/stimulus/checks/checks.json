@@ -251,5 +251,18 @@
    "gen/gen_sch.py",
    "docs/datasheets.md"
   ]
+ },
+ {
+  "name": "board B (v1): rebuildable from code: the board released at dcd34dc + gen/patch_b_2026_12_11.py = the committed board",
+  "cmd": [
+   "python3",
+   "checks/board_b_recipe.py"
+  ],
+  "files": [
+   "checks/board_b_recipe.py",
+   "gen/patch_b_2026_12_11.py",
+   "board/stimulus_b.kicad_pcb",
+   "lib/fencecraft.pretty/R_2512_FOJAN_L.kicad_mod"
+  ]
  }
 ]

@@ -970,7 +970,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Resistor_SMD:R_2512_6332Metric"
+		(property "Footprint" "fencecraft:R_2512_FOJAN_L"
 			(at 100.33 77.47 0)
 			(hide yes)
 			(effects

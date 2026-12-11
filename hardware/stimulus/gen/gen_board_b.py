@@ -10,6 +10,10 @@ Started from sidewinderzz's collar layout (PR #80, `collar/gen_board_collar.py`,
   + 2.5 mm): two extra rules in board/stimulus_b.kicad_dru, so DRC enforces them. The HV column moved 2 mm in.
 - Routed with Freerouting 2.5.0, as gen_board_a.py (mode `auto`).
 
+**How the committed v1 board is rebuilt (2026-12-11):** this script at dcd34dc (auto 68 60, then tidy) gave the released
+board; gen/patch_b_2026_12_11.py on it gives today's (Q1 AO3422, R35's land). checks/board_b_recipe.py proves it. Running
+`auto` today gives a different, unreviewed layout (it re-packs Q7/R271/D11 by 8-10 mm): only for a new revision.
+
 Usage (run gen/gen_sch.py first):
   python3 gen/gen_board_b.py auto 57 55        place, route, finish -> board/stimulus_b.kicad_pcb
   python3 gen/gen_board_b.py place 57 55 OUT   placement only (fit check), + DSN
