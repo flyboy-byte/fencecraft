@@ -1,48 +1,67 @@
 # Is v1 ready to order? (board B, fab/B at dcd34dc)
 
-Written 2026-12-11 by Claude (self-review, **not independent**). Rule (owner, 2026-12-11): "ready" is never said without
-this table: what was verified and how, what only a built board can show (each with a fix by soldering iron, not a new
-order), and what was not checked. A second model's job is to argue with the "Verified" column.
+Written 2026-12-11 by Claude; **revised the same day after two independent Codex reviews** (PR #111:
+`audit/FINDINGS-B-premortem-codex-2026-12-11.md` CP1-CP4, `audit/FINDINGS-B-readiness-codex-2026-12-11.md` RD1-RD3), which
+found claims in the first version that went past the evidence. Rule (owner, 2026-12-11): "ready" is never said without
+this table: what was verified and how, what only a built board can show, and what was not checked.
 
-**Answer: ready for its purpose** (a bench board that charges, fires and dumps in order at ≤ 150 V, then ≤ 345 V once coated).
-Every order-killing class below is verified against the uploaded files; every board-only unknown has an iron or firmware
-fix. **Not ready as the collar's final pulse stage:** whether it reaches 312 V is unknown until a board is measured (row 8).
+**Answer: manufacturing data checked; an experimental bench build.** The uploaded files match the design, every pad carries
+its intended net, parts and orientation check out. Whether it reaches full voltage, and whether each board-only unknown
+can be recovered with an iron, is **not proven**. The first version said "every unknown has an iron or firmware fix"; that
+was a list of parts that can be changed, not a shown recovery (RD1), and was withdrawn.
 
-## Order-killers: a mistake here wastes the order
-| # | Class | Verified, and how | Date |
+What the order buys: a board that shows charge, hold, fire and dump in order with a meter and an ESP32, at ≤ 150 V bare and
+higher once coated, and measures the numbers no sim can (T1's capacitance, the real charge curve).
+
+## Manufacturing data: a mistake here wastes the order
+| # | Class | Verified, and how | Scope left out |
 |---|---|---|---|
-| 1 | Uploaded files are the design | 5/5 hashes = `fab/B/RELEASE.json`; board, project and rules unchanged since the release (`git log dcd34dc..HEAD`) | 2026-12-11 |
-| 2 | Every pad carries the intended net | script: each pad's net in `board/stimulus_b.kicad_pcb` against `gen/out/netlist_XFMR.json`, 212 pins, 0 mismatches (only intended gaps: NC pins, T1B/C4B/J4/J5 not on v1) | 2026-12-11 |
-| 3 | The netlist does what each block should | traced by hand, block by block (charger, OV cut, pump, dump, VCAP, FIRE one-shot and interlock, SCR, HIT): `audit/FINDINGS-B-premortem-claude-2026-12-11.md` | 2026-12-11 |
-| 4 | Pinouts | against datasheets: TP2021-TR (3PEAK p.10), BT151D (FUXINSEMI p.1), ATB322524 (TDK drawing, read as image), SS8050, BAT54S; the rest by EasyEDA pin names (`checks/jlc_rotation.py`, 0 problems) | 2026-12-11 |
-| 5 | Footprints and holes fit the real parts | SMD: pad positions fitted to EasyEDA's footprints (`jlc_rotation.py`); T1's custom footprint against TDK's land pattern; THT: C6/C6B 0.8 mm leads in 1.2 mm holes, J3 0.5 mm square pins in 0.75 mm (CJT recommends 0.70), J2 standard | 2026-12-11 |
-| 6 | Orientation in assembly | `jlc_rotation.py` (85 parts, 12 corrected, 0 problems); **last check is the owner's: JLC's placement preview** (ORDERS.md lists what to look at) | 2026-12-10 / at order |
-| 7 | Right part on every line | BOM and owner-parts LCSC numbers = the design's, every fitted part on a list; 51/51 in stock 2026-12-11; ratings: `checks/stress.py` 0 FAIL, 4 RISK all reasoned | 2026-12-11 |
+| 1 | Uploaded files are the design | 5/5 hashes = `fab/B/RELEASE.json` (Claude; Codex recomputed, and regenerated the Gerbers to match) | none |
+| 2 | Every pad carries the intended net | pad nets against `gen/out/netlist_XFMR.json`: 0 mismatches (Claude 212 net pins; Codex 217 numbered pads incl. NC; both 0) | says the board = the netlist, not that the netlist is right |
+| 3 | Topology of each block | traced by hand (charger, OV cut, pump, dump, VCAP, FIRE one-shot and interlock, SCR, HIT): `audit/FINDINGS-B-premortem-claude-2026-12-11.md` | **behaviour is sim only**, with guessed parts models; the HIT system sim used a 0.5 Ω shunt, the board has 0.1 Ω (CP2) |
+| 4 | Pinouts | by datasheet: TP2021-TR, BT151D, ATB322524, SS8050, BAT54S (Claude); 74LVC1G17 U1/U5 against Diodes p.1 (Codex); the rest by EasyEDA pin names | `jlc_rotation.py` declares no pin functions for U1/U2/U5, so its "0 problems" doesn't cover them (Codex) |
+| 5 | Footprints and holes | SMD pad positions fitted to EasyEDA footprints; T1 against TDK's land pattern; THT holes checked; body/lead geometry for 65 of 85 parts (Codex) | **R35/R40 lands are smaller than FOJAN recommends** for the large-electrode part fitted (CP4): ~2.7 mm² of each 2.1 mm terminal sits on pad; contact exists, joint strength under the 207 A pulse unshown |
+| 6 | Orientation in assembly | `jlc_rotation.py` 85 parts, 12 corrected, 0 problems (Claude and Codex) | **JLC's placement preview, at order: the owner's** (ORDERS.md lists what to look at) |
+| 7 | Right part on every line | BOM LCSC numbers = the design's; 51/51 in stock (2026-12-11 snapshot, min 816); `checks/stress.py` 0 FAIL, 4 RISK | stress covers Q1's VDS, **not its conduction at a low cell** (row 15) |
+| - | DRC | 0 errors, 0 unconnected; **137 warnings** (71 silk over copper, 61 silk overlap, 4 silk at edge, 1 dangling track), none a copper short or open (Codex) | silk legibility at the factory preview |
 
-## Only a built board can show: each has a fix without a new order
-| # | Unknown | What a wrong answer looks like | Fix |
+## Only a built board can show
+"Adjustment point" means a part on the board that can be changed; **recovery is not demonstrated** for any row unless it says so.
+| # | Unknown | What a wrong answer looks like | Adjustment point, and its limit |
 |---|---|---|---|
-| 8 | T1's secondary winding capacitance (TDK doesn't publish it): sets the highest voltage the charger reaches | sim: 8 pF reaches 312 V in ~1.9 s; 40 pF never does (PM-3) | firmware: lower the provisioned `vmax_mv` (less energy); iron: lamp chain R400-R430 to 2.74 M (C488718) cuts 47 % of the bleed. T4's charge curve measures it. **Kept as released** (Claude, owner delegated the call 2026-12-11): swapping now helps only if the capacitance lands in a narrow band, costs a re-release and leaves the bench's only charged-store warning near invisible (13 µA at 150 V); the same swap is a 10-minute iron job after T4 if needed |
-| 9 | T1's secondary polarity (no dots on TDK's sheet) | store stops near 40 V (VCAP ~0.3 V) | iron: move two 2512 0 Ω links R200/R201 → R202/R203 (pads on the board) |
-| 10 | Charger cut and clamp in the real layout (loop inductance, Q2's threshold cold) | slow charge, or Q1 drain spike | iron: R3 (1206), R4, R5/C5 swap; a 0805 cap bridges Q2 pins 1-2 if the turn-on spike trips the cut (sim says it doesn't) |
-| 11 | Pump, interlock and dump timing on real parts (P1-P3 were found in sim only) | FIRE refused, or the dump starts early | iron: R14/C8, R30, C9/R15, R29/C12 are 0805s |
-| 12 | OV cut point | cut outside 322-345 V | iron: R10 |
-| 13 | SCR gate drive cold | no fire at -40 °C | iron: R32 |
-| 14 | Delivered output, T2, HIT | (stage 3 work, off the board) | T2 is on wire pads; HIT scale in firmware |
+| 8 | T1's secondary capacitance (TDK doesn't publish it): sets the top voltage | sim with the board's real 1.88 MΩ bleed: 8 pF delivers 213 mW at 312 V against 52 mW of bleed (reaches it, ~2 s); 40 pF delivers ~25-28 mW and **stalls below 312 V** (Claude and Codex ran it) | lower the provisioned `vmax_mv`: a smaller pulse, **not a recovery to 312 V**. Lamp swap R400-R430 → 2.74 M cuts total bleed **~30 %** (first version said 47 %: that was the lamp's share, RD2) and still doesn't reach 312 V at 40 pF. Kept as released (Claude, owner delegated 2026-12-11; Codex agrees). T4's charge curve measures it |
+| 9 | T1's secondary polarity (no dots on TDK's sheet) | store stops near 40 V (VCAP ~0.3 V) | **route confirmed** (Codex): R200/R201 → R202/R203, 2512 pads on the front; remove the first pair before fitting the second |
+| 10 | Charger cut and clamp in the real layout | slow charge; a meter can't see a drain spike | R3, R4, R5/C5; a cap across Q2 1-2 also delays the 0.8 A cut (RD1). Values unbounded |
+| 11 | Pump, interlock and dump timing on real parts | FIRE refused, or the dump starts early | R14/C8, R30, C9/R15, R29/C12 (0805). They interact; "can resolder", not "will fix" |
+| 12 | OV cut point | cut outside 322-345 V | R10 recalibrates a divider error only |
+| 13 | SCR gate drive cold | no fire at -40 °C | R32; limited by the emitter follower and buffer, not only R32 (RD1) |
+| 14 | Delivered output, T2, HIT | (stage 3, off the board) | T2 on wire pads. HIT: the board's 0.1 Ω gives ~0.44 V peak (Codex, CP2); the firmware's 150 mV threshold sits under it. The HIT system sim still has 0.5 Ω |
+| 15 | Q1 at a low cell (CP3) | at a 3.0 V cell Q1 sees ~2.4 V gate-source at the 0.8 A cut; HL2310A is specified only at 4.5/10 V; its typical curve carries ~3 A at 2.5 V, a high-threshold part may not | slower charge near empty. Same-footprint part specified at 2.5 V: AOS AO3422 (C37130, 200 mΩ max at 2.5 V, 55 V; Q1's fault-case drain is 45 V, 82 %). Not swapped: an owner call |
+
+## Collar firmware (not on the board, but the board is useless without it)
+- **Fixed 2026-12-11 (CP1):** the Wio drove ARM at a fixed 40 kHz, which settles near ~265 V and misses the charge deadlines.
+  `op::arm_schedule` now follows `sim/charger.py` `f_sched` (~45 kHz empty to ~500 kHz near 300 V), re-set from each V_CAP
+  reading; ARM pin on high drive. Host test passes (66/66), builds for the Wio with `FC_PULSE_BOARD=y`; **never run on a board**.
+- Pads 09/10 are the nRF52840's NFC pins, which Nordic calls low-frequency I/O; ARM now runs up to ~500 kHz there (AUDIT F-B7,
+  unchanged: check with a Wio in hand; Grove D0/D1 is the fallback).
 
 ## Not checked
-- No fresh copper review by eye beyond renders (2026-12-11 top/bottom looked at: no part, label or hole surprise; "DANGER 345 V"
-  is clipped at the top edge, cosmetic). DRC trusted from the recorded run.
-- No independent model has read this table yet: prompt `review/PROMPT-readiness-v1.md` (owner: Codex or ChatGPT, 2026-12-11).
+- Copper by eye beyond renders.
 - Charger heat at ~500 kHz: sim only.
-- T1 has no second source on v1 (T1B was dropped); T1 is NRND with 2,626 in stock. Buy spares with the order.
+- T1 has no second source on v1 (T1B dropped); T1 is NRND with 2,626 in stock. Buy spares with the order.
 
 ## The test plan works with the owner's gear (meter, iron, no scope, no bench supply)
-Fixed 2026-12-11 (PM-1, PM-2, PM-4, PM-5): `FULL` now follows the firmware schedule (40 kHz stalls ~265 V); `a` checks ARM
-with the battery off; T4 says what a reversed T1 secondary looks like; the handling sheet meters the battery lead first (v1
-has no reverse protection). Sketch compiles for `esp32:esp32:esp32` (core 3.3.11), never run on a board.
-Meter caveat: a cheap meter's duty mode may misread 7 % at 40 kHz; Hz alone is enough to go on.
+A meter shows charge and dump end points, gross current and that each command does what it says. It **cannot** show the drain
+spike, SCR turn-on or fast interlock margins. Fixed 2026-12-11 (PM-1, PM-2, PM-4, PM-5): `FULL` follows the same schedule as the
+firmware (40 kHz stalls ~265 V); `a` checks ARM with the battery off; T4 says what a reversed T1 secondary looks like; the
+handling sheet meters the battery lead first. Sketch compiles for `esp32:esp32:esp32` (core 3.3.11; Claude and Codex), never run.
 
-## Buy with the board (nothing above works without these)
-ESP32 dev board · protected 18650 with a 2-pin JST PH lead · 10 Ω ≥ 5 W wirewound (dummy load; at stage 2 add a few µH air
-coil in series, PM-6) · 10 kΩ ≥ 5 W bleeder · conformal coating (stage 2) · insulated clip leads · 2-3 spare ATB322524 (C249001).
+**Dummy load inductance (RD3):** the BT151D allows 50 A/µs at turn-on, so the load needs ≥ 3 µH at 150 V and ≥ 7 µH at 345 V.
+A wirewound resistor's inductance is unspecified, so the load gets a coil in series from stage 1: 30 turns of 22 AWG
+PVC hook-up wire close-wound on 3/4" PVC pipe (26.7 mm / 1.05" OD) ≈ 11 µH (Wheeler's formula, inferred; a meter can't
+check it). Air core: it can't saturate at 31 A.
+
+## Buy with the board
+ESP32 dev board · protected 18650 with a 2-pin JST PH lead · 10 Ω ≥ 5 W wirewound plus the coil above (a 15 cm length of 3/4"
+PVC pipe and ~3 m of 22 AWG hook-up wire) · 10 kΩ ≥ 5 W bleeder · conformal coating (stage 2) · insulated clip leads ·
+2-3 spare ATB322524 (C249001) · if the owner picks it: 2 AO3422 (C37130) to try on Q1.

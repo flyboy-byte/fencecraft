@@ -30,7 +30,7 @@ has used it yet; the owner has talked to some who are interested.
 6. The project in three parts (FOSS idea, working with openpasture, the business): a leaning, not decided.
 
 ## Next, in order (take the top open one)
-**v1 readiness (2026-12-11, owner: no "ready" without the table):** [hardware/stimulus/docs/readiness-v1.md](hardware/stimulus/docs/readiness-v1.md): order-killers verified against the uploaded files (every pad's net = the netlist, pinouts and holes vs datasheets, BOM = design); board-only unknowns each with an iron or firmware fix; pre-mortem fixed 4 bench-plan bugs (40 kHz sketch stalled ~265 V; battery-off ARM check refused; T1 polarity and reversed-battery steps). Open: T1's winding capacitance decides whether 312 V is reachable (T4 measures it). Not ordered.
+**v1 readiness (2026-12-11, owner: no "ready" without the table; revised after Codex PR #111):** [hardware/stimulus/docs/readiness-v1.md](hardware/stimulus/docs/readiness-v1.md): manufacturing data checked (files = design, pad nets = netlist, parts, orientation); an experimental bench build, full voltage and iron recovery **not proven**. Codex found the Wio drove a fixed 40 kHz (fixed in firmware, 00095aa, not run on a board), R35/R40 lands smaller than recommended, Q1 unspecified at a low cell (AO3422 swap is an owner call), the lamp swap cuts ~30 % not 47 %, and the dummy load needs a ≥ 7 µH coil. Open: T1's winding capacitance decides 312 V (40 pF stalls). Not ordered.
 
 **Pulse module first (#117, owner 2026-12-08):** the pulse module is the dominant priority; the list below stands as the
 order for the rest, not a reason to move effort off the pulse module. Pulse state: `hardware/stimulus/BLOCKS.md` B9.

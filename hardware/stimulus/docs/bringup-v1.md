@@ -22,9 +22,10 @@ reaches 1.12 V. **Stage 2** (the tests marked ★, full voltage) only after the 
 stage 2 bare, in dry air, is the owner's call to make knowingly; write it down if so.
 
 **Load, PROPOSED (Claude):** no output transformer exists yet (blocker 1), so a dummy primary load goes across P1 and P2:
-one 10 Ω **wirewound** resistor, 5 W or more. One pulse from 312 V puts ~0.73 J into it (15 µF) at up to 31 A over ~0.2 ms (from
-150 V: 15 A, 0.17 J), inside the BT151D's 10 ms surge rating. Wirewound on purpose: its inductance slows the SCR's
-turn-on di/dt; a non-inductive 10 Ω would make it much steeper at the same peak. This test checks sequencing, not
+one 10 Ω **wirewound** resistor, 5 W or more, in series with an air coil of ≥ 7 µH (30 turns of 22 AWG hook-up wire
+close-wound on 3/4" PVC pipe, ≈ 11 µH, inferred: `docs/readiness-v1.md`; Codex RD3). One pulse from 312 V puts ~0.73 J into it (15 µF) at up to 31 A over ~0.2 ms (from
+150 V: 15 A, 0.17 J), inside the BT151D's 10 ms surge rating. The coil keeps the SCR's turn-on under the
+BT151D's 50 A/µs (≥ 3 µH at 150 V, ≥ 7 µH at 345 V); a wirewound resistor's own inductance is unspecified. This test checks sequencing, not
 blocker 2 (the real pulse is ~280 A). Nothing goes on S2 or E2, so HIT reads 0 here.
 
 **Before the first charge (round 4 R4-2):** with the battery off J3, type `a` (10 s of ARM; the sketch refuses `t` without a battery, PM-2) and put the meter's Hz and duty modes on J2 "3 ARM" to "2 GND": expect 40 kHz and about 7 % (6.8 %). The sketch was never run on a board; if the meter disagrees, stop. Then `x`.

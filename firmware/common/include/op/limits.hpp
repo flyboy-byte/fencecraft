@@ -80,8 +80,8 @@ constexpr uint32_t FIRE_GRACE_MS = 1500;       // scale ended but still charging
 constexpr float UNCOMMANDED_FRACTION = 0.3f;   // V_CAP fell below this fraction of the last reading with no FIRE
 constexpr uint32_t FIRE_CHECK_MS = 50;
 // HIT rise that counts as current through the electrodes (an observation, not a safety limit). PROPOSED (Claude,
-// 2026-12-11): v1's shunt gives ~0.6 V at the transformer's ~6 A less the BAT54's drop (hardware/stimulus STATE P15,
-// INFERRED); 150 mV sits well under that and over ADC noise. Set from bring-up readings once a board exists.
+// 2026-12-11): v1's 0.1 ohm shunt gives ~0.44 V peak at HIT after the BAT54 (Codex CP2, 2026-12-11, sim;
+// hardware/stimulus STATE P15); 150 mV sits well under that and over ADC noise. Set from bring-up readings once a board exists.
 constexpr uint32_t HIT_SEEN_MIN_MV = 150;
 constexpr uint16_t VCAP_BAND_MV = 15000;       // V_CAP must be within this of target at FIRE (15 V)
 constexpr uint16_t VCAP_DROP_MV = 50000;       // V_CAP must fall at least this much after FIRE

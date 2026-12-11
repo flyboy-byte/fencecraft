@@ -13,7 +13,7 @@ be uploaded and the datasheets, not the docs' claims. Datasheets fetched to a sc
 | U2 TP2021-TR pins | 1 Out, 2 V-, 3 +In, 4 -In, 5 Ref, 6 V+; Ref tied to -In is right for -TR (U2 variant has LATCH on 5: not this part) | 3PEAK datasheet p.10 |
 | Q8 BT151D pins | K1, A2 (tab), G3 = KiCad TO-252-2 | FUXINSEMI datasheet p.1 |
 | T1 ATB322524 | 1-4 primary (few turns), 2-3 secondary; footprint pad corners and 2.0/4.0, 1.22/2.32 mm land match; 5.6 µH at 0.8 A | TDK datasheet p.2-3 (drawing read as image) |
-| Q1 HL2310A | Vth 0.9-2.0 V: full on from a 3.0 V cell | hongjiacheng datasheet |
+| ~~Q1 HL2310A~~ | ~~Vth 0.9-2.0 V: full on from a 3.0 V cell~~ **Withdrawn 2026-12-11 (Codex CP3):** at the cut its source sits at 0.6 V, so a 3.0 V cell gives ~2.4 V gate-source, and RDS(on) is specified only at 4.5/10 V. Readiness row 15 | hongjiacheng datasheet |
 | Q4 BSS127S dump | Vth 3-4.5 V; gate clamped 15 V, then follows HV: dumps to ~4.5 V | Diodes DS35476 |
 | Q7 SS8050 | 1 B, 2 E, 3 C | JCET datasheet |
 | D7 BAT54S | pin 1 anode to GND, 3 common to the pump, 2 cathode to CHGF: a doubler | Nexperia pinout |
@@ -74,5 +74,5 @@ Claude, 2026-12-11 (owner: "follow this line of thought").
 - PM-3 **open**: measured by T4's charge curve; lamp-chain swap is the owner's call (`docs/readiness-v1.md` row 8).
 - PM-4 **done**: T4 says what a reversed T1 secondary looks like and how to swap R200/R201 → R202/R203.
 - PM-5 **done**: handling step 5 meters the battery lead first.
-- PM-6 **noted** in the buy list (air coil at stage 2). PM-7 stays for integration.
+- PM-6 **done 2026-12-11** after Codex RD3: an ≥ 7 µH air coil in series from stage 1 (`docs/bringup-v1.md`). PM-7 stays for integration.
 Readiness table: `docs/readiness-v1.md`.

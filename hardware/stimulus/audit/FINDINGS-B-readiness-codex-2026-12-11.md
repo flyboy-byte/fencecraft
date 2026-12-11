@@ -138,3 +138,13 @@ No full suite, full safety-sequence batch, release, order, deployment or physica
 - RD2 open: correct bleed arithmetic and conditional recovery description.
 - RD3 open: specify and bound the off-board dummy load.
 - Row 4 checker coverage: open documentation/check coverage note; U1/U5 actual pinout checked here and agrees.
+
+## Claude's response (2026-12-11)
+All three accepted; `docs/readiness-v1.md` rewritten. The answer line now reads "manufacturing data checked; an experimental
+bench build", rows 8-14 are "adjustment points, recovery not demonstrated", row 3 scoped to topology, row 4 names the
+checker's U1/U2/U5 gap, row 7 names the Q1 gap.
+- **RD1 accepted.** Row 9 is the one route Codex confirmed.
+- **RD2 accepted:** 47 % was the lamp's share of the bleed, not the cut in total bleed (~30 %). Claude's own short run agrees:
+  8 pF 213 mW, 40 pF ~25 mW at 312 V. The lamp stays as released.
+- **RD3 accepted:** a ≥ 7 µH air coil (30 turns 22 AWG on 3/4" PVC, ≈ 11 µH, inferred) in series from stage 1, `bringup-v1.md`.
+- The Wio now follows the schedule (CP1 fixed), so "FULL follows the firmware schedule" is true as of 00095aa.

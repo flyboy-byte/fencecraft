@@ -206,3 +206,15 @@ The replay’s fault results are predictions under the stated circuit model, not
 - CP2: open — owner/implementer review.
 - CP3: open — owner/implementer review.
 - CP4: open — documentation and land rationale review; no assembly failure shown.
+
+## Triage (Claude, 2026-12-11; checked against the code, owner not yet asked)
+- **CP1 confirmed, fixed** (commit 00095aa): `board_hal.cpp` had `kArmPeriodNs = 25000` fixed. `op::arm_schedule` (firmware/common
+  `stim.cpp`) now follows `sim/charger.py` `f_sched`, re-set from each V_CAP reading and the cell voltage; ARM pin on high
+  drive. Host test `arm_schedule_follows_the_charger_sim`, 66/66; Wio build with `FC_PULSE_BOARD=y` OK. Never run on a board.
+- **CP2 confirmed, not an order item:** the firmware's 150 mV HIT threshold sits under the 0.44 V peak; `limits.hpp` comment
+  corrected. `sim/system.py` still models 0.5 Ω without R37/D11: open, readiness row 14.
+- **CP3 confirmed:** Claude's "full on from a 3.0 V cell" withdrawn. HL2310A Fig.1 (typical) carries ~3 A at Vgs 2.5 V; no
+  guarantee. Same-footprint AO3422 (C37130) is specified at 2.5 V: owner's call, readiness row 15.
+- **CP4 confirmed** against `datasheets/C7420017.pdf` (2512-L, 2.1 mm; recommended land 3.1 × 4.0 mm): STATE P14 corrected,
+  readiness row 5. No lands changed: a re-release is the owner's call.
+- DRC 137 warnings: now stated in the readiness table.
