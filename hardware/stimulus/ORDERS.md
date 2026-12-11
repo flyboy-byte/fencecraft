@@ -17,7 +17,7 @@ C45783 is end-of-life; C6B's listing says "50uF" for a 5 µF part); the preview 
 write the owner-parts numbers, quantities and cost next to the board quote. Source T2 alongside the board, not after.
 Budget (Codex #101, catalog model at 6c944b2, not a quote): ~$116 for 5 PCBs with 2 assembled, ~$130 with all 5 assembled
 (+$14 for three more), plus $15-40 freight; the $86 Extended-feeder fee is the big line. Breakdown: `audit/rev-b-cost-2026-12-11/`. Five of those
-lines are Preferred in the 2026-12-10 catalog (no fee if JLC agrees at checkout): fees nearer $70. Cost pass: `docs/cost-v1-2026-12-11.md`.
+lines are Preferred in the 2026-12-10 catalog (no fee if JLC agrees at checkout): fees nearer $70. (2026-12-11: Q1 is now AO3422 C37130, Extended; HL2310A was one of those five, so four remain: about +$6 on that estimate, ~$76; 46,463 in stock.) Cost pass: `docs/cost-v1-2026-12-11.md`.
 How many assembled: probably all 5 (owner LEANING, 2026-12-11: "Prob 5. We'll decide when closer"; why: the +$14 is small). Decide at the order.
 
 ## Planned: rev A (not placed; release gate first)

@@ -149,6 +149,19 @@ single-channel case; BW250 needed hopping. SF9 vs SF8 (OpenCollar's plan) is pic
 Not yet: the simulator still models SF8/BW250 (82 vs 77 ms a status frame, receive sensitivity fixed at -124 dBm either
 way), `tools/battery_budget.py` likewise.
 
+## Last session (2026-12-11, pulse board v1 readiness and Codex audits)
+Owner: no "ready" without the table (verified / board-only / not checked), fear of an order wasted on a simple miss. Done:
+- Readiness table `hardware/stimulus/docs/readiness-v1.md`, rewritten after Codex's challenges: manufacturing data checked,
+  an experimental bench build, full voltage and iron recovery not proven. Claude's own overclaims withdrawn (Q1 "full on",
+  lamp 47 %, "every unknown has an iron fix").
+- Codex PRs #111-#114 merged and triaged. Fixed: Wio ARM at a fixed 40 kHz (now the charge schedule); every FIRE edge spends
+  the pulse budget and the history is saved before FIRE (fail closed, owner: SAFE); bench sketch `p`/watchdog/1.05 V stop/30 ms
+  SCR reading; ≥ 7 µH coil on the dummy load.
+- v1 re-released at 92ce20b (owner): Q1 AO3422, R35 land; patched in place (tracks identical), rebuild check, schematic and
+  renders rebuilt, 20/20; Codex's delta check clean (D1 RISK accepted, T0 joint check).
+- Next: the owner pastes `hardware/stimulus/review/PROMPT-assess-v1-2026-12-11.md` to an outside model; then the order call.
+  Open: T1's winding capacitance (only a board shows it); CP2 HIT sim still 0.5 Ω (NOTE).
+
 ## Last session (2026-12-10, sim assessment, `tools/ranch_diag.py`)
 Owner: "why can't we dial in cows, fences and moves"; asked for a top-down look, not another research doc. Method: one
 reproducible 50-head sandbox ranch, every true fence crossing logged with each layer's state (truth kept apart from the
