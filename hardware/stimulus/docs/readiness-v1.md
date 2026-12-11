@@ -1,4 +1,4 @@
-# Is v1 ready to order? (board B, fab/B re-released at 83bd3d4, 2026-12-11)
+# Is v1 ready to order? (board B, fab/B re-released at d5a124e, 2026-12-11)
 
 Written 2026-12-11 by Claude; **revised the same day after two independent Codex reviews** (PR #111:
 `audit/FINDINGS-B-premortem-codex-2026-12-11.md` CP1-CP4, `audit/FINDINGS-B-readiness-codex-2026-12-11.md` RD1-RD3), which
@@ -16,7 +16,7 @@ higher once coated, and measures the numbers no sim can (T1's capacitance, the r
 ## Manufacturing data: a mistake here wastes the order
 | # | Class | Verified, and how | Scope left out |
 |---|---|---|---|
-| 1 | Uploaded files are the design | 5/5 hashes = `fab/B/RELEASE.json` (Claude; Codex recomputed for the 92ce20b release). **83bd3d4 (2026-12-11, Claude):** a fresh export from the committed board matches `fab/B` (`gen/fab_a.py B --check`); against the 92ce20b release only F.Cu, B.Cu and F.Silkscreen differ (the PR #117 fixes); masks, paste, drills, outline, BOM and CPL identical | none |
+| 1 | Uploaded files are the design | 5/5 hashes = `fab/B/RELEASE.json`. **d5a124e (2026-12-11, Claude):** fresh export matches `fab/B` (`gen/fab_a.py B --check`); only the Gerber silkscreen changed (logo, AUDIT round 9), BOM and CPL identical. Earlier: (Claude; Codex recomputed for the 92ce20b release). **83bd3d4 (2026-12-11, Claude):** a fresh export from the committed board matches `fab/B` (`gen/fab_a.py B --check`); against the 92ce20b release only F.Cu, B.Cu and F.Silkscreen differ (the PR #117 fixes); masks, paste, drills, outline, BOM and CPL identical | none |
 | 2 | Every pad carries the intended net | pad nets against `gen/out/netlist_XFMR.json`: 0 mismatches (Claude 212 net pins; Codex 217 numbered pads incl. NC; both 0) | says the board = the netlist, not that the netlist is right |
 | 3 | Topology of each block | traced by hand (charger, OV cut, pump, dump, VCAP, FIRE one-shot and interlock, SCR, HIT): `audit/FINDINGS-B-premortem-claude-2026-12-11.md` | **behaviour is sim only**, with guessed parts models; the HIT system sim used a 0.5 Ω shunt, the board has 0.1 Ω (CP2) |
 | 4 | Pinouts | by datasheet: TP2021-TR, BT151D, ATB322524, SS8050, BAT54S (Claude); 74LVC1G17 U1/U5 against Diodes p.1 (Codex); the rest by EasyEDA pin names | `jlc_rotation.py` declares no pin functions for U1/U2/U5, so its "0 problems" doesn't cover them (Codex) |

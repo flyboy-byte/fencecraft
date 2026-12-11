@@ -1,7 +1,7 @@
 # STATE: Fencecraft pulse board
 
-Status (2026-12-11): **v1 (collar size, file letter B) is in stage 3, released to `fab/B/` at 83bd3d4, not ordered.**
-**Re-released at 83bd3d4 (2026-12-11) after sidewinderzz PR #117 (AUDIT round 8):** GND pour back to 2.5 mm from D4/Q4's 345 V pads (was 0.20), front DANGER label moved onto the board, a 17 mm dangling track deleted (`gen/patch_b_2026_12_11b.py`). DRC 0 / 0, 132 warnings.
+Status (2026-12-11): **v1 (collar size, file letter B) is in stage 3, released to `fab/B/` at d5a124e, not ordered.**
+**Re-released at d5a124e (2026-12-11): the Fencecraft logo and project text added to the back silkscreen, silk only (`gen/patch_b_logo.py`, AUDIT round 9).** Before that, at 83bd3d4, after sidewinderzz PR #117 (AUDIT round 8): GND pour back to 2.5 mm from D4/Q4's 345 V pads (was 0.20), front DANGER label moved onto the board, a 17 mm dangling track deleted (`gen/patch_b_2026_12_11b.py`). DRC 0 / 0, 132 warnings.
 Manufacturing data checked; an experimental bench build; full voltage unproven until T1's winding capacitance is measured
 (readiness: `docs/readiness-v1.md`). Codex PRs #111-#116 merged and triaged, every BUG/BLOCKER fixed, no new copper
 needed. Rebuild: dcd34dc board + `gen/patch_b_2026_12_11.py` (`checks/board_b_recipe.py`). Bring-up drive: a Wio running
@@ -15,8 +15,8 @@ verbatim. A citation like "STATE.md P13" in code or docs means that file's "Part
 
 Talking to the owner: call this board **v1** (owner, 2026-12-10). "B" is only the file letter; never say "rev B" to him.
 Revision in progress: B (collar-size, #120)   Revisions used (never reused): A (bench 95 × 83, designed 2026-12-09, never ordered)
-Released, not ordered (re-releasable until ordered, owner 2026-12-10): B = v1 (collar 68 × 60, fab/B/ at 83bd3d4, 2026-12-11)
-Pictures of v1 as released (83bd3d4): `renders/B/README.md`, from the board file and from the released Gerbers. Older fit-check page (before fab files): https://claude.ai/artifact/7A2Fz4iuQvjQhPrMqwPymR (2026-12-10, source `renders/B/index.html`)
+Released, not ordered (re-releasable until ordered, owner 2026-12-10): B = v1 (collar 68 × 60, fab/B/ at d5a124e, 2026-12-11)
+Pictures of v1 as released (d5a124e): `renders/B/README.md`, from the board file and from the released Gerbers. Older fit-check page (before fab files): https://claude.ai/artifact/7A2Fz4iuQvjQhPrMqwPymR (2026-12-10, source `renders/B/index.html`)
 
 ## v1 prep: three stages (owner, 2026-12-10, CHOSEN, #129)
 1 Design (done 2026-12-10) → 2 Audits, engineering, math (done 2026-12-10, hardware-only weak points E1/E4/E7/E8/E9/E14

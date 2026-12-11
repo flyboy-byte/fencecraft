@@ -9,7 +9,7 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
   collar firmware changes not yet released: every FIRE edge spends the pulse budget (`1a2b1bc`), board faults skip one
   pulse unless dangerous (#131), lockout at the energy ceiling (#132).
 - **Hardware is active (#133).** Nothing bought yet. The pulse module comes first (#117).
-- **Pulse board v1** (collar size, file letter B): released to `hardware/stimulus/fab/B/` at `83bd3d4` (after PR #117's fixes), **not ordered**.
+- **Pulse board v1** (collar size, file letter B): released to `hardware/stimulus/fab/B/` at `d5a124e` (PR #117's fixes, then the logo on the back silkscreen), **not ordered**.
   Manufacturing data checked; an experimental bench build; full voltage unproven until T1's winding capacitance is
   measured on a real board. Readiness table: `hardware/stimulus/docs/readiness-v1.md`. Room state: `hardware/stimulus/STATE.md`.
 - **Phone collar app** (`app/android/`): 0.3.0 released on GitHub (`phone-collar-v0.3.0`, not latest), two modes
@@ -17,7 +17,7 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
 - **No rancher has used it.** openpasture issue #35 posted 2026-12-07, no reply as of the last check.
 
 ## Next, in order
-1. **Pulse board v1 order call (the owner's; still open to changes, 2026-12-11).** Re-released at 83bd3d4 after sidewinderzz PR #117 (GND pour 0.2 mm from
+1. **Pulse board v1 order call (the owner's; still open to changes, 2026-12-11).** Re-released at d5a124e (logo, silk only) after sidewinderzz PR #117 (GND pour 0.2 mm from
    HV pads, DANGER label off the edge, a stray track; AUDIT round 8). The outside assessment is done: Codex ran it twice (PRs #115, #116),
    both "yes-after", every condition fixed or triaged; Claude's self-review found no order-killer. Order steps:
    `hardware/stimulus/ORDERS.md` (money: his call). Buy a Wio Tracker L1 with

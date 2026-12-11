@@ -1,6 +1,6 @@
 # v1 (board B) pictures, as released
 
-All of these show v1 as released at **83bd3d4** (2026-12-11, not ordered): board file `board/stimulus_b.kicad_pcb` sha256
+All of these show v1 as released at **d5a124e** (2026-12-11, not ordered; back silkscreen now carries the logo): board file `board/stimulus_b.kicad_pcb` sha256
 `a3f089a7202b`, fab zip `fab/B/stimulus_b-gerbers.zip` sha256 `266459ff4fc8` (= `fab/B/RELEASE.json`). After any board
 change, re-make them: `sh gen/render_b.sh` (board file) and `gen/render_b_gerbers.py` (released Gerbers; needs pygerber,
 see its header).
