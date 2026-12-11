@@ -142,7 +142,11 @@ struct WebHal final : CollarHal, RadioHal, StimHal {
     last_energy_j = 0.5 * board.c * board.v * board.v;
     board.v = 0;
     ++fired;
+    hit_at = now ? now : 1;
   }
+  // v1's delivery sense, as the sim's (firmware/sim/sim.cpp) but held flat for 0.1 s (no libm here): ~0.4 V.
+  uint64_t hit_at = 0;
+  int32_t hit_mv() override { return hit_at && now - hit_at <= 100 ? 400 : 0; }
 };
 
 WebHal hal;

@@ -79,6 +79,16 @@ def open_alerts(c, h):
 
 
 
+def test_a_pulse_says_what_the_collar_saw(app):
+    """Codex #100 B-I2: a PULSE's value carries the level and what HIT saw; both pulses still count."""
+    h, feed = login(app), Feed(app)
+    feed.send(feed.event(1000, T0, 3, 1, value=1), feed.event(1000, T0 + 60, 3, 2, value=0x12),
+              feed.event(1000, T0 + 120, 3, 3, value=0x23))
+    ev = {e["t"]: (e["value"], e["delivery"]) for e in app.get("/api/events", headers=h).json()}
+    assert ev == {T0: (1, "none"), T0 + 60: (2, "seen"), T0 + 120: (3, "not_seen")}
+    assert "not_seen" in app.get("/api/export/events.csv", headers=h).text
+
+
 def test_an_early_event_alerts_now_and_counts_once(app):
     """Codex #95: an escape sent ahead of a backlog raises its alert at once, doesn't move the ack past unsent rows,
     and its in-order copy later is the same event."""

@@ -789,7 +789,11 @@ def create_app(settings: Settings) -> FastAPI:
             raise HTTPException(404, "no such collar")
         return c
 
-    EVENT = ("e.id, extract(epoch FROM e.time)::bigint AS t, e.collar_id, c.name AS collar, e.name, e.value, "
+    # A PULSE's value: level in the low 4 bits, what the collar's HIT sense saw in the high 4 (firmware stim.hpp
+    # Delivery: none = no sense on that board, seen, not_seen). Collars before 2026-12-11 send the level alone (none).
+    DELIVERY = ("CASE WHEN e.name='PULSE' THEN (ARRAY['none','seen','not_seen'])[(e.value::int >> 4) + 1] END")
+    EVENT = ("e.id, extract(epoch FROM e.time)::bigint AS t, e.collar_id, c.name AS collar, e.name, "
+             "CASE WHEN e.name='PULSE' THEN e.value::int & 15 ELSE e.value END AS value, " + DELIVERY + " AS delivery, "
              "ST_Y(e.geom) AS lat, ST_X(e.geom) AS lon FROM event e JOIN collar c ON c.id=e.collar_id")
 
     # A pulse with the fence that collar was running then: from its newest report or switch before the pulse. Where it
@@ -1219,8 +1223,9 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.get("/api/export/events.csv", dependencies=app_api)
     def export_events(days: int = 365, d: Database | SandboxDatabase = Depends(ranch_db)):
-        return csv_response(d, "events.csv", ["time", "collar_id", "collar", "event", "value", "lat", "lon"],
-                            "SELECT e.time, e.collar_id, c.name AS collar, e.name AS event, e.value, "
+        return csv_response(d, "events.csv", ["time", "collar_id", "collar", "event", "value", "delivery", "lat", "lon"],
+                            "SELECT e.time, e.collar_id, c.name AS collar, e.name AS event, "
+                            "CASE WHEN e.name='PULSE' THEN e.value::int & 15 ELSE e.value END AS value, " + DELIVERY + " AS delivery, "
                             "ST_Y(e.geom) AS lat, ST_X(e.geom) AS lon FROM event e JOIN collar c ON c.id=e.collar_id "
                             "WHERE e.time>%s ORDER BY e.time", min(max(days, 1), 3650))
 

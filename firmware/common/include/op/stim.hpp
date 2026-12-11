@@ -11,7 +11,14 @@ class StimHal {
   virtual void set_arm(bool on) = 0;  // start/stop the ARM square wave
   virtual void fire_edge() = 0;       // one FIRE edge
   virtual uint32_t vcap_mv() = 0;     // divider B readback
+  // HIT: the delivery shunt's peak hold (pulse board v1 B11: 0.1 ohm on the secondary return, BAT54 into 100 nF,
+  // ~0.1 s decay). -1: this board has no delivery sense.
+  virtual int32_t hit_mv() { return -1; }
 };
+
+// What the collar saw of a pulse it fired (Codex #100 B-I2). The store dropping says the SCR conducted; only HIT says
+// current came back through the electrodes. Neither measures joules delivered.
+enum Delivery : uint8_t { DELIVERY_NO_SENSE = 0, DELIVERY_SEEN = 1, DELIVERY_NOT_SEEN = 2 };
 
 enum StimResult : uint8_t {
   STIM_NONE = 0, STIM_FIRED, STIM_MISFIRE, STIM_ABORTED, STIM_SKIPPED_BAND,
@@ -39,6 +46,8 @@ class PulseSequencer {
   uint32_t v_before_mv() const { return v_before_; }
   uint32_t v_after_mv() const { return v_after_; }
   uint32_t topups() const { return topups_; }
+  Delivery delivery() const { return delivery_; }  // of the last STIM_FIRED
+  int32_t hit_peak_mv() const { return hit_peak_; }
   void clear_fault_for_service() { st_ = IDLE; fault_ = STIM_NONE; }
 
  private:
@@ -56,6 +65,8 @@ class PulseSequencer {
   uint32_t last_v_ = 0, v_before_ = 0, v_after_ = 0;
   uint32_t charge_ms_est_ = 1000;
   uint32_t topups_ = 0;
+  int32_t hit_base_ = -1, hit_peak_ = -1;
+  Delivery delivery_ = DELIVERY_NO_SENSE;
   StimResult result_ = STIM_NONE, fault_ = STIM_NONE;
 };
 

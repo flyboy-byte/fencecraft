@@ -292,12 +292,19 @@ struct FakeStim : StimHal {
   double v = 0, chg = 0;  // volts, CHG node 0..1
   int fire_edges = 0, discharges = 0;
   bool dead_scr = false;
+  int32_t hit = -1;          // -1: no delivery sense (the default board)
+  bool open_electrode = false;  // the store empties but no current comes back (strap off, dry contact)
   void set_arm(bool on) override { arm_on = on; }
   void fire_edge() override {
     ++fire_edges;
-    if (chg < 0.5 && !dead_scr && v > 5) { v = 0; ++discharges; }
+    if (chg < 0.5 && !dead_scr && v > 5) {
+      v = 0;
+      ++discharges;
+      if (hit >= 0 && !open_electrode) hit = 450;
+    }
   }
   uint32_t vcap_mv() override { return uint32_t(v * 1000); }
+  int32_t hit_mv() override { return hit; }
   void advance(double dt) {
     if (arm_on) {
       chg = 1;
@@ -333,6 +340,24 @@ TEST(sequencer_clean_pulse) {
   CHECK_EQ(q.take_result(), STIM_FIRED);
   CHECK_EQ(f.discharges, 1);
   CHECK(q.topups() >= 1);  // the dump drained the hold: a finding for the board design
+}
+
+TEST(sequencer_says_what_hit_saw) {
+  // Codex #100 B-I2: STIM_FIRED means the store emptied; the delivery field says whether current came back.
+  for (int k = 0; k < 3; ++k) {
+    FakeStim f;
+    if (k > 0) f.hit = 0;
+    f.open_electrode = k == 2;
+    PulseSequencer q;
+    q.init(&f, 250000);
+    uint64_t t = 0;
+    q.arm(141000, t);
+    run_seq(q, f, t, 600);
+    q.request_fire(t);
+    run_seq(q, f, t, 800);
+    CHECK_EQ(q.take_result(), STIM_FIRED);  // the store emptied every time
+    CHECK_EQ(q.delivery(), k == 0 ? DELIVERY_NO_SENSE : k == 1 ? DELIVERY_SEEN : DELIVERY_NOT_SEEN);
+  }
 }
 
 TEST(sequencer_misfire_and_uncommanded) {

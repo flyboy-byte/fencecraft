@@ -173,6 +173,12 @@ struct SimHal : CollarHal, RadioHal, StimHal {
   void set_arm(bool on) override;
   void fire_edge() override;
   uint32_t vcap_mv() override;
+  // v1's delivery sense: every discharge in the sim reaches the cow (no open-electrode model), ~0.4 V peak held
+  // with a 0.1 s decay (hardware/stimulus gen_sch.py B11; level INFERRED).
+  int32_t hit_mv() override {
+    if (!last_fire || now - last_fire > 1000) return 0;
+    return int32_t(400.0 * std::exp(-double(now - last_fire) / 100.0));
+  }
 };
 
 struct World {

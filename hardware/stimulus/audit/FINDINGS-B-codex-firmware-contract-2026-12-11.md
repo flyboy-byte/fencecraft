@@ -71,4 +71,4 @@ int main() {
 Claude, 2026-12-11. Checked: `collar.hpp` defaults 10 µF / 250 V; `sim/opsim/run.py:258,367` 10 µF for cattle.
 - B-I1 **done** → `firmware/collar/src/main.cpp` sets 15 µF / 312 V for pulse board v1; the sim (`firmware/sim/sim.cpp`,
   `sim/opsim/run.py`, `devices.py`) and phone collar (`firmware/web/wasm_collar.cpp`, wasm rebuilt) follow (owner, 2026-12-11). Sheep stay 6.8 µF.
-- B-I2 **taken** → PLAN.md "Codex audits": split EV_PULSE into attempted / store discharge seen / delivery seen when the Wio StimHal is written (HIT pin). Until then a pulse record means "store discharged".
+- B-I2 **done** 2026-12-11 → `stim.hpp` Delivery, `stim.cpp` CHECK reads HIT, EV_PULSE value = level | delivery << 4, engine `delivery` field; tests `sequencer_says_what_hit_saw`, `test_a_pulse_says_what_the_collar_saw`.

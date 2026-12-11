@@ -56,6 +56,8 @@ Header is 14 bytes + 4-byte tag = 18 bytes overhead.
 | 0x15 | LOG_CHUNK | up | up to 44 B | bulk log records |
 | 0x16 | FENCE_OFF | down | 2 B | tag (0). Off fence (#106): drop the active and pending fence (flash too), go to the no-fence safe state (no cues, keeps reporting), queue FENCE_ACTIVE 0, ack with type 0x16. Sent in the fence downlink group with tag 0; the next fence puts it back on |
 
+PULSE's value byte (2026-12-11, Codex #100 B-I2): low 4 bits the level, high 4 bits what the board's HIT delivery sense saw: 0 no sense on this board, 1 current came back, 2 the store emptied but no current came back. The pulse counts either way (safety accounting stays conservative).
+
 STATUS frame = 18 + 28 = 46 bytes.
 
 ## 7. Airtime check (STATUS, 46 B)

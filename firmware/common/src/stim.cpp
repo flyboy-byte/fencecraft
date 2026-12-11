@@ -145,17 +145,24 @@ void PulseSequencer::tick(uint64_t now) {
           }
         } else {
           v_before_ = v;
+          hit_base_ = hit_peak_ = hal_->hit_mv();
           hal_->fire_edge();
           t_fire_ = now;
           st_ = CHECK;
         }
       }
       break;
-    case CHECK:
+    case CHECK: {
+      // HIT holds its peak for ~0.1 s; keep the highest reading over the check window.
+      const int32_t h = hal_->hit_mv();
+      if (h > hit_peak_) hit_peak_ = h;
       if (now - t_fire_ >= limits::FIRE_CHECK_MS) {
         v_after_ = v;
+        delivery_ = hit_base_ < 0 || h < 0 ? DELIVERY_NO_SENSE
+                    : hit_peak_ - hit_base_ >= int32_t(limits::HIT_SEEN_MIN_MV) ? DELIVERY_SEEN : DELIVERY_NOT_SEEN;
         finish(v_before_ >= v + limits::VCAP_DROP_MV ? STIM_FIRED : STIM_MISFIRE);
       }
+    }
       break;
   }
   last_v_ = v;

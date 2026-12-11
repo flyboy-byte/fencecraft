@@ -382,7 +382,8 @@ void Collar::run_cues(uint64_t now) {
     if (fired) {
       ++pulses_total_;
       if (pulses_today_ < 255) ++pulses_today_;
-      queue_event(EV_PULSE, cfg_.level, now);
+      // value: level in the low 4 bits, what HIT saw in the high 4 (Delivery; 0 = no sense on this board).
+      queue_event(EV_PULSE, uint8_t((cfg_.level & 0x0F) | (seq_.delivery() << 4)), now);
     } else if (r == STIM_MISFIRE) {
       ++misfires_;
       queue_event(EV_MISFIRE, uint8_t(seq_.v_before_mv() / 2000), now);
