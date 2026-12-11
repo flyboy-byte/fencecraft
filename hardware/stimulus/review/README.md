@@ -68,3 +68,4 @@ don't wait for replies.
 | [PROMPT.md](PROMPT.md), [../archive/rev-a/PROMPT-E.md](../archive/rev-a/PROMPT-E.md), `E1-*.md` | Pack-mode prompts and the first engineering pack's handoff (history: packs are no longer used) |
 
 - `PROMPT-readiness-v1.md` (2026-12-11): argue with `docs/readiness-v1.md` before the v1 order.
+- `PROMPT-assess-v1-2026-12-11.md` (2026-12-11): whole-v1 order assessment after Codex PRs #111-#114 (current one to use).
