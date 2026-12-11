@@ -4,7 +4,7 @@ A healthy WAN link can return while the latest escape remains trapped behind day
 
 ### F1 · RISK · A fresh escape waits for the full older backlog
 
-**Where** `base/agent/store.py:67` (`peek` selects oldest sequence first), `base/agent/main.py:66–91` (500-row POSTs, one in flight), `server/engine/ingest.py` (`ingest` advances the store's sequence watermark).
+**Where** `base/agent/store.py:81` (`peek` selects oldest sequence first), `base/agent/main.py:66–91` (500-row POSTs, one in flight), `server/engine/ingest.py` (`ingest` advances the store's sequence watermark).
 
 **RAN.** Feed 100 synthetic collars at a ten-minute reporting interval into the SQLite outbox for 72 hours. Commit a fresh escape while the first recovery request is in flight. The escape reached the mocked receiver in **request 87**, after **43,200 older routine rows** and **8,550,296 request-body bytes** in preceding requests. The queue drained to zero when the receiver acknowledged the last sequence. At an illustrative 25 kbps effective upload rate those preceding request bodies alone consume about 46 minutes. This number excludes response wait, connection work and server/push processing. The mock clock and link establish ordering. A real modem trial establishes time to delivery.
 
