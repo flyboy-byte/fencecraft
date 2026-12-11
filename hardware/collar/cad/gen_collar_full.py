@@ -70,6 +70,27 @@ def sector(name, s0, half, off1, off2, width, body, step=4):
 # the v1 file carries a placeholder counterweight 150 mm below the unit; the curved one below replaces it
 add("selection.delete", items=[{"id": 12, "type": "feature"}])
 
+# restyled housing (2026-12-11, owner: the plain box "looks like shit"): same 75 x 141 x 58 envelope and the same internals,
+# but 14 mm plan corners, a lid inset 2 mm all round (a pill-box step), rounded lid edge, strap tunnel, three-dot mark.
+add("selection.delete", items=[{"name": "TopUnitBase", "type": "body"}, {"name": "Lid", "type": "body"}])
+add("sketch.create", plane="XY", name="Housing sketch")
+add("sketch.rectangle.rounded", p0=[-37.5, -70.5], p1=[37.5, 70.5], radius=14)
+add("sketch.finish")
+add("solid.extrude", distance=54, operation="new", name="Housing base", body_name="TopUnitBase")
+add("sketch.create", plane="XY", name="Strap tunnel sketch")
+add("sketch.rectangle.two_point", p0=[-45, -23.0], p1=[45, 23.0])
+add("sketch.finish")
+add("solid.extrude", distance=4.5, operation="cut", targets=["TopUnitBase"], name="Strap tunnel")
+add("sketch.create", plane="XY", name="Lid sketch", offset=54)
+add("sketch.rectangle.rounded", p0=[-35.5, -68.5], p1=[35.5, 68.5], radius=12)
+add("sketch.finish")
+add("solid.extrude", distance=4, operation="new", name="Housing lid", body_name="Lid")
+add("solid.fillet", edges=[[35.5, 0, 58]], radius=2.5, body="Lid", name="Lid edge")
+add("sketch.create", plane="XY", name="Panel pocket sketch", offset=58)
+add("sketch.rectangle.two_point", p0=[-33.3, -33.3], p1=[33.3, 33.3])
+add("sketch.finish")
+add("solid.extrude", distance=0.9, direction="negative", operation="cut", targets=["Lid"], name="Panel pocket")
+
 # the strap loop: two nested outlines make a ring
 add("sketch.create", plane="XZ", name="Strap sketch")
 add("sketch.line", points=[sk(off_pt(i, 0)) for i in range(0, N, 6)], closed=True)
@@ -88,10 +109,10 @@ sector("Buckle", PERIM * 0.37, 14.0, T, T + 3.0, SW + 6, "Buckle", step=6)
 
 # the top unit's lid: solar panel in its pocket (66 x 66, Voltaic P123), four lid screws, a status lens
 add("solid.box", length=66.0, width=66.0, height=0.9, center=[0, 0, 57.45], operation="new", name="Solar panel", body_name="Solar")
-for i, (x, y) in enumerate(((31, 62.5), (-31, 62.5), (31, -62.5), (-31, -62.5)), 1):
-    add("solid.cylinder", radius=2.9, height=1.8, base=[x, y, 58.0], axis=[0, 0, 1], operation="new",
-        name=f"Lid screw {i}", body_name=f"Screw{i}")
-add("solid.cylinder", radius=2.2, height=0.8, base=[0, 49.0, 58.0], axis=[0, 0, 1], operation="new",
+for i, (x, y, r) in enumerate(((-3.0, -49.0, 3.0), (2.4, -53.5, 2.2), (-4.2, -55.5, 1.8)), 1):
+    add("solid.cylinder", radius=r, height=0.6, base=[x, y, 58.0], axis=[0, 0, 1], operation="new",
+        name=f"Mark dot {i}", body_name=f"Dot{i}")
+add("solid.cylinder", radius=2.2, height=0.8, base=[0, 52.0, 58.0], axis=[0, 0, 1], operation="new",
     name="Status lens", body_name="Lens")
 
 if with_neck:
@@ -113,13 +134,18 @@ if with_neck:
 
 look = {"Strap": "#f2c14e", "ElectrodeR": "#c9ced4", "ElectrodeL": "#c9ced4", "AnchorR": "#c9ced4", "AnchorL": "#c9ced4",
         "Counterweight": "#7d848c", "Neck": "#3a2a22", "Buckle": "#b9bec4", "Solar": "#16284d", "Lens": "#3ddc84",
-        "Screw1": "#c9ced4", "Screw2": "#c9ced4", "Screw3": "#c9ced4", "Screw4": "#c9ced4",
+        "Dot1": "#e9ecef", "Dot2": "#e9ecef", "Dot3": "#e9ecef",
         "TopUnitBase": "#2b3036", "Lid": "#363c43", "Wio": "#1a6b3a", "T2": "#b8651b", "PulseBoard": "#2e7d32",
         "PulseTop": "#6b4aa0", "C6": "#aa3333", "C6B": "#aa3333", "CellA": "#2d6cb5", "CellB": "#2d6cb5"}
+def pbr(m, r): return {"metallic": m, "roughness": r, "dielectric_ior": 1.5}
+finish = {"Strap": pbr(0, 0.85), "Neck": pbr(0, 0.95), "Solar": pbr(0, 0.12), "Lens": pbr(0, 0.2),
+          "TopUnitBase": pbr(0, 0.38), "Lid": pbr(0, 0.28)}
+for b in ("ElectrodeR", "ElectrodeL", "AnchorR", "AnchorL", "Counterweight", "Buckle"):
+    finish[b] = pbr(1, 0.3)
 for b, c in look.items():
     if b == "Neck" and not with_neck:
         continue
-    add("appearance.assign", bodies=[b], color=c)
+    add("appearance.assign", bodies=[b], color=c, **({"pbr": finish[b]} if b in finish else {}))
 
 out = "collar-v1-full.json" if with_neck else "collar-v1-full-noneck.json"
 json.dump({"commands": cmds}, open(out, "w"))

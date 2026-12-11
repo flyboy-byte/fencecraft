@@ -37,9 +37,11 @@ CAD: `cad/top-unit-v0.sc` (SolidCraft, parametric: `L`, `W`, `Hb`, `wall`, `rc`,
 
 ## Whole collar, 2026-12-11 (concept, PROPOSED Claude)
 The v1 top unit (#128) worn: strap loop, Monil-style electrode bars on the strap's inner face, curved steel counterweight
-under the throat, a buckle, and a stand-in neck. `cad/collar-v1-full.sc` / `.step` (collar only), `cad/collar-v1-full.json`
+under the throat, a buckle, and a stand-in neck. The housing was restyled the same day (owner: the plain box looked bad): 14 mm
+plan corners, a lid inset 2 mm, rounded lid edge, three-dot mark. Same 75 x 141 x 58 mm and same internals; it is still a
+large slab, and size is the bigger lever than styling. `cad/collar-v1-full.sc` / `.step` (collar only), `cad/collar-v1-full.json`
 (adds the neck, for the worn picture), generator `cad/gen_collar_full.py`. Pictures in `renders/`: `collar-v1-iso`,
-`-front` (along the neck), `-unit`, `-worn`, `-inside` (see-through).
+`-unit`, `-worn`, `-inside` (see-through).
 Shapes are INFERRED from three owner photos (a black cow's neck behind the poll; two Monil collars on cattle), not measured:
 the loop is a superellipse about 236 mm wide and 350 mm deep (0.97 m round), flat-ish under the module. Two things the
 pictures raise, neither decided:
