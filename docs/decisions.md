@@ -42,9 +42,10 @@ an agent's suggestion, never cited as his. OPEN = not decided. **Why:** his word
 | 51 | Zephyr | CHOSEN 2026-12-04 | "Pick it for testing etc" |
 | 101 | Board: Seeed Wio Tracker L1 | CHOSEN 2026-12-01 | "we decided on this" |
 | 2, 18 | LoRa to a Raspberry Pi base | CHOSEN 2026-11-26 | has a Pi 4 |
-| 112 | An escaped cow is guided home by her collar: sound, then a pulse while she heads away; silent when she turns | CHOSEN 2026-12-07 | "Stop resisting pulsing animals"; numbers PROPOSED (Claude) |
+| 112 | An escaped cow is guided home by her collar (the goal). The heading-based mechanism built for it is interim (#135) | CHOSEN 2026-12-07; mechanism OPEN | "Stop resisting pulsing animals"; numbers PROPOSED (Claude) |
 | 111 | A moving fence has an outer ring: a cow through the moving line is held by the bigger fence | CHOSEN 2026-12-07 | "Yes, everywhere" |
-| 123, 124 | A cow outside a newly sent fence, or escaped and still within 5 m: the way-home sound, no pulse | CHOSEN 2026-12-10 | "Fix notes, then merge" |
+| 123, 124 | A cow outside a newly sent fence, or escaped and still within 5 m: the way-home sound, no pulse. Interim (#135) | approved 2026-12-10; reasons Claude's | "Fix notes, then merge" |
+| 135 | **Cue behaviour beyond the basic boundary rule stays OPEN until hardware is in hand** (escape, way home, new fence, pockets). Firmware keeps today's behaviour as interim, kept simple and replaceable; no hardware decision may depend on it. Evidence and models: `firmware/docs/cue-behaviour-open.md` | CHOSEN 2026-12-11 | "I don't want to lock in hardware decisions based on something I can't simulate or don't have any knowledge about" |
 | 131 | A pulse-board fault stops pulses only when the board is dangerous; other faults skip one pulse and alert | CHOSEN 2026-12-11 | "when u start not pulsing bc of a cow feelings, then the cows get out" |
 | 132 | Lockout at the species energy ceiling, not the charge target; vmax and charge timeout per collar from bring-up | PROPOSED (Claude), applied 2026-12-11 on "act on assessment" | proportionality review |
 | 113 | Cattle pulse: **1 J stored ceiling** with the OV cut working (worst threshold, +10 % caps); a failed OV cut falls to the TVS at ~1.6 J, accepted. Levels 0.25 / 0.5 / 1.0 J | CHOSEN 2026-12-08, clarified 2026-12-10 | "1 joul then and its math from there" |

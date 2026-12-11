@@ -85,9 +85,10 @@ Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, al
 - Internet: 300 head is about 12 MB/day (under 0.5 GB/month). Bandwidth is a LoRa problem, not a backhaul problem.
 
 ## 7. Safety and welfare rules
-Not yet one coherent set (owner, 2026-12-11: "it's all a mess", grown from ideas turned leanings and agent audits).
-To be settled with the owner (PLAN Next 2). Until then, three lists kept apart: what he said, what is built, and the
-conflicts. Don't resolve a conflict on your own; build to the code and raise it.
+Not yet one coherent set (owner, 2026-12-11: "it's all a mess"). **Cue behaviour stays open until hardware is in hand
+(#135):** today's firmware is interim, and no hardware decision may depend on it. Evidence and the models to choose
+between: [firmware/docs/cue-behaviour-open.md](firmware/docs/cue-behaviour-open.md). Below, three lists kept apart:
+what he said, what is built, and the conflicts. Don't resolve a conflict on your own.
 
 **What the owner said** (decisions rows; quotes there)
 - A real pulse is part of the design (#6, #14); "Stop resisting pulsing animals" (#112).

@@ -36,6 +36,7 @@ Core built and tested on the host; runs in the sim. Board layer built for the Wi
 | Doc | What |
 |---|---|
 | [firmware-spec.md](docs/firmware-spec.md) | what the firmware must do |
+| [cue-behaviour-open.md](docs/cue-behaviour-open.md) | when to sound and pulse beyond the basic rule: OPEN until hardware (#135); evidence and models |
 | [protocol-spec.md](docs/protocol-spec.md) | radio frames, fence download, base link |
 | [hardware-options.md](docs/hardware-options.md) | boards, cells, panels (Wio L1 chosen, #101) |
 | [battery-estimate.md](docs/battery-estimate.md) | battery life from specs (`tools/battery_budget.py`) |

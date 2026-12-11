@@ -44,6 +44,9 @@ collar keeps its last fence and keeps working.
 ### 2a. What state is she in?
 *Source: `firmware/common/include/op/cue.hpp`, firmware-spec §5*
 
+**Interim (#135):** the escaped, way-home and new-fence rows below are as built, not decided; they stay open until
+there is hardware in hand ([cue-behaviour-open.md](../firmware/docs/cue-behaviour-open.md)).
+
 | State | Means | Sound | Pulse | App colour |
 |---|---|---|---|---|
 | IDLE | Inside, nothing happening | no | no | green "OK" |

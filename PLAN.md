@@ -20,9 +20,9 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
 1. **Pulse board v1 order call.** The owner pastes `hardware/stimulus/review/PROMPT-assess-v1-2026-12-11.md` to an
    outside model; then he decides the order (money: his call; `hardware/stimulus/ORDERS.md`). Buy a Wio Tracker L1 with
    it: bring-up runs on a Wio with the collar firmware (console `vcap`, `charge`, `pulse`, `run`, `fire`, `stop`).
-2. **Safety rules, one coherent set** (owner, 2026-12-11: firmware safety here, hardware safety there, "it's all a
-   mess", grown from ideas turned leanings and agent audits). A session with the owner, one subsystem at a time
-   (`design-review` skill). Input: [SPEC.md §7](SPEC.md) lists what he said, what is built and where they conflict.
+2. **Safety rules: cue behaviour is parked until hardware** (#135, 2026-12-11). Evidence, models and the tests that
+   settle it: `firmware/docs/cue-behaviour-open.md`. Nothing to do now except keep hardware neutral to it. Still to
+   walk with the owner: the exposure caps and the fault/equipment layer (SPEC §7).
 3. **Phone collar on a phone:** the owner sideloads 0.3.0 and carries it for a day; we read the report.
 4. **Wio tracker, no pulse:** two Wio L1s ($58; one collar, one base radio on USB, `firmware/base_l1/`) for GPS,
    current and range (SF9 vs SF8). Order list: `hardware/collar/bom.py`. Check the Wio pads (HIT, VCAP, ARM, FIRE)
@@ -49,8 +49,8 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
 
 ## Open for the owner (asked through the question tool when it matters)
 - 1 J per pulse or per shock (#113; as built: per pulse).
-- Can a virtual fence ever be a ranch's outside boundary? How should a frightened run differ from a deliberate push?
-  A welfare shut-off like OpenCollar's ("Idk", 2026-12-07)? All part of item 2.
+- Outside boundary, panic vs push, welfare shut-off: parked with cue behaviour (#135); researchers recommend a physical
+  outer boundary (see the cue-behaviour doc).
 - Whether v1 bring-up adopts `hardware/stimulus/docs/engineering-review-framework.md` (PROPOSED).
 
 ## This week's goals (owner, 2026-12-07, to 2026-12-13)

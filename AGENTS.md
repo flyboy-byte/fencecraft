@@ -25,8 +25,8 @@ Changing one needs the owner and a dated row in `docs/decisions.md`.
 - **Fence logic runs on the collar** (#4). The radio is never in the cue loop.
 - **The pulse is never commanded over the air.** Air changes fences and settings only within compile-time limits.
 - **Pulse rules** (audio first, outward heading, caps, way home, fault handling): `SPEC.md` §7, which keeps the owner's
-  words, the built limits and their conflicts apart. The owner is untangling them (PLAN Next 2): don't resolve a
-  conflict yourself; build to the code and raise it.
+  words, the built limits and their conflicts apart. **Cue behaviour is open until hardware (#135):** the firmware's is
+  interim; don't build on it or change it on hypotheticals, and never let it shape a hardware decision.
 - **Cows choose their own movement** (#97): a fence move changes the enclosure and cues, never a cow's destination.
 - **No dog-collar 433 MHz triggering**; purpose-built large-animal stage (#14). Own firmware, not Meshtastic (#22).
 - **Reuse first** (#29): check `docs/research/prior-art-github.md`; mind licences (AGPL/GPL/CC-NC can't be pasted).
