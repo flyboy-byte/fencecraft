@@ -791,7 +791,10 @@ def test_a_guided_move_closes_in_behind_the_herd_and_never_leaves_a_cow_outside(
     r = app.post("/api/move", json={"paddock_id": b, "mode": "guide", "accept_warnings": True}, headers=h)
     assert r.status_code == 201, r.text
     t = T0 + 3600  # past the opened fence's switch-on and two report intervals
-    feed.send(*[feed.status(cid, t, lat=34.0515, lon=-106.8985 + 0.0002 * (cid - 1000)) for cid in cows])
+    with app.app.state.db.connection() as conn:
+        opened = get_meta(conn, "herd_move")["open"]
+    # #108 F4: a step waits for the herd to run the last fence; these reports say they run the opened one.
+    feed.send(*[feed.status(cid, t, lat=34.0515, lon=-106.8985 + 0.0002 * (cid - 1000), fence=opened) for cid in cows])
     with app.app.state.db.connection() as conn:
         moves.advance(conn)
         plan = get_meta(conn, "herd_move")
@@ -802,7 +805,7 @@ def test_a_guided_move_closes_in_behind_the_herd_and_never_leaves_a_cow_outside(
     assert min(p[0] for p in fence[0]) > -106.8989  # the back came in to the zone + 15 m behind the rearmost cow
     # They walk into East: the last step is East itself, as the herd's paddock.
     t2 = t + 3 * 3600
-    feed.send(*[feed.status(cid, t2, lat=34.0515, lon=-106.8955 + 0.0002 * (cid - 1000)) for cid in cows])
+    feed.send(*[feed.status(cid, t2, lat=34.0515, lon=-106.8955 + 0.0002 * (cid - 1000), fence=plan["open"]) for cid in cows])
     with app.app.state.db.connection() as conn:
         moves.advance(conn)
         plan = get_meta(conn, "herd_move")
@@ -830,6 +833,9 @@ def _guided_setup(app, cows):
     app.post(f"/api/paddocks/{a}/send", json={"accept_warnings": True}, headers=h)
     assert app.post("/api/move", json={"paddock_id": b, "mode": "guide", "accept_warnings": True},
                     headers=h).status_code == 201
+    from engine.db import get_meta
+    with app.app.state.db.connection() as conn:
+        feed.opened = get_meta(conn, "herd_move")["open"]  # reports below say they run it (#108 F4)
     return h, feed
 
 
@@ -848,8 +854,9 @@ def test_a_guided_move_does_not_wait_for_a_late_cow_but_leaves_her_room(app):
     cows = (1000, 1001, 1002)
     h, feed = _guided_setup(app, cows)
     t = T0 + 3600
-    feed.send(feed.status(1002, t - 1500, lat=34.0515, lon=-106.8981),  # 25 min old: two reports late
-              feed.status(1000, t, lat=34.0515, lon=-106.8985), feed.status(1001, t, lat=34.0515, lon=-106.8983))
+    o = feed.opened
+    feed.send(feed.status(1002, t - 1500, lat=34.0515, lon=-106.8981, fence=o),  # 25 min old: two reports late
+              feed.status(1000, t, lat=34.0515, lon=-106.8985, fence=o), feed.status(1001, t, lat=34.0515, lon=-106.8983, fence=o))
     with app.app.state.db.connection() as conn:
         moves.advance(conn)
     plan, back, zone = _back_edge(app)
@@ -860,6 +867,21 @@ def test_a_guided_move_does_not_wait_for_a_late_cow_but_leaves_her_room(app):
     assert back < -106.8981 - (15 + zone + late_room - 1) / k  # and behind the late cow's worst case
 
 
+def test_a_guided_step_waits_for_the_herd_to_run_the_last_fence(app):
+    """#108 F4 (owner: wait for the herd): with only 1 of 3 collars running the opened fence, nothing shrinks yet."""
+    from engine import moves
+    from engine.db import get_meta
+    cows = (1000, 1001, 1002)
+    h, feed = _guided_setup(app, cows)
+    t = T0 + 3600
+    feed.send(feed.status(1000, t, lat=34.0515, lon=-106.8985, fence=feed.opened),
+              feed.status(1001, t, lat=34.0515, lon=-106.8983), feed.status(1002, t, lat=34.0515, lon=-106.8981))
+    with app.app.state.db.connection() as conn:
+        moves.advance(conn)
+        plan = get_meta(conn, "herd_move")
+    assert plan["steps"] == 0 and "1 of 3 collars" in plan["reason"]
+
+
 def test_a_guided_move_warns_earlier_when_a_cow_walks_back_at_the_line(app):
     """v6: a cow trending back toward the closing line: the next fence keeps room for her trend and has a wider
     warning zone, so her collar warns sooner."""
@@ -867,9 +889,10 @@ def test_a_guided_move_warns_earlier_when_a_cow_walks_back_at_the_line(app):
     cows = (1000, 1001, 1002)
     h, feed = _guided_setup(app, cows)
     t = T0 + 3600
-    feed.send(*[feed.status(c, t - 600, lat=34.0515, lon=-106.8970) for c in cows])
-    feed.send(feed.status(1000, t, lat=34.0515, lon=-106.8975),  # 1000 walked ~46 m back west in 10 min
-              feed.status(1001, t, lat=34.0515, lon=-106.8970), feed.status(1002, t, lat=34.0515, lon=-106.8970))
+    o = feed.opened
+    feed.send(*[feed.status(c, t - 600, lat=34.0515, lon=-106.8970, fence=o) for c in cows])
+    feed.send(feed.status(1000, t, lat=34.0515, lon=-106.8975, fence=o),  # 1000 walked ~46 m back west in 10 min
+              feed.status(1001, t, lat=34.0515, lon=-106.8970, fence=o), feed.status(1002, t, lat=34.0515, lon=-106.8970, fence=o))
     with app.app.state.db.connection() as conn:
         moves.advance(conn)
     plan, back, zone = _back_edge(app)

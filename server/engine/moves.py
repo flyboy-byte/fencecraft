@@ -388,6 +388,10 @@ def cancel(conn) -> dict:
     return status(conn)
 
 
+HERD_CONFIRM = 2 / 3  # share of the move's collars running a guided step before the next: "the herd", not every one
+# (owner chose waiting for the herd, 2026-12-11; two thirds PROPOSED, Claude: one lost radio in three doesn't stall it)
+
+
 def _guide(conn, plan: dict, now: int) -> bool:
     """One look at a guided move (guide.py). True when it finished."""
     cows = conn.execute("SELECT id, lat, lon, last_fix FROM collar WHERE NOT retired AND group_id IS NULL "
@@ -405,6 +409,14 @@ def _guide(conn, plan: dict, now: int) -> bool:
             if out and out.get("v7"):
                 _push(conn, plan, now, out)
         return False
+    # Shrink again only once most of the herd runs the last fence sent (owner, 2026-12-11, Codex #108 F4): no collar is
+    # left two fences behind. v7 sends each lagging cow her own and keeps its own pace.
+    if plan.get("open") is not None and t["cows"] and plan.get("v") != 7:
+        ran = sum(c["running"] == plan["open"] for c in t["cows"])
+        if ran < math.ceil(HERD_CONFIRM * len(t["cows"])):
+            plan["reason"] = (f"Waiting for the herd to run the last fence before closing in further: {ran} of "
+                              f"{len(t['cows'])} collars have it.")
+            return False
     out = guide.step(conn, plan, now, cows, _interval(conn))
     if out is None:
         return False

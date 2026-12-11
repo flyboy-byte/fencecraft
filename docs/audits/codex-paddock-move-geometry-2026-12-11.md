@@ -150,6 +150,8 @@ Claude, 2026-12-11. F1-F3 reproduced in reasoning against the code (`moves.py:43
 - F2 **done** → `strips.grows`: a scheduled strip that doesn't hold the last one stops the plan with a reason. Test:
   `test_a_deeper_strip_that_jumps_lobes_is_caught`.
 - F3 **done** → `paddocks.split` refuses a cut that makes more than two pieces, saving nothing. No DB test added.
-- F4 **open** (design, owner): whether a guided move waits for each step's confirmation before shrinking again.
+- F4 **done** → owner chose "wait for the herd" (decisions #130): a step waits until 2/3 of the collars run the last
+  fence. Test: `test_a_guided_step_waits_for_the_herd_to_run_the_last_fence`; the other guided tests now report the
+  fence their collars run.
 - F5 **open**: v8 is experimental and engine tuning is paused (owner, 2026-12-04); fix before v8 is used.
 - "Recommended next build" (map builder first, open-and-close first): input for ROADMAP, not acted on.
