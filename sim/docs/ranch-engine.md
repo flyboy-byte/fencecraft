@@ -4,7 +4,7 @@ Status: **E1-E4 built 2026-12-01/02** (scoped down, see below; designed PROPOSED
 gamy engine that we run collars etc on", and for the collars to move forward with it. Built as: E1 one world and clock;
 E2 collars that come off and go back on (a fixed collar array plus `dropped`; adding collars or bases while running is
 not built); E3 a fault timeline (`faults.py`); E4 the collar inspector and simulator overlay in the sandbox app (the
-sandbox is the viewer; `opsim-cows --view` shows no collars). Audit: `docs/audits/claude-full-audit-2026-12-02.md`. Decision
+sandbox is the viewer; `opsim-cows --view` shows no collars). Audit: `docs/history/audits/claude-full-audit-2026-12-02.md`. Decision
 #96 (independent simulator) and #97 (cows choose their own movement) stand; this is how to get there.
 
 ## 1. What we have (as built, 2026-12-01)

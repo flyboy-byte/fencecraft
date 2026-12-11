@@ -232,13 +232,13 @@ question = "Old v4 on seed 3, for comparison"
 kind = "trial"
 status = "superseded"
 question = "Guided move v6, before the 2026-12-02 cow change"
-docs = ["sim/docs/guided-move.md", "docs/audits/claude-full-audit-2026-12-02.md"]
+docs = ["sim/docs/guided-move.md", "docs/history/audits/claude-full-audit-2026-12-02.md"]
 
 [herd-move-v6-codex]
 kind = "trial"
 status = "superseded"
 question = "Guided move v6 as Codex ran it (audit cross-check)"
-docs = ["docs/audits/claude-full-audit-2026-12-02.md"]
+docs = ["docs/history/audits/claude-full-audit-2026-12-02.md"]
 
 [v7-smoke]
 kind = "trial"

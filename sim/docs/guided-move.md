@@ -14,7 +14,7 @@ ordinary one, an alert says so). Escapes and pulses count only the move's own co
 stay open until the next step or the move ends (audit 2026-12-02).
 
 ## Geometry and delivery guards (2026-12-01, Codex)
-The [engine audit](../../docs/audits/codex-engine-moves-2026-12-01.md) reproduced two cases that the rectangular trials
+The [engine audit](../../docs/history/audits/codex-engine-moves-2026-12-01.md) reproduced two cases that the rectangular trials
 missed. The implementation now holds a step if cutting would disconnect the enclosure; it never discards the smaller
 piece. After cutting and simplifying, it checks the collar's encoded, decimetre polygon against each last fix and
 predicted delivery-time path toward ground removed by the move, including extra room for late fixes. A final fence

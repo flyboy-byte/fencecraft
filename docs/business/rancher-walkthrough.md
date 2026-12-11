@@ -1,6 +1,6 @@
 # Showing Fencecraft to a rancher: a 15-minute kit
 
-For the owner, 2026-12-05. Built from Codex's three-task session ([audit #73](../audits/codex-rancher-and-openpasture-readiness-2026-12-05.md)),
+For the owner, 2026-12-05. Built from Codex's three-task session ([audit #73](../history/audits/codex-rancher-and-openpasture-readiness-2026-12-05.md)),
 the interview questions ([validation.md](validation.md), PLAN §5) and the Gallagher user's notes
 ([interview](../interviews/2026-12-04-gallagher-user.md)). Nothing here has been tried with a rancher yet.
 

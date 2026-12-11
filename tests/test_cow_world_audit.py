@@ -1,4 +1,4 @@
-"""Regressions for Codex's cow/world audit (docs/audits/codex-cows-world-engine-2026-12-02.md, PR #57): C1 calves and
+"""Regressions for Codex's cow/world audit (docs/history/audits/codex-cows-world-engine-2026-12-02.md, PR #57): C1 calves and
 real wire, C2 touching wall pieces, C3 learning credit for a missed beep. Probes adapted from that report."""
 import numpy as np
 

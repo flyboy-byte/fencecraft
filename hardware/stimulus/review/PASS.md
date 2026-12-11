@@ -14,8 +14,8 @@ and none is lost. Stages and their exit conditions: `../STATE.md` "v1 prep: thre
 | 2 layout | One task from TK1-TK8, TK99 | [TASKS-v1.md](TASKS-v1.md) |
 | 2 engineering | One weak point E1-E14 not yet closed | [v1-engineering-log-2026-12-10.md](v1-engineering-log-2026-12-10.md), weak-points table in `../audit/FINDINGS-B-round1-claude-self-2026-12-10.md` |
 | 2 math | One block re-derived from the datasheet (energy, OV cut, charger, gate drive, sense) | [../docs/electrical-math-workbook.md](../docs/electrical-math-workbook.md), [ENGINEERING-AUDIT.md](ENGINEERING-AUDIT.md) E1-E12 (rev A, same circuit) |
-| 2 parts | One BOM line: datasheet vs footprint, rating, -40 °C, stress | [../docs/parts-selection-method.md](../docs/parts-selection-method.md), `../parts_research.md` |
-| 2 checklist | One of A1-A7 | [../docs/engineering-review-framework.md](../docs/engineering-review-framework.md) §4 |
+| 2 parts | One BOM line: datasheet vs footprint, rating, -40 °C, stress | [../archive/parts-selection-method.md](../archive/parts-selection-method.md), `../parts_research.md` |
+| 2 checklist | One of A1-A7 | [../archive/engineering-review-framework.md](../archive/engineering-review-framework.md) §4 |
 | 2 outside | Codex or ChatGPT on the whole board | [PROMPT-v1.md](PROMPT-v1.md); its report goes in `../audit/` as written |
 | 3 order | The order check below | this file |
 

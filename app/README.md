@@ -28,6 +28,6 @@ real phones; no Android wrapper yet. Service-worker cache `pasture-93`.
 |---|---|
 | [features.md](docs/features.md) | features wanted and built |
 | [design.md](docs/design.md) | the design system: tokens, pieces, rules (2026-12-04) |
-Audits of the app: [../docs/audits/monil-rancher-audit-2026-12-01.md](../docs/audits/monil-rancher-audit-2026-12-01.md).
+Audits of the app: [../docs/history/audits/monil-rancher-audit-2026-12-01.md](../docs/history/audits/monil-rancher-audit-2026-12-01.md).
 
 Scopes written before the build (app): [docs/history/scopes/](../docs/history/scopes/).

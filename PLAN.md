@@ -51,7 +51,6 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
 - 1 J per pulse or per shock (#113; as built: per pulse).
 - Outside boundary, panic vs push, welfare shut-off: parked with cue behaviour (#135); researchers recommend a physical
   outer boundary (see the cue-behaviour doc).
-- Whether v1 bring-up adopts `hardware/stimulus/docs/engineering-review-framework.md` (PROPOSED).
 
 ## This week's goals (owner, 2026-12-07, to 2026-12-13)
 App ready to send (polish); collar firmware clean and safe moving fences; sim with openpasture both ways; collar

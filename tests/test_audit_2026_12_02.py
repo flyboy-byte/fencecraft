@@ -1,4 +1,4 @@
-"""Regressions for the engine findings in docs/audits/claude-full-audit-2026-12-02.md (#1, #5, #6, #7).
+"""Regressions for the engine findings in docs/history/audits/claude-full-audit-2026-12-02.md (#1, #5, #6, #7).
 Each was a probe that passed while its bug was there; these assert the fixed behaviour."""
 from conftest import fresh_db, postgres  # noqa: F401
 from test_engine import T0, Feed, _guided_setup, app, login, square  # noqa: F401

@@ -1,3 +1,5 @@
+> **Archived 2026-12-11** (owner: cut the PROPOSED process layer). Never adopted. Kept whole as written; links inside are as they were.
+
 # Self-audit framework for the pulse board
 
 **PROPOSED (Claude, 2026-12-10), not a decision.** A toolkit for auditing a design thoroughly ourselves before money is

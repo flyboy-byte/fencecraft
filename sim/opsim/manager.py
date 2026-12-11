@@ -1,4 +1,4 @@
-"""A simulated ranch manager (F29, Codex #67: docs/audits/codex-sim-owner-scope-2026-12-02.md), slices A-C.
+"""A simulated ranch manager (F29, Codex #67: docs/history/audits/codex-sim-owner-scope-2026-12-02.md), slices A-C.
 
 It runs a ranch the way a person with the app would: it sees only what the app shows (collar reports, the move, the
 rotation, saved paddocks), works through the engine's own requests, writes every decision to a log, and does field

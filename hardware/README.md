@@ -25,5 +25,4 @@ Reviewers: start at [stimulus/README.md](stimulus/README.md).
 | [stimulus-scope.md](docs/stimulus-scope.md) | the pulse stage: trigger rules, references |
 | [pulse-stage-evidence-scope.md](docs/pulse-stage-evidence-scope.md) | what must be measured |
 | [welfare-and-stimulus.md](docs/welfare-and-stimulus.md) | welfare research and the animal protocol |
-| [stimulus/docs/engineering-review-framework.md](stimulus/docs/engineering-review-framework.md) | Self-audit framework for the pulse board (PROPOSED): audit stages, checklists, math workbook, parts method |
 | [enclosure-handoff.md](docs/enclosure-handoff.md) | for an outside agent with image/CAD tools: what to house, the rules, what to make (enclosure and electrode concepts); evolving |

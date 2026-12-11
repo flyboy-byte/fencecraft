@@ -1,8 +1,8 @@
 # Fresh reassessment of pulse module A (Claude, new session, 2026-12-10)
 
 Written as a fresh-context pass (no memory of the design threads), using the
-[framework](../docs/engineering-review-framework.md), [workbook](../docs/electrical-math-workbook.md) and
-[parts method](../docs/parts-selection-method.md). **PROPOSED**; findings are for the owner to pick from, not gates.
+[framework](../archive/engineering-review-framework.md), [workbook](../docs/electrical-math-workbook.md) and
+[parts method](../archive/parts-selection-method.md). **PROPOSED**; findings are for the owner to pick from, not gates.
 Commit reviewed: `git rev-parse --short HEAD` at the time of the PR. Tags as in the framework.
 
 > **Scope note (added 2026-12-10, later).** Rev A is the proof design and is never ordered; **v1 (board B) is the one to order** (#120, #129). R5-1/R5-2 are kept

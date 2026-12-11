@@ -1,3 +1,5 @@
+> **Archived 2026-12-11** (owner: cut the PROPOSED process layer). Never adopted. Kept whole as written; links inside are as they were.
+
 # Parts selection, checking, second-sourcing and ordering
 
 **PROPOSED (Claude, 2026-12-10).** The method behind audit stages A3 and A5 of the

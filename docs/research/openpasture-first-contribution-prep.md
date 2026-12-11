@@ -2,7 +2,7 @@
 
 Checked 2026-12-04, Claude, by reading their public repo. **Prep only** (owner): send nothing until the owner says.
 
-## The mismatch (from [audit #73](../audits/codex-rancher-and-openpasture-readiness-2026-12-05.md), still there)
+## The mismatch (from [audit #73](../history/audits/codex-rancher-and-openpasture-readiness-2026-12-05.md), still there)
 - Latest server release: `v0.2.2` (2026-10-01). `main` is `115e8e8`, 17 commits ahead.
 - `main`'s README says `collar-sim`, "in the server tarball", runs as `./collar-sim farm`.
 - At tag `v0.2.2` there is no `farm.rs` or farm command; that README says

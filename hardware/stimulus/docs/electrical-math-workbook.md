@@ -1,6 +1,6 @@
 # Electrical math workbook for the pulse board
 
-**PROPOSED (Claude, 2026-12-10).** The arithmetic the [engineering review framework](engineering-review-framework.md)
+**PROPOSED (Claude, 2026-12-10).** The arithmetic the [engineering review framework](../archive/engineering-review-framework.md) (archived 2026-12-11, never adopted)
 asks for, worked once on this board with the repo's numbers (15 µF store, 312 V target, OV cut 322-345 V, SCR BT151D,
 dump 2 × 10 kΩ, T2 ≥ 7 µH). It is a method sheet, not an audit: it recomputes figures the audits already state, to show
 how, and flags where a stated figure has drifted. Every number carries a tag: **DOC** (board docs or a datasheet the
