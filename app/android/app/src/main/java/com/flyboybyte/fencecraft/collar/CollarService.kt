@@ -12,6 +12,7 @@ import android.content.pm.ServiceInfo
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.os.BatteryManager
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
@@ -35,6 +36,7 @@ class CollarService : Service() {
         @Volatile var startedElapsed = 0L
         val track = ArrayDeque<Triple<Double, Double, String>>()  // lat, lon, state; guarded by itself
         @Volatile var fixes = 0
+        @Volatile var watching = false  // the screen is open: step every second for it
     }
 
     private lateinit var thread: HandlerThread
@@ -96,6 +98,7 @@ class CollarService : Service() {
             NativeCollar.boot(now, 1, 0)  // species 1 = cattle, motion from GPS speed (the collar's default)
             nextWake = NativeCollar.wake(now)
             Live.running = true
+            logBattery()
             step()
         }
         return START_NOT_STICKY
@@ -111,7 +114,9 @@ class CollarService : Service() {
         val r = NativeCollar.reading()
         Live.reading = r
         follow(r, now)
-        val delay = (nextWake - nowMs()).toLong().coerceIn(20, if (r.buzzerHz > 0) 100 else 1000)
+        // Wake when the firmware asked; screen open: at least every second; screen off: at most every 30 s.
+        val cap = if (r.buzzerHz > 0) 100L else if (Live.watching) 1000L else 30_000L
+        val delay = (nextWake - nowMs()).toLong().coerceIn(20, cap)
         handler.postDelayed(::step, delay)
     }
 
@@ -121,22 +126,31 @@ class CollarService : Service() {
         if (r.gnssOn != Live.gpsOn) {
             gps(r.gnssOn)
             Live.gpsOn = r.gnssOn
+            log.gps(t, r.gnssOn)
         }
         if (r.buzzerHz != lastBuzz) {
             tone.set(r.buzzerHz)
-            if (r.buzzerHz > 0 && lastBuzz == 0) log.cue(t, r.buzzerHz)
+            if (r.buzzerHz > 0 && lastBuzz == 0) log.cue(t, r.buzzerHz, r.marginM, r.headingOut)
             lastBuzz = r.buzzerHz
         }
         if (r.pulses > lastPulses) {
             lastPulses = r.pulses
-            log.pulse(t, r.lastPulseJ, Live.lastFix?.latitude, Live.lastFix?.longitude)
+            log.pulse(t, r.lastPulseJ, r.marginM)
             getSystemService(Vibrator::class.java)?.vibrate(VibrationEffect.createOneShot(400, 255))
         }
         if (r.state != lastState) {
             log.state(t, r.state, r.marginM)
             lastState = r.state
             notify(r)
-        } else if (now - lastNote > 30_000) notify(r)
+        } else if (now - lastNote > 300_000) notify(r)
+        if (now - lastBattAt > 600_000) logBattery()
+    }
+
+    private var lastBattAt = 0.0
+    private fun logBattery() {
+        lastBattAt = nowMs()
+        val pct = getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        log.battery(wall(lastBattAt), pct)
     }
 
     private fun onFix(loc: Location) {
@@ -186,14 +200,18 @@ class CollarService : Service() {
     }
 
     override fun onDestroy() {
-        Live.running = false
-        Live.gpsOn = false
         tone.stop()
         if (::handler.isInitialized) {
             handler.removeCallbacksAndMessages(null)
             lm.removeUpdates(listener)
+            handler.post {  // on the collar thread, after anything already running there
+                if (Live.running) logBattery()
+                log.close()
+                Live.running = false
+                Live.gpsOn = false
+            }
             thread.quitSafely()
-        }
+        } else Live.running = false
         wake?.let { if (it.isHeld) it.release() }
         super.onDestroy()
     }
