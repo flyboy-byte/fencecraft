@@ -79,7 +79,7 @@ def main():
     body += '  (fp_circle (center 3.4 2.6) (end 3.55 2.6) (stroke (width 0.12) (type solid)) (fill yes) (layer "F.SilkS"))\n'
     out["XR6014D_SMD8"] = fp("XR6014D_SMD8", "XR6014D-S251018 SMD flyback transformer, primary 8-5, secondary 4-1", "smd", body, 3.15)
     # Fitted to v1's routed board (2026-12-11): FOJAN's full land (3.1 x 4.0 at +-2.2) shorted an E2 via and two tracks under
-    # and beside R40 and crowded R17 beside R35. This land covers the whole 2.1 mm terminal (x 1.1-3.2) plus a 0.375 mm
+    # and beside R40 and crowded R17 beside R35. This land covers the whole nominal 2.1 mm terminal (x 1.1-3.2; at the worst tolerances ~0.35 mm sits off copper, Codex D1) plus a 0.375 mm
     # toe, at the old 3.35 mm width: pads x 1.1-3.575, 2.475 long, centred +-2.3375. Narrower and shorter-toed than FOJAN
     # recommends (INF: adequate; the terminal is fully on copper, which the KiCad land wasn't).
     body = smd("1", -2.3375, 0, 2.475, 3.35) + smd("2", 2.3375, 0, 2.475, 3.35)

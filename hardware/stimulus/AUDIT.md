@@ -272,7 +272,7 @@ No BLOCKER, no open BUG. Still wanted: an independent electrical review of the w
 Commit: d7a1fab
 Who: Codex `audit/FINDINGS-B-premortem-codex-2026-12-11.md` (CP1-CP4), `audit/FINDINGS-B-readiness-codex-2026-12-11.md`
 (RD1-RD3), `audit/FINDINGS-B-bench-observability-codex-2026-12-11.md` (BP1-BP4), all **independent**; triage at the end of
-each. The design delta (Q1, R35) is checked by Claude only: **an independent look at d7a1fab is still to do.**
+each. The design delta (Q1, R35) was checked by Claude, then **independently by Codex (PR #114, `audit/FINDINGS-B-delta-codex-2026-12-11.md`): no BLOCKER or BUG; D1 RISK, R35's land covers the nominal terminal, not the full tolerance envelope (accepted: most of each terminal is on copper; inspect the joints after assembly).**
 Delta check: board patched in place from dcd34dc (`gen/patch_b_2026_12_11.py`); every one of 1,050 tracks and vias identical,
 every footprint at the same place; changed only R35's footprint (`R_2512_FOJAN_L`) and Q1's value. DRC 0 errors, 0
 unconnected, 137 warnings (the same set as dcd34dc). `checks/run_all.py` 19/19. Q1 rotation correction 180° (as HL2310A).

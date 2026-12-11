@@ -40,6 +40,7 @@ blocker 2 (the real pulse is ~280 A). Nothing goes on S2 or E2, so HIT reads 0 h
 
 | # | Stage | Do | Measure | Pass |
 | --- | --- | --- | --- | --- |
+| T0 | 1 | Unpowered, by eye (a loupe or phone camera): R35, the 2 mΩ shunt left of the SCR (Q8) | solder at both ends | a fillet along each end of R35, no end lifted: its land is a compromise that covers the terminal at nominal size only (Codex D1, PR #114). A lifted end: reflow it with the iron before any charge |
 | T1 | 1 | Unpowered: meter across J3 "1+" to "2-", then P1 (meter +) to J2 "2 GND" | resistance | J3: > 1 kΩ (rising while C1-C3 charge is fine). P1 to J2 pin 2: rising toward ~1.9 MΩ (the four dividers in parallel) as the film caps charge; leads reversed, D4 reads as a diode |
 | T2 | 1 | Battery on J3, ARM and FIRE held low; **wait 5 minutes** (C3, a 220 µF polymer, soaks in) | battery current (meter in series) | < 20 µA. Expected: U1, U5 and U2 quiescent only (U2, the TP2021, runs from VBAT all the time: 0.39 µA typ, 3PEAK datasheet; corrected 2026-12-09, audit E11-1). Higher: note it, don't fail: C3's leakage spec alone allows up to 500 µA (jieerrui datasheet: 0.2CV or 500 µA, whichever is greater) |
 | T3 | 1 | ARM held high 30 s, then low 30 s, then open 30 s (`H`, `L`, `O`) | VCAP | < 0.05 V each time (store < 5 V): a held level never charges |

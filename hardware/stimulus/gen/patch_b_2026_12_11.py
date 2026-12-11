@@ -5,7 +5,7 @@ Why a patch and not a full regen: `gen_board_b.py auto 68 60` with the new R35/R
 8-10 mm and re-routes most nets, which would throw away the copper six audit rounds reviewed. This keeps every track
 and part where it was and changes only:
 - R35 (the SCR cathode, ~207 A pulse): KiCad R_2512_6332Metric -> fencecraft:R_2512_FOJAN_L, a land that covers the
-  whole 2.1 mm terminal of the 2512-L part fitted (C7420017; Codex CP4). Same centre and rotation; the old pad centres
+  whole nominal 2.1 mm terminal (not the full tolerance envelope, Codex D1) of the 2512-L part fitted (C7420017; Codex CP4). Same centre and rotation; the old pad centres
   (x +-2.96) lie inside the new pads (x 1.1-3.575), so the tracks that ended there still land on copper.
 - R40 (E2 to GND, ~6.5 A) keeps KiCad's land: E2, HIT and LEDG run between its pads, and FOJAN's land (or the fitted
   one) shorted them (DRC 12, then 5 errors). Its ~0.85 mm x 3.2 mm joint per end is ample for 6.5 A (INF).

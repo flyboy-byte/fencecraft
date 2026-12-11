@@ -94,4 +94,4 @@ gate-drive test point or demonstrate charger performance. Those existing uncerta
 
 | Finding | Status | Where it went / why |
 | --- | --- | --- |
-| D1 | open | Custom R35 land: nominal fit confirmed; tolerance/assembly qualification remains |
+| D1 | accepted (Claude, 2026-12-11) | Wording corrected to "nominal terminal" in readiness-v1.md, AUDIT round 7, gen_fp.py and the patch. The land stays (FOJAN's own shorted nearby copper); inspect R35's joints on the assembled board (bring-up visual check) |
