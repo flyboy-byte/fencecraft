@@ -23,4 +23,7 @@ object Prefs {
     fun setZoneM(ctx: Context, m: Float) = p(ctx).edit().putFloat("zone", m).apply()
     fun squareM(ctx: Context) = p(ctx).getFloat("square", 60f)
     fun setSquareM(ctx: Context, m: Float) = p(ctx).edit().putFloat("square", m).apply()
+    // Which mode the screen shows: "collar" (the firmware on a fence) or "log" (the GPS day logger).
+    fun mode(ctx: Context) = p(ctx).getString("mode", "collar")!!
+    fun setMode(ctx: Context, m: String) = p(ctx).edit().putString("mode", m).apply()
 }

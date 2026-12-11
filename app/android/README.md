@@ -5,6 +5,13 @@ Same C++ core as the board build and the walk page (`firmware/common` + `firmwar
 NDK), the phone's own GPS, the firmware's own buzzer tones, a vibration for a pulse. Built 2026-12-11 (owner asked: run
 the firmware against real GPS without having to sit with the walk page). **Not yet run on a phone.**
 
+Two modes since 0.3.0 (owner, 2026-12-11), switched at the top; only one runs at a time:
+- **Collar:** the firmware on a fence you set (below).
+- **GPS log** (Codex PR #110): a normal day in a pocket, no fence. About once a minute it asks the GPS for up to 20 s and
+  keeps a fix good to 25 m and at most 5 s old (`FixQuality.kt`); a miss is written with its reason, satellites used,
+  airplane mode and battery. Notes mark the time ("went inside"). Export saves `fencecraft-gps-log.jsonl`. Answers:
+  how often does a pocketed phone get a usable fix through a day, where does it miss, and what does a minute's GPS cost.
+
 ## Run it
 Build (JDK 21; the system JDK 27 is too new for Gradle 8.14; this APK is unsigned, the release script signs it):
 
@@ -32,7 +39,8 @@ project, not the product.
 | `MainActivity.kt`, `FenceView.kt` | The one screen: fence setup, live state, track drawn in metres (no map tiles) |
 | `NativeCollar.kt` | The JNI surface and the phone-accuracy → HDOP/satellite mapping (the same as `collar.js`) |
 | `Report.kt` | The run's findings, each tied to the project file it checks |
-| `WalkLog.kt`, `Tone.kt`, `Prefs.kt` | Log as JSON lines, exported as a walk; square-wave buzzer; saved fence |
+| `WalkLog.kt`, `Tone.kt`, `Prefs.kt` | Log as JSON lines, exported as a walk; square-wave buzzer; saved fence and mode |
+| `LoggerService.kt`, `FixQuality.kt` | GPS log mode (Codex #110): the minute-by-minute attempt loop and its keep/skip rule |
 
 ## How it keeps CPU and battery low
 - The firmware runs only when it asked to be woken or a fix arrives; with the screen off at most every 30 s (1 s while the
@@ -77,6 +85,8 @@ phone's GPS is not the L76K's: phones fuse Wi-Fi and cell positions and smooth t
 not the collar's. Motion comes from GPS speed (the collar's default), not the phone's accelerometer.
 
 ## State (2026-12-11)
+0.3.0: GPS log mode added beside the collar (Codex #110's logger, kept whole as its own service; the PR's removal of
+the collar was not taken). Builds; unit tests pass (Report 1, FixQuality 3). Not on a phone yet.
 0.2.0: report screen, battery-mindful loop (30 s max between firmware wakes with the screen off, notification every
 5 min, buffered log). Built (`assembleRelease`, NDK 27.1, minSdk 29, arm64 + x86_64). The native sources were checked on the PC with the
 synthetic walk: same states and 4 pulses as `tools/walk_replay.mjs --synthetic`. Never installed on a phone: Doze,

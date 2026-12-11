@@ -20,5 +20,6 @@
             </intent-filter>
         </activity>
         <service android:name=".CollarService" android:exported="false" android:foregroundServiceType="location" />
+        <service android:name=".LoggerService" android:exported="false" android:foregroundServiceType="location" />
     </application>
 </manifest>

@@ -28,9 +28,12 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import java.io.IOException
 import kotlin.math.cos
 
-// One screen: set a fence (a square around you, or corners marked where you stand), start the collar, pocket the
+// Two modes (owner, 2026-12-11). Collar: the firmware on a fence you set, below. GPS log (Codex #110): a day in your
+// pocket, one fix attempt a minute, every attempt kept with why it failed; Export saves the JSONL.
+// Collar mode, one screen: set a fence (a square around you, or corners marked where you stand), start the collar, pocket the
 // phone. It keeps running with the screen off. After Stop, the report says what the run showed and which project
 // file or limit each number checks; Share sends the log for tools/walk_replay.mjs.
 class MainActivity : Activity() {
@@ -48,6 +51,13 @@ class MainActivity : Activity() {
     private lateinit var reportBox: LinearLayout
     private lateinit var squareM: EditText
     private lateinit var zoneM: EditText
+    private lateinit var collarPanel: LinearLayout
+    private lateinit var logPanel: LinearLayout
+    private lateinit var logStatus: TextView
+    private lateinit var logMain: Button
+    private lateinit var logNote: Button
+    private lateinit var logExport: Button
+    private lateinit var tabs: List<Button>
     private val ui = Handler(Looper.getMainLooper())
     private var fix: Location? = null
     private var gpsOn = false
@@ -65,7 +75,17 @@ class MainActivity : Activity() {
         chip = text("", 13f, Color.WHITE, bold = true).apply { setPadding(dp(12), dp(5), dp(12), dp(5)) }
         top.addView(chip)
         page.addView(top)
+        tabs = listOf("collar" to "Collar", "log" to "GPS log").map { (m, label) -> small(label) { switchMode(m) } }
+        page.addView(hrow(*tabs.toTypedArray()))
 
+        collarPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        page.addView(collarPanel)
+        logPanel = buildLogPanel()
+        page.addView(logPanel)
+        val outer = page
+
+        run {
+        val page = collarPanel
         fence = FenceView(this)
         page.addView(fence, LinearLayout.LayoutParams(MATCH_PARENT, dp(300)).apply { topMargin = dp(12) })
         fence.background = round(card, 16)
@@ -102,8 +122,9 @@ class MainActivity : Activity() {
 
         reportBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = round(card, 14); setPadding(dp(14), dp(12), dp(14), dp(12)) }
         page.addView(reportBox, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(12) })
+        }
 
-        setContentView(ScrollView(this).apply { setBackgroundColor(bg); addView(page) })
+        setContentView(ScrollView(this).apply { setBackgroundColor(bg); addView(outer) })
 
         val need = mutableListOf(Manifest.permission.ACCESS_FINE_LOCATION)
         if (Build.VERSION.SDK_INT >= 33) need += Manifest.permission.POST_NOTIFICATIONS
@@ -135,7 +156,7 @@ class MainActivity : Activity() {
     // While setting up, the screen has its own GPS for marking corners; off while the collar runs and when closed.
     @SuppressLint("MissingPermission")
     private fun setupGps() {
-        if (gpsOn || CollarService.Live.running) return
+        if (gpsOn || CollarService.Live.running || Prefs.mode(this) != "collar") return
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
         getSystemService(LocationManager::class.java)
             .requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, listener, Looper.getMainLooper())
@@ -199,7 +220,93 @@ class MainActivity : Activity() {
         }, "Share the run"))
     }
 
+    private fun switchMode(m: String) {
+        if (m == Prefs.mode(this)) return
+        if (CollarService.Live.running || LoggerService.running) return toast("Stop the one running first")
+        Prefs.setMode(this, m)
+        if (m == "collar") setupGps() else stopSetupGps()
+        refresh()
+    }
+
+    private fun buildLogPanel() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        val box = LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL; background = round(card, 14); setPadding(dp(14), dp(12), dp(14), dp(12))
+        }
+        logStatus = text("", 15f, Color.WHITE)
+        box.addView(logStatus)
+        box.addView(text("Carry the phone through a normal day. About once a minute it asks the GPS for up to 20 s and keeps a " +
+            "fix good to 25 m; a miss is logged with why (indoors, too rough, GPS off). No fence, no tones. Mark a note " +
+            "when something changes (went inside, truck, airplane mode).", 13f, muted).apply { setPadding(0, dp(10), 0, 0) })
+        addView(box, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(12) })
+        logMain = Button(this@MainActivity).apply {
+            textSize = 17f; setTextColor(Color.WHITE); isAllCaps = false; typeface = Typeface.DEFAULT_BOLD
+            setOnClickListener { if (LoggerService.running) stopService(Intent(this@MainActivity, LoggerService::class.java)) else startLog() }
+        }
+        addView(logMain, LinearLayout.LayoutParams(MATCH_PARENT, dp(56)).apply { topMargin = dp(12) })
+        logNote = small("Note the time") { note() }
+        logExport = small("Export the log") { exportLog() }
+        addView(hrow(logNote, logExport))
+    }
+
+    private fun startLog() {
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), 1)
+            return toast("Allow precise location to log GPS fixes")
+        }
+        startForegroundService(Intent(this, LoggerService::class.java))
+    }
+
+    private fun note() {
+        val input = EditText(this).apply { hint = "e.g. went inside"; isSingleLine = true }
+        AlertDialog.Builder(this).setTitle("Note this time").setView(input).setNegativeButton("Cancel", null)
+            .setPositiveButton("Save") { _, _ ->
+                if (LoggerService.running) startService(Intent(this, LoggerService::class.java)
+                    .setAction(LoggerService.ACTION_MARK).putExtra(LoggerService.MARK_LABEL, input.text.toString()))
+            }.show()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun exportLog() = startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+        .setType("application/x-ndjson").putExtra(Intent.EXTRA_TITLE, "fencecraft-gps-log.jsonl"), EXPORT)
+
+    @Deprecated("Activity result API needs AndroidX; this app has none")
+    override fun onActivityResult(code: Int, result: Int, data: Intent?) {
+        super.onActivityResult(code, result, data)
+        val uri = data?.data ?: return
+        if (code != EXPORT || result != RESULT_OK) return
+        val file = LoggerService.logFile(this)
+        Thread {
+            val msg = try {
+                (contentResolver.openOutputStream(uri) ?: throw IOException()).use { out -> file.inputStream().use { it.copyTo(out) } }
+                "GPS log exported"
+            } catch (_: IOException) { "Could not export the GPS log" } catch (_: SecurityException) { "Android refused that place" }
+            runOnUiThread { toast(msg) }
+        }.start()
+    }
+
+    private fun refreshLog() {
+        val on = LoggerService.running
+        chip(if (on) "logging" else "not running", if (on) green else Color.rgb(70, 80, 74))
+        logMain.text = if (on) "Stop logging" else "Start logging"
+        logMain.background = round(if (on) Color.rgb(150, 40, 34) else green, 14)
+        val total = LoggerService.kept + LoggerService.skipped
+        logStatus.text = listOf(
+            if (on) "Logging, about once a minute" else "Logging is off",
+            if (total > 0) "${LoggerService.kept} fixes kept · ${LoggerService.skipped} missed" +
+                " (${100 * LoggerService.kept / total} % usable)" else "",
+            LoggerService.detail,
+        ).filter { it.isNotBlank() }.joinToString("\n")
+        logNote.isEnabled = on
+        logExport.isEnabled = !on && LoggerService.logFile(this).length() > 0
+    }
+
     private fun refresh() {
+        val logMode = Prefs.mode(this) == "log"
+        collarPanel.visibility = if (logMode) View.GONE else View.VISIBLE
+        logPanel.visibility = if (logMode) View.VISIBLE else View.GONE
+        tabs.forEachIndexed { i, t -> t.background = round(if ((i == 1) == logMode) green else Color.rgb(44, 56, 49), 10) }
+        if (logMode) return refreshLog()
         val live = CollarService.Live
         val running = live.running
         val r = live.reading
@@ -292,6 +399,8 @@ class MainActivity : Activity() {
         Report.Level.FLAG -> Color.rgb(200, 50, 42)
         Report.Level.INFO -> Color.rgb(90, 130, 200)
     }
+
+    private companion object { const val EXPORT = 7 }
 
     private fun chip(s: String, c: Int) { chip.text = s; chip.background = round(c, 20) }
     private fun tile(i: Int, v: String, name: String) { tiles[i].first.text = v; tiles[i].second.text = name }
