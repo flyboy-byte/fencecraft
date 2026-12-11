@@ -95,7 +95,8 @@ def test_guided_stall_alert_is_one_open_row(app):
     cows = (1000, 1001, 1002)
     h, feed = _guided_setup(app, cows)
     t = T0 + 3600
-    pos = lambda t: [feed.status(cid, t, lat=34.0515, lon=-106.8985 + 0.0002 * (cid - 1000)) for cid in cows]  # noqa
+    pos = lambda t, f=feed.opened: [feed.status(cid, t, lat=34.0515, lon=-106.8985 + 0.0002 * (cid - 1000), fence=f)  # noqa
+                                    for cid in cows]  # they run the opened fence (a step waits for that, #108 F4)
     feed.send(*pos(t))
     with app.app.state.db.connection() as conn:
         moves.advance(conn)
@@ -103,7 +104,7 @@ def test_guided_stall_alert_is_one_open_row(app):
         assert plan["steps"] == 1
         set_meta(conn, "herd_move", {**plan, "moved_at": t - 7 * 3600})  # back of the herd still for 7 h
     for k in range(1, 4):
-        feed.send(*pos(t + k * 1300))
+        feed.send(*pos(t + k * 1300, plan["open"]))
         with app.app.state.db.connection() as conn:
             moves.advance(conn)
     rows = _move_alerts(app)

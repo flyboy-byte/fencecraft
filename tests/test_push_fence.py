@@ -130,7 +130,9 @@ def test_a_wrapping_move_sends_smaller_fences_and_keeps_them(app):
                               "guide_version": 8, "accept_warnings": True})["begin"]
     for k in range(1, 12):  # the herd walks east, a report every 10 min
         t = begin + 600 * k
-        feed.send(*[feed.status(c, t, lat=lat(c), lon=min(-106.8955, -106.8990 + 0.0003 * k)) for c in ids])
+        with app.app.state.db.connection() as conn:  # they run the fence last sent: a step waits for that (#108 F4)
+            running = get_meta(conn, "herd_move")["open"]
+        feed.send(*[feed.status(c, t, lat=lat(c), lon=min(-106.8955, -106.8990 + 0.0003 * k), fence=running) for c in ids])
         with app.app.state.db.connection() as conn:
             moves.advance(conn)
             plan = get_meta(conn, "herd_move")

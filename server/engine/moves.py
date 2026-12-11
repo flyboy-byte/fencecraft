@@ -409,19 +409,19 @@ def _guide(conn, plan: dict, now: int) -> bool:
             if out and out.get("v7"):
                 _push(conn, plan, now, out)
         return False
-    # Shrink again only once most of the herd runs the last fence sent (owner, 2026-12-11, Codex #108 F4): no collar is
-    # left two fences behind. v7 sends each lagging cow her own and keeps its own pace.
-    if plan.get("open") is not None and t["cows"] and plan.get("v") != 7:
-        ran = sum(c["running"] == plan["open"] for c in t["cows"])
-        if ran < math.ceil(HERD_CONFIRM * len(t["cows"])):
-            plan["reason"] = (f"Waiting for the herd to run the last fence before closing in further: {ran} of "
-                              f"{len(t['cows'])} collars have it.")
-            return False
     out = guide.step(conn, plan, now, cows, _interval(conn))
     if out is None:
         return False
     if out.get("v7"):
         return _push(conn, plan, now, out)
+    # Shrink again only once most of the herd runs the last fence sent (owner, 2026-12-11, Codex #108 F4): no collar is
+    # left two fences behind. Giving up (the whole opened fence again) never waits; v7 keeps its per-cow pace above.
+    if not out.get("give_up") and plan.get("open") is not None and t["cows"]:
+        ran = sum(c["running"] == plan["open"] for c in t["cows"])
+        if ran < math.ceil(HERD_CONFIRM * len(t["cows"])):
+            plan["reason"] = (f"Waiting for the herd to run the last fence before closing in further: {ran} of "
+                              f"{len(t['cows'])} collars have it.")
+            return False
     if out.get("give_up"):  # back to the whole opened fence; the ordinary move takes it from here
         sent = fences.create(conn, plan["opened_rings"][0], plan["opened_rings"][1:], plan["zone_width_m"], None, 0,
                              f"Opened for {plan['name']}", True)
