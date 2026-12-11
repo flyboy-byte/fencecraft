@@ -17,8 +17,9 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
 - **No rancher has used it.** openpasture issue #35 posted 2026-12-07, no reply as of the last check.
 
 ## Next, in order
-1. **Pulse board v1 order call.** The owner pastes `hardware/stimulus/review/PROMPT-assess-v1-2026-12-11.md` to an
-   outside model; then he decides the order (money: his call; `hardware/stimulus/ORDERS.md`). Buy a Wio Tracker L1 with
+1. **Pulse board v1 order call (the owner's).** The outside assessment is done: Codex ran it twice (PRs #115, #116),
+   both "yes-after", every condition fixed or triaged; Claude's self-review found no order-killer. Order steps:
+   `hardware/stimulus/ORDERS.md` (money: his call). Buy a Wio Tracker L1 with
    it: bring-up runs on a Wio with the collar firmware (console `vcap`, `charge`, `pulse`, `run`, `fire`, `stop`).
 2. **Safety rules: cue behaviour is parked until hardware** (#135, 2026-12-11). Evidence, models and the tests that
    settle it: `firmware/docs/cue-behaviour-open.md`. Nothing to do now except keep hardware neutral to it. Still to

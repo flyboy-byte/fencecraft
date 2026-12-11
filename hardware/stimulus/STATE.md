@@ -4,8 +4,8 @@ Status (2026-12-11): **v1 (collar size, file letter B) is in stage 3, released t
 Manufacturing data checked; an experimental bench build; full voltage unproven until T1's winding capacitance is measured
 (readiness: `docs/readiness-v1.md`). Codex PRs #111-#116 merged and triaged, every BUG/BLOCKER fixed, no new copper
 needed. Rebuild: dcd34dc board + `gen/patch_b_2026_12_11.py` (`checks/board_b_recipe.py`). Bring-up drive: a Wio running
-the collar firmware (`docs/bringup-v1.md`). **Next:** the owner pastes `review/PROMPT-assess-v1-2026-12-11.md` to an
-outside model, then decides the order (`ORDERS.md`).
+the collar firmware (`docs/bringup-v1.md`). **Next:** the owner's order call (`ORDERS.md`). The outside
+assessment (`review/PROMPT-assess-v1-2026-12-11.md`) is done: Codex PRs #115 and #116, both yes-after, conditions triaged.
 
 Everything before 2026-12-11 (parts findings P1-P17 with their evidence, layout runs L1-L9 and H1-H13, the dropped rev A
 sprint, the waiting list W1-W6, sourcing checks, rev A notes): [archive/STATE-to-2026-12-11.md](archive/STATE-to-2026-12-11.md),
