@@ -255,10 +255,12 @@ def rules():
         out.append(f"(rule \"{c}-{c}\" (constraint clearance (min {v}mm)) (condition \"A.hasNetclass('{c}') && B.hasNetclass('{c}') && A.NetName != B.NetName\"))")
     # Exemptions cover only copper on the part's OWN nets inside its courtyard (its pads and the tracks leaving them),
     # never a foreign track passing through (round 2 F5: the first version exempted anything in the courtyard).
+    # Never a zone either (sidewinderzz PR #117 S1, 2026-12-11): the GND pour intersects D4/D6/Q4's courtyards and is on
+    # their own net, so it filled to 0.2 mm from their HV pads. Zones keep the class gaps.
     parts = {p["ref"]: p for p in json.load(open(os.path.join(HERE, "out", "netlist_XFMR.json")))["parts"]}
     own = lambda r, X: "(" + " || ".join(f"{X}.NetName == '{n}'" for n in sorted(set(parts[r]["pins"].values()))) + ")"
     for r in EXEMPT:
-        out.append(f"(rule \"inside {r}\" (constraint clearance (min 0.2mm)) (condition \"A.intersectsCourtyard('{r}') && B.intersectsCourtyard('{r}') && {own(r, 'A')} && {own(r, 'B')}\"))")
+        out.append(f"(rule \"inside {r}\" (constraint clearance (min 0.2mm)) (condition \"A.intersectsCourtyard('{r}') && B.intersectsCourtyard('{r}') && {own(r, 'A')} && {own(r, 'B')} && A.Type != 'Zone' && B.Type != 'Zone'\"))")
     for r in NEAR:
         # the maker's own primary-to-secondary pad gap on T1 is 0.78 mm: HV copper next to it may come no closer than that
         out.append(f"(rule \"near {r}\" (constraint clearance (min 0.75mm)) (condition \"(A.intersectsCourtyard('{r}') || B.intersectsCourtyard('{r}')) && (A.hasNetclass('HV') || B.hasNetclass('HV')) && {own(r, 'A')} && {own(r, 'B')}\"))")
