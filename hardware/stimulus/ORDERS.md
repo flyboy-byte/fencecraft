@@ -16,7 +16,8 @@ Before paying (Codex B-R2, taken 2026-12-11): a fresh stock check of the BOM and
 C45783 is end-of-life; C6B's listing says "50uF" for a 5 µF part); the preview shows every expected part and orientation;
 write the owner-parts numbers, quantities and cost next to the board quote. Source T2 alongside the board, not after.
 Budget (Codex #101, catalog model at 6c944b2, not a quote): ~$116 for 5 PCBs with 2 assembled, ~$130 with all 5 assembled
-(+$14 for three more), plus $15-40 freight; the $86 Extended-feeder fee is the big line. Breakdown: `audit/rev-b-cost-2026-12-11/`.
+(+$14 for three more), plus $15-40 freight; the $86 Extended-feeder fee is the big line. Breakdown: `audit/rev-b-cost-2026-12-11/`. Five of those
+lines are Preferred in the 2026-12-10 catalog (no fee if JLC agrees at checkout): fees nearer $70. Cost pass: `docs/cost-v1-2026-12-11.md`.
 
 ## Planned: rev A (not placed; release gate first)
 How to order, once `checks/release.py A ...` has copied the files to `fab/A/` (it needs one audit round in AUDIT.md first):
