@@ -41,7 +41,7 @@ other pair meets its class (HV to edge 2.50 mm, HV to the M3 holes 3.85 mm, MV n
 
 | Finding | Status | Where it went / why |
 | --- | --- | --- |
-| S1 | open | |
-| S2 | open | |
-| S3 | open | |
-| S4 | open | |
+| S1 | done (Claude, 2026-12-11, 1e9290e) | Confirmed on the post-92ce20b board (0.201 mm at D4, Q4, D6). Zones excluded from every `inside` rule (generator + both .kicad_dru), pours refilled: D4 and Q4 2.5 mm, D6 (TVM, 172 V) 1.25 mm, its class rule. `gen/patch_b_2026_12_11b.py`; fab/B to re-release |
+| S2 | done (1e9290e) | Your y ≈ 108.7 would overlap the S2/P2 pad labels (7.9 mm gap for 10.2 mm of text); moved to (94.4, 103.1) above T2's pads, found clear by a search. C3/J3/D4 references to clear spots (a plain shift put J3's on its pad) |
+| S3 | done (1e9290e) | Segment deleted; the real VCAP_ADC route stays; DRC track_dangling 0 |
+| S4 | open, NOTE | Not needed for the order: `checks/` netlist-vs-board covers connectivity |
