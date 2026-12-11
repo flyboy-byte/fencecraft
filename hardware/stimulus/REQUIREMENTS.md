@@ -32,7 +32,7 @@ answers; proposals are in `SCOPE.md` §3.
 - Converts power (boost to a few hundred V) -> input range, off for sleep, hot loop:
 - High voltage on board -> spacing, coating/potting, bleed:
 - Switches a load (SCR + transformer) -> peak current, snubber, SCR turn-off:
-- Touches an animal -> energy ceiling, rate limit, fail-safe:
+- Touches an animal -> energy ceiling, fail-safe (no hardware rate limit: owner 2026-12-08):
 - Outdoors on an animal -> temperature, water, vibration:
 
 ## What working means (bring-up tests, decided before layout)

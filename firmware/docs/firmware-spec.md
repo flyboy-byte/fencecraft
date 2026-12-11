@@ -54,7 +54,7 @@ WARN_AUDIO --turns back / moves inside--> IDLE
 WARN_AUDIO --stationary 10 s--> IDLE      ; never pulse a standing animal
 WARN_AUDIO --scale complete & still heading out, zone < ZONES_MAX--> PULSE (one pulse)
 PULSE --> WARN_AUDIO (next zone)          ; zone = one audio cycle
-WARN_AUDIO --zone ZONES_MAX (3) scale complete--> ESCAPED (no pulse; all cues off, alert sent)
+WARN_AUDIO --zone ZONES_MAX (3) scale complete--> ESCAPED (no pulse; alert sent; since #112 the escaped cow is guided home: interim, #135, docs/cue-behaviour-open.md)
 any active state --more than ESCAPE_DIST (3 x zone width) outside--> ESCAPED
 fence activated with animal outside --> OUTSIDE_ON_ACTIVATION --inside by RETURN_MARGIN--> IDLE
 ESCAPED --back inside inclusion area by RETURN_MARGIN--> IDLE (alert cleared)

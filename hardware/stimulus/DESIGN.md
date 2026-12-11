@@ -13,8 +13,8 @@ hardware validation and say nothing about use on animals.
 | Requirement | Value | Provenance |
 |---|---|---|
 | What this is | the collar's own pulse stage, not a bench prototype | owner, 2026-12-08 (#116) |
-| Energy | **1 J stored per shock, as 3-4 pulses**; each pulse capped in hardware at ~0.33 J stored | owner (#113, #116 e) |
-| Output | **kV at the electrodes**; two output stages carried to the schematic, decided on measured numbers: 1:40 transformer and opto-triggered 10-stage Marx (BLOCKS.md B9) | owner (#116 b, i) |
+| Energy | **1 J stored ceiling** (#113). Per pulse or per shock is OPEN; built per pulse, interim (#135): v1 stores up to 0.73 J per pulse (15 µF, 312 V). Was written here as "1 J per shock, 3-4 pulses" (#116 e), which the owner reopened ("I don't know", 2026-12-08) | owner (#113); #135 |
+| Output | **kV at the electrodes, through an output transformer only** (multipliers, Marx and the other outputs ruled out, owner 2026-12-09) | owner (#116) |
 | Storage voltage | **~300 V, single rail** | owner (#116 c, reversed from 600 V the same day) |
 | Patents | not a design input for now | owner (#116 d) |
 | Safety rules | ARM wave needed to charge, FIRE edge to fire, dump when not armed, hardware energy cap, VCAP sense | `../docs/stimulus-scope.md` §8 (design rules in AGENTS.md) |
@@ -82,9 +82,8 @@ A 3-pulse shock: ~3 × 0.85 s at 3.5 V, plus firing.
 | Halter patent numbers | what a patent says; not a design input (#116 d) |
 
 ## Open (in rough order)
-1. **Firmware per-shock model** (ChatGPT audit, 2026-12-08): limits.hpp counts pulses per event and per day and one
-   energy ceiling; a shock is now 3-4 pulses. Needs one consistent model: energy per pulse (hardware), pulses and energy
-   per shock, shocks per escape and per day, the escape/way-home rules (#112), and what gets logged.
+1. **Firmware per-shock model:** parked until hardware with the cue rules and dose counts (#135,
+   `../../firmware/docs/cue-behaviour-open.md`). The board must stay neutral to it: one pulse per charge, any level.
 2. Output: secondary clamp for an off-skin pulse; series L as leakage or a part; saturation into air.
 3. ~~Dump, OV cut, VCAP sense, FIRE one-shot and interlock~~ first-pass circuits in [BLOCKS.md](BLOCKS.md), all 7 safety
    sequences pass in `sim/system.py` (2026-12-08). Open there: B1 connector, B9 source, B10 clamp, B11 sense route.

@@ -48,7 +48,7 @@ What applies here, and what doesn't.
 | Converts power (boost to a few hundred V) | input range 3.0-4.2 V, switch off for sleep, hot-loop layout | Charger enable driven only by the ARM charge pump; tight charger loop; ground plane |
 | High voltage on the board (~300 V on C, kV on the secondary) | spacing, moisture, handling | Creepage/clearance sized for the cap voltage; conformal coat or pot the board; secondary goes off-board on HV wire; bleed resistor so a dead collar holds no charge |
 | Switches a load (SCR into a transformer) | peak current, snubber, latch-up | Series R/L on the primary to set peak current; gate RC + standard-gate SCR; charger current limit below the SCR holding current |
-| Touches an animal | energy ceiling, rate limit, fail-safe | Hardware ceiling ≤ 0.45 J cattle / ≤ 0.34 J sheep into 500 Ω; recharge ≥ 1 s; the rules in `hardware/docs/stimulus-scope.md` §8 |
+| Touches an animal | energy ceiling, rate limit, fail-safe | (2026-12-11: now 1 J stored ceiling, #113; no hardware rate limit, owner 2026-12-08) ~~Hardware ceiling ≤ 0.45 J cattle / ≤ 0.34 J sheep into 500 Ω; recharge ≥ 1 s~~; the rules in `hardware/docs/stimulus-scope.md` §8 |
 | Outdoors on an animal | temperature, water, vibration | -40 °C to +85 °C parts; potted; no tall unsupported parts |
 
 ## 4. The two unknowns that decide the board

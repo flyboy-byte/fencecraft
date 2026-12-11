@@ -76,7 +76,7 @@ FIRE) from the Wio. The brain stays off-the-shelf.
 capacitor that a zener/TVS clamp holds at a fixed max voltage → dump it through a small pulse transformer to the
 electrodes. **The energy cap is physical:** E = ½CV². For example 100 µF clamped at 80 V ≈ 0.32 J (sheep target ~0.34 J).
 Cattle get a bigger cap on a cattle board variant, so species really is a hardware difference. A charge resistor sets
-the minimum recharge time, which gives a rate limit firmware can't override.
+the minimum recharge time, which gives a rate limit firmware can't override. (Superseded: no hardware rate limit, owner 2026-12-08.)
 
 **Electrodes:** cattle, two contact points under the neck at the bottom of the strap (where the counterweight sits).
 Sheep, longer pins to reach through wool (prior notes: daily skin checks).
