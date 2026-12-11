@@ -153,7 +153,9 @@ def test_a_stuck_charger_switch_costs_milliamps_not_the_battery(tmp_path):
             r.step(k)
         used = r.sim.out["mah_used"]
         assert r.sim.out["stim_fault"][1]
-        assert used[1] - used[0] < 1.5  # bleed 0.5 C V^2 / tau ~ 8 mW: ~3 mA, 0.5 mAh in 10 min (was ~60 mAh)
+        # The charger only replaces the bleed (C V^2 / tau over the charger's efficiency). On pulse board v1 (15 uF at
+        # 312 V, 2026-12-11) that is ~2.4 mAh in 10 min; 10 uF at 250 V gave ~0.5. Billing the full 1 W was ~60 mAh.
+        assert used[1] - used[0] < 4
     finally:
         r.sim.close()
 
