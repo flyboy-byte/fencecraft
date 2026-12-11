@@ -86,6 +86,7 @@ Auditing? Start at [audits/README.md](audits/README.md): what kind of review is 
 | [codex-intent-readiness-parity-2026-12-04.md](audits/codex-intent-readiness-parity-2026-12-04.md) | Codex | Product intent, parity, the 34-commit implementation batch, and release and field evidence gaps |
 | [current-state-audit-2026-11-30.md](audits/current-state-audit-2026-11-30.md) | Codex | Code-level audit of the state on 2026-11-30 (its three findings fixed with step 6) |
 | [Wio field evidence](audits/codex-wio-field-evidence-2026-12-10.md) | Codex | Sensor validity, alert recovery and the effect of grazing geometry on power |
+| [V1 enclosure assembly clearances](audits/codex-v1-enclosure-assembly-2026-12-11.md) | Codex | Fit allowances and inert assembly mock-up |
 | [codex-engine-moves-2026-12-01.md](audits/codex-engine-moves-2026-12-01.md) | Codex | Reproduced guided-move geometry losses and battery charge reset across worker resume; proposals only |
 | [codex-collar-base-recovery-2026-12-02.md](audits/codex-collar-base-recovery-2026-12-02.md) | Codex | Reproduced counter reuse across base restarts, unauthenticated collar-slot exhaustion and ambiguous fence-active observations |
 | [codex-cows-world-engine-2026-12-02.md](audits/codex-cows-world-engine-2026-12-02.md) | Codex | Reproduced calf/wall containment failures, false cue-learning credit and loss of edited world parts in engine checkpoints |
