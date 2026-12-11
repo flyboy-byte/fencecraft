@@ -161,6 +161,7 @@ TEST(cue_training_mode_is_audio_only) {
   s.in.training = true;
   s.run(8, true, true, 20000);
   CHECK_EQ(s.pulses, 0);
+  CHECK(s.cue.withheld(WH_TRAINING_OR_LEVEL) >= 1);
   CHECK_EQ(s.arms, 0);
   CHECK(s.cue.state() == CueState::ESCAPED);
 }
@@ -170,6 +171,8 @@ TEST(cue_safe_and_bad_fix) {
   s.in.pulse_grade_fix = false;
   s.run(8, true, true, 6300);
   CHECK_EQ(s.pulses, 0);
+  CHECK(s.cue.withheld(WH_FIX) >= 1);  // the tone ended with no pulse, and the counter says why
+  CHECK_EQ(s.cue.withheld(WH_DIRECTION), 0u);
   s.in.pulse_grade_fix = true;
   s.in.safe = SAFE_GPS_BAD;
   s.run(8, true, true, 7000);
@@ -505,9 +508,49 @@ TEST(sequencer_overshoot_drains_then_fires_or_faults) {
       CHECK_EQ(f.fire_edges, 1);
     } else {
       for (int i = 0; i < 40; ++i) q.tick(t += 20);
-      CHECK_EQ(q.fault_reason(), STIM_FAULT_OVERVOLT);
+      // Not latched (2026-12-11 P2): this pulse is dropped with an alert; a dump that never drains is IDLE's
+      // PRECHARGED latch, 2 s later.
+      CHECK_EQ(q.take_result(), STIM_FAULT_OVERVOLT);
+      CHECK(!q.faulted());
+      CHECK_EQ(f.fire_edges, 0);
+      for (int i = 0; i < 120; ++i) q.tick(t += 20);
+      CHECK_EQ(q.fault_reason(), STIM_FAULT_PRECHARGED);
     }
   }
+}
+
+// Proportionality review 2026-12-11 P2/P3: the lockout sits at the species energy ceiling (#113), not at the charge
+// target; between them the board's OV cut holds the store. The charge timeout is per collar.
+TEST(sequencer_latches_at_the_energy_ceiling_not_the_target) {
+  FakeStim f;
+  PulseSequencer q;
+  q.init(&f, 312000, 365000);  // cattle: target capped at vmax 312 V, 1 J on 15 uF = 365 V
+  f.v = 330;                   // over target + band, under the energy ceiling: the OV cut's range
+  q.tick(10);
+  CHECK(!q.faulted());
+  CHECK(!q.arm(312000, 20));   // charged from before: no new charge, no latch
+  CHECK(!q.faulted());
+  f.v = 370;                   // over 1 J
+  q.tick(30);
+  CHECK(q.faulted());
+  CHECK_EQ(q.fault_reason(), STIM_FAULT_OVERVOLT);
+  // No danger value given: the old rule, ceiling + band.
+  FakeStim g;
+  PulseSequencer r;
+  r.init(&g, 250000);
+  g.v = 266;
+  r.tick(10);
+  CHECK(r.faulted());
+  // A collar whose board charges in 4 s (set at bring-up) is not timed out at the compiled 3 s.
+  struct Slow : FakeStim { void advance2(double dt) { if (arm_on) { chg = 1; v += (v < 60 ? 400.0 : 30.0) * dt; } } };
+  Slow w;
+  PulseSequencer p;
+  p.init(&w, 250000, 0, 5000);
+  uint64_t t = 0;
+  p.arm(150000, t);
+  while (p.state() == PulseSequencer::CHARGING && t < 6000) { t += 10; w.advance2(0.01); p.tick(t); }
+  CHECK_EQ(p.state(), PulseSequencer::HOLD);
+  CHECK(t > 3000);
 }
 
 // #54 track strategy: a grazing cow creeping out at 0.1 m/s is seen as heading out; a stopped one is not.

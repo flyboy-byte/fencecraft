@@ -4,9 +4,11 @@
 
 namespace op {
 
-void PulseSequencer::init(StimHal* hal, uint32_t ceiling_mv) {
+void PulseSequencer::init(StimHal* hal, uint32_t ceiling_mv, uint32_t danger_mv, uint32_t charge_timeout_ms) {
   hal_ = hal;
   ceiling_mv_ = ceiling_mv;
+  danger_mv_ = danger_mv > ceiling_mv + limits::VCAP_BAND_MV ? danger_mv : ceiling_mv + limits::VCAP_BAND_MV;
+  charge_timeout_ms_ = charge_timeout_ms ? charge_timeout_ms : limits::CHARGE_TIMEOUT_MS;
   st_ = IDLE;
   hal_->set_arm(false);
   last_v_ = hal_->vcap_mv();
@@ -37,10 +39,11 @@ bool PulseSequencer::arm(uint32_t target_mv, uint64_t now) {
   if (st_ == FAULT || !hal_) return false;
   if (st_ != IDLE) return true;  // already running
   const uint32_t v = hal_->vcap_mv();
-  if (v > ceiling_mv_) {  // self-test: a cap above the ceiling before we even start
+  if (v > danger_mv_) {  // self-test: over the energy ceiling before we even start
     latch_fault(STIM_FAULT_OVERVOLT);
     return false;
   }
+  if (v > ceiling_mv_) return false;  // still charged from before: no new charge; IDLE's PRECHARGED check judges it
   if (target_mv > ceiling_mv_) target_mv = ceiling_mv_;
   target_mv_ = target_mv;
   fire_req_ = false;
@@ -73,8 +76,8 @@ void PulseSequencer::abort(uint64_t) {
 void PulseSequencer::tick(uint64_t now) {
   if (!hal_) return;
   const uint32_t v = hal_->vcap_mv();
-  // Over the ceiling at any time: latch.
-  if (v > ceiling_mv_ + limits::VCAP_BAND_MV && st_ != FAULT) {
+  // Over the energy ceiling at any time: latch. Between the target and this, the board's OV cut is doing its job.
+  if (v > danger_mv_ && st_ != FAULT) {
     latch_fault(STIM_FAULT_OVERVOLT);
     last_v_ = v;
     return;
@@ -108,7 +111,7 @@ void PulseSequencer::tick(uint64_t now) {
         first_charge_ = false;
         t_stop_ = now;
         st_ = fire_req_ ? SETTLE : HOLD;
-      } else if (now - t0_ > limits::CHARGE_TIMEOUT_MS) {
+      } else if (now - t0_ > charge_timeout_ms_) {
         finish(STIM_FAULT_TIMEOUT);  // not latched (owner 2026-12-11): alert, retry on the next event
       } else if (v_start_ < limits::CHARGE_RISE_MIN_MV && now - t0_ >= limits::CHARGE_RISE_MS &&
                  v < limits::CHARGE_RISE_MIN_MV) {
@@ -134,7 +137,8 @@ void PulseSequencer::tick(uint64_t now) {
         if (v > target_mv_ + limits::VCAP_BAND_MV) {
           // The charger runs on for as long as the CHG node holds up, so a small overshoot is normal: wait for the
           // dump to bring it into band. Still high after the limit means the charger or the dump is broken.
-          if (now - t_stop_ >= limits::OVERSHOOT_DRAIN_MS) latch_fault(STIM_FAULT_OVERVOLT);
+          // Not latched: a dump that never drains leaves the store charged, and IDLE's PRECHARGED check latches that.
+          if (now - t_stop_ >= limits::OVERSHOOT_DRAIN_MS) finish(STIM_FAULT_OVERVOLT);
         } else if (v + limits::VCAP_BAND_MV < target_mv_) {
           if (now - t_fire_req_ > limits::FIRE_GRACE_MS) {
             finish(STIM_SKIPPED_BAND);

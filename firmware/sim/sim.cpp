@@ -633,6 +633,8 @@ void opsim_step(void* h, uint32_t dt_ms, const OpSimInput* in, OpSimOutput* out)
     o.mah_used = float(hh.mah_used);
     o.mah_solar = float(hh.mah_solar);
     o.vcap = float(hh.board.v);
+    static_assert(op::WH_COUNT == 8, "OpSimOutput.withheld and sim/opsim/native.py hold 8");
+    for (uint8_t w = 0; w < 8; ++w) o.withheld[w] = c.withheld(w);
     if (hh.dead) o.buzzer_hz = 0, o.gnss_on = 0, o.heading_out = 0;  // a dead collar is silent
   }
 }

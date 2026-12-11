@@ -3,6 +3,8 @@
 #pragma once
 #include <cstdint>
 
+#include "op/limits.hpp"
+
 namespace op {
 
 class StimHal {
@@ -31,7 +33,11 @@ class PulseSequencer {
  public:
   enum State : uint8_t { IDLE, CHARGING, HOLD, SETTLE, CHECK, FAULT };
 
-  void init(StimHal* hal, uint32_t ceiling_mv);
+  // ceiling_mv: the highest charge target (species energy and the board's vmax). danger_mv: a reading above it latches
+  // (no pulses until reset): the species energy ceiling (#113), not vmax, because the board's own OV cut (322-345 V)
+  // already holds the store below it; 0 = ceiling + band. charge_timeout_ms: per collar from bring-up (T4★); 0 = the
+  // compiled default. Proportionality review 2026-12-11 P2/P3 (docs/audits/proportionality-claude-2026-12-11.md).
+  void init(StimHal* hal, uint32_t ceiling_mv, uint32_t danger_mv = 0, uint32_t charge_timeout_ms = 0);
   bool arm(uint32_t target_mv, uint64_t now_ms);  // false if faulted or the cap is already charged
   void request_fire(uint64_t now_ms);
   void abort(uint64_t now_ms);
@@ -64,7 +70,7 @@ class PulseSequencer {
 
   StimHal* hal_ = nullptr;
   State st_ = IDLE;
-  uint32_t ceiling_mv_ = 0, target_mv_ = 0;
+  uint32_t ceiling_mv_ = 0, target_mv_ = 0, danger_mv_ = 0, charge_timeout_ms_ = limits::CHARGE_TIMEOUT_MS;
   uint64_t t0_ = 0, t_stop_ = 0, t_fire_req_ = 0, t_fire_ = 0;
   uint32_t v_start_ = 0;  // V_CAP when this charge began (charge-rise rule)
   bool fire_req_ = false;

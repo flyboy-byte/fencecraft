@@ -93,6 +93,12 @@ struct CueOutputs {
   uint8_t event_value = 0;
 };
 
+// Why a due pulse was not given (proportionality review 2026-12-11 P4): the first gate that blocked it, counted each
+// time a zone's tone ends with no pulse. Containment is the product of these gates; this makes it a number.
+enum Withheld : uint8_t {
+  WH_TRAINING_OR_LEVEL, WH_SAFE, WH_BATTERY, WH_FIX, WH_DIRECTION, WH_DAY_CAP, WH_INTERVAL, WH_EVENT_CAP, WH_COUNT
+};
+
 class CueEngine {
  public:
   void reset(CueState s = CueState::IDLE);
@@ -122,6 +128,7 @@ class CueEngine {
   uint8_t event_pulses() const { return event_pulses_; }
   uint16_t event_id() const { return event_id_; }
   uint32_t audio_cues() const { return audio_cues_; }
+  uint32_t withheld(uint8_t why) const { return why < WH_COUNT ? withheld_[why] : 0; }
   // Pulse permission (all caps and preconditions), exposed for tests and the sim's invariant checks.
   bool pulse_allowed(const CueInputs& in, const PulseHistory& hist) const;
 
@@ -131,6 +138,8 @@ class CueEngine {
   void enter_escaped(const CueInputs& in);
   void guide_home(const CueInputs& in, const PulseHistory& hist, CueOutputs& out);
   bool caps_allow(const CueInputs& in, const PulseHistory& hist) const;  // everything but the zone and event rules
+  Withheld why_withheld(const CueInputs& in, const PulseHistory& hist) const;
+  uint32_t withheld_[WH_COUNT] = {0};
 
   CueState state_ = CueState::IDLE;
   uint8_t zone_ = 0;  // current zone in this event, 1..ZONES_MAX (0 = no event)

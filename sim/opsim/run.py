@@ -163,6 +163,9 @@ def parse_args(argv=None, *, ranch_data=None):
     return a
 
 
+
+WITHHELD = ("training_or_level", "safe", "battery", "fix", "direction", "day_cap", "interval", "event_cap")
+
 class Runner:
     """Collars, radio, base and the fake owner around one world (`self.world`, an `opsim.simulation.Simulation`:
     land, grass, weather, cows and the clock). `self.pasture`, `self.herd` and `self.weather` are the world's own."""
@@ -564,6 +567,8 @@ class Runner:
             "fence": self.backend.version, "on_latest": int((o["fence_version"] == self.backend.version).sum()),
             "safe": int((o["safe"] != 0).sum()), "stim_faults": int(o["stim_faults"].sum()),
             "misfires": int(o["misfires"].sum()), "events_dropped": int(o["events_dropped"].sum()),
+            # Due pulses not given, by the first gate that blocked them (op::Withheld, proportionality review P4).
+            "withheld": dict(zip(WITHHELD, (int(x) for x in o["withheld"].sum(axis=0)))),
         }
 
     def hour_line(self, k: int, wall_s: float) -> dict:

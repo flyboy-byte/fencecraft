@@ -63,7 +63,11 @@ void Collar::boot(CollarHal* hal, const CollarIdentity& id) {
   load_config();
   if (!load_fence(NV_FENCE, fence_)) fence_.valid = false;
   if (!load_fence(NV_FENCE_PENDING, pending_)) pending_.valid = false;
-  seq_.init(&hal_->stim(), species_ceiling_mv(id_.species, id_.cap_nf, id_.vmax_mv));
+  {
+    const uint32_t mj = id_.species == SPECIES_SHEEP ? limits::ENERGY_CEILING_MJ_SHEEP : limits::ENERGY_CEILING_MJ_CATTLE;
+    seq_.init(&hal_->stim(), species_ceiling_mv(id_.species, id_.cap_nf, id_.vmax_mv), energy_to_mv(mj, id_.cap_nf),
+              id_.charge_timeout_ms);
+  }
   // A reset starts in SAFE until a good fix and a fence are confirmed (firmware-spec §6).
   cue_.reset(CueState::SAFE);
   hal_->buzzer(0);

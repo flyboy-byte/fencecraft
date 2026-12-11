@@ -252,6 +252,10 @@ Written by `checks/run_all.py` at commit e1a43a4. Don't edit by hand.
 | --- | --- | --- |
 
 ## Open
+- **For the collar version, not v1 (proportionality review P1, 2026-12-11, `../../docs/audits/proportionality-claude-2026-12-11.md`):**
+  no charged lamp (D20 + R400-R430): it is 47 % of the HV bleed at 312 V (24 mW of 52 mW) and nobody sees it in a sealed
+  collar; the passive bleed then falls back to the three dividers (τ ≈ 52 s) with the dump as the primary discharge. Choose
+  divider values from T4's measured charge curve. v1 keeps the lamp (bench board; owner's delegation 2026-12-11).
 - **Collar-size layout: `collar/`** (folded in from PR #80, sidewinderzz, 2026-12-10, owner: "We can fold"). 57 × 55 and 60 × 52 mm,
   0 DRC errors with our rules; pre-F1/D4. What it needs before use: `collar/README.md` table (re-generate with F1 and S5MC D4, re-route
   with 2.5, HV pads 1.05-1.30 mm from the edge, P1 near H4's screw, HV under the caps, D4 to the T2/Q8 corner).

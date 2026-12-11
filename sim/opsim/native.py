@@ -23,7 +23,7 @@ OUTPUT_DT = np.dtype([
     ("pulses", "<u4"), ("audio_cues", "<u4"), ("uplinks", "<u4"), ("stim_faults", "<u4"), ("misfires", "<u4"),
     ("topups", "<u4"), ("events_dropped", "<u4"),
     ("margin_m", "<f4"), ("out_x", "<f4"), ("out_y", "<f4"), ("soc", "<f4"), ("mah_used", "<f4"),
-    ("mah_solar", "<f4"), ("vcap", "<f4"),
+    ("mah_solar", "<f4"), ("vcap", "<f4"), ("withheld", "<u4", (8,)),
 ], align=True)
 
 
@@ -57,7 +57,7 @@ class Battery(ctypes.Structure):
     _fields_ = [(name, ctypes.c_double) for name in ("soc", "mah_used", "mah_solar", "stim_j", "soc_origin")]
 
 
-assert INPUT_DT.itemsize == 44 and OUTPUT_DT.itemsize == 72, (INPUT_DT.itemsize, OUTPUT_DT.itemsize)
+assert INPUT_DT.itemsize == 44 and OUTPUT_DT.itemsize == 104, (INPUT_DT.itemsize, OUTPUT_DT.itemsize)
 assert ctypes.sizeof(Pulse) == 40 and ctypes.sizeof(Stats) == 80
 
 

@@ -155,6 +155,20 @@ again on measured numbers.
 5. Collar variant: no lamp; divider values from the measured charge curve (P1).
 6. One home per number (each fact in one file, others link to it) when the docs are next touched.
 
+## Acted on (2026-12-11, owner: "act on assessment, not just save them")
+Owner's frame for this: containment is a requirement, not a secondary objective; no restriction without evidence, no
+established protection weakened to improve containment.
+
+| Item | Done | Evidence both ways |
+|---|---|---|
+| P2 | **Changed.** The latch now sits at the species energy ceiling (#113: 1 J on 15 µF = 365 V for cattle), not at target + 15 V. Between them: no new charge, and an overshoot that won't drain ends that pulse with an alert. `arm()` refuses (no latch) a store still charged above the target | Hazard: the energy limit is #113's 1 J; the board's OV cut (322-345 V) holds the store below 365 V, and a reading 5 % high still reads under 365 V at 345 V. Not weakened: a dump that never drains still latches, via IDLE's PRECHARGED (2 s); over 1 J still latches; with no energy value given the old rule stands. Test `sequencer_latches_at_the_energy_ceiling_not_the_target`; the overshoot test now checks PRECHARGED follows |
+| P3 | **Changed in part.** Charge timeout per collar (`CollarIdentity::charge_timeout_ms`), and a `cal <vmax V> <timeout ms>` console command stores vmax and the timeout from bring-up (bounds 100-345 V, 1-10 s); `main.cpp` no longer hard-codes 312 V | Bounds: above 345 V the target is never reached; past 10 s a dead charger goes unseen. The energy ceiling still caps any vmax. The other timing constants stay compiled until bring-up measures them: changing them now would be another guess |
+| P4 | **Built and run.** `CueEngine` counts each due pulse not given by its first blocking gate (`op::Withheld`); in the collar's `status`, the sim's output and `run.py`'s hourly line | RAN 1 sim day, 10 cattle, seed 1: containment 1.0, 131 audio cues, 5 pulses, **0 withheld by any gate**. The sim's GNSS model is open sky (INFERRED: no trees or terrain), so this shows the gates cost nothing there, not in the field |
+| P1 | Recorded for the collar version in `hardware/stimulus/STATE.md` "Open"; v1 unchanged | — |
+| P5, P6 | No change: justified as they are (§2, §4) | — |
+| 1 (order) | The owner's call | — |
+| 6 (one home per number) | Not done: a docs pass, not a safety change | — |
+
 ## Not checked
 No hardware. Containment rates (P4) not simulated. Nordic SAADC error not re-read. BOM cost per protection not totalled.
 Codex and ChatGPT were not asked to review this assessment.

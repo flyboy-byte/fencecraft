@@ -27,6 +27,7 @@ typedef struct {
   uint32_t pulses, audio_cues, uplinks, stim_faults, misfires, topups, events_dropped;
   float margin_m, out_x, out_y;
   float soc, mah_used, mah_solar, vcap;
+  uint32_t withheld[8];                /* due pulses not given, by first blocking gate (op::Withheld) */
 } OpSimOutput;
 
 typedef struct {

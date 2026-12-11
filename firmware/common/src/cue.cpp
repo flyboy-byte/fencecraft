@@ -207,6 +207,18 @@ bool CueEngine::caps_allow(const CueInputs& in, const PulseHistory& hist) const 
   return true;
 }
 
+Withheld CueEngine::why_withheld(const CueInputs& in, const PulseHistory& hist) const {
+  // Same order as caps_allow and pulse_allowed, so the first failing gate is the one reported.
+  if (in.training || in.level == 0 || in.level > limits::LEVEL_MAX) return WH_TRAINING_OR_LEVEL;
+  if (in.safe != SAFE_NONE) return WH_SAFE;
+  if (!in.battery_ok_for_pulse) return WH_BATTERY;
+  if (!in.pulse_grade_fix) return WH_FIX;
+  if (!in.hd.outward || in.hd.stationary) return WH_DIRECTION;
+  if (hist.count_24h(in.time_s) >= limits::PULSE_MAX_PER_DAY) return WH_DAY_CAP;
+  if (hist.n && (hist.last() > in.time_s || in.time_s - hist.last() < limits::PULSE_MIN_INTERVAL_S)) return WH_INTERVAL;
+  return WH_EVENT_CAP;
+}
+
 bool CueEngine::pulse_allowed(const CueInputs& in, const PulseHistory& hist) const {
   if (zone_ == 0 || zone_ >= limits::ZONES_MAX) return false;
   if (event_pulses_ >= limits::PULSE_MAX_PER_EVENT) return false;
@@ -341,6 +353,7 @@ CueOutputs CueEngine::step(const CueInputs& in, PulseHistory& hist) {
           out.stim_cmd = CMD_FIRE;
         } else {
           // No pulse this zone (training, caps, fix quality): next zone, audio only.
+          if (!armed_ || !pulse_allowed(in, hist)) ++withheld_[why_withheld(in, hist)];
           if (armed_) out.stim_cmd = CMD_ABORT;
           ++zone_;
           start_audio(in);

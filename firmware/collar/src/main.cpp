@@ -5,6 +5,7 @@
 //   provision <collar id> <net, hex> <base id> <collar key, 32 hex>
 // The key is the collar's own (K_collar, derived by the ranch at provisioning); the ranch key never goes on a collar.
 // Until it is provisioned the collar stays off the air. `status` prints what it is doing.
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -52,6 +53,21 @@ void watchdog_feed() {
 constexpr uint8_t kNvIdentity = 0x20;  // above the core's own NvKey values
 constexpr uint32_t kIdentityMagic = 0x46434944;  // "FCID"
 
+// Per-board calibration from bring-up (hardware/stimulus/docs/bringup-v1.md T4★; owner 2026-12-11 A1/A2):
+//   cal <vmax volts> <charge timeout ms>
+// vmax: a margin below the board's measured OV cut or plateau. Bounds: the target can't exceed the OV cut's top (345 V)
+// or it is never reached; the timeout stays 1-10 s so a dead charger is still found. Energy stays capped by the species
+// ceiling and the hardware whatever is stored here.
+constexpr uint8_t kNvCal = 0x21;
+constexpr uint32_t kCalMagic = 0x4643434C;  // "FCCL"
+constexpr uint32_t kVmaxDefaultMv = 312000, kVmaxMinMv = 100000, kVmaxMaxMv = 345000;
+constexpr uint32_t kTimeoutMinMs = 1000, kTimeoutMaxMs = 10000;
+struct StoredCal {
+  uint32_t magic;
+  uint32_t vmax_mv;
+  uint32_t charge_timeout_ms;
+};
+
 struct StoredIdentity {
   uint32_t magic;
   uint32_t id;
@@ -64,6 +80,20 @@ fc::BoardHal g_hal;
 op::Collar g_collar;
 K_SEM_DEFINE(g_provisioned, 0, 1);
 volatile bool g_running = false;
+
+StoredCal load_cal() {
+  StoredCal c{};
+  if (!g_hal.nv_load(kNvCal, reinterpret_cast<uint8_t*>(&c), sizeof(c)) || c.magic != kCalMagic) {
+    c = StoredCal{kCalMagic, kVmaxDefaultMv, 0};
+  }
+  return c;
+}
+
+// The cattle energy ceiling (#113) on this board's store, as a reading: the sequencer latches only above it.
+[[maybe_unused]] uint32_t cattle_danger_mv(uint32_t cap_nf) {
+  return uint32_t(std::sqrt(2.0 * op::limits::ENERGY_CEILING_MJ_CATTLE * 1e-3 / (double(cap_nf) * 1e-9)) * 1000.0);
+}
+constexpr uint32_t kCapNf = 15000;  // pulse board v1: C6 + C6B
 
 bool hex_bytes(const char* s, uint8_t* out, size_t n) {
   if (std::strlen(s) != n * 2) return false;
@@ -86,6 +116,11 @@ void status() {
               g_collar.gnss_on() ? "on" : "off", unsigned(g_collar.audio_cues_total()),
               unsigned(g_collar.pulses_total()), unsigned(g_running ? g_collar.status_flags(now) : 0),
               unsigned(g_collar.uplinks_sent()), unsigned(g_hal.failed_parts()));
+  // Due pulses not given, by the first gate that blocked them (op::Withheld).
+  std::printf("withheld: training/level %u, safe %u, battery %u, fix %u, direction %u, day cap %u, interval %u, event cap %u\n",
+              unsigned(g_collar.withheld(0)), unsigned(g_collar.withheld(1)), unsigned(g_collar.withheld(2)),
+              unsigned(g_collar.withheld(3)), unsigned(g_collar.withheld(4)), unsigned(g_collar.withheld(5)),
+              unsigned(g_collar.withheld(6)), unsigned(g_collar.withheld(7)));
 }
 
 
@@ -96,7 +131,6 @@ void status() {
 enum BenchCmd : uint8_t { B_NONE, B_CHARGE, B_PULSE, B_RUN, B_STOP };
 volatile uint8_t g_bench = B_NONE;
 volatile uint32_t g_bench_mv = 0;
-constexpr uint32_t kBenchMaxMv = 312000;  // the provisioned vmax_mv
 
 void bench_watch(uint64_t from, uint32_t ms) {  // VCAP every 250 ms: the dump after ARM stops
   for (uint64_t t = from; g_hal.now_ms() - t < ms && g_bench != B_STOP; k_msleep(250))
@@ -105,16 +139,14 @@ void bench_watch(uint64_t from, uint32_t ms) {  // VCAP every 250 ms: the dump a
 
 void bench_thread(void*, void*, void*) {
   op::PulseSequencer seq;
-  seq.init(&g_hal, kBenchMaxMv);
   for (;;) {
     k_msleep(10);
     const uint8_t c = g_bench;
     if (c == B_NONE || c == B_STOP) { g_bench = B_NONE; continue; }
     g_bench = B_NONE;
-    if (seq.faulted()) {
-      std::printf("sequencer fault %u, cleared\n", unsigned(seq.fault_reason()));
-      seq.clear_fault_for_service();
-    }
+    if (seq.faulted()) std::printf("sequencer fault %u, cleared\n", unsigned(seq.fault_reason()));
+    const StoredCal cal = load_cal();  // `cal` applies to the next bench command
+    seq.init(&g_hal, cal.vmax_mv, cattle_danger_mv(kCapNf), cal.charge_timeout_ms);
     g_hal.battery_pct();  // a fresh cell reading for the ARM wave
     const uint64_t t0 = g_hal.now_ms();
     uint64_t printed = t0;
@@ -189,6 +221,27 @@ void console_thread(void*, void*, void*) {
       k_msleep(200);
       sys_reboot(SYS_REBOOT_COLD);
 #if CONFIG_FC_PULSE_BOARD
+    } else if (!std::strcmp(cmd, "cal")) {
+      unsigned long vmax = 0, tmo = 0;
+      const int n = std::sscanf(line, "cal %lu %lu", &vmax, &tmo);
+      if (n == 2) {
+        if (vmax * 1000 < kVmaxMinMv || vmax * 1000 > kVmaxMaxMv || tmo < kTimeoutMinMs || tmo > kTimeoutMaxMs) {
+          std::printf("error: cal <vmax volts 100-345> <charge timeout ms 1000-10000>\n");
+          continue;
+        }
+        StoredCal c{kCalMagic, uint32_t(vmax * 1000), uint32_t(tmo)};
+        if (!g_hal.nv_save(kNvCal, reinterpret_cast<const uint8_t*>(&c), sizeof(c))) {
+          std::printf("error: save failed\n");
+          continue;
+        }
+      } else if (n > 0) {
+        std::printf("error: cal <vmax volts 100-345> <charge timeout ms 1000-10000>\n");
+        continue;
+      }
+      const StoredCal c = load_cal();
+      std::printf("cal: vmax %u V, charge timeout %u ms%s (the collar applies it at the next restart)\n",
+                  unsigned(c.vmax_mv / 1000), unsigned(c.charge_timeout_ms ? c.charge_timeout_ms : op::limits::CHARGE_TIMEOUT_MS),
+                  c.charge_timeout_ms ? "" : " (default)");
     } else if (!std::strcmp(cmd, "stop") || !std::strcmp(cmd, "x")) {
       g_bench = B_STOP;  // allowed even once provisioned
     } else if (g_running && (!std::strcmp(cmd, "vcap") || !std::strcmp(cmd, "charge") || !std::strcmp(cmd, "pulse") ||
@@ -199,8 +252,9 @@ void console_thread(void*, void*, void*) {
                   unsigned(g_hal.battery_pct()));
     } else if (!std::strcmp(cmd, "charge") || !std::strcmp(cmd, "pulse")) {
       unsigned long v = 0;
-      if (std::sscanf(line, "%*s %lu", &v) != 1 || !v || v * 1000 > kBenchMaxMv) {
-        std::printf("error: %s <volts, 1-312>\n", cmd);
+      const uint32_t vmax = load_cal().vmax_mv;
+      if (std::sscanf(line, "%*s %lu", &v) != 1 || !v || v * 1000 > vmax) {
+        std::printf("error: %s <volts, 1-%u (cal vmax)>\n", cmd, unsigned(vmax / 1000));
         continue;
       }
       g_bench_mv = uint32_t(v * 1000);
@@ -236,8 +290,10 @@ int main() {
   // Pulse board v1 (rev B, fab/B): store C6 10 uF + C6B 5 uF, charge target 312 V (hardware/stimulus/STATE.md P12).
   // Not the struct defaults (10 uF / 250 V, the sim's older board): Codex B-I1, 2026-12-11. Measured C replaces
   // cap_nf at provisioning once a board exists. The StimHal is still a stub, so nothing fires yet.
-  id.cap_nf = 15000;
-  id.vmax_mv = 312000;
+  id.cap_nf = kCapNf;
+  const StoredCal cal = load_cal();
+  id.vmax_mv = cal.vmax_mv;
+  id.charge_timeout_ms = cal.charge_timeout_ms;
   id.motion_mode = 1;  // no IMU on this board: movement from the GPS track (#54)
   watchdog_start();  // only once provisioned: an unprovisioned collar waits on the console indefinitely
   g_collar.boot(&g_hal, id);

@@ -21,6 +21,7 @@ struct CollarIdentity {
   uint8_t species = SPECIES_CATTLE;
   uint32_t cap_nf = 10000;   // storage cap measured at provisioning
   uint32_t vmax_mv = 250000; // board V_MAX
+  uint32_t charge_timeout_ms = 0;  // from bring-up T4★; 0 = limits::CHARGE_TIMEOUT_MS
   // How movement is judged (#54, strategies under test in the sim): 0 = GNSS Doppler speed, 1 = track over a window.
   uint8_t motion_mode = 0;
   uint32_t track_window_ms = limits::TRACK_WINDOW_MS;
@@ -73,6 +74,7 @@ class Collar {
   bool gnss_on() const { return gnss_on_; }
   uint16_t buzzer_hz() const { return buzzer_; }
   uint32_t audio_cues_total() const { return cue_.audio_cues(); }
+  uint32_t withheld(uint8_t why) const { return cue_.withheld(why); }
   uint32_t pulses_total() const { return pulses_total_; }
   uint32_t stim_faults() const { return stim_faults_; }
   uint32_t misfires() const { return misfires_; }
