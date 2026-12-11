@@ -1,10 +1,10 @@
 {
  "revision": "B",
- "date": "2026-12-10",
- "commit": "dcd34dc",
+ "date": "2026-12-11",
+ "commit": "92ce20b",
  "files": {
-  "stimulus_b-gerbers.zip": "cd799baf057a",
-  "stimulus_b-bom.csv": "00b9ca9ff1d2",
+  "stimulus_b-gerbers.zip": "d919c6159359",
+  "stimulus_b-bom.csv": "81cda1eb029e",
   "stimulus_b-cpl.csv": "789fd6ea7ed9",
   "not-fitted.csv": "110375689c26",
   "owner-parts.csv": "8ce7ed713eea"
@@ -41,7 +41,7 @@
    "status": "pass",
    "summary": "PASS schematic self-check",
    "files": {
-    "gen/gen_sch.py": "39a8d2d43530"
+    "gen/gen_sch.py": "7b34df7bcf48"
    }
   },
   {
@@ -89,8 +89,8 @@
    "summary": "jlc rotation: 85 parts measured, 12 need a correction, 0 problem(s)",
    "files": {
     "board/stimulus_a.kicad_pcb": "4812ee137c67",
-    "checks/jlc_rotation.py": "cfd0ce3e0191",
-    "gen/out/netlist_XFMR.json": "399ee5d971ec"
+    "checks/jlc_rotation.py": "4de4085607c6",
+    "gen/out/netlist_XFMR.json": "07580693a8d5"
    }
   },
   {
@@ -101,7 +101,7 @@
     "board/stimulus_a.kicad_pcb": "4812ee137c67",
     "gen/fab_a.py": "5ace331f5ef8",
     "gen/out/fab_a/stimulus_a-gerbers.zip": "92d8507ae02b",
-    "gen/out/fab_a/stimulus_a-bom.csv": "00b9ca9ff1d2",
+    "gen/out/fab_a/stimulus_a-bom.csv": "81cda1eb029e",
     "gen/out/fab_a/stimulus_a-cpl.csv": "518eda6afe90",
     "gen/out/fab_a/not-fitted.csv": "94394cc9be6c",
     "gen/out/fab_a/owner-parts.csv": "588b91b1c376"
@@ -112,8 +112,8 @@
    "status": "pass",
    "summary": "schematic self-check: 56 nets, 0 problems",
    "files": {
-    "gen/out/netlist_XFMR.json": "399ee5d971ec",
-    "gen/gen_sch_kicad_a.py": "b6b4295bae14",
+    "gen/out/netlist_XFMR.json": "07580693a8d5",
+    "gen/gen_sch_kicad_a.py": "762c39e882df",
     "board/sch_a/B1.kicad_sch": "8cd36d81ccd0",
     "board/sch_a/B2.kicad_sch": "ba59e345172f",
     "board/sch_a/B3.kicad_sch": "d9e7a7d9fd94",
@@ -131,7 +131,7 @@
    "status": "pass",
    "summary": "DRC 0 errors (report checks/out/stimulus_b-drc.json)",
    "files": {
-    "board/stimulus_b.kicad_pcb": "5b03e952a5b0",
+    "board/stimulus_b.kicad_pcb": "ce8f9ffdc967",
     "board/stimulus_b.kicad_pro": "745ede3c8c66",
     "board/stimulus_b.kicad_dru": "b7739e04e856"
    }
@@ -141,7 +141,7 @@
    "status": "pass",
    "summary": "via in pad: 0 new, 0 baseline",
    "files": {
-    "board/stimulus_b.kicad_pcb": "5b03e952a5b0"
+    "board/stimulus_b.kicad_pcb": "ce8f9ffdc967"
    }
   },
   {
@@ -149,7 +149,7 @@
    "status": "pass",
    "summary": "rules fire: all cases PASS",
    "files": {
-    "board/stimulus_b.kicad_pcb": "5b03e952a5b0",
+    "board/stimulus_b.kicad_pcb": "ce8f9ffdc967",
     "board/stimulus_b.kicad_dru": "b7739e04e856",
     "checks/rules_fire.py": "a40935f2b6bd"
    }
@@ -157,9 +157,9 @@
   {
    "name": "board B (v1): DRC record, every severity, tied to the board's sha256; no part without a courtyard (front or back)",
    "status": "pass",
-   "summary": "drc record: 0 errors, 0 unconnected, 137 warnings; no courtyard: none; board 5b03e952a5b0",
+   "summary": "drc record: 0 errors, 0 unconnected, 137 warnings; no courtyard: none; board ce8f9ffdc967",
    "files": {
-    "board/stimulus_b.kicad_pcb": "5b03e952a5b0",
+    "board/stimulus_b.kicad_pcb": "ce8f9ffdc967",
     "board/stimulus_b.kicad_pro": "745ede3c8c66",
     "board/stimulus_b.kicad_dru": "b7739e04e856",
     "checks/drc_record.py": "cd35559845b0"
@@ -170,9 +170,9 @@
    "status": "pass",
    "summary": "jlc rotation: 85 parts measured, 12 need a correction, 0 problem(s)",
    "files": {
-    "board/stimulus_b.kicad_pcb": "5b03e952a5b0",
-    "checks/jlc_rotation.py": "cfd0ce3e0191",
-    "gen/out/netlist_XFMR.json": "399ee5d971ec"
+    "board/stimulus_b.kicad_pcb": "ce8f9ffdc967",
+    "checks/jlc_rotation.py": "4de4085607c6",
+    "gen/out/netlist_XFMR.json": "07580693a8d5"
    }
   },
   {
@@ -180,10 +180,10 @@
    "status": "pass",
    "summary": "fab files: match the board",
    "files": {
-    "board/stimulus_b.kicad_pcb": "5b03e952a5b0",
+    "board/stimulus_b.kicad_pcb": "ce8f9ffdc967",
     "gen/fab_a.py": "5ace331f5ef8",
-    "gen/out/fab_b/stimulus_b-gerbers.zip": "cd799baf057a",
-    "gen/out/fab_b/stimulus_b-bom.csv": "00b9ca9ff1d2",
+    "gen/out/fab_b/stimulus_b-gerbers.zip": "d919c6159359",
+    "gen/out/fab_b/stimulus_b-bom.csv": "81cda1eb029e",
     "gen/out/fab_b/stimulus_b-cpl.csv": "789fd6ea7ed9",
     "gen/out/fab_b/not-fitted.csv": "110375689c26",
     "gen/out/fab_b/owner-parts.csv": "8ce7ed713eea"
@@ -194,8 +194,8 @@
    "status": "pass",
    "summary": "PASS stress budget",
    "files": {
-    "checks/stress.py": "e2ad759c844a",
-    "gen/out/netlist_XFMR.json": "399ee5d971ec"
+    "checks/stress.py": "61a25c3335ac",
+    "gen/out/netlist_XFMR.json": "07580693a8d5"
    }
   },
   {
@@ -204,8 +204,8 @@
    "summary": "PASS datasheet index: 54 parts",
    "files": {
     "checks/datasheets.py": "03c32b6e2d13",
-    "gen/gen_sch.py": "39a8d2d43530",
-    "docs/datasheets.md": "9c5163807754"
+    "gen/gen_sch.py": "7b34df7bcf48",
+    "docs/datasheets.md": "c5f25c20143b"
    }
   }
  ]
