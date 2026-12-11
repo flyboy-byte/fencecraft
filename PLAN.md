@@ -100,7 +100,7 @@ Each report's Triage section says taken / done / declined. Open from them, in or
   feedthrough, antenna placement, strap balance without extra steel, tones at the ear, wet and thermal run.
 - **Solar input over the limit** (#103 F1): the panel's 5.1 V shunt is over the Wio's 5 V solar input; pick a panel /
   charger path before the lid pocket is frozen.
-Reference only: `base/docs/shared-cellular-backhaul.md` (#94). Declined for now: multi-site bases (#96), one mast until a
+Reference only: `base/docs/shared-cellular-backhaul.md` (#94), `base/docs/mast-installation-tradeoff.md` (#106: feeder loss eats most of a taller mast's gain unless the radio goes up too; LMR-400 at 20 m keeps +4.7 of +6 dB), `base/docs/remote-base-solar-recovery.md` (#107: an 8 W base needs ~150 W panel / 720 Wh in the panhandle; measure the whole box first). Declined for now: multi-site bases (#96), one mast until a
 survey says otherwise.
 
 ## Decided 2026-12-07 (owner)
