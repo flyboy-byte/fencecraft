@@ -1,9 +1,9 @@
 # Fencecraft: system specification
 
-_Status (2026-12-01): the software half (collar firmware core, simulated ranch, base agent, engine, app) is built and
-live as a public demo; no hardware exists (board chosen: Seeed Wio Tracker L1, #101; hardware paused, #58). This page
-says what the system is. The order of work: [ROADMAP.md](ROADMAP.md); where things stand: [PLAN.md](PLAN.md);
-decisions and why: [docs/decisions.md](docs/decisions.md). Evidence: docs/research/._
+_Updated 2026-12-11. What the system is and must do. The software half is built and live as a demo; no hardware is
+built (board: Seeed Wio Tracker L1, #101; pulse board v1 released, not ordered; hardware active, #133). Order of work:
+[ROADMAP.md](ROADMAP.md); where things stand: [PLAN.md](PLAN.md); decisions: [docs/decisions.md](docs/decisions.md).
+The version before this cleanup: [docs/history/spec-to-2026-12-11.md](docs/history/spec-to-2026-12-11.md)._
 
 ### Independent simulator requirements (#96)
 
@@ -44,18 +44,17 @@ A fully open-source virtual fencing and herd management system for **cattle** fi
 | Species | Cattle first, sheep later (#73; was both from the start). Two collar variants, shared electronics and firmware |
 | Openness | FOSS; commercial use allowed. The public repo is GPL-3.0-or-later (LICENSE, README) |
 | Fence logic | Runs on the collar. The network is never in the cue loop |
-| Cues | Rising audio warning, then pulse only if the animal keeps heading out. Escape state after 3 zones, re-enabled when back inside. Escaped and heading further away: guided home with sound then pulse, silent once she turns back; the warnings are remembered across her turns, so after 2 warned turns away the next one is a 3 s beep and then the pulse (#112). Through a guided move's moving line she is held by its outer ring, not escaped (BEHIND, #111) |
-| Stimulus | Real pulse planned with the hardware (ROADMAP Phase 5). Purpose-built for large animals (not a dog collar, no 433 MHz remote triggering). Hard energy cap in hardware; per-event and per-day pulse caps |
-| Energy envelope | Far below IEC 60335-2-76 energizer limits (5 J, 1 Hz, 10 ms). Targets: ~0.34 J sheep; cattle OPEN, requirements first (#113, owner 2026-12-07; was 1-2 J earlier that day; Nofence's manual: up to 0.7 J cattle, 0.34 J sheep). Must be measured. The IEC limit is for fence energizers and does not by itself show a wearable pulse is safe; the commercial figures' measurement basis (stored vs delivered) isn't recorded |
+| Cues | Rising audio warning, then a pulse if the animal keeps heading out; escaped cows guided home (#112); outer ring on moving fences (#111). Rules and their provenance: §7 |
+| Stimulus | Real pulse, purpose-built for large animals; no dog collar, no 433 MHz triggering (#6, #14). Output transformer to kV from a ~300 V single-rail store (#116); pulse board v1 in `hardware/stimulus/` |
+| Energy envelope | Cattle 1 J stored ceiling with the OV cut working; ~1.6 J if it fails (TVS), accepted (#113). Far below IEC 60335-2-76 energizer limits (5 J, 1 Hz, 10 ms), which do not by themselves show a wearable pulse is safe. Must be measured |
 | Radio | LoRa, US 915 MHz, **own firmware and protocol** (not Meshtastic): star + 1-2 repeater hops, time-slotted uplinks, AES-128-CCM authenticated |
 | Collar board | Small MCU + LoRa + GPS on one board, LilyGO style, FCC grant preferred (#19). Board: Seeed Wio Tracker L1 (#101, owner, 2026-12-01); options were in firmware/docs/hardware-options.md |
 | Power | Solar panel + small cell, no routine battery swaps |
 | Base station | Raspberry Pi 4/5 + base-radio LoRa board over USB, internet via home, Starlink or LTE, store-and-forward when offline |
 | Backend | Self-hostable open-source stack; also offered as a paid hosted service |
-| Business | Sell hardware kits + hosted service |
+| Business | Hardware kits; self-hosting free; optional paid service (#8) |
 | Reuse first | Check existing open projects before building any part; build our own only where nothing fits |
 | Regulations | Minimal effort while personal/friends only. Basic safety and welfare limits stay in the design |
-| Phase 1 budget | Under $500; target kit ~$210 |
 
 ## 4. Feature set (parity target; what is built: app/docs/features.md)
 1. **Fencing:** draw/move fences on a map, keep-out zones, scheduled fence moves to shift the herd, group separation, training mode.
@@ -85,21 +84,42 @@ Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, al
 - (Earlier Meshtastic preset numbers kept in docs/history/background/system-architecture.md for comparison.)
 - Internet: 300 head is about 12 MB/day (under 0.5 GB/month). Bandwidth is a LoRa problem, not a backhaul problem.
 
-## 7. Safety and welfare rules (always on)
-- Audio before any pulse; pulse only while still heading outward.
-- Hardware energy cap firmware cannot exceed; firmware caps per event and per day.
-- Escape state stops cues for that animal until it returns.
-- Fail safe: low battery, GPS loss, battery over 60 °C or fault disables the pulse first.
-- Never pulse a standing animal. Max 2 pulses per event (zone 3 ends in escape). Hard limits are never OTA-settable.
-- Moving a fence onto an animal never cues it; it re-arms once the animal is back inside.
-- Stim hardware can't fire from a stuck pin or faster than its hardware rate limit (decision #36).
-- Gap audit and the defaults behind these: docs/history/audits/gap-audit-2026-11-26.md (decisions #30-#42, all Claude proposals, not owner decisions).
-- Train inside a physical fence; audio-only sessions before any pulse.
-- Keep a physical perimeter, especially along roads; virtual fence for interior and rotation.
-- Measure pulse output before animal use; daily skin and fit checks early on (wool on sheep).
+## 7. Safety and welfare rules
+Not yet one coherent set (owner, 2026-12-11: "it's all a mess", grown from ideas turned leanings and agent audits).
+To be settled with the owner (PLAN Next 2). Until then, three lists kept apart: what he said, what is built, and the
+conflicts. Don't resolve a conflict on your own; build to the code and raise it.
+
+**What the owner said** (decisions rows; quotes there)
+- A real pulse is part of the design (#6, #14); "Stop resisting pulsing animals" (#112).
+- Containment over caution: a board fault stops pulses only when the board is dangerous (#131).
+- Escaped cows are guided home with sound then a pulse, silent when they turn (#112); a cow outside a newly sent fence,
+  or escaped and within 5 m, hears the way-home sound only (#123, #124); a moving fence has an outer ring (#111).
+- Cattle 1 J stored ceiling, ~1.6 J on a failed OV cut accepted (#113). No hardware rate limit: firmware limits are
+  enough (2026-12-08). Pulsing on firmware defaults before the ranch config arrives is fine (2026-12-08).
+- Fence logic on the collar (#4); the pulse is never commanded over the air.
+
+**What is built** (code is the truth; values in `firmware/common/include/op/limits.hpp`, which labels them PROPOSED
+(Claude, gap audit #30-#42))
+- Compile-time limits, not settable over the air: 2 pulses per event, 20 per rolling day, 5 s minimum interval,
+  audio 5-20 s, zones 5-50 m, 3 levels (0.25 / 0.5 / 1.0 J), fix quality before a pulse (HDOP ≤ 2, ≥ 6 satellites).
+- A pulse needs the audio scale first and outward heading (a standing cow is never pulsed); escape after 3 zones.
+- Pulse off: battery under 15 %, cell over 60 °C, stale GPS, no valid fence. Board faults: #131 (latch only on over
+  voltage, charged with no ARM, uncommanded drop); lockout at the species energy ceiling (#132, PROPOSED, applied).
+- Pulse board v1: OV cut 322-345 V, TVS backup 400-442 V, FIRE interlock while charging, 1 A charger fuse, dump
+  resistors, charged lamp (`hardware/stimulus/STATE.md`).
+
+**Conflicts and unclear provenance** (for the owner)
+- The firmware limits above were never chosen by the owner; AGENTS.md calls them core rules.
+- "Pulse only after the full audio escalation" vs the way-home 3 s beep then pulse (#112).
+- "Safe state on fault" (old core rule) vs #131.
+- "Hardware energy cap firmware cannot exceed" vs a two-tier cap (OV cut 1 J, TVS ~1.6 J, #113).
+- 1 J per pulse or per shock (#113 open; built per pulse).
+- No recorded owner choice behind: keep a physical perimeter along roads; train inside a physical fence; audio-only
+  sessions before any pulse (a note under #6, source not recorded); daily skin and fit checks; measure pulse output
+  before animal use.
 
 ## 8. Phases
-What's next: [ROADMAP.md](ROADMAP.md), then [PLAN.md](PLAN.md) §3 (#102).
+[ROADMAP.md](ROADMAP.md), then [PLAN.md](PLAN.md).
 
 ## 8b. Base specs to build from
 - firmware/docs/firmware-spec.md — HAL, loop, geofence engine, cue state machine, hard limits, power policy, logging
@@ -110,10 +130,9 @@ What's next: [ROADMAP.md](ROADMAP.md), then [PLAN.md](PLAN.md) §3 (#102).
 ## 9. Open items
 | Item | Notes |
 |---|---|
-| Dev board | Seeed Wio Tracker L1 (#101, owner, 2026-12-01). The Heltec was a Claude pick, never the owner's |
 | Base power | Pi 4 on hand (owner, 2026-11-26). Open: is there power where the antenna goes, or does it need solar |
 | Report interval and LoRa params | 5/10/15 min; BW500 chosen (2026-12-08, FCC single-channel case); SF9 (default) vs SF8 at the range test |
-| Pulse stage design | Topology OPEN; owner's proposal is an SCR capacitor-discharge fence charger, dialed back (#43, owner leaning). Also open: energy target per species, electrode design (chains for cattle, through-wool for sheep), measurement method |
+| Pulse stage | v1 designed (SCR discharge into an output transformer, #116), not ordered. Open: T2 core (EI steel or nanocrystalline), electrodes (Monil-style bars, LEANING), measurement method |
 | Time commitment | Owner unsure |
 | Name | **Fencecraft** (#10). Code, paths, the demo and most docs still say Open Pasture, which is another project's name |
 | Licenses | Repo GPL-3.0-or-later; third-party code checked per decision #29 |

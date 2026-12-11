@@ -41,7 +41,7 @@ the most, in order, with cost. Then, **only if he wants it recorded**, write `do
 - his answers as **LEANING (owner)**, your calls as **PROPOSED (Claude)**, unknowns as **OPEN (test)** or
   **OPEN (specialist)**;
 - per subsystem: lean, why, against it, what settles it;
-- **no rows in `decisions.md` and nothing in its "Live now" list**: reasoning, not rulings. A lean becomes a decision
+- **no rows in `decisions.md`**: reasoning, not rulings. A lean becomes a decision
   only when he says so.
 
-Add a row to `docs/README.md` and a short pointer section in `PLAN.md`.
+Add one line pointing to it in `PLAN.md`.

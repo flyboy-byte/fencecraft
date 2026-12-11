@@ -6,7 +6,7 @@ use, not a set of pass/block gates; nothing here approves or forbids anything, a
 owner's call. Written after four review rounds on rev A, for v1 (rev B) and later boards. If the owner adopts it, it
 gets a row in [../../../docs/decisions.md](../../../docs/decisions.md). Companions: [electrical-math-workbook.md](electrical-math-workbook.md)
 (the arithmetic, worked on this board) and [parts-selection-method.md](parts-selection-method.md) (choosing, checking,
-ordering and second-sourcing parts). Who does what across agents: [../../../docs/agent-roles.md](../../../docs/agent-roles.md).
+ordering and second-sourcing parts). Who does what across agents: [agent-roles (PROPOSED, archived)](../../../docs/history/agent-roles-proposed-2026-12-10.md).
 
 Evidence tags used everywhere (same as the rest of the repo, plus one):
 **DOC** read in a datasheet or standard · **sim** a simulation of the *real* circuit · **phys** measured on hardware ·
@@ -141,7 +141,7 @@ The project's constraint (owner, no reference gear) is a design input, not a def
 | Insulation and creepage of T2 | Cannot with a meter | A megohm/hipot tester or a borrowed HV probe | An open question; whom to borrow it from is the owner's call |
 
 ## 8. How reviews are split (what each can verify)
-Principle from [agent-roles.md](../../../docs/agent-roles.md): split by what each can verify; the author never signs off
+Principle from [agent-roles.md](../../../docs/history/agent-roles-proposed-2026-12-10.md) (archived): split by what each can verify; the author never signs off
 their own work; the owner decides what to do with findings.
 
 | Review | Done by | Needs | Output |

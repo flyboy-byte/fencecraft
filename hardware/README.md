@@ -1,6 +1,6 @@
-# Hardware room (pulse board, paused)
+# Hardware room (pulse board, collar top unit)
 
-The one custom part: the pulse (stimulus) board, the project's go/no-go (#50). Paused with the rest of the hardware (#58); the collar's brain is an off-the-shelf board (Wio Tracker L1, #101, see the collar room).
+The one custom part: the pulse (stimulus) board, the project's go/no-go (#50). Active and the dominant priority (#117, #133): v1 released, not ordered (state: `stimulus/STATE.md`). The collar's brain is an off-the-shelf board (Wio Tracker L1, #101, see the collar room).
 
 ## Run it
 Start at [stimulus/README.md](stimulus/README.md) (read order, folder map, how to run the checks and get the datasheets).

@@ -77,12 +77,12 @@ Server (Pi or cloud): engine -> PostgreSQL/PostGIS -> API -> phone app, alerts
 
 <br>
 
-Every choice, who made it and why: [docs/decisions.md](docs/decisions.md) (the "Live now" list first). Nothing is
+Every choice, who made it and why: [docs/decisions.md](docs/decisions.md) (active decisions only). Nothing is
 locked: owner choices are marked CHOSEN, his ideas LEANING, an agent's suggestions PROPOSED.
 
 | Chosen by the owner | Still open |
 |---|---|
-| Real collars to sell; software first | Pulse transformer (core and winding) |
+| Real collars to sell; the pulse board first | Pulse transformer (core and winding) |
 | Cattle; own firmware and radio protocol, not Meshtastic | Radio spreading factor (SF9 or SF8, at a range test) |
 | Collar board: Seeed Wio Tracker L1; Zephyr | Base power at the antenna site |
 | LoRa, US 915 MHz, 500 kHz channel | Enclosure, strap and electrodes (wait for real hardware) |

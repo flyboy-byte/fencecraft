@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""F24c (PLAN §4b, docs/build-sheets.md W4): what move mode costs in airtime and battery at 1-10 minute reports.
+"""F24c (PLAN §4b, docs/history/build-sheets-2026-12-02.md W4): what move mode costs in airtime and battery at 1-10 minute reports.
 
     python tools/airtime.py            # the tables in sim/docs/guided-move.md "Move mode numbers"
 

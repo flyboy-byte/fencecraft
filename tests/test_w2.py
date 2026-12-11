@@ -1,4 +1,4 @@
-"""W2 (docs/build-sheets.md, 2026-12-02): F4 re-send a stored fence, F10 learned_before, F12 rotation preflight,
+"""W2 (docs/history/build-sheets-2026-12-02.md, 2026-12-02): F4 re-send a stored fence, F10 learned_before, F12 rotation preflight,
 F15 escape alerts by collar time, F16 a late report doesn't double-count, F17 paddock history by fence ran,
 F18 battery trend from her own reports. Codex repros from #59-#61 where there was one."""
 from conftest import fresh_db, postgres  # noqa: F401

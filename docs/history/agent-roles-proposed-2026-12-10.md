@@ -1,3 +1,5 @@
+> **Archived 2026-12-11** (docs simplification, owner). A verbatim snapshot: engineering evidence and reasoning as written then. Links inside are as they were. Not current: read the live file instead.
+
 # Who does what: Claude, Codex, ChatGPT and Logan
 
 PROPOSED (Claude, 2026-12-10), for the owner to accept or change. Nothing here is a decision until it has a row in

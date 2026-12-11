@@ -13,11 +13,9 @@ question anything, this page and past decisions included. Rewritten 2026-12-09 (
 
 ## 2. Before you start
 1. **Pin a commit:** `git rev-parse --short HEAD`. Every finding is about that commit.
-2. **Read, in order:** `AGENTS.md` ("In 60 seconds"), `ROADMAP.md`, `PLAN.md`, the "Live now" list in
-   `docs/decisions.md`. Then only the room you're reviewing (`docs/README.md` lists the rooms).
-3. **Known and accepted:** PLAN.md's "Decided" sections and "Live now". Challenge them if you have new evidence; don't
-   re-report them without it.
-4. **The rules that don't bend** are in `CONTRIBUTING.md`. A finding that one of them is broken is always a BLOCKER.
+2. **Read** `AGENTS.md` (read order and core design rules), then only the room you're reviewing.
+3. **Known and accepted:** `docs/decisions.md`. Challenge a row if you have new evidence; don't re-report it without.
+4. A finding that a core design rule (AGENTS.md) is broken is always a BLOCKER.
 
 ## 3. How to work
 - **Don't edit the project.** Propose the smallest fix in the finding; the owner decides.
@@ -45,9 +43,7 @@ tools/local-ranch.sh up 10                                       # the simulated
   own review folder and template; follow [hardware/stimulus/review/README.md](../../hardware/stimulus/review/README.md).
 - **First line:** your one-sentence verdict.
 - **Then:** what you covered and didn't, then findings, most severe first.
-- **Add a row** to the audits table in `docs/README.md`.
-- **How it arrives:** the owner's own agents commit it to `main`; anyone else opens a pull request with only that file
-  and the index row (the PR template asks the questions).
+- **How it arrives:** the owner's own agents commit it to `main`; anyone else opens a pull request with only that file.
 
 ## 5. After the report (triage)
 Findings are proposals. The owner picks what gets done. Each report gets a **Triage** section at its end, filled in by
@@ -75,4 +71,4 @@ When about a quarter of your budget is left, stop starting new checks and write 
 ```
 
 ## Past reports
-Indexed in [docs/README.md](../README.md) (older ones in `docs/history/audits/`).
+This folder; older ones in `docs/history/audits/`. Each file's first line is its verdict.

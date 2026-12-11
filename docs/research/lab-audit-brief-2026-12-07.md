@@ -71,7 +71,7 @@ Buckets: 688 clean; flagged 232 (F1-F7; F7 needs a check, F4 has no numbers); th
   assumptions. The one measurement that would help most is Q15 (a real GPS log).
 
 ## Faults in the lab itself
-All in [open-items](../open-items.md) "Test lab findings" (O71-O84 for the lab; O72 closed).
+All in [open-items](../history/open-items-to-2026-12-07.md) "Test lab findings" (O71-O84 for the lab; O72 closed).
 
 ## Where to write
 One report, `docs/audits/<model>-lab-<YYYY-MM-DD>.md`, findings as proposals (`file:line`, what is wrong, how to

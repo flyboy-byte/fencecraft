@@ -46,7 +46,7 @@ status = "evidence"
 question = "G1b: false warnings for a cow well inside a strip at 3 m GPS error"
 verdict = "About 25 warnings a day she can't make sense of (Q11)"
 trust = "Same GPS model caveat as G1."
-docs = ["docs/research/gps-and-gallagher-parity-2026-12-04.md", "docs/open-items.md"]
+docs = ["docs/research/gps-and-gallagher-parity-2026-12-04.md", "docs/history/open-items-to-2026-12-07.md"]
 
 [ranch-year-2026-12-04-nm]
 kind = "ranch-year"
@@ -69,7 +69,7 @@ status = "evidence"
 question = "Q13: gnss_mode 0 against 1 over a ranch year, seed 1 (mode 0 arm)"
 verdict = "Worst winter collar 8 -> 16 days with mode 1; pulses +22 %; escapes 3 -> 9 (one seed)"
 trust = "Two seeds only; currents assumed."
-docs = ["firmware/docs/battery-estimate.md", "docs/open-items.md"]
+docs = ["firmware/docs/battery-estimate.md", "docs/history/open-items-to-2026-12-07.md"]
 
 [ranch-year-gnss-0-seed2-2026-12-05]
 kind = "ranch-year"
@@ -144,7 +144,7 @@ kind = "scoring"
 status = "evidence"
 question = "F8: refit fence behaviour off-band (B2, B4, G1), seed 4 runs"
 verdict = "Paused with the engine; not adopted (O22)"
-docs = ["docs/open-items.md"]
+docs = ["docs/history/open-items-to-2026-12-07.md"]
 
 [f8-reason-2026-12-04]
 kind = "scoring"
@@ -308,7 +308,7 @@ docs = ["tools/soak.py"]
 kind = "batch"
 status = "evidence"
 question = "W4 / F24c: radio loss at move-mode report rates, 100 collars"
-docs = ["docs/open-items.md"]
+docs = ["docs/history/open-items-to-2026-12-07.md"]
 
 [compare]
 kind = "batch"
@@ -442,7 +442,7 @@ docs = ["tools/fleet.py"]
 kind = "ops"
 status = "evidence"
 question = "Build receipts (what was built and checked)"
-docs = ["docs/build-sheets.md"]
+docs = ["docs/history/build-sheets-2026-12-02.md"]
 
 [release]
 kind = "ops"

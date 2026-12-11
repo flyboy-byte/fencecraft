@@ -1,6 +1,6 @@
 # Lab preliminary triage (2026-12-06 night)
 
-**Superseded 2026-12-07** by the [audit](../audits/opus-lab-2026-12-07.md); open items are in [open-items](../open-items.md) "Test lab findings". Kept as history: its "pressure" fix (low grass) turned out to remove pressure (O71).
+**Superseded 2026-12-07** by the [audit](../audits/opus-lab-2026-12-07.md); open items are in [open-items](../history/open-items-to-2026-12-07.md) "Test lab findings". Kept as history: its "pressure" fix (low grass) turned out to remove pressure (O71).
 
 Written by Claude from 509 valid random sims and about 30 paired runs (2 per axis, so every paired number is
 **INFERRED, not decision-grade**). Simulated cattle. Marginal tables mix settings, so they only point at things to pair.
