@@ -1,6 +1,6 @@
 # PLAN: the one state file
 
-**Live `4dd7e19` (2026-12-11, owner's word; 396 tests passed).** Fresh escape alerts skip a backlog, the demo models pulse board v1 (15 µF / 312 V), pulse records say what HIT saw, app wording fixes, map first-load fix. Earlier live: `e566c15` (firmware 3, walk page). Pulse board v1 released to `fab/B/`, not ordered; Wio pulse driver built, never run.
+**Live `2fa6b53` (2026-12-11, owner's word; 399 tests passed).** Off fence confirmed only once saved (#102); guided steps never lose a keep-out in fallback and wait for 2/3 of the herd before shrinking (#108, #130), a give-up never waits; strips never close the current one; a split into 3+ pieces is refused. Earlier live: `4dd7e19` (pulse board v1 numbers in the demo).
 
 This is the only file that says where Fencecraft stands and what is next. No other plan, handoff or open list. When
 something ships, breaks or is decided, change this file. History (every older plan, list, handoff and the detail behind
