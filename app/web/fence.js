@@ -449,7 +449,9 @@ export class FenceTab {
         status.time && h("div", {class: "muted"}, `Scheduled for ${status.time}`),
         h("div", { class: "bar", style: "margin:8px 0" }, part(d.running, "var(--ok)"), part(d.stored, "var(--series)"),
           part(d.waiting, "var(--warn)")),
-        h("div", {}, `${d.running} running · ${d.stored} stored · ${d.waiting} not yet received (of ${d.target})`),
+        h("div", {}, d.running === d.target ? `All ${d.target} collars have this fence`
+          : [`${d.running} of ${d.target} collars running it`, d.stored && `${d.stored} holding it for later`,
+            d.waiting && `${d.waiting} still to get it`].filter(Boolean).join(" · ")),
         f.current?.size && h("div", { class: "paddock-size" }, `${f.next ? "Now: " : ""}${paddockSize(f.current.size)}`),
         f.next?.size && h("div", { class: "paddock-size" }, `Next: ${paddockSize(f.next.size)}`),
         !this.herdMove.running && f.own?.map((own) => h("div", { class: "warn" }, `${own.collars.length === 1 ? "1 animal has" :

@@ -4,7 +4,7 @@ import { bars } from "./chart.js";
 import { weeklyReport } from "./report.js";
 import { moveFenceLabel, movePositionLabel, moveSummary, needsMoveCheck } from "./move.js";
 
-const battery = (c) => c.batt === null ? "–" : `${c.batt} %${c.flags & FLAG.charging ? " ⚡" : ""}`;
+const battery = (c) => c.batt === null ? "🔋 –" : `🔋${c.batt} %${c.flags & FLAG.charging ? " ⚡" : ""}`;
 
 // "Since you last looked" (A6): what happened on the ranch since this phone last opened Alerts, in ranch time.
 const LOOKED_KEY = `fencecraft-looked-${sandboxPage ? "mine" : "ranch"}`;
@@ -30,7 +30,7 @@ function summaryCard(app, animals, from) {
   const cow = (a, extra) => h("button", { class: "link", onclick: () => app.show(a.id) }, `${a.name}${extra}`);
   const line = (text, ...kids) => h("div", {}, text, ...kids);
   const fence = app.state.fence;
-  const tile = (n, label) => h("div", { class: "tile" }, h("b", {}, n), h("span", {}, label));
+  const tile = (n, label) => h("div", { class: "tile" }, h("b", {}, n), h("span", {}, n === 1 ? label.replace(/s$/, "") : label));
   return h("section", { class: "card digest" },
     h("div", { class: "eyebrow" }, `Since you last looked · ${ago(from, now).replace(/ ago$/, "")}`),
     h("div", { class: "tiles" }, tile(sum("warnings"), "warnings"), tile(sum("pulses"), "pulses"),
@@ -83,7 +83,7 @@ export async function alertsView(app) {
     return h("div", { class: `item alert${done ? " done" : ""}` },
       h("span", { class: `lead tag ${tone}` }, icon(ALERT_ICON[a.type] ?? "alerts")),
       h("span", { class: "title" }, grouped ? a.message : ALERT_TITLES[a.type] ?? a.type),
-      h("span", { class: "sub" }, `${grouped ? "" : `${a.message} · `}${ago(a.t, now)}${a.cleared ? " · over" : a.acked ? " · seen" : ""}${PHONE[a.phone] ?? ""}`),
+      h("span", { class: "sub" }, `${grouped ? "" : `${a.message} · `}${ago(a.t, now)}${a.cleared ? " · resolved" : a.acked ? " · seen" : ""}${PHONE[a.phone] ?? ""}`),
       h("span", { class: "end" },
         a.collar_id !== null && h("button", { class: "ghost", "aria-label": `Show ${a.message} on the map`,
           onclick: () => app.show(a.collar_id) }, "Map"),
@@ -802,7 +802,7 @@ export async function moreView(app) {
           h("button", { class: v === hours ? "on" : "", "aria-pressed": String(v === hours),
             onclick: () => { app.historyHours = v; app.refresh(true); } }, t)))),
     h("div", { class: "tiles" }, ...[["warnings", "warnings"], ["pulses", "pulses"], ["escapes", "escapes"]]
-      .map(([k, t]) => h("div", { class: "tile" }, h("b", {}, String(total(k))), h("span", {}, t)))),
+      .map(([k, t]) => h("div", { class: "tile" }, h("b", {}, String(total(k))), h("span", {}, total(k) === 1 ? t.replace(/s$/, "") : t)))),
     h("section", { class: "card" }, h("div", { class: "eyebrow" }, "Warnings per animal, each hour"), warnings,
       h("div", { class: "muted note" }, "Dashed lines: a fence change. Watch the herd learn the new line.")),
     h("section", { class: "card" }, h("div", { class: "eyebrow" }, "Pulses, whole herd, each hour"), pulses),

@@ -65,7 +65,8 @@ export class MoveHerd {
     if (this.running) return this.progress(this.running);
     if (!plan || this.app.state.ranch_time - plan.ended >= RECENT_S) return null;
     return h("section", { class: "card move" },
-      h("p", {}, h("b", {}, `${ENDED[plan.state]}: move to ${plan.name}`)),
+      h("p", {}, h("b", {}, `${ENDED[plan.state]}: move to ${plan.name}`),
+        h("span", { class: "muted" }, ` · ${ago(plan.ended, this.app.state.ranch_time)}`)),
       plan.reason && h("p", { class: "muted" }, plan.reason));
   }
 

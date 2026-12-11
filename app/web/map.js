@@ -255,6 +255,7 @@ export class RanchMap {
     const lat = f.rings[0][0][1];
     const px = (z) => f.zone_width_m / (78271.517 * Math.cos(lat * Math.PI / 180) / 2 ** z);
     const stops = (k) => ["interpolate", ["exponential", 2], ["zoom"], 8, px(8) * k, 20, px(20) * k];
+    if (!this.map.getLayer("zone")) return; // style still loading: the next refresh sets the band
     this.map.setPaintProperty("zone", "line-width", stops(1));
     this.map.setPaintProperty("zone", "line-offset", stops(-0.5));
     if (!this.fitted) this.fit(f.rings[0]);
