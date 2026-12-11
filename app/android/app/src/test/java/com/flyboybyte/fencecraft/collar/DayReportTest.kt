@@ -20,12 +20,13 @@ class DayReportTest {
         }
         val r = DayReport.compute(old + day)!!
         val usable = r.findings.first { it.title == "Usable fixes" }
-        assertEquals("9 of 10 tries (90 %)", usable.value)
+        assertEquals("9 of 10 tries (90 %), one every 1 min", usable.value)
         assertEquals(Report.Level.WATCH, usable.level)
         val ttf = r.findings.first { it.title == "Time to a fix" }
         assertEquals("median 4 s, 90 % within 12 s", ttf.value)
         assertEquals(Report.Level.OK, ttf.level)
         assertTrue(ttf.feeds.contains("battery_budget.py"))
+        assertTrue(ttf.meaning.contains("warmer than a collar's"))  // no intervalMs in the start record: read as 1 min
         assertEquals(Report.Level.WATCH, r.findings.first { it.title == "Fix accuracy" }.level)  // 2 of 9 at 15 m
         assertTrue(r.findings.first { it.title == "Longest without a fix" }.meaning.contains("low accuracy 1"))
     }

@@ -36,7 +36,6 @@ class LoggerService : Service() {
         const val ACTION_MARK = "com.flyboybyte.fencecraft.LOG_MARK"
         const val MARK_LABEL = "label"
         private const val ACTION_STOP = "com.flyboybyte.fencecraft.LOG_STOP"
-        private const val INTERVAL_MS = 60_000L
         private const val TIMEOUT_MS = 20_000L
 
         var running = false
@@ -57,6 +56,7 @@ class LoggerService : Service() {
     private val battery by lazy { getSystemService(BatteryManager::class.java) }
     private var wakeLock: PowerManager.WakeLock? = null
     private var session = ""
+    private var intervalMs = 60_000L  // Prefs.logEveryMin: 1 (more tries a day) or 5 (the collar's routine fix)
     private var attemptStartedMs: Long? = null
     private var lastRejection: String? = null
     private var lastAccuracy: Float? = null
@@ -117,9 +117,10 @@ class LoggerService : Service() {
             stopSelf()
             return
         }
+        intervalMs = Prefs.logEveryMin(this) * 60_000L
         session = UUID.randomUUID().toString()
         if (!append(record("start").put("schema", 1).put("provider", LocationManager.GPS_PROVIDER)
-                .put("intervalMs", INTERVAL_MS).put("timeoutMs", TIMEOUT_MS)
+                .put("intervalMs", intervalMs).put("timeoutMs", TIMEOUT_MS)
                 .put("maxAccuracyM", MAX_ACCURACY_METRES.toDouble()).put("maxFixAgeMs", MAX_FIX_AGE_MS))) return
 
         // The same screen-off tradeoff as 0.2.0. GPS itself is requested only during attempts.
@@ -185,7 +186,7 @@ class LoggerService : Service() {
         if (location != null) kept++ else skipped++
         detail = if (reason == null) "Last fix kept" else "Last attempt: " + reason.replace('_', ' ')
         notifications.notify(2, notification())
-        handler.postDelayed(startAttempt, (INTERVAL_MS - elapsed).coerceAtLeast(0))
+        handler.postDelayed(startAttempt, (intervalMs - elapsed).coerceAtLeast(0))
     }
 
     private fun clearAttempt() {

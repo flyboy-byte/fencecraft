@@ -26,4 +26,7 @@ object Prefs {
     // Which mode the screen shows: "collar" (the firmware on a fence) or "log" (the GPS day logger).
     fun mode(ctx: Context) = p(ctx).getString("mode", "collar")!!
     fun setMode(ctx: Context, m: String) = p(ctx).edit().putString("mode", m).apply()
+    // GPS log: minutes between fix tries. 5 is the collar's routine fix (the battery budget's case), 1 gives more tries.
+    fun logEveryMin(ctx: Context) = p(ctx).getInt("logEvery", 5)
+    fun setLogEveryMin(ctx: Context, m: Int) = p(ctx).edit().putInt("logEvery", m).apply()
 }

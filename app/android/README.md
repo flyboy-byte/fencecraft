@@ -7,7 +7,8 @@ the firmware against real GPS without having to sit with the walk page). **Not y
 
 Two modes since 0.3.0 (owner, 2026-12-11), switched at the top; only one runs at a time:
 - **Collar:** the firmware on a fence you set (below).
-- **GPS log** (Codex PR #110): a normal day in a pocket, no fence. About once a minute it asks the GPS for up to 20 s and
+- **GPS log** (Codex PR #110): a normal day in a pocket, no fence. Every 5 min (the collar's routine fix, the default)
+  or every minute (more tries; owner, 2026-12-11: both) it asks the GPS for up to 20 s and
   keeps a fix good to 25 m and at most 5 s old (`FixQuality.kt`); a miss is written with its reason, satellites used,
   airplane mode and battery. Notes mark the time ("went inside"). Export saves `fencecraft-gps-log.jsonl`. Answers:
   how often does a pocketed phone get a usable fix through a day, where does it miss, and what does a minute's GPS cost.

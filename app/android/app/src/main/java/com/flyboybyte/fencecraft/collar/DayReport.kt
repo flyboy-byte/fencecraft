@@ -10,7 +10,6 @@ object DayReport {
     // tools/battery_budget.py: a routine hot fix keeps the GNSS on 5 s at 25 mA; 5-minute fixes cost 10 mAh/day.
     private const val BUDGET_FIX_S = 5.0
     private const val GNSS_MA = 25.0
-    private const val ROUTINE_FIXES_PER_DAY = 288.0  // one every 5 min
     private const val ZONE_M = 10.0                   // the default warning zone
     private const val PULSE_ACC_M = 5.0               // collar.js: HDOP ≈ accuracy / 2.5; PULSE_HDOP_MAX 2.0
 
@@ -23,6 +22,7 @@ object DayReport {
         val t0 = recs.first().getLong("utcMs")
         val t1 = recs.last().getLong("utcMs")
         val hours = (t1 - t0) / 3.6e6
+        val everyMin = start.optLong("intervalMs", 60_000L) / 60_000.0
         val kept = tries.filter { it.optString("result") == "fix" }
         val f = ArrayList<Report.Finding>()
         fun pct(x: Double) = "%.0f %%".format(x * 100)
@@ -30,7 +30,7 @@ object DayReport {
 
         // 1. How often a minute's try gets a usable fix: without one the collar is in safe state.
         val rate = kept.size / tries.size.toDouble()
-        f += Report.Finding("Usable fixes", "${kept.size} of ${tries.size} tries (${pct(rate)})",
+        f += Report.Finding("Usable fixes", "${kept.size} of ${tries.size} tries (${pct(rate)}), one every ${"%.0f".format(everyMin)} min",
             "A collar without a usable fix is in safe state: no tone, no pulse. Misses here are time a cow is unfenced.",
             "SPEC.md safe state; limits.hpp fix thresholds",
             if (rate < 0.8) Report.Level.FLAG else if (rate < 0.95) Report.Level.WATCH else Report.Level.OK)
@@ -39,10 +39,13 @@ object DayReport {
         if (kept.isNotEmpty()) {
             val secs = kept.map { it.getLong("durationMs") / 1000.0 }
             val med = q(secs, 0.5)
-            val mah = ROUTINE_FIXES_PER_DAY * med * GNSS_MA / 3600
+            val perDay = 288.0  // the budget's routine case: a fix every 5 min
+            val mah = perDay * med * GNSS_MA / 3600
             f += Report.Finding("Time to a fix", "median %.0f s, 90 %% within %.0f s".format(med, q(secs, 0.9)),
                 "The battery budget assumes %.0f s per routine fix (≈%.0f mAh/day at one every 5 min); at this median it's ≈%.0f."
-                    .format(BUDGET_FIX_S, ROUTINE_FIXES_PER_DAY * BUDGET_FIX_S * GNSS_MA / 3600, mah) +
+                    .format(BUDGET_FIX_S, perDay * BUDGET_FIX_S * GNSS_MA / 3600, mah) +
+                    (if (everyMin < 5) " Tries were %.0f min apart, so the GPS stayed warmer than a collar's: run a day at 5 min to check the budget.".format(everyMin)
+                    else " Tries 5 min apart, as a collar's routine fix.") +
                     " A phone has network help the collar doesn't: the collar will be slower, not faster.",
                 "tools/battery_budget.py fix_s; firmware/docs/battery-estimate.md",
                 if (med > 2 * BUDGET_FIX_S) Report.Level.FLAG else if (med > BUDGET_FIX_S) Report.Level.WATCH else Report.Level.OK)

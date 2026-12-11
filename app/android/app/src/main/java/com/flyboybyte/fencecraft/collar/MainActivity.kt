@@ -57,6 +57,7 @@ class MainActivity : Activity() {
     private lateinit var logMain: Button
     private lateinit var logNote: Button
     private lateinit var logReport: LinearLayout
+    private lateinit var logEvery: List<Button>
     private var logReportFor = -1L
     private lateinit var tabs: List<Button>
     private val ui = Handler(Looper.getMainLooper())
@@ -236,7 +237,7 @@ class MainActivity : Activity() {
         }
         logStatus = text("", 15f, Color.WHITE)
         box.addView(logStatus)
-        box.addView(text("Carry the phone through a normal day. About once a minute it asks the GPS for up to 20 s and keeps a " +
+        box.addView(text("Carry the phone through a normal day. Every 5 min (or every minute) it asks the GPS for up to 20 s and keeps a " +
             "fix good to 25 m; a miss is logged with why (indoors, too rough, GPS off). No fence, no tones. Mark a note " +
             "when something changes (went inside, truck, airplane mode).", 13f, muted).apply { setPadding(0, dp(10), 0, 0) })
         addView(box, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(12) })
@@ -244,6 +245,10 @@ class MainActivity : Activity() {
             textSize = 17f; setTextColor(Color.WHITE); isAllCaps = false; typeface = Typeface.DEFAULT_BOLD
             setOnClickListener { if (LoggerService.running) stopService(Intent(this@MainActivity, LoggerService::class.java)) else startLog() }
         }
+        logEvery = listOf(5, 1).map { m -> small(if (m == 5) "Every 5 min (as a collar)" else "Every minute (more tries)") {
+            if (LoggerService.running) toast("Stop logging to change it") else { Prefs.setLogEveryMin(this@MainActivity, m); refresh() }
+        } }
+        addView(hrow(*logEvery.toTypedArray()))
         addView(logMain, LinearLayout.LayoutParams(MATCH_PARENT, dp(56)).apply { topMargin = dp(12) })
         logNote = small("Note the time") { note() }
         addView(logNote, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8) })
@@ -294,9 +299,11 @@ class MainActivity : Activity() {
         chip(if (on) "logging" else "not running", if (on) green else Color.rgb(70, 80, 74))
         logMain.text = if (on) "Stop logging" else "Start logging"
         logMain.background = round(if (on) Color.rgb(150, 40, 34) else green, 14)
+        val every = Prefs.logEveryMin(this)
+        logEvery.forEachIndexed { i, b -> b.background = round(if (listOf(5, 1)[i] == every) green else Color.rgb(44, 56, 49), 10) }
         val total = LoggerService.kept + LoggerService.skipped
         logStatus.text = listOf(
-            if (on) "Logging, about once a minute" else "Logging is off",
+            (if (on) "Logging" else "Logging is off") + ", a fix try every ${every.let { if (it == 1) "minute" else "$it min" }}",
             if (total > 0) "${LoggerService.kept} fixes kept · ${LoggerService.skipped} missed" +
                 " (${100 * LoggerService.kept / total} % usable)" else "",
             LoggerService.detail,
