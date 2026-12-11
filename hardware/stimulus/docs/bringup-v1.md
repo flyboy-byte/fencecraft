@@ -16,8 +16,8 @@ RSS). That reads 2.36-2.63 V at VCAP once the VCAP divider's own 1 % is included
 firmware target, so a normal charge always ends at the firmware's stop, never at the cut (was 311-340 V until 2026-12-09).
 
 **Two stages, because of the bare board (handling step 4):** some HV gaps inside parts (Q4 0.53 mm) are thin uncoated.
-**Stage 1** runs every sequencing test with the store stopped at **150 V or less**: `charge 140` / `pulse 140`
-(≤ 150 V with the reading up to 5 % low: Codex BP4; T4 checks it against the meter). **Stage 2** (the tests marked ★, full voltage) only after the HV side is conformal-coated. Running
+**Stage 1** runs every sequencing test with the store stopped at **150 V or less**: `charge 130` / `pulse 130`
+(≤ 141 V with the reading 5 % low, the dividers at their 1 % corners and a 10 MΩ meter on VCAP: Codex #115 C2, which showed 140 could reach 152 V; T4 checks reading against meter). **Stage 2** (the tests marked ★, full voltage) only after the HV side is conformal-coated. Running
 stage 2 bare, in dry air, is the owner's call to make knowingly; write it down if so.
 
 **Load, PROPOSED (Claude):** no output transformer exists yet (blocker 1), so a dummy primary load goes across P1 and P2:
@@ -60,11 +60,11 @@ or the overlay is wrong.
 | T1 | 1 | Unpowered: meter across J3 "1+" to "2-", then P1 (meter +) to J2 "2 GND" | resistance | J3: > 1 kΩ (rising is fine). P1 to J2 pin 2: rising toward ~1.9 MΩ; leads reversed, D4 reads as a diode |
 | T2 | 1 | Battery on J3, Wio wired and idle; **wait 5 minutes** (C3 soaks in) | battery current (meter in series with J3) | < 20 µA; higher: note it, don't fail (C3's leakage spec allows up to 500 µA) |
 | T3 | 1 | Wio idle 60 s, then the ARM wire pulled 30 s | `vcap`, and the meter on VCAP | < 0.05 V on the meter both times: an idle or open ARM never charges |
-| T4 | 1 | `charge 140` | the "reached" line; the 250 ms lines; the meter on J2 "5 VCAP" at the stop | reaches 140 V in under 3 s (no fault 5); meter × 133.8 and the printed V within 5 %; then < 30 V within 2 s (the dump). Write down the time. **fault 9 or stuck near 40 V:** T1's secondary is the other way round: `x`, discharge (handling step 3), move the two 0 Ω links from R200/R201 to R202/R203, repeat T4 |
-| T5 | 1 | `pulse 140` | the result line; the 10 Ω warms; one click | result 1 (fired), after < 30 V; nothing else hot. Result 2 (misfire): the SCR side, stop |
-| T6 | 1 | `charge 140`; while it charges (under 1 s) type `fire` | click; the "reached" line | **no click**, still reaches 140 V: the interlock holds FIRE off while ARM runs. A click: stop (Q6, R30, C8 side) |
-| T7 | 1 | `charge 140` again, pull the battery from J3 halfway | the lines; any click | no click; the collar faults (5 or 7) and ARM goes off; < 30 V within 2 s after |
-| T4★ | 2 | `run` (no stop, 60 s) | the per-second lines and the peak | peak 322-345 V (meter 2.36-2.63 V at VCAP): the OV cut holds, not firmware. **Levels off below 322 V:** the charger can't outrun the bleed (T1's winding capacitance): record the plateau. Record the peak and the seconds to it: the collar's `vmax_mv` goes a margin below it and its 3 s timeout is checked against it (owner 2026-12-11) |
+| T4 | 1 | `charge 130` | the "reached" line; the 250 ms lines; the meter on J2 "5 VCAP" at the stop | reaches 130 V in under 3 s (no fault 5); meter × 133.8 and the printed V within 5 %; then < 30 V within 2 s (the dump). Write down the time. **fault 9 or stuck near 40 V:** T1's secondary is the other way round: `x`, discharge (handling step 3), move the two 0 Ω links from R200/R201 to R202/R203, repeat T4 |
+| T5 | 1 | `pulse 130` | the result line; the 10 Ω warms; one click | result 1 (fired), after < 30 V; nothing else hot. Result 2 (misfire): the SCR side, stop |
+| T6 | 1 | `charge 130`; while it charges (under 1 s) type `fire` | click; the "reached" line | **no click**, still reaches 130 V: the interlock holds FIRE off while ARM runs. A click: stop (Q6, R30, C8 side) |
+| T7 | 1 | `charge 130` again, pull the battery from J3 halfway | the lines; any click | no click; the collar faults (5 or 7) and ARM goes off; < 30 V within 2 s after |
+| T4★ | 2 | `run` (no stop, 60 s) | the per-second lines and the peak | peak 322-345 V (meter 2.36-2.63 V at VCAP): the charger stopped inside the cut's window. **This alone does not prove the cut acted** (Codex #115 C1: a charger that balances its bleed near 333 V gives the same reading); a plateau that sits flat for 30 s or more with the per-second lines not moving is the most a meter shows. **Levels off below 322 V:** the charger can't outrun the bleed (T1's winding capacitance): record the plateau. Record the peak and the seconds to it: the collar's `vmax_mv` goes a margin below it and its 3 s timeout is checked against it (owner 2026-12-11) |
 | T5★ | 2 | `pulse 312` (or a margin under T4★'s peak) | as T5 | as T5 |
 | T7★ | 2 | `charge 312`, no fire | the 250 ms lines | < 30 V within 2 s |
 

@@ -154,6 +154,6 @@ hardware-only unknowns.
 
 | Finding | Status | Where it went / why |
 | --- | --- | --- |
-| C1 | open | Require a causal OV-path check, not plateau-only acceptance |
-| C2 | open | Complete the revised stage-1 voltage error budget |
-| C3 | open | Specify `p` while FULL is active and record pre-FIRE voltage |
+| C1 | taken in part (Claude, 2026-12-11) | T4★ no longer claims the cut acted; it says the charger stopped inside the window. A causal OV-path test (forcing U2 → Q3 → U1) is not added: the owner has asked for no more bench apparatus, and it needs no copper change, so it can be written later if wanted |
+| C2 | fixed | Stage 1 now stops at `charge 130` / `pulse 130`: ≤ 141 V at the same corner (130 × 152.13 / 140.5) |
+| C3 | closed by the drive change | The ESP32 sketch is retired (owner, 2026-12-11, d2bc88f); bring-up runs on a Wio with the collar firmware. T5★ is `pulse 312`: the sequencer stops ARM itself, and the result line prints the pre-FIRE voltage |

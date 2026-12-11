@@ -162,6 +162,8 @@ Owner: no "ready" without the table (verified / board-only / not checked), fear 
   `charge`/`pulse` use the real PulseSequencer). Builds for the Wio; never run. ESP32 sketch retired. Buy a Wio with the board.
 - **Board faults no longer silence a collar (#131, owner 2026-12-11):** slow charge, no rise or a failed save skip one pulse
   and alert; only over voltage, charged-on-its-own or an uncommanded drop latch. 67 host tests pass.
+- Codex PRs #115 (order assessment: yes-after) and #116 (startup interlock) merged and triaged: stage 1 now 130 V
+  (C2), T4★ wording (C1), C3 closed by the Wio drive, S1 noted (firmware never fires during ARM start). No copper change.
 - v1 re-released at 92ce20b (owner): Q1 AO3422, R35 land; patched in place (tracks identical), rebuild check, schematic and
   renders rebuilt, 20/20; Codex's delta check clean (D1 RISK accepted, T0 joint check).
 - Next: the owner pastes `hardware/stimulus/review/PROMPT-assess-v1-2026-12-11.md` to an outside model; then the order call.

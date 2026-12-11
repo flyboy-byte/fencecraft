@@ -119,4 +119,4 @@ check lets earlier manufacturing evidence carry forward; it does not expand its 
 
 | Finding | Status | Where it went / why |
 | --- | --- | --- |
-| S1 | open | Explicit startup/restart qualification for the pump-based interlock and bench coverage |
+| S1 | noted, no change (Claude, 2026-12-11) | The collar firmware already keeps FIRE low through ARM start: the sequencer sends FIRE only in SETTLE, ≥ 80 ms after ARM stops (`stim.cpp`), never while charging. The interlock is a backstop for a firmware fault, not the first line; its startup gap is recorded here. Bench T6 types `fire` by hand well after start, so it tests the settled interlock only, as Codex says. No copper change |
