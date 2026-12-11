@@ -10,5 +10,66 @@
 		/* The charger's status lines: v4.5.0's GPIO charger driver only has an enable pin */
 		charging-gpios = <&gpio1 13 GPIO_ACTIVE_LOW>;
 		charge-done-gpios = <&gpio1 15 GPIO_ACTIVE_LOW>;
+		/* Pulse board v1 (hardware/stimulus, J1): FIRE on pad 10, VCAP on pad 02 (AIN0), HIT on pad 29 (AIN5).
+		 * Pads INFERRED from Seeed's drawing (hardware/stimulus/STATE.md, v1 topic 4): check on a Wio in hand
+		 * before connecting a board. Used only with CONFIG_FC_PULSE_BOARD=y. */
+		fire-gpios = <&gpio0 10 GPIO_ACTIVE_HIGH>;
+		io-channels = <&adc 0>, <&adc 5>;
+		io-channel-names = "vcap", "hit";
+	};
+	/* ARM: the 40 kHz charge wave on pad 09, its own PWM instance (the buzzer has pwm0) */
+	pulse_arm: pulse-arm {
+		compatible = "pwm-leds";
+		arm_pwm: arm {
+			pwms = <&pwm1 0 PWM_USEC(25) PWM_POLARITY_NORMAL>;
+		};
+	};
+};
+
+/* Pads 09 and 10 are the NFC antenna pins: GPIOs once NFC is off */
+&uicr {
+	nfct-pins-as-gpios;
+};
+
+&pinctrl {
+	pwm1_default: pwm1_default {
+		group1 {
+			psels = <NRF_PSEL(PWM_OUT0, 0, 9)>;
+		};
+	};
+	pwm1_sleep: pwm1_sleep {
+		group1 {
+			psels = <NRF_PSEL(PWM_OUT0, 0, 9)>;
+			low-power-enable;
+		};
+	};
+};
+
+&pwm1 {
+	status = "okay";
+	pinctrl-0 = <&pwm1_default>;
+	pinctrl-1 = <&pwm1_sleep>;
+	pinctrl-names = "default", "sleep";
+};
+
+/* VCAP (store / 133.8) and HIT, 0-3.3 V: gain 1/6 on the 0.6 V reference reads to 3.6 V */
+&adc {
+	channel@0 {
+		reg = <0>;
+		zephyr,gain = "ADC_GAIN_1_6";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,vref-mv = <600>;
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_MICROSECONDS, 40)>;
+		zephyr,input-positive = <NRF_SAADC_AIN0>;
+		zephyr,resolution = <12>;
+	};
+	channel@5 {
+		reg = <5>;
+		zephyr,gain = "ADC_GAIN_1_6";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,vref-mv = <600>;
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_MICROSECONDS, 10)>;
+		zephyr,input-positive = <NRF_SAADC_AIN5>;
+		zephyr,resolution = <12>;
 	};
 };

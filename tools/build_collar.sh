@@ -3,6 +3,7 @@
 #   tools/build_collar.sh            # sets up Zephyr the first time (~2 GB in runs/zephyr, git-ignored), then builds
 #   tools/build_collar.sh base       # the base radio on a second L1 instead (firmware/base_l1)
 #   FC_LORA_SF=8 tools/build_collar.sh   # another LoRa setting (also FC_LORA_BW_KHZ); collar and base must match
+#   FC_PULSE_BOARD=y tools/build_collar.sh   # the collar drives pulse board v1 (bench only; pads INFERRED, overlay)
 # Output: runs/zephyr/build-collar/zephyr/zephyr.uf2 (double-tap reset on the board, copy it to the USB drive).
 # Needs: python3, cmake, ninja, dtc and the GNU Arm compiler (arm-none-eabi-gcc); the Zephyr SDK isn't needed.
 set -euo pipefail
@@ -22,7 +23,8 @@ git -C "$top/zephyr" checkout -q "$ZEPHYR_REF"
 export ZEPHYR_TOOLCHAIN_VARIANT=gnuarmemb GNUARMEMB_TOOLCHAIN_PATH=${GNUARMEMB_TOOLCHAIN_PATH:-/usr}
 export ZEPHYR_BASE="$PWD/$top/zephyr" PATH="$PWD/$top/.venv/bin:$PATH"
 (cd "$top" && west build -p auto -b wio_tracker_l1 ../../firmware/$APP -d build-$APP -- \
-    -DCONFIG_FC_LORA_SF=${FC_LORA_SF:-9} -DCONFIG_FC_LORA_BW_KHZ=${FC_LORA_BW_KHZ:-500}) > "$top/build-$APP.log" 2>&1 \
+    -DCONFIG_FC_LORA_SF=${FC_LORA_SF:-9} -DCONFIG_FC_LORA_BW_KHZ=${FC_LORA_BW_KHZ:-500} \
+    $([ "$APP" = collar ] && echo "-DCONFIG_FC_PULSE_BOARD=${FC_PULSE_BOARD:-n}")) > "$top/build-$APP.log" 2>&1 \
   || { tail -30 "$top/build-$APP.log"; exit 1; }
 if grep -E "firmware/(collar|base_l1|common)/[^ ]*:[0-9]+:[0-9]+: (warning|error)" "$top/build-$APP.log"; then
   echo "$APP: warnings in our code"; exit 1

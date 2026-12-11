@@ -60,12 +60,13 @@ class BoardHal final : public op::CollarHal, public op::RadioHal, public op::Sti
   bool rx_open() override;
   int recv(uint8_t* buf, size_t max, op::RxMeta& meta) override;
 
-  // StimHal: no pulse stage on this board
-  void set_arm(bool) override {}
-  void fire_edge() override {}
-  // Pulse board A, when fitted: store mV = 133.8 x the VCAP_ADC pin mV (4 x 2.74 MOhm over 82.5 kOhm, R27 since
-  // 2026-12-09; was 110.6 with 100 kOhm). hardware/stimulus/STATE.md P13.
-  uint32_t vcap_mv() override { return 0; }
+  // StimHal: pulse board v1 on J1 with CONFIG_FC_PULSE_BOARD (board_hal.cpp); without it ARM and FIRE are never
+  // driven, V_CAP reads 0 and the sequencer faults on its first charge, so the collar runs audio-only.
+  void set_arm(bool on) override;
+  void fire_edge() override;
+  // Store mV = 133.8 x the VCAP_ADC pin mV (4 x 2.74 MOhm over 82.5 kOhm, R27 since 2026-12-09). STATE.md P13.
+  uint32_t vcap_mv() override;
+  int32_t hit_mv() override;
 
   // Called from driver callbacks (other contexts)
   void on_rx(const uint8_t* data, uint16_t size, int16_t rssi, int8_t snr);
@@ -73,7 +74,7 @@ class BoardHal final : public op::CollarHal, public op::RadioHal, public op::Sti
 
   // Bits of failed_
   enum Part : uint32_t { P_LORA = 1, P_GNSS = 2, P_GNSS_PM = 4, P_BUZZER = 8, P_VBATT = 16, P_CHARGER = 32,
-                         P_TEMP = 64, P_NVS = 128 };
+                         P_TEMP = 64, P_NVS = 128, P_PULSE = 256 };
 
  private:
   int radio_mode(bool tx);

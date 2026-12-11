@@ -2,6 +2,7 @@
 
 #include <cstring>
 
+#include <zephyr/drivers/adc.h>
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/drivers/gnss.h>
 #include <zephyr/drivers/sensor.h>
@@ -23,6 +24,30 @@ const struct device* const kTemp = DEVICE_DT_GET(DT_NODELABEL(temp));
 const struct pwm_dt_spec kBuzzer = PWM_DT_SPEC_GET(DT_ALIAS(buzzer0));
 const struct gpio_dt_spec kGnssEnable = GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), gnss_enable_gpios);
 const struct gpio_dt_spec kCharging = GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), charging_gpios);
+
+#if CONFIG_FC_PULSE_BOARD
+// Pulse board v1 (hardware/stimulus): pads in boards/wio_tracker_l1.overlay, INFERRED until checked on a Wio.
+const struct pwm_dt_spec kArm = PWM_DT_SPEC_GET(DT_NODELABEL(arm_pwm));
+const struct gpio_dt_spec kFire = GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), fire_gpios);
+const struct adc_dt_spec kVcap = ADC_DT_SPEC_GET_BY_NAME(DT_PATH(zephyr_user), vcap);
+const struct adc_dt_spec kHit = ADC_DT_SPEC_GET_BY_NAME(DT_PATH(zephyr_user), hit);
+// ARM as the bench drive runs it (hardware/stimulus/docs/bench-drive-a.md): 40 kHz, 1.71 us high, so the charger's
+// 0.8 A cut ends every cycle down to a 2.73 V cell. 0 % duty is a held low: disarmed.
+constexpr uint32_t kArmPeriodNs = 25000, kArmHighNs = 1710;
+constexpr uint32_t kVcapRatioX10 = 1338;   // store / VCAP_ADC pin, x10
+constexpr uint32_t kVcapUnreadable = 1000000;  // 1000 V: an ADC that can't read latches the sequencer's over-voltage fault
+
+int32_t adc_mv(const struct adc_dt_spec& ch) {
+  int16_t raw = 0;
+  struct adc_sequence seq = {};
+  seq.buffer = &raw;
+  seq.buffer_size = sizeof raw;
+  if (adc_sequence_init_dt(&ch, &seq) || adc_read_dt(&ch, &seq)) return -1;
+  int32_t mv = raw < 0 ? 0 : raw;
+  if (adc_raw_to_millivolts_dt(&ch, &mv)) return -1;
+  return mv;
+}
+#endif
 
 BoardHal* g_hal = nullptr;
 K_SEM_DEFINE(g_wake, 0, 1);
@@ -85,6 +110,14 @@ int BoardHal::init() {
   if (!gpio_is_ready_dt(&kCharging) || gpio_pin_configure_dt(&kCharging, GPIO_INPUT))
     fail(P_CHARGER, -ENODEV, "charger status pin");
   if (!device_is_ready(kTemp)) fail(P_TEMP, -ENODEV, "temperature not ready");
+#if CONFIG_FC_PULSE_BOARD
+  // ARM off and FIRE low before anything else can run.
+  if (!pwm_is_ready_dt(&kArm) || pwm_set_dt(&kArm, kArmPeriodNs, 0)) fail(P_PULSE, -ENODEV, "pulse ARM not ready");
+  if (!gpio_is_ready_dt(&kFire) || gpio_pin_configure_dt(&kFire, GPIO_OUTPUT_INACTIVE))
+    fail(P_PULSE, -ENODEV, "pulse FIRE not ready");
+  if (!adc_is_ready_dt(&kVcap) || adc_channel_setup_dt(&kVcap) || adc_channel_setup_dt(&kHit))
+    fail(P_PULSE, -ENODEV, "pulse ADC not ready");
+#endif
 
   nvs_.flash_device = PARTITION_DEVICE(storage_partition);
   nvs_.offset = PARTITION_OFFSET(storage_partition);
@@ -307,5 +340,35 @@ int BoardHal::recv(uint8_t* buf, size_t max, op::RxMeta& meta) {
   meta.snr_db_x4 = int8_t(f.snr * 4);
   return int(n);
 }
+
+// ---- pulse board ----
+#if CONFIG_FC_PULSE_BOARD
+void BoardHal::set_arm(bool on) {
+  if (failed_ & P_PULSE) on = false;
+  pwm_set_dt(&kArm, kArmPeriodNs, on ? kArmHighNs : 0);
+}
+
+void BoardHal::fire_edge() {
+  if (failed_ & P_PULSE) return;
+  // One rising edge; FIRE is AC-coupled on the board, so the 1 ms high (as the bench drive) gives one gate pulse.
+  gpio_pin_set_dt(&kFire, 1);
+  k_busy_wait(1000);
+  gpio_pin_set_dt(&kFire, 0);
+}
+
+uint32_t BoardHal::vcap_mv() {
+  const int32_t pin = (failed_ & P_PULSE) ? -1 : adc_mv(kVcap);
+  return pin < 0 ? kVcapUnreadable : uint32_t(pin) * kVcapRatioX10 / 10;
+}
+
+int32_t BoardHal::hit_mv() {
+  return (failed_ & P_PULSE) ? -1 : adc_mv(kHit);
+}
+#else
+void BoardHal::set_arm(bool) {}
+void BoardHal::fire_edge() {}
+uint32_t BoardHal::vcap_mv() { return 0; }
+int32_t BoardHal::hit_mv() { return -1; }
+#endif
 
 }  // namespace fc

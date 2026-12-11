@@ -27,4 +27,12 @@ config FC_LORA_BW_KHZ
 	help
 	  500 is the single-channel FCC case. 250 (the old default) needs frequency hopping to be legal.
 
+config FC_PULSE_BOARD
+	bool "Drive pulse board v1 (ARM, FIRE, VCAP, HIT)"
+	default n
+	help
+	  Off: the collar runs audio-only and never drives ARM or FIRE. On: board_hal.cpp drives pulse board v1 on the
+	  pads in boards/wio_tracker_l1.overlay, which are INFERRED until checked on a Wio in hand. Bench only until the
+	  board has passed bring-up (hardware/stimulus/docs/bringup-v1.md). Build with FC_PULSE_BOARD=y.
+
 source "Kconfig.zephyr"

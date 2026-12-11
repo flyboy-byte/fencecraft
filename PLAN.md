@@ -79,8 +79,10 @@ Each report's Triage section says taken / done / declined. Open from them, in or
 - ~~**Pulse record says more than it saw**~~ (B-I2) — DONE 2026-12-11 on main, not deployed: the sequencer reads HIT
   (`StimHal::hit_mv`, peak over the 50 ms check) and EV_PULSE's value carries the level plus none / seen / not_seen;
   `/api/events` and the CSV show it; the pulse counts either way. Threshold `HIT_SEEN_MIN_MV` 150 mV is PROPOSED, set it
-  from bring-up. Sim and phone model HIT as always seen (no open-electrode model). Still open: the Wio's real StimHal
-  (pins INFERRED, STATE.md v1 topic 4), and `hardware/stimulus/pinmap.csv` still lacks HIT. Done (B-I1): the Wio, the sim
+  from bring-up. Sim and phone model HIT as always seen (no open-electrode model). Wio StimHal written 2026-12-11
+  behind `FC_PULSE_BOARD=y` (off by default; builds both ways, never run; pads INFERRED, `firmware/collar/README.md`).
+  Still open: check the pads on a Wio in hand; `hardware/stimulus/pinmap.csv` still lacks HIT and the pads (it feeds
+  the schematic generator, so it changes with the next design pass, not now). Done (B-I1): the Wio, the sim
   (cattle) and the phone collar all model pulse board v1, 15 µF / 312 V, OV cut 333 V (owner, 2026-12-11: "Switch to v1");
   levels now give 183 / 258 / 312 V instead of 224 / 250 / 250. On main, not deployed; sim numbers quoted before
   2026-12-11 are on the old 10 µF / 250 V board.
