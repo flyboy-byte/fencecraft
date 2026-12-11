@@ -238,7 +238,7 @@ Freerouting's 0.15-0.18 mm pad-entry slivers are fabricable at JLC (min ~0.1 mm,
 | parts: stress budget, every fitted part against its ratings at 345 V (normal) and 442 V (fault), -40..85 C | PASS | PASS stress budget | 2026-12-11 | `stress.py` 61a25c3335ac, `netlist_XFMR.json` 07580693a8d5 |
 | datasheet index: docs/datasheets.md lists every fitted part's datasheet (for reviewers working from the repo) | PASS | PASS datasheet index: 54 parts | 2026-12-11 | `datasheets.py` 03c32b6e2d13, `gen_sch.py` 7b34df7bcf48, `datasheets.md` c5f25c20143b |
 
-Written by `checks/run_all.py` at commit 81fb1d7. Don't edit by hand.
+Written by `checks/run_all.py` at commit 4dd2393. Don't edit by hand.
 <!-- checks:end -->
 
 ## Bring-up results

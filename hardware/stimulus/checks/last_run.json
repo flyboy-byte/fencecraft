@@ -1,6 +1,6 @@
 {
  "date": "2026-12-11",
- "git_head": "81fb1d7",
+ "git_head": "4dd2393",
  "runner": {
   "checks/run_all.py": "b4497bd1306a",
   "checks/checks.json": "27f46d93be6c",
