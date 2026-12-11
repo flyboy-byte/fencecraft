@@ -51,6 +51,27 @@ back here with the date and why. Exit conditions PROPOSED (Claude): stage 3 = fa
   cost ideas in `docs/cost-v1-2026-12-11.md`.
 - T2 part and size; electrode anchor design.
 
+## Later: still true, not needed before the order
+Found in the 2026-12-11 cross-check of v1 against every audit and decision (Claude, PROPOSED). None of these changes the
+copper or blocks the order. Each row says when it starts to matter; move it to Open then, or delete it once done.
+
+| Item | Where | Matters when |
+| --- | --- | --- |
+| BOM labels: C1/C2 read "16V" and C3 "6.3V" though the parts are rated higher; R40's footprint label (known; the part fits) | `fab/B/stimulus_b-bom.csv` (hashed: fix only in a new release) | next release |
+| Release manifest lacks the all-severity DRC record and source hashes (B-R1); `drc.json` predates PR #117 | `checks/release.py`, `fab/B/` | next release |
+| H1/H2 reference text prints up to ~1 mm past the top edge (cosmetic, JLC trims it) | silkscreen | next release |
+| Thin HV gaps inside T1, Q4, D3 and Q8 (0.65-2 mm, under the 2.5 mm class) are exempted in DRC | `stimulus_b.kicad_dru` "inside" rules | before any ★ test: coat first (handling step 4) |
+| T4★ alone can't prove the OV cut acted (Codex #115 C1); `run` now stops above 365 V if it doesn't | `docs/bringup-v1.md` T4★ | stage 2 |
+| T1 winding capacitance may stall the charge below 312 V | Open, above | first board on the bench |
+| ARM on an NFC pin (pad 09) at ~45 kHz; R35 joint; Q1 at a low cell | `docs/bringup-v1.md` v1 notes, T0 | first board on the bench |
+| Stale text: readiness says a charge fault keeps the collar SAFE until reboot and vmax is fixed at 312 V (both changed by #131/#132) | `docs/readiness-v1.md` "Set from bring-up" | next docs pass |
+| Stale text: readiness test-plan paragraph still describes the retired ESP32 sketch | `docs/readiness-v1.md` "The test plan works…" | next docs pass |
+| Stale text: overlay comment says a 40 kHz charge wave (the wave follows the store, ~45 kHz at empty) | `firmware/collar/boards/wio_tracker_l1.overlay` | next firmware change there |
+| Stale text: ORDERS says v1 released 2026-12-10 (re-released 2026-12-11 at 83bd3d4); Status names only the first patch (the recipe runs both) | `ORDERS.md`, Status above | next docs pass |
+| AUDIT.md has no rows for Codex #115/#116, the assessment or the proportionality review | `AUDIT.md` | next docs pass |
+| CP2 HIT sim still uses 0.5 Ω | Open, above | a decision that rests on HIT levels |
+| Collar audits (product fit F1-F3, Wio field evidence F1-F3 incl. the GPS supply) are about the collar, not this board | `docs/audits/` | collar version |
+
 ## Checks
 <!-- checks:start -->
 | Check | Result | Summary | Date | Files (sha256/12) |
