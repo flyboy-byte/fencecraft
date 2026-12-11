@@ -267,3 +267,27 @@ TP2021 3,178: each far over 2× a 2-board order.
 | S6-3 | RISK | Wio driver, pad 09 | ARM at 40 kHz now coded on an NFC pin (F-B7: Nordic "low frequency I/O") | settle with a Wio in hand; Grove D0/D1 is the fallback (not a board change) | accepted (as F-B7) |
 
 No BLOCKER, no open BUG. Still wanted: an independent electrical review of the whole board (`review/PROMPT-v1.md`).
+
+### Round 7 — 2026-12-11, v1 (board B): Codex PR #111 (two passes) and #112 (independent), plus Claude's delta check of the re-release (self-review, NOT independent)
+Commit: d7a1fab
+Who: Codex `audit/FINDINGS-B-premortem-codex-2026-12-11.md` (CP1-CP4), `audit/FINDINGS-B-readiness-codex-2026-12-11.md`
+(RD1-RD3), `audit/FINDINGS-B-bench-observability-codex-2026-12-11.md` (BP1-BP4), all **independent**; triage at the end of
+each. The design delta (Q1, R35) is checked by Claude only: **an independent look at d7a1fab is still to do.**
+Delta check: board patched in place from dcd34dc (`gen/patch_b_2026_12_11.py`); every one of 1,050 tracks and vias identical,
+every footprint at the same place; changed only R35's footprint (`R_2512_FOJAN_L`) and Q1's value. DRC 0 errors, 0
+unconnected, 137 warnings (the same set as dcd34dc). `checks/run_all.py` 19/19. Q1 rotation correction 180° (as HL2310A).
+AO3422 C37130 46,463 in stock live 2026-12-11, Economic.
+
+| ID | Severity | Location | Finding | Fix | Status |
+|---|---|---|---|---|---|
+| CP1 | BUG (integration) | collar firmware | Wio drove ARM at a fixed 40 kHz | `op::arm_schedule` (00095aa) | fixed |
+| CP2 | NOTE | sim/system.py | HIT sim uses 0.5 Ω, no R37/D11 | firmware threshold has margin; sim fix later | open (NOTE) |
+| CP3 | RISK | Q1 | HL2310A unspecified at Vgs 2.4 V | AO3422, 200 mΩ max at 2.5 V (owner) | fixed |
+| CP4 | NOTE | R35/R40 | 2512-L terminals 2.1 mm, KiCad land covered ~0.85 mm | R35 re-landed; R40 kept (6.5 A, copper between its pads) | fixed (R35) / accepted (R40) |
+| RD1 | BUG (claim) | readiness-v1.md | "every unknown has an iron fix" unshown | withdrawn; "recovery not demonstrated" | fixed |
+| RD2 | BUG (claim) | readiness-v1.md | lamp swap cuts ~30 % not 47 %; no recovery at 40 pF | corrected | fixed |
+| RD3 | RISK | bringup-v1.md | dummy load di/dt unbounded | ≥ 7 µH air coil from stage 1 | fixed |
+| BP1 | BUG | bench sketch | `p` after `F` sent no edge | refused while FIRE high | fixed |
+| BP2 | BUG (verification) | bringup T5/T6 | final voltage met with an open SCR | 30 ms reading after FIRE; 80 ms control | fixed |
+| BP3 | BUG | bench sketch | flat-zero VCAP charged forever | 2 s rise / 20 s watchdog | fixed |
+| BP4 | RISK | bench sketch | 1.12 V stop could pass 150 V | 1.05 V stop | fixed |
