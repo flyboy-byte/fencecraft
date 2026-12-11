@@ -12,7 +12,8 @@ because its Arduino core is already on this laptop; any 3.3 V microcontroller wi
   is the limit. The ESP32 ADC reads within about 3-5 % with this ~100 kΩ source (INF; round 4 R4-3 corrected an
   optimistic 2-3 %), so about 143-157 V; read VCAP with the meter too. At 11 dB it saturates near 3.1 V; the OV cut now reads 2.36-2.63 V,
   so the sketch can follow stage 2 to the cut, but **stage 2 values still come from the meter** (the ADC's 3-5 %). It also stops everything if VCAP passes 1.24 V (~166 V) outside `FULL`.
-- **Before first use, check ARM with the meter** (Hz and duty modes on J2 "3 ARM"): 40 kHz, about 7 %. Never run on a board yet.
+- **Before first use, check ARM with the meter** (Hz and duty modes on J2 "3 ARM"), battery off J3, command `a`: 40 kHz, about 7 %. Never run on a board yet. (Until 2026-12-11 the plan said to use `t` here, which the sketch refuses without a battery: PM-2.)
+- **FULL (stage 2) follows the firmware's ARM schedule** (`sim/charger.py` `f_sched`, LEDC re-set in 5 kHz steps from VCAP and VBAT). At the fixed 40 kHz the store settles near ~265 V against the board's own dividers and lamp (1.88 MΩ, ~50 mW near 300 V), short of the OV cut (sim, `audit/FINDINGS-B-premortem-claude-2026-12-11.md` PM-1).
 - **Drops ARM and FIRE when the battery goes** (VBAT on J2 under 2.5 V), as the collar's MCU would: it runs from
   the same cell. That is what T8 needs (round 3 R3-1: with the drive still running, the ARM pump keeps the dump held
   off and a good board fails). It sees the pull only once the charger loads the rail (C1-C3 hold it otherwise), so
@@ -39,7 +40,8 @@ Leave J2 "6 HIT" unconnected; nothing is on S2/E2 in these tests.
 | `p` | As `t`, then 50 ms later one FIRE edge (1 ms high) | T5 |
 | `F` | FIRE level toggle (high stays high) | T6 (`F`, then `t`); T9 (`t`, then `F` mid-charge) |
 | `h` | Hold about 0.82 V (110 V): ARM runs below 0.84 V and never rests more than 50 ms | T8 |
-| `FULL` | ARM 60 s with no stop | T4★ (stage 2, after coating) |
+| `FULL` | ARM 60 s with no stop, at the collar firmware's schedule (~45 kHz at 0 V rising to ~500 kHz near 300 V; the fixed 40 kHz stalls near ~265 V, PM-1) | T4★ (stage 2, after coating) |
+| `a` | ARM at 40 kHz for 10 s with the battery **off** J3 (refused with a battery on) | the meter check before the first charge |
 | `x` | ARM and FIRE low | any time |
 
 It prints VCAP (and the store volts, ×133.8), VBAT, ARM and FIRE every 100 ms.
@@ -64,7 +66,13 @@ const uint8_t ARM_BITS = 10;                         // 40 kHz x 1024 = 41 MHz, 
 const uint32_t ARM_DUTY = 70;                        // 70 / 1024 x 25 us = 1.71 us high
 const float STOP_V = 1.12, HOLD_LO = 0.81, HOLD_HI = 0.84, CEIL_V = 1.24, VBAT_LOST = 2.5;   // R27 82.5k: store = 133.8 x VCAP
 
-enum Mode { IDLE, CHARGE, CHARGE_FIRE, HOLD, FULL, HELD };
+// FULL (stage 2) follows the collar firmware's schedule (sim/charger.py f_sched: boundary mode, 30 % margin): at a fixed
+// 40 kHz the store settles near ~265 V against the board's own 1.88 Mohm of dividers and lamp, short of the 322-345 V OV cut
+// (audit/FINDINGS-B-premortem-claude-2026-12-11.md PM-1). Stage 1 (t, p, h) keeps the checked 40 kHz.
+const float LP = 5.8e-6, NT = 10.2, ILIM = 0.8, STORE_PER_V = 133.8;
+uint32_t fullHz = 0;
+
+enum Mode { IDLE, CHARGE, CHARGE_FIRE, HOLD, FULL, HELD, ARMTEST };
 Mode mode = IDLE;
 bool armOn = false, fireHigh = false;
 uint32_t t0 = 0, lastPrint = 0, offSince = 0;
@@ -73,7 +81,20 @@ String line;
 float vcap() { uint32_t s = 0; for (int i = 0; i < 8; i++) s += analogReadMilliVolts(PIN_VCAP); return s / 8000.0; }
 float vbat() { return 2.0 * analogReadMilliVolts(PIN_VBAT) / 1000.0; }
 
-void armStart() { if (!armOn) { ledcAttach(PIN_ARM, ARM_HZ, ARM_BITS); ledcWrite(PIN_ARM, ARM_DUTY); armOn = true; } }
+void armStart() { if (!armOn) { ledcAttach(PIN_ARM, ARM_HZ, ARM_BITS); ledcWrite(PIN_ARM, ARM_DUTY); armOn = true; fullHz = 0; } }
+// FULL only: frequency and high time for this store voltage and cell, as f_sched. Re-set only when the step changes.
+void fullSchedule(float vstore, float vb) {
+  if (vb < 2.7) vb = 2.7;
+  float ton = LP * ILIM / vb;                                   // time to the 0.8 A cut
+  float toff = LP * NT * ILIM / max(vstore + 0.8f, 3.0f);       // core reset into the store
+  float width = 1.25 * ton + 0.1e-6;
+  float period = max(width + 0.3e-6f, 1.3f * (ton + toff));
+  uint32_t hz = (uint32_t)(1.0 / period) / 5000 * 5000;         // 5 kHz steps
+  if (hz == fullHz || hz < 20000) return;
+  uint8_t bits = hz > 78000 ? 7 : 10;                           // hz x 2^bits under the 80 MHz LEDC clock
+  uint32_t duty = (uint32_t)(width * hz * (1 << bits) + 0.5);
+  ledcChangeFrequency(PIN_ARM, hz, bits); ledcWrite(PIN_ARM, duty); fullHz = hz;
+}
 void armLevel(int level) {                           // -1 open, 0 low, 1 high
   if (armOn) { ledcDetach(PIN_ARM); armOn = false; }
   if (level < 0) pinMode(PIN_ARM, INPUT); else { pinMode(PIN_ARM, OUTPUT); digitalWrite(PIN_ARM, level); }
@@ -92,6 +113,10 @@ void setup() {
 
 void command(const String &c) {
   if (c == "x") { stopAll("asked"); return; }
+  if (c == "a") {                                    // ARM check for the meter, battery OFF only: nothing on the board can switch
+    if (vbat() > 1.0) { Serial.println("a: take the battery off J3 first"); return; }
+    mode = ARMTEST; t0 = millis(); armStart(); Serial.println("> a: ARM 40 kHz for 10 s, battery off; read Hz and duty on J2 3 ARM"); return;
+  }
   if (vbat() < VBAT_LOST) { Serial.println("no battery on J3: refused"); return; }
   if (c == "t" || c == "p") { mode = c == "t" ? CHARGE : CHARGE_FIRE; t0 = millis(); armStart(); }
   else if (c == "h") { mode = HOLD; t0 = millis(); armStart(); }
@@ -104,8 +129,19 @@ void command(const String &c) {
 
 void loop() {
   // T8: the collar MCU dies with its battery, so the drive must too. Checked every pass of the loop.
+  while (Serial.available()) {                       // commands first, so x always works
+    char ch = Serial.read();
+    if (ch == '\n' || ch == '\r') { if (line.length()) command(line); line = ""; }
+    else if (line.length() < 8) line += ch;
+  }
+  if (mode == ARMTEST) {                             // no battery by design: skip the battery-lost stop
+    if (vbat() > 1.0) stopAll("battery appeared during a: stopped");
+    else if (millis() - t0 > 10000) { armStop(); mode = IDLE; Serial.println("a: done"); }
+    return;
+  }
   if (mode != IDLE && vbat() < VBAT_LOST) stopAll("battery lost (VBAT < 2.5 V): ARM and FIRE low");
   float v = vcap();
+  if (mode == FULL && armOn) fullSchedule(v * STORE_PER_V, vbat());
   if (mode == CHARGE || mode == CHARGE_FIRE) {
     if (v >= STOP_V) {
       armStop();
@@ -120,10 +156,5 @@ void loop() {
   if (mode != FULL && armOn && v > CEIL_V) stopAll("VCAP above 1.24 V outside FULL");
   if (millis() - lastPrint >= 100) { lastPrint = millis(); Serial.printf("VCAP %.3f V (~%.0f V)  VBAT %.2f V  ARM %s  FIRE %d\n",
                                      v, v * 133.8, vbat(), armOn ? "run" : "stop", fireHigh); }
-  while (Serial.available()) {
-    char ch = Serial.read();
-    if (ch == '\n' || ch == '\r') { if (line.length()) command(line); line = ""; }
-    else if (line.length() < 8) line += ch;
-  }
 }
 ```

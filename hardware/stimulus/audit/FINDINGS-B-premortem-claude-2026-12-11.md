@@ -66,3 +66,13 @@ Low risk at stage 1; at stage 2 a few µH air coil in series costs nothing.
 
 ## Not covered
 No fresh DRC or copper review (the recorded checks were trusted); no independent model; T2 and delivered output out of scope as before.
+
+## Triage
+Claude, 2026-12-11 (owner: "follow this line of thought").
+- PM-1 **done**: `FULL` follows the firmware schedule (`docs/bench-drive-a.md`); compiles, not run.
+- PM-2 **done**: command `a` (battery off only); `docs/bringup-v1.md` uses it.
+- PM-3 **open**: measured by T4's charge curve; lamp-chain swap is the owner's call (`docs/readiness-v1.md` row 8).
+- PM-4 **done**: T4 says what a reversed T1 secondary looks like and how to swap R200/R201 → R202/R203.
+- PM-5 **done**: handling step 5 meters the battery lead first.
+- PM-6 **noted** in the buy list (air coil at stage 2). PM-7 stays for integration.
+Readiness table: `docs/readiness-v1.md`.

@@ -17,7 +17,7 @@ bring-up passes.
 4. **Coat or stay low:** some HV gaps inside parts are under 2.5 mm (Q4 0.5 mm, T1 1.2 mm; their makers rate them).
    On the bare board keep the store at 150 V or less (VCAP 1.12 V) until the HV side is conformal-coated: the
    bring-up plan's stage 1 does exactly that. Full voltage bare, in dry air, is the owner's call, made knowingly.
-5. **Power-up order:** battery on J3 (1+ / 2-, printed on the back by the pins) with ARM low. Check VBAT, and VCAP at 0. Connect the load before the first ARM
+5. **Power-up order:** first meter the battery lead itself (DC volts, red probe on the plug contact that will meet J3 "1+": +3.0 to +4.2 V; a minus reading means the lead is wired the other way, so don't plug it in: nothing on v1 survives a reversed cell, PM-5). Then battery on J3 (1+ / 2-, printed on the back by the pins) with ARM low. Check VBAT, and VCAP at 0. Connect the load before the first ARM
    (a resistor, never an open lead). Then ARM, watch VCAP rise, FIRE, check VCAP falls.
 6. **Loads:** pulse-rated resistors only, 500 Ω / 50 Ω / 3.2 kΩ, rated for several kV on the secondary side (a string
    of rated parts is better than one). Keep T2's secondary lead short, off the board, away from J1/J2 and the scope
