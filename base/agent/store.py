@@ -82,6 +82,13 @@ class Store:
         return [(s, json.loads(m)) for s, m in
                 self.db.execute("SELECT seq, msg FROM outbox ORDER BY seq LIMIT ?", (limit,))]
 
+    def events_after(self, seq: int, limit: int = 50) -> list[tuple[int, dict]]:
+        """Collar events (escapes, pulses) queued behind `seq`, newest first: sent early while a backlog drains (Codex
+        #95). They stay in the outbox and go again in order; the engine counts an event once."""
+        return [(s, json.loads(m)) for s, m in self.db.execute(
+            "SELECT seq, msg FROM outbox WHERE seq > ? AND json_extract(msg, '$.kind') = 'uplink' "
+            "AND json_extract(msg, '$.type') = ? ORDER BY seq DESC LIMIT ?", (seq, MT_EVENT, limit))]
+
     def delete_through(self, seq: int):
         self.db.execute("DELETE FROM outbox WHERE seq<=?", (seq,))
 

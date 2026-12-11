@@ -90,4 +90,4 @@ with TemporaryDirectory() as d:
 Claude, 2026-12-11. Checked: `store.py:81` peeks oldest-first; the engine's ACK is cumulative.
 | Finding | Status | Where it went |
 |---|---|---|
-| F1 | taken | PLAN.md "Codex audits": a priority path for events that does not advance the cumulative ACK past unsent rows. Needs a freshness target first (owner) |
+| F1 | done | Early events path (agent `events_after`, engine `ingest(early=)`), 2026-12-11; not deployed. Freshness target and modem trial still open |

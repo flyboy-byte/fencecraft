@@ -79,8 +79,10 @@ Each report's Triage section says taken / done / declined. Open from them, in or
 - **Pulse record says more than it saw** (B-I2): when the Wio StimHal is written, split EV_PULSE into attempted / store
   discharge seen / delivery seen (HIT). Until then a pulse record means "store discharged". Done meanwhile (B-I1): the Wio
   boots with pulse board v1's 15 µF / 312 V; the sim and phone model keep 10 µF / 250 V (owner's call to change the demo).
-- **Escape alert stuck behind backfill** (#95 F1): after a 72 h outage a fresh escape waits behind 43,200 rows (~46 min at
-  25 kbps). Fix: an event path that never advances the cumulative ACK past unsent rows. Needs a freshness target (owner).
+- ~~**Escape alert stuck behind backfill**~~ (#95 F1) — DONE 2026-12-11 on main, **not deployed**: while a backlog drains
+  the agent sends up to 50 queued events ahead (`early`), the engine applies them once and the ack never passes unsent
+  rows (`tests/test_engine.py` early_event, `tests/test_agent.py`). An older engine ignores `early`. Still open: a
+  freshness target and a real modem trial (#94's steps).
 - **v1 shell has 0 mm at the floor** (#99): print an inert mock-up (proxy board and transformer), three assemble / swap /
   reopen cycles, before any CAD change.
 - **Business** (#98): finished cost $99 → $150 cuts a 100-head kit's contribution from $8.8k to $3.0k; log landed cost,

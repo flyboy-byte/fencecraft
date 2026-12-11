@@ -156,8 +156,12 @@ def report_times(items: list[dict]) -> set[int]:
 
 
 def ingest(db, base_id: str, store_id: str, stats: dict, items: list[dict], *, sim_clock=None,
-           wall_clock=False) -> int:
-    """Apply a batch; returns the highest sequence number the agent may now delete."""
+           wall_clock=False, early=()) -> int:
+    """Apply a batch; returns the highest sequence number the agent may now delete.
+
+    `early`: collar events queued behind the batch, sent ahead while a backlog drains (Codex #95). Each is applied once
+    now (apply_event drops the in-order copy later) and never moves the acknowledged sequence, so no skipped record is
+    lost. Alerts already go by collar time, so old reports arriving after it can't close a newer escape."""
     db.ensure_partitions(report_times(items))
     with db.connection() as conn:
         conn.execute("INSERT INTO base_station (id) VALUES (%s) ON CONFLICT DO NOTHING", (base_id,))
@@ -181,6 +185,17 @@ def ingest(db, base_id: str, store_id: str, stats: dict, items: list[dict], *, s
             except Exception:
                 log.exception("message %s from %s could not be applied: %s", it["seq"], base_id, json.dumps(m)[:300])
             done = it["seq"]
+        for it in sorted(early, key=lambda i: i["seq"]):
+            m = it["msg"]
+            if it["seq"] <= done or m.get("kind") != "uplink" or m.get("type") != MT_EVENT:
+                continue
+            try:
+                with conn.transaction():
+                    apply_one(conn, m)
+            except psycopg.OperationalError:
+                raise
+            except Exception:
+                log.exception("early message %s from %s could not be applied", it["seq"], base_id)
         if sim_clock is not None:
             ranch_s, speed, paused = sim_clock
             set_ranch_clock(conn, ranch_s, speed=speed, paused=paused, sandbox=True, heartbeat=True)

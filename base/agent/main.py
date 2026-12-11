@@ -72,6 +72,8 @@ class Runner:
                 body = {"store_id": self.store.get("store_id"),
                         "stats": {**self.agent.stats(), "radio_connected": self.link is not None},
                         "items": [{"seq": s, "msg": m} for s, m in rows]}
+                if len(rows) == BATCH:  # a backlog: fresh events go along now, not after it drains (Codex #95)
+                    body["early"] = [{"seq": s, "msg": m} for s, m in self.store.events_after(rows[-1][0])]
                 try:
                     r = await client.post("/api/agent/ingest", json=body)
                     r.raise_for_status()

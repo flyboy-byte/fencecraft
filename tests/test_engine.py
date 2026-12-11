@@ -78,6 +78,22 @@ def open_alerts(c, h):
     return {(a["type"], a["collar_id"]) for a in c.get("/api/alerts", headers=h).json() if not a["cleared"]}
 
 
+
+def test_an_early_event_alerts_now_and_counts_once(app):
+    """Codex #95: an escape sent ahead of a backlog raises its alert at once, doesn't move the ack past unsent rows,
+    and its in-order copy later is the same event."""
+    h, feed = login(app), Feed(app)
+    old = feed.status(1000, T0, audio=1)
+    esc = feed.event(1000, T0 + 7200, 1, 9)  # ESCAPE, two hours after the backlog's report
+    r = app.post("/api/agent/ingest", headers=AGENT, json={"store_id": "store-a", "items": [{"seq": 1, "msg": old}],
+                                                          "early": [{"seq": 5, "msg": esc}]})
+    assert r.json()["acked"] == 1  # seq 2-4 are still unsent: the ack stops at the batch
+    assert ("escape", 1000) in open_alerts(app, h)
+    app.post("/api/agent/ingest", headers=AGENT, json={"store_id": "store-a", "items": [
+        {"seq": 2, "msg": feed.status(1000, T0 + 600, audio=1)}, {"seq": 5, "msg": esc}]})
+    assert len([e for e in app.get("/api/events", headers=h).json() if e["name"] == "ESCAPE"]) == 1
+    assert ("escape", 1000) in open_alerts(app, h)  # an older report arriving late doesn't close it
+
 def test_auth(app):
     for path in ("/api/state", "/api/alerts", "/api/export/events.csv", "/api/config"):
         assert app.get(path).status_code == 401

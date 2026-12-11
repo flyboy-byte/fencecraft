@@ -182,3 +182,16 @@ def test_time_is_resent_hourly(tmp_path):
     now[0] += 1800
     agent.radio_bytes(uplink(1000, 8, 51))
     assert [struct.unpack_from("<I", m, 1)[0] for m in times()] == [1_780_000_000, 1_780_003_600]
+
+
+def test_fresh_events_behind_a_backlog_can_go_early(tmp_path):
+    """Codex #95: an escape queued behind days of reports is offered ahead, newest first, and stays queued in order."""
+    store = Store(str(tmp_path / "a.db"))
+    with store:
+        for i in range(20):
+            store.push({"kind": "uplink", "type": MT_EVENT if i in (3, 15, 18) else 1, "i": i})
+    first = store.peek(10)
+    early = store.events_after(first[-1][0])
+    assert [m["i"] for _, m in early] == [18, 15]  # only what's behind the batch, newest first
+    assert store.backlog() == 20  # nothing taken out of order
+    store.close()

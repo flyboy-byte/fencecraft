@@ -54,6 +54,7 @@ class AgentBatch(BaseModel):
     store_id: str = Field(max_length=64)
     stats: dict = {}
     items: list[AgentItem] = Field(default=[], max_length=2000)
+    early: list[AgentItem] = Field(default=[], max_length=200)  # events from behind a backlog (Codex #95)
 
 
 class FenceIn(BaseModel):
@@ -354,7 +355,7 @@ def create_app(settings: Settings) -> FastAPI:
     @app.post("/api/agent/ingest", dependencies=[Depends(agent)])
     def agent_ingest(batch: AgentBatch, d: Database = Depends(db)):
         acked = ingest(d, "base1", batch.store_id, batch.stats, [i.model_dump() for i in batch.items],
-                       wall_clock=settings.ranch_clock == "wall")
+                       wall_clock=settings.ranch_clock == "wall", early=[i.model_dump() for i in batch.early])
         if batch.items:
             state["rev"] += 1
         return {"acked": acked}
