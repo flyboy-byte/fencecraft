@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 STIM = os.path.dirname(HERE)
 REPO = os.path.abspath(os.path.join(STIM, "..", ".."))
 BASE = "dcd34dc"
-PATCHES = ("patch_b_2026_12_11.py", "patch_b_2026_12_11b.py")   # in order (b: PR #117)
+PATCHES = ("patch_b_2026_12_11.py", "patch_b_2026_12_11b.py", "patch_b_logo.py")   # in order (b: PR #117; logo: silk only)
 
 
 def snap(path):
@@ -41,4 +41,4 @@ diff = sorted({x[0] for x in fa ^ fb})
 if diff or a[1] != b[1]:
     print(f"FAIL board recipe: committed board differs from {BASE} + patch: footprints {diff[:8]}, tracks equal {a[1] == b[1]}")
     sys.exit(1)
-print(f"PASS board recipe: {BASE} + gen/patch_b_2026_12_11.py + gen/patch_b_2026_12_11b.py = the committed board ({len(fb)} footprints, {len(b[1])} tracks/vias)")
+print(f"PASS board recipe: {BASE} + gen/patch_b_2026_12_11.py, _11b.py, patch_b_logo.py = the committed board ({len(fb)} footprints, {len(b[1])} tracks/vias)")

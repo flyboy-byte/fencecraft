@@ -18759,6 +18759,89 @@
 			)
 		)
 	)
+	(gr_line
+		(start 104.40625 60.871093)
+		(end 105.910156 63.878906)
+		(stroke
+			(width 0.4)
+			(type default)
+		)
+		(layer "B.SilkS")
+		(uuid "e6cce056-68f1-4a63-86ee-43f164d8252d")
+	)
+	(gr_line
+		(start 105.910156 63.878906)
+		(end 109.992187 63.234375)
+		(stroke
+			(width 0.4)
+			(type default)
+		)
+		(layer "B.SilkS")
+		(uuid "ebf58a80-1b9e-4025-8a46-0a3eeb05135d")
+	)
+	(gr_line
+		(start 106.554687 57.863281)
+		(end 104.40625 60.871093)
+		(stroke
+			(width 0.4)
+			(type default)
+		)
+		(layer "B.SilkS")
+		(uuid "2c6f64e7-b137-444a-939d-0c127f2fd4db")
+	)
+	(gr_circle
+		(center 106.662109 61.623046)
+		(end 106.189453 61.623046)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(fill yes)
+		(layer "B.SilkS")
+		(uuid "8b841e6e-c393-4c18-b449-f841bc740f29")
+	)
+	(gr_circle
+		(center 108.058593 60.548828)
+		(end 107.414062 60.548828)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(fill yes)
+		(layer "B.SilkS")
+		(uuid "7a30a109-55c8-464b-bc7a-5e6172e25f73")
+	)
+	(gr_circle
+		(center 108.445312 62.052734)
+		(end 108.058593 62.052734)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(fill yes)
+		(layer "B.SilkS")
+		(uuid "08789ee2-5598-4a13-b7b7-8a508d713bcd")
+	)
+	(gr_line
+		(start 109.992187 63.234375)
+		(end 110.421875 59.152343)
+		(stroke
+			(width 0.4)
+			(type default)
+		)
+		(layer "B.SilkS")
+		(uuid "1a56ab33-8e11-445a-bab8-6630f175afe1")
+	)
+	(gr_line
+		(start 110.421875 59.152343)
+		(end 106.554687 57.863281)
+		(stroke
+			(width 0.4)
+			(type default)
+		)
+		(layer "B.SilkS")
+		(uuid "e0d2aeec-1dc0-4242-bdf1-ccacaef0e687")
+	)
 	(gr_arc
 		(start 50 53)
 		(mid 50.87868 50.87868)
@@ -19038,6 +19121,54 @@
 			(font
 				(size 0.8 0.8)
 				(thickness 0.16)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "pulse board v1  2026-12"
+		(at 89.5 60.6 0)
+		(layer "B.SilkS")
+		(uuid "52d02f70-8c87-4b38-8196-ae4095ef30cc")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.16)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "open hardware  GPL-3.0-or-later"
+		(at 89.5 62.6 0)
+		(layer "B.SilkS")
+		(uuid "8caddb26-e705-4a06-9db7-1647cbec1b39")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.16)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "github.com/flyboy-byte/fencecraft"
+		(at 89.5 64.599999 0)
+		(layer "B.SilkS")
+		(uuid "ece1718f-81e4-44fe-ac91-3d2993c468df")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.16)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "FENCECRAFT"
+		(at 89.5 57.2 0)
+		(layer "B.SilkS")
+		(uuid "f37d63b0-9d4c-4d82-ad5e-6ff824345235")
+		(effects
+			(font
+				(size 2.2 2.2)
+				(thickness 0.35)
 			)
 			(justify mirror)
 		)
