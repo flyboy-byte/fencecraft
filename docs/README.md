@@ -77,6 +77,7 @@ Auditing? Start at [audits/README.md](audits/README.md): what kind of review is 
 | [codex-observation-recovery-2026-12-02.md](audits/codex-observation-recovery-2026-12-02.md) | Codex | Reproduced escape-alert ordering, warning backfill inflation and false learning confidence with pending pulse history |
 | [First-ranch clocks](audits/codex-first-ranch-clocks-2026-12-10.md) | Codex | Native base to PostGIS, second-day report loss and delayed-upload freshness |
 | [codex-ranch-records-2026-12-02.md](audits/codex-ranch-records-2026-12-02.md) | Codex | Reproduced cross-group paddock attribution, stale battery forecast improvement and false report all-clear after failed health read |
+| [Pulse safety accounting](audits/codex-pulse-budget-2026-12-11.md) | Codex | Native fault injection: partial discharges bypass budgets; failed history saves reset the daily cap after reboot |
 | [Off fence durability](audits/codex-off-fence-durability-2026-12-11.md) | Codex | Reproduced an acknowledged Off fence command reverting after a failed save and reboot |
 | [codex-fence-version-lifetime-2026-12-02.md](audits/codex-fence-version-lifetime-2026-12-02.md) | Codex | Synthetic wrap-boundary reproduction: reused version deletes a live group fence and misreads an old report as confirmation |
 | [codex-radio-counter-loss-2026-12-02.md](audits/codex-radio-counter-loss-2026-12-02.md) | Codex | Native proofs of counter/nonce reuse before first persisted observation and after lost-USB transmission exceeds a reservation |
