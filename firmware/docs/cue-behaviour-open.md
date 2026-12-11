@@ -74,6 +74,14 @@ others). DOC
 **Nothing found on:** a fence switched on over animals; obstacles on the way home; panic or flight handling
 (eShepherd mentions a feature, docs not readable); GPS-error rules. NONE
 
+## 3b. Dose counts, also interim (#135, owner 2026-12-11)
+2 pulses per event, 20 per rolling day and 5 s between pulses are PROPOSED (Claude), firmware-only, and lock no
+hardware. Evidence: the worst real cow-day seen was 8 pulses (Nofence trial, VENDOR). The 5 s gap rules out a pulse
+train by default, so "1 J per pulse or per shock" (#113) is per pulse for now; the v1 charger could recharge a 0.25 J
+pulse in ~0.5-0.7 s and full charge in ~1.5-2 s at a 3.0 V cell (INF from `hardware/stimulus/sim/out/charger.json`,
+~0.35-0.55 W into the store), so hardware keeps both open. The 1 J ceiling is the owner's (#113) and is not interim:
+v1 goes lower freely in firmware (0.25 / 0.5 / 0.73 J) and higher only by swapping C6B and retuning the OV cut.
+
 ## 4. Models to choose between (after hardware)
 | Model | Cues | For | Against |
 |---|---|---|---|

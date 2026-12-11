@@ -87,8 +87,16 @@ Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, al
 ## 7. Safety and welfare rules
 Not yet one coherent set (owner, 2026-12-11: "it's all a mess"). **Cue behaviour stays open until hardware is in hand
 (#135):** today's firmware is interim, and no hardware decision may depend on it. Evidence and the models to choose
-between: [firmware/docs/cue-behaviour-open.md](firmware/docs/cue-behaviour-open.md). Below, three lists kept apart:
-what he said, what is built, and the conflicts. Don't resolve a conflict on your own.
+between: [firmware/docs/cue-behaviour-open.md](firmware/docs/cue-behaviour-open.md). Three layers, kept apart (2026-12-11):
+
+| Layer | Lives in | Status |
+|---|---|---|
+| 1 Cue behaviour: when to sound and pulse | firmware | OPEN until hardware (#135); today's rules interim |
+| 2 Dose: how much | 1 J ceiling in hardware and firmware; counts in firmware | 1 J the owner's (#113); counts interim (#135) |
+| 3 Equipment: a broken board can't hurt cow or person | pulse board + firmware fault rules | grounded in datasheets and sim; one principle, #131 |
+
+Hardware holds only layer 3 and the energy ceiling; nothing in hardware may depend on layer 1. Below: what he said,
+what is built, and the conflicts. Don't resolve a conflict on your own.
 
 **What the owner said** (decisions rows; quotes there)
 - A real pulse is part of the design (#6, #14); "Stop resisting pulsing animals" (#112).
