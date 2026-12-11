@@ -268,6 +268,19 @@ TP2021 3,178: each far over 2× a 2-board order.
 
 No BLOCKER, no open BUG. Still wanted: an independent electrical review of the whole board (`review/PROMPT-v1.md`).
 
+### Round 9 — 2026-12-11, v1 (board B): silkscreen branding delta (Claude self-review, NOT independent)
+Commit: b1c1bd0
+Owner asked for a logo on the board (2026-12-11, question tool: "Apply as shown"). `gen/patch_b_logo.py` (in
+`checks/board_b_recipe.py`) adds B.SilkS only: the app logo (`app/web/icon.svg`, 11 mm) and four text lines in the clear
+band above C6 (x 79-114, y 53.5-69 mm). The board file diff is additions only; every footprint, track and via identical
+(recipe check PASS, 97 footprints, 1,049 tracks/vias); no copper, mask, paste, drill, BOM or CPL change. DRC 0 errors,
+0 unconnected, 132 warnings, the same count and types as round 8 (the new silk adds no silk-over-copper or overlap).
+Rendered from the back and read right way round.
+
+| ID | Severity | Location | Finding | Fix | Status |
+|---|---|---|---|---|---|
+| L1 | NOTE | B.SilkS | some new text crosses tented vias; JLC may clip a few strokes | none needed: cosmetic | accepted |
+
 ### Round 8 — 2026-12-11, v1 (board B): sidewinderzz's order audit (PR #117, Claude Opus 5.5 run from the files only, independent of Logan's sessions; not of Claude as a model) plus Claude's delta check of the fix (self-review, NOT independent)
 Commit: 1e63315
 Who: `review/findings/claude-sidewinderzz-v1-order-2026-12-10.md` (S1-S4), reviewed at 8429fd1; all three board findings
