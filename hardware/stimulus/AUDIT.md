@@ -245,3 +245,25 @@ outline and drill Gerbers of 156d724 and 5c6c10a compared byte for byte (dates s
 
 No BLOCKER, no BUG. Not independent: an outside round (Codex or ChatGPT, `review/PROMPT-v1.md`) is still wanted when the
 owner has credits.
+
+### Round 6 — 2026-12-11, v1 (board B): Codex order-readiness (independent, PR #97) plus a stage 3 stock pass (Claude self-review)
+Commit: 994c487
+Who: Codex (`audit/FINDINGS-B-codex-order-readiness-2026-12-11.md`, at 0206f4b, **independent**) and Codex's firmware
+contract review (`audit/FINDINGS-B-codex-firmware-contract-2026-12-11.md`); the stock pass is Claude, **self-review, not
+independent**. No design file changed since the release at dcd34dc (only docs and collar firmware).
+Stock pass: all 50 BOM and owner-parts lines in JLC's 2026-12-10 snapshot (pcbparts `jlc_get_parts`), all in stock,
+all Economic assembly. Lowest: C55250715 (C6B) 816, C55250713 (C6) 1,390, C153308 (R10) 1,865, C249001 (T1) 2,626,
+TP2021 3,178: each far over 2× a 2-board order.
+
+| ID | Severity | Location | Finding | Fix | Status |
+|---|---|---|---|---|---|
+| B-R1 | NOTE | fab/B | Published `drc-report.json` is error-only and outside RELEASE.json's hashes | all-severity record with hashes at the next release (PLAN.md "Codex audits") | open |
+| B-R2 | RISK | ORDERS.md | No preview, same-day stock or T2 sourcing in the evidence | steps added to ORDERS.md v1 | fixed |
+| B-R3 | RISK | docs/bringup-v1.md | Bench-driver results could be read as collar behaviour | "what a pass shows" paragraph | fixed |
+| B-I1 | BUG (integration) | collar firmware | Wio, sim and phone carried 10 µF / 250 V, not v1 | 15 µF / 312 V everywhere (owner) | fixed |
+| B-I2 | RISK | firmware pulse record | STIM_FIRED from the store drop alone | HIT read, EV_PULSE delivery field | fixed |
+| S6-1 | NOTE | C1/C2 C45783 | Obsolete (DigiKey), 4.4 M in stock (known, P9) | successor CL21A226MAYNNNE (C602037) at the next layout pass | accepted |
+| S6-2 | NOTE | T1 C249001 | NRND (Mouser), 2,626 in stock (known) | fine for a first order; second source before a lot | accepted |
+| S6-3 | RISK | Wio driver, pad 09 | ARM at 40 kHz now coded on an NFC pin (F-B7: Nordic "low frequency I/O") | settle with a Wio in hand; Grove D0/D1 is the fallback (not a board change) | accepted (as F-B7) |
+
+No BLOCKER, no open BUG. Still wanted: an independent electrical review of the whole board (`review/PROMPT-v1.md`).

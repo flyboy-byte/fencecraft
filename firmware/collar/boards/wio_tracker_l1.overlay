@@ -17,7 +17,8 @@
 		io-channels = <&adc 0>, <&adc 5>;
 		io-channel-names = "vcap", "hit";
 	};
-	/* ARM: the 40 kHz charge wave on pad 09, its own PWM instance (the buzzer has pwm0) */
+	/* ARM: the 40 kHz charge wave on pad 09, its own PWM instance (the buzzer has pwm0). Pad 09 is an NFC pin,
+	 * which Nordic calls low-frequency I/O: AUDIT.md F-B7 / S6-3, check with a Wio in hand; Grove D0/D1 is the fallback. */
 	pulse_arm: pulse-arm {
 		compatible = "pwm-leds";
 		arm_pwm: arm {
