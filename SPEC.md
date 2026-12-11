@@ -78,7 +78,7 @@ Server (Pi 4 or cloud): engine -> PostgreSQL/PostGIS -> API -> web/phone app, al
 ```
 
 ## 6. Data budget (computed)
-- Own STATUS frame: 46 B (incl. fix timestamp). At SF8/BW250 about 82 ms on air.
+- Own STATUS frame: 46 B (incl. fix timestamp). About 77-82 ms on air at SF9/BW500 or SF8/BW250 (same symbol time; `tools/airtime.py`).
 - 100 head every 10 min: ~1.4% channel use, ~2.8% with one repeater hop. Keep total under ~25%.
 - Raw IMU and full GPS logs stay on the collar; bulk pulls only when the link is strong.
 - (Earlier Meshtastic preset numbers kept in docs/history/background/system-architecture.md for comparison.)
@@ -127,24 +127,18 @@ what is built, and the conflicts. Don't resolve a conflict on your own.
   sessions before any pulse (a note under #6, source not recorded); daily skin and fit checks; measure pulse output
   before animal use.
 
-## 8. Phases
-[ROADMAP.md](ROADMAP.md), then [PLAN.md](PLAN.md).
-
-## 8b. Base specs to build from
+## 8. Detailed specs
 - firmware/docs/firmware-spec.md — HAL, loop, geofence engine, cue state machine, hard limits, power policy, logging
 - firmware/docs/protocol-spec.md — frames, message types, security, time slots, fence download, base radio link
 - server/docs/data-model.md — tables, time series, derived jobs, retention
 - Repo layout: firmware/ (common, boards, collar), base/, server/, app/, hardware/ (collar, stimulus, base), tools/
 
-## 9. Open items
+## 9. Unknowns in the system (open work is in PLAN.md)
 | Item | Notes |
 |---|---|
 | Base power | Pi 4 on hand (owner, 2026-11-26). Open: is there power where the antenna goes, or does it need solar |
 | Report interval and LoRa params | 5/10/15 min; BW500 chosen (2026-12-08, FCC single-channel case); SF9 (default) vs SF8 at the range test |
 | Pulse stage | v1 designed (SCR discharge into an output transformer, #116), not ordered. Open: T2 core (EI steel or nanocrystalline), electrodes (Monil-style bars, LEANING), measurement method |
-| Time commitment | Owner unsure |
-| Name | **Fencecraft** (#10). Code, paths, the demo and most docs still say Open Pasture, which is another project's name |
-| Licenses | Repo GPL-3.0-or-later; third-party code checked per decision #29 |
 
 ## 10. Prior art
 See docs/research/prior-art-github.md. Closest: AgOpenCollar (AGPL, same backend stack), OpenPasture (grazing recommendations that output fence geometry; integration partner), Traccar, farmOS, RadioLib, cattle IMU datasets. Public livestock stimulus prototypes (OpenFence) and patent disclosures exist; we have not verified a complete, openly licensed stimulus hardware package validated for our species and use.

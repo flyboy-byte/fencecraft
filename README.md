@@ -47,10 +47,10 @@ What actually runs, versus what is only designed. Feature by feature: [app/docs/
 |---|---|---|
 | ✅ | **Live demo** | [ranch.flyboybyte.com](https://ranch.flyboybyte.com): 30 simulated cows on the real collar firmware, history playback, feedback form. Your own private ranch at [/mine](https://ranch.flyboybyte.com/mine) |
 | ✅ | **Ranch app and engine** | Map, paddocks, rotations with lanes, herd moves, strip grazing, groups, training week, spare-collar swap, alerts, history, grazing heat map, exports. 386 Python tests |
-| 🚧 | **Collar firmware** | Geofence, warning state machine, hard limits, radio protocol: 62 host tests, and it runs unchanged in the simulator. **Builds** for the Seeed Wio Tracker L1 (Zephyr); **never run on a board** |
+| 🚧 | **Collar firmware** | Geofence, warning state machine, hard limits, radio protocol: host-tested (`firmware/build/op_tests`), and it runs unchanged in the simulator. **Builds** for the Seeed Wio Tracker L1 (Zephyr); **never run on a board** |
 | 🚧 | **Base agent** | Tested against the simulator, including kills and restarts. Never met a real radio or a Pi |
 | 🚧 | **Herd simulator** | Cattle fitted to 17,553 days of real USDA collar data. Fence behaviour is still off target ([cow-model](sim/docs/cow-model.md)) |
-| 🚧 | **Pulse board** | Designed: schematic and layout generated from code, every part checked against its ratings, 12 checks pass. **Not ordered, never built**. This board is the project's go/no-go |
+| 🚧 | **Pulse board** | Designed: schematic and layout generated from code, every part checked against its ratings, `checks/run_all.py` passing; released, **not ordered, never built**. This board is the project's go/no-go |
 | ❌ | **Collar hardware** | Board chosen (Seeed Wio Tracker L1), none bought. Waiting on budget |
 | ❌ | **Bench, field or animal tests** | None |
 

@@ -51,7 +51,7 @@ Earlier herd-move trials agree it's slow: 6-24 h per move across 18 campaigns; t
 ## What each kind of test is
 | Kind | What it does | Where |
 |---|---|---|
-| Firmware tests | the collar's real C++ on the laptop, 50 tests, plus sanitizers and fuzzing | `firmware/common/tests/` |
+| Firmware tests | the collar's real C++ on the laptop, plus sanitizers and fuzzing | `firmware/common/tests/` |
 | Sim | the real collar firmware against simulated cows, land, GPS, radio, batteries | `sim/opsim/` |
 | Cow scoreboard | checks the simulated cows against published cattle studies (28 checks, 23 pass) | `sim/docs/cow-model.md` |
 | Ranch year | one ranch through four seasons: battery and pulses per cow | `tools/ranch_year.py` |
