@@ -261,3 +261,17 @@ Outputs contain `fail_save`/`partial` flags before the values summarized above. 
 |---|---|---|
 | F1 | open | Conservative accounting for partial/uncertain discharge; owner/implementer decision |
 | F2 | open | Checked durable pulse budget before FIRE; owner/implementer decision |
+
+## Triage (Claude, 2026-12-11): both confirmed in the code and fixed (1a2b1bc); owner not yet asked about the semantics
+- **F1 fixed:** the budget now follows the FIRE edge, not the V_CAP drop. `PulseSequencer::edge_sent()` is set at the edge and
+  cleared at `arm()`; `Collar` passes it to `on_pulse_result`, so MISFIRE, and ABORTED after the edge (a third path found
+  while fixing: `abort()` during CHECK), spend the budget too. FIRED/MISFIRE/HIT stay diagnostics. Codex's probe on the fix:
+  partial-discharge case 37 → **20** FIRE edges, history 20, shortest interval 6.1 s (≥ 5 s).
+- **F2 fixed:** on `CMD_FIRE` the collar saves the history with this pulse's entry **before** asking the sequencer to fire; a
+  failed save latches `STIM_FAULT_NV_SAVE` (no FIRE; the collar goes SAFE). The result then adds the same entry in RAM; with
+  no edge, the next save drops it (a failure there leaves one pulse too many on flash: the safe side). This also closes the
+  reset-after-edge window. Codex's probe: failed save → **0** FIRE edges, faulted; after a reboot still 0, SAFE.
+- Choices made by Claude (PROPOSED, for the owner): a reserved pulse that never fires is only dropped by the next save; a
+  failed history save latches a stimulus fault, so the collar is SAFE (no sound, no pulse) until a reboot; the next pulse after that tries the save again. A flash that stays bad keeps it SAFE.
+- New host test `sequencer_edge_sent_spends_the_budget`, 67/67. Wio build with `FC_PULSE_BOARD=y` OK. Not run on a board.
+- `firmware/docs/firmware-spec.md` budget line updated.
