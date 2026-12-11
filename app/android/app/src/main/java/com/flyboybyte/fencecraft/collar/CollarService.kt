@@ -1,5 +1,6 @@
 package com.flyboybyte.fencecraft.collar
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
@@ -8,216 +9,226 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.location.GnssStatus
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.BatteryManager
+import android.os.Bundle
 import android.os.Handler
-import android.os.HandlerThread
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
-import android.os.VibrationEffect
-import android.os.Vibrator
-import java.time.Instant
+import android.provider.Settings
+import org.json.JSONObject
+import java.io.File
+import java.io.IOException
+import java.util.UUID
 
-// The phone as a collar, all day in the background: the firmware core runs on one thread, wakes only when it asked
-// to (or when a fix arrives), and the phone's GPS is on only while the firmware has its GPS on, as on a collar. The
-// screen reads Live; nothing here depends on the screen being open.
 class CollarService : Service() {
+    companion object {
+        const val ACTION_MARK = "com.flyboybyte.fencecraft.MARK"
+        const val MARK_LABEL = "label"
+        private const val ACTION_STOP = "com.flyboybyte.fencecraft.STOP"
+        private const val INTERVAL_MS = 60_000L
+        private const val TIMEOUT_MS = 20_000L
 
-    // What the screen shows. Written by the service thread, read by the activity.
-    object Live {
-        @Volatile var running = false
-        @Volatile var reading: NativeCollar.Reading? = null
-        @Volatile var lastFix: Location? = null
-        @Volatile var gpsOn = false
-        @Volatile var startedElapsed = 0L
-        val track = ArrayDeque<Triple<Double, Double, String>>()  // lat, lon, state; guarded by itself
-        @Volatile var fixes = 0
-        @Volatile var watching = false  // the screen is open: step every second for it
+        var running = false
+            private set
+        var kept = 0
+            private set
+        var skipped = 0
+            private set
+        var detail = ""
+            private set
+
+        fun logFile(context: Context) = File(context.noBackupFilesDir, "gnss-day-log.jsonl")
     }
 
-    private lateinit var thread: HandlerThread
-    private lateinit var handler: Handler
-    private lateinit var lm: LocationManager
-    private lateinit var log: WalkLog
-    private var wake: PowerManager.WakeLock? = null
-    private val tone = Tone()
-    private var nextWake = 0.0
-    private var lastState = ""
-    private var lastPulses = 0
-    private var lastBuzz = 0
-    private var prevFix: Location? = null
-    private var lastNote = 0L
-    private val wallAtStart = System.currentTimeMillis()
-    private val elapsedAtStart = SystemClock.elapsedRealtime()
+    private val handler = Handler(Looper.getMainLooper())
+    private val locations by lazy { requireNotNull(getSystemService(LocationManager::class.java)) }
+    private val notifications by lazy { requireNotNull(getSystemService(NotificationManager::class.java)) }
+    private val battery by lazy { getSystemService(BatteryManager::class.java) }
+    private var wakeLock: PowerManager.WakeLock? = null
+    private var session = ""
+    private var attemptStartedMs: Long? = null
+    private var lastRejection: String? = null
+    private var lastAccuracy: Float? = null
+    private var satellitesUsed: Int? = null
 
-    // One clock for the firmware: monotonic (never jumps with a network time change), logged as wall time.
-    private fun nowMs() = SystemClock.elapsedRealtime().toDouble()
-    private fun wall(ms: Double) = wallAtStart + (ms.toLong() - elapsedAtStart)
+    private val locationListener = object : LocationListener {
+        override fun onLocationChanged(location: Location) = onFix(location)
 
-    private val listener = LocationListener { loc -> onFix(loc) }
+        override fun onProviderEnabled(provider: String) = Unit
 
-    @SuppressLint("MissingPermission")
-    private fun gps(on: Boolean) {
-        if (on) lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, listener, thread.looper)
-        else lm.removeUpdates(listener)
+        override fun onProviderDisabled(provider: String) {
+            finishAttempt(null, "provider_disabled")
+        }
+
+        @Deprecated("Required by the Android 10 LocationListener interface")
+        override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
     }
+    private val satelliteListener = object : GnssStatus.Callback() {
+        override fun onSatelliteStatusChanged(status: GnssStatus) {
+            if (attemptStartedMs != null) {
+                satellitesUsed = (0 until status.satelliteCount).count(status::usedInFix)
+            }
+        }
+    }
+    private val startAttempt = Runnable { beginAttempt() }
+    private val timeout = Runnable { finishAttempt(null, lastRejection ?: "timeout") }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (Live.running) return START_NOT_STICKY
-        val points = Prefs.corners(this)
-        if (points.size < 3) { stopSelf(); return START_NOT_STICKY }
-        startForeground(1, note("Starting", "Waiting for GPS"), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
-        lm = getSystemService(LocationManager::class.java)
-        log = WalkLog(this)
-        // The CPU must keep the firmware's schedule while the screen is off and the GPS is asleep; the firmware sleeps
-        // between wakes, so this costs little next to the GPS.
-        wake = getSystemService(PowerManager::class.java)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "fencecraft:collar").apply { acquire() }
-        thread = HandlerThread("collar").also { it.start() }
-        handler = Handler(thread.looper)
-        val zoneM = Prefs.zoneM(this)
-        handler.post {
-            NativeCollar.fenceClear()
-            for ((lat, lon) in points) NativeCollar.fenceAdd(Math.round(lat * 1e7).toInt(), Math.round(lon * 1e7).toInt())
-            if (NativeCollar.fenceCommit(1, Math.round(zoneM * 10).toInt()) <= 0) {
-                Live.reading = null
-                stopSelf()
-                return@post
-            }
-            log.start(points, zoneM, Prefs.cornersFrom(this), Instant.now().toString())
-            synchronized(Live.track) { Live.track.clear() }
-            Live.fixes = 0
-            Live.startedElapsed = SystemClock.elapsedRealtime()
-            val now = nowMs()
-            NativeCollar.boot(now, 1, 0)  // species 1 = cattle, motion from GPS speed (the collar's default)
-            nextWake = NativeCollar.wake(now)
-            Live.running = true
-            logBattery()
-            step()
+        when (intent?.action) {
+            ACTION_STOP -> stopSelf()
+            ACTION_MARK -> if (running) {
+                val label = intent.getStringExtra(MARK_LABEL)?.trim()?.take(80).orEmpty()
+                append(record("mark").put("label", label.ifBlank { "Marker" }))
+            } else stopSelf()
+            else -> if (!running) startLogging()
         }
         return START_NOT_STICKY
     }
 
-    // Run the firmware to now, act on what it says, and sleep until it wants waking (at most 1 s, for the screen).
-    private fun step() {
-        if (!Live.running) return
-        val now = nowMs()
-        var guard = 0
-        while (nextWake < now && guard++ < 10000) nextWake = NativeCollar.wake(nextWake)
-        nextWake = NativeCollar.wake(now)
-        val r = NativeCollar.reading()
-        Live.reading = r
-        follow(r, now)
-        // Wake when the firmware asked; screen open: at least every second; screen off: at most every 30 s.
-        val cap = if (r.buzzerHz > 0) 100L else if (Live.watching) 1000L else 30_000L
-        val delay = (nextWake - nowMs()).toLong().coerceIn(20, cap)
-        handler.postDelayed(::step, delay)
+    private fun startLogging() {
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            detail = "Allow precise location to start logging."
+            stopSelf()
+            return
+        }
+        notifications.createNotificationChannel(NotificationChannel(
+            "gnss-log", "GPS logging", NotificationManager.IMPORTANCE_LOW,
+        ))
+        kept = 0
+        skipped = 0
+        detail = "Waiting for a fix"
+        try {
+            startForeground(1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+        } catch (_: SecurityException) {
+            detail = "Android could not start location logging."
+            stopSelf()
+            return
+        }
+        session = UUID.randomUUID().toString()
+        if (!append(record("start").put("schema", 1).put("provider", LocationManager.GPS_PROVIDER)
+                .put("intervalMs", INTERVAL_MS).put("timeoutMs", TIMEOUT_MS)
+                .put("maxAccuracyM", MAX_ACCURACY_METRES.toDouble()).put("maxFixAgeMs", MAX_FIX_AGE_MS))) return
+
+        // The same screen-off tradeoff as 0.2.0. GPS itself is requested only during attempts.
+        wakeLock = getSystemService(PowerManager::class.java)
+            ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "fencecraft:gps-log")?.apply { acquire() }
+        running = true
+        beginAttempt()
     }
 
-    private fun follow(r: NativeCollar.Reading, now: Double) {
-        val t = wall(now)
-        // GPS follows the firmware's GNSS power, so the phone sees what a collar would see (and saves its battery).
-        if (r.gnssOn != Live.gpsOn) {
-            gps(r.gnssOn)
-            Live.gpsOn = r.gnssOn
-            log.gps(t, r.gnssOn)
-        }
-        if (r.buzzerHz != lastBuzz) {
-            tone.set(r.buzzerHz)
-            if (r.buzzerHz > 0 && lastBuzz == 0) log.cue(t, r.buzzerHz, r.marginM, r.headingOut)
-            lastBuzz = r.buzzerHz
-        }
-        if (r.pulses > lastPulses) {
-            lastPulses = r.pulses
-            log.pulse(t, r.lastPulseJ, r.marginM)
-            getSystemService(Vibrator::class.java)?.vibrate(VibrationEffect.createOneShot(400, 255))
-        }
-        if (r.state != lastState) {
-            log.state(t, r.state, r.marginM)
-            lastState = r.state
-            notify(r)
-        } else if (now - lastNote > 300_000) notify(r)
-        if (now - lastBattAt > 600_000) logBattery()
-    }
-
-    private var lastBattAt = 0.0
-    private fun logBattery() {
-        lastBattAt = nowMs()
-        val pct = getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-        log.battery(wall(lastBattAt), pct)
-    }
-
-    private fun onFix(loc: Location) {
-        val now = nowMs()
-        val acc = if (loc.hasAccuracy()) loc.accuracy else 50f
-        var speed = if (loc.hasSpeed()) loc.speed else -1f
-        var heading = if (loc.hasBearing()) loc.bearing else -1f
-        val p = prevFix
-        if ((speed < 0 || heading < 0) && p != null) {  // derived from two fixes, as collar.js does
-            val dt = (loc.elapsedRealtimeNanos - p.elapsedRealtimeNanos) / 1e9f
-            if (dt > 0) {
-                if (speed < 0) speed = p.distanceTo(loc) / dt
-                if (heading < 0) heading = (p.bearingTo(loc) + 360f) % 360f
+    @SuppressLint("MissingPermission")
+    private fun beginAttempt() {
+        if (!running) return
+        attemptStartedMs = SystemClock.elapsedRealtime()
+        lastRejection = null
+        lastAccuracy = null
+        satellitesUsed = null
+        try {
+            if (!locations.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                finishAttempt(null, "provider_disabled")
+                return
             }
+            locations.registerGnssStatusCallback(satelliteListener, handler)
+            locations.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1_000L, 0f, locationListener, handler.looper)
+            handler.postDelayed(timeout, TIMEOUT_MS)
+        } catch (_: SecurityException) {
+            detail = "Precise location permission was removed."
+            stopSelf()
+        } catch (_: IllegalArgumentException) {
+            finishAttempt(null, "provider_unavailable")
         }
-        if (speed < 0) speed = 0f
-        if (heading < 0) heading = 0f
-        prevFix = loc
-        Live.lastFix = loc
-        Live.fixes++
-        val timeS = loc.time / 1000
-        log.fix(wall(now), timeS, loc.latitude, loc.longitude, acc, speed, heading)
-        NativeCollar.fix(now, timeS, Math.round(loc.latitude * 1e7).toInt(), Math.round(loc.longitude * 1e7).toInt(),
-            NativeCollar.hdop(acc), NativeCollar.sats(acc), speed, heading)
-        val r = Live.reading
-        synchronized(Live.track) {
-            Live.track.addLast(Triple(loc.latitude, loc.longitude, r?.state ?: "safe"))
-            while (Live.track.size > 3600) Live.track.removeFirst()
-        }
-        handler.removeCallbacksAndMessages(null)
-        step()
     }
 
-    private fun notify(r: NativeCollar.Reading) {
-        lastNote = nowMs().toLong()
-        val m = r.marginM?.let { if (it >= 0) "%.0f m inside".format(it) else "%.0f m outside".format(-it) } ?: "no fix yet"
-        getSystemService(NotificationManager::class.java)
-            .notify(1, note(r.state.replaceFirstChar { it.uppercase() }, "$m · ${r.audioCues} tones · ${r.pulses} pulses"))
+    private fun onFix(location: Location) {
+        val started = attemptStartedMs ?: return
+        val acquired = location.elapsedRealtimeNanos / 1_000_000L
+        val accuracy = location.accuracy.takeIf { location.hasAccuracy() && it.isFinite() && it >= 0 }
+        val reason = rejectionReason(acquired, SystemClock.elapsedRealtime(), started, accuracy)
+        if (reason == null) {
+            finishAttempt(location, null)
+        } else {
+            lastRejection = reason
+            lastAccuracy = accuracy
+        }
     }
 
-    private fun note(title: String, text: String): Notification {
-        val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel("collar", "Collar running", NotificationManager.IMPORTANCE_LOW))
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        return Notification.Builder(this, "collar").setSmallIcon(android.R.drawable.ic_menu_mylocation)
-            .setContentTitle("Collar: $title").setContentText(text).setOngoing(true).setContentIntent(open).build()
+    private fun finishAttempt(location: Location?, reason: String?) {
+        val started = attemptStartedMs ?: return
+        clearAttempt()
+        val elapsed = SystemClock.elapsedRealtime() - started
+        val row = record("attempt").put("durationMs", elapsed)
+        satellitesUsed?.let { row.put("satellitesUsed", it) }
+        if (location != null) {
+            row.put("result", "fix").put("lat", location.latitude).put("lon", location.longitude)
+                .put("fixUtcMs", location.time).put("fixElapsedNs", location.elapsedRealtimeNanos)
+                .put("accuracyM", location.accuracy.toDouble())
+            if (location.hasSpeed()) row.put("speedMps", location.speed.toDouble())
+            if (location.hasBearing()) row.put("bearingDeg", location.bearing.toDouble())
+        } else {
+            row.put("result", "skipped").put("reason", reason)
+            lastAccuracy?.let { row.put("accuracyM", it.toDouble()) }
+        }
+        if (!append(row)) return
+        if (location != null) kept++ else skipped++
+        detail = if (reason == null) "Last fix kept" else "Last attempt: " + reason.replace('_', ' ')
+        notifications.notify(1, notification())
+        handler.postDelayed(startAttempt, (INTERVAL_MS - elapsed).coerceAtLeast(0))
+    }
+
+    private fun clearAttempt() {
+        if (attemptStartedMs == null) return
+        attemptStartedMs = null
+        handler.removeCallbacks(timeout)
+        locations.removeUpdates(locationListener)
+        locations.unregisterGnssStatusCallback(satelliteListener)
+    }
+
+    private fun record(type: String): JSONObject {
+        val row = JSONObject().put("type", type).put("session", session)
+            .put("utcMs", System.currentTimeMillis()).put("elapsedMs", SystemClock.elapsedRealtime())
+        val pct = battery?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        row.put("airplaneMode", Settings.Global.getInt(contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) != 0)
+        if (pct != null && pct in 0..100) row.put("batteryPct", pct)
+        return row
+    }
+
+    private fun append(row: JSONObject): Boolean = try {
+        logFile(this).appendText(row.toString() + "\n")
+        true
+    } catch (_: IOException) {
+        detail = "Could not write the GPS log."
+        stopSelf()
+        false
+    }
+
+    private fun notification(): Notification {
+        val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), flags)
+        val stop = PendingIntent.getService(this, 1, Intent(this, CollarService::class.java).setAction(ACTION_STOP), flags)
+        return Notification.Builder(this, "gnss-log")
+            .setContentTitle("Fencecraft GPS log")
+            .setContentText("$kept kept · $skipped skipped")
+            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+            .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
+            .addAction(Notification.Action.Builder(null, "Stop", stop).build()).build()
     }
 
     override fun onDestroy() {
-        tone.stop()
-        if (::handler.isInitialized) {
-            handler.removeCallbacksAndMessages(null)
-            lm.removeUpdates(listener)
-            handler.post {  // on the collar thread, after anything already running there
-                if (Live.running) logBattery()
-                log.close()
-                Live.running = false
-                Live.gpsOn = false
-            }
-            thread.quitSafely()
-        } else Live.running = false
-        wake?.let { if (it.isHeld) it.release() }
+        handler.removeCallbacksAndMessages(null)
+        clearAttempt()
+        if (running) append(record("stop"))
+        running = false
+        wakeLock?.release()
         super.onDestroy()
-    }
-
-    companion object {
-        fun start(ctx: Context) = ctx.startForegroundService(Intent(ctx, CollarService::class.java))
-        fun stop(ctx: Context) = ctx.stopService(Intent(ctx, CollarService::class.java))
     }
 }

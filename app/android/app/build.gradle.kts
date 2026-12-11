@@ -6,19 +6,13 @@ plugins {
 android {
     namespace = "com.flyboybyte.fencecraft.collar"
     compileSdk = 35
-    ndkVersion = "27.1.12297006"
 
     defaultConfig {
         applicationId = "com.flyboybyte.fencecraft.collar"
-        minSdk = 29          // MediaStore Downloads for the walk log
+        minSdk = 29
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
-        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
-    }
-
-    externalNativeBuild {
-        cmake { path = file("src/main/cpp/CMakeLists.txt") }
+        versionCode = 3
+        versionName = "0.3.0"
     }
 
     buildTypes {
@@ -37,5 +31,4 @@ android {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20180813")  // the real org.json: Android's is a stub in JVM tests
 }

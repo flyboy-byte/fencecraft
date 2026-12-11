@@ -1,320 +1,180 @@
 package com.flyboybyte.fencecraft.collar
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
-import android.location.Location
-import android.location.LocationListener
-import android.location.LocationManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
-import android.text.InputType
-import android.view.Gravity
-import android.view.View
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
 import android.widget.EditText
+import android.view.WindowInsets
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import kotlin.math.cos
+import java.io.IOException
+import java.time.LocalDate
 
-// One screen: set a fence (a square around you, or corners marked where you stand), start the collar, pocket the
-// phone. It keeps running with the screen off. After Stop, the report says what the run showed and which project
-// file or limit each number checks; Share sends the log for tools/walk_replay.mjs.
 class MainActivity : Activity() {
-    private val bg = Color.rgb(14, 19, 16)
-    private val card = Color.rgb(27, 35, 30)
-    private val green = Color.rgb(30, 143, 78)
-    private val muted = Color.rgb(150, 165, 155)
-
-    private lateinit var fence: FenceView
-    private lateinit var chip: TextView
-    private lateinit var tiles: List<Pair<TextView, TextView>>
-    private lateinit var why: TextView
-    private lateinit var setup: LinearLayout
-    private lateinit var main: Button
-    private lateinit var reportBox: LinearLayout
-    private lateinit var squareM: EditText
-    private lateinit var zoneM: EditText
-    private val ui = Handler(Looper.getMainLooper())
-    private var fix: Location? = null
-    private var gpsOn = false
-    private var reportFor = -1L  // log length the shown report was made from
-    private val listener = LocationListener { fix = it; refresh() }
-
-    override fun onCreate(b: Bundle?) {
-        super.onCreate(b)
-        window.statusBarColor = bg
-        window.navigationBarColor = bg
-        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(12), dp(16), dp(16)) }
-
-        val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        top.addView(text("Fencecraft collar", 20f, Color.WHITE, bold = true), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        chip = text("", 13f, Color.WHITE, bold = true).apply { setPadding(dp(12), dp(5), dp(12), dp(5)) }
-        top.addView(chip)
-        page.addView(top)
-
-        fence = FenceView(this)
-        page.addView(fence, LinearLayout.LayoutParams(MATCH_PARENT, dp(300)).apply { topMargin = dp(12) })
-        fence.background = round(card, 16)
-        fence.clipToOutline = true
-
-        val row = LinearLayout(this)
-        tiles = listOf("Line", "GPS", "Tones", "Pulses").map { name ->
-            val box = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL; background = round(card, 12); setPadding(dp(10), dp(8), dp(10), dp(8))
-            }
-            val v = text("–", 17f, Color.WHITE, bold = true)
-            box.addView(v); box.addView(text(name, 12f, muted))
-            row.addView(box, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(6) })
-            v to (box.getChildAt(1) as TextView)
+    private lateinit var status: TextView
+    private lateinit var toggle: Button
+    private lateinit var marker: Button
+    private lateinit var export: Button
+    private val handler = Handler(Looper.getMainLooper())
+    private val refresh = object : Runnable {
+        override fun run() {
+            render()
+            handler.postDelayed(this, 1_000)
         }
-        page.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(10) })
-        why = text("", 14f, muted).apply { setPadding(dp(2), dp(10), dp(2), dp(4)) }
-        page.addView(why)
-
-        setup = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = round(card, 14); setPadding(dp(12), dp(10), dp(12), dp(12)) }
-        squareM = number(Prefs.squareM(this))
-        zoneM = number(Prefs.zoneM(this).toFloat())
-        setup.addView(hrow(field("Square side, m", squareM), field("Warning zone, m", zoneM)))
-        setup.addView(hrow(small("Square around me") { makeSquare() }, small("Mark corner here") { markCorner() }))
-        setup.addView(hrow(small("Undo corner") { setCorners(Prefs.corners(this).dropLast(1), Prefs.cornersFrom(this)) },
-            small("Clear") { setCorners(emptyList(), "unknown") }))
-        page.addView(setup, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8) })
-
-        main = Button(this).apply {
-            textSize = 17f; setTextColor(Color.WHITE); isAllCaps = false; typeface = Typeface.DEFAULT_BOLD
-            setOnClickListener { if (CollarService.Live.running) stopCollar() else start() }
-        }
-        page.addView(main, LinearLayout.LayoutParams(MATCH_PARENT, dp(56)).apply { topMargin = dp(12) })
-
-        reportBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = round(card, 14); setPadding(dp(14), dp(12), dp(14), dp(12)) }
-        page.addView(reportBox, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(12) })
-
-        setContentView(ScrollView(this).apply { setBackgroundColor(bg); addView(page) })
-
-        val need = mutableListOf(Manifest.permission.ACCESS_FINE_LOCATION)
-        if (Build.VERSION.SDK_INT >= 33) need += Manifest.permission.POST_NOTIFICATIONS
-        val missing = need.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
-        if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 1)
     }
 
-    override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, results: IntArray) = setupGps()
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val padding = (24 * resources.displayMetrics.density).toInt()
+            setOnApplyWindowInsetsListener { view, insets ->
+                @Suppress("DEPRECATION")
+                val bars = if (Build.VERSION.SDK_INT >= 30) {
+                    insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                } else {
+                    android.graphics.Insets.of(
+                        insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
+                        insets.systemWindowInsetRight, insets.systemWindowInsetBottom,
+                    )
+                }
+                view.setPadding(padding + bars.left, padding + bars.top, padding + bars.right, padding + bars.bottom)
+                insets
+            }
+            setPadding(padding, padding, padding, padding)
+        }
+        column.addView(TextView(this).apply {
+            text = "GPS log"
+            textSize = 28f
+        })
+        status = TextView(this).also { column.addView(it) }
+        toggle = Button(this).apply {
+            setOnClickListener {
+                if (CollarService.running) stopService(serviceIntent()) else requestStart()
+            }
+        }.also { column.addView(it) }
+        marker = Button(this).apply {
+            text = "Mark"
+            setOnClickListener { mark() }
+        }.also { column.addView(it) }
+        export = Button(this).apply {
+            text = "Export log"
+            setOnClickListener {
+                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/x-ndjson")
+                    .putExtra(Intent.EXTRA_TITLE, "fencecraft-gps-${LocalDate.now()}.jsonl")
+                startActivityForResult(intent, EXPORT_REQUEST)
+            }
+        }.also { column.addView(it) }
+        setContentView(column)
+        render()
+    }
 
     override fun onResume() {
         super.onResume()
-        CollarService.Live.watching = true
-        setupGps()
-        tick()
+        handler.post(refresh)
     }
 
     override fun onPause() {
+        handler.removeCallbacks(refresh)
         super.onPause()
-        CollarService.Live.watching = false
-        ui.removeCallbacksAndMessages(null)
-        stopSetupGps()
     }
 
-    private fun tick() {
-        refresh()
-        ui.postDelayed(::tick, 1000)
+    private fun render() {
+        val logging = CollarService.running
+        toggle.text = if (logging) "Stop logging" else "Start logging"
+        val state = if (logging) "Logging · once a minute" else "Logging is off"
+        val counts = "${CollarService.kept} kept · ${CollarService.skipped} skipped this session"
+        status.text = listOf(state, counts, CollarService.detail).filter { it.isNotBlank() }.joinToString("\n")
+        marker.isEnabled = logging
+        export.isEnabled = !logging && CollarService.logFile(this).length() > 0
     }
 
-    // While setting up, the screen has its own GPS for marking corners; off while the collar runs and when closed.
-    @SuppressLint("MissingPermission")
-    private fun setupGps() {
-        if (gpsOn || CollarService.Live.running) return
-        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
-        getSystemService(LocationManager::class.java)
-            .requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, listener, Looper.getMainLooper())
-        gpsOn = true
-    }
+    private fun serviceIntent() = Intent(this, CollarService::class.java)
 
-    private fun stopSetupGps() {
-        if (!gpsOn) return
-        getSystemService(LocationManager::class.java).removeUpdates(listener)
-        gpsOn = false
-    }
-
-    private fun setCorners(c: List<Pair<Double, Double>>, from: String) {
-        Prefs.setCorners(this, c, from)
-        refresh()
-    }
-
-    private fun makeSquare() {
-        val f = fix ?: return toast("Waiting for GPS")
-        val side = squareM.text.toString().toFloatOrNull()?.takeIf { it >= 10 } ?: return toast("Square side: 10 m or more")
-        Prefs.setSquareM(this, side)
-        val h = side / 2.0
-        val mLat = 1 / 111195.0
-        val mLon = 1 / (111195.0 * cos(Math.toRadians(f.latitude)))
-        setCorners(listOf(-h to -h, -h to h, h to h, h to -h).map { (y, x) -> f.latitude + y * mLat to f.longitude + x * mLon },
-            "square")
-    }
-
-    private fun markCorner() {
-        val f = fix ?: return toast("Waiting for GPS")
-        val add = {
-            val c = Prefs.corners(this)
-            setCorners(c + (f.latitude to f.longitude), if (c.isEmpty() || Prefs.cornersFrom(this) == "gps") "gps" else "mixed")
+    private fun requestStart() {
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(
+                Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION,
+            ), LOCATION_REQUEST)
+        } else if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+            getPreferences(MODE_PRIVATE).getBoolean("asked_notification_permission", false).not()
+        ) {
+            getPreferences(MODE_PRIVATE).edit().putBoolean("asked_notification_permission", true).apply()
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFICATION_REQUEST)
+        } else {
+            startForegroundService(serviceIntent())
         }
-        if (f.accuracy > 10) AlertDialog.Builder(this).setMessage("GPS is only good to ±%.0f m here. Mark anyway?".format(f.accuracy))
-            .setPositiveButton("Mark") { _, _ -> add() }.setNegativeButton("Cancel", null).show()
-        else add()
     }
 
-    private fun start() {
-        if (Prefs.corners(this).size < 3) return toast("Set a fence first: 3 corners or more")
-        val z = zoneM.text.toString().toFloatOrNull()?.takeIf { it in 5f..50f } ?: return toast("Warning zone: 5 to 50 m")
-        Prefs.setZoneM(this, z)
-        stopSetupGps()
-        CollarService.start(this)
-        ui.postDelayed({ if (!CollarService.Live.running) toast("The collar refused this fence (too many corners, or they cross)") }, 1500)
-    }
-
-    private fun stopCollar() {
-        CollarService.stop(this)
-        ui.postDelayed({ reportFor = -1; refresh(); setupGps() }, 500)
-    }
-
-    private fun share() {
-        val uri = WalkLog(this).saveToDownloads() ?: return toast("No run recorded yet")
-        toast("Saved to Download/Fencecraft")
-        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
-            type = "application/json"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }, "Share the run"))
-    }
-
-    private fun refresh() {
-        val live = CollarService.Live
-        val running = live.running
-        val r = live.reading
-        val f = if (running) live.lastFix else fix
-        fence.corners = Prefs.corners(this)
-        fence.me = f?.let { it.latitude to it.longitude }
-        fence.track = synchronized(live.track) { live.track.toList() }
-        fence.invalidate()
-        setup.visibility = if (running) View.GONE else View.VISIBLE
-        main.text = if (running) "Stop" else "Start collar"
-        main.background = round(if (running) Color.rgb(150, 40, 34) else green, 14)
-        val acc = f?.let { if (it.hasAccuracy()) "±%.0f m".format(it.accuracy) else "?" }
-        if (!running || r == null) {
-            val n = fence.corners.size
-            chip("not running", Color.rgb(70, 80, 74))
-            tile(0, "$n", "corners"); tile(1, acc ?: "…", "GPS"); tile(2, "–", "Tones"); tile(3, "–", "Pulses")
-            why.text = if (n < 3) "Make a square around you, or walk to each corner and tap Mark corner. Then Start."
-            else "Stand inside, tap Start, pocket the phone. It keeps running with the screen off and costs little battery."
-            showReport()
-            return
+    override fun onRequestPermissionsResult(code: Int, permissions: Array<String>, grants: IntArray) {
+        super.onRequestPermissionsResult(code, permissions, grants)
+        if (code == LOCATION_REQUEST) {
+            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                requestStart()
+            } else {
+                toast("Allow precise location to log GPS fixes.")
+            }
         }
-        reportBox.visibility = View.GONE
-        chip(r.state, FenceView.colour(r.state))
-        tile(0, r.marginM?.let { "%.0f m".format(kotlin.math.abs(it)) } ?: "–", if ((r.marginM ?: 0f) >= 0) "inside" else "outside")
-        tile(1, if (live.gpsOn) acc ?: "…" else "off", if (live.gpsOn) "GPS" else "GPS asleep")
-        tile(2, "${r.audioCues}", "Tones")
-        tile(3, "${r.pulses}", "Pulses")
-        val mins = (SystemClock.elapsedRealtime() - live.startedElapsed) / 60000
-        why.text = explain(r) + "\n${live.fixes} fixes · ${mins / 60} h ${mins % 60} min"
+        if (code == NOTIFICATION_REQUEST) startForegroundService(serviceIntent())
     }
 
-    // The report is built off the main thread (a long run's log is large) and only when the log changed.
-    private fun showReport() {
-        val log = WalkLog(this)
-        if (!log.hasWalk()) { reportBox.visibility = View.GONE; return }
-        reportBox.visibility = View.VISIBLE
-        val len = java.io.File(filesDir, "current-walk.jsonl").length()
-        if (len == reportFor) return
-        reportFor = len
-        reportBox.removeAllViews()
-        reportBox.addView(text("Last run", 17f, Color.WHITE, bold = true))
-        reportBox.addView(text("Working out the report…", 13f, muted))
+    private fun mark() {
+        val input = EditText(this).apply { hint = "For example: stepped outside"; isSingleLine = true }
+        AlertDialog.Builder(this).setTitle("Mark this time").setView(input)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Save") { _, _ ->
+                if (CollarService.running) {
+                    startService(serviceIntent().setAction(CollarService.ACTION_MARK)
+                        .putExtra(CollarService.MARK_LABEL, input.text.toString()))
+                }
+            }.show()
+    }
+
+    override fun onActivityResult(code: Int, result: Int, data: Intent?) {
+        super.onActivityResult(code, result, data)
+        val uri = data?.data ?: return
+        if (code != EXPORT_REQUEST || result != RESULT_OK) return
+        val file = CollarService.logFile(this)
+        val size = file.length()
         Thread {
-            val res = Report.compute(log.records())
-            ui.post { fillReport(res) }
+            try {
+                val destination = contentResolver.openOutputStream(uri) ?: throw IOException("Export unavailable")
+                destination.use { out ->
+                    file.inputStream().use { input ->
+                        val buffer = ByteArray(8192)
+                        var remaining = size
+                        while (remaining > 0) {
+                            val n = input.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
+                            if (n < 0) throw IOException("Incomplete log")
+                            out.write(buffer, 0, n)
+                            remaining -= n
+                        }
+                    }
+                }
+                runOnUiThread { toast("GPS log exported.") }
+            } catch (_: IOException) {
+                runOnUiThread { toast("Could not export the GPS log.") }
+            } catch (_: SecurityException) {
+                runOnUiThread { toast("Android denied access to the export location.") }
+            }
         }.start()
     }
 
-    private fun fillReport(res: Report.Result?) {
-        reportBox.removeAllViews()
-        val h = res?.hours ?: 0.0
-        reportBox.addView(text(if (res == null) "Last run" else "Last run · %d h %d min".format(h.toInt(), ((h % 1) * 60).toInt()),
-            17f, Color.WHITE, bold = true))
-        if (res == null) { reportBox.addView(text("Too short to say anything.", 13f, muted)); return }
-        for (f in res.findings) {
-            val line = LinearLayout(this).apply { setPadding(0, dp(10), 0, 0) }
-            val dot = View(this).apply { background = round(levelColour(f.level), 6) }
-            line.addView(dot, LinearLayout.LayoutParams(dp(10), dp(10)).apply { topMargin = dp(6); marginEnd = dp(10) })
-            val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            col.addView(text("${f.title}: ${f.value}", 15f, Color.WHITE, bold = true))
-            col.addView(text(f.meaning, 13f, Color.rgb(205, 215, 208)))
-            if (f.feeds.isNotEmpty()) col.addView(text("Checks: ${f.feeds}", 11f, muted))
-            line.addView(col, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            reportBox.addView(line)
-        }
-        reportBox.addView(text("Phone GPS smooths and fuses Wi-Fi: its noise is a floor for the collar's, not its value.", 11f, muted)
-            .apply { setPadding(0, dp(10), 0, 0) })
-        reportBox.addView(small("Share the run (for walk_replay)") { share() },
-            LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8) })
-    }
+    private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 
-    // The walk page's words (app/web/walk/walk.js explain()).
-    private fun explain(r: NativeCollar.Reading): String = when (r.state) {
-        "safe" -> {
-            val w = NativeCollar.SAFE_REASONS.filter { (bit, _) -> r.safeReason and bit != 0 }.values
-            "Safe state: no tone, no pulse (${w.joinToString().ifEmpty { "starting up" }}). It waits for a good fix."
-        }
-        "outside at start" -> "You were outside when it started: the collar never pushes an animal it started outside. Walk in."
-        "escaped" -> "Escaped: past 3 warning zones. It sounds only while you walk further away, and may pulse twice to guide you home."
-        "pulsing" -> "Pulse sequence: the board charges while the tone rises, then fires only if you're still heading out."
-        "warning" -> if (r.headingOut) "Warning: the tone rises. Turn back and it stops; keep going and it pulses."
-        else "Warning zone. Turn back toward the middle and the tone stops."
-        else -> if (!r.gnssOn) "Far from the line the collar sleeps its GPS between fixes, and so does the phone."
-        else "Inside. Walk toward a side: the tone starts at the warning zone."
-    }
-
-    private fun levelColour(l: Report.Level) = when (l) {
-        Report.Level.OK -> green
-        Report.Level.WATCH -> Color.rgb(224, 154, 26)
-        Report.Level.FLAG -> Color.rgb(200, 50, 42)
-        Report.Level.INFO -> Color.rgb(90, 130, 200)
-    }
-
-    private fun chip(s: String, c: Int) { chip.text = s; chip.background = round(c, 20) }
-    private fun tile(i: Int, v: String, name: String) { tiles[i].first.text = v; tiles[i].second.text = name }
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-    private fun round(c: Int, r: Int) = GradientDrawable().apply { setColor(c); cornerRadius = dp(r).toFloat() }
-    private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
-    private fun text(s: String, size: Float, c: Int, bold: Boolean = false) = TextView(this).apply {
-        text = s; textSize = size; setTextColor(c); if (bold) typeface = Typeface.DEFAULT_BOLD
-    }
-    private fun number(v: Float) = EditText(this).apply {
-        setText("%.0f".format(v)); inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-        setTextColor(Color.WHITE); textSize = 16f
-    }
-    private fun field(label: String, e: EditText) = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL; addView(text(label, 12f, muted)); addView(e)
-    }
-    private fun small(s: String, on: () -> Unit) = Button(this).apply {
-        text = s; isAllCaps = false; setTextColor(Color.WHITE); textSize = 14f
-        background = round(Color.rgb(44, 56, 49), 10); setOnClickListener { on() }
-    }
-    private fun hrow(vararg v: View) = LinearLayout(this).apply {
-        for ((i, x) in v.withIndex()) addView(x, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply {
-            topMargin = dp(6); if (i < v.size - 1) marginEnd = dp(8)
-        })
+    private companion object {
+        const val LOCATION_REQUEST = 1
+        const val NOTIFICATION_REQUEST = 2
+        const val EXPORT_REQUEST = 3
     }
 }
