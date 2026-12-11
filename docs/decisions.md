@@ -42,6 +42,7 @@ an agent's suggestion, never cited as his. OPEN = not decided. **Why:** his word
 | 51 | Zephyr | CHOSEN 2026-12-04 | "Pick it for testing etc" |
 | 101 | Board: Seeed Wio Tracker L1 | CHOSEN 2026-12-01 | "we decided on this" |
 | 2, 18 | LoRa to a Raspberry Pi base | CHOSEN 2026-11-26 | has a Pi 4 |
+| 136 | Comms: LoRa collars, the base is the one cellular-connected device; settled by measuring LoRa range and LTE signal at collar height on his own pastures. Cellular-in-every-collar stays the named alternative, not built | CHOSEN 2026-12-11 (question tool) | not recorded beyond the pick; Claude's reasons: no per-head SIM fees, fits buy-once, sunk Wio/LoRa work, fence runs on the collar so comms never carries the cue |
 | 112 | An escaped cow is guided home by her collar (the goal). The heading-based mechanism built for it is interim (#135) | CHOSEN 2026-12-07; mechanism OPEN | "Stop resisting pulsing animals"; numbers PROPOSED (Claude) |
 | 111 | A moving fence has an outer ring: a cow through the moving line is held by the bigger fence | CHOSEN 2026-12-07 | "Yes, everywhere" |
 | 123, 124 | A cow outside a newly sent fence, or escaped and still within 5 m: the way-home sound, no pulse. Interim (#135) | approved 2026-12-10; reasons Claude's | "Fix notes, then merge" |
@@ -52,6 +53,7 @@ an agent's suggestion, never cited as his. OPEN = not decided. **Why:** his word
 | 113 open | Whether 1 J is per pulse or per shock. As built: per pulse; the 5 s minimum gap rules out a train by default (interim, #135). The board could recharge a 0.25 J pulse in under 1 s (sim) | OPEN ("I don't know", 2026-12-08) | |
 | 116 | Pulse stage: the collar's real stage; output transformer to kV, **transformer only** (multipliers, Marx, split rail, hybrid, direct all out); ~300 V single-rail store; delivery sensed by a secondary shunt plus the store's drop; patents not an input for now; first generation must be buildable, affordable and reproducible now, no custom magnetics as a prerequisite | CHOSEN 2026-12-08/09 | "We decided on transformer right" |
 | 121 | Store 10 + 5 µF KNSCHA film (15 µF) | CHOSEN 2026-12-10 | only rated parts in stock; fault case under 1 J |
+| 137 | T2 path: measure a fence energiser he already has (transformer and output waveform) as the reference, alongside v1; buy nothing for it | CHOSEN 2026-12-11 (question tool) | not recorded |
 | 127, 128 | Top unit grows around v1 and T2: concept 1, 75 × 141 × 58 mm, two 18650 cells. Weights wait for real parts | CHOSEN 2026-12-10 | "plan the weights till I have ordered stuff" |
 
 ## Herd moves, cows and app

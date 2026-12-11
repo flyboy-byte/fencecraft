@@ -17,22 +17,23 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
 - **No rancher has used it.** openpasture issue #35 posted 2026-12-07, no reply as of the last check.
 
 ## Next, in order
-1. **Pulse board v1 order call (the owner's).** Re-released at 83bd3d4 after sidewinderzz PR #117 (GND pour 0.2 mm from
+1. **Pulse board v1 order call (the owner's; still open to changes, 2026-12-11).** Re-released at 83bd3d4 after sidewinderzz PR #117 (GND pour 0.2 mm from
    HV pads, DANGER label off the edge, a stray track; AUDIT round 8). The outside assessment is done: Codex ran it twice (PRs #115, #116),
    both "yes-after", every condition fixed or triaged; Claude's self-review found no order-killer. Order steps:
    `hardware/stimulus/ORDERS.md` (money: his call). Buy a Wio Tracker L1 with
    it: bring-up runs on a Wio with the collar firmware (console `vcap`, `charge`, `pulse`, `run`, `fire`, `stop`).
-2. **Safety rules: cue behaviour is parked until hardware** (#135, 2026-12-11). Evidence, models and the tests that
+2. **T2 reference (#137):** measure the owner's own fence energiser: its transformer (ratio, inductance, leakage) and its output into a known load. This, not v1, is the step toward #50 (does a cow feel it).
+3. **Safety rules: cue behaviour is parked until hardware** (#135, 2026-12-11). Evidence, models and the tests that
    settle it: `firmware/docs/cue-behaviour-open.md`. Nothing to do now except keep hardware neutral to it. Still to
    walk with the owner: the exposure caps and the fault/equipment layer (SPEC §7).
-3. **Phone collar on a phone:** the owner sideloads 0.3.0 and carries it for a day; we read the report.
-4. **Wio tracker, no pulse:** two Wio L1s ($58; one collar, one base radio on USB, `firmware/base_l1/`) for GPS,
+4. **Phone collar on a phone:** the owner sideloads 0.3.0 and carries it for a day; we read the report.
+5. **Wio tracker, no pulse (settles comms, #136):** two Wio L1s ($58; one collar, one base radio on USB, `firmware/base_l1/`) for GPS,
    current and range (SF9 vs SF8). Order list: `hardware/collar/bom.py`. Check the Wio pads (HIT, VCAP, ARM, FIRE)
-   in hand; then add HIT and the pads to `hardware/stimulus/pinmap.csv`.
-5. **Ranchers see the demo:** 3-5 walked through `docs/business/rancher-walkthrough.md` (add: buy outright or pay for
+   in hand; then add HIT and the pads to `hardware/stimulus/pinmap.csv`. At the same spots, log LTE signal at collar height (phone locked to LTE).
+6. **Ranchers see the demo:** 3-5 walked through `docs/business/rancher-walkthrough.md` (add: buy outright or pay for
    service; what they would not give up; time to a working replacement; who fixes it). Write-ups in `docs/interviews/`.
-6. **App polish, screen by screen** (390 and 412 px): cow sheet, Move herd, private-ranch start and 412 px still to walk.
-7. **Inert collar mock-up print** (Codex #99, #103-#105): floor clearance, seal, antenna, strap balance, tones at the
+7. **App polish, screen by screen** (390 and 412 px): cow sheet, Move herd, private-ranch start and 412 px still to walk.
+8. **Inert collar mock-up print** (Codex #99, #103-#105): floor clearance, seal, antenna, strap balance, tones at the
    ear, wet and thermal; before any CAD change. Solar input over the Wio's 5 V limit (#103 F1): pick the panel/charger
    path before the lid is frozen.
 
