@@ -53,8 +53,8 @@ SAADC gain-error figure and acquisition table (A1 and the ADC row lean on them).
 ## Triage
 | Finding | Status |
 |---|---|
-| A1 | open: owner's call (provision `vmax_mv` from bring-up, or a calibration) |
-| A2 | open: owner's call (hard limit) |
-| A3 | open: PROPOSED firmware change |
+| A1 | owner 2026-12-11: set `vmax_mv` per collar at bring-up, a margin below T4★'s cut or plateau |
+| A2 | owner 2026-12-11: keep 3 s until T4★ measures the charge time, then set it with a dated why |
+| A3 | owner 2026-12-11: no change (not adding more safety logic now) |
 | A4 | fixed (pinmap.csv) |
 | A5 | fixed (bringup-v1.md) |
