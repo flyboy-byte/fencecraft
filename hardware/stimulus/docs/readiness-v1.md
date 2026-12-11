@@ -22,7 +22,7 @@ fix. **Not ready as the collar's final pulse stage:** whether it reaches 312 V i
 ## Only a built board can show: each has a fix without a new order
 | # | Unknown | What a wrong answer looks like | Fix |
 |---|---|---|---|
-| 8 | T1's secondary winding capacitance (TDK doesn't publish it): sets the highest voltage the charger reaches | sim: 8 pF reaches 312 V in ~1.9 s; 40 pF never does (PM-3) | firmware: lower the provisioned `vmax_mv` (less energy); iron: lamp chain R400-R430 to 2.74 M (C488718) cuts 47 % of the bleed. T4's charge curve measures it |
+| 8 | T1's secondary winding capacitance (TDK doesn't publish it): sets the highest voltage the charger reaches | sim: 8 pF reaches 312 V in ~1.9 s; 40 pF never does (PM-3) | firmware: lower the provisioned `vmax_mv` (less energy); iron: lamp chain R400-R430 to 2.74 M (C488718) cuts 47 % of the bleed. T4's charge curve measures it. **Kept as released** (Claude, owner delegated the call 2026-12-11): swapping now helps only if the capacitance lands in a narrow band, costs a re-release and leaves the bench's only charged-store warning near invisible (13 µA at 150 V); the same swap is a 10-minute iron job after T4 if needed |
 | 9 | T1's secondary polarity (no dots on TDK's sheet) | store stops near 40 V (VCAP ~0.3 V) | iron: move two 2512 0 Ω links R200/R201 → R202/R203 (pads on the board) |
 | 10 | Charger cut and clamp in the real layout (loop inductance, Q2's threshold cold) | slow charge, or Q1 drain spike | iron: R3 (1206), R4, R5/C5 swap; a 0805 cap bridges Q2 pins 1-2 if the turn-on spike trips the cut (sim says it doesn't) |
 | 11 | Pump, interlock and dump timing on real parts (P1-P3 were found in sim only) | FIRE refused, or the dump starts early | iron: R14/C8, R30, C9/R15, R29/C12 are 0805s |
@@ -33,7 +33,7 @@ fix. **Not ready as the collar's final pulse stage:** whether it reaches 312 V i
 ## Not checked
 - No fresh copper review by eye beyond renders (2026-12-11 top/bottom looked at: no part, label or hole surprise; "DANGER 345 V"
   is clipped at the top edge, cosmetic). DRC trusted from the recorded run.
-- No independent model has read this table.
+- No independent model has read this table yet: prompt `review/PROMPT-readiness-v1.md` (owner: Codex or ChatGPT, 2026-12-11).
 - Charger heat at ~500 kHz: sim only.
 - T1 has no second source on v1 (T1B was dropped); T1 is NRND with 2,626 in stock. Buy spares with the order.
 

@@ -66,3 +66,5 @@ don't wait for replies.
 | [ENGINEERING-AUDIT.md](ENGINEERING-AUDIT.md) | The E1-E12 scope and results |
 | [../archive/rev-a/TASKS.md](../archive/rev-a/TASKS.md), [FINDINGS-TEMPLATE.md](FINDINGS-TEMPLATE.md) | Layout/file review task list; the findings template (both modes) |
 | [PROMPT.md](PROMPT.md), [../archive/rev-a/PROMPT-E.md](../archive/rev-a/PROMPT-E.md), `E1-*.md` | Pack-mode prompts and the first engineering pack's handoff (history: packs are no longer used) |
+
+- `PROMPT-readiness-v1.md` (2026-12-11): argue with `docs/readiness-v1.md` before the v1 order.
