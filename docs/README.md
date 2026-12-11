@@ -69,6 +69,7 @@ Auditing? Start at [audits/README.md](audits/README.md): what kind of review is 
 | [codex-state-weather-validation-2026-12-02.md](audits/codex-state-weather-validation-2026-12-02.md) | Codex | Full current-state reassessment; weather scope, measured validation costs, end-to-end skip gap and candidate additions for the owner |
 | [opus-lab-2026-12-07.md](audits/opus-lab-2026-12-07.md) | Claude Opus | Test lab audit: track mode pulses standing cattle (firmware), low-grass and compare setup bugs, cow model has no pulse strength; OpenCollar comparison is a tie on inside |
 | [codex-fence-and-alert-delivery-2026-12-05.md](audits/codex-fence-and-alert-delivery-2026-12-05.md) | Codex | Reproduced fence confirmation rollback, missing outside alerts and an escape omitted from phone delivery |
+| [Multiple ranch radio sites](audits/codex-multi-site-radio-2026-12-11.md) | Codex | Radio addressing, overlapping coverage and per-site health |
 | [codex-radio-firmware-sim-2026-12-02.md](audits/codex-radio-firmware-sim-2026-12-02.md) | Codex | Radio topology and firmware-in-sim gaps; native medium/authentication/version probes, relay contracts and proposed acceptance gates |
 | [codex-observation-recovery-2026-12-02.md](audits/codex-observation-recovery-2026-12-02.md) | Codex | Reproduced escape-alert ordering, warning backfill inflation and false learning confidence with pending pulse history |
 | [First-ranch clocks](audits/codex-first-ranch-clocks-2026-12-10.md) | Codex | Native base to PostGIS, second-day report loss and delayed-upload freshness |
