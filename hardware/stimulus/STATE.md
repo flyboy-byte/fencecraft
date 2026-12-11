@@ -80,7 +80,7 @@ back here with the date and why. Exit conditions PROPOSED (Claude): stage 3 = fa
 | datasheet index: docs/datasheets.md lists every fitted part's datasheet (for reviewers working from the repo) | PASS | PASS datasheet index: 54 parts | 2026-12-11 | `datasheets.py` 03c32b6e2d13, `gen_sch.py` 7b34df7bcf48, `datasheets.md` c5f25c20143b |
 | board B (v1): rebuildable from code: the board released at dcd34dc + gen/patch_b_2026_12_11.py + gen/patch_b_2026_12_11b.py = the committed board | PASS | PASS board recipe: dcd34dc + gen/patch_b_2026_12_11.py + gen/patch_b_2026_12_11b.py = the committed board (97 footprints, 1049 tracks/vias) | 2026-12-11 | `board_b_recipe.py` 44c009e394df, `patch_b_2026_12_11.py` 7635a9ecf675, `patch_b_2026_12_11b.py` e355ec41a9d1, `stimulus_b.kicad_pcb` a3f089a7202b, `R_2512_FOJAN_L.kicad_mod` a0d549f669f0 |
 
-Written by `checks/run_all.py` at commit cbf564a. Don't edit by hand.
+Written by `checks/run_all.py` at commit 732a1be. Don't edit by hand.
 <!-- checks:end -->
 
 ## Bring-up results
