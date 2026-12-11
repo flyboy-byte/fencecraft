@@ -102,18 +102,17 @@ uint32_t Collar::now_time_s(uint64_t now) const {
   return fix_.time_s + uint32_t((now - fix_.at_ms) / 1000);
 }
 
-void Collar::save_fence(uint8_t key, const Fence& f) {
+bool Collar::save_fence(uint8_t key, const Fence& f) {
   static uint8_t buf[8 + kMaxFenceBlob];
   if (!f.valid) {
     uint8_t z[8] = {0};
-    hal_->nv_save(key, z, 8);
-    return;
+    return hal_->nv_save(key, z, 8);
   }
   size_t n = fence_encode(f, buf + 8, kMaxFenceBlob);
   put_u16(buf, f.version);
   put_u16(buf + 2, uint16_t(n));
   put_u32(buf + 4, f.crc);
-  hal_->nv_save(key, buf, 8 + n);
+  return hal_->nv_save(key, buf, 8 + n);
 }
 
 bool Collar::load_fence(uint8_t key, Fence& f) {
@@ -428,6 +427,7 @@ uint16_t Collar::status_flags(uint64_t now) const {
   if (cfg_.training) fl |= SF_TRAINING;
   if (seq_.faulted()) fl |= SF_STIM_FAULT;
   if (pending_.valid) fl |= SF_FENCE_PENDING;
+  if (off_unsaved_) fl |= SF_OFF_UNSAVED;
   if (hal_->charging()) fl |= SF_CHARGING;
   if (hal_->battery_pct() < limits::BATT_LOW_PCT) fl |= SF_LOW_BATT;
   if (have_time_ && hist_.count_24h(now_time_s(now)) >= limits::PULSE_MAX_PER_DAY) fl |= SF_PULSE_SPENT;
@@ -567,8 +567,6 @@ void Collar::on_downlink(const FrameHeader& h, const uint8_t* p, size_t n, uint6
       if (fence_.valid || pending_.valid) {
         fence_.valid = false;
         pending_.valid = false;
-        save_fence(NV_FENCE, fence_);  // a reboot must not bring the fence back
-        save_fence(NV_FENCE_PENDING, pending_);
         asm_.reset();
         hd_.reset();
         trk_.reset();
@@ -576,7 +574,12 @@ void Collar::on_downlink(const FrameHeader& h, const uint8_t* p, size_t n, uint6
         if (seq_.busy()) seq_.abort(now);
         queue_event(EV_FENCE_ACTIVE, 0, now);  // fence 0: none
       }
-      ack_out_ = Ack{MT_FENCE_OFF, ACK_OK, tag};
+      // Saved every time, a repeat too: a reboot must not bring the fence back, so Off is confirmed only once both
+      // are on flash. A failed save answers REJECTED; the base keeps the downlink and the next one tries again (#102).
+      const bool a = save_fence(NV_FENCE, fence_);
+      const bool b = save_fence(NV_FENCE_PENDING, pending_);
+      off_unsaved_ = !(a && b);
+      ack_out_ = Ack{MT_FENCE_OFF, off_unsaved_ ? ACK_REJECTED : ACK_OK, tag};
       pending_ack_ = true;
       break;
     }

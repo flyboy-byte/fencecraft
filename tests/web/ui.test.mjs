@@ -24,6 +24,8 @@ test("F9: off fence is pending until a report after it shows no fence", () => {
   const c = { ...heard, fence_off_at: T + 10, last_status: T };  // base down: no report since
   assert.equal(offFenceStatus(c), "going_off");
   assert.equal(offFenceStatus({ ...c, last_status: T + 600, fence_running: 0 }), "off");
+  // #102: no fence running, but the collar says its Off isn't on flash yet: not confirmed.
+  assert.equal(offFenceStatus({ ...c, last_status: T + 600, fence_running: 0, flags: 256 }), "going_off");
   assert.equal(offFenceStatus({ ...heard, fence_off_at: null, fence_on_at: T + 10, last_status: T }), "going_on");
   assert.equal(offFenceStatus({ ...heard, fence_off_at: null, fence_on_at: T - 10, last_status: T }), "on");
 });

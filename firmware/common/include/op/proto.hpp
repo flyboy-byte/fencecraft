@@ -58,6 +58,7 @@ enum StatusFlag : uint16_t {
   SF_GPS_VALID = 1, SF_INSIDE = 2, SF_TRAINING = 4, SF_STIM_FAULT = 8, SF_FENCE_PENDING = 16,
   SF_CHARGING = 32, SF_LOW_BATT = 64,
   SF_PULSE_SPENT = 128,  // the rolling 24 h pulse cap is used up: audio only until it frees (F11)
+  SF_OFF_UNSAVED = 256,  // Off fence is in memory but its flash write failed: a reboot would bring the fence back (#102)
 };
 struct Status {  // 28 bytes
   uint32_t time_s = 0;

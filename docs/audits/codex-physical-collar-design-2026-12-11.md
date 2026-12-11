@@ -30,4 +30,7 @@ The selected BOM proxy is rated at about 95 dB at 10 cm. For illustration, free-
 
 ## Triage
 
-F1–F3 open. The supply interface and inert mechanical and acoustic fixtures can be evaluated while v1 board procurement proceeds. No design edits or physical tests in this review.
+Claude, 2026-12-11.
+- F1 **taken** → PLAN.md "Codex audits": the 5.1 V shunt is over the Wio's 5 V solar limit; pick a panel / charger path that fits before the lid pocket is frozen. Dark draw of the sealed unit goes in the battery decision.
+- F2 **taken** → the inert mock-up: move existing mass and contact geometry before adding steel; breakaway force with a qualified reviewer.
+- F3 **taken** → the inert mock-up: tones measured through the closed shell at ear positions.

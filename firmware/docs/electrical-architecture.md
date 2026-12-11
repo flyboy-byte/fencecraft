@@ -79,15 +79,15 @@ Pin budget: 8 beyond what the board already uses internally (hardware-architectu
 ### 6.1 LoRa link budget (collar → base)
 | Term | Value | Note |
 |---|---|---|
-| TX power | +22 dBm | SX1262 max (regs parked; check before any sale) |
+| TX power | +20 dBm | the firmware default (`firmware/collar/Kconfig` FC_LORA_TX_DBM); the SX1262 tops out at +22 (+2 dB). Regs parked; check before any sale |
 | Collar antenna on an animal | −5 dBi | Body and neck losses: a guess, measure |
 | Base antenna | +5 dBi | Fibreglass omni |
 | Cable + arrester | −1 dB | Short coax at the mast |
 | Receiver sensitivity, SF8/BW250 | −124 dBm | −174 + 10·log(250 kHz) + 6 dB NF − 10 dB SNR (INF; SF9/BW500 comes out the same) |
 | Fade margin | −15 dB | |
-| **Allowed path loss** | **130 dB** | |
+| **Allowed path loss** | **128 dB** | was 130 at +22 dBm (corrected 2026-12-11, Codex #104 F2) |
 
-Flat ground, two-ray model (collar 1.5 m, base 10 m): ~**7 km** at 130 dB. Real terrain and brush: plan on **2-5 km**
+Flat ground, two-ray model (collar 1.5 m, base 10 m): ~**6.1 km** at 128 dB (6.9 km at +22 dBm). Real terrain and brush: plan on **2-5 km**
 from a 10 m mast. A 20 m mast adds ~6 dB, ~1.4× range. T5 replaces all of this.
 
 ### 6.2 Airtime (from protocol-spec)

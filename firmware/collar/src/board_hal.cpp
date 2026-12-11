@@ -233,10 +233,11 @@ bool BoardHal::nv_load(uint8_t key, uint8_t* buf, size_t len) {
   return rc >= ssize_t(len);
 }
 
-void BoardHal::nv_save(uint8_t key, const uint8_t* buf, size_t len) {
-  if (failed_ & P_NVS) return;
-  ssize_t rc = nvs_write(&nvs_, key, buf, len);
+bool BoardHal::nv_save(uint8_t key, const uint8_t* buf, size_t len) {
+  if (failed_ & P_NVS) return false;
+  ssize_t rc = nvs_write(&nvs_, key, buf, len);  // bytes written, or 0 when flash already holds the same data
   if (rc < 0) LOG_ERR("nvs write %u: %d", key, int(rc));
+  return rc >= 0;
 }
 
 uint32_t BoardHal::rand32() { return sys_rand32_get(); }

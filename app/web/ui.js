@@ -179,7 +179,7 @@ export function ago(t, now) {
 }
 
 export const STATES = ["Inside, quiet", "Hearing a warning", "Pulse", "Escaped", "Outside new fence", "Safe mode"];
-export const FLAG = { gps: 1, inside: 2, training: 4, stimFault: 8, pending: 16, charging: 32, lowBatt: 64, pulseSpent: 128 };
+export const FLAG = { gps: 1, inside: 2, training: 4, stimFault: 8, pending: 16, charging: 32, lowBatt: 64, pulseSpent: 128, offUnsaved: 256 };
 
 // How an animal should stand out. Order matters: the worst thing wins.
 export function kind(c, now, interval) {
@@ -216,7 +216,9 @@ export function pulseAvailability(c, now, interval) {
 // off: a report after the request shows no fence. on: a report after Back on shows a fence running.
 export function offFenceStatus(c) {
   if (c.fence_off_at != null) {
-    return c.last_status != null && c.last_status >= c.fence_off_at && !c.fence_running ? "off" : "going_off";
+    // #102: her collar dropped the fence but couldn't save that yet; a reboot would bring it back, so not "off" yet.
+    return c.last_status != null && c.last_status >= c.fence_off_at && !c.fence_running && !(c.flags & FLAG.offUnsaved)
+      ? "off" : "going_off";
   }
   if (c.fence_on_at != null && (c.last_status == null || c.last_status < c.fence_on_at || !c.fence_running)) return "going_on";
   return "on";

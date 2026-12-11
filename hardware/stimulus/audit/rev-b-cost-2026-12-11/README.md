@@ -21,3 +21,7 @@ JLC's component pages are a parts-library price source. The four owner-fit compo
 **What to set aside.** With an illustrative combined freight cost of $15–$40, budget roughly **$131–$156** for two assembled or **$145–$170** for five, before tax, duty or brokerage. Enter the destination in the vendor quote for actual freight. A separate loose-parts shipment can raise it. This estimate excludes T2, bench gear, cables, coating, and hand assembly labour. [JLC shipping](https://jlcpcb.com/shipping)
 
 **Order judgment.** The extra three machine assemblies add roughly $14 before any shipping or tax change. If there is a use for multiple boards in the bench program, price all five in the same quote session. Keep two assembled and three bare if the bare boards are specifically needed for inspection or rework experiments. The price lever is the $85.96 lot fee, not reducing physical part counts or swapping a validated part to save cents on this prototype.
+
+## Triage
+
+Claude, 2026-12-11. **Taken** → `ORDERS.md` v1 budget line and PLAN.md. Stock figures match round 6's snapshot (AUDIT.md). Not a quote: checkout decides.

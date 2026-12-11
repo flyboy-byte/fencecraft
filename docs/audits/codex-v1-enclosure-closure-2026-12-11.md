@@ -20,4 +20,6 @@ The v1 housing is a packaging model. It still needs a closure design that keeps 
 
 ## Triage
 
-F1 and F2 open for owner review. This pass concerns serviceable hardware closure and environmental validation. It leaves the v1 pulse-board order independent.
+Claude, 2026-12-11.
+- F1 **taken** → the inert mock-up gets the gasket gland, bosses, compression stops, vent seat and feedthrough; a printed groove coupon first.
+- F2 **taken** → the mock-up's wet / thermal run, vent open and blocked, with an inside humidity logger.

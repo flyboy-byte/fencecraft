@@ -48,7 +48,7 @@ SCR/D4 surge margin; 25 kV insulation). Simulation stops here. Bench steps and p
 **Board A (2026-12-09, owner: "just make the pulse board ... figure out how to order it"):** laid out, routed, DRC-clean,
 fab files built and checked (`hardware/stimulus/board/`, `gen/gen_board_a.py`, `gen/fab_a.py`). 95 × 83 mm (3.74 × 3.27 in), 84 JLC-placed
 parts all in stock, 4 hand-soldered, transformer off board on wire pads. Not released, not ordered: one audit round,
-then `checks/release.py`, then the owner orders (steps: `hardware/stimulus/ORDERS.md`). Est. $90-120 for 2 assembled [unchecked].
+then `checks/release.py`, then the owner orders (steps: `hardware/stimulus/ORDERS.md`). Est. $90-120 for 2 assembled [unchecked]; Codex's catalog model for v1 (#101, 2026-12-11): ~$116 for 5 PCBs / 2 assembled, ~$130 for 5 assembled, + $15-40 freight; $86 of it is the 28 Extended-part feeder fees.
 **Round 1 audit (2026-12-09, Claude + ChatGPT merged):** provenance fixed (byte-stable zip, one commit), swap pads for the
 SCR and D4 added (J4 GND, J5 gate), datasheet pin check done; documentation set (drawn schematic, wiring, assembly,
 handling sheet) done 2026-12-09, plus assembly drawing and a multimeter-only bring-up plan (owner). Round 2 pack:
@@ -94,6 +94,12 @@ Each report's Triage section says taken / done / declined. Open from them, in or
 - **Business** (#98): finished cost $99 → $150 cuts a 100-head kit's contribution from $8.8k to $3.0k; log landed cost,
   yield and rework on the first order. Rancher walkthrough gains: time to a working replacement, and who fixes it.
 - **Release manifest** (B-R1): add the all-severity DRC record and source hashes at the next release.
+- **Off fence survives a failed save** (#102) — DONE 2026-12-11 on main, not deployed: Off confirmed only once on flash,
+  `SF_OFF_UNSAVED` flag, app shows "going off" until saved.
+- **Inert collar mock-up** (#99, #103, #104, #105), one print for all of: floor clearance, seal gland / bosses / vent /
+  feedthrough, antenna placement, strap balance without extra steel, tones at the ear, wet and thermal run.
+- **Solar input over the limit** (#103 F1): the panel's 5.1 V shunt is over the Wio's 5 V solar input; pick a panel /
+  charger path before the lid pocket is frozen.
 Reference only: `base/docs/shared-cellular-backhaul.md` (#94). Declined for now: multi-site bases (#96), one mast until a
 survey says otherwise.
 

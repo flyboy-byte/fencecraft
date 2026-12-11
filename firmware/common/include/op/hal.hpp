@@ -49,7 +49,8 @@ class CollarHal {
   virtual bool charging() = 0;
   virtual bool imu_moved() = 0;  // motion since the last call
   virtual bool nv_load(uint8_t key, uint8_t* buf, size_t len) = 0;
-  virtual void nv_save(uint8_t key, const uint8_t* buf, size_t len) = 0;
+  // true once the data is on flash; false if the write failed (Codex #102: a confirmation must not outrun the save)
+  virtual bool nv_save(uint8_t key, const uint8_t* buf, size_t len) = 0;
   virtual uint32_t rand32() = 0;
 };
 

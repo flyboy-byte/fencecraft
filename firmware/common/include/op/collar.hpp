@@ -105,7 +105,7 @@ class Collar {
   void queue_event(uint8_t code, uint8_t value, uint64_t now);
   void save_events();
   void load_config();
-  void save_fence(uint8_t key, const Fence& f);
+  bool save_fence(uint8_t key, const Fence& f);  // true once on flash
   bool load_fence(uint8_t key, Fence& f);
   void schedule_status(uint64_t now);
   uint32_t fix_interval_ms() const;
@@ -154,6 +154,7 @@ class Collar {
   uint16_t awaiting_seq_ = 0;
   uint8_t event_tries_ = 0;
   bool pending_ack_ = false;
+  bool off_unsaved_ = false;  // an Off fence that isn't on flash yet (#102)
   Ack ack_out_;
   bool was_rx_open_ = false;
   bool tx_in_flight_ = false;

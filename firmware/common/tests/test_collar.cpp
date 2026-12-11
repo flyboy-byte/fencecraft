@@ -56,7 +56,12 @@ struct FakeCollarHal : CollarHal, RadioHal, StimHal {
     std::memcpy(b, it->second.data(), n);
     return true;
   }
-  void nv_save(uint8_t k, const uint8_t* b, size_t n) override { nv[k].assign(b, b + n); }
+  int fail_key = -1;  // a flash write to this key fails (#102)
+  bool nv_save(uint8_t k, const uint8_t* b, size_t n) override {
+    if (int(k) == fail_key) return false;
+    nv[k].assign(b, b + n);
+    return true;
+  }
   uint32_t rand32() override { return 12345; }
   std::vector<uint64_t> sent;  // when each frame went out
   bool send(const uint8_t*, size_t) override {
@@ -320,6 +325,43 @@ TEST(collar_fence_off_drops_the_fence_and_survives_a_reboot) {
   r.go(10);
   CHECK_EQ(r.c.fence_version(), 0);  // still off after a reset
   CHECK(r.c.safe_reason() & SAFE_NO_FENCE);
+}
+
+// Codex #102: Off is confirmed only once it is on flash. A failed save keeps the collar off in memory, flags it in
+// STATUS, and the base's next Off saves it; a reboot after that stays off.
+TEST(collar_fence_off_is_confirmed_only_once_saved) {
+  static Run r;
+  r.h.store_fence(NV_FENCE, 100, 4, 0);
+  r.boot();
+  r.go(10);
+  CHECK_EQ(r.c.fence_version(), 4);
+  Aes128 key;
+  const uint8_t zero[16] = {0};
+  key.set_key(zero);
+  auto off = [&](uint32_t fc) {
+    uint8_t pl[2], fr[kMaxFrame];
+    put_u16(pl, 0);
+    FrameHeader h;
+    h.type = MT_FENCE_OFF;
+    h.net = 0;
+    h.src = 1;
+    h.dst = 7;
+    size_t n = frame_seal(key, h, fc, DIR_DOWN, pl, sizeof pl, fr);
+    r.h.rxq.push_back(std::vector<uint8_t>(fr, fr + n));
+  };
+  r.h.fail_key = NV_FENCE;
+  off(200);
+  r.go(5);
+  CHECK_EQ(r.c.fence_version(), 0);  // off in memory at once
+  CHECK(r.c.status_flags(r.h.now) & SF_OFF_UNSAVED);
+  r.h.fail_key = -1;
+  off(201);  // the base sends it again: this time it saves
+  r.go(5);
+  CHECK(!(r.c.status_flags(r.h.now) & SF_OFF_UNSAVED));
+  r.c = Collar();
+  r.boot();
+  r.go(10);
+  CHECK_EQ(r.c.fence_version(), 0);  // still off after a reboot
 }
 
 // Codex audit finding 5: a rebooted collar must not accept a replayed old downlink.

@@ -112,10 +112,11 @@ struct WebHal final : CollarHal, RadioHal, StimHal {
     std::memcpy(buf, nv[key], len);
     return true;
   }
-  void nv_save(uint8_t key, const uint8_t* buf, size_t len) override {
-    if (key >= 8 || len > sizeof(nv[0])) return;
+  bool nv_save(uint8_t key, const uint8_t* buf, size_t len) override {
+    if (key >= 8 || len > sizeof(nv[0])) return false;
     std::memcpy(nv[key], buf, len);
     nv_len[key] = uint16_t(len);
+    return true;
   }
   uint32_t rand32() override {
     rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5;

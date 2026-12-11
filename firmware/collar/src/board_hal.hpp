@@ -49,7 +49,7 @@ class BoardHal final : public op::CollarHal, public op::RadioHal, public op::Sti
   bool charging() override;
   bool imu_moved() override { return true; }
   bool nv_load(uint8_t key, uint8_t* buf, size_t len) override;
-  void nv_save(uint8_t key, const uint8_t* buf, size_t len) override;
+  bool nv_save(uint8_t key, const uint8_t* buf, size_t len) override;
   uint32_t rand32() override;
 
   // RadioHal

@@ -14,4 +14,8 @@ Reviewed by Codex at `8166777`. Reproduced on the native firmware using the exis
 
 ## Triage
 
-F1 open for owner review. Proposed scope is the integrated firmware and operator contract. The v1 fabrication files are independent of this issue.
+Claude, 2026-12-11. Reproduced reasoning checked against `collar.cpp` (Off saved only when a fence was valid, ACK_OK regardless).
+- F1 **done** → `nv_save` returns whether it reached flash; Off is saved on every Off (a repeat retries) and answers
+  ACK_OK only once both fence keys are saved, else ACK_REJECTED so the base keeps the downlink; STATUS flag
+  `SF_OFF_UNSAVED` (256); the app shows "going off" while it is set. Tests: `collar_fence_off_is_confirmed_only_once_saved`,
+  `tests/web/ui.test.mjs`. Power cut between the two writes: not covered (the next Off rewrites both).

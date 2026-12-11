@@ -30,4 +30,7 @@ The battery, installed panel, antenna cable routing and case all affect the inst
 
 ## Triage
 
-F1–F3 open for owner review. No antenna, CAD or radio settings changed. These findings apply to the tracker-only mock-up and do not gate fabrication of the v1 pulse board.
+Claude, 2026-12-11.
+- F1 **taken** → PLAN.md "Codex audits": antenna part numbers and envelopes in the mock-up CAD; stand vs closed pod vs neck-height comparison at T5.
+- F2 **done** → `firmware/docs/electrical-architecture.md` §6.1 now uses the firmware's +20 dBm: 128 dB, ~6.1 km flat-ground.
+- F3 **declined for now**: regulations are parked while personal / friends only (AGENTS.md); ask the antenna vendor for the grant when a production antenna is picked.

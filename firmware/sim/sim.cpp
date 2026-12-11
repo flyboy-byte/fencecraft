@@ -147,7 +147,7 @@ struct SimHal : CollarHal, RadioHal, StimHal {
     std::memcpy(buf, it->second.data(), len);
     return true;
   }
-  void nv_save(uint8_t key, const uint8_t* buf, size_t len) override { nv[key].assign(buf, buf + len); }
+  bool nv_save(uint8_t key, const uint8_t* buf, size_t len) override { nv[key].assign(buf, buf + len); return true; }
   uint32_t rand32() override { return uint32_t(rng()); }
   // radio
   bool send(const uint8_t* frame, size_t len) override;
