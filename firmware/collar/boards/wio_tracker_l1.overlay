@@ -36,6 +36,9 @@
 	pwm1_default: pwm1_default {
 		group1 {
 			psels = <NRF_PSEL(PWM_OUT0, 0, 9)>;
+			/* High drive: ARM charges C4 (1 nF into 2.2 k) and the pump (100 nF through 1 k) every edge; a
+			 * standard-drive pin (~2 mA) sags and may not cross U1's threshold at a full cell (2026-12-11). */
+			nordic,drive-mode = <NRF_DRIVE_H0H1>;
 		};
 	};
 	pwm1_sleep: pwm1_sleep {

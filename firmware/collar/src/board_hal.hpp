@@ -93,6 +93,11 @@ class BoardHal final : public op::CollarHal, public op::RadioHal, public op::Sti
   uint16_t buzz_hz_ = 0;
   uint8_t batt_pct_ = 100;
   uint64_t batt_at_ = 0;
+  uint32_t batt_mv_ = 3700;       // last cell reading (battery_pct), for the ARM wave
+  uint32_t last_store_mv_ = 0;     // last V_CAP reading, store volts
+  uint32_t arm_period_ns_ = 0;     // ARM period now set, 0 = held low
+  bool arm_on_ = false;
+  void arm_wave(uint32_t store_mv);
   uint32_t delivered_fix_ = 0;
 };
 

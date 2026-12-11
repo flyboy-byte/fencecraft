@@ -602,3 +602,16 @@ TEST(cue_remembers_warnings_across_her_turns_away) {
   s.run(-45, true, true, 4000);    // after a pulse the warnings come first again
   CHECK_EQ(s.pulses, 1);
 }
+
+TEST(arm_schedule_follows_the_charger_sim) {
+  // Codex CP1 (2026-12-11): the Wio drove a fixed 40 kHz. Values from hardware/stimulus/sim/charger.py f_sched.
+  ArmWave a = arm_schedule(0, 3700);         // empty store: ~45 kHz, ~1.67 us high
+  CHECK_NEAR(1e9 / a.period_ns / 1e3, 45.0, 2.0);
+  CHECK_NEAR(a.high_ns, 1668, 20);
+  ArmWave b = arm_schedule(300000, 3700);    // near 300 V: ~510 kHz, the 0.8 A cut still ends each pulse
+  CHECK_NEAR(1e9 / b.period_ns / 1e3, 510.0, 15.0);
+  CHECK(b.high_ns > 4640000u / 3700);
+  ArmWave c = arm_schedule(300000, 3000);    // low cell: longer high, slower
+  CHECK(c.high_ns > b.high_ns && c.period_ns > b.period_ns);
+  CHECK(arm_schedule(0, 1000).high_ns == arm_schedule(0, 2700).high_ns);  // clamped
+}

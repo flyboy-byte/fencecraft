@@ -168,4 +168,16 @@ void PulseSequencer::tick(uint64_t now) {
   last_v_ = v;
 }
 
+ArmWave arm_schedule(uint32_t store_mv, uint32_t vbat_mv) {
+  if (vbat_mv < 2700) vbat_mv = 2700;
+  if (vbat_mv > 4300) vbat_mv = 4300;
+  const uint32_t ton = 4640000u / vbat_mv;                              // 5.8 uH x 0.8 A / VBAT, ns
+  const uint32_t vr = store_mv + 800 < 3000 ? 3000 : store_mv + 800;   // store + rectifier drop, mV
+  const uint32_t toff = 47328000u / vr;                  // 5.8 uH x 10.2 x 0.8 A / Vstore, ns
+  const uint32_t high = ton + ton / 4 + 100;
+  uint32_t period = (ton + toff) * 13 / 10;
+  if (period < high + 300) period = high + 300;
+  return {period, high};
+}
+
 }  // namespace op

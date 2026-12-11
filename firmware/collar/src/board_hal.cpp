@@ -31,9 +31,9 @@ const struct pwm_dt_spec kArm = PWM_DT_SPEC_GET(DT_NODELABEL(arm_pwm));
 const struct gpio_dt_spec kFire = GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), fire_gpios);
 const struct adc_dt_spec kVcap = ADC_DT_SPEC_GET_BY_NAME(DT_PATH(zephyr_user), vcap);
 const struct adc_dt_spec kHit = ADC_DT_SPEC_GET_BY_NAME(DT_PATH(zephyr_user), hit);
-// ARM as the bench drive runs it (hardware/stimulus/docs/bench-drive-a.md): 40 kHz, 1.71 us high, so the charger's
-// 0.8 A cut ends every cycle down to a 2.73 V cell. 0 % duty is a held low: disarmed.
-constexpr uint32_t kArmPeriodNs = 25000, kArmHighNs = 1710;
+// ARM follows op::arm_schedule (the charger sim's f_sched), re-set from each V_CAP reading while it runs: ~45 kHz at
+// 0 V to ~500 kHz near 300 V. Was a fixed 40 kHz until 2026-12-11, which settles near ~265 V and misses the charge
+// deadlines (Codex CP1). 0 % duty is a held low: disarmed.
 constexpr uint32_t kVcapRatioX10 = 1338;   // store / VCAP_ADC pin, x10
 constexpr uint32_t kVcapUnreadable = 1000000;  // 1000 V: an ADC that can't read latches the sequencer's over-voltage fault
 
@@ -112,7 +112,7 @@ int BoardHal::init() {
   if (!device_is_ready(kTemp)) fail(P_TEMP, -ENODEV, "temperature not ready");
 #if CONFIG_FC_PULSE_BOARD
   // ARM off and FIRE low before anything else can run.
-  if (!pwm_is_ready_dt(&kArm) || pwm_set_dt(&kArm, kArmPeriodNs, 0)) fail(P_PULSE, -ENODEV, "pulse ARM not ready");
+  if (!pwm_is_ready_dt(&kArm) || pwm_set_dt(&kArm, 25000, 0)) fail(P_PULSE, -ENODEV, "pulse ARM not ready");
   if (!gpio_is_ready_dt(&kFire) || gpio_pin_configure_dt(&kFire, GPIO_OUTPUT_INACTIVE))
     fail(P_PULSE, -ENODEV, "pulse FIRE not ready");
   if (!adc_is_ready_dt(&kVcap) || adc_channel_setup_dt(&kVcap) || adc_channel_setup_dt(&kHit))
@@ -206,6 +206,7 @@ uint8_t BoardHal::battery_pct() {
   struct sensor_value v;
   if (sensor_sample_fetch(kVbatt) || sensor_channel_get(kVbatt, SENSOR_CHAN_VOLTAGE, &v)) return batt_pct_;
   int mv = v.val1 * 1000 + v.val2 / 1000;
+  if (mv > 2000) batt_mv_ = uint32_t(mv);  // the ARM wave's on-time follows the cell (op::arm_schedule)
   // Linear between 3.30 V (empty) and 4.15 V (full): a placeholder until the cell is measured (bench T3).
   int pct = (mv - 3300) * 100 / (4150 - 3300);
   batt_pct_ = uint8_t(pct < 0 ? 0 : pct > 100 ? 100 : pct);
@@ -344,9 +345,19 @@ int BoardHal::recv(uint8_t* buf, size_t max, op::RxMeta& meta) {
 
 // ---- pulse board ----
 #if CONFIG_FC_PULSE_BOARD
+void BoardHal::arm_wave(uint32_t store_mv) {
+  const op::ArmWave w = op::arm_schedule(store_mv, batt_mv_);
+  // Re-set only on a change over ~2 %: each pwm_set_dt restarts the period.
+  if (w.period_ns * 50 > arm_period_ns_ * 49 && w.period_ns * 50 < arm_period_ns_ * 51) return;
+  arm_period_ns_ = w.period_ns;
+  pwm_set_dt(&kArm, w.period_ns, w.high_ns);
+}
+
 void BoardHal::set_arm(bool on) {
   if (failed_ & P_PULSE) on = false;
-  pwm_set_dt(&kArm, kArmPeriodNs, on ? kArmHighNs : 0);
+  arm_on_ = on;
+  if (!on) { arm_period_ns_ = 0; pwm_set_dt(&kArm, 25000, 0); return; }
+  arm_wave(last_store_mv_);
 }
 
 void BoardHal::fire_edge() {
@@ -359,7 +370,10 @@ void BoardHal::fire_edge() {
 
 uint32_t BoardHal::vcap_mv() {
   const int32_t pin = (failed_ & P_PULSE) ? -1 : adc_mv(kVcap);
-  return pin < 0 ? kVcapUnreadable : uint32_t(pin) * kVcapRatioX10 / 10;
+  if (pin < 0) return kVcapUnreadable;
+  last_store_mv_ = uint32_t(pin) * kVcapRatioX10 / 10;
+  if (arm_on_) arm_wave(last_store_mv_);
+  return last_store_mv_;
 }
 
 int32_t BoardHal::hit_mv() {

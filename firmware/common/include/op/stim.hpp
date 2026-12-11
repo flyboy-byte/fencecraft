@@ -70,4 +70,11 @@ class PulseSequencer {
   StimResult result_ = STIM_NONE, fault_ = STIM_NONE;
 };
 
+// ARM wave for pulse board v1's flyback (hardware/stimulus/sim/charger.py f_sched): boundary mode with 30 % margin. High
+// long enough for the 0.8 A cut to end each pulse; period long enough for the core to reset into the store. ~45 kHz at
+// 0 V, ~500 kHz near 300 V. A fixed 40 kHz settles near ~265 V against the board's own 1.88 Mohm of dividers and lamp
+// (audit/FINDINGS-B-premortem-codex-2026-12-11.md CP1). Constants: T1 5.8 uH at 0.8 A bias, 1:10.2 (TDK datasheet).
+struct ArmWave { uint32_t period_ns, high_ns; };
+ArmWave arm_schedule(uint32_t store_mv, uint32_t vbat_mv);
+
 }  // namespace op
