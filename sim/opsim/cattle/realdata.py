@@ -36,12 +36,14 @@ def measures(tracks: dict) -> dict:
     steps = {"graze": [], "rest": []}
     per_animal = defaultdict(list)
     for (animal, day), tr in tracks.items():
-        if len(tr["t"]) < 0.9 * 86400 / FIX_S:
+        if len(np.unique(tr["t"])) < 0.9 * 86400 / FIX_S:  # distinct fixes: a repeated feed is not coverage (Codex #109 F1)
             continue
         step = np.hypot(np.diff(tr["x"]), np.diff(tr["y"]))
         gap = np.diff(tr["t"])
         # Steps over 450 m in 5 min (1.5 m/s held) are GPS jumps or the herd trucked to a new pasture, not grazing.
         ok = (gap > 0.5 * FIX_S) & (gap < 1.5 * FIX_S) & (step < MAX_STEP_M)
+        if not ok.any():  # no usable interval: distance unobserved, not zero
+            continue
         g = tr["graze"][1:][ok].astype(bool)
         steps["graze"] += list(step[ok][g])
         steps["rest"] += list(step[ok][~g])

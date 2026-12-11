@@ -225,9 +225,24 @@ def _free_version(conn, last: int, now: int) -> int:
     raise Invalid(["every fence number is still in use: finish or clear old fences first"])
 
 
+def _keepouts_survive_fallback(spec: FenceSpec, keepouts: list) -> None:
+    """Refuse a step whose outline fallback would lose a keep-out: in outer mode the collar checks the opened outline
+    against this fence's own keep-outs only (geofence.cpp fence_evaluate), so one cut away or notched is no longer there."""
+    if not keepouts:
+        return
+    frame = spec.frame()
+    local = lambda r: Polygon([frame.to_local(lat * 1e7, lon * 1e7) for lon, lat in r])  # noqa: E731
+    kept = unary_union([local(r) for r in spec.exclusions]).buffer(1.0) if spec.exclusions else Polygon()
+    for i, r in enumerate(keepouts, 1):
+        if local(r).difference(kept).area > 1.0:
+            raise Invalid([f"keep-out {i} would be lost if a collar fell back to the opened fence: not closing past it"])
+
+
 def create(conn, inclusion, exclusions, zone_w: float, active_from: int | None, delay_s: int, name: str,
            accept_warnings: bool, collars: list[int] | None = None, paddock_id: int | None = None,
            outer: list | None = None) -> dict:
+    # `outer`: the opened fence's rings (outline, then its keep-outs) for a guided step (#111): a collar that falls back
+    # to the outline still has only this fence's keep-outs, so every opened keep-out must be among them (Codex #108 F1).
     """Validate and store a new fence. Returns {"version", "warnings"} or {"needs_confirmation": warnings}.
 
     Without `collars` it is the herd fence: every collar gets it, and any fence of their own ends. With `collars` it is
@@ -254,7 +269,8 @@ def create(conn, inclusion, exclusions, zone_w: float, active_from: int | None, 
     if warnings and not accept_warnings:
         return {"needs_confirmation": warnings}
     if outer:  # a moving fence (move v8): sent to the collars; the ranch records and draws the moving ring
-        spec.outer = [tuple(p) for p in outer]
+        _keepouts_survive_fallback(spec, outer[1:])
+        spec.outer = [tuple(p) for p in outer[0]]
     rings = [spec.inclusion] + spec.exclusions
     outer = [list(p) for p in spec.inclusion]
     holes = [[list(p) for p in r] for r in spec.exclusions]

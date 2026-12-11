@@ -202,3 +202,33 @@ def test_the_back_line_closes_past_the_old_water():
     plan["back_m"] = plan["water_m"] - 20  # just behind the trough
     out = guide.step(StationaryReports(cows), plan, 10000, cows, 600)
     assert out is not None and out["back_m"] > plan["water_m"]
+
+
+def test_a_step_that_would_lose_a_keep_out_in_fallback_is_refused():
+    """Codex #108 F1: in outer mode a collar checks the opened outline against the step's own keep-outs only
+    (geofence.cpp), so a keep-out cut away behind the herd must stop the step, and one still ahead must not."""
+    import pytest
+    from opcodec import FenceSpec
+    to, back = guide._frame(-105, 34)
+    ring = lambda pts: [back(p) for p in pts]  # noqa: E731
+    outline = ring([(0, 0), (600, 0), (600, 300), (0, 300)])
+    behind = ring([(70, 110), (130, 110), (130, 170), (70, 170)])
+    ahead = ring([(300, 110), (360, 110), (360, 170), (300, 170)])
+    step = ring([(230, 0), (600, 0), (600, 300), (230, 300)])  # everything west of x=230 closed
+    with pytest.raises(fences.Invalid, match="keep-out 1 would be lost"):
+        fences._keepouts_survive_fallback(FenceSpec(1, step, [], 15), [behind])
+    fences._keepouts_survive_fallback(FenceSpec(1, step, [ahead], 15), [ahead])  # kept: fine
+    with pytest.raises(fences.Invalid, match="keep-out 1 would be lost"):
+        fences._keepouts_survive_fallback(FenceSpec(1, step, [ahead], 15), [behind, ahead])
+
+
+def test_a_deeper_strip_that_jumps_lobes_is_caught():
+    """Codex #108 F2: on a U-shaped paddock the biggest piece at 190 m is the other lobe, which would close the strip
+    the herd is on; a plain rectangle always grows."""
+    from engine import strips
+    _, back = guide._frame(-105, 34)
+    ring = lambda pts: [back(p) for p in pts]  # noqa: E731
+    u = ring([(0, 0), (200, 0), (200, 80), (90, 80), (90, 240), (400, 240), (400, 0), (550, 0), (550, 360), (0, 360)])
+    assert not strips.grows([u], "N", 75, 190)
+    rect = ring([(0, 0), (300, 0), (300, 400), (0, 400)])
+    assert strips.grows([rect], "N", 75, 190)

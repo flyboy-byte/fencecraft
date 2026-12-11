@@ -99,6 +99,10 @@ Each report's Triage section says taken / done / declined. Open from them, in or
 - **Business** (#98): finished cost $99 → $150 cuts a 100-head kit's contribution from $8.8k to $3.0k; log landed cost,
   yield and rework on the first order. Rancher walkthrough gains: time to a working replacement, and who fixes it.
 - **Release manifest** (B-R1): add the all-severity DRC record and source hashes at the next release.
+- **Guided move and strip geometry** (#108, 2026-12-11, on main, not deployed): a guided step that would lose a keep-out
+  in the outline fallback is refused (the move waits), a strip that would close the current one stops the plan, a split
+  into 3+ pieces is refused. Open: F4 (wait for each step's confirmation? owner design call), F5 (v8 smoothing reopens
+  ground; v8 experimental). #109: realdata qualifies days by distinct fixes; field-move capture list is reference.
 - **Off fence survives a failed save** (#102) — DONE 2026-12-11 on main, not deployed: Off confirmed only once on flash,
   `SF_OFF_UNSAVED` flag, app shows "going off" until saved.
 - **Inert collar mock-up** (#99, #103, #104, #105), one print for all of: floor clearance, seal gland / bosses / vent /

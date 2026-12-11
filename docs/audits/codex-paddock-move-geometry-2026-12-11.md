@@ -141,4 +141,15 @@ print("removed", before.difference(after).area, "reopened", after.difference(bef
 
 ## Triage
 
-F1–F5 open for owner review. Geometry checks used fixture positions. The commercial descriptions are workflows, with no field performance inference.
+Claude, 2026-12-11. F1-F3 reproduced in reasoning against the code (`moves.py:431`, `geofence.cpp:130-150`,
+`strips.strip_rings` biggest piece, `paddocks.split` biggest piece per side).
+- F1 **done** → `fences.create(outer=opened rings)` refuses a step whose outline fallback would lose a keep-out
+  (`_keepouts_survive_fallback`); the guided move waits with the reason instead (v6 and v7 push both). Test:
+  `test_a_step_that_would_lose_a_keep_out_in_fallback_is_refused`. A step can't close past a keep-out yet; keeping the
+  keep-out in the fallback would need keep-outs outside the inclusion, a format change: not done.
+- F2 **done** → `strips.grows`: a scheduled strip that doesn't hold the last one stops the plan with a reason. Test:
+  `test_a_deeper_strip_that_jumps_lobes_is_caught`.
+- F3 **done** → `paddocks.split` refuses a cut that makes more than two pieces, saving nothing. No DB test added.
+- F4 **open** (design, owner): whether a guided move waits for each step's confirmation before shrinking again.
+- F5 **open**: v8 is experimental and engine tuning is paused (owner, 2026-12-04); fix before v8 is used.
+- "Recommended next build" (map builder first, open-and-close first): input for ROADMAP, not acted on.

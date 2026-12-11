@@ -111,6 +111,15 @@ def status(conn) -> dict | None:
                                  "next_at", "state", "reason", "version")}
 
 
+def grows(rings: list, heading: str, old_depth: float, new_depth: float) -> bool:
+    """A deeper strip must hold all of the last one: on a concave paddock the biggest piece can jump to another lobe
+    and close the ground the herd is on (Codex #108 F2)."""
+    to, _ = _frame(rings)
+    old = _paddock_area(strip_rings(rings, heading, old_depth), to)
+    new = _paddock_area(strip_rings(rings, heading, new_depth), to)
+    return old.difference(new.buffer(1.0)).area < 1.0
+
+
 def _send(conn, plan: dict, now: int, accept: bool) -> dict:
     saved = paddocks.get(conn, plan["paddock_id"])
     rings = strip_rings(saved["rings"], plan["heading"], plan["depth_m"]) if plan["depth_m"] < plan["length_m"] \
@@ -172,8 +181,14 @@ def advance(conn):
     plan = running(conn)  # read again under the lock: a stop may have just landed
     if not plan:
         return
+    old_depth = plan["depth_m"]
     plan["depth_m"] = min(plan["depth_m"] + plan["step_m"], plan["length_m"])
     plan["n"] += 1
+    if plan["depth_m"] < plan["length_m"] and not grows(paddocks.get(conn, plan["paddock_id"])["rings"], plan["heading"],
+                                                         old_depth, plan["depth_m"]):
+        stop(conn, "The next strip would close part of the one she's on (this paddock splits into pieces at that "
+                   "depth): stopped. Send the next fence by hand.")
+        return
     try:
         sent = _send(conn, plan, now, True)  # bigger than the last: nobody ends up outside
     except fences.Invalid as e:

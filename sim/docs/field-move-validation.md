@@ -61,3 +61,10 @@ Keep the raw inputs privately, with consent and hashes. Preserve the original ti
 4. **Score uncertainty and validate on held-out episodes.** Hold out whole move sessions, and later ranches or herds, instead of shuffling fixes from the same day. Report fraction arriving by time, duration until the last observed arrival, head still behind, re-crossings, and operator intervention. List unfinished and unobserved animals separately. Track warning burden and time outside per animal and for the worst-affected individuals. Report acquisition/activation uncertainties and any non-comparable class, terrain or season. Keep the comparison window and fitting cases in the scoreboard metadata.
 
 A practical implementation sequence is one normalized session and a replay runner first, a fixed geometry/radio scenario set second, and model fitting only when held-out moves exist. Preserve adverse and unfinished episodes as fixtures. Fit behavior with field observations and judge algorithms on the same declared evidence rather than tuning cows until every move completes.
+
+## Triage
+
+Claude, 2026-12-11.
+- F1 **done** → `realdata.measures` qualifies a day by distinct fix times and skips a day with no usable interval
+  (distance unobserved, not zero). Codex's example now gives 0 days for both feeds.
+- The capture list and pipeline: **reference** for the first field move; nothing to build until field data exists.

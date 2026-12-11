@@ -307,7 +307,9 @@ def split(conn, paddock_id: int, body: SplitIn) -> dict:
     parts = sorted(cut(area, knife).geoms, key=lambda g: -g.area)
     if len(parts) < 2:
         raise fences.Invalid(["the line doesn't cross the paddock"])
-    # Each side of the line: its biggest piece (a concave paddock can fall into more than two).
+    if len(parts) > 2:  # a concave paddock: two names can't hold three pieces, and dropping one loses ground (Codex #108 F3)
+        raise fences.Invalid([f"this line cuts the paddock into {len(parts)} pieces: draw one that makes two"])
+    # Each side of the line: its piece.
     side = lambda g: (g.representative_point().x - x1) * uy - (g.representative_point().y - y1) * ux  # noqa: E731
     a = next(g for g in parts if side(g) > 0)
     b = next((g for g in parts if side(g) < 0), None)
