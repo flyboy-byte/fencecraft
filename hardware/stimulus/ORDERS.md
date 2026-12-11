@@ -18,6 +18,7 @@ write the owner-parts numbers, quantities and cost next to the board quote. Sour
 Budget (Codex #101, catalog model at 6c944b2, not a quote): ~$116 for 5 PCBs with 2 assembled, ~$130 with all 5 assembled
 (+$14 for three more), plus $15-40 freight; the $86 Extended-feeder fee is the big line. Breakdown: `audit/rev-b-cost-2026-12-11/`. Five of those
 lines are Preferred in the 2026-12-10 catalog (no fee if JLC agrees at checkout): fees nearer $70. Cost pass: `docs/cost-v1-2026-12-11.md`.
+How many assembled: probably all 5 (owner LEANING, 2026-12-11: "Prob 5. We'll decide when closer"; why: the +$14 is small). Decide at the order.
 
 ## Planned: rev A (not placed; release gate first)
 How to order, once `checks/release.py A ...` has copied the files to `fab/A/` (it needs one audit round in AUDIT.md first):
