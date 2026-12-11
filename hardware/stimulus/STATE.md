@@ -16,7 +16,7 @@ verbatim. A citation like "STATE.md P13" in code or docs means that file's "Part
 Talking to the owner: call this board **v1** (owner, 2026-12-10). "B" is only the file letter; never say "rev B" to him.
 Revision in progress: B (collar-size, #120)   Revisions used (never reused): A (bench 95 × 83, designed 2026-12-09, never ordered)
 Released, not ordered (re-releasable until ordered, owner 2026-12-10): B = v1 (collar 68 × 60, fab/B/ at 83bd3d4, 2026-12-11)
-Review pages: v1 fit check https://claude.ai/artifact/7A2Fz4iuQvjQhPrMqwPymR (2026-12-10, source `renders/B/index.html`)
+Pictures of v1 as released (83bd3d4): `renders/B/README.md`, from the board file and from the released Gerbers. Older fit-check page (before fab files): https://claude.ai/artifact/7A2Fz4iuQvjQhPrMqwPymR (2026-12-10, source `renders/B/index.html`)
 
 ## v1 prep: three stages (owner, 2026-12-10, CHOSEN, #129)
 1 Design (done 2026-12-10) → 2 Audits, engineering, math (done 2026-12-10, hardware-only weak points E1/E4/E7/E8/E9/E14
