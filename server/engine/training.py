@@ -12,6 +12,8 @@ Per cow, from what collars report since the start: warnings (`report.warnings`) 
 """
 from __future__ import annotations
 
+import json
+
 from fastapi import HTTPException
 from opcodec import ACK_OK, DG_CONFIG, Config
 
@@ -56,14 +58,23 @@ def _roster(conn, plan: dict) -> list[dict]:
 
 
 def swapped(conn, old: int, spare: int):
-    """A spare took this cow's record (swap.py, Codex #77): she stays in the training week under the spare's id, and the
-    phase clock waits for the spare to confirm the current setting like any other collar."""
+    """Keep the cow's place and dated collar assignments when she moves to a spare.
+
+    Delivery confirmation still uses her current collar; historical observations do not acknowledge a setting.
+    """
     plan = get_meta(conn, KEY)
     if not plan or plan.get("state") != "running" or "cohort" not in plan:
         return
-    if any(cow["id"] == old for cow in plan["cohort"]):
-        plan["cohort"] = [{**cow, "id": spare} if cow["id"] == old else cow for cow in plan["cohort"]]
+    for cow in plan["cohort"]:
+        if cow["id"] != old:
+            continue
+        now = ranch_now(conn)
+        wearers = cow.setdefault("wearers", [{"id": old, "start": plan["started"], "initial": True}])
+        wearers[-1]["end"] = now
+        wearers.append({"id": spare, "start": now, "initial": False})
+        cow["id"] = spare
         set_meta(conn, KEY, plan)
+        break
 
 
 def _pending_collars(conn, plan: dict, roster: list[dict]) -> list[dict]:
@@ -152,29 +163,40 @@ def status(conn) -> dict | None:
     delivery_pending = running and phase_start is None
     since = plan.get("settled_at", end + 1 if running or "config_version" in plan else plan["started"])
     exposure = plan.get("exposure_at", end + 1 if running or "config_version" in plan else since + D)
-    warns = {r["collar_id"]: int(r["n"]) for r in conn.execute(
-        "SELECT collar_id, sum(warnings) AS n FROM report WHERE time >= to_timestamp(%s) AND time <= to_timestamp(%s) "
-        "GROUP BY collar_id", (since, end))}
-    pulses = {r["collar_id"]: int(r["n"]) for r in conn.execute(
-        "SELECT collar_id, count(*) AS n FROM event WHERE name='PULSE' AND time >= to_timestamp(%s) "
-        "AND time <= to_timestamp(%s) GROUP BY collar_id", (exposure, end))}
-    # Warnings since full cues began: only those could end in a pulse. A report's warnings are a counter difference
-    # since her previous report, so they count here only when that previous report was already after the switch
-    # (Codex #75): one spanning the switch mixes sound-only warnings in, and is shown apart as uncertain.
-    cued, unsure = {}, {}
-    for r in conn.execute(
-            "SELECT collar_id, sum(warnings) FILTER (WHERE prev >= to_timestamp(%(x)s)) AS n, "
-            " sum(warnings) FILTER (WHERE prev IS NULL OR prev < to_timestamp(%(x)s)) AS u FROM ("
-            " SELECT collar_id, time, warnings, lag(time) OVER (PARTITION BY collar_id ORDER BY time) AS prev "
-            " FROM report WHERE time > to_timestamp(%(x)s) - interval '1 day' AND time <= to_timestamp(%(e)s)) r "
-            "WHERE time > to_timestamp(%(x)s) GROUP BY collar_id", {"x": exposure, "e": end}):
-        cued[r["collar_id"]], unsure[r["collar_id"]] = int(r["n"] or 0), int(r["u"] or 0)
     roster = _roster(conn, plan)
+    # Observations belong to the animal only while she was assigned that collar. Keep the intervals in this week's
+    # cohort, so delayed pre-swap events still count but a spare's shelf history or the removed collar's later activity
+    # do not. Old plans without intervals keep their current collar from the start; unavailable swap times aren't guessed.
+    wearers = [{"owner": c["id"], "cid": w["id"], "start_s": w["start"], "end_s": w.get("end"),
+                "initial": w.get("initial", False)} for c in roster
+               for w in c.get("wearers", [{"id": c["id"], "start": plan["started"], "initial": True}])]
+    params = {"wearers": json.dumps(wearers), "a": since, "x": exposure, "e": end}
+    enrolled = ("WITH enrolled AS (SELECT * FROM jsonb_to_recordset(%(wearers)s::jsonb) "
+                "AS w(owner bigint, cid bigint, start_s bigint, end_s bigint, initial boolean)) ")
+    reports = conn.execute(enrolled +
+        ", reports AS (SELECT collar_id, time, warnings, lag(time) OVER (PARTITION BY collar_id ORDER BY time) AS prev "
+        "FROM report WHERE time >= to_timestamp(%(a)s) - interval '1 day' AND time <= to_timestamp(%(e)s)) "
+        "SELECT w.owner, coalesce(sum(r.warnings) FILTER (WHERE r.time >= to_timestamp(%(a)s) AND "
+        "(w.initial OR r.prev >= to_timestamp(w.start_s))),0)::bigint AS warnings, "
+        "coalesce(sum(r.warnings) FILTER (WHERE r.time > to_timestamp(%(x)s) AND "
+        "r.prev >= to_timestamp(greatest(%(x)s,w.start_s))),0)::bigint AS cued, "
+        "coalesce(sum(r.warnings) FILTER (WHERE r.time > to_timestamp(%(x)s) AND "
+        "(r.prev IS NULL OR r.prev < to_timestamp(greatest(%(x)s,w.start_s)))),0)::bigint AS unsure "
+        "FROM enrolled w JOIN reports r ON r.collar_id=w.cid AND r.time >= to_timestamp(w.start_s) "
+        "AND (w.end_s IS NULL OR r.time < to_timestamp(w.end_s)) GROUP BY w.owner", params)
+    observations = {r["owner"]: r for r in reports}
+    pulses = {r["owner"]: r["n"] for r in conn.execute(enrolled +
+        "SELECT w.owner, count(*) AS n FROM enrolled w JOIN event e ON e.collar_id=w.cid "
+        "AND e.time >= to_timestamp(w.start_s) AND (w.end_s IS NULL OR e.time < to_timestamp(w.end_s)) "
+        "WHERE e.name='PULSE' AND e.time >= to_timestamp(%(x)s) AND e.time <= to_timestamp(%(e)s) "
+        "GROUP BY w.owner", params)}
     cows = []
     for c in roster:
-        w, p = warns.get(c["id"], 0), pulses.get(c["id"], 0)
-        cows.append({"id": c["id"], "name": c["name"], "warnings": w, "pulses": p, "cue_warnings": cued.get(c["id"], 0),
-                     "cue_warnings_unsure": unsure.get(c["id"], 0), "heard": w > 0, "felt": p > 0})
+        observed = observations.get(c["id"], {})
+        w, p = observed.get("warnings", 0), pulses.get(c["id"], 0)
+        cows.append({"id": c["id"], "name": c["name"], "warnings": w, "pulses": p,
+                     "cue_warnings": observed.get("cued", 0), "cue_warnings_unsure": observed.get("unsure", 0),
+                     "heard": w > 0, "felt": p > 0})
     return {**plan, "now": now, "phase": i, "phase_end": phase_end,
             "phases": [{"name": n, "days": d, "what": what} for n, d, what in PHASES],
             "ends": end if not running else None,

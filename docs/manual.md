@@ -208,7 +208,9 @@ Archived paddock details and per-paddock exports remain readable; archived shape
 | Settling | The enrolled collars acknowledged the sound-only setting and the settling clock has started. |
 | Exposure or control | The next setting was acknowledged. The card shows the tracked sound and pulse observations. |
 | Stop | Ends the week and sends the previous training setting again. |
-| Warnings and pulses, cow by cow | Each cow's warnings and pulses since full cues began (from when the last collar confirmed them), as counts: reports don't link a warning to how it ended, so no claim she turned back. "Around the switch": warnings in a report that also covers the sound-only day, so not credited to either (2026-12-05) |
+| Warnings and pulses, cow by cow | Each cow's warnings and pulses since full cues began (from when the last collar confirmed them), as counts: reports don't link a warning to how it ended, so no claim she turned back. "Uncertain interval": warnings in a report that also covers sound-only time or time before a replacement collar was fitted, so not credited as confirmed full-cue observations |
+
+Replacement collars retain this week's observations from earlier collars using the recorded assignment times. Pre-fit activity on the spare and post-removal activity on the old collar are excluded. Late reports and events are attributed by their recorded times. Replacement times missing from older plans cannot be reconstructed.
 
 A phase clock advances after confirmation from the enrolled collars. Individual collars can receive the setting earlier.
 Changing collar settings or using temporary move report rates waits until the training week is stopped or finished.

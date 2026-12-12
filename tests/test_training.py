@@ -121,3 +121,38 @@ def test_a_week_already_in_exposure_keeps_counting_after_the_upgrade(app):
     at(app, T0 + D + 800)
     [cow] = app.get("/api/training", headers=h).json()["cows"]
     assert cow["heard"] and cow["felt"]
+
+
+def test_replacement_retains_training_observations_without_crediting_shelf_or_removed_collars(app):
+    h, feed = login(app), Feed(app)
+    feed.send(feed.status(1000, T0), feed.status(2000, T0), feed.status(3000, T0))
+    app.post('/api/collars/1000', headers=h, json={'name': 'Daisy'})
+    # A live exposure plan with one enrolled cow; clock and phase are fixed to isolate attribution.
+    with app.app.state.db.connection() as conn:
+        set_ranch_clock(conn, T0 + 100, paused=True, sandbox=True)
+        set_meta(conn, training.KEY, {'state': 'running', 'started': T0, 'settled_at': T0,
+            'exposure_at': T0 + 100, 'phase': 1, 'phase_started': T0 + 100,
+            'was_training': False, 'config_version': None, 'cohort': [{'id': 1000, 'name': 'Daisy'}]})
+    feed.send(feed.status(1000, T0 + 200, audio=5), feed.status(1000, T0 + 300, audio=7),
+              feed.event(1000, T0 + 250, 3, 1),
+              feed.status(2000, T0 + 250, audio=9), feed.event(2000, T0 + 260, 3, 1))
+    at(app, T0 + 400)
+    before = app.get('/api/training', headers=h).json()['cows'][0]
+    assert (before['warnings'], before['pulses'], before['cue_warnings'], before['cue_warnings_unsure']) == (7, 1, 2, 5)
+    assert app.post('/api/collars/1000/replace', headers=h, json={'spare_id': 2000}).is_success
+    after = app.get('/api/training', headers=h).json()['cows'][0]
+    assert after['id'] == 2000 and after['heard'] and after['felt']
+    assert (after['warnings'], after['pulses'], after['cue_warnings'], after['cue_warnings_unsure']) == (7, 1, 2, 5)
+    # Late delivery from before the swap belongs to Daisy; activity after removal does not.
+    feed.send(feed.event(1000, T0 + 350, 3, 2), feed.event(1000, T0 + 450, 3, 3),
+              feed.status(1000, T0 + 500, audio=20),
+              feed.status(2000, T0 + 500, audio=12), feed.status(2000, T0 + 600, audio=14),
+              feed.event(2000, T0 + 550, 3, 2))
+    at(app, T0 + 700)
+    assert app.post('/api/collars/2000/replace', headers=h, json={'spare_id': 3000}).is_success
+    final = app.get('/api/training', headers=h).json()
+    assert final['total'] == final['heard'] == final['felt'] == 1
+    [cow] = final['cows']
+    # The spare's first post-fit warning interval straddles the collar change: retain it as uncertain only.
+    assert cow['id'] == 3000 and cow['name'] == 'Daisy'
+    assert (cow['warnings'], cow['pulses'], cow['cue_warnings'], cow['cue_warnings_unsure']) == (9, 3, 4, 8)
