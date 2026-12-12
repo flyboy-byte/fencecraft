@@ -36,7 +36,7 @@ from shapely.geometry import Point, Polygon, box
 from shapely.ops import nearest_points
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from airtime import SLOT_S, workload  # noqa: E402
+from airtime import DEFAULT_BW_HZ, DEFAULT_SF, SLOT_S, workload  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -79,7 +79,7 @@ def sim_radio_defaults(path: Path = ROOT / "firmware/sim/sim.cpp") -> dict[str, 
     return out
 
 
-def collars_per_base(report_min: float, slot_share: float, max_load: float, sf: int = 8, bw: int = 250_000,
+def collars_per_base(report_min: float, slot_share: float, max_load: float, sf: int = DEFAULT_SF, bw: int = DEFAULT_BW_HZ,
                      move_report_min: float = 2.0, verts: int = 20) -> int:
     """The most collars one base serves: slots (the chance a collar shares its slot with another stays under
     slot_share) and a move's airtime (under max_load of the channel), whichever is smaller."""
@@ -199,8 +199,8 @@ def worst_loss(land, bases, radio: Radio, step_m: float) -> float:
 
 
 def bases_needed(land, cows: int, report_min: float = 10, loss: float = 0.05, slot_share: float = 0.10,
-                 max_load: float = 0.15, move_report_min: float = 3.0, radio: Radio = Radio(), sf: int = 8,
-                 bw: int = 250_000) -> dict:
+                 max_load: float = 0.15, move_report_min: float = 3.0, radio: Radio = Radio(), sf: int = DEFAULT_SF,
+                 bw: int = DEFAULT_BW_HZ) -> dict:
     """`sf`/`bw` set the airtime for the capacity count; `radio` the link budget for reach. Keep them the same radio."""
     reach = radio.reach_m(loss)
     sites = place_bases(land, reach)

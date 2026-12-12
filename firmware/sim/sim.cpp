@@ -28,7 +28,7 @@ double gauss(R& rng, double sigma) {
 
 struct Params {
   // Radio (US915, SX1262). Log-distance path loss with per-frame log-normal shadowing.
-  double sf = 8, bw_hz = 250000;
+  double sf = 9, bw_hz = 500000;  // collar/base Kconfig defaults; explicit Params overrides remain available
   double base_down = 0;  // 1: the base radio is off (outage scenario)
   double tx_dbm_collar = 20, tx_dbm_base = 20, gain_collar_dbi = -2, gain_base_dbi = 5;
   double pl_1m_db = 40, pl_exp = 2.9, shadow_db = 6, sens_dbm = -124, capture_db = 6;

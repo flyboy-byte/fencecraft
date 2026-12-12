@@ -264,7 +264,7 @@ def report(seasons: list[dict], y: dict, ranch: list[str], sets: list[str] | Non
 
 def bases_line(ranch: list[str], cows: int | None, settings: list[str] = ()) -> str:
     """Estimate reach and capacity using the simulator's resolved land, herd and radio settings."""
-    from bases_needed import Radio, bases_needed
+    from bases_needed import DEFAULT_BW_HZ, DEFAULT_SF, Radio, bases_needed
     from opsim.run import parse_args
     from opsim.world import Pasture
     from shapely.geometry import box
@@ -281,7 +281,7 @@ def bases_line(ranch: list[str], cows: int | None, settings: list[str] = ()) -> 
                             params.get("tx_dbm_base", radio_defaults.tx_dbm)), **radio_values)
     land = box(0, 0, args.pasture_kw.get("width", Pasture.width), args.pasture_kw.get("height", Pasture.height))
     r = bases_needed(land, args.cows, report_min=args.report_min, radio=radio,
-                     sf=int(params.get("sf", 8)), bw=int(params.get("bw_hz", 250_000)))
+                     sf=int(params.get("sf", DEFAULT_SF)), bw=int(params.get("bw_hz", DEFAULT_BW_HZ)))
     sites = f"{r['bases_for_reach']} placed for reach ({r['reach_m']} m at 5 % loss)"
     cap = (f"{r['bases_for_collars']} needed for {r['cows']} collars at {r['collars_per_base']} a base "
            f"({r['move_report_min']:g}-min move reports, {100 * r['max_load']:g} % channel; count only, no sites or "
