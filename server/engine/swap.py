@@ -17,12 +17,13 @@ RECORD = ("name", "tag", "class", "born", "notes", "group_id")
 
 
 def spares(conn) -> list[dict]:
-    """Collars heard on this ranch that carry no animal record yet: default name, no tag or notes, no group, not
+    """Collars heard on this ranch that carry no animal record yet: default name, no tag, class, birth date or notes, no group, not
     replacing anyone. An unnamed collar on an unnamed cow looks the same, so the app asks the owner to pick by number;
     the one first heard most recently (a spare just switched on) comes first."""
     return conn.execute(
         "SELECT id, name, last_rx FROM collar WHERE NOT retired AND name = '#' || id AND tag IS NULL AND notes IS NULL "
-        "AND replaces IS NULL AND group_id IS NULL ORDER BY first_seen DESC, id").fetchall()
+        "AND class IS NULL AND born IS NULL AND replaces IS NULL AND group_id IS NULL "
+        "ORDER BY first_seen DESC, id").fetchall()
 
 
 def replace(conn, old: int, spare: int) -> dict:
