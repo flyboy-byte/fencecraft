@@ -49,6 +49,9 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
   (walk replay motion mode 0 vs the Wio's 1), #89 F3 (first-100
   cost leaves out the pulse stage), #108 F5 (v8 smoothing reopens ground; v8 experimental), #94 (escape-alert
   freshness target, real modem trial), #98 (log landed cost, yield, rework on the first order).
+- Demo privacy (peer audit 2026-12-11, owner: not now): the visitor table keeps IP + browser for 30 days (`OP_VISITOR_DAYS`, PROPOSED), nginx logs 14 days,
+  and 3 pre-deploy DB dumps (147 MB, root-only, VPS) hold visitor rows. The demo shows no notice of this. Also open: an egress limit for the `pasture` user
+  (confirm nothing needs the internet first); the old Spaceship key in `/root/dns-filter-retired-20261124.tgz` is unrevoked (owner).
 - Simulator and `tools/battery_budget.py` still model SF8/BW250; collar and base default to SF9/BW500.
 - On `3310ad7`, the local rebuild in `pytest tests/test_walk_wasm.py` differed from the checked-in collar WebAssembly.
 - PR #120 (merged locally, 2026-12-11): OpenPasture parity audit. F1: a README fix for their `collar-sim farm` command is
