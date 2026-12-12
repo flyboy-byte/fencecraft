@@ -49,7 +49,7 @@ back here with the date and why. Exit conditions PROPOSED (Claude): stage 3 = fa
 - **Collar version, not v1:** no charged lamp (47 % of the HV bleed, unseen in a sealed collar; proportionality review
   P1); collar-size layout in `collar/` (from PR #80) needs F1, S5MC D4, re-route with 2.5 mm, see `collar/README.md`;
   cost ideas in `docs/cost-v1-2026-12-11.md`.
-- T2 part and size; electrode anchor design.
+- T2 part and size; electrode anchor design. T2: measure the owner's energiser first (#137), sheet `docs/t2-energiser-reference.md` (2026-12-12).
 
 ## Later: still true, not needed before the order
 Found in the 2026-12-11 cross-check of v1 against every audit and decision (Claude, PROPOSED). None of these changes the
