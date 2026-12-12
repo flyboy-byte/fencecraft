@@ -47,6 +47,11 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
    limit (#103 F1), so pick the clamp/charger path before the lid is frozen.
 
 ## Open, smaller
+- Solar vs GPS (#122, `docs/research/collar-energy/`, calculated, not measured): within 3 zones of a fence the receiver runs
+  continuously, so a 200 × 200 m paddock is ~380 mAh/day of GPS alone vs ~203 mAh/day from the P123 at 2.5 sun-hours
+  (`tools/battery_budget.py` assumes 46). Measure useful-fix energy on the first build before trusting #138.
+- Merged 2026-12-12 but not on the demo yet: #124 (collar flash durability, firmware 4, new collar.wasm), #125, #127,
+  #129-#131, the weekly-report battery line; #128 changes the demo simulator's radio to SF9/500 kHz on the next deploy.
 - v1: T1 winding capacitance (40 pF stalls below 312 V in sim; only a board shows it); CP2 HIT sim still 0.5 Ω;
   release manifest needs the all-severity DRC record and source hashes at the next release (B-R1).
 - Codex findings not yet acted on: #90 F1 (a fallback battery or temperature reading can clear a real alert), #91 F1
