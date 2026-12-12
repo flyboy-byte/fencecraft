@@ -1,15 +1,16 @@
 # PLAN: where Fencecraft stands
 
-**Updated 2026-12-11.** The one state file (#114): what is true now and what is next. Done work leaves this file; it is
+**Updated 2026-12-12.** The one state file (#114): what is true now and what is next. Done work leaves this file; it is
 in git and [docs/history/](docs/history/) (the full plan up to today: [plan-to-2026-12-11.md](docs/history/plan-to-2026-12-11.md)).
 Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP.md](ROADMAP.md).
 
 ## Now
 - **Website:** https://fencecraft.flyboybyte.com (publish: `tools/deploy_site.sh`); the old GitHub Pages site and `ranch.flyboybyte.com` are gone (2026-12-12).
   Trimmed for ranchers the same night (owner): network diagram and feedback first, no pricing, fee or failure-mode wording, collar picture viewer. Owner keeps wording: change it only on his word. The demo's nginx sends the app shell `no-cache`; the two latest demo deploys (ranch-start screen CSS) went through `ship.sh` with no test receipt.
-- **Live demo:** `2fa6b53` (2026-12-11), https://demo.fencecraft.flyboybyte.com, private ranches at `/mine`. `main` is ahead with
-  collar firmware changes not yet released: every FIRE edge spends the pulse budget (`1a2b1bc`), board faults skip one
-  pulse unless dangerous (#131), lockout at the energy ceiling (#132).
+- **Live demo:** `e3d8cb3` (2026-12-12, full check passed), https://demo.fencecraft.flyboybyte.com, private ranches at `/mine`.
+  Has the firmware from #124 and #131/#132, spare collars, grazing records from sent fences, unknown sensor readings.
+  **Not live:** `deploy/vps/nginx-site.conf` gives the app's files their own rate limit (a fresh visit's first
+  `/api/state` gets 429 today and shows "No connection" for a moment); the live vhost needs the owner's OK to change.
 - **Hardware is active (#133).** Nothing bought yet. The pulse module comes first (#117).
 - **Pulse board v1** (collar size, file letter B): released to `hardware/stimulus/fab/B/` at `d5a124e` (PR #117's fixes, then the logo on the back silkscreen), **not ordered**.
   Manufacturing data checked; an experimental bench build; full voltage unproven until T1's winding capacitance is
@@ -54,8 +55,6 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
   (`tools/battery_budget.py` assumes 46). Measure useful-fix energy on the first build before trusting #138.
   2026-12-12 (Claude, `docs/research/collar-energy/options.py`): Seeed lists the L76K at ~41 mA, not 25; no schedule change
   closes the gap on it, a ~7.5 mA receiver does, an accelerometer still-gate halves what is left. First Wio: measure its GNSS mA.
-- Merged 2026-12-12 but not on the demo yet: #124 (collar flash durability, firmware 4, new collar.wasm), #125, #127,
-  #129-#131, the weekly-report battery line; #128 changes the demo simulator's radio to SF9/500 kHz on the next deploy.
 - v1: T1 winding capacitance (40 pF stalls below 312 V in sim; only a board shows it); CP2 HIT sim still 0.5 Ω;
   release manifest needs the all-severity DRC record and source hashes at the next release (B-R1).
 - Codex findings not yet acted on: #89 F3 (first-100
@@ -87,7 +86,8 @@ packaging · shared ranch logins · offline herd data · backup restore practice
 flash twice per event (`firmware/common/src/collar.cpp`, append records instead) · **delete old database dumps holding
 visitor IPs by 2026-12-30.**
 
-## Last session (2026-12-11)
-Pulse board v1 re-released at `d5a124e` (logo on the back silkscreen; copper unchanged), not ordered. Decisions #136 (comms),
-#137 (T2 reference), #138 (solar stays one P123). Whole-collar CAD, renders and a solar/shape study in `hardware/collar/`.
-T2: saturating-core desk check. PRs #118, #119, #120 reviewed and merged. Next: item 1 when the owner decides, else item 2.
+## Last session (2026-12-12)
+Website trimmed for ranchers (owner's wording kept), builders header fits phones. PRs #122, #124-#131 merged; #121, #123
+taken in part. Audit #123 F1 (spares) and F2 (grazing record), Codex #90 F1, #91 F1 fixed. Pulse board: stock checked,
+AUDIT round 10, T2 energiser sheet. GPS energy options (`docs/research/collar-energy/options.py`). Demo released at
+`e3d8cb3`. Next: the owner's order call (item 1), else measure the energiser (item 2).
