@@ -316,6 +316,7 @@ def start(conn, body: MoveIn) -> dict:
         usual = dict(cfg["settings"]) if cfg else _default_settings()
         plan["usual_settings"] = usual
         fences.set_config(conn, {**usual, "report_interval_min": body.report_min, "ttl_q": fences.TEMP_TTL_Q})
+        plan["fast_config_seq"] = fences.current_config(conn)["seq"]
         plan["fast_until"] = now + fences.TEMP_TTL_Q * 900  # the collars go back by themselves then; so does the engine
     set_meta(conn, KEY, plan)
     if body.lane and body.paddock_id is not None:  # remembered for the rotation plan (rotation.py)
@@ -334,7 +335,14 @@ def _default_settings() -> dict:
 def _slow_down(conn, plan: dict):
     """Back to the usual report rate (and every collar's own faster rate ended)."""
     if plan.get("usual_settings"):
-        fences.set_config(conn, plan.pop("usual_settings"))
+        usual = plan.pop("usual_settings")
+        cfg = fences.current_config(conn)
+        seq = plan.pop("fast_config_seq", None)
+        # A later owner save supersedes the move's temporary settings. Use the database sequence,
+        # not its wrapping wire version. Older running moves lack the sequence; a lasting save
+        # still unambiguously supersedes their temporary configuration.
+        if cfg and cfg["settings"].get("ttl_q") and (seq is None or cfg["seq"] == seq):
+            fences.set_config(conn, usual)
     conn.execute("DELETE FROM collar_config")
     set_meta(conn, fences.CONFIG_RETRY_KEY, {})
 
