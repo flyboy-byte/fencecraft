@@ -212,7 +212,8 @@ export function pulseAvailability(c, now, interval) {
   if (!c.fence_running) return ["Paused", "no fence on her collar", "Send the herd a fence."];
   if (!(c.flags & FLAG.gps)) return ["Paused", "no good GPS fix", "Wait; if it lasts, check the collar."];
   if (c.state === 5) return ["Paused", "safe mode", "Check her collar."];
-  if (c.flags & FLAG.lowBatt) return ["Limited", "battery low", "Charge or swap soon."];
+  if (c.flags & FLAG.lowBatt) return ["Limited", c.batt === null
+    ? "last known battery was low; current reading unavailable" : "battery low", "Charge or swap soon."];
   if (c.flags & FLAG.pulseSpent) return ["Limited", "daily pulse limit used up: sound only", "It frees over 24 h. See why she pushes the line."];
   return ["Available", "as of her last report", ""];
 }
