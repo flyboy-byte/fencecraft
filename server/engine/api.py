@@ -13,7 +13,7 @@ import logging
 import math
 import time
 from collections import defaultdict
-from threading import BoundedSemaphore
+from threading import BoundedSemaphore, Lock
 
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
@@ -119,6 +119,7 @@ def create_app(settings: Settings) -> FastAPI:
     settings.check()
     secret = (settings.secret or hashlib.sha256(b"op-session:" + settings.password.encode()).hexdigest()).encode()
     state = {"rev": 0, "research_prune_at": 0.0, "sandbox_prune_at": 0.0, "epoch": 0}
+    epoch_lock = Lock()
     login_attempts = WindowLimit(60)
     visitors = Visitors(settings)
     csv_slots = BoundedSemaphore(CSV_SLOTS)
@@ -344,8 +345,13 @@ def create_app(settings: Settings) -> FastAPI:
     def logout_everywhere(response: Response, d: Database = Depends(db)):
         """O8: every owner session on every device ends, this one too; the password logs in again."""
         with d.connection() as conn:
-            state["epoch"] = int(get_meta(conn, SESSION_EPOCH_KEY) or 0) + 1
-            set_meta(conn, SESSION_EPOCH_KEY, state["epoch"])
+            epoch = conn.execute(
+                "INSERT INTO meta (key, value) VALUES (%s, '1'::jsonb) ON CONFLICT (key) DO UPDATE "
+                "SET value=to_jsonb((meta.value::text)::bigint + 1) "
+                "RETURNING (value::text)::bigint AS epoch", (SESSION_EPOCH_KEY,)).fetchone()["epoch"]
+        # Publish only committed revocations. Concurrent completions must never lower the cached epoch.
+        with epoch_lock:
+            state["epoch"] = max(state["epoch"], epoch)
         response.delete_cookie(COOKIE)
         return {"ok": True}
 
