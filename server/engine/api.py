@@ -867,6 +867,10 @@ def create_app(settings: Settings) -> FastAPI:
         with d.connection() as conn:
             moves.lock(conn)  # record, spare and Off fence changes share a boundary with group edits/swaps
             collar_or_404(conn, cid)
+            if body.retired is False:
+                replacement = conn.execute("SELECT replaced_by FROM collar WHERE id=%s", (cid,)).fetchone()["replaced_by"]
+                if replacement is not None:
+                    raise HTTPException(409, f"This animal moved to collar #{replacement}; open that collar's record instead")
             if body.name is not None:
                 conn.execute("UPDATE collar SET name=%s WHERE id=%s", (body.name.strip() or f"#{cid}", cid))
             for col, v in (("tag", body.tag), ("class", body.animal_class), ("born", body.born),
