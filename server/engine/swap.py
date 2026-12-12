@@ -38,7 +38,7 @@ def replace(conn, old: int, spare: int) -> dict:
     if a["replaced_by"]:
         raise HTTPException(409, f"{a['name']} already moved to collar #{a['replaced_by']}")
     if spare not in {r["id"] for r in spares(conn)}:
-        raise HTTPException(409, f"collar #{spare} already carries an animal ({b['name']}): retire it first or pick another")
+        raise HTTPException(409, f"collar #{spare} already has an animal record ({b['name']}): pick another collar")
     now = ranch_now(conn)
     conn.execute(f"UPDATE collar SET ({', '.join(RECORD)}) = (SELECT {', '.join(RECORD)} FROM collar WHERE id=%s), "
                  "replaces=%s, fence_off_at=NULL, fence_on_at=NULL WHERE id=%s", (old, old, spare))
