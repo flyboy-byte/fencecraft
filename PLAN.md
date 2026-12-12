@@ -6,6 +6,7 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
 
 ## Now
 - **Website:** https://fencecraft.flyboybyte.com (publish: `tools/deploy_site.sh`); the old GitHub Pages site and `ranch.flyboybyte.com` are gone (2026-12-12).
+  Trimmed for ranchers the same night (owner): network diagram and feedback first, no pricing, fee or failure-mode wording, collar picture viewer. Owner keeps wording: change it only on his word. The demo's nginx sends the app shell `no-cache`; the two latest demo deploys (ranch-start screen CSS) went through `ship.sh` with no test receipt.
 - **Live demo:** `2fa6b53` (2026-12-11), https://demo.fencecraft.flyboybyte.com, private ranches at `/mine`. `main` is ahead with
   collar firmware changes not yet released: every FIRE edge spends the pulse budget (`1a2b1bc`), board faults skip one
   pulse unless dangerous (#131), lockout at the energy ceiling (#132).
