@@ -13,6 +13,7 @@ README (what it is · run it · pieces · talks to · state · docs).
 | Sim | [sim/](../sim/README.md) | ranch engine: world, cows, every room at once |
 | Hardware | [hardware/](../hardware/README.md) | pulse board (`stimulus/`, state in its `STATE.md`), collar top unit (`collar/`) |
 | Deploy | [deploy/](../deploy/README.md) | VPS and Compose |
+| Website | [site/](../site/README.md) | fencecraft.flyboybyte.com: home page, builders page, manual; `tools/deploy_site.sh` |
 | Tools | [tools/](../tools/README.md) | release, fleet digest, trials, battery budget, codecs |
 
 ## This folder

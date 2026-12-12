@@ -46,13 +46,20 @@ What actually runs, versus what is only designed. Feature by feature: [app/docs/
 | | Part | State |
 |---|---|---|
 | ✅ | **Live demo** | [demo.fencecraft.flyboybyte.com](https://demo.fencecraft.flyboybyte.com): 30 simulated cows on the real collar firmware, history playback, feedback form. Your own private ranch at [/mine](https://demo.fencecraft.flyboybyte.com/mine) |
-| ✅ | **Ranch app and engine** | Map, paddocks, rotations with lanes, herd moves, strip grazing, groups, training week, spare-collar swap, alerts, history, grazing heat map, exports. 386 Python tests |
+| ✅ | **Website** | [fencecraft.flyboybyte.com](https://fencecraft.flyboybyte.com): the pitch for ranchers, a builders page and the manual. Source in [site/](site/) |
+| ✅ | **Ranch app and engine** | Map, paddocks, rotations with lanes, herd moves, strip grazing, groups, training week, spare-collar swap, alerts, history, grazing heat map, exports |
 | 🚧 | **Collar firmware** | Geofence, warning state machine, hard limits, radio protocol: host-tested (`firmware/build/op_tests`), and it runs unchanged in the simulator. **Builds** for the Seeed Wio Tracker L1 (Zephyr); **never run on a board** |
 | 🚧 | **Base agent** | Tested against the simulator, including kills and restarts. Never met a real radio or a Pi |
 | 🚧 | **Herd simulator** | Cattle fitted to 17,553 days of real USDA collar data. Fence behaviour is still off target ([cow-model](sim/docs/cow-model.md)) |
 | 🚧 | **Pulse board** | Designed: schematic and layout generated from code, every part checked against its ratings, `checks/run_all.py` passing; released, **not ordered, never built**. This board is the project's go/no-go |
+| 🚧 | **Whole-collar design** | Drawn in CAD and rendered (picture below): top unit with a solar lid and two cells, strap loop, electrodes, counterweight. Sizes are estimates; **nothing is built** |
 | ❌ | **Collar hardware** | Board chosen (Seeed Wio Tracker L1), none bought. Waiting on budget |
 | ❌ | **Bench, field or animal tests** | None |
+
+<p align="center">
+  <img src="docs/images/collar-concept-worn.jpg" alt="Computer render of the Fencecraft collar on a stand-in neck: a dark top box with a solar panel, on a tan strap loop" width="48%">
+  <br><sub>A render, not a photo: the collar as drawn so far. Nothing here has been built or worn by a cow.</sub>
+</p>
 
 How each part behaves, in truth tables: [the manual](https://fencecraft.flyboybyte.com/manual.html).
 
@@ -82,11 +89,13 @@ locked: owner choices are marked CHOSEN, his ideas LEANING, an agent's suggestio
 
 | Chosen by the owner | Still open |
 |---|---|
-| Real collars to sell; the pulse board first | Pulse transformer (core and winding) |
+| Real collars to sell; the pulse board first | Pulse transformer (core and winding; a fence energiser's is the reference to measure) |
 | Cattle; own firmware and radio protocol, not Meshtastic | Radio spreading factor (SF9 or SF8, at a range test) |
 | Collar board: Seeed Wio Tracker L1; Zephyr | Base power at the antenna site |
 | LoRa, US 915 MHz, 500 kHz channel | Enclosure, strap and electrodes (wait for real hardware) |
-| Pulse: ~300 V store into an output transformer, 1 J stored | |
+| Pulse: ~300 V store into an output transformer, 1 J stored | Whether LoRa range and LTE signal hold at collar height on real pastures (decides the comms design) |
+| Comms: LoRa collars, one cellular-connected base per ranch | |
+| Top unit: one 0.6 W solar panel and two cells, no bigger | |
 | Reuse open projects before building | |
 
 </details>
@@ -120,11 +129,12 @@ Welcome, from people and from AI agents.
 | Change code or docs | [CONTRIBUTING.md](CONTRIBUTING.md): set-up, the rules that don't bend, what "done" means |
 | Review or audit (any model, any person) | [docs/audits/README.md](docs/audits/README.md): what kind of review helps, the report template, a paste-ready prompt |
 | Report one problem | Open an issue with the **Finding** template |
+| Change the website | [site/README.md](site/README.md): build, rules, publish |
 | Work as a coding agent | [AGENTS.md](AGENTS.md) |
 
 > [!WARNING]
-> The pulse stage stores lethal-adjacent energy (~300 V). Don't build the pulse board from these files: it hasn't
-> been ordered or tested, and the design isn't released.
+> The pulse stage stores lethal-adjacent energy (~300 V). Don't build the pulse board from these files: it is released
+> as an experimental bench design, but it hasn't been ordered, built or tested, and its full voltage is unproven.
 
 ---
 
@@ -146,8 +156,8 @@ base/       Raspberry Pi base agent
 server/     engine: ingest, database, API, fences, alerts
 app/        ranch app (PWA)
 sim/        herd simulator, cow model fitted to real collar data
-hardware/   stimulus/ pulse board (KiCad from code, checks, sims)
-deploy/     VPS install (live demo) and Docker Compose
+hardware/   stimulus/ pulse board (KiCad from code, checks, sims); collar/ whole-collar CAD and renders
+deploy/     VPS install (live demo at demo.fencecraft.flyboybyte.com) and Docker Compose
 site/       the website, https://fencecraft.flyboybyte.com (publish with tools/deploy_site.sh)
 tools/      codecs, release, local ranch, build helpers
 tests/      Python tests
