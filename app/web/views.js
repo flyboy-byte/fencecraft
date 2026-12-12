@@ -694,11 +694,13 @@ export async function animalSheet(app, id) {
       `Earlier collar${c.earlier_collars.length > 1 ? "s" : ""}: ${c.earlier_collars.map((x) => `#${x.id}`).join(", ")}`),
     h("button", { onclick: () => app.show(c.earlier_collars[0].id) }, "Its history")),
     !viewOnly() && !c.replaced_by && sparePicker(app, c, id),
-    !viewOnly() && h("button", { onclick: async () => {
+    !viewOnly() && !c.replaced_by && h("button", { onclick: async () => {
       if (!c.retired && !confirm(`Retire ${c.name}? It stops getting fences and alerts.`)) return;
-      await api(`collars/${id}`, { retired: !c.retired });
-      app.select(null);
-      app.refresh(true);
+      try {
+        await api(`collars/${id}`, { retired: !c.retired });
+        app.select(null);
+        app.refresh(true);
+      } catch (e) { toast(e.message); }
     } }, c.retired ? "Bring back" : "Retire collar"),
   ].filter(Boolean));  // null/false parts (visitor-only buttons, empty cards) aren't text
   app.sheet.hidden = false;
