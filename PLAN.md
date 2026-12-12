@@ -32,6 +32,7 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
 - **No rancher has used it.** openpasture issue #35 posted 2026-12-07, no reply as of the last check.
 
 ## Next, in order
+Ordered by #142 (depth in the physical product; GNSS/power and packaging first). The v1 order call stays first: the pulse board is the go/no-go (#50, #117).
 1. **Pulse board v1 order call (the owner's; still open to changes, 2026-12-11).** Re-released at d5a124e (logo, silk only) after sidewinderzz PR #117 (GND pour 0.2 mm from
    HV pads, DANGER label off the edge, a stray track; AUDIT round 8). The outside assessment is done: Codex ran it twice (PRs #115, #116),
    both "yes-after", every condition fixed or triaged; Claude's self-review found no order-killer. Order steps:
@@ -39,28 +40,28 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
    it: bring-up runs on a Wio with the collar firmware (console `vcap`, `charge`, `pulse`, `ilock`, `hold`, `run`, `fire`, `stop`). The bench commands (PR #118) build
    for the Wio (`FC_PULSE_BOARD=y tools/build_collar.sh`, no warnings, 2026-12-12); never run on a board. Stock re-checked 2026-12-12: all in
    stock (`ORDERS.md`); repeat the day he pays.
-2. **T2 reference (#137):** measure the owner's existing fence energiser. Its transformer measurements and output into a known load give v1 an electrical comparison for #50.
+2. **Wio tracker, no pulse (settles comms, #136):** two Wio L1s ($58; one collar, one base radio on USB, `firmware/base_l1/`) for GPS,
+   current and range (SF9 vs SF8). Order list: `hardware/collar/bom.py`. Check the Wio pads (HIT, VCAP, ARM, FIRE)
+   in hand against `hardware/stimulus/pinmap.csv` (INFERRED there). First thing on the bench: its GPS current (`firmware/collar/README.md`, `gps on|off`). At the same spots, log LTE signal at collar height (phone locked to LTE).
+3. **T2 reference (#137):** measure the owner's existing fence energiser. Its transformer measurements and output into a known load give v1 an electrical comparison for #50.
    Gear: the owner has a Fluke 87 only, no scope and no LCR meter, and won't buy a scope. The test uses inductance ratio (L_sec/L_pri = n²),
    leakage, resistance and store-voltage drop; one handheld LCR meter (~$100, price unchecked) is the only buy. Sizing: the saturating-core
    sim says N·Ae 40-60 may do (`hardware/stimulus/docs/t2-core-2026-12-10.md`), so the stolen part is bigger than needed. Test sheet written
    2026-12-12: `hardware/stimulus/docs/t2-energiser-reference.md` (Fluke-only ratio, core and output; leakage needs the LCR meter).
-3. **Safety rules: cue behaviour is parked until hardware** (#135, 2026-12-11). Evidence, models and the tests that
-   settle it: `firmware/docs/cue-behaviour-open.md`. Nothing to do now except keep hardware neutral to it. Still to
-   walk with the owner: the exposure caps and the fault/equipment layer (SPEC §7).
-4. **Phone collar on a phone:** first GPS log read (2026-12-11, 13 h, 5-minute interval, phone in a pocket, mostly no sky view: 133 of 158
-   attempts timed out with 0 satellites). Sky-view fixes: median 3.9 s to a fix (p90 12 s), 0 of 21 at 5 m or better (best 7.1 m, phone-reported
-   accuracy, phone has network help). Not a collar test. Next: a few hours outdoors with sky view, ideally walking a real fence. The raw log
-   stays out of the repo (it holds real locations).
-5. **Wio tracker, no pulse (settles comms, #136):** two Wio L1s ($58; one collar, one base radio on USB, `firmware/base_l1/`) for GPS,
-   current and range (SF9 vs SF8). Order list: `hardware/collar/bom.py`. Check the Wio pads (HIT, VCAP, ARM, FIRE)
-   in hand against `hardware/stimulus/pinmap.csv` (INFERRED there). First thing on the bench: its GPS current (`firmware/collar/README.md`, `gps on|off`). At the same spots, log LTE signal at collar height (phone locked to LTE).
-6. **Ranchers see the demo:** 3-5 walked through `docs/business/rancher-walkthrough.md` (add: buy outright or pay for
-   service; what they would not give up; time to a working replacement; who fixes it). Write-ups in `docs/interviews/`.
-7. **App polish, screen by screen** (390 and 412 px): cow sheet, Move herd, private-ranch start and 412 px still to walk.
-8. **Inert collar mock-up print** (Codex #99, #103-#105): floor clearance, seal, antenna, strap balance, tones at the
+4. **Inert collar mock-up print** (Codex #99, #103-#105): floor clearance, seal, antenna, strap balance, tones at the
    ear, wet and thermal; before any CAD change. Panel is chosen (#138: 1 × P123, 141 mm lid); still open: the Wio's 5 V solar input
    limit (#103 F1), so pick the clamp/charger path before the lid is frozen.
 
+5. **Safety rules: cue behaviour is parked until hardware** (#135, 2026-12-11). Evidence, models and the tests that
+   settle it: `firmware/docs/cue-behaviour-open.md`. Nothing to do now except keep hardware neutral to it. Still to
+   walk with the owner: the exposure caps and the fault/equipment layer (SPEC §7).
+6. **Phone collar on a phone:** first GPS log read (2026-12-11, 13 h, 5-minute interval, phone in a pocket, mostly no sky view: 133 of 158
+   attempts timed out with 0 satellites). Sky-view fixes: median 3.9 s to a fix (p90 12 s), 0 of 21 at 5 m or better (best 7.1 m, phone-reported
+   accuracy, phone has network help). Not a collar test. Next: a few hours outdoors with sky view, ideally walking a real fence. The raw log
+   stays out of the repo (it holds real locations).
+7. **Ranchers see the demo:** 3-5 walked through `docs/business/rancher-walkthrough.md` (add: buy outright or pay for
+   service; what they would not give up; time to a working replacement; who fixes it). Write-ups in `docs/interviews/`.
+8. **App polish, screen by screen** (390 and 412 px): cow sheet, Move herd, private-ranch start and 412 px still to walk.
 ## Open, smaller
 - Solar vs GPS (#122, `docs/research/collar-energy/`, calculated, not measured): within 3 zones of a fence the receiver runs
   continuously, so a 200 × 200 m paddock is ~380 mAh/day of GPS alone vs ~203 mAh/day from the P123 at 2.5 sun-hours
