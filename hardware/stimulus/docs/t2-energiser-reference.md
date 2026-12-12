@@ -36,10 +36,12 @@ potting on the other (secondary, to the fence and earth terminals). Photograph i
 Unsolder or unclip **both** primary leads so the meter sees the winding alone. The secondary can stay connected to the
 output terminals as long as nothing else is.
 
-0. **A0 Turns ratio, Fluke only.** Feed the primary a low AC voltage from a plain transformer wall adapter (9-12 V AC
-   output, the kind that says "AC" on its label; never mains directly). Fluke on V AC: read across the primary, then
-   across the secondary (fence to earth terminal). Ratio = V secondary ÷ V primary. The secondary reads 300-500 V with
-   12 V in at 1:40: insulated probes, one hand, adapter unplugged before touching anything. No AC adapter: skip, A3 gives it.
+0. **A0 Turns ratio, Fluke only.** Feed the **secondary** (fence and earth terminals, primary leads unsoldered) from a plain
+   transformer wall adapter, 9-12 V AC output (the label says "AC"; never mains directly). Fluke on V AC: read across the
+   secondary, then across the primary leads. Ratio = V secondary ÷ V primary (12 V in at 1:40 gives ~0.3 V on the
+   primary). Feed the secondary, never the primary: a ~20-turn primary at 60 Hz would saturate the core and short the
+   adapter (≈ 11 T needed at 12 V, 20 turns, 2 cm², INFERRED), while the secondary runs at well under 1 T. Everything stays
+   under 12 V this way. No AC adapter: skip, A3 gives it.
 1. **A1 Core.** Laminated steel (thin plates, a magnet sticks), ferrite (grey-black ceramic, a magnet sticks weakly,
    chips like pottery) or potted (can't see: note "potted"). Ruler: outside size of the core, width of the centre leg
    (tongue), stack depth (the thickness of the plate stack). Weight of the whole transformer if it comes out.
