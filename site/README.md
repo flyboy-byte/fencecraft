@@ -24,5 +24,7 @@ pip install markdown                 # once
 python3 tools/build_site.py _site    # build only; open _site/index.html
 tools/deploy_site.sh                 # build and publish to the VPS (owner's word; it publishes)
 ```
-`deploy_site.sh` replaces `/var/www/fencecraft.flyboybyte.com` over ssh. The nginx vhost and certificate are set up once
+`deploy_site.sh` unpacks and checks a private staged build before updating `/var/www/fencecraft.flyboybyte.com` over ssh.
+The VPS needs `rsync`. Updates are delayed per file, with obsolete files deleted after copying. A transfer failure during
+publication can still leave a mixed version. The nginx vhost and certificate are set up once
 (`certbot --nginx`, renews itself). GitHub Pages is off; the old `ranch.flyboybyte.com` is retired.
