@@ -21,7 +21,8 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
   fresh visit's first `/api/state` is no longer 429.
 - **Direction: smaller** (owner, 2026-12-12: "keep the getting smaller mood"; #138: "If anything, shrink it"). Every
   hardware step asks what it does to size. Ideas, research only: `docs/research/shrink-ideas-2026-12-12.md`,
-  `docs/research/smaller-power-and-packaging-2026-12-12.md` (a low-power receiver makes one cell plausible). Biggest
+  `docs/research/smaller-power-and-packaging-2026-12-12.md` (a low-power receiver makes one cell plausible).
+  Cellular base, manufacturing, OpenCollar reuse: `docs/research/base-manufacturing-opencollar-2026-12-12.md`. Biggest
   lever is the 1 J ceiling (#113): Halter caps at 0.45 J; v1's 0.25 / 0.5 / 1.0 J levels on real cows would answer it.
 - **Hardware is active (#133).** Nothing bought yet. The pulse module comes first (#117).
 - **Pulse board v1** (collar size, file letter B): released to `hardware/stimulus/fab/B/` at `d5a124e` (PR #117's fixes, then the logo on the back silkscreen), **not ordered**.
