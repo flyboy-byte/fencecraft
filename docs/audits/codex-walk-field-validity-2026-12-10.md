@@ -4,6 +4,8 @@ Codex, main `2a34940`. Used Node and the committed WebAssembly. Read field-recor
 
 ### F1 · RISK · The motion estimator can change the outcome on the very turn the product asks for
 
+**Addressed 2026-12-12 (Claude).** The walk page now records and boots motion mode 1, as the Wio does; replays keep the mode each recording names. Which estimator suits cattle stays open with cue behaviour (#135).
+
 **RAN / READ.** `app/web/walk/walk.js:164` records and boots motion mode 0. The Wio boots mode 1 at `firmware/collar/src/main.cpp:138`. These select different heading estimators at `firmware/common/src/collar.cpp:226`. Both use the same core. With the runs below, mode 0 gave one warning, 9 s of tone and zero simulated pulses. Mode 1 gave two warnings, 13 s of tone and one simulated pulse. The supplied true path turned 2 m inside the eastern edge. These counts cover the entire replay, including its 30 s tail. They do not identify which estimator is better for cattle.
 
 Reproduce from the repository root with Python 3 and Node:

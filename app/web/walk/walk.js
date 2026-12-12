@@ -161,10 +161,12 @@ $("start").onclick = async () => {
     if (typeof DeviceMotionEvent?.requestPermission === "function") await DeviceMotionEvent.requestPermission();
   } catch { /* no motion: the collar judges movement from GPS speed (its default), so nothing is lost */ }
   window.addEventListener("devicemotion", onMotion);
-  record = { version: 1, app: "fencecraft-walk", startedAt: new Date().toISOString(), firmware: 3,
+  record = { version: 1, app: "fencecraft-walk", startedAt: new Date().toISOString(), firmware: 4,
     stationaryTest,
-    fence: { points: corners, zoneM, cornersFrom }, motionMode: 0, fixes: [], motion: [], states: [] };
-  collar.boot(Date.now(), { species: 1, motionMode: 0 });
+    fence: { points: corners, zoneM, cornersFrom }, motionMode: 1, fixes: [], motion: [], states: [] };
+  // Motion mode 1, as the Wio collar boots (firmware/collar/src/main.cpp: heading from the GPS track, no IMU); mode 0
+  // gave different warnings on the same walk (Codex #91 F1). Old recordings keep the mode they were made in.
+  collar.boot(Date.now(), { species: 1, motionMode: 1 });
   lastPulses = 0;
   lastState = "";
   trackFeatures.length = 0;

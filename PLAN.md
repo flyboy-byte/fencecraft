@@ -56,8 +56,7 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
   #129-#131, the weekly-report battery line; #128 changes the demo simulator's radio to SF9/500 kHz on the next deploy.
 - v1: T1 winding capacitance (40 pF stalls below 312 V in sim; only a board shows it); CP2 HIT sim still 0.5 Ω;
   release manifest needs the all-severity DRC record and source hashes at the next release (B-R1).
-- Codex findings not yet acted on: #91 F1
-  (walk replay motion mode 0 vs the Wio's 1), #89 F3 (first-100
+- Codex findings not yet acted on: #89 F3 (first-100
   cost leaves out the pulse stage), #108 F5 (v8 smoothing reopens ground; v8 experimental), #94 (escape-alert
   freshness target, real modem trial), #98 (log landed cost, yield, rework on the first order).
 - Demo privacy (peer audit 2026-12-11, owner: not now): the visitor table keeps IP + browser for 30 days (`OP_VISITOR_DAYS`, PROPOSED), nginx logs 14 days,
