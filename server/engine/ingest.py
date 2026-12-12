@@ -132,9 +132,11 @@ def apply_one(conn, m: dict):
     if m["kind"] == "uplink":
         payload = bytes.fromhex(m["payload"])
         collar_row(conn, m["collar"])
-        conn.execute("UPDATE collar SET last_rx=%s, rssi=%s, snr=%s WHERE id=%s",
-                     (m["rx_time"], m["rssi"], m["snr"], m["collar"]))
-        alerts.heard(conn, m["collar"])
+        # Priority events can arrive ahead of the older reports still draining from the base.
+        conn.execute("UPDATE collar SET last_rx=%s, rssi=%s, snr=%s WHERE id=%s "
+                     "AND (last_rx IS NULL OR last_rx<=%s)",
+                     (m["rx_time"], m["rssi"], m["snr"], m["collar"], m["rx_time"]))
+        alerts.heard(conn, m["collar"], m["rx_time"])
         if m["type"] == MT_STATUS:
             apply_status(conn, m, Status.decode(payload))
         elif m["type"] == MT_EVENT:
