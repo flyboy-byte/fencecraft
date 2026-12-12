@@ -41,32 +41,38 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 .chip[aria-pressed=true]{background:var(--silk);color:var(--mask2);border-color:var(--silk)}
 .lvls{display:flex;gap:6px;flex-wrap:wrap}
 .walk{background:rgba(0,0,0,.25);border-radius:12px;padding:12px 14px;margin-bottom:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center}
+.wtop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center}
+.wtop label{font:700 17px 'Chakra Petch',sans-serif}
 .walk select{width:100%;font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:var(--mask);color:var(--silk);padding:6px 10px;max-width:100%}
 .walk .ctl{display:flex;gap:8px;align-items:center}
 .walk .ctl button{min-width:44px;min-height:44px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:var(--mask);color:var(--silk);font-size:18px}
 .walk .ctl button:disabled{opacity:.35;cursor:default}
 .walk .ctl span{font-size:14px;color:var(--silk2);min-width:3.5em;text-align:center}
+@media(max-width:600px){.walk{grid-template-columns:minmax(0,1fr)}.wtop{grid-template-columns:minmax(0,1fr)}.walk .ctl{justify-content:space-between}.walk .ctl button{flex:1;max-width:120px}}
 .walk .say{grid-column:1/-1;font-size:16px;line-height:1.5;color:var(--silk);min-height:3em}
 .walk .say b{color:var(--cu)}
 .walk .note{grid-column:1/-1;font-size:13px;color:var(--silk2);margin-top:-6px}
-.stage{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:18px;align-items:start}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
 .canvas{position:relative;background:var(--mask);border-radius:14px;overflow:auto;border:1px solid rgba(255,255,255,.1)}
 .canvas svg{display:block;width:100%;height:auto}
-.zoom{position:sticky;left:8px;top:8px;display:flex;gap:6px;z-index:2;width:max-content;padding:8px}
+.cbar{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:0 0 10px}
+.zoom{display:flex;gap:6px;flex:none}
+.about{display:none;font-size:15px;color:var(--silk2);margin:10px 0 0}
+@media(max-width:1099px){.about{display:block}}
 .zoom button{width:44px;height:44px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(9,56,32,.92);color:var(--silk);font-size:19px}
 .legend .lede{font-size:14px;color:var(--silk2);margin-top:10px}
-.hint{font-size:13px;color:var(--silk2);padding:8px 2px 0}
+.hint{font-size:14px;color:var(--silk2);margin:0}
 /* svg */
 .nd{cursor:pointer}
 .nd rect.b{fill:#0b3d24;stroke-width:2}
 .nd:hover rect.b{fill:#0f4a2c}
 .nd.sel rect.b{stroke-width:4}
-.nd .t{font:700 16px "Chakra Petch",sans-serif;fill:var(--silk)}
-.nd .s{font:400 13.5px "IBM Plex Sans",sans-serif;fill:var(--silk2)}
+.nd .t{font:700 17px "Chakra Petch",sans-serif;fill:var(--silk)}
+.nd .s{font:400 14.5px "IBM Plex Sans",sans-serif;fill:var(--silk2)}
 .nd .go{font:600 13px "IBM Plex Sans",sans-serif;fill:var(--cu)}
 .ed path.l{fill:none;stroke-linejoin:round}
 .ed path.h{fill:none;stroke:#0c4529;stroke-width:9}
-.ed text{font:500 13px "IBM Plex Sans",sans-serif;paint-order:stroke;stroke:#0c4529;stroke-width:5px;stroke-linejoin:round}
+.ed text{font:500 13.5px "IBM Plex Sans",sans-serif;paint-order:stroke;stroke:#0c4529;stroke-width:5px;stroke-linejoin:round}
 .dim{opacity:.16;transition:opacity .25s}
 .lit path.l{stroke-dasharray:9 6;animation:flow 1s linear infinite}
 @keyframes flow{to{stroke-dashoffset:-15}}
@@ -95,7 +101,7 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 @media(max-width:699px){.canvas{max-height:72vh}}
 @media(max-width:1099px){
  .stage{grid-template-columns:minmax(0,1fr)}
- .panel{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:58vh;border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.4);z-index:20;transform:translateY(105%);transition:transform .25s}
+ .panel{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:52vh;border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.4);z-index:20;transform:translateY(105%);transition:transform .25s}
  .panel.on{transform:none}
  .panel .x{display:block;position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:20px}
 }
@@ -119,11 +125,11 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .uk td:first-child{color:var(--safe)}}
 .uk button{min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:6px 12px;font-size:14px}
 details.bl{border-top:1px solid var(--line);padding:6px 0}
-details.bl summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;font:700 18px "Chakra Petch",sans-serif}
-details.bl summary span{font:400 14px "IBM Plex Sans",sans-serif;color:var(--mute)}
+details.bl summary{cursor:pointer;min-height:44px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding-block:8px;font:700 18px "Chakra Petch",sans-serif}
+details.bl summary span{font:400 14px "IBM Plex Sans",sans-serif;color:var(--mute);white-space:nowrap}
 .scroll{overflow-x:auto}
 .foot{font-size:14px;color:var(--mute)}
-@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute);font:400 13px "IBM Plex Sans",sans-serif}.stack td:empty{display:none}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute);font:400 13px "IBM Plex Sans",sans-serif}.stack td:empty{display:none}.uk.stack td:first-child{padding-inline-start:0}.uk.stack td:first-child::before{content:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -147,19 +153,18 @@ details.bl summary span{font:400 14px "IBM Plex Sans",sans-serif;color:var(--mut
 </div>
 </div>
 <div class="walk">
-<label for="wsel" style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center"><span style="font:700 17px 'Chakra Petch',sans-serif">Walkthrough</span>
-<select id="wsel"></select></label>
+<div class="wtop"><label for="wsel">Walkthrough</label><select id="wsel"></select></div>
 <div class="ctl"><button id="wprev" aria-label="Previous step">‹</button><span id="wpos"></span><button id="wnext" aria-label="Next step">›</button></div>
 <div class="say" id="wsay" aria-live="polite"></div>
 <div class="note" id="wnote"></div>
 </div>
 <div class="stage">
 <div>
+<div class="cbar"><p class="hint" id="hint"></p><div class="zoom"><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit to width">⤢</button><button id="zin" aria-label="Zoom in">+</button></div></div>
 <div class="canvas" id="canvas">
-<div class="zoom"><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit to width">⤢</button><button id="zin" aria-label="Zoom in">+</button></div>
 <svg id="svg" role="img" aria-label="System map"></svg>
 </div>
-<p class="hint" id="hint"></p>
+<p class="about" id="about"></p>
 <div class="legend"><div class="lede">
 <span><i class="dot" style="background:var(--live)"></i>Live on the demo</span>
 <span><i class="dot" style="background:var(--built)"></i>Code built and tested, never on hardware</span>
@@ -216,17 +221,17 @@ const PARTS = __PARTS__;
 const L = {
 system:{name:'Fencecraft',vb:[0,0,1000,600],
  about:'Five pieces. The collar decides everything about the fence on its own; the radio only carries fences and settings down and reports up. The base keeps reports on disk so a dead internet link loses nothing.',
- free:[[300,196,'LoRa 915 MHz'],[530,196,'USB'],[300,314,'never a pulse']],
+ free:[[282,196,'LoRa 915 MHz'],[552,196,'USB'],[282,314,'never a pulse']],
  nodes:[
- {id:'sats',x:30,y:24,w:210,h:56,t:'GPS satellites',s:['seen by the collar'],k:'ext'},
- {id:'collar',x:30,y:160,w:210,h:190,t:'Collar',s:['Wio Tracker L1','GPS, radio, fence logic','pulse board v1 + T2','buzzer, cells, solar'],st:'built',into:'collar'},
- {id:'cow',x:30,y:450,w:210,h:80,t:'Cow',s:['picks her own way (#97)'],k:'ext'},
- {id:'br',x:360,y:200,w:160,h:120,t:'Base radio',s:['Wio L1 running the','base-radio firmware','on USB to the Pi'],st:'built'},
- {id:'base',x:570,y:200,w:170,h:120,t:'Base station',s:['Raspberry Pi','op-base-agent','reports kept on disk'],st:'live'},
- {id:'engine',x:790,y:160,w:180,h:190,t:'Engine',s:['FastAPI + PostGIS','fences, moves, alerts','grazing records','demo VPS; Pi 4 target'],st:'live'},
- {id:'app',x:790,y:440,w:180,h:100,t:'Ranch app',s:['phone web app','map, fence, herd, alerts'],st:'live'},
- {id:'rancher',x:570,y:455,w:170,h:70,t:'Rancher',s:['none has tried it yet'],k:'ext'},
- {id:'sim',x:360,y:440,w:160,h:100,t:'Simulated ranch',s:['cows, GPS, radio','runs the demo'],st:'live'}],
+ {id:'sats',x:20,y:24,w:210,h:56,t:'GPS satellites',s:['seen by the collar'],k:'ext'},
+ {id:'collar',x:20,y:160,w:200,h:190,t:'Collar',s:['Wio Tracker L1','GPS, radio, fence logic','pulse board v1 + T2','buzzer, cells, solar'],st:'built',into:'collar'},
+ {id:'cow',x:20,y:450,w:200,h:80,t:'Cow',s:['picks her own way (#97)'],k:'ext'},
+ {id:'br',x:345,y:200,w:180,h:120,t:'Base radio',s:['Wio L1 running the','base-radio firmware','on USB to the Pi'],st:'built'},
+ {id:'base',x:580,y:200,w:160,h:120,t:'Base station',s:['Raspberry Pi','op-base-agent','reports on disk'],st:'live'},
+ {id:'engine',x:800,y:160,w:180,h:190,t:'Engine',s:['FastAPI + PostGIS','fences, moves, alerts','grazing records','demo VPS; Pi 4 target'],st:'live'},
+ {id:'app',x:800,y:440,w:180,h:100,t:'Ranch app',s:['phone web app','map, fences, herd','alerts'],st:'live'},
+ {id:'rancher',x:580,y:455,w:160,h:70,t:'Rancher',s:['not tried it yet'],k:'ext'},
+ {id:'sim',x:345,y:440,w:180,h:100,t:'Simulated ranch',s:['cows, GPS, radio','runs the demo'],st:'live'}],
  edges:[
  {id:'s1',f:['sats','b'],t:['collar','t'],k:'signal',l:'satellite signal'},
  {id:'s2',f:['collar','r',230],t:['br','l',230],k:'radio',l:'reports, events'},
@@ -236,7 +241,7 @@ system:{name:'Fencecraft',vb:[0,0,1000,600],
  {id:'s6',f:['engine','l',290],t:['base','r',290],k:'data',l:'fences'},
  {id:'s7',f:['engine','b'],t:['app','t'],k:'data',l:'HTTPS API'},
  {id:'s8',f:['rancher','r'],t:['app','l',490],k:'data',l:'uses'},
- {id:'s9',f:['collar','b',90],t:['cow','t',90],k:'hv',l:'sound, then pulse',lp:[112,414],la:'end'},
+ {id:'s9',f:['collar','b',90],t:['cow','t',90],k:'hv',l:'sound, pulse',lp:[97,414]},
  {id:'s10',f:['cow','t',190],t:['collar','b',190],k:'data',l:'carries it'},
  {id:'s11',f:['sim','t'],t:['base','b'],k:'radio',l:'simulated radio'}]},
 
@@ -285,17 +290,17 @@ board:{name:'Pulse board',vb:[0,-18,920,820],
  nodes:[
  {id:'iface',x:20,y:20,w:190,h:90,t:'Power in (B1)',s:['J1 / J2 / J3, 1 A fuse','220 µF + 2 × 22 µF'],st:'designed',blk:'iface'},
  {id:'wio',x:270,y:20,w:520,h:90,t:'Wio Tracker L1 + collar firmware',s:['ARM pad 09 · FIRE pad 10 · VCAP pad 02 · HIT pad 29','pads inferred from Seeed\'s drawing'],st:'built'},
- {id:'ovcut',x:20,y:170,w:170,h:110,t:'OV cut',s:['TP2021, own 1.248 V ref','cut 322-345 V','own divider, on VBAT'],st:'designed',blk:'ovcut'},
+ {id:'ovcut',x:20,y:170,w:170,h:110,t:'OV cut',s:['TP2021 + 1.248 V ref','cut 322-345 V','own divider, on VBAT'],st:'designed',blk:'ovcut'},
  {id:'charger',x:270,y:170,w:230,h:110,t:'Charger (B2)',s:['flyback, T1 1:10.2','FET AO3422, 0.8 A cut','~2 s to 312 V'],st:'designed',blk:'charger'},
  {id:'pump',x:560,y:170,w:230,h:110,t:'ARM detect (B4)',s:['charge pump off the wave','CHG_FAST τ ~1 ms','CHG_SLOW τ ~0.22 s'],st:'designed',blk:'pump'},
  {id:'vcap',x:20,y:340,w:170,h:110,t:'VCAP sense (B6)',s:['store ÷ 133.8','312 V → 2.33 V'],st:'designed',blk:'vcap'},
  {id:'store',x:270,y:340,w:230,h:110,t:'Store (B3)',s:['15 µF film at 312 V','0.73 J','TVS 400-442 V'],st:'designed',blk:'store',k:'hv'},
- {id:'dump',x:560,y:340,w:180,h:110,t:'Dump (B5)',s:['self-biased FET','+ 20 kΩ','red LED = charged'],st:'designed',blk:'dump'},
+ {id:'dump',x:575,y:340,w:165,h:110,t:'Dump (B5)',s:['self-biased FET','+ 20 kΩ','red LED = charged'],st:'designed',blk:'dump'},
  {id:'cow',x:20,y:510,w:170,h:110,t:'Cow',s:['between the','electrodes'],k:'ext'},
  {id:'t2',x:270,y:510,w:230,h:110,t:'T2 transformer (B9)',s:['off board, wire pads','~1:40, kV out','source not chosen'],st:'open',blk:'t2',k:'hv'},
- {id:'hit',x:560,y:510,w:180,h:110,t:'HIT sense (B11)',s:['0.1 Ω in the return','peak held ~0.1 s'],st:'designed',blk:'hit'},
+ {id:'hit',x:575,y:510,w:165,h:110,t:'HIT sense (B11)',s:['0.1 Ω in the return','peak held ~0.1 s'],st:'designed',blk:'hit'},
  {id:'scr',x:270,y:680,w:230,h:100,t:'SCR switch (B8)',s:['BT151D, 600 V','closes T2\'s primary loop'],st:'designed',blk:'scr'},
- {id:'fire',x:560,y:680,w:230,h:100,t:'FIRE one-shot (B7)',s:['edge → ~120 µs kick','blocked while armed'],st:'designed',blk:'fire'}],
+ {id:'fire',x:575,y:680,w:215,h:100,t:'FIRE one-shot (B7)',s:['edge → ~120 µs kick','blocked while armed'],st:'designed',blk:'fire'}],
  edges:[
  {id:'b1',f:['wio','b',385],t:['charger','t',385],k:'signal',l:'ARM wave'},
  {id:'b2',f:['wio','b',675],t:['pump','t',675],k:'signal',l:'ARM wave'},
@@ -433,7 +438,7 @@ const W = [
 ];
 
 // ---------- state ----------
-const S = {l:'system',sel:null,w:-1,i:0,ov:{status:true,dec:true,unk:true},z:innerWidth<700?2.6:1};
+const S = {l:'system',sel:null,w:-1,i:0,ov:{status:true,dec:true,unk:true},z:innerWidth<700?3:1};
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KC = {energy:['var(--cu)',3.5,''],hv:['var(--hv)',3.5,''],signal:['var(--silk)',1.8,''],data:['var(--silk2)',1.8,''],radio:['var(--radio)',2,'7 5'],guard:['var(--safe)',2,'5 4']};
@@ -488,7 +493,7 @@ function draw(){
   if(n.into) h+=`<rect x="${n.x+4}" y="${n.y+4}" width="${n.w-8}" height="${n.h-8}" rx="6" fill="none" stroke="var(--cu)" stroke-width="1" opacity=".55" pointer-events="none"/>`;
   const ty=n.y+(n.s.length?26:n.h/2+6);
   h+=`<text class="t" x="${n.x+14}" y="${ty}">${esc(n.t)}</text>`;
-  n.s.forEach((s,i)=>h+=`<text class="s" x="${n.x+14}" y="${ty+21+i*19}">${esc(s)}</text>`);
+  n.s.forEach((s,i)=>h+=`<text class="s" x="${n.x+14}" y="${ty+22+i*20}">${esc(s)}</text>`);
   if(n.into) h+=`<text class="go" x="${n.x+n.w-12}" y="${n.y+n.h-10}" text-anchor="end">open ›</text>`;
   // badges along the top edge, from the right
   let bx=n.x+n.w-14;const by=n.y;
@@ -504,7 +509,8 @@ function crumbs(){
  const path=S.l==='system'?['system']:S.l==='collar'?['system','collar']:['system','collar','board'];
  $('crumb').innerHTML=path.map((l,i)=>`${i?'<i>›</i>':''}<button data-l="${l}" ${l===S.l?'aria-current="page"':''}>${L[l].name}</button>`).join('');
  const map={system:'Tap a block to read it. The collar has more inside: open it.',collar:'The pulse board has more inside: open it. Crumbs above go back up.',board:'Every block lists its parts. Crumbs above go back up.'};
- $('hint').textContent=map[S.l]+(innerWidth<700?' Drag to move around; the frame button fits the whole level.':'');
+ $('hint').textContent=map[S.l];
+ $('about').textContent=L[S.l].about;
 }
 
 function li(a){return a&&a.length?a.map(x=>`<li>${esc(x)}</li>`).join(''):''}
@@ -542,14 +548,15 @@ function walk(){
 }
 
 function go(l,sel=null){S.l=l;S.sel=sel;if(location.hash.slice(1)!==l)history.replaceState(null,'','#'+l);render();}
-function focus(ids){
- const c=$('canvas');if(c.scrollWidth<=c.clientWidth+4&&c.scrollHeight<=c.clientHeight+4)return;
+function focus(ids,sel){
+ const c=$('canvas'),narrow=innerWidth<1100;
+ if(sel&&narrow)c.scrollIntoView({block:'start'});if(c.scrollWidth<=c.clientWidth+4&&c.scrollHeight<=c.clientHeight+4)return;
  const ns=ids.map(i=>node(S.l,i)).filter(Boolean);if(!ns.length)return;
  const vb=L[S.l].vb,k=$('svg').clientWidth/vb[2];
  const x0=Math.min(...ns.map(n=>n.x)),x1=Math.max(...ns.map(n=>n.x+n.w)),y0=Math.min(...ns.map(n=>n.y)),y1=Math.max(...ns.map(n=>n.y+n.h));
- c.scrollTo({left:((x0+x1)/2-vb[0])*k-c.clientWidth/2,top:((y0+y1)/2-vb[1])*k-c.clientHeight/2+30,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+ c.scrollTo({left:((x0+x1)/2-vb[0])*k-c.clientWidth/2,top:((y0+y1)/2-vb[1])*k-c.clientHeight*(sel&&narrow?.14:.5),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 }
-function render(){draw();crumbs();panel();walk();const st=S.w>=0?W[S.w].steps[S.i]:null;if(st&&st.l===S.l)focus(st.n);else if(S.sel)focus([S.sel]);}
+function render(){draw();crumbs();panel();walk();const st=S.w>=0?W[S.w].steps[S.i]:null;if(st&&st.l===S.l)focus(st.n);else if(S.sel)focus([S.sel],true);}
 
 function lists(){
  if($('dlist')) $('dlist').innerHTML=D.map(d=>`<article class="card" id="dec-${d.id}"><div class="hd"><span class="id">${d.id}</span><span class="nm">${esc(d.t)}</span></div><span><span class="tag tg-${d.st}">${{ready:'ready for your call',waits:'waits on a measurement',open:'open',parked:'parked'}[d.st]}</span></span><p>${esc(d.p)}</p><p class="who">${esc(d.w)}</p><button data-show="${d.on[0].join('.')}">Show on the map</button></article>`).join('');
@@ -572,7 +579,7 @@ $('panel').addEventListener('click',ev=>{
 });
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-show]');if(!b)return;const [l,id]=b.dataset.show.split('.');go(l,id);$('map').scrollIntoView();});
 for(const k of ['status','dec','unk']){const b=$('ov-'+k);if(!b)continue;b.addEventListener('click',()=>{S.ov[k]=!S.ov[k];b.setAttribute('aria-pressed',S.ov[k]);draw();});}
-$('wsel').innerHTML='<option value="-1">Choose a walkthrough</option>'+W.map((w,i)=>`<option value="${i}">${esc(w.t)} (${w.steps.length} steps)</option>`).join('');
+$('wsel').innerHTML='<option value="-1">Choose a walkthrough</option>'+W.map((w,i)=>`<option value="${i}">${esc(w.t)}</option>`).join('');
 const stepTo=i=>{S.i=i;const st=W[S.w].steps[i];S.sel=null;if(S.l!==st.l)go(st.l);else render();};
 $('wsel').addEventListener('change',ev=>{S.w=+ev.target.value;if(S.w<0){render();return;}stepTo(0);});
 $('wprev').addEventListener('click',()=>{if(S.w>=0&&S.i>0)stepTo(S.i-1);});
