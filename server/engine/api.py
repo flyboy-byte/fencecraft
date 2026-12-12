@@ -26,7 +26,7 @@ from opcodec import Config
 from . import alerts, fences, groups, swap, learning, marks, moves, paddocks, research, rotation, sandbox, strips, training
 from .config import Settings
 from .db import VISITOR_FENCED, Database, RanchMissing, SandboxDatabase, get_meta, ranch_now, set_meta
-from .exports import CSV_SLOTS, RanchCSV
+from .exports import CSV_SLOTS, RanchCSV, csv_cell
 from .ingest import ingest, when
 from .limits import WindowLimit
 from .public import Visitors
@@ -1211,9 +1211,6 @@ def create_app(settings: Settings) -> FastAPI:
 
     # ---- export ----
     def csv_response(d: Database | SandboxDatabase, name: str, header: list[str], sql: str, days: int):
-        def safe(v):  # a spreadsheet must not run a name as a formula
-            return "'" + v if isinstance(v, str) and v[:1] in "=+-@" else v
-
         def rows():
             buf = io.StringIO()
             w = csv.writer(buf)
@@ -1222,7 +1219,7 @@ def create_app(settings: Settings) -> FastAPI:
                 since = when(ranch_now(conn) - days * 86400)
                 cur.execute(sql, (since,))
                 for k, r in enumerate(cur):
-                    w.writerow([safe(r[h]) for h in header])
+                    w.writerow([csv_cell(r[h]) for h in header])
                     if k % 500 == 499:
                         yield buf.getvalue()
                         buf.seek(0)
@@ -1257,7 +1254,7 @@ def create_app(settings: Settings) -> FastAPI:
         buf = io.StringIO()
         w = csv.writer(buf)
         w.writerow(paddocks.RECORD_COLUMNS)
-        w.writerows(rows)
+        w.writerows([csv_cell(value) for value in row] for row in rows)
         name = f"grazing-paddock-{paddock}.csv" if paddock else "grazing.csv"
         return Response(buf.getvalue(), media_type="text/csv",
                         headers={"Content-Disposition": f'attachment; filename="{name}"'})
