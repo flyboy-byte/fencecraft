@@ -203,8 +203,8 @@ table.spec td:first-child{font-weight:600;color:var(--deep-ink);width:10em}
 <div class="hero"><div class="wrap">
   <div>
     <p class="eyebrow">Virtual fencing for cattle</p>
-    <h1>Draw a fence on your phone. Solar collars keep the cattle in it.</h1>
-    <p class="lede">Fencecraft is an open GPS collar and ranch base for rotational grazing. You buy the gear once, with no monthly fee per collar.</p>
+    <h1>Move your cattle by moving a line on your phone.</h1>
+    <p class="lede">Fencecraft is an open GPS collar and ranch base for rotational grazing. You draw the fence on a map, and each collar keeps its own copy of it.</p>
     <div class="ctas">
       <a class="btn primary" href="https://demo.fencecraft.flyboybyte.com/mine">Try the demo</a>
       <a class="btn" href="#tech">See how it works</a>
@@ -298,7 +298,7 @@ table.spec td:first-child{font-weight:600;color:var(--deep-ink);width:10em}
         <tr><td>Battery</td><td>Collars don't listen all the time. The base replies in a short window right after a collar reports.</td></tr>
         <tr><td>Fences</td><td>Sent in small pieces (up to 44 bytes), then a commit with a checksum. The collar checks it, switches over and acknowledges. Fences are versioned.</td></tr>
         <tr><td>Frames</td><td>64 bytes at most for routine traffic: a 14-byte header plus a 4-byte authentication tag.</td></tr>
-        <tr><td>Security</td><td>AES-128-CCM. Each collar has its own key derived from a ranch key, so a lost collar exposes only itself. Replayed messages are rejected. A neighbour can't move your fence.</td></tr>
+        <tr><td>Security</td><td>AES-128-CCM. Each collar has its own key derived from a ranch key, so a lost collar exposes only itself. Replayed messages are rejected. By design, a neighbour can't move your fence.</td></tr>
         <tr><td>Never over the air</td><td>A pulse. The collar fires only from its own fence. Radio can change fences and settings only inside limits built into the firmware.</td></tr>
         <tr><td>If the link drops</td><td>The fence lives on the collar, so it keeps working. Events wait in flash until acknowledged.</td></tr>
       </tbody>
@@ -344,9 +344,9 @@ table.spec td:first-child{font-weight:600;color:var(--deep-ink);width:10em}
 
 <section class="alt"><div class="wrap">
   <h2>Why another virtual fence</h2>
-  <p class="sub">Wire cross-fence is slow to change, and many virtual-fence collars charge a fee for every collar. Fencecraft is built around four different choices.</p>
+  <p class="sub">Wire cross-fence is slow to change. Fencecraft is built around four different choices.</p>
   <div class="grid">
-    <div class="card"><h3>You own the gear</h3><p>Buy the collars and the base once. Run the software free, or pay someone to host it.</p></div>
+    <div class="card"><h3>You own the gear</h3><p>The software is open and you can run it yourself. Nothing depends on our servers.</p></div>
     <div class="card"><h3>No cell signal needed at the cow</h3><p>Collars talk to a radio base on your place. The base needs internet. The cow doesn't.</p></div>
     <div class="card"><h3>The fence rides on the collar</h3><p>Each collar checks its own fence. If the radio or internet goes down, the fence still holds.</p></div>
     <div class="card"><h3>Built to be fixed</h3><p>Open plans and parts. The goal: a spare collar in the truck that you swap yourself.</p></div>
@@ -410,13 +410,11 @@ table.spec td:first-child{font-weight:600;color:var(--deep-ink);width:10em}
     <figure class="shot"><img src="img/ranch-app.jpg" alt="The ranch app on a satellite map: two paddocks, thirty green dots for cows, and a card showing a herd move to the south-west in progress" loading="lazy"><figcaption>The ranch app during a herd move on the simulated ranch.</figcaption></figure>
   </div>
   <div>
-    <h2>Where pricing is headed</h2>
+    <h2>Pricing</h2>
     <p class="sub">There are no prices yet, and we won't quote one until real collars exist.</p>
     <ul class="plain">
-      <li>You buy collars once, and the ranch base once.</li>
-      <li>No fee is required to keep them working.</li>
-      <li>The software is free to run yourself, on a small computer at the house or online.</li>
-      <li>Paid hosting, setup and support are there if you'd rather not run it.</li>
+      <li>The software is open source and free to run yourself, on a small computer at the house or online.</li>
+      <li>The base needs an internet connection, which you supply.</li>
     </ul>
     <p class="note" style="margin-top:14px">Starting with cattle, in the Texas panhandle and eastern New Mexico.</p>
   </div>
@@ -427,7 +425,7 @@ table.spec td:first-child{font-weight:600;color:var(--deep-ink);width:10em}
   <p class="sub">Short answers, including the ones where we don't know yet.</p>
   <div class="faq">
     <details><summary>Do I still need a perimeter fence?</summary><p>Yes. Research on virtual fencing recommends keeping a real fence around the outside. Fencecraft is for the lines inside it: paddocks, rotations and strips.</p></details>
-    <details><summary>What happens if a collar dies?</summary><p>It stops reporting and you get an alert. That cow is loose inside your perimeter, not out on the road. The plan is a spare collar you swap yourself.</p></details>
+    <details><summary>What happens if a collar dies?</summary><p>It stops reporting and you get an alert. While your perimeter fence holds, that cow is loose inside it, not out on the road. The plan is a spare collar you swap yourself.</p></details>
     <details><summary>Does it need cell service?</summary><p>Not at the cow. Collars talk to the base on your place by radio. The base needs some internet, such as a home line, Starlink or cell, to reach your phone.</p></details>
     <details><summary>How far does the radio reach?</summary><p>Not measured yet. Range tests come with the first real collars. Where one base can't cover the place, small solar repeaters are planned.</p></details>
     <details><summary>How long does the battery last?</summary><p>Not measured yet. Each collar has two rechargeable cells and a small solar panel to keep them charged.</p></details>
