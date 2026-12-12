@@ -70,7 +70,7 @@ th{font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;le
 .ok{color:var(--green)}.wip{color:var(--amber)}.no{color:var(--red)}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:36px;align-items:start}
 ul.plain{padding-left:20px;margin:0}ul.plain li{margin-bottom:8px}
-.talk{background:var(--deep);color:var(--deep-ink)}
+.talk{background:#2d4d39;color:var(--deep-ink);border-top:1px solid rgb(255 255 255 / .12)}
 .talk h2,.talk h3{color:var(--deep-ink)}
 .talk .sub,.talk p{color:#d4d8cb}
 .talk .btn.primary{background:#ffd48a;border-color:#ffd48a;color:#1a1205}
@@ -193,7 +193,7 @@ table.spec td:first-child{font-weight:600;color:var(--deep-ink);width:10em}
 
 <header><div class="wrap">
   <a class="brand" href="#top"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 L8 6 L13 15 L17 9 L21 18 Z" fill="currentColor" opacity=".85"/></svg>Fencecraft</a>
-  <nav aria-label="Sections"><a href="#tech">The network</a><a href="#how">How it works</a><a href="#cow">What a cow feels</a><a href="#hardware">The collar</a><a href="#stands">Where it stands</a><a href="#faq">Questions</a><a href="#talk">Feedback</a><a href="builders.html">For builders</a><a class="navcta" href="https://demo.fencecraft.flyboybyte.com/mine">Try the demo</a></nav>
+  <nav aria-label="Sections"><a href="#tech">The network</a><a href="#talk">Feedback</a><a href="#how">How it works</a><a href="#cow">What a cow feels</a><a href="#hardware">The collar</a><a href="#stands">Where it stands</a><a href="#faq">Questions</a><a href="builders.html">For builders</a><a class="navcta" href="https://demo.fencecraft.flyboybyte.com/mine">Try the demo</a></nav>
 </div></header>
 
 <main id="top">
@@ -304,6 +304,30 @@ table.spec td:first-child{font-weight:600;color:var(--deep-ink);width:10em}
   </details>
 </div></section>
 
+<section id="talk" class="talk"><div class="wrap two">
+  <div>
+    <p class="eyebrow" style="color:#ffd48a">Feedback</p>
+    <h2>Tell us what you think</h2>
+    <p class="sub">Try the demo, then tell us what's confusing, missing or wrong. A few words from someone who runs cattle helps more than anything.</p>
+    <ol class="how-to">
+      <li><span>Open the demo and look around. Move the herd.</span></li>
+      <li><span>Tap <b>Help</b>, then <b>Tell us what you think</b>.</span></li>
+      <li><span>Every box is optional. Leave a phone or email only if you want a reply.</span></li>
+    </ol>
+    <a class="btn primary" href="https://demo.fencecraft.flyboybyte.com/mine">Open the demo</a>
+    <p class="note" style="margin-top:14px;color:#b9c0b4">We only use what you write to improve this. No newsletter.</p>
+  </div>
+  <div class="ask">
+    <h3>What we'd like to know</h3>
+    <ol>
+      <li>What you run, and about how many head.</li>
+      <li>What your country is like: terrain, water, and whether a phone works out there.</li>
+      <li>Which fence you'd most like to stop building or moving.</li>
+      <li>Whether you've used virtual fence before, and what let you down.</li>
+    </ol>
+  </div>
+</div></section>
+
 <section id="how"><div class="wrap">
   <h2>How it works</h2>
   <p class="sub">Four steps, from drawing a paddock to seeing who's where.</p>
@@ -409,29 +433,6 @@ table.spec td:first-child{font-weight:600;color:var(--deep-ink);width:10em}
   </div>
 </div></section>
 
-<section id="talk" class="talk"><div class="wrap two">
-  <div>
-    <p class="eyebrow" style="color:#ffd48a">Feedback</p>
-    <h2>Tell us what you think</h2>
-    <p class="sub">Try the demo, then tell us what's confusing, missing or wrong. A few words from someone who runs cattle helps more than anything.</p>
-    <ol class="how-to">
-      <li><span>Open the demo and look around. Move the herd.</span></li>
-      <li><span>Tap <b>Help</b>, then <b>Tell us what you think</b>.</span></li>
-      <li><span>Every box is optional. Leave a phone or email only if you want a reply.</span></li>
-    </ol>
-    <a class="btn primary" href="https://demo.fencecraft.flyboybyte.com/mine">Open the demo</a>
-    <p class="note" style="margin-top:14px;color:#b9c0b4">We only use what you write to improve this. No newsletter.</p>
-  </div>
-  <div class="ask">
-    <h3>What we'd like to know</h3>
-    <ol>
-      <li>What you run, and about how many head.</li>
-      <li>What your country is like: terrain, water, and whether a phone works out there.</li>
-      <li>Which fence you'd most like to stop building or moving.</li>
-      <li>Whether you've used virtual fence before, and what let you down.</li>
-    </ol>
-  </div>
-</div></section>
 </main>
 
 <footer><div class="wrap">Fencecraft is open-source virtual fencing for cattle, at the prototype stage and built in the open. Building or reviewing it? See the <a href="builders.html">builders page</a>, the <a href="manual.html">manual</a> and the <a href="https://github.com/flyboy-byte/fencecraft">source</a>.</div></footer>
@@ -445,7 +446,7 @@ els.forEach(function(e){io.observe(e)});})();
 <a class="sticky" id="sticky" href="https://demo.fencecraft.flyboybyte.com/mine">Try the demo &rarr;</a>
 <script>
 (function(){var b=document.getElementById("sticky"),t=document.getElementById("talk");
-function f(){var y=window.scrollY>600,end=t&&t.getBoundingClientRect().top<innerHeight*0.9,k=document.getElementById("tech").getBoundingClientRect(),inTech=k.top<innerHeight*0.6&&k.bottom>innerHeight*0.3;b.classList.toggle("show",y&&!end&&!inTech)}
+function f(){var y=window.scrollY>600,tr=t.getBoundingClientRect(),end=tr.top<innerHeight*0.9&&tr.bottom>innerHeight*0.1,k=document.getElementById("tech").getBoundingClientRect(),inTech=k.top<innerHeight*0.6&&k.bottom>innerHeight*0.3;b.classList.toggle("show",y&&!end&&!inTech)}
 addEventListener("scroll",f,{passive:true});f();})();
 </script>
 <script>
