@@ -35,7 +35,7 @@ struct CollarIdentity {
 
 // O33 (2026-12-05): the firmware build, sent as the BOOT event's value so the ranch can see which collars run which
 // build. Raise it with any change to what the collar does; 0 means a build from before this existed.
-constexpr uint8_t kFirmwareVersion = 3;
+constexpr uint8_t kFirmwareVersion = 4;
 
 enum NvKey : uint8_t { NV_FC = 1, NV_PULSES = 2, NV_FENCE = 3, NV_FENCE_PENDING = 4, NV_CONFIG = 5, NV_BASE_FC = 6, NV_EVENTS = 7 };
 
