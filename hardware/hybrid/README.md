@@ -23,6 +23,20 @@ and the 312 V store then delivers its energy straight through that spark. The st
 Sim numbers: `sim/hybrid.py` (ngspice, switches ideal, coil coupling and diode strings guessed). Board size:
 `gen/pack.py` (real footprints, unrouted). v1 numbers: the v1 room's `BLOCKS.md` B9.
 
+## Where it could matter most: small animals (LEANING, owner 2026-12-12)
+Owner: "Where this could become super interesting is for smaller animals … what's limiting putting it on a pig or a
+sheep in mass is cost. You can put a $300–$400 collar on a cow and it makes sense, but if the collar costs as much as
+the animal on the market, then it's a little harder to justify." A separate small-animal collar, not a cattle change.
+Notes (Claude, 2026-12-12):
+- The pulse stage isn't where a collar's money goes: `../collar/bom.py` puts the cattle collar at $81 of parts at 100,
+  mostly the Wio L1 ($24), cells ($8), shell ($15), solar ($10), strap ($9). What the hybrid removes is T2 (custom,
+  unsourced, ~45 mm cube) and the 18 cm³ film store, so the pulse stage fits inside a small top unit at all.
+- A smaller animal likely needs less delivered energy (INF). At ~95 % transfer a 0.2 J target needs ~4 µF stored:
+  the store shrinks again, and the kV trigger parts and their spacing become the size limit.
+- Sheep: wool insulates, which is the case a kV break-through is for; but a spark jumps ~1 mm per ~3 kV in air (INF),
+  so electrodes must reach skin where the wool is short. Pigs: a pig's neck is about as wide as its head, so collars
+  slip off (INF); retention is a bigger problem than the pulse.
+
 ## What would kill it (needs a physical test)
 1. **Hair breakdown.** The whole idea rests on a few kV breaking the hair and the spark holding at 312 V. The sim models
    a gap that breaks at 1, 2 or 4 kV and holds above 50 mA; real hair on a real hide is unmeasured. Bench test in
