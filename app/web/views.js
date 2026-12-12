@@ -308,11 +308,10 @@ function cowSimulationCard(app, c) {
 export function herdView(app, simulationCard = null) {
   const { collars, ranch_time: now, report_interval_min: interval, fence } = app.state;
   const order = { out: 0, attention: 1, quiet: 2, gps: 3, nofence: 3, cued: 4, ok: 5, off: 6 };
-  const want = app.filter.toLowerCase();
   const move = currentMove(app.state);
   const moveChecks = new Set(move?.cows.filter((cow) => needsMoveCheck(move, cow)).map((cow) => cow.id));
   const showChecks = Boolean(app.moveFilter && move && move.stage !== "opening");
-  const rows = collars.filter((c) => !c.retired && !c.spare && `${c.name} ${c.tag ?? ""}`.toLowerCase().includes(want))
+  const rows = collars.filter((c) => !c.retired && !c.spare)
     .map((c) => ({ ...c, k: kind(c, now, interval) }))
     .filter((c) => app.herdFilter === "position" ? !hasRecentPosition(c, now, interval)
       : !app.herdFilter || c.k === app.herdFilter)
@@ -335,15 +334,53 @@ export function herdView(app, simulationCard = null) {
     .map(([key, label, color, n]) => chip(app.learnFilter === key, label, n, () => {
       app.learnFilter = app.learnFilter === key ? "" : key; app.refresh(true); }, color));
   const tone = { out: "bad", attention: "check", cued: "warn", ok: "ok" };
+  const list = h("div", { class: "list" }, rows.map((c) => {
+    const group = c.group_id && (app.state.groups ?? []).find((g) => g.id === c.group_id);
+    const chosen = app.groupEdit?.chosen.has(c.id);
+    return h("button", { class: `item${chosen ? " on" : ""}`, "aria-pressed": app.groupEdit ? String(chosen) : null,
+      onclick: () => {
+        const ge = app.groupEdit;
+        if (!ge) return app.show(c.id);
+        if (ge.chosen.has(c.id)) ge.chosen.delete(c.id); else ge.chosen.add(c.id);
+        app.refresh(true);
+      } },
+    app.groupEdit ? h("span", { class: `lead pick${chosen ? " on" : ""}` }, chosen ? "✓" : "")
+      : h("span", { class: "lead status", style: `--c:${KINDS[c.k].color}` }),
+    h("span", { class: "title" }, c.name, c.tag && h("span", { class: "muted" }, ` · ${c.tag}`),
+      group && h("span", { class: "group", style: `--g:${group.color}` }, group.name)),
+    h("span", { class: "sub" }, [battery(c), ago(c.last_rx, now),
+      !hasRecentPosition(c, now, interval) && positionLabel(c, now, interval),
+      c.pulses_24h ? `${c.pulses_24h} pulse${c.pulses_24h === 1 ? "" : "s"} today` : c.warnings_24h ? `${c.warnings_24h} warnings today` : "",
+      c.learning?.status === "learning" ? "still learning" : "", behind(c) && "old fence",
+      moveChecks.has(c.id) && "move needs a check",
+      // Sandbox only: what the simulated cow is really doing (#99). Not something a collar can know.
+      app.movement?.cows?.[c.id] && `sim: ${app.movement.cows[c.id][0].replaceAll("_", " ")}`]
+      .filter(Boolean).join(" · ")),
+    h("span", { class: "end" }, h("span", { class: `tag ${tone[c.k] ?? ""}` }, c.k === "off" ? fenceModeLabel(c) : KINDS[c.k].label), icon("chev", "chev")));
+  }));
+  const empty = h("p", {class: "muted"});
+  function filterRows() {
+    // Search the loaded snapshot without replacing the focused input or waiting for the network.
+    const want = app.filter.toLowerCase();
+    let shown = 0;
+    rows.forEach((c, index) => {
+      const matches = `${c.name} ${c.tag ?? ""}`.toLowerCase().includes(want);
+      list.children[index].hidden = !matches;
+      if (matches) shown++;
+    });
+    list.hidden = shown === 0;
+    empty.hidden = shown > 0;
+    empty.textContent = showChecks && !moveChecks.size ? "No collars need a move check."
+      : showChecks || app.herdFilter || app.filter || app.learnFilter ? "No animals match." : "No collars heard yet.";
+  }
+  filterRows();
   return [
     herdMoveCard(app, move, moveChecks.size, showChecks),
     h("div", { class: "row" }, h("input", { class: "grow", type: "search", placeholder: "Find an animal",
-      "aria-label": "Find an animal", value: app.filter, oninput: (e) => { app.filter = e.target.value; e.target.blur();
-        app.refresh(true).then(() => {
-          const box = app.panel.querySelector("input[type=search]");
-          box.focus();
-          box.setSelectionRange(box.value.length, box.value.length);
-        }); } })),
+      "aria-label": "Find an animal", value: app.filter, oninput: (e) => {
+        app.filter = e.target.value;
+        filterRows();
+      } })),
     h("div", { class: "chips", role: "toolbar", "aria-label": "Filter the herd" },
       chip(!app.herdFilter && !app.learnFilter && !showChecks, "All", live.length, () => { app.learnFilter = ""; app.openHerd(""); }),
       statusChips, (overdue > 0 || app.herdFilter === "position") && chip(app.herdFilter === "position",
@@ -352,31 +389,7 @@ export function herdView(app, simulationCard = null) {
     !showChecks && simulationCard,
     !showChecks && trainingCard(app),
     !showChecks && groupsCard(app),
-    !rows.length && h("p", {class: "muted"}, showChecks && !moveChecks.size ? "No collars need a move check." : showChecks || app.herdFilter || app.filter || app.learnFilter ? "No animals match." : "No collars heard yet."),
-    rows.length > 0 && h("div", { class: "list" }, rows.map((c) => {
-      const group = c.group_id && (app.state.groups ?? []).find((g) => g.id === c.group_id);
-      const chosen = app.groupEdit?.chosen.has(c.id);
-      return h("button", { class: `item${chosen ? " on" : ""}`, "aria-pressed": app.groupEdit ? String(chosen) : null,
-        onclick: () => {
-          const ge = app.groupEdit;
-          if (!ge) return app.show(c.id);
-          if (ge.chosen.has(c.id)) ge.chosen.delete(c.id); else ge.chosen.add(c.id);
-          app.refresh(true);
-        } },
-      app.groupEdit ? h("span", { class: `lead pick${chosen ? " on" : ""}` }, chosen ? "✓" : "")
-        : h("span", { class: "lead status", style: `--c:${KINDS[c.k].color}` }),
-      h("span", { class: "title" }, c.name, c.tag && h("span", { class: "muted" }, ` · ${c.tag}`),
-        group && h("span", { class: "group", style: `--g:${group.color}` }, group.name)),
-      h("span", { class: "sub" }, [battery(c), ago(c.last_rx, now),
-        !hasRecentPosition(c, now, interval) && positionLabel(c, now, interval),
-        c.pulses_24h ? `${c.pulses_24h} pulse${c.pulses_24h === 1 ? "" : "s"} today` : c.warnings_24h ? `${c.warnings_24h} warnings today` : "",
-        c.learning?.status === "learning" ? "still learning" : "", behind(c) && "old fence",
-        moveChecks.has(c.id) && "move needs a check",
-        // Sandbox only: what the simulated cow is really doing (#99). Not something a collar can know.
-        app.movement?.cows?.[c.id] && `sim: ${app.movement.cows[c.id][0].replaceAll("_", " ")}`]
-        .filter(Boolean).join(" · ")),
-      h("span", { class: "end" }, h("span", { class: `tag ${tone[c.k] ?? ""}` }, c.k === "off" ? fenceModeLabel(c) : KINDS[c.k].label), icon("chev", "chev")));
-    })),
+    empty, list,
     !showChecks && spares.length > 0 && h("h2", {}, "Spares"),
     !showChecks && spares.length > 0 && h("div", { class: "list" }, spares.map((c) => h("button", { class: "item", onclick: () => app.show(c.id) },
       h("span", { class: "lead status", style: "--c:var(--faint)" }), h("span", { class: "title" }, c.name),
