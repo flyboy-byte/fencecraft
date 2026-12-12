@@ -21,8 +21,12 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
    HV pads, DANGER label off the edge, a stray track; AUDIT round 8). The outside assessment is done: Codex ran it twice (PRs #115, #116),
    both "yes-after", every condition fixed or triaged; Claude's self-review found no order-killer. Order steps:
    `hardware/stimulus/ORDERS.md` (money: his call). Buy a Wio Tracker L1 with
-   it: bring-up runs on a Wio with the collar firmware (console `vcap`, `charge`, `pulse`, `run`, `fire`, `stop`).
+   it: bring-up runs on a Wio with the collar firmware (console `vcap`, `charge`, `pulse`, `ilock`, `hold`, `run`, `fire`, `stop`). The bench commands (PR #118) are
+   unbuilt for the Wio: build first (`bringup-v1.md` step 0).
 2. **T2 reference (#137):** measure the owner's existing fence energiser. Its transformer measurements and output into a known load give v1 an electrical comparison for #50.
+   Gear: the owner has a Fluke 87 only, no scope and no LCR meter, and won't buy a scope. The test uses inductance ratio (L_sec/L_pri = n²),
+   leakage, resistance and store-voltage drop; one handheld LCR meter (~$100, price unchecked) is the only buy. Sizing: the saturating-core
+   sim says N·Ae 40-60 may do (`hardware/stimulus/docs/t2-core-2026-12-10.md`), so the stolen part is bigger than needed. Next: write the test sheet.
 3. **Safety rules: cue behaviour is parked until hardware** (#135, 2026-12-11). Evidence, models and the tests that
    settle it: `firmware/docs/cue-behaviour-open.md`. Nothing to do now except keep hardware neutral to it. Still to
    walk with the owner: the exposure caps and the fault/equipment layer (SPEC §7).
@@ -34,8 +38,8 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
    service; what they would not give up; time to a working replacement; who fixes it). Write-ups in `docs/interviews/`.
 7. **App polish, screen by screen** (390 and 412 px): cow sheet, Move herd, private-ranch start and 412 px still to walk.
 8. **Inert collar mock-up print** (Codex #99, #103-#105): floor clearance, seal, antenna, strap balance, tones at the
-   ear, wet and thermal; before any CAD change. Solar input over the Wio's 5 V limit (#103 F1): pick the panel/charger
-   path before the lid is frozen.
+   ear, wet and thermal; before any CAD change. Panel is chosen (#138: 1 × P123, 141 mm lid); still open: the Wio's 5 V solar input
+   limit (#103 F1), so pick the clamp/charger path before the lid is frozen.
 
 ## Open, smaller
 - v1: T1 winding capacitance (40 pF stalls below 312 V in sim; only a board shows it); CP2 HIT sim still 0.5 Ω;
@@ -46,6 +50,8 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
   freshness target, real modem trial), #98 (log landed cost, yield, rework on the first order).
 - Simulator and `tools/battery_budget.py` still model SF8/BW250; collar and base default to SF9/BW500.
 - On `3310ad7`, the local rebuild in `pytest tests/test_walk_wasm.py` differed from the checked-in collar WebAssembly.
+- PR #120 (merged locally, 2026-12-11): OpenPasture parity audit. F1: a README fix for their `collar-sim farm` command is
+  prepared, **not sent** (needs the owner's OK); F2: shared move fixture waits on their simulator marker.
 - Overnight lab (`runs/lab-2026-12-08`) energy and charge figures predate v1 (15 µF, 312 V); re-run only when a decision
   depends on it.
 - openpasture: check #35 for a reply; a device-message boundary on paper (`server/docs/device-messages.md`, not written yet) waits for
@@ -68,7 +74,6 @@ flash twice per event (`firmware/common/src/collar.cpp`, append records instead)
 visitor IPs by 2026-12-30.**
 
 ## Last session (2026-12-11)
-Pulse board v1 readiness and Codex PRs #111-#116 triaged; v1 re-released at `92ce20b`; bring-up moved onto the Wio
-collar firmware; #131 and #132 built (not released). Then the docs simplification (#134): PLAN, ROADMAP, decisions,
-SPEC, AGENTS, CONTRIBUTING and the pulse-board STATE cut to current state; everything removed is verbatim in
-`docs/history/*-to-2026-12-11.md` and `hardware/stimulus/archive/STATE-to-2026-12-11.md`. Next: item 1.
+Pulse board v1 re-released at `d5a124e` (logo on the back silkscreen; copper unchanged), not ordered. Decisions #136 (comms),
+#137 (T2 reference), #138 (solar stays one P123). Whole-collar CAD, renders and a solar/shape study in `hardware/collar/`.
+T2: saturating-core desk check. PRs #118, #119, #120 reviewed and merged. Next: item 1 when the owner decides, else item 2.
