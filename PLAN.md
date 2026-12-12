@@ -5,6 +5,7 @@ in git and [docs/history/](docs/history/) (the full plan up to today: [plan-to-2
 Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP.md](ROADMAP.md).
 
 ## Now
+- **Website:** https://fencecraft.flyboybyte.com (publish: `tools/deploy_site.sh`); the old GitHub Pages site and `ranch.flyboybyte.com` are gone (2026-12-12).
 - **Live demo:** `2fa6b53` (2026-12-11), https://demo.fencecraft.flyboybyte.com, private ranches at `/mine`. `main` is ahead with
   collar firmware changes not yet released: every FIRE edge spends the pulse budget (`1a2b1bc`), board faults skip one
   pulse unless dangerous (#131), lockout at the energy ceiling (#132).

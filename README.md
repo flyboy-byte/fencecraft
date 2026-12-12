@@ -148,7 +148,7 @@ app/        ranch app (PWA)
 sim/        herd simulator, cow model fitted to real collar data
 hardware/   stimulus/ pulse board (KiCad from code, checks, sims)
 deploy/     VPS install (live demo) and Docker Compose
-site/       the website (GitHub Pages)
+site/       the website, https://fencecraft.flyboybyte.com (publish with tools/deploy_site.sh)
 tools/      codecs, release, local ranch, build helpers
 tests/      Python tests
 docs/       cross-room docs: decisions, research, business, audits, history

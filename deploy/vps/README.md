@@ -36,7 +36,7 @@ ssh flyboybyte 'bash ~/open-pasture/deploy/vps/install.sh demo.fencecraft.flyboy
 # 4. Owner: DNS A record for the name -> the box. Then the certificate:
 ssh -t flyboybyte 'sudo certbot --nginx -d demo.fencecraft.flyboybyte.com'
 ```
-The owner chose the domain `fencecraft.flyboybyte.com` on 2026-12-11: the website is at the apex, the demo at `demo.fencecraft.flyboybyte.com`. The old name `ranch.flyboybyte.com` still serves the same app until it is retired.
+The owner chose the domain `fencecraft.flyboybyte.com` on 2026-12-11: the website is at the apex, the demo at `demo.fencecraft.flyboybyte.com`. The old name `ranch.flyboybyte.com` was retired 2026-12-12 (DNS record, vhost and certificate removed; the vhost is saved at `/var/backups/open-pasture/nginx-ranch.flyboybyte.com.retired-20261212`). The rate-limit zones now live at the top of the demo vhost.
 
 ## Sandbox
 A ranch per browser at `/mine`, run by `open-pasture-sandbox.service` (2 awake at once, 320 MB cap). Switching it on

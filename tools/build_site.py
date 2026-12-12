@@ -1,4 +1,4 @@
-"""Build the GitHub Pages site into _site/: site/ as is, plus docs/manual.md rendered as manual.html, so the manual
+"""Build the website into _site/: site/ as is, plus docs/manual.md rendered as manual.html, so the manual
 has one source (the repo doc). Needs `pip install markdown`. Run: python tools/build_site.py [out_dir]"""
 from __future__ import annotations
 
