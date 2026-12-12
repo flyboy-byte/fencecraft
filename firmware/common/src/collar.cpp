@@ -53,9 +53,12 @@ void Collar::boot(CollarHal* hal, const CollarIdentity& id) {
   // Frame counter: +16 jump past the last saved value so a nonce is never reused (#38).
   uint8_t b[4];
   uint32_t saved = hal_->nv_load(NV_FC, b, 4) ? get_u32(b) : 0;
-  fc_ = saved + 16;
-  put_u32(b, fc_);
-  hal_->nv_save(NV_FC, b, 4);
+  fc_ = saved <= UINT32_MAX - 16 ? saved + 16 : 0;
+  fc_saved_ = false;
+  if (fc_) {
+    put_u32(b, fc_);
+    fc_saved_ = hal_->nv_save(NV_FC, b, 4);
+  }
   // Last downlink counter accepted from the base: without it a reboot would accept a replayed old downlink.
   if (hal_->nv_load(NV_BASE_FC, b, 4)) base_guard_.accept(get_u32(b));
   // Pulse history survives resets (#35).
@@ -417,6 +420,13 @@ void Collar::run_cues(uint64_t now) {
 }
 
 bool Collar::send(uint8_t type, uint8_t flags, const uint8_t* p, size_t n) {
+  if (!fc_) return false;
+  if (!fc_saved_) {
+    uint8_t b[4];
+    put_u32(b, fc_);
+    if (!hal_->nv_save(NV_FC, b, 4)) return false;
+    fc_saved_ = true;
+  }
   FrameHeader h;
   h.type = type;
   h.flags = flags;
@@ -427,10 +437,10 @@ bool Collar::send(uint8_t type, uint8_t flags, const uint8_t* p, size_t n) {
   size_t len = frame_seal(key_, h, fc_, DIR_UP, p, n, fr);
   if (!len || !hal_->radio().send(fr, len)) return false;
   ++fc_;
-  if (fc_ % 16 == 0) {
+  if (fc_ && fc_ % 16 == 0) {
     uint8_t b[4];
     put_u32(b, fc_);
-    hal_->nv_save(NV_FC, b, 4);
+    fc_saved_ = hal_->nv_save(NV_FC, b, 4);
   }
   hal_->radio().listen_after_tx(1000, 500);  // downlink window (protocol-spec §3)
   tx_in_flight_ = true;
