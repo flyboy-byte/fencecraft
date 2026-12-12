@@ -1,0 +1,3 @@
+[
+  {"name": "Netlist self-check", "cmd": ["python3", "gen/netlist.py"], "files": ["gen/netlist.py", "gen/base_v1_hybrid_variant.json", "gen/base_v1_bench_parts.json"]}
+]

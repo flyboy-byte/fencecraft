@@ -1,0 +1,21 @@
+{
+ "date": "2026-12-12",
+ "git_head": "848b81e",
+ "runner": {
+  "checks/run_all.py": "ce7126eee2e9",
+  "checks/checks.json": "334a67ab5499",
+  "checks/kicad_check.py": "f04d8e1f280b"
+ },
+ "results": [
+  {
+   "name": "Netlist self-check",
+   "status": "pass",
+   "summary": "PASS self-check",
+   "files": {
+    "gen/netlist.py": "3a4676ac673e",
+    "gen/base_v1_hybrid_variant.json": "78474d40bcea",
+    "gen/base_v1_bench_parts.json": "752e8f111ff1"
+   }
+  }
+ ]
+}

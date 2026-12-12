@@ -1,0 +1,125 @@
+[
+ {
+  "ref": "J2",
+  "value": "header 1x6 2.54",
+  "fp": "Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical",
+  "lcsc": "C492405",
+  "pins": {
+   "1": "VBAT",
+   "2": "GND",
+   "3": "ARM",
+   "4": "FIRE",
+   "5": "VCAP_ADC",
+   "6": "HIT"
+  },
+  "block": "B1",
+  "why": "bench: same pins as J1 on 2.54 mm for jumper wires and multimeter probes; owner solders",
+  "variants": [
+   "XFMR"
+  ],
+  "pinchk": false,
+  "dnf": false
+ },
+ {
+  "ref": "J3",
+  "value": "JST PH 2p",
+  "fp": "Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical",
+  "lcsc": "C48580004",
+  "pins": {
+   "1": "VBAT",
+   "2": "GND"
+  },
+  "block": "B1",
+  "why": "bench: one Li-ion cell straight in (pin 1 +). Only one battery at a time: not both this and the collar's VBAT on J1/J2. CJT A2001WV-2P, PH-compatible, -40..105 C (2026-12-09, P8; was JST B2B-PH-K C131337, -25 C)",
+  "variants": [
+   "XFMR"
+  ],
+  "pinchk": false,
+  "dnf": false
+ },
+ {
+  "ref": "R400",
+  "value": "1M",
+  "fp": "Resistor_SMD:R_1206_3216Metric",
+  "lcsc": "C17927",
+  "pins": {
+   "1": "HV",
+   "2": "LC1"
+  },
+  "block": "B5",
+  "why": "charged-lamp chain, 4 x 1206 (~78 V each at 312 V), ~78 uA",
+  "variants": [
+   "XFMR"
+  ],
+  "pinchk": false,
+  "dnf": false
+ },
+ {
+  "ref": "R410",
+  "value": "1M",
+  "fp": "Resistor_SMD:R_1206_3216Metric",
+  "lcsc": "C17927",
+  "pins": {
+   "1": "LC1",
+   "2": "LC2"
+  },
+  "block": "B5",
+  "why": "charged-lamp chain, 4 x 1206 (~78 V each at 312 V), ~78 uA",
+  "variants": [
+   "XFMR"
+  ],
+  "pinchk": false,
+  "dnf": false
+ },
+ {
+  "ref": "R420",
+  "value": "1M",
+  "fp": "Resistor_SMD:R_1206_3216Metric",
+  "lcsc": "C17927",
+  "pins": {
+   "1": "LC2",
+   "2": "LC3"
+  },
+  "block": "B5",
+  "why": "charged-lamp chain, 4 x 1206 (~78 V each at 312 V), ~78 uA",
+  "variants": [
+   "XFMR"
+  ],
+  "pinchk": false,
+  "dnf": false
+ },
+ {
+  "ref": "R430",
+  "value": "1M",
+  "fp": "Resistor_SMD:R_1206_3216Metric",
+  "lcsc": "C17927",
+  "pins": {
+   "1": "LC3",
+   "2": "LEDA"
+  },
+  "block": "B5",
+  "why": "charged-lamp chain, 4 x 1206 (~78 V each at 312 V), ~78 uA",
+  "variants": [
+   "XFMR"
+  ],
+  "pinchk": false,
+  "dnf": false
+ },
+ {
+  "ref": "D20",
+  "value": "LED red",
+  "fp": "LED_SMD:LED_0805_2012Metric",
+  "lcsc": "C94868",
+  "pins": {
+   "1": "GND",
+   "2": "LEDA"
+  },
+  "block": "B5",
+  "why": "lit = the store holds charge: don't touch HV (bench safety). Faint at 78 uA: look in shade. Lite-On LTST-C170KRKT, -55..85 C (2026-12-09, P8; was C84256, -30 C)",
+  "variants": [
+   "XFMR"
+  ],
+  "pinchk": false,
+  "dnf": false
+ }
+]

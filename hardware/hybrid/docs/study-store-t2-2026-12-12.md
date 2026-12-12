@@ -1,5 +1,8 @@
 # Shrinking the pulse stage at 1 J: the store and T2 (2026-12-12)
 
+> Moved here from `hardware/stimulus/docs/` the same day, when the owner made the hybrid its own research project (#143).
+> The design that followed is in `../README.md` and `design.md`; the scratch numbers below are superseded by `../sim/hybrid.py`.
+
 > **RESEARCH, PROPOSED (Claude).** Nothing decided or ordered; v1 stays as released. The owner asked for the store + T2
 > study (question tool, 2026-12-12): keep 1 J capability, run it at a half or a third, make the circuit smaller, no
 > spend. Numbers are datasheet (DOC), simulated (SIM, ngspice in this repo) or inferred (INF).

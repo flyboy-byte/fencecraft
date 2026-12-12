@@ -34,7 +34,7 @@ guessed parts). At ~41 %, a 1 J store delivers ~0.4 J, about Halter's 0.45 J max
 So idea 1 may be smaller than it looks: matching Halter could need the store we have. T2's real transfer (#137) and
 v1's output into a known load decide it; until then compare like with like.
 
-**Follow-up 2026-12-12:** store + T2 study at 1 J: `hardware/stimulus/docs/shrink-store-t2-2026-12-12.md` (the hybrid
+**Follow-up 2026-12-12:** store + T2 study at 1 J, now its own research project (`hardware/hybrid/`, #143): `hardware/hybrid/docs/study-store-t2-2026-12-12.md` (the hybrid
 output stage, ~2.6 × smaller than v1's pulse stage).
 
 ## Ranked: size gain against risk

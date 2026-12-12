@@ -9,6 +9,7 @@ Start at [stimulus/README.md](stimulus/README.md) (read order, folder map, how t
 | Piece | What |
 |---|---|
 | `stimulus/` | the pulse board project (pcb-design scaffold): scope, requirements, design proposal |
+| `hybrid/` | research only (#143): a pulse stage with no output transformer, 1 J class, ~62 × 65 mm; separate from v1 ([README](hybrid/README.md)) |
 | `collar/` | the cattle collar v0: sourced BOM, mass and cost (`bom.py`), top-unit CAD concept ([README](collar/README.md)) |
 | (not needed) base box | the base is an off-the-shelf gateway (`firmware/gateway/`) |
 

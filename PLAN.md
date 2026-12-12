@@ -95,6 +95,11 @@ App ready to send (polish); collar firmware clean and safe moving fences; sim wi
 hardware, circuits and business; enclosure research (done as `hardware/collar/` concept); the three-part split
 (leaning).
 
+## Research, separate from the product path
+- **Hybrid pulse board (#143), `hardware/hybrid/`:** no output transformer; 0.594 J stored delivers 0.565 J into 400 Ω
+  (sim), board ~62 × 65 mm, $5.33 of parts, all in stock at JLC except the trigger coil (MODE 90-150-0, elsewhere).
+  Lives or dies on whether a few kV breaks cattle hair (bench test T5). Never carried into v1. State: its `STATE.md`.
+
 ## Later
 Wrapping fence v8, road sides, urgent alerts, more cow-model work (all wait for a real GPS track) · Android app
 packaging · shared ranch logins · offline herd data · backup restore practice · collar event queue rewrites ~1 KB of
