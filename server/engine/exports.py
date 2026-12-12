@@ -7,6 +7,13 @@ from starlette.concurrency import run_in_threadpool
 CSV_SLOTS = 2
 
 
+def csv_cell(value):
+    """Keep user text literal in spreadsheet imports; leave numeric cells and empty text unchanged."""
+    if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r", "\n")):
+        return "'" + value
+    return value
+
+
 class RanchCSV(StreamingResponse):
     def __init__(self, filename, rows, slots):
         self.rows = rows
