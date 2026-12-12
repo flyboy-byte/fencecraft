@@ -261,6 +261,18 @@ void console_thread(void*, void*, void*) {
     if (std::sscanf(line, "%15s", cmd) != 1) continue;
     if (!std::strcmp(cmd, "status")) {
       status();
+    } else if (!std::strcmp(cmd, "gps")) {
+      // Power bench (collar-energy README): the GPS receiver on or off by hand, to read its current with a meter in the
+      // battery lead. Only before provisioning, so it never fights the collar's own schedule.
+      char arg[8] = {0};
+      if (g_running) {
+        std::printf("error: gps on/off only before provisioning\n");
+      } else if (std::sscanf(line, "%*s %7s", arg) != 1 || (std::strcmp(arg, "on") && std::strcmp(arg, "off"))) {
+        std::printf("error: gps <on|off>\n");
+      } else {
+        g_hal.gnss_power(arg[1] == 'n');
+        std::printf("gps %s\n", arg);
+      }
     } else if (!std::strcmp(cmd, "provision")) {
       StoredIdentity s{};
       if (std::sscanf(line, "provision %lu %x %lu %39s", &id, &net, &base, keyhex) != 4 || !id || net > 0xFFFF ||
@@ -329,7 +341,7 @@ void console_thread(void*, void*, void*) {
       std::printf("FIRE edge\n");
 #endif
     } else {
-      std::printf("error: unknown command (status, provision; pulse board: vcap, charge, pulse, ilock, hold, run, fire, stop)\n");
+      std::printf("error: unknown command (status, provision, gps; pulse board: vcap, charge, pulse, ilock, hold, run, fire, stop)\n");
     }
   }
 }

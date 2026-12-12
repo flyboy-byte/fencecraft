@@ -20,6 +20,15 @@ status                                                             # fence, stat
 ```
 Until it is provisioned it stays off the air.
 
+## Measure its power first (2026-12-12)
+The battery budget rests on the GPS receiver's current, and the only figures are Seeed's ~41 mA for the L76K and a
+25 mA assumption (`docs/research/collar-energy/`). On the first Wio, before provisioning:
+1. Fluke 87 on **mA**, in series with the battery's + lead (a JST jumper with one lead cut and two clips).
+2. USB unplugged (it powers the board and hides the battery current). Console over USB first to type, then unplug and read.
+   If unplugging loses the console, type `gps on`, unplug, wait 2 minutes outdoors, read; plug in, `gps off`, unplug, read.
+3. Read: `gps off` (the board idle), `gps on` in the first 30 s (acquiring) and after 2 minutes under open sky (tracking).
+4. Write the three numbers and the date in `docs/research/collar-energy/README.md`; `options.py` takes the tracking one.
+
 ## Pieces
 | File | What |
 |---|---|
@@ -31,7 +40,7 @@ Until it is provisioned it stays off the air.
 ## What this board doesn't have (stated in `board_hal.hpp`)
 - **No pulse stage** (it is separate hardware, `hardware/stimulus`): by default the sequencer latches a fault on the
   first try and the collar runs audio-only. `FC_PULSE_BOARD=y tools/build_collar.sh` drives pulse board v1 on J1:
-  ARM 40 kHz / 1.71 µs on pad 09 (pwm1), FIRE 1 ms on pad 10, VCAP on pad 02 (AIN0, × 133.8), HIT on pad 29 (AIN5).
+  ARM on pad 09 (pwm1; ~45 kHz empty, rising with the store, `op::arm_schedule`), FIRE 1 ms on pad 10, VCAP on pad 02 (AIN0, × 133.8), HIT on pad 29 (AIN5).
   Pads INFERRED from Seeed's drawing (`boards/wio_tracker_l1.overlay`); check on a Wio before wiring a board, and
   bench only until bring-up passes. An ADC that can't read reads as 1000 V, so the sequencer latches over-voltage.
   Built 2026-12-11 both ways, never run on a board.
