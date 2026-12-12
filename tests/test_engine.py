@@ -1098,3 +1098,27 @@ def test_old_backlog_does_not_wind_back_a_real_ranch_clock(app):
     feed.send(feed.status(1000, int(time.time())))
     tick(app)
     assert ("herd_silent", None) not in open_alerts(app, h)
+
+
+def test_editing_a_paddock_today_does_not_rewrite_its_grazing_record(app):
+    """Audit #123 F2: an old row's acres and water come from the fence sent then, not today's outline and marks."""
+    import csv
+    import io
+    from engine.db import set_ranch_clock
+    h = login(app)
+    pid = app.post("/api/paddocks", json={"name": "West", "inclusion": square(-106.9, 34.05, 0.003)},
+                   headers=h).json()["id"]
+    with app.app.state.db.connection() as conn:
+        set_ranch_clock(conn, T0, paused=True)
+    app.post(f"/api/paddocks/{pid}/send", json={"accept_warnings": True}, headers=h)
+    with app.app.state.db.connection() as conn:
+        set_ranch_clock(conn, T0 + 2 * 86400, paused=True)
+    rows = lambda: list(csv.DictReader(io.StringIO(app.get("/api/export/grazing.csv", headers=h).text)))  # noqa: E731
+    before = rows()
+    # Today the paddock is widened and a tank marked just outside the old outline.
+    app.post(f"/api/paddocks/{pid}", json={"name": "West", "inclusion": square(-106.9, 34.05, 0.006)}, headers=h)
+    app.post("/api/marks", json={"kind": "water", "name": "tank", "lon": -106.8955, "lat": 34.0545}, headers=h)
+    after = rows()
+    keep = ("acres", "fence_on_utc", "days", "water_marked")
+    assert [{k: r[k] for k in keep} for r in after] == [{k: r[k] for k in keep} for r in before]
+    assert before[0]["water_marked"] == "no" and float(before[0]["acres"]) > 0

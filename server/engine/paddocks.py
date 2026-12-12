@@ -98,7 +98,7 @@ def stays(conn, now: int) -> dict[int, list[dict]]:
     """Every stay of the herd in each paddock, oldest first: {"start", "end" (None while there), "s"}. From the herd
     fences in the order they switched on; a fence counts as the paddock's when it was sent from it (Move herd's last
     step, Send, strips). Back-to-back fences from one paddock (strip steps, a resend) are one stay."""
-    rows = conn.execute("SELECT paddock_id, active_from FROM fence WHERE herd AND active_from<=%s "
+    rows = conn.execute("SELECT paddock_id, active_from, version FROM fence WHERE herd AND active_from<=%s "
                         "ORDER BY active_from, seq", (now,)).fetchall()
     out: dict[int, list[dict]] = {}
     for i, r in enumerate(rows):
@@ -108,8 +108,9 @@ def stays(conn, now: int) -> dict[int, list[dict]]:
             continue
         if i > 0 and rows[i - 1]["paddock_id"] == pid:
             out[pid][-1]["end"] = end
+            out[pid][-1]["versions"].append(r["version"])
         else:
-            out.setdefault(pid, []).append({"start": r["active_from"], "end": end})
+            out.setdefault(pid, []).append({"start": r["active_from"], "end": end, "versions": [r["version"]]})
     for list_ in out.values():
         for st in list_:
             st["s"] = (st["end"] if st["end"] is not None else now) - st["start"]
@@ -145,7 +146,7 @@ def detail(conn, paddock_id: int) -> dict:
             f" ORDER BY r.time DESC LIMIT 1) IN ({mine})", span).fetchone()["n"]
         warn = conn.execute("SELECT coalesce(sum(warnings),0)::int AS n FROM report WHERE time>=%(a)s AND time<%(b)s "
                             f"AND fence_version IN ({mine})", span).fetchone()["n"]
-        history.append({**st, "pulses": pulses, "warnings": warn})
+        history.append({**{k: v for k, v in st.items() if k != "versions"}, "pulses": pulses, "warnings": warn})
     return {**_json(row, herd_in(conn, now), use, now, rest_days(conn)), "history": history, "ranch_time": now}
 
 
@@ -156,13 +157,35 @@ RECORD_COLUMNS = ["paddock", "acres", "fence_on_utc", "fence_off_utc", "days", "
                   "animals_reporting", "warnings", "pulses", "escape_events", "water_marked", "notes"]
 
 
+def _stay_shape(conn, versions: list[int]):
+    """The land a stay actually fenced (audit #123 F2): the union of the herd fences sent from the paddock during it,
+    as they were sent, so editing the paddock today doesn't rewrite an old row. Strip steps add up to what was opened.
+    Returns (shapely shape in lon/lat, area in m² or None)."""
+    from shapely.geometry import Polygon  # noqa: PLC0415
+    from shapely.ops import unary_union  # noqa: PLC0415
+    fs = conn.execute("SELECT rings FROM fence WHERE version = ANY(%s)", (versions,)).fetchall()
+    parts = [Polygon(f["rings"][0], f["rings"][1:]) for f in fs]
+    if not parts:
+        return None, None
+    shape = unary_union(parts)
+    area = 0.0
+    for poly in getattr(shape, "geoms", [shape]):
+        m = fences.measure([list(c) for c in poly.exterior.coords[:-1]],
+                           [[list(c) for c in hole.coords[:-1]] for hole in poly.interiors])
+        if not m:
+            return shape, None
+        area += m["area_m2"]
+    return shape, area
+
+
 def record(conn, paddock_id: int | None = None) -> list[list]:
     """O13 (2026-12-05, #73's first step before any compliance form): a grazing record to share. One row per stay of
     the herd, oldest first: when in and out (UTC), days, days rested before it, head on that paddock's fence, and the
     warnings, pulses and escapes of cows running its fence (as `detail`). From collar reports, so a collar that
-    didn't report isn't counted."""
+    didn't report isn't counted. Acres and water come from the fences sent during the stay (audit #123 F2); the water
+    marks themselves are today's map, and notes are the paddock's current notes."""
     from datetime import datetime, timezone  # noqa: PLC0415
-    from shapely.geometry import Point, Polygon  # noqa: PLC0415
+    from shapely.geometry import Point  # noqa: PLC0415
     now = ranch_now(conn)
     iso = lambda t: datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%d %H:%M") if t is not None else ""  # noqa: E731
     water = marks.waters(conn)
@@ -171,10 +194,6 @@ def record(conn, paddock_id: int | None = None) -> list[list]:
     out = []
     every = stays(conn, now)
     for p in rows:
-        size = fences.measure(p["rings"][0], p["rings"][1:]) or {}
-        acres = round(size.get("area_m2", 0) / 4046.86, 1) if size.get("area_m2") else ""
-        shape = Polygon(p["rings"][0])
-        wet = any(shape.covers(Point(w["lon"], w["lat"])) for w in water)
         mine = "SELECT version FROM fence WHERE paddock_id=%(p)s"
         prev_end = None
         for st in every.get(p["id"], []):
@@ -191,6 +210,9 @@ def record(conn, paddock_id: int | None = None) -> list[list]:
             moved = {r["id"] for r in conn.execute("SELECT id FROM collar WHERE id = ANY(%s) AND replaced_by = ANY(%s)",
                                                    (list(ids), list(ids)))}  # swapped mid-stay: one animal
             rep = {"w": rep["w"], "head": len(ids - moved)}
+            shape, area = _stay_shape(conn, st["versions"])
+            acres = round(area / 4046.86, 1) if area else ""
+            wet = shape is not None and any(shape.covers(Point(w["lon"], w["lat"])) for w in water)
             out.append([p["name"], acres, iso(st["start"]), iso(st["end"]), round(st["s"] / 86400, 2),
                         round((st["start"] - prev_end) / 86400, 1) if prev_end is not None else "",
                         rep["head"], rep["w"], ev["pulses"], ev["esc"], "yes" if wet else "no", (p["notes"] or "").strip()])
