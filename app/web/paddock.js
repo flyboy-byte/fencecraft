@@ -66,7 +66,7 @@ export async function paddockSheet(app, id) {
           p.archived || p.status === "never" ? label : `${label} · ${paddockChip(p, now)}`)),
       h("span", {}),
       h("button", { class: "close", "aria-label": "Close", onclick: () => app.openPaddock(null) }, "✕")),
-    p.archived && h("p", {class: "muted"}, "Archived: retained for grazing records, not available for new plans."),
+    p.archived && h("p", {class: "muted"}, "Archived: retained for grazing records, not available for new plans. Dotted gray outline on the map."),
     pct !== null && h("div", { class: "bar", style: "margin:12px 0 0" },
       h("i", { style: `flex:${pct};background:${color}` }), h("i", { style: `flex:${100 - pct}` })),
     h("div", { class: "stats four" },
@@ -110,4 +110,5 @@ export async function paddockSheet(app, id) {
     "Download this paddock's grazing record (CSV)"),
   ].filter(Boolean));
   app.sheet.hidden = false;
+  return p;
 }

@@ -197,3 +197,39 @@ def test_herd_search_keeps_focus_and_filters_without_a_network_round_trip(phone_
     playwright.expect(page.locator("#panel .item:visible .title")).to_have_count(2)
     playwright.expect(search).to_be_focused()
     assert page.evaluate("window.searchRequests") == 0
+
+
+@pytest.mark.parametrize("width", [390, 412])
+def test_phone_archived_paddock_records_open_from_more(phone_page, width):
+    playwright, page, url = phone_page
+    page.set_viewport_size({"width": width, "height": 850})
+    from test_engine import square
+    with httpx.Client(base_url=url) as client:
+        token = client.post("/api/login", json={"password": "ranch-password"}).json()["token"]
+        client.headers["Authorization"] = f"Bearer {token}"
+        pad = client.post("/api/paddocks", json={"name": "Old North", "inclusion": square()}).json()["id"]
+        sent = client.post(f"/api/paddocks/{pad}/send", json={"accept_warnings": True})
+        assert sent.is_success, sent.text
+        assert client.delete(f"/api/paddocks/{pad}").status_code == 204
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url)
+    playwright.expect(page.locator("#summary")).to_have_text("0 head")
+    page.locator('[data-tab="more"]').click()
+    page.get_by_role("button", name="Archived paddock records", exact=True).click()
+    dialog = page.get_by_role("dialog", name="Archived paddock records")
+    playwright.expect(dialog).to_be_visible()
+    dialog.get_by_role("button", name="Old North").click()
+    playwright.expect(dialog).not_to_be_visible()
+    sheet = page.locator("#sheet")
+    playwright.expect(sheet.get_by_text("Archived: retained for grazing records, not available for new plans. Dotted gray outline on the map.", exact=True)).to_be_visible()
+    playwright.expect(sheet.locator("textarea")).to_be_disabled()
+    playwright.expect(sheet.get_by_role("button", name="Edit shape", exact=True)).to_have_count(0)
+    playwright.expect(sheet.get_by_role("link", name="Download this paddock's grazing record (CSV)")).to_be_visible()
+    geometry = page.evaluate("() => window.openPasture.map.map.getSource('archive').serialize().data.features[0].geometry")
+    assert geometry["type"] == "Polygon"
+    assert geometry["coordinates"][0][0] == geometry["coordinates"][0][-1]
+    assert not page.evaluate("document.documentElement.scrollWidth > innerWidth")
+    sheet.get_by_role("button", name="Close", exact=True).click()
+    assert page.evaluate("() => window.openPasture.map.map.getSource('archive').serialize().data.features") == []
+    assert not errors

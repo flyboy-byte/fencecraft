@@ -81,12 +81,15 @@ const app = {
   // The paddock page over the map (paddock.js); null closes it.
   async openPaddock(id) {
     this.paddock = id;
+    this.map.archive(null);
     if (id === null) { this.sheet.hidden = true; this.layout(); return; }
     if (this.tab !== "map") this.setTab("map");
     if (this.selected !== null) { this.selected = null; this.clearAnimal(); this.draw(); }
-    try { await paddockSheet(this, id); } catch (e) { toast(e.message); return; }
+    let p;
+    try { p = await paddockSheet(this, id); } catch (e) { toast(e.message); return; }
+    if (!p || this.paddock !== id) return;
+    this.map.archive(p.archived ? p.rings : null);
     this.layout();
-    const p = (this.state.paddocks ?? []).find((x) => x.id === id);
     const mid = (k) => p.rings[0].reduce((a, q) => a + q[k], 0) / p.rings[0].length;
     if (p && this.paddock === id) this.map.reveal([mid(0), mid(1)], this.sheet.offsetHeight, 15);
   },
@@ -95,6 +98,7 @@ const app = {
     // In playback a tap on a cow follows her; a tap on bare ground keeps the view (there is a Whole herd button).
     if (this.playback?.active) return id === null ? undefined : this.playback.follow(id);
     if (id !== this.selected) this.clearAnimal();
+    this.map.archive(null);
     this.paddock = null;  // a cow (or bare ground) replaces the paddock page
     this.selected = id;
     if (id === null) this.clearAnimal();
@@ -134,6 +138,7 @@ const app = {
     this.panel.hidden = tab === "map";
     $("app").classList.toggle("split", tab === "fence");
     if (this.state) this.brief();
+    if (tab !== "map") this.map.archive(null);
     if (tab !== "map") { this.selected = null; this.paddock = null; this.clearAnimal(); }
     this.panel.replaceChildren();
     this.panel.scrollTop = 0;

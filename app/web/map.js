@@ -88,7 +88,7 @@ export class RanchMap {
 
   layers() {
     const m = this.map;
-    for (const id of ["heat", "land", "lanes", "paddocks", "groups", "fence", "next", "zone", "dest", "then", "draft", "track", "marks", "across", "truth-links", "truth", "guide", "animals",
+    for (const id of ["heat", "land", "lanes", "paddocks", "archive", "groups", "fence", "next", "zone", "dest", "then", "draft", "track", "marks", "across", "truth-links", "truth", "guide", "animals",
       "selected", "shocks"]) m.addSource(id, { type: "geojson", data: EMPTY });
     for (const kind of Object.keys(MARK_KINDS)) m.addImage(`mark-${kind}`, markIcon(kind), { pixelRatio: 2 });
     const add = (id, type, source, paint, extra = {}) => m.addLayer({ id, type, source, paint, ...extra });
@@ -103,6 +103,9 @@ export class RanchMap {
     add("paddock-fill", "fill", "paddocks", { "fill-color": ["get", "color"], "fill-opacity": 0.13 });
     add("paddocks", "line", "paddocks", { "line-color": ["get", "color"], "line-width": 2, "line-opacity": 0.9,
       "line-dasharray": [3, 2] });
+    // Only the archive currently being read: distinct from any active fence or planning paddock.
+    add("archive-line", "line", "archive", { "line-color": "#7d847f", "line-width": 3,
+      "line-dasharray": [1, 2] });
     // Groups with their own fence (A4): each in its group's colour.
     add("group-fill", "fill", "groups", { "fill-color": ["get", "color"], "fill-opacity": 0.08 });
     add("group-line", "line", "groups", { "line-color": ["get", "color"], "line-width": 3, "line-dasharray": [3, 1] });
@@ -235,6 +238,10 @@ export class RanchMap {
     this.popup?.remove();
     this.popup = point && new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12 })
       .setLngLat(point).setText(text).addTo(this.map);
+  }
+
+  archive(rings) {
+    this.set("archive", rings ? [feature({ type: "Polygon", coordinates: rings.map(closed) })] : []);
   }
 
   set(source, features) { this.map.getSource(source)?.setData(fc(features)); }
