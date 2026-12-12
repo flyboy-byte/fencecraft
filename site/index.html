@@ -173,6 +173,19 @@ table.spec tr{border:0;background:transparent;padding:0}
 table.spec td{border-bottom:1px solid rgb(255 255 255 / .14);padding:11px 12px;color:#d4d8cb;vertical-align:top}
 table.spec td:first-child{font-weight:600;color:var(--deep-ink);width:10em}
 @media(max-width:820px){table.spec td:first-child{width:auto;padding-bottom:0}table.spec td:nth-child(2){padding-top:2px}table.spec tr{padding:10px 0}}
+
+.viewer{max-width:640px;margin:0 auto}
+.vtrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+.vtrack::-webkit-scrollbar{display:none}
+.vtrack figure{flex:0 0 100%;scroll-snap-align:center;margin:0}
+.vtrack img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#e6e9ee;display:block}
+.vtrack img.dark{background:#000}
+.vtrack figcaption{color:var(--muted);font-size:14.5px;padding:12px 16px 16px;min-height:5.2em}
+.vtrack figcaption b{color:var(--ink);display:block;font:600 17px var(--serif);margin-bottom:2px}
+.vbar{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:10px}
+.vbar button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:26px;line-height:1;cursor:pointer}
+.vdots{display:flex;gap:8px}.vdots i{width:9px;height:9px;border-radius:50%;background:var(--line);transition:.2s}.vdots i.on{background:var(--green);transform:scale(1.25)}
+.vfacts{max-width:640px;margin:14px auto 0;color:var(--muted);font-size:15px}
 </style>
 </head>
 <body>
@@ -326,34 +339,18 @@ table.spec td:first-child{font-weight:600;color:var(--deep-ink);width:10em}
 </div></section>
 
 <section id="hardware" class="alt"><div class="wrap">
-  <div class="meet">
-    <figure class="hero-shot"><img src="img/collar-v1.jpg" alt="Render of the Fencecraft collar: a dark box with a solar panel on its lid, riding on a tan strap loop" loading="lazy"></figure>
-    <div>
-      <h2>Meet the collar</h2>
-      <p class="sub">This is the whole collar as drawn so far. It's a computer render. Nothing here has been built or worn by a cow yet.</p>
-      <ul class="specs">
-        <li><b>Top box</b><span>About 3 by 5.6 by 2.3 inches, riding on top of the neck</span></li>
-        <li><b>Power</b><span>A solar panel in the lid and two rechargeable cells inside</span></li>
-        <li><b>Strap</b><span>A plain strap loop with a buckle. The pulse contacts sit on its inside face</span></li>
-        <li><b>Counterweight</b><span>A curved steel weight under the throat keeps the box on top</span></li>
-      </ul>
+  <h2>Meet the collar</h2>
+  <p class="sub">Computer renders of the whole collar as drawn so far. Nothing here has been built or worn by a cow yet.</p>
+  <div class="viewer" id="viewer">
+    <div class="vtrack" id="vtrack">
+      <figure><img src="img/collar-v1.jpg" alt="Render of the Fencecraft collar: a dark box with a solar panel on its lid, riding on a tan strap loop"><figcaption><b>The whole collar</b>A top box on a plain strap loop. A curved steel weight under the throat keeps the box on top.</figcaption></figure>
+      <figure><img src="img/collar-v1-top-box.jpg" alt="Close render of the collar's top box: dark housing, blue solar panel in the lid and a three-dot mark" loading="lazy"><figcaption><b>The top box</b>About 3 by 5.6 by 2.3 inches, with the solar panel set into the lid.</figcaption></figure>
+      <figure><img src="img/collar-v1-inside.jpg" alt="See-through render of the top box showing blue batteries at each end, an orange transformer block, red capacitors and stacked circuit boards" loading="lazy"><figcaption><b>Inside the box</b>A battery at each end (blue), boards stacked in the middle, pulse parts in orange and red. Some sizes are still estimates.</figcaption></figure>
+      <figure><img class="dark" src="img/pulse-board-v1.jpg" alt="Render of the pulse circuit board, a small green board covered in parts" loading="lazy"><figcaption><b>Pulse board, version 1</b>Its own parts limit the energy it can deliver. Designed and checked, not built yet.</figcaption></figure>
     </div>
+    <div class="vbar"><button type="button" id="vprev" aria-label="Previous picture">&lsaquo;</button><div class="vdots" id="vdots"></div><button type="button" id="vnext" aria-label="Next picture">&rsaquo;</button></div>
   </div>
-  <h3 class="gal-h">More views</h3>
-  <div class="gallery">
-    <figure>
-      <img src="img/collar-v1-top-box.jpg" alt="Close render of the collar's top box: dark housing, blue solar panel in the lid and a three-dot mark" loading="lazy">
-      <figcaption><b>The top box</b>Rounded housing with the solar panel set into the lid and the Fencecraft three-dot mark.</figcaption>
-    </figure>
-    <figure>
-      <img src="img/collar-v1-inside.jpg" alt="See-through render of the top box showing blue batteries at each end, an orange transformer block, red capacitors and stacked circuit boards" loading="lazy">
-      <figcaption><b>Inside the box</b>A battery at each end (blue), the circuit boards stacked in the middle, and the pulse parts (orange and red). Some part sizes are still estimates.</figcaption>
-    </figure>
-    <figure>
-      <img class="dark" src="img/pulse-board-v1.jpg" alt="Render of the pulse circuit board, a small green board covered in parts" loading="lazy">
-      <figcaption><b>Pulse board, version 1</b>The small circuit that makes the capped pulse. Its own parts limit how much energy it can deliver. Designed and checked, not built yet.</figcaption>
-    </figure>
-  </div>
+  <p class="vfacts"><b>Power:</b> a solar panel in the lid and two rechargeable cells. <b>Strap:</b> the pulse contacts sit on its inside face.</p>
 </div></section>
 
 <section id="stands"><div class="wrap">
@@ -492,6 +489,17 @@ function play(name){run++;var id=run;clear();S[name](id)}
 var tabs=svg.parentNode.querySelectorAll("[data-s]");
 tabs.forEach(function(b){b.addEventListener("click",function(){tabs.forEach(function(t){t.setAttribute("aria-selected",t===b)});play(b.dataset.s)})});
 var started=false,io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&!started){started=true;play("fence")}})},{threshold:.4});io.observe(svg);
+})();
+</script>
+<script>
+(function(){var t=document.getElementById("vtrack");if(!t)return;var n=t.children.length,d=document.getElementById("vdots"),i;
+for(i=0;i<n;i++){d.appendChild(document.createElement("i"))}
+function cur(){return Math.round(t.scrollLeft/t.clientWidth)}
+function mark(){var c=cur();[].forEach.call(d.children,function(e,k){e.classList.toggle("on",k===c)})}
+var want=0;function go(k){k=Math.max(0,Math.min(n-1,k));want=k;t.scrollTo({left:k*t.clientWidth,behavior:"smooth"})}
+t.addEventListener("scroll",function(){mark();want=cur()},{passive:true});mark();
+document.getElementById("vprev").onclick=function(){go(want-1)};document.getElementById("vnext").onclick=function(){go(want+1)};
+[].forEach.call(d.children,function(e,k){e.onclick=function(){go(k)}});
 })();
 </script>
 </body>
