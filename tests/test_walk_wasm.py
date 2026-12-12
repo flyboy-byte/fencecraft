@@ -26,3 +26,26 @@ def test_a_walk_out_through_the_fence_warns_then_pulses():
     assert s["warnings"] >= 1
     assert 1 <= s["pulses"] <= 4  # 2 in the zones, at most 2 guiding her home (limits.hpp)
     assert all(e <= 1.0 for e in s["pulseEnergiesJ"])  # ENERGY_CEILING_MJ_CATTLE (limits.hpp)
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="no node")
+def test_walk_evidence_uses_the_operator_label_for_stationary_tests():
+    script = """
+      import assert from 'node:assert/strict';
+      import { evidence } from './app/web/walk/collar.js';
+
+      const degreesPerMetre = 180 / (Math.PI * 6371008.8);
+      const fixes = Array.from({ length: 31 }, (_, i) => ({
+        lat: 0, lon: i * degreesPerMetre, t: i * 1000, accuracy: 3,
+      }));
+      const oldWalk = evidence({ fixes });
+      assert.equal(oldWalk.cep95M, 15);
+      assert.equal(oldWalk.standing, false);
+      assert.equal(evidence({ fixes, stationaryTest: false }).standing, false);
+
+      const stationaryFixes = fixes.map((fix) => ({ ...fix, lon: 0 }));
+      const standingTest = evidence({ fixes: stationaryFixes, stationaryTest: true });
+      assert.equal(standingTest.standing, true);
+      assert.equal(standingTest.cep95M, 0);
+    """
+    subprocess.run(["node", "--input-type=module", "-e", script], check=True, cwd=ROOT)

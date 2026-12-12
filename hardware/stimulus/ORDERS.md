@@ -8,13 +8,14 @@ One row per order, written the day it is placed and finished when it arrives. Co
 ## What went wrong, per order
 - <order #>: <problem> — <what caught it> — <lesson in LESSONS.md?>
 
-## Planned: v1 (revision B, released 2026-12-10, not placed)
+## Planned: v1 (revision B, released at `d5a124e` on 2026-12-11, not placed)
 Same steps as rev A below, with `fab/B/` files: upload `stimulus_b-gerbers.zip`, 2 layers, 1.6 mm; assembly top side, Economic;
 `stimulus_b-bom.csv` + `stimulus_b-cpl.csv`, remark "No substitutions"; hand-solder parts from `fab/B/owner-parts.csv`
 (C6, C6B go on the **back**). In the preview check Q8, the diode bands, U pin 1s, T1. Pay (owner), then a row above.
 Before paying (Codex B-R2, taken 2026-12-11): a fresh stock check of the BOM and `owner-parts.csv` the same day (C1/C2's
 C45783 is end-of-life; C6B's listing says "50uF" for a 5 µF part); the preview shows every expected part and orientation;
-write the owner-parts numbers, quantities and cost next to the board quote. Source T2 alongside the board, not after.
+write the owner-parts numbers, quantities and cost next to the board quote.
+For the T2 reference, use the owner's existing energiser alongside the v1 bench work (#137).
 Budget (Codex #101, catalog model at 6c944b2, not a quote): ~$116 for 5 PCBs with 2 assembled, ~$130 with all 5 assembled
 (+$14 for three more), plus $15-40 freight; the $86 Extended-feeder fee is the big line. Breakdown: `audit/rev-b-cost-2026-12-11/`. Five of those
 lines are Preferred in the 2026-12-10 catalog (no fee if JLC agrees at checkout): fees nearer $70. (2026-12-11: Q1 is now AO3422 C37130, Extended; HL2310A was one of those five, so four remain: about +$6 on that estimate, ~$76; 46,463 in stock.) Cost pass: `docs/cost-v1-2026-12-11.md`.

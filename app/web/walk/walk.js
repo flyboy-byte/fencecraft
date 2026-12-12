@@ -144,6 +144,7 @@ function onMotion(e) {
 $("start").onclick = async () => {
   if (!collar || corners.length < 3 || !fix) return;
   const zoneM = Number($("zone-m").value);
+  const stationaryTest = $("stationary-test").checked;
   if (!collar.setFence(corners, { zoneM })) {
     $("setup-hint").textContent = "The collar refused this fence (too many corners, or they cross).";
     return;
@@ -161,17 +162,18 @@ $("start").onclick = async () => {
   } catch { /* no motion: the collar judges movement from GPS speed (its default), so nothing is lost */ }
   window.addEventListener("devicemotion", onMotion);
   record = { version: 1, app: "fencecraft-walk", startedAt: new Date().toISOString(), firmware: 3,
+    stationaryTest,
     fence: { points: corners, zoneM, cornersFrom }, motionMode: 0, fixes: [], motion: [], states: [] };
   collar.boot(Date.now(), { species: 1, motionMode: 0 });
   lastPulses = 0;
   lastState = "";
   trackFeatures.length = 0;
   walking = true;
-  $("stop").hidden = false;
   map.getSource("track")?.setData(empty);
   $("setup").hidden = true;
   $("live").hidden = false;
-  $("save").disabled = true;
+  $("walk-report").hidden = true;
+  $("save").hidden = true;
   loopTimer = setInterval(tick, 100);
 };
 
@@ -189,18 +191,21 @@ $("stop").onclick = () => {
   drawFence();
   if (record?.fixes.length) {
     showEvidence(evidence(record));
-    $("save").disabled = false;
-    $("live").hidden = false;
-    $("stop").hidden = true;
+    $("save").hidden = false;
   }
 };
 
 function showEvidence(e) {
   const lines = [`${e.fixes} fixes over ${e.minutes} min, phone says ±${e.phoneAccuracyMedianM} m.`];
-  if (e.standing) lines.push(`Standing still: half the fixes within ${e.cep50M} m of the spot, 95 % within ${e.cep95M} m (worst ${e.maxM} m). A warning zone narrower than about ${e.cep95M} m would sound on a cow standing at its edge.`);
-  if (e.lineMedianM != null) lines.push(`From the drawn fence: median ${e.lineMedianM} m, 95 % within ${e.line95M} m` + (e.cornersFrom === "photo" ? " (corners from the photo: a real measure if you walked along the fence)." : " (corners not from the photo, so this mostly measures the walk, not the GPS)."));
-  lines.push("Save the walk and send it over: it becomes a test case for every later firmware.");
-  $("setup-hint").innerHTML = lines.map((l) => `<span style="display:block;margin-bottom:4px">${l}</span>`).join("");
+  if (e.standing && e.fixes > 1) {
+    lines.push(`In the standing test, 95% of the fixes were within ${e.cep95M} m of the median position.`);
+  }
+  if (!e.standing && e.lineMedianM != null) {
+    lines.push(`Distance to the drawn fence had a median of ${e.lineMedianM} m. 95% of fixes were within ${e.line95M} m.`);
+  }
+  const report = $("walk-report");
+  report.replaceChildren(...lines.map((line) => Object.assign(document.createElement("div"), { textContent: line })));
+  report.hidden = false;
 }
 
 $("save").onclick = async () => {

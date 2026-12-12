@@ -22,7 +22,7 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
    both "yes-after", every condition fixed or triaged; Claude's self-review found no order-killer. Order steps:
    `hardware/stimulus/ORDERS.md` (money: his call). Buy a Wio Tracker L1 with
    it: bring-up runs on a Wio with the collar firmware (console `vcap`, `charge`, `pulse`, `run`, `fire`, `stop`).
-2. **T2 reference (#137):** measure the owner's own fence energiser: its transformer (ratio, inductance, leakage) and its output into a known load. This, not v1, is the step toward #50 (does a cow feel it).
+2. **T2 reference (#137):** measure the owner's existing fence energiser. Its transformer measurements and output into a known load give v1 an electrical comparison for #50.
 3. **Safety rules: cue behaviour is parked until hardware** (#135, 2026-12-11). Evidence, models and the tests that
    settle it: `firmware/docs/cue-behaviour-open.md`. Nothing to do now except keep hardware neutral to it. Still to
    walk with the owner: the exposure caps and the fault/equipment layer (SPEC §7).
@@ -41,10 +41,11 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
 - v1: T1 winding capacitance (40 pF stalls below 312 V in sim; only a board shows it); CP2 HIT sim still 0.5 Ω;
   release manifest needs the all-severity DRC record and source hashes at the next release (B-R1).
 - Codex findings not yet acted on: #90 F1 (a fallback battery or temperature reading can clear a real alert), #91 F1
-  (walk replay motion mode 0 vs the Wio's 1), #91 F2 (walk page calls a clean 30 m walk "standing"), #89 F3 (first-100
+  (walk replay motion mode 0 vs the Wio's 1), #89 F3 (first-100
   cost leaves out the pulse stage), #108 F5 (v8 smoothing reopens ground; v8 experimental), #94 (escape-alert
   freshness target, real modem trial), #98 (log landed cost, yield, rework on the first order).
 - Simulator and `tools/battery_budget.py` still model SF8/BW250; collar and base default to SF9/BW500.
+- On `3310ad7`, the local rebuild in `pytest tests/test_walk_wasm.py` differed from the checked-in collar WebAssembly.
 - Overnight lab (`runs/lab-2026-12-08`) energy and charge figures predate v1 (15 µF, 312 V); re-run only when a decision
   depends on it.
 - openpasture: check #35 for a reply; a device-message boundary on paper (`server/docs/device-messages.md`, not written yet) waits for
