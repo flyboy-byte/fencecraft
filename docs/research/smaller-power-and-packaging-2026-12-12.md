@@ -32,6 +32,11 @@ P123 harvest at 2.5 sun-hours, 50 %: ~203 mAh/day. Readings:
 - Cold: Li-ion must not charge below about 0 °C (cell maker's limit, check the chosen cell); panhandle winter nights go
   well below. Fewer cells means less thermal mass to ride out a cold morning. Measure the lid temperature before trusting
   winter harvest.
+- **Audit 2026-12-12 (Claude): one cell also carries the pulse charger's peak draw.** Daily mAh is not the only limit:
+  the HV charger pulls from the cell while charging the store, and a Li-ion cell's resistance rises several-fold
+  in the cold (cell maker's curves, check the chosen cell). One cell halves the margin against a sagging rail that
+  slows recharge or resets the MCU mid-charge. Measure at v1 bring-up: pack current while charging to 1 J (Fluke 87
+  on the A range), and the pack voltage dip, warm and after a night in a freezer.
 - Out of bounds for size: snapshot / cloud GNSS (LR1110 class) can't solve on the collar, and fence logic runs there (#4).
 
 **What would confirm it:** the first Wio's real GNSS current, tracking and asleep (#139, one afternoon with the Fluke);

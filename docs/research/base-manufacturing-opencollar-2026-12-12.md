@@ -29,6 +29,10 @@ SX1262 in continuous receive ~5 mA, modem mostly in eDRX idle with short uploads
   Same MCU and radio as the Wio, so `firmware/base_l1/` should port; a BG77 driver in Zephyr is unchecked. Buying it: owner.
 - **What it costs us:** three days of queue at 100 collars is ~1.7 MB of raw frames, more than the nRF52840's 1 MB flash:
   add a QSPI flash. The agent's "ACK only after a durable commit" rule moves into firmware. The ranch key lives on the MCU.
+- **Audit 2026-12-12 (Claude): self-hosting gets harder.** Today the engine runs beside the radio at the base. An
+  embedded base posts over LTE, so a self-hosted engine (a Pi at the house) must be reachable from the internet: an
+  open port or a tunnel, with its own security cost. A hosted engine avoids that but puts the app behind our server.
+  Containment is unaffected either way: fences run on the collar (#4). Decide which before buying a Link.ONE.
 - **Doesn't change the collar** (#136 stands): it shrinks the base, not the collar.
 - **To confirm:** LTE-M signal at mast height on the owner's pastures (already PLAN Next item 5, phone locked to LTE);
   whole-box current of a Link.ONE in receive with the modem in eDRX; downlink delay from server to collar.

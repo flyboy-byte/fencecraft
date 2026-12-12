@@ -25,12 +25,19 @@ decision row (#113, #116, #136, #138) is the owner's call.
   ([Arrow](https://www.arrow.com/fr/resources/articles/2021/09/tdks-ceralink-ceramic-capacitors-with-higher-rated-voltage.html)).
   Price not checked.
 
-Store needed at 312 V (E = ½CV², INFERRED): 0.45 J ≈ 9 µF, 0.2 J ≈ 4 µF.
+Store needed at 312 V (E = ½CV², INFERRED): 0.45 J ≈ 9 µF, 0.2 J ≈ 4 µF, **if those are stored joules**.
+
+**Audit 2026-12-12 (Claude): stored is not delivered.** #113's 1 J is stored in the cap. Halter's and Nofence's figures
+don't say whether they are stored or delivered; a pulse into a cow is delivered. Our own output sim delivers 0.135 J of
+0.33 J stored into 400 Ω (~41 %) and 0.285 J into 2 kΩ (`hardware/stimulus/DESIGN.md`, output stage; linear model,
+guessed parts). At ~41 %, a 1 J store delivers ~0.4 J, about Halter's 0.45 J maximum, and a 0.45 J store delivers ~0.18 J.
+So idea 1 may be smaller than it looks: matching Halter could need the store we have. T2's real transfer (#137) and
+v1's output into a known load decide it; until then compare like with like.
 
 ## Ranked: size gain against risk
 | # | Idea | Size gain | Risk | What would confirm it |
 |---|---|---|---|---|
-| 1 | Ceiling ~0.45 J instead of 1 J | Big: store and T2 both shrink | Efficacy on range beef; reopens #113 | v1 already has 0.25 / 0.5 / 1.0 J levels: record each cow's response per level on the owner's cattle |
+| 1 | Ceiling ~0.45 J instead of 1 J | Big if 0.45 J is stored; small if Halter's figure is delivered (audit above) | Efficacy on range beef; reopens #113 | v1 already has 0.25 / 0.5 / 1.0 J levels: record each cow's response per level on the owner's cattle |
 | 2 | Flat ceramic store (CeraLink) instead of film | Stack ~37 → ~12 mm (guess) | Cost per µF; cracking on a vibrating collar; capacitance vs temperature | C at 312 V across -40..85 °C; drop and vibration on a populated board |
 | 3 | One board: pulse stage + RAK4630 module (nRF52840 + SX1262, same chips as the Wio, firmware ports) + a GNSS module | Removes the Wio and the stack | HV noise at the GNSS and radio; own RF layout | v1 bring-up: does a pulse disturb the Wio's fix or radio? |
 | 4 | Smaller T2 | Follows from 1 | No part yet | The energiser measurement (#137) |
