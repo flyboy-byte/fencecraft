@@ -638,11 +638,3 @@ ol.phases small { font-weight: 500; opacity: .8; font-size: 11.5px; }
 .eyebrow.bad { color: var(--bad); }
 ol.todo { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
 ol.todo li::marker { color: var(--bad); font-weight: 700; }
-
-#sandbox-start fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-#sandbox-start legend { font-weight: 650; padding: 0; margin-bottom: 8px; }
-#sandbox-start label.preset { flex-direction: row; align-items: flex-start; gap: 10px; padding: 11px 12px; border: 1px solid var(--line, #ddd5c4); border-radius: 12px; cursor: pointer; min-height: 48px; font-weight: 400; }
-#sandbox-start label.preset input { margin-top: 3px; accent-color: var(--green, #1d6f46); }
-#sandbox-start label.preset span { display: flex; flex-direction: column; gap: 2px; }
-#sandbox-start label.preset b { font-weight: 650; }
-#sandbox-start label.preset:has(input:checked) { border-color: var(--green, #1d6f46); background: color-mix(in srgb, var(--green, #1d6f46) 8%, transparent); }

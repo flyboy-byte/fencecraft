@@ -17,7 +17,7 @@ def test_phone_saves_paddocks_and_moves_the_herd_between_them(phone_page, tmp_pa
     page.goto(url)
     page.get_by_role("link", name="Make your own ranch").click()
     page.get_by_label("Starting ranch").select_option("empty")  # no simulator: the move waits for reports
-    page.get_by_role("button", name="Start this ranch").click()
+    page.get_by_role("button", name="Create ranch").click()
     page.get_by_role("button", name="Fence", exact=True).click()
     panel = page.locator("#panel")
     expect(panel).to_contain_text("No saved paddocks yet")

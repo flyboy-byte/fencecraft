@@ -153,7 +153,7 @@ def test_phone_fence_draft_survives_runner_loss(fresh_db, tmp_path):
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.goto(url)
                 page.get_by_role("link", name="Make your own ranch").click()
-                page.get_by_role("button", name="Start this ranch").click()
+                page.get_by_role("button", name="Create ranch").click()
                 banner = page.locator("#sandbox-status")
                 playwright.expect(banner).to_contain_text("Running", timeout=15000)
                 page.get_by_role("button", name="Fence", exact=True).click()

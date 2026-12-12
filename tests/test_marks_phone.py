@@ -12,7 +12,7 @@ def test_phone_draws_with_acres_and_marks_water(phone_page, tmp_path):  # noqa: 
     page.goto(url)
     page.get_by_role("link", name="Make your own ranch").click()
     page.get_by_label("Starting ranch").select_option("empty")  # no simulator needed
-    page.get_by_role("button", name="Start this ranch").click()
+    page.get_by_role("button", name="Create ranch").click()
     page.get_by_role("button", name="Fence", exact=True).click()
     panel = page.locator("#panel")
 
@@ -72,7 +72,7 @@ def test_phone_shows_the_simulated_land_boundary(phone_page, tmp_path):
     page.goto(url)
     page.get_by_role('link', name='Make your own ranch').click()
     page.get_by_label('Starting ranch').select_option('empty')
-    page.get_by_role('button', name='Start this ranch').click()
+    page.get_by_role('button', name='Create ranch').click()
     playwright.expect(page.locator('#summary')).to_have_text('0 head')
     land = [[-104.953,34.298],[-104.944,34.298],[-104.944,34.305],[-104.953,34.305]]
     seeded = page.evaluate('''async (land) => {

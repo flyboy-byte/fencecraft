@@ -27,17 +27,16 @@
   </form>
 
   <form id="sandbox-start" hidden>
-    <h1>Your own simulated ranch</h1>
-    <p>Nothing here is real: the cattle are simulated. This ranch is private to this browser, so draw fences, move the herd and break things. You can reset it any time.</p>
-    <fieldset id="sandbox-presets"><legend>Pick a starting point</legend></fieldset>
-    <select id="sandbox-preset" hidden></select>
+    <h1>Make your own ranch</h1>
+    <p>This simulated ranch belongs to this browser.</p>
+    <label>Starting ranch <select id="sandbox-preset"></select></label>
     <label id="sandbox-research-choice" hidden>
       <span><input type="checkbox" id="sandbox-research-opt-in"> Share simulator measurements</span>
       <small>Share modeled herd summaries and action counts. The server keeps them for 90 days. Private research archives may keep them longer. Change this in Ranch.</small>
     </label>
-    <button class="primary">Start this ranch</button>
+    <button class="primary">Create ranch</button>
     <p id="sandbox-error" role="alert"></p>
-    <a href="/">Back to the shared demo ranch</a>
+    <a href="/">Back to the live ranch</a>
   </form>
 
   <div id="app" hidden>

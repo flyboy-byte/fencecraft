@@ -543,17 +543,6 @@ $("sandbox-restart").addEventListener("click", async () => {
   } catch (e) { toast(e.message); }
 });
 $("sandbox-preset").replaceChildren(...presetOptions("demo"));
-const PRESET_NOTES = {
-  demo: "30 mixed cattle, strip-grazed daily. The best place to start.",
-  "nm-dry-cows": "40 dry cows in one 600 by 400 m paddock, with a water trough.",
-  "cper-yearlings": "Yearlings on a 135 ha Colorado pasture.",
-  "big-rangeland": "300 ha with three troughs, tree clumps and 80 mixed cattle.",
-  empty: "No cattle and no fences. Draw everything yourself.",
-};
-$("sandbox-presets").append(...Object.entries(PRESETS).map(([id, label]) =>
-  h("label", {class: "preset"}, h("input", {type: "radio", name: "preset", value: id, checked: id === "demo",
-    onchange: () => { $("sandbox-preset").value = id; }}),
-    h("span", {}, h("b", {}, label), h("small", {}, PRESET_NOTES[id])))));
 $("sandbox-start").addEventListener("submit", async (event) => {
   event.preventDefault();
   const button = event.currentTarget.querySelector("button");
