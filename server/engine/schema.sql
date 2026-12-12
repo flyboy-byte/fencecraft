@@ -173,4 +173,7 @@ ALTER TABLE collar ADD COLUMN IF NOT EXISTS replaced_by bigint;
 -- A collar on the shelf (audit #123 F1): kept off fence, so it is quiet and outside every herd count, until it is
 -- put on a cow with the swap.
 ALTER TABLE collar ADD COLUMN IF NOT EXISTS spare boolean NOT NULL DEFAULT false;
+-- Why and when an animal left the herd (#141): sold, died, culled, moved_off, or collar (taken out of use).
+ALTER TABLE collar ADD COLUMN IF NOT EXISTS retired_reason text;
+ALTER TABLE collar ADD COLUMN IF NOT EXISTS retired_on date;
 ALTER TABLE paddock ADD COLUMN IF NOT EXISTS notes text;  -- the paddock page (2026-12-01)

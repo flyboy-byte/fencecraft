@@ -228,6 +228,17 @@ Changing collar settings or using temporary move report rates waits until the tr
 | Events (CSV) | escapes, pulses, faults, boots, with place |
 | Fences (GeoJSON) | every fence sent, for a mapping program |
 | Grazing record (CSV, 2026-12-05) | one row per stretch with a paddock's fence as the herd fence: fence on and off (UTC), days, days rested before, animals whose collars reported running it (a cow swapped to a spare mid-stay counts once), warnings, pulses, the collars' escape events (these include cues stopped at the line), water marked, notes. It shows the fence schedule, not that every cow walked in; used paddocks removed from active planning are archived and keep their rows (#140). Also per paddock from its page |
+| Herd list (CSV, #141) | one row per collar the ranch has had: collar, name, tag, class, born, notes, status (active, spare, retired, replaced), why and when an animal left (sold, died, culled, moved off the ranch, collar out of use), group, replacement links |
+
+**Import a herd list (More tab, #141):** a CSV from a spreadsheet (comma, semicolon or tab), first row naming the
+columns. It needs a collar column (the collar number) and any of name, tag, class, born, notes; common headings like
+"Ear tag", "DOB" or "Type" are recognised. A blank cell leaves that field as it is. Dates read as 2021-03-14,
+3/14/2021 or a bare year (Jan 1). The list says what each row would change and which rows can't be used (an unknown or
+retired collar, a collar twice, a bad date or class); import only once none has a problem, and every row is applied
+together. A shelf spare given a record becomes an animal on the fence.
+
+**Retire collar** asks why she left (sold, died, culled, moved off the ranch, or the collar taken out of use) and the
+date; the herd list and her page show it. Bring back clears it.
 
 Distances everywhere skip a stretch with no GPS fix or a silence of more than 3 report intervals, so they read low after gaps.
 

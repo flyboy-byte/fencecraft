@@ -5,7 +5,6 @@ import asyncio
 import contextlib
 import csv
 import hashlib
-import datetime
 import hmac
 import io
 import json
@@ -24,7 +23,7 @@ from starlette.concurrency import run_in_threadpool
 
 from opcodec import Config
 
-from . import alerts, fences, groups, importer, swap, learning, marks, moves, paddocks, research, rotation, sandbox, strips, training
+from . import alerts, fences, groups, herd, importer, swap, learning, marks, moves, paddocks, research, rotation, sandbox, strips, training
 from .config import Settings
 from .db import VISITOR_FENCED, Database, RanchMissing, SandboxDatabase, get_meta, ranch_now, set_meta
 from .exports import CSV_SLOTS, RanchCSV, csv_cell
@@ -91,6 +90,8 @@ class SpareIn(BaseModel):
 class CollarIn(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=40)
     retired: bool | None = None
+    retired_reason: str | None = Field(default=None, pattern="^(sold|died|culled|moved_off|collar)$")  # #141
+    retired_on: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     # The animal record (A11). Empty string clears a field.
     tag: str | None = Field(default=None, max_length=20)
     animal_class: str | None = Field(default=None, pattern="^(|cow|heifer|steer|bull|calf|ewe|ram|lamb|other)$")
@@ -478,7 +479,7 @@ def create_app(settings: Settings) -> FastAPI:
     COLLAR = ("id, name, retired, lat, lon, state, zone, batt, temp, solar_mv, speed, flags, last_rx, last_fix, "
               "last_status, fence_running, audio_today, pulse_today, rssi, snr, "
               "(SELECT a.version FROM collar_fence a WHERE a.collar_id=collar.id) AS own_fence, group_id, tag, fence_off_at, fence_on_at, "
-              "fence_seen_at, firmware, spare")
+              "fence_seen_at, firmware, spare, retired_reason, retired_on::text AS retired_on")
 
     @app.get("/api/state", dependencies=app_api)
     def get_state(d: Database | SandboxDatabase = Depends(ranch_db)):
@@ -590,6 +591,29 @@ def create_app(settings: Settings) -> FastAPI:
         with d.connection() as conn:
             moves.delete_lane(conn, a, b)
         return {}
+
+    @app.post("/api/herd/import/preview", dependencies=edit_api)
+    async def import_herd_preview(request: Request, d: Database | SandboxDatabase = Depends(ranch_db)):
+        """A herd list (CSV) as the raw request body: each row as the change it would make. Stores nothing."""
+        data = bytearray()
+        async for chunk in request.stream():
+            data += chunk
+            if len(data) > herd.MAX_FILE:
+                raise HTTPException(413, f"files up to {herd.MAX_FILE // (1024 * 1024)} MB")
+
+        def read():
+            with d.connection() as conn:
+                return herd.preview(conn, bytes(data))
+        return await run_in_threadpool(read)
+
+    @app.post("/api/herd/import", dependencies=edit_api)
+    def import_herd(body: herd.ImportIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            moves.lock(conn)  # the same boundary as a record edit
+            out = herd.commit(conn, body)
+        if isinstance(d, Database):
+            state["rev"] += 1
+        return out
 
     @app.post("/api/paddocks/import/preview", dependencies=edit_api)
     async def import_paddocks_preview(request: Request, d: Database | SandboxDatabase = Depends(ranch_db)):
@@ -893,19 +917,8 @@ def create_app(settings: Settings) -> FastAPI:
                 replacement = conn.execute("SELECT replaced_by FROM collar WHERE id=%s", (cid,)).fetchone()["replaced_by"]
                 if replacement is not None:
                     raise HTTPException(409, f"This animal moved to collar #{replacement}; open that collar's record instead")
-            if body.name is not None:
-                conn.execute("UPDATE collar SET name=%s WHERE id=%s", (body.name.strip() or f"#{cid}", cid))
-            for col, v in (("tag", body.tag), ("class", body.animal_class), ("born", body.born),
-                           ("notes", body.notes)):
-                if v is not None:  # fixed column names, not user input
-                    if col == "born" and v.strip():
-                        try:
-                            datetime.date.fromisoformat(v.strip())
-                        except ValueError:
-                            raise HTTPException(422, "born: not a real date") from None
-                    conn.execute(f"UPDATE collar SET {col}=%s WHERE id=%s", (v.strip() or None, cid))
-            if (body.name or "").strip() or any((v or "").strip() for v in (body.tag, body.animal_class, body.born, body.notes)):
-                conn.execute("UPDATE collar SET spare=false WHERE id=%s", (cid,))  # an animal record: not a shelf spare
+            herd.apply_record(conn, cid, {"name": body.name, "tag": body.tag, "class": body.animal_class,
+                                          "born": body.born, "notes": body.notes})
             if body.spare is not None:
                 swap.mark_spare(conn, cid, body.spare)
             if body.off_fence is not None:
@@ -913,9 +926,7 @@ def create_app(settings: Settings) -> FastAPI:
                     conn.execute("UPDATE collar SET spare=false WHERE id=%s", (cid,))
                 fences.set_off_fence(conn, cid, body.off_fence)
             if body.retired is not None:
-                conn.execute("UPDATE collar SET retired=%s WHERE id=%s", (body.retired, cid))
-                if body.retired:
-                    conn.execute("UPDATE alert SET cleared_at=now() WHERE collar_id=%s AND cleared_at IS NULL", (cid,))
+                herd.retire(conn, cid, body.retired, body.retired_reason, body.retired_on, ranch_now(conn))
         if isinstance(d, Database):
             state["rev"] += 1
         return {"ok": True}
@@ -1284,6 +1295,18 @@ def create_app(settings: Settings) -> FastAPI:
         name = f"grazing-paddock-{paddock}.csv" if paddock else "grazing.csv"
         return Response(buf.getvalue(), media_type="text/csv",
                         headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+    @app.get("/api/export/herd.csv", dependencies=app_api)
+    def export_herd(d: Database | SandboxDatabase = Depends(ranch_db)):
+        """The herd list (#141): every collar, its animal record and why it left; the import reads the same columns."""
+        with d.connection() as conn:
+            rows = herd.herd_rows(conn)
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow(herd.HERD_COLUMNS)
+        w.writerows([csv_cell(value) for value in row] for row in rows)
+        return Response(buf.getvalue(), media_type="text/csv",
+                        headers={"Content-Disposition": 'attachment; filename="herd.csv"'})
 
     @app.get("/api/export/fences.geojson", dependencies=app_api)
     def export_fences(d: Database | SandboxDatabase = Depends(ranch_db)):

@@ -396,7 +396,7 @@ export function herdView(app, simulationCard = null) {
       h("span", { class: "sub" }, `spare · heard ${ago(c.last_rx, now)}`)))),
     !showChecks && retired.length > 0 && h("h2", {}, "Retired"),
     !showChecks && retired.length > 0 && h("div", { class: "list" }, retired.map((c) => h("button", { class: "item", onclick: () => app.show(c.id) },
-      h("span", { class: "lead status", style: "--c:var(--faint)" }), h("span", { class: "title" }, c.name), h("span", { class: "sub" }, "retired")))),
+      h("span", { class: "lead status", style: "--c:var(--faint)" }), h("span", { class: "title" }, c.name), h("span", { class: "sub" }, leftLabel(c))))),
   ];
 }
 
@@ -694,10 +694,16 @@ export async function animalSheet(app, id) {
       `Earlier collar${c.earlier_collars.length > 1 ? "s" : ""}: ${c.earlier_collars.map((x) => `#${x.id}`).join(", ")}`),
     h("button", { onclick: () => app.show(c.earlier_collars[0].id) }, "Its history")),
     !viewOnly() && !c.replaced_by && sparePicker(app, c, id),
+    c.retired && !c.replaced_by && h("p", { class: "muted" }, leftLabel(c)),
     !viewOnly() && !c.replaced_by && h("button", { onclick: async () => {
-      if (!c.retired && !confirm(`Retire ${c.name}? It stops getting fences and alerts.`)) return;
+      let body = { retired: false };
+      if (!c.retired) {
+        const left = await retireDialog(c, app.state.ranch_time);
+        if (!left) return;
+        body = { retired: true, retired_reason: left.reason, retired_on: left.day };
+      }
       try {
-        await api(`collars/${id}`, { retired: !c.retired });
+        await api(`collars/${id}`, body);
         app.select(null);
         app.refresh(true);
       } catch (e) { toast(e.message); }
@@ -878,7 +884,9 @@ export async function moreView(app) {
       exportLink("export/reports.csv?days=30", "Positions and health, 30 days (CSV)"),
       exportLink("export/events.csv", "Events, a year (CSV)"),
       exportLink("export/fences.geojson", "Fences (GeoJSON)"),
-      exportLink("export/grazing.csv", "Grazing record: every stay in every paddock (CSV)")),
+      exportLink("export/grazing.csv", "Grazing record: every stay in every paddock (CSV)"),
+      exportLink("export/herd.csv", "Herd list: every animal's record, and why any left (CSV)")),
+    !viewOnly() && h("div", { class: "row" }, h("button", { onclick: () => importHerd(app) }, "Import a herd list (CSV)")),
     !sandboxPage && h("div", { class: "row" }, h("button", { onclick: async () => {
       try { localStorage.removeItem("fencecraft-last-ranch"); } catch { /* nothing kept */ }
       await api("logout", {}); location.reload(); } },
@@ -889,4 +897,87 @@ export async function moreView(app) {
       try { await api("logout/everywhere", {}); } catch (e) { toast(e.message); return; }
       location.reload(); } }, "Log out everywhere")),
   ];
+}
+
+// Why an animal left the herd (#141, OpenPasture parity): kept with her record and in the herd CSV.
+const LEFT = [["sold", "Sold"], ["died", "Died"], ["culled", "Culled"], ["moved_off", "Moved off the ranch"],
+  ["collar", "Collar taken out of use"]];
+
+export function leftLabel(c) {
+  if (c.replaced_by) return `moved to collar #${c.replaced_by}`;
+  const why = { sold: "sold", died: "died", culled: "culled", moved_off: "moved off the ranch", collar: "collar out of use" }[c.retired_reason];
+  const day = c.retired_on ? new Date(`${c.retired_on}T12:00:00Z`).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "";
+  return why ? `${why}${day ? `, ${day}` : ""}` : "retired";
+}
+
+function retireDialog(c, now) {
+  return new Promise((resolve) => {
+    const today = new Date(now * 1000).toLocaleDateString("en-CA", { timeZone: "America/Denver" });  // YYYY-MM-DD
+    let reason = null;
+    const dialog = h("dialog", { class: "choose", "aria-label": `Retire ${c.name}` });
+    const finish = (value) => { dialog.close(); dialog.remove(); resolve(value); };
+    dialog.addEventListener("cancel", (e) => { e.preventDefault(); finish(null); });
+    const day = h("input", { type: "date", value: today, max: today, "aria-label": "Date" });
+    const go = h("button", { class: "primary", disabled: true, onclick: () => finish({ reason, day: day.value || today }) }, "Retire");
+    const buttons = LEFT.map(([key, label]) => h("button", { class: "item", "aria-pressed": "false", onclick: (e) => {
+      reason = key;
+      buttons.forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget)));
+      buttons.forEach((b) => b.classList.toggle("on", b === e.currentTarget));
+      go.disabled = false;
+    } }, h("span", { class: "title" }, label)));
+    dialog.append(h("h2", {}, `Retire ${c.name}`),
+      h("p", { class: "muted small" }, "Her collar stops getting fences and alerts. Her record and history stay, with why she left."),
+      h("div", { class: "list" }, buttons),
+      h("label", { class: "row", style: "margin:0 0 12px" }, h("span", { class: "grow" }, "Date"), day),
+      h("div", { class: "row", style: "justify-content:flex-end;margin:0" }, h("button", { onclick: () => finish(null) }, "Cancel"), go));
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+}
+
+// A ranch's own herd list (#141): rows matched to collars by number; a blank cell leaves that field alone. The engine
+// says what each row would change; nothing is saved until Import, and then every row or none.
+function importHerd(app) {
+  const input = h("input", { type: "file", accept: ".csv,.txt,text/csv", hidden: true });
+  input.addEventListener("change", async () => {
+    const file = input.files?.[0];
+    input.remove();
+    if (!file) return;
+    let p;
+    try { p = await api("herd/import/preview", file); } catch (e) { toast(e.message); return; }
+    const good = p.rows.filter((r) => !r.errors.length && Object.keys(r.changes).length);
+    const dialog = h("dialog", { class: "choose import", "aria-label": "Import a herd list" });
+    const finish = () => { dialog.close(); dialog.remove(); };
+    dialog.addEventListener("cancel", (e) => { e.preventDefault(); finish(); });
+    const NAMES = { name: "name", tag: "tag", class: "class", born: "born", notes: "notes" };
+    const line = (r) => h("div", { class: `item imp${r.errors.length ? " off" : ""}` },
+      h("div", { class: "title" }, r.collar != null ? `Collar #${r.collar}` : `Line ${r.line}`,
+        h("span", { class: "muted" }, ` · line ${r.line}`)),
+      ...Object.entries(r.changes).map(([f, [was, now]]) => h("div", { class: "sub" },
+        `${NAMES[f]}: ${was ? `${was} → ` : ""}${now}`)),
+      !r.errors.length && !Object.keys(r.changes).length && h("div", { class: "sub muted" }, "no change"),
+      ...r.notes.map((n) => h("div", { class: "sub warn" }, n)),
+      ...r.errors.map((e) => h("div", { class: "sub bad" }, e)));
+    const go = h("button", { class: "primary", disabled: !good.length || p.errors > 0 }, good.length === 1
+      ? "Update 1 animal" : `Update ${good.length} animals`);
+    go.addEventListener("click", async () => {
+      go.disabled = true;
+      try {
+        await api("herd/import", { rows: good.map((r) => ({ collar: r.collar, ...r.values })) });
+        finish();
+        toast(good.length === 1 ? "1 animal updated" : `${good.length} animals updated`);
+        app.refresh(true);
+      } catch (e) { toast(e.message); go.disabled = false; }
+    });
+    const cols = Object.entries(p.columns).map(([f, header]) => f === header.toLowerCase() ? f : `${f} ("${header}")`).join(", ");
+    dialog.append(h("h2", {}, `${p.rows.length} ${p.rows.length === 1 ? "row" : "rows"} in ${file.name}`),
+      h("p", { class: "muted small" }, `Read as: ${cols}. ${p.changed} to change, ${p.unchanged} unchanged`
+        + (p.errors ? `, ${p.errors} with a problem: fix ${p.errors === 1 ? "it" : "them"} in the file and import again.` : ".")),
+      h("div", { class: "list" }, [...p.rows].sort((a, b) => b.errors.length - a.errors.length).map(line)),
+      h("div", { class: "row", style: "justify-content:flex-end;margin:0" }, h("button", { onclick: finish }, "Cancel"), go));
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+  document.body.append(input);
+  input.click();
 }
