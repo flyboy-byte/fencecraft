@@ -126,11 +126,17 @@ void status() {
 
 #if CONFIG_FC_PULSE_BOARD
 // Pulse board bring-up from this console (hardware/stimulus/docs/bringup-v1.md). Only while not provisioned, so the
-// collar's own cues never share the board. `charge` and `pulse` run the collar's own PulseSequencer: the code the
-// cows get. `run` holds ARM with no stop (the OV-cut test); `fire` is one raw FIRE edge.
-enum BenchCmd : uint8_t { B_NONE, B_CHARGE, B_PULSE, B_RUN, B_STOP };
+// collar's own cues never share the board. `charge`, `pulse`, `ilock` and `hold` run the collar's own PulseSequencer:
+// the code the cows get. `ilock` sends one raw FIRE edge halfway through a charge, while ARM runs (T6: the interlock
+// must hold it off). `hold` keeps the store at its target, topping it up, for long enough to pull the battery by hand
+// (T7). `run` holds ARM with no voltage target (the OV-cut test, T4★) but stops above the cattle energy limit, the
+// same reading the collar latches on, so a cut that fails can't take the store to the TVS. `fire` is one raw FIRE edge.
+enum BenchCmd : uint8_t { B_NONE, B_CHARGE, B_PULSE, B_ILOCK, B_HOLD, B_RUN, B_STOP };
 volatile uint8_t g_bench = B_NONE;
 volatile uint32_t g_bench_mv = 0;
+volatile uint32_t g_bench_s = 0;  // `hold` seconds
+constexpr uint32_t kHoldDefaultS = 20, kHoldMaxS = 60;
+constexpr uint32_t kIlockMinMs = 20;  // past the interlock's first ~1 ms after ARM starts (Codex pass 2 S1)
 
 void bench_watch(uint64_t from, uint32_t ms) {  // VCAP every 250 ms: the dump after ARM stops
   for (uint64_t t = from; g_hal.now_ms() - t < ms && g_bench != B_STOP; k_msleep(250))
@@ -151,15 +157,22 @@ void bench_thread(void*, void*, void*) {
     const uint64_t t0 = g_hal.now_ms();
     uint64_t printed = t0;
     if (c == B_RUN) {
+      const uint32_t limit = cattle_danger_mv(kCapNf);
       g_hal.set_arm(true);
       uint32_t peak = 0;
+      bool over = false;
       while (g_bench != B_STOP && g_hal.now_ms() - t0 < 60000) {
         k_msleep(10);
         const uint32_t v = g_hal.vcap_mv();  // also steps the ARM wave with the store
         if (v > peak) peak = v;
+        if (v > limit) { over = true; break; }
         if (g_hal.now_ms() - printed >= 1000) { printed = g_hal.now_ms(); std::printf("  %u s  %u V\n", unsigned((printed - t0) / 1000), unsigned(v / 1000)); }
       }
       g_hal.set_arm(false);
+      if (over) {
+        std::printf("STOPPED at %u V, over the %u V limit: the OV cut did not stop the charger. Stop the bring-up.\n",
+                    unsigned(peak / 1000), unsigned(limit / 1000));
+      }
       std::printf("run stopped: peak %u V (store); VCAP pin %u mV\n", unsigned(peak / 1000), unsigned(peak / 1338 * 10));
       bench_watch(g_hal.now_ms(), 3000);
       continue;
@@ -167,22 +180,65 @@ void bench_thread(void*, void*, void*) {
     if (!seq.arm(g_bench_mv, t0)) { std::printf("refused: fault %u or store already charged\n", unsigned(seq.fault_reason())); continue; }
     if (c == B_PULSE) seq.request_fire(g_hal.now_ms());
     bool reported = false;
+    uint64_t t_edge = 0, t_held = 0;  // ilock: when the edge went out; hold: when the store first reached the target
+    uint32_t v_edge = 0, v_low = 0;
     for (;;) {
       k_msleep(10);
       const uint64_t now = g_hal.now_ms();
       if (g_bench == B_STOP) { seq.abort(now); std::printf("stopped\n"); break; }
       seq.tick(now);
-      if (c == B_CHARGE && seq.state() == op::PulseSequencer::HOLD && !reported) {
+      if (c == B_ILOCK && !t_edge && seq.state() == op::PulseSequencer::CHARGING && now - t0 >= kIlockMinMs &&
+          g_hal.vcap_mv() >= g_bench_mv / 2) {
+        v_edge = v_low = g_hal.vcap_mv();
+        g_hal.fire_edge();  // ARM is running: the interlock must hold this off
+        t_edge = now ? now : 1;
+        std::printf("FIRE edge at %u V while ARM runs\n", unsigned(v_edge / 1000));
+      }
+      if (t_edge && now - t_edge <= 200) {
+        const uint32_t v = g_hal.vcap_mv();
+        if (v < v_low) v_low = v;
+      }
+      if ((c == B_CHARGE || c == B_ILOCK) && seq.state() == op::PulseSequencer::HOLD && !reported) {
         reported = true;
         std::printf("reached %u V in %u ms; ARM off\n", unsigned(g_hal.vcap_mv() / 1000), unsigned(now - t0));
         seq.abort(now);
+        if (c == B_ILOCK && !t_edge) {
+          std::printf("no FIRE edge sent: the charge passed half the target too fast; try a higher target\n");
+        } else if (c == B_ILOCK) {
+          const bool held = v_low + op::limits::VCAP_DROP_MV > v_edge;
+          std::printf("lowest within 200 ms of the edge %u V: %s\n", unsigned(v_low / 1000),
+                      held ? "the interlock held FIRE off (pass)" : "the store dropped: the interlock let FIRE through (fail)");
+        }
         break;
       }
+      if (c == B_HOLD && seq.state() == op::PulseSequencer::HOLD && !t_held) {
+        t_held = now ? now : 1;
+        std::printf("reached %u V in %u ms; holding %u s, pull the battery from J3 now\n",
+                    unsigned(g_hal.vcap_mv() / 1000), unsigned(now - t0), unsigned(g_bench_s));
+      }
+      if (c == B_HOLD && t_held) {
+        if (now - printed >= 1000) {
+          printed = now;
+          std::printf("  %u s  %u V, %u top-ups\n", unsigned((now - t_held) / 1000), unsigned(g_hal.vcap_mv() / 1000),
+                      unsigned(seq.topups()));
+        }
+        if (now - t_held >= uint64_t(g_bench_s) * 1000) {
+          std::printf("held %u s, %u top-ups, no fault; ARM off\n", unsigned(g_bench_s), unsigned(seq.topups()));
+          seq.abort(now);
+          break;
+        }
+      }
       const op::StimResult r = seq.take_result();
+      if (r != op::STIM_NONE && c == B_HOLD) {
+        std::printf("result %u after %u s; ARM off\n", unsigned(r), unsigned(t_held ? (now - t_held) / 1000 : 0));
+        break;
+      }
       if (r != op::STIM_NONE) {
         std::printf("result %u: before %u V, after %u V, HIT peak %d mV, %u ms\n", unsigned(r),
                     unsigned(seq.v_before_mv() / 1000), unsigned(seq.v_after_mv() / 1000), int(seq.hit_peak_mv()),
                     unsigned(now - t0));
+        if (c == B_ILOCK && t_edge && r == op::STIM_FAULT_UNCOMMANDED)
+          std::printf("the store dropped after the edge: the interlock let FIRE through (fail)\n");
         break;
       }
       if (seq.faulted()) { std::printf("fault %u\n", unsigned(seq.fault_reason())); break; }
@@ -245,20 +301,26 @@ void console_thread(void*, void*, void*) {
     } else if (!std::strcmp(cmd, "stop") || !std::strcmp(cmd, "x")) {
       g_bench = B_STOP;  // allowed even once provisioned
     } else if (g_running && (!std::strcmp(cmd, "vcap") || !std::strcmp(cmd, "charge") || !std::strcmp(cmd, "pulse") ||
-                             !std::strcmp(cmd, "run") || !std::strcmp(cmd, "fire"))) {
+                             !std::strcmp(cmd, "ilock") || !std::strcmp(cmd, "hold") || !std::strcmp(cmd, "run") ||
+                             !std::strcmp(cmd, "fire"))) {
       std::printf("error: bench commands only before provisioning\n");
     } else if (!std::strcmp(cmd, "vcap")) {
       std::printf("store %u V, HIT %d mV, battery %u %%\n", unsigned(g_hal.vcap_mv() / 1000), int(g_hal.hit_mv()),
                   unsigned(g_hal.battery_pct()));
-    } else if (!std::strcmp(cmd, "charge") || !std::strcmp(cmd, "pulse")) {
-      unsigned long v = 0;
+    } else if (!std::strcmp(cmd, "charge") || !std::strcmp(cmd, "pulse") || !std::strcmp(cmd, "ilock") ||
+               !std::strcmp(cmd, "hold")) {
+      unsigned long v = 0, s = kHoldDefaultS;
       const uint32_t vmax = load_cal().vmax_mv;
-      if (std::sscanf(line, "%*s %lu", &v) != 1 || !v || v * 1000 > vmax) {
-        std::printf("error: %s <volts, 1-%u (cal vmax)>\n", cmd, unsigned(vmax / 1000));
+      const int n = std::sscanf(line, "%*s %lu %lu", &v, &s);
+      if (n < 1 || !v || v * 1000 > vmax || (n == 2 && (cmd[0] != 'h' || !s || s > kHoldMaxS))) {
+        if (cmd[0] == 'h') std::printf("error: hold <volts, 1-%u (cal vmax)> [seconds, 1-%u, default %u]\n",
+                                       unsigned(vmax / 1000), unsigned(kHoldMaxS), unsigned(kHoldDefaultS));
+        else std::printf("error: %s <volts, 1-%u (cal vmax)>\n", cmd, unsigned(vmax / 1000));
         continue;
       }
       g_bench_mv = uint32_t(v * 1000);
-      g_bench = cmd[0] == 'c' ? B_CHARGE : B_PULSE;
+      g_bench_s = uint32_t(s);
+      g_bench = cmd[0] == 'c' ? B_CHARGE : cmd[0] == 'p' ? B_PULSE : cmd[0] == 'i' ? B_ILOCK : B_HOLD;
     } else if (!std::strcmp(cmd, "run")) {
       g_bench = B_RUN;
     } else if (!std::strcmp(cmd, "fire")) {
@@ -266,7 +328,7 @@ void console_thread(void*, void*, void*) {
       std::printf("FIRE edge\n");
 #endif
     } else {
-      std::printf("error: unknown command (status, provision; pulse board: vcap, charge, pulse, run, fire, stop)\n");
+      std::printf("error: unknown command (status, provision; pulse board: vcap, charge, pulse, ilock, hold, run, fire, stop)\n");
     }
   }
 }
