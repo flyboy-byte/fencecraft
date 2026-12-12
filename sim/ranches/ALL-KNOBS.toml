@@ -119,8 +119,8 @@ bad_factor = 3.0                         # error times this during a bad spell
 drop_every_h = 12.0                      # a dropout (no fix) starts about this often under open sky, h
 
 [firmware]
-sf = 8.0                                 # Radio (US915, SX1262). Log-distance path loss with per-frame log-normal shadowing.
-bw_hz = 250000.0                         # Radio (US915, SX1262). Log-distance path loss with per-frame log-normal shadowing.
+sf = 9.0                                 # collar/base Kconfig defaults; explicit Params overrides remain available
+bw_hz = 500000.0                         # collar/base Kconfig defaults; explicit Params overrides remain available
 base_down = 0.0                          # 1: the base radio is off (outage scenario)
 tx_dbm_collar = 20.0                     # Radio (US915, SX1262). Log-distance path loss with per-frame log-normal shadowing.
 tx_dbm_base = 20.0                       # Radio (US915, SX1262). Log-distance path loss with per-frame log-normal shadowing.

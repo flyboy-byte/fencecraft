@@ -23,8 +23,9 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
    HV pads, DANGER label off the edge, a stray track; AUDIT round 8). The outside assessment is done: Codex ran it twice (PRs #115, #116),
    both "yes-after", every condition fixed or triaged; Claude's self-review found no order-killer. Order steps:
    `hardware/stimulus/ORDERS.md` (money: his call). Buy a Wio Tracker L1 with
-   it: bring-up runs on a Wio with the collar firmware (console `vcap`, `charge`, `pulse`, `ilock`, `hold`, `run`, `fire`, `stop`). The bench commands (PR #118) are
-   unbuilt for the Wio: build first (`bringup-v1.md` step 0).
+   it: bring-up runs on a Wio with the collar firmware (console `vcap`, `charge`, `pulse`, `ilock`, `hold`, `run`, `fire`, `stop`). The bench commands (PR #118) build
+   for the Wio (`FC_PULSE_BOARD=y tools/build_collar.sh`, no warnings, 2026-12-12); never run on a board. Stock re-checked 2026-12-12: all in
+   stock (`ORDERS.md`); repeat the day he pays.
 2. **T2 reference (#137):** measure the owner's existing fence energiser. Its transformer measurements and output into a known load give v1 an electrical comparison for #50.
    Gear: the owner has a Fluke 87 only, no scope and no LCR meter, and won't buy a scope. The test uses inductance ratio (L_sec/L_pri = n²),
    leakage, resistance and store-voltage drop; one handheld LCR meter (~$100, price unchecked) is the only buy. Sizing: the saturating-core

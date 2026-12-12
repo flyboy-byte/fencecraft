@@ -402,8 +402,10 @@ HERD_CONFIRM = 2 / 3  # share of the move's collars running a guided step before
 
 def _guide(conn, plan: dict, now: int) -> bool:
     """One look at a guided move (guide.py). True when it finished."""
+    # ORDER BY id: the push fence's choices must not depend on where rows sit on disk (2026-12-12: a new collar column
+    # changed the order and moved a lag decision by one report).
     cows = conn.execute("SELECT id, lat, lon, last_fix FROM collar WHERE NOT retired AND group_id IS NULL "
-                        "AND fence_off_at IS NULL").fetchall()
+                        "AND fence_off_at IS NULL ORDER BY id").fetchall()
     t = tally(conn, plan, now)
     if plan.get("dest") is not None:
         # Sending a fence isn't delivery: wait for the collars, as an ordinary move does.
