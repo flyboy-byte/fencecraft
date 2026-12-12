@@ -103,12 +103,20 @@ dialog { border: 0; border-radius: var(--r-lg); background: var(--card); color: 
 dialog.choose { width: min(92vw, 420px); padding: 16px; }
 dialog.choose .list { max-height: 60vh; overflow: auto; margin: 8px 0 12px; }
 dialog.import { width: min(94vw, 520px); }
-dialog.import .item.imp { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; padding: 10px 4px; }
-dialog.import .item.imp > .lead { grid-row: 1 / span 9; padding-top: 10px; }
-dialog.import .item.imp input[type=checkbox] { width: 22px; height: 22px; }
-dialog.import .item.imp input[type=text] { width: 100%; font: inherit; font-weight: 600; padding: 8px 10px; }
-dialog.import .item.imp .sub { grid-column: 2; font-size: 13px; }
+/* A long list scrolls inside the dialog; the title, date and buttons stay on screen (#141). */
+dialog.import[open] { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); }
+dialog.import[open] > * { flex: none; }
+dialog.import[open] > .list { flex: 0 1 auto; min-height: 120px; max-height: none; }
+dialog.import .row > input[type=text] { flex: 1; min-width: 0; }
+/* Import and chute-day lists (#141): a tick box, then a title and as many lines under it as the row needs, stacked. */
+dialog.import .list > .item.imp { display: flex; flex-direction: column; align-items: stretch; gap: 2px;
+  position: relative; padding: 10px 8px 10px 48px; min-height: 0; }
+dialog.import .item.imp > .lead { position: absolute; left: 10px; top: 12px; }
+dialog.import .item.imp input[type=checkbox] { width: 22px; height: 22px; margin: 0; }
+dialog.import .item.imp > .title, dialog.import .item.imp > .sub { grid-area: auto; white-space: normal; overflow: visible; }
+dialog.import .item.imp input[type=text] { width: 100%; font: inherit; font-weight: 600; padding: 7px 10px; }
 dialog.import .item.imp.off { opacity: .75; }
+dialog.import .item.imp:not(:has(.lead)) { padding-left: 12px; }
 dialog::backdrop { background: rgb(8 12 10 / .5); backdrop-filter: blur(2px); }
 #help { max-width: 520px; width: calc(100% - 32px); max-height: calc(100% - 48px); padding: 22px 22px 18px;
   font-size: 15px; line-height: 1.5; }
