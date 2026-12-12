@@ -712,3 +712,50 @@ TEST(collar_counter_flash_failure_does_not_apply_a_replayable_command) {
   r.go(5);
   CHECK_EQ(r.c.config().version, 4);
 }
+
+TEST(collar_uplink_counter_flash_failure_stops_unreserved_transmissions) {
+  static Run r;
+  r.h.fail_key = NV_FC;
+  r.boot();
+  r.go(60);
+  CHECK(r.h.sent_frames.empty());
+  r.h.fail_key = -1;
+  r.next = r.h.now;
+  r.go(30);
+  CHECK(!r.h.sent_frames.empty());
+  CHECK(r.h.nv.count(NV_FC));
+
+  // Repeated ACKs use up the remainder of the current counter block.
+  r.h.fail_key = NV_FC;
+  for (uint32_t i = 0; i < 24; ++i) {
+    deliver_config(r, uint16_t(10 + i), 100 + i);
+    r.go(2);
+  }
+  const size_t stopped = r.h.sent_frames.size();
+  const uint32_t next_counter = r.c.frame_counter();
+  CHECK_EQ(next_counter % 16, 0);
+  r.next = r.h.now;
+  r.go(30);
+  CHECK_EQ(r.h.sent_frames.size(), stopped);
+
+  r.h.fail_key = -1;
+  r.next = r.h.now;
+  r.go(30);
+  CHECK(r.h.sent_frames.size() > stopped);
+  if (r.h.nv.count(NV_FC)) CHECK_EQ(get_u32(r.h.nv[NV_FC].data()), next_counter);
+  const uint32_t after_recovery = r.c.frame_counter();
+  r.c = Collar();
+  r.boot();
+  CHECK(r.c.frame_counter() > after_recovery);
+}
+
+TEST(collar_exhausted_uplink_counter_never_wraps) {
+  static Run r;
+  uint8_t saved[4];
+  put_u32(saved, 0xFFFFFFF0u);
+  r.h.nv_save(NV_FC, saved, sizeof saved);
+  r.boot();
+  r.go(60);
+  CHECK(r.h.sent_frames.empty());
+  CHECK_EQ(get_u32(r.h.nv[NV_FC].data()), 0xFFFFFFF0u);
+}

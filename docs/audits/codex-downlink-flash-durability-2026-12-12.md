@@ -1,8 +1,8 @@
-Four flash-failure paths let the collar apply or confirm changes without durable storage. The proposed fix makes each failure explicit and preserves a scheduled fence until activation can be saved.
+Five flash-failure paths let the collar apply or confirm changes without durable storage. The proposed fix makes each failure explicit and preserves a scheduled fence until activation can be saved.
 
 # Downlink durability
 
-Baseline `0c9df7c`. Scope is the portable collar's encrypted receive path, config acknowledgement, pending fence commit and activation. Faults are injected through the existing HAL's `nv_save` result. The Wio NVS adapter already reports negative writes as failure.
+Baseline `0c9df7c`. Scope is the portable collar's encrypted receive path, config acknowledgement, pending fence commit, activation and transmit counter reservations. Faults are injected through the existing HAL's `nv_save` result. The Wio NVS adapter already reports negative writes as failure.
 
 ## Findings
 
@@ -30,9 +30,15 @@ The fix preserves the old active fence and the pending copy while the active-slo
 
 The fix discards that downlink before dispatch if its watermark cannot be saved. The in-memory replay guard still advances. A later frame with a fresh counter can retry when storage recovers.
 
+### F5 — BLOCKER — Uplink counter checkpoints can fail while transmissions continue
+
+**RAN.** Rejecting `NV_FC` writes at boot still permits encrypted uplinks. Rejecting a later checkpoint lets transmission cross the unsaved block boundary. A reset can then restore a counter already used under the same collar key. A near-exhausted saved counter also wraps at boot.
+
+The fix requires a successful counter save before initial transmission and before crossing an unsaved checkpoint. It retries the save on later transmit attempts, so recovered storage restores communication. Exhausted counters stop transmission without overwriting the last saved counter. Local fence logic continues while the radio waits for durable counter storage.
+
 ## Reproduction and validation
 
-The added `flash_failure` cases run against the original source and fail on all four paths. With the fix, they pass. Each uses actual encrypted downlinks, captures outgoing frames where an acknowledgement is expected, and checks reboot behavior.
+The added `flash_failure` cases run against the original source and fail on all four downlink paths. With the fix, they pass. Each uses actual encrypted downlinks, captures outgoing frames where an acknowledgement is expected, and checks reboot behavior.
 
 ```
 cmake -S firmware -B /tmp/fc-audit-build -G Ninja
@@ -41,8 +47,8 @@ cmake --build /tmp/fc-audit-build --target op_tests
 /tmp/fc-audit-build/op_tests collar_
 ```
 
-The collar checks include temporary-config expiry, Off fence persistence, ordinary activation and replay rejection. Hardware write behavior and brownout timing remain unmeasured. This covers HAL-reported failure, with the existing HAL contract that a successful save is durable.
+Additional counter tests reproduce the boot/checkpoint and exhaustion failures, then pass with the fix. The collar checks include temporary-config expiry, Off fence persistence, ordinary activation and replay rejection. Hardware write behavior and brownout timing remain unmeasured. This covers HAL-reported failure, with the existing HAL contract that a successful save is durable.
 
 ## Triage
 
-F1–F4 have proposed fixes and regressions in this PR. Firmware deployment and physical characterization are pending.
+F1–F5 have proposed fixes and regressions in this PR. Firmware deployment and physical characterization are pending.

@@ -116,7 +116,8 @@ class Collar {
   CollarHal* hal_ = nullptr;
   CollarIdentity id_;
   Aes128 key_;
-  uint32_t fc_ = 0;
+  uint32_t fc_ = 0;  // zero means the transmit counter is exhausted
+  bool fc_saved_ = false;
   ReplayGuard base_guard_;
   Fence fence_, pending_, scratch_;
   FenceAssembler asm_;
