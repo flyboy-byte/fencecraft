@@ -65,6 +65,11 @@ def swapped(conn, old: int, spare: int):
     plan = get_meta(conn, KEY)
     if not plan or plan.get("state") != "running" or "cohort" not in plan:
         return
+    if not any(cow["id"] == old for cow in plan["cohort"]):
+        return
+    # A collar enrolled when the week began and marked a spare since is not an animal: its own entry goes, or the
+    # cow it now carries would be listed twice and counted twice in the week's total.
+    plan["cohort"] = [cow for cow in plan["cohort"] if cow["id"] != spare]
     for cow in plan["cohort"]:
         if cow["id"] != old:
             continue

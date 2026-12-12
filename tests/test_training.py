@@ -162,3 +162,20 @@ def test_replacement_retains_training_observations_without_crediting_shelf_or_re
     at(app, T0 + 900)
     [cow] = app.get('/api/training', headers=h).json()['cows']
     assert (cow['warnings'], cow['pulses'], cow['cue_warnings'], cow['cue_warnings_unsure']) == (9, 3, 4, 21)
+
+
+def test_a_spare_enrolled_at_the_start_is_not_counted_twice_after_it_replaces_a_collar(app):
+    h, feed = login(app), Feed(app)
+    feed.send(feed.status(1000, T0), feed.status(2000, T0))
+    app.post('/api/collars/1000', headers=h, json={'name': 'Daisy'})
+    with app.app.state.db.connection() as conn:
+        set_ranch_clock(conn, T0 + 100, paused=True, sandbox=True)
+        set_meta(conn, training.KEY, {'state': 'running', 'started': T0, 'settled_at': T0,
+            'exposure_at': T0 + 100, 'phase': 1, 'phase_started': T0 + 100, 'was_training': False,
+            'config_version': None, 'cohort': [{'id': 1000, 'name': 'Daisy'}, {'id': 2000, 'name': '#2000'}]})
+    # Both collars began the week; #2000 (no animal record) goes to the shelf, then replaces Daisy's collar.
+    assert app.post('/api/collars/2000', headers=h, json={'spare': True}).is_success
+    assert app.post('/api/collars/1000/replace', headers=h, json={'spare_id': 2000}).is_success
+    week = app.get('/api/training', headers=h).json()
+    assert week['total'] == 1
+    assert [(c['id'], c['name']) for c in week['cows']] == [(2000, 'Daisy')]
