@@ -7,14 +7,13 @@ const days = (s) => s < D ? `${Math.max(1, Math.round(s / 3600))} h` : `${Math.r
 
 // One line under the paddock's name, on the map chip and in lists.
 export function paddockChip(p, now) {
-  if (p.status === "herd") return `herd in · ${days(now - (p.since ?? now))}`;
-  if (p.status === "never") return "not grazed yet";
+  if (p.status === "herd") return `herd assigned · ${days(now - (p.since ?? now))}`;
+  if (p.status === "never") return "no herd assignment yet";
   const rested = now - p.left;
-  return p.status === "ready" ? `ready · rested ${days(rested)}` : `resting ${days(rested)} of ${p.rest_ready_d} d`;
+  return p.status === "ready" ? `rest target reached · ${days(rested)}` : `resting ${days(rested)} of ${p.rest_ready_d} d`;
 }
 
-const STATUS = { herd: ["The herd is here", "#17663a"], ready: ["Rested and ready", "#2f9e5c"],
-  resting: ["Resting", "#d08a1e"], never: ["Not grazed yet", "#6b8fb3"] };
+const STATUS_COLOR = { herd: "#17663a", ready: "#2f9e5c", resting: "#d08a1e", never: "#6b8fb3" };
 
 // Water marks inside the outline (ray casting in lon/lat: fine at paddock size).
 function inside([x, y], ring) {
@@ -46,9 +45,9 @@ export async function paddockSheet(app, id) {
   const p = await api(`paddocks/${id}`);
   if (app.paddock !== id) return;
   const now = p.ranch_time;
-  const [label, color] = STATUS[p.status];
+  const color = STATUS_COLOR[p.status];
   const water = (app.state.marks ?? []).filter((m) => m.kind === "water" && inside([m.lon, m.lat], p.rings[0]));
-  const grazedDays = p.grazed_s_90d / D;
+  const assignedDays = p.grazed_s_90d / D;
   const acres = p.size ? p.size.area_m2 / 4046.86 : null;
   const stat = (v, t, bad = false) => h("div", {}, h("b", { class: bad ? "warn" : "" }, String(v)), h("span", {}, t));
   const pct = p.status === "resting" ? Math.min(100, (now - p.left) / D / p.rest_ready_d * 100) : null;
@@ -62,7 +61,7 @@ export async function paddockSheet(app, id) {
       h("span", { class: "lead status", style: `--c:${color}` }),
       h("div", { class: "who" }, h("h2", {}, p.name),
         h("div", { style: `color:${color};font-weight:600;font-size:13.5px` },
-          p.status === "never" ? label : `${label} · ${paddockChip(p, now)}`)),
+          paddockChip(p, now))),
       h("span", {}),
       h("button", { class: "close", "aria-label": "Close", onclick: () => app.openPaddock(null) }, "✕")),
     pct !== null && h("div", { class: "bar", style: "margin:12px 0 0" },
@@ -70,7 +69,7 @@ export async function paddockSheet(app, id) {
     h("div", { class: "stats four" },
       stat(acres !== null ? acres.toFixed(acres < 10 ? 1 : 0) : "–", "acres"),
       stat(water.length || "none", "water", !water.length),
-      stat(grazedDays < 1 ? grazedDays.toFixed(1) : Math.round(grazedDays), "days grazed"),
+      stat(assignedDays < 1 ? assignedDays.toFixed(1) : Math.round(assignedDays), "days assigned (90 d)"),
       stat(p.stays, p.stays === 1 ? "stay" : "stays")),
     p.size && h("div", { class: "muted" }, paddockSize(p.size)),
     !water.length && h("div", { class: "warn" }, "No water mark inside: cattle here need water within reach."),
@@ -95,13 +94,13 @@ export async function paddockSheet(app, id) {
       try { await api(`paddocks/${id}/notes`, { notes: notes.value }); toast("Notes saved"); }
       catch (e) { toast(e.message); }
     } }, "Save notes"),
-    h("h2", {}, "Every stay"),
-    !p.history.length && h("p", { class: "muted" }, "The herd hasn't been here since Fencecraft started keeping track."),
-    p.history.length > 0 && h("div", { class: "card table" }, h("table", {}, h("thead", {}, h("tr", {}, ["In", "Out", "Days", "Warn", "Pulse"].map((t) => h("th", {}, t)))),
+    h("h2", {}, "Herd assignments"),
+    !p.history.length && h("p", { class: "muted" }, "No herd fence has been assigned to this paddock since records began."),
+    p.history.length > 0 && h("div", { class: "card table" }, h("table", {}, h("thead", {}, h("tr", {}, ["Assigned", "Ended", "Days", "Warn", "Pulse"].map((t) => h("th", {}, t)))),
       h("tbody", {}, p.history.map((st) => h("tr", {}, h("td", {}, when(st.start)),
-        h("td", {}, st.end === null ? "still here" : when(st.end)), h("td", {}, (st.s / D).toFixed(1)),
+        h("td", {}, st.end === null ? "still assigned" : when(st.end)), h("td", {}, (st.s / D).toFixed(1)),
         h("td", {}, String(st.warnings)), h("td", {}, String(st.pulses))))))),
-    p.history.length > 0 && h("div", { class: "muted" }, "Warnings and pulses are the whole herd's during the stay."),
+    p.history.length > 0 && h("div", { class: "muted" }, "Assignment times follow the herd fence schedule. Warnings and pulses come from collars reporting this paddock's fence."),
     p.history.length > 0 && h("a", { href: sandboxPage ? "#" : `/api/export/grazing.csv?paddock=${p.id}`,
       onclick: sandboxPage ? async (event) => { event.preventDefault();
         try { await downloadRanchFile(`export/grazing.csv?paddock=${p.id}`); } catch (e) { toast(e.message); } } : null },
