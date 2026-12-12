@@ -16,16 +16,16 @@
 html{scroll-padding-top:76px;scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
 h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.08;margin:0 0 .5em;letter-spacing:-.01em}
-h1{font-size:clamp(38px,6vw,62px);line-height:1.04}
+h1{font-size:clamp(34px,4.6vw,54px);line-height:1.06}
 h2{font-size:clamp(28px,3.8vw,40px)}
 h3{font-size:20px;line-height:1.25}
 p{margin:0 0 1em;max-width:68ch}
 a{color:var(--green);text-underline-offset:3px}
 .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
 header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-header .wrap{display:flex;align-items:center;gap:18px;min-height:56px;flex-wrap:wrap}
+header .wrap{display:flex;align-items:center;gap:18px;min-height:60px;flex-wrap:nowrap}
 .brand{font:600 19px var(--serif);color:var(--ink);text-decoration:none;display:flex;gap:8px;align-items:center}
-nav{margin-left:auto;display:flex;gap:16px;flex-wrap:wrap;font-size:14.5px}
+nav{margin-left:auto;display:flex;gap:18px;align-items:center;flex-wrap:nowrap;white-space:nowrap;font-size:14.5px}
 nav a{color:var(--muted);text-decoration:none;padding:10px 0}nav a:hover,nav a:focus-visible{color:var(--ink)}
 .eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:12.5px;color:var(--green);font-weight:600;margin:0 0 10px}
 .hero{padding:56px 0 40px;background:radial-gradient(900px 420px at 85% -10%,color-mix(in srgb,var(--green) 16%,transparent),transparent 70%)}
@@ -183,13 +183,20 @@ table.spec td:first-child{font-weight:600;color:var(--deep-ink);width:10em}
 .vbar button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:26px;line-height:1;cursor:pointer}
 .vdots{display:flex;gap:8px}.vdots i{width:9px;height:9px;border-radius:50%;background:var(--line);transition:.2s}.vdots i.on{background:var(--green);transform:scale(1.25)}
 .vfacts{max-width:640px;margin:14px auto 0;color:var(--muted);font-size:15px}
+@media(min-width:900px){
+ .net{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);grid-template-areas:"tabs svg" "cap svg" "note svg";column-gap:36px;align-content:center;padding:24px 28px}
+ .net-tabs{grid-area:tabs;align-self:end}.netcap{grid-area:cap;text-align:left;font-size:17.5px;min-height:0;margin:8px 0}
+ .net .note{grid-area:note;align-self:start}
+ #netsvg{grid-area:svg;max-width:420px;justify-self:center}
+ .net-tabs{flex-wrap:nowrap}
+}
 </style>
 </head>
 <body>
 
 <header><div class="wrap">
   <a class="brand" href="#top"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 L8 6 L13 15 L17 9 L21 18 Z" fill="currentColor" opacity=".85"/></svg>Fencecraft</a>
-  <nav aria-label="Sections"><a href="#tech">The network</a><a href="#talk">Feedback</a><a href="#how">How it works</a><a href="#cow">What a cow feels</a><a href="#hardware">The collar</a><a href="#stands">Where it stands</a><a href="#faq">Questions</a><a href="builders.html">For builders</a><a class="navcta" href="https://demo.fencecraft.flyboybyte.com/mine">Try the demo</a></nav>
+  <nav aria-label="Sections"><a href="#tech">The network</a><a href="#talk">Feedback</a><a href="#how">How it works</a><a href="#hardware">The collar</a><a href="#stands">Where it stands</a><a href="#faq">Questions</a><a href="builders.html">For builders</a><a class="navcta" href="https://demo.fencecraft.flyboybyte.com/mine">Try the demo</a></nav>
 </div></header>
 
 <main id="top">
