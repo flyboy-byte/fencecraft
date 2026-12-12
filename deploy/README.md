@@ -16,7 +16,7 @@ Live box: `tools/release.sh "what changed"` (full check of HEAD, then `vps/ship.
 Runs the engine, base agent, sim and sandbox worker.
 
 ## State (2026-12-01)
-Live at ranch.flyboybyte.com (VPS, native). Compose tried on a laptop only; never a Pi.
+Live at demo.fencecraft.flyboybyte.com (VPS, native). Compose tried on a laptop only; never a Pi.
 
 ## Docs in this room
 | Doc | What |

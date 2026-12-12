@@ -11,7 +11,7 @@ import markdown
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "https://github.com/flyboy-byte/fencecraft/blob/main/"
-HEAD = (ROOT / "site" / "index.html").read_text().split("<main>")[0]
+HEAD = (ROOT / "site" / "builders.html").read_text().split("<main>")[0]
 
 
 def main(out: Path):
@@ -22,7 +22,7 @@ def main(out: Path):
     body = md.convert((ROOT / "docs" / "manual.md").read_text())
     # Repo-relative links (`firmware/...`, `../SPEC.md`) point at GitHub; in-page and absolute links stay.
     body = re.sub(r'href="(?!https?:|#|mailto:)(?:\.\./)?([^"]+)"', lambda m: f'href="{REPO}{m.group(1)}"', body)
-    head = HEAD.replace("<title>Fencecraft: open virtual fencing for cattle</title>",
+    head = HEAD.replace("<title>Fencecraft for builders: open design, manual, source</title>",
                         "<title>Fencecraft manual: how it all works</title>")
     page = (f'{head}<main class="wrap doc"><aside class="toc"><details open><summary><b>On this page</b></summary>'
             f'{md.toc}</details></aside><article class="content">{body}'

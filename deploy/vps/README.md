@@ -1,6 +1,6 @@
 # Public demo ranch on the flyboybyte VPS
 
-Status 2026-11-30: **live** at https://ranch.flyboybyte.com, sandbox on at `/mine`. Root steps need `sudo` on the box
+Status 2026-11-30: **live** at https://demo.fencecraft.flyboybyte.com, sandbox on at `/mine`. Root steps need `sudo` on the box
 (`vps-sudo`). A deploy restarts the engine, the agent and the sandbox worker. The sim keeps running unless what it runs
 changed (`sim-hash.sh`: simulator, ranch files, firmware, radio codec, dependencies, its unit) or `FORCE_SIM=1` is set; a
 sim restart shows "Check collar" for 1-3 minutes. On the box since `33917cc` (2026-11-30). Check with
@@ -32,11 +32,11 @@ deploy/vps/push.sh
 # 2. Owner, own terminal: open a sudo window (~20 min)
 vps-sudo
 # 3. Install or update (safe to repeat; never touches the secrets or the database)
-ssh flyboybyte 'bash ~/open-pasture/deploy/vps/install.sh ranch.flyboybyte.com'
+ssh flyboybyte 'bash ~/open-pasture/deploy/vps/install.sh demo.fencecraft.flyboybyte.com'
 # 4. Owner: DNS A record for the name -> the box. Then the certificate:
-ssh -t flyboybyte 'sudo certbot --nginx -d ranch.flyboybyte.com'
+ssh -t flyboybyte 'sudo certbot --nginx -d demo.fencecraft.flyboybyte.com'
 ```
-`ranch.flyboybyte.com` is Claude's suggestion; the owner picks the name.
+The owner chose the domain `fencecraft.flyboybyte.com` on 2026-12-11: the website is at the apex, the demo at `demo.fencecraft.flyboybyte.com`. The old name `ranch.flyboybyte.com` still serves the same app until it is retired.
 
 ## Sandbox
 A ranch per browser at `/mine`, run by `open-pasture-sandbox.service` (2 awake at once, 320 MB cap). Switching it on

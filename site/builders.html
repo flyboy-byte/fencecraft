@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fencecraft for builders: open design, manual, source</title>
+<meta name="description" content="Open-source GPS virtual-fence collars for cattle. The fence lives on the collar; no required subscription. Live software demo, simulated herd, owner's manual.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 18 L8 6 L13 15 L17 9 L21 18 Z' fill='%232f6b3f'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="./"><svg viewBox="0 0 24 24"><path d="M3 18 L8 6 L13 15 L17 9 L21 18 Z" fill="currentColor" opacity=".85"/></svg>Fencecraft</a>
+  <nav><a href="./">For ranchers</a><a href="manual.html">Manual</a><a class="hide-sm" href="#how">How it works</a><a href="https://demo.fencecraft.flyboybyte.com/mine">Try it</a><a href="https://github.com/flyboy-byte/fencecraft">GitHub</a></nav>
+</div></header>
+
+<main>
+<div class="wrap hero">
+  <div class="eyebrow">Open source · cattle first · no required subscription</div>
+  <h1>A virtual fence that lives on the collar.</h1>
+  <p class="lede">Solar GPS collars that keep cattle inside a fence you draw on a map, with a rising sound first and, only
+    if a cow keeps walking out, a small capped pulse. Buy it once, run it yourself, fix it yourself.</p>
+  <div class="ctas">
+    <a class="btn primary" href="https://demo.fencecraft.flyboybyte.com/mine">Run your own simulated ranch</a>
+    <a class="btn" href="manual.html">Read the manual</a>
+    <a class="btn" href="https://github.com/flyboy-byte/fencecraft">Source on GitHub</a>
+  </div>
+
+  <div class="status">
+    <div class="card"><h3><span class="dot" style="background:var(--green-2)"></span>Built: the whole system in software</h3>
+      <p>Collar firmware, base agent, engine and phone app run together on a simulated herd, live.</p></div>
+    <div class="card"><h3><span class="dot" style="background:var(--amber)"></span>Not built: hardware</h3>
+      <p>Board chosen (Seeed Wio Tracker L1), none bought yet. The pulse board is on paper only.</p></div>
+    <div class="card"><h3><span class="dot" style="background:var(--blue)"></span>Honest about the cows</h3>
+      <p>The simulated cattle are fitted to one steer study plus estimates. Compare runs; don't treat them as field results.</p></div>
+  </div>
+</div>
+
+<section id="how"><div class="wrap">
+  <h2>How it works</h2>
+  <p class="sub">The fence decision is made on the collar, every GPS fix. If the radio, the base or the internet goes
+    down, every collar keeps its fence and keeps working.</p>
+  <div class="flow">
+    <div class="card"><div class="n">1 · Draw</div><h3>You draw a paddock</h3><p>On your phone. The engine checks it and sends it as a versioned fence.</p></div>
+    <div class="card"><div class="n">2 · Deliver</div><h3>LoRa carries it</h3><p>A Raspberry Pi base and radio pass fences down and reports up, stored on disk first.</p></div>
+    <div class="card"><div class="n">3 · Decide</div><h3>The collar checks every fix</h3><p>Inside, near the line, heading out: the collar alone decides what to do.</p></div>
+    <div class="card"><div class="n">4 · See</div><h3>You see what happened</h3><p>Map, alerts, history and every cue, on a phone or a self-hosted server.</p></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>What a cow feels, in order</h2>
+  <p class="sub">Sound first, always. A pulse is the last step, never sent over the air, and capped in firmware and hardware.</p>
+  <div class="ladder">
+    <div><b>Inside</b><span>Nothing. She grazes.</span></div>
+    <div><b>Near the line, heading out</b><span>A rising sound, 5 to 20 seconds.</span></div>
+    <div><b>Still heading out</b><span>One small pulse. At most two per event, twenty per day.</span></div>
+    <div><b>Kept going</b><span>Cues stop and you get an alert. She's never chased.</span></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Never, by design</h2>
+  <p class="sub">If one of these ever happens, it's a bug. The <a href="manual.html">manual</a> has the full truth tables.</p>
+  <ul class="never">
+    <li>A pulse sent from the app, the engine or the radio.</li>
+    <li>A pulse on a cow that is standing still or walking back in.</li>
+    <li>A third pulse in one event, or a twenty-first in a day.</li>
+    <li>A collar with no valid fence that sounds or pulses.</li>
+    <li>A move that tells a cow where to go: only the fence changes.</li>
+    <li>A report the base said it stored that later disappears.</li>
+  </ul>
+</div></section>
+</main>
+
+<footer><div class="wrap">Fencecraft is GPL-3.0-or-later, pre-hardware and built in the open.
+  <a href="https://github.com/flyboy-byte/fencecraft/blob/main/ROADMAP.md">Roadmap</a> ·
+  <a href="https://github.com/flyboy-byte/fencecraft/blob/main/PLAN.md">Where it stands</a> ·
+  <a href="https://github.com/flyboy-byte/fencecraft/blob/main/docs/decisions.md">Decisions</a></div></footer>
+</body>
+</html>

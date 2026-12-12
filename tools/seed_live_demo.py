@@ -42,7 +42,7 @@ def paddocks(width: float, height: float) -> dict[str, tuple[tuple[float, float,
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--url", default=os.environ.get("OP_URL", "https://ranch.flyboybyte.com"))
+    ap.add_argument("--url", default=os.environ.get("OP_URL", "https://demo.fencecraft.flyboybyte.com"))
     ap.add_argument("--ranch", default=str(ROOT / "sim/ranches/live.toml"))
     a = ap.parse_args()
     ranch = tomllib.loads(Path(a.ranch).read_text())

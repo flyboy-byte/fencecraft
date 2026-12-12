@@ -7,7 +7,7 @@ Authoritative for all agents; `CLAUDE.md` imports it. Edit here, not there.
 self-hostable engine and a phone app. Owner: Logan (flyboy-byte). Public repo, GPL-3.0-or-later: **pushing publishes**.
 Code paths still say open-pasture.
 - **Built (software):** collar firmware core (C++17, builds for the Wio Tracker L1 under Zephyr, never run on a board),
-  base agent, engine, ranch app, a simulated ranch running all of it: https://ranch.flyboybyte.com (`/mine` = private).
+  base agent, engine, ranch app, a simulated ranch running all of it: https://demo.fencecraft.flyboybyte.com (`/mine` = private).
 - **Hardware is active (#133), none built.** The pulse board is the go/no-go (#50) and the dominant priority (#117):
   v1 released, not ordered. No rancher has tried it.
 

@@ -73,7 +73,7 @@ The owner wants the full feature set commercial vendors offer, not just fencing 
 |---|---|---|---|
 | ✅ | Self-hostable server | Docker Compose (laptop) and native VPS install (live) | |
 | ✅ | Open API and export (CSV, GeoJSON) | | |
-| ✅ | Public demo with explainer and feedback form | ranch.flyboybyte.com; view only since 2026-11-30 | |
+| ✅ | Public demo with explainer and feedback form | demo.fencecraft.flyboybyte.com; view only since 2026-11-30 | |
 | ✅ | **Sandbox: your own ranch per browser** (#64-#67, #82) | Live at `/mine`: presets, full app, speed, fast-forward, all settings; 4 run at once, others queue; fault drills ("Break something"), the collar inspector and the simulator on the map; not load tested | A10 |
 | 🚧 | Herd movement view (what the modelled cows are doing) | Sandbox only; the map still shows collar reports | |
 | ❌ | Multiple users and roles; accounts and several real ranches | One admin password | after the sandbox |

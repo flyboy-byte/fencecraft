@@ -3,7 +3,7 @@
 The rancher's phone app: a PWA in plain JavaScript (no build step), served by the engine. Tabs: Map, Fence, Alerts, Herd, More (+ Ranch in a sandbox). MapLibre GL JS 5.24.0 in `web/vendor/`.
 
 ## Run it
-Open the engine's address (local: `tools/local-ranch.sh up 10`, then http://127.0.0.1:8800). Live: https://ranch.flyboybyte.com and `/mine`. Tests: `pytest tests/test_pwa.py tests/test_web_js.py`, phone checks in `tests/test_*_phone.py`. Bump `CACHE` in `web/sw.js` when a file changes.
+Open the engine's address (local: `tools/local-ranch.sh up 10`, then http://127.0.0.1:8800). Live: https://demo.fencecraft.flyboybyte.com and `/mine`. Tests: `pytest tests/test_pwa.py tests/test_web_js.py`, phone checks in `tests/test_*_phone.py`. Bump `CACHE` in `web/sw.js` when a file changes.
 
 ## Pieces
 | Piece | What |

@@ -8,7 +8,7 @@ keeps the cow inside it with a rising tone, and only if she keeps walking out, a
 ![radio](https://img.shields.io/badge/radio-LoRa%20915%20MHz-blue)
 ![license](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)
 
-**[Live demo](https://ranch.flyboybyte.com)** · [Manual](https://flyboy-byte.github.io/fencecraft/) ·
+**[Live demo](https://demo.fencecraft.flyboybyte.com)** · [Website](https://fencecraft.flyboybyte.com) · [Manual](https://fencecraft.flyboybyte.com/manual.html) ·
 [Status](#status) · [How it works](#how-it-works) · [Try it](#try-it) · [Contribute](#contribute) ·
 [Roadmap](ROADMAP.md) · [Plan](PLAN.md)
 
@@ -45,7 +45,7 @@ What actually runs, versus what is only designed. Feature by feature: [app/docs/
 
 | | Part | State |
 |---|---|---|
-| ✅ | **Live demo** | [ranch.flyboybyte.com](https://ranch.flyboybyte.com): 30 simulated cows on the real collar firmware, history playback, feedback form. Your own private ranch at [/mine](https://ranch.flyboybyte.com/mine) |
+| ✅ | **Live demo** | [demo.fencecraft.flyboybyte.com](https://demo.fencecraft.flyboybyte.com): 30 simulated cows on the real collar firmware, history playback, feedback form. Your own private ranch at [/mine](https://demo.fencecraft.flyboybyte.com/mine) |
 | ✅ | **Ranch app and engine** | Map, paddocks, rotations with lanes, herd moves, strip grazing, groups, training week, spare-collar swap, alerts, history, grazing heat map, exports. 386 Python tests |
 | 🚧 | **Collar firmware** | Geofence, warning state machine, hard limits, radio protocol: host-tested (`firmware/build/op_tests`), and it runs unchanged in the simulator. **Builds** for the Seeed Wio Tracker L1 (Zephyr); **never run on a board** |
 | 🚧 | **Base agent** | Tested against the simulator, including kills and restarts. Never met a real radio or a Pi |
@@ -54,7 +54,7 @@ What actually runs, versus what is only designed. Feature by feature: [app/docs/
 | ❌ | **Collar hardware** | Board chosen (Seeed Wio Tracker L1), none bought. Waiting on budget |
 | ❌ | **Bench, field or animal tests** | None |
 
-How each part behaves, in truth tables: [the manual](https://flyboy-byte.github.io/fencecraft/manual.html).
+How each part behaves, in truth tables: [the manual](https://fencecraft.flyboybyte.com/manual.html).
 
 ---
 
@@ -95,7 +95,7 @@ locked: owner choices are marked CHOSEN, his ideas LEANING, an agent's suggestio
 
 ## Try it
 
-No hardware needed. The quickest look is the [live demo](https://ranch.flyboybyte.com). To run it yourself:
+No hardware needed. The quickest look is the [live demo](https://demo.fencecraft.flyboybyte.com). To run it yourself:
 
 ```sh
 git clone https://github.com/flyboy-byte/fencecraft && cd fencecraft

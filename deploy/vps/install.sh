@@ -4,7 +4,7 @@
 # sandboxed system units, nginx in front. No Docker (the box has none).
 #
 # Run ON THE BOX as ubuntu inside a sudo window (the owner runs vps-sudo first):
-#   bash ~/open-pasture/deploy/vps/install.sh ranch.flyboybyte.com
+#   bash ~/open-pasture/deploy/vps/install.sh demo.fencecraft.flyboybyte.com
 # The code must already be in ~/open-pasture (deploy/vps/push.sh copies it from the laptop).
 # Safe to run again: it never overwrites the secrets or the database, and redeploys the code and units.
 set -euo pipefail

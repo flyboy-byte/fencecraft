@@ -25,7 +25,7 @@ sudo -u pasture sh -c 'set -a; . /etc/open-pasture/env; set +a; pg_dump -Fc "$OP
 sudo chmod 600 "$dump.part"
 sudo pg_restore -l "$dump.part" >/dev/null || { echo "backup is not readable: $dump.part" >&2; exit 1; }
 sudo mv "$dump.part" "$dump"
-bash ~/open-pasture/deploy/vps/install.sh ranch.flyboybyte.com | grep RESULT
+bash ~/open-pasture/deploy/vps/install.sh demo.fencecraft.flyboybyte.com | grep RESULT
 live=$(cat /opt/open-pasture/DEPLOYED_COMMIT)
 [ "$live" = "$commit" ] || { echo "live is $live, expected $commit" >&2; exit 1; }
 # A deploy counts only with its services up and the base talking to the engine again (audit #73).
@@ -37,7 +37,7 @@ for u in $units; do
 done
 online=
 for _ in $(seq 30); do
-  curl -fsS https://ranch.flyboybyte.com/api/state | grep -q '"online": *true' && online=1 && break
+  curl -fsS https://demo.fencecraft.flyboybyte.com/api/state | grep -q '"online": *true' && online=1 && break
   sleep 5
 done
 [ "$online" ] || { echo "the base is not reporting to the engine: deploy NOT logged" >&2; exit 1; }
