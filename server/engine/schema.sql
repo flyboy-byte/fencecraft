@@ -138,6 +138,7 @@ CREATE TABLE IF NOT EXISTS paddock (
   created_ranch bigint NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE paddock ADD COLUMN IF NOT EXISTS archived boolean NOT NULL DEFAULT false;
 ALTER TABLE fence ADD COLUMN IF NOT EXISTS paddock_id bigint;
 -- When a move's fence became the herd fence (it switched on earlier for the cows already across): history draws
 -- it as the herd's from here (audit 2026-12-02 #16).

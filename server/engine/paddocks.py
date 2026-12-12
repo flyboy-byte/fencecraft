@@ -88,7 +88,7 @@ def _json(row: dict, herd_in: int | None, use: dict | None = None, now: int | No
               "ready" if rested is not None and rested >= rest else "resting")
     return {"id": row["id"], "name": row["name"], "rings": row["rings"], "zone_width_m": row["zone_width_m"],
             "size": fences.measure(row["rings"][0], row["rings"][1:]), "herd_here": here,
-            "notes": row.get("notes"), "status": status, "rest_ready_d": rest, **use}
+            "notes": row.get("notes"), "archived": row.get("archived", False), "status": status, "rest_ready_d": rest, **use}
 
 
 USE_WINDOW_S = 90 * 86400
@@ -131,7 +131,7 @@ def grazing(conn, now: int) -> dict[int, dict]:
 def detail(conn, paddock_id: int) -> dict:
     """The paddock page: the paddock, every stay with its pulses and warnings, and the water marks inside it."""
     now = ranch_now(conn)
-    row = get(conn, paddock_id)
+    row = get(conn, paddock_id, include_archived=True)
     use = grazing(conn, now).get(paddock_id)
     history = []
     # F17 (Codex #61 G1): only the cows running this paddock's fence count, by the fence their own reports name. A
@@ -235,6 +235,7 @@ def record(conn, paddock_id: int | None = None) -> list[list]:
 
 
 def set_notes(conn, paddock_id: int, notes: str) -> dict:
+    conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK,))
     get(conn, paddock_id)
     conn.execute("UPDATE paddock SET notes=%s WHERE id=%s", (notes.strip() or None, paddock_id))
     return detail(conn, paddock_id)
@@ -246,30 +247,31 @@ def herd_in(conn, now: int | None = None) -> int | None:
     return f["paddock_id"] if f else None
 
 
-def listed(conn, now: int | None = None) -> list[dict]:
+def listed(conn, now: int | None = None, *, archived: bool = False) -> list[dict]:
     now = ranch_now(conn) if now is None else now
     here, use, rest = herd_in(conn, now), grazing(conn, now), rest_days(conn)
     return [_json(r, here, use.get(r["id"]), now, rest) for r in
-            conn.execute("SELECT * FROM paddock ORDER BY lower(name), id").fetchall()]
+            conn.execute("SELECT * FROM paddock WHERE archived=%s ORDER BY lower(name), id", (archived,)).fetchall()]
 
 
-def get(conn, paddock_id: int) -> dict:
-    row = conn.execute("SELECT * FROM paddock WHERE id=%s", (paddock_id,)).fetchone()
+def get(conn, paddock_id: int, *, include_archived: bool = False) -> dict:
+    row = conn.execute("SELECT * FROM paddock WHERE id=%s AND (%s OR NOT archived)",
+                       (paddock_id, include_archived)).fetchone()
     if not row:
-        raise HTTPException(404, "no such paddock")
+        raise HTTPException(404, "no such paddock" if include_archived else "no such active paddock")
     return row
 
 
 def _named(conn, name: str, but: int | None = None):
-    if conn.execute("SELECT 1 FROM paddock WHERE lower(name)=lower(%s) AND id IS DISTINCT FROM %s",
+    if conn.execute("SELECT 1 FROM paddock WHERE NOT archived AND lower(name)=lower(%s) AND id IS DISTINCT FROM %s",
                     (name, but)).fetchone():
         raise fences.Invalid([f"there is already a paddock called {name}"])
 
 
 def add(conn, body: PaddockIn) -> dict:
     conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK,))
-    if conn.execute("SELECT count(*) AS n FROM paddock").fetchone()["n"] >= MAX_PADDOCKS:
-        raise HTTPException(409, f"a ranch holds {MAX_PADDOCKS} paddocks: delete one first")
+    if conn.execute("SELECT count(*) AS n FROM paddock WHERE NOT archived").fetchone()["n"] >= MAX_PADDOCKS:
+        raise HTTPException(409, f"a ranch holds {MAX_PADDOCKS} active paddocks: remove one first")
     name = body.name.strip()
     _named(conn, name)
     rings, warnings = check(conn, body)
@@ -283,6 +285,7 @@ def add(conn, body: PaddockIn) -> dict:
 
 
 def change(conn, paddock_id: int, body: PaddockIn) -> dict:
+    conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK,))
     get(conn, paddock_id)
     name = body.name.strip()
     _named(conn, name, paddock_id)
@@ -296,9 +299,29 @@ def change(conn, paddock_id: int, body: PaddockIn) -> dict:
 
 
 def remove(conn, paddock_id: int):
+    """Archive a used paddock; only an unused draft is deleted. Sent fences and export history stay intact."""
+    from . import moves, rotation, strips  # local: these planning modules use paddocks too
+    moves.lock(conn)
+    conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK,))
     get(conn, paddock_id)
-    conn.execute("UPDATE fence SET paddock_id=NULL WHERE paddock_id=%s", (paddock_id,))
-    conn.execute("DELETE FROM paddock WHERE id=%s", (paddock_id,))
+    move = moves.running(conn)
+    move_versions = [move[k] for k in ("previous", "open", "dest") if move and move.get(k) is not None]
+    move_uses = move and (move.get("paddock_id") == paddock_id or conn.execute(
+        "SELECT 1 FROM fence WHERE version=ANY(%s) AND paddock_id=%s", (move_versions, paddock_id)).fetchone())
+    strip = strips.running(conn)
+    rotation_plan = rotation.current(conn) or {}
+    remaining = rotation_plan.get("steps", [])
+    if not rotation_plan.get("loop"):
+        remaining = remaining[rotation_plan.get("i", 0):]
+    rotation_uses = rotation_plan.get("state") == "running" and any(
+        step["paddock_id"] == paddock_id for step in remaining)
+    strip_uses = strip and strip.get("paddock_id") == paddock_id
+    if move_uses or strip_uses or rotation_uses:
+        raise HTTPException(409, "Stop or finish this paddock's move, strip or rotation plan before removing it")
+    if conn.execute("SELECT 1 FROM fence WHERE paddock_id=%s LIMIT 1", (paddock_id,)).fetchone():
+        conn.execute("UPDATE paddock SET archived=true WHERE id=%s", (paddock_id,))
+    else:
+        conn.execute("DELETE FROM paddock WHERE id=%s", (paddock_id,))
 
 
 def send(conn, paddock_id: int, body: SendIn) -> dict:
@@ -371,8 +394,8 @@ def split(conn, paddock_id: int, body: SplitIn) -> dict:
         rb, wb = check(conn, pb)
     except fences.Invalid as e:
         raise fences.Invalid([f"{names[1]}: {t}" for t in e.errors]) from None
-    if conn.execute("SELECT count(*) AS n FROM paddock").fetchone()["n"] >= MAX_PADDOCKS:
-        raise HTTPException(409, f"a ranch holds {MAX_PADDOCKS} paddocks: delete one first")
+    if conn.execute("SELECT count(*) AS n FROM paddock WHERE NOT archived").fetchone()["n"] >= MAX_PADDOCKS:
+        raise HTTPException(409, f"a ranch holds {MAX_PADDOCKS} active paddocks: remove one first")
     conn.execute("UPDATE paddock SET name=%s, rings=%s WHERE id=%s", (names[0], json.dumps(ra), paddock_id))
     new = conn.execute("INSERT INTO paddock (name, rings, zone_width_m, created_ranch) VALUES (%s,%s,%s,%s) "
                        "RETURNING id", (names[1], json.dumps(rb), zone, ranch_now(conn))).fetchone()["id"]

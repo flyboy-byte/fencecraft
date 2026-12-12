@@ -182,6 +182,11 @@ and gives a cow left behind her own closing fence instead of waiting for her. No
 | Close now | everyone gets the new paddock at once; anyone outside gets no cues until she walks in |
 | A different fence is sent | the move stops |
 
+Removing a used paddock archives it: it leaves the active map and planning lists, while its sent fences and grazing
+record remain. **More → Grazing record (CSV)** includes archived paddocks. An unused draft is deleted. Stop or finish
+any running move, strip or rotation that references it before removal. Archiving does not change a fence already sent.
+Archived paddock details and per-paddock exports remain readable; archived shapes and notes cannot be edited.
+
 ### 4d. Rotation plan
 *Source: `server/engine/rotation.py`*
 
@@ -214,7 +219,7 @@ Changing collar settings or using temporary move report rates waits until the tr
 | Positions and health (CSV) | every collar report: time, place, battery, state, fence, warnings |
 | Events (CSV) | escapes, pulses, faults, boots, with place |
 | Fences (GeoJSON) | every fence sent, for a mapping program |
-| Grazing record (CSV, 2026-12-05) | one row per stretch with a paddock's fence as the herd fence: fence on and off (UTC), days, days rested before, animals whose collars reported running it (a cow swapped to a spare mid-stay counts once), warnings, pulses, the collars' escape events (these include cues stopped at the line), water marked, notes. It shows the fence schedule, not that every cow walked in; a deleted paddock's rows drop out (O60). Also per paddock from its page |
+| Grazing record (CSV, 2026-12-05) | one row per stretch with a paddock's fence as the herd fence: fence on and off (UTC), days, days rested before, animals whose collars reported running it (a cow swapped to a spare mid-stay counts once), warnings, pulses, the collars' escape events (these include cues stopped at the line), water marked, notes. It shows the fence schedule, not that every cow walked in; used paddocks removed from active planning are archived and keep their rows (#140). Also per paddock from its page |
 
 Distances everywhere skip a stretch with no GPS fix or a silence of more than 3 report intervals, so they read low after gaps.
 

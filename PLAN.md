@@ -5,6 +5,7 @@ in git and [docs/history/](docs/history/) (the full plan up to today: [plan-to-2
 Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP.md](ROADMAP.md).
 
 ## Now
+- **Paddock removal (#140):** used paddocks archive out of active planning while keeping sent-fence links and grazing exports; unused drafts delete. Implemented for review, not deployed.
 - **Website:** https://fencecraft.flyboybyte.com (publish: `tools/deploy_site.sh`); the old GitHub Pages site and `ranch.flyboybyte.com` are gone (2026-12-12).
   Trimmed for ranchers the same night (owner): network diagram and feedback first, no pricing, fee or failure-mode wording, collar picture viewer. Owner keeps wording: change it only on his word. The demo's nginx sends the app shell `no-cache`; the two latest demo deploys (ranch-start screen CSS) went through `ship.sh` with no test receipt.
 - **System map** (2026-12-12): interactive flow chart, system → collar → pulse board, at https://fencecraft.flyboybyte.com/system.html (builders menu).

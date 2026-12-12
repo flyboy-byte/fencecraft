@@ -115,9 +115,9 @@ def status(conn) -> dict | None:
 
 def start(conn, body: RotationIn) -> dict:
     moves.lock(conn)
-    known = {r["id"] for r in conn.execute("SELECT id FROM paddock").fetchall()}
+    known = {r["id"] for r in conn.execute("SELECT id FROM paddock WHERE NOT archived").fetchall()}
     if any(s.paddock_id not in known for s in body.steps):
-        raise HTTPException(404, "a paddock in the plan doesn't exist")
+        raise HTTPException(404, "a paddock in the plan is missing or archived")
     if any(a.paddock_id == b.paddock_id for a, b in zip(body.steps, body.steps[1:])):
         raise fences.Invalid(["the same paddock twice in a row: join them into one step"])
     warnings = preflight(conn, body)

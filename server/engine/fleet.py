@@ -72,7 +72,7 @@ def ranch(conn, schema: str) -> dict:
         shapes = {
             "fence": fence_rings[0]["rings"] if (fence_rings := q(
                 "SELECT rings FROM fence ORDER BY seq DESC LIMIT 1")) else None,
-            "paddocks": [r["rings"] for r in q("SELECT rings FROM paddock ORDER BY id")],
+            "paddocks": [r["rings"] for r in q("SELECT rings FROM paddock WHERE NOT archived ORDER BY id")],
             "marks": [[m["kind"], m["lon"], m["lat"]] for m in q("SELECT kind, lon, lat FROM mark")],
             "collars": [[c["lon"], c["lat"]] for c in q(
                 "SELECT lon, lat FROM collar WHERE NOT retired AND lat IS NOT NULL")],
@@ -86,7 +86,7 @@ def ranch(conn, schema: str) -> dict:
             "collars_on": {str(r["version"]): r["n"] for r in on},
             "alerts": alerts,
             "move": {k: move.get(k) for k in ("state", "stage", "name", "started", "ended", "reason") if k in move} if move else None,
-            "paddocks": q("SELECT count(*) AS n FROM paddock")[0]["n"],
+            "paddocks": q("SELECT count(*) AS n FROM paddock WHERE NOT archived")[0]["n"],
             "water_marks": q("SELECT count(*) AS n FROM mark WHERE kind='water'")[0]["n"],
         }
 

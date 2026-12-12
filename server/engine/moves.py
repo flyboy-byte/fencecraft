@@ -147,6 +147,7 @@ def check_lane(conn, body: LaneIn) -> tuple[list, list[str]]:
 
 
 def save_lane(conn, body: LaneIn) -> dict:
+    lock(conn)
     _, warnings = check_lane(conn, body)
     lanes = get_meta(conn, LANES_KEY) or {}
     set_meta(conn, LANES_KEY, {**lanes, f"{body.from_id}>{body.to_id}": body.lane, f"{body.to_id}>{body.from_id}": body.lane})
@@ -156,7 +157,7 @@ def save_lane(conn, body: LaneIn) -> dict:
 def listed_lanes(conn) -> list[dict]:
     """O51: saved lanes, once per pair of paddocks that still exist: [{from_id, to_id, ring}]."""
     lanes = get_meta(conn, LANES_KEY) or {}
-    ids = {r["id"] for r in conn.execute("SELECT id FROM paddock")}
+    ids = {r["id"] for r in conn.execute("SELECT id FROM paddock WHERE NOT archived")}
     out = []
     for key, ring in lanes.items():
         a, b = (int(x) for x in key.split(">"))
