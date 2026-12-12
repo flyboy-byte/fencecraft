@@ -55,6 +55,7 @@ an agent's suggestion, never cited as his. OPEN = not decided. **Why:** his word
 | 121 | Store 10 + 5 µF KNSCHA film (15 µF) | CHOSEN 2026-12-10 | only rated parts in stock; fault case under 1 J |
 | 137 | T2 path: measure a fence energiser he already has (transformer and output waveform) as the reference, alongside v1; buy nothing for it | CHOSEN 2026-12-11 (question tool) | not recorded |
 | 138 | Top unit solar: design around 1 × Voltaic P123 (66 × 66, 0.6 W) with two cells; hold the 141 mm length until physical evidence says more is needed. Do not grow the unit; if anything shrink it. Other form factors are exploration only | CHOSEN 2026-12-11 (question tool) | "I'm not wanting to expand the size of this thing. If anything, shrink it." Study: `hardware/collar/README.md` |
+| 139 | Collar power: work may proceed on estimates; decisions (receiver, still-gate, panel) wait for real measurements, starting with the Wio's GPS current | CHOSEN 2026-12-12 (question tool) | "Any work based on estimate and decisions based on real measurements" |
 | 127, 128 | Top unit grows around v1 and T2: concept 1, 75 × 141 × 58 mm, two 18650 cells. Weights wait for real parts | CHOSEN 2026-12-10 | "plan the weights till I have ordered stuff" |
 
 ## Herd moves, cows and app

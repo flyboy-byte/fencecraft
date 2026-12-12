@@ -9,8 +9,8 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
   Trimmed for ranchers the same night (owner): network diagram and feedback first, no pricing, fee or failure-mode wording, collar picture viewer. Owner keeps wording: change it only on his word. The demo's nginx sends the app shell `no-cache`; the two latest demo deploys (ranch-start screen CSS) went through `ship.sh` with no test receipt.
 - **Live demo:** `e3d8cb3` (2026-12-12, full check passed), https://demo.fencecraft.flyboybyte.com, private ranches at `/mine`.
   Has the firmware from #124 and #131/#132, spare collars, grazing records from sent fences, unknown sensor readings.
-  **Not live:** `deploy/vps/nginx-site.conf` gives the app's files their own rate limit (a fresh visit's first
-  `/api/state` gets 429 today and shows "No connection" for a moment); the live vhost needs the owner's OK to change.
+  Live vhost: the app's files have their own rate limit (owner OK, 2026-12-12; backup in `/var/backups/open-pasture/`), so a
+  fresh visit's first `/api/state` is no longer 429.
 - **Hardware is active (#133).** Nothing bought yet. The pulse module comes first (#117).
 - **Pulse board v1** (collar size, file letter B): released to `hardware/stimulus/fab/B/` at `d5a124e` (PR #117's fixes, then the logo on the back silkscreen), **not ordered**.
   Manufacturing data checked; an experimental bench build; full voltage unproven until T1's winding capacitance is
@@ -55,6 +55,7 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
   (`tools/battery_budget.py` assumes 46). Measure useful-fix energy on the first build before trusting #138.
   2026-12-12 (Claude, `docs/research/collar-energy/options.py`): Seeed lists the L76K at ~41 mA, not 25; no schedule change
   closes the gap on it, a ~7.5 mA receiver does, an accelerometer still-gate halves what is left. First Wio: measure its GNSS mA.
+  #139: decide only on measurements.
 - v1: T1 winding capacitance (40 pF stalls below 312 V in sim; only a board shows it); CP2 HIT sim still 0.5 Ω;
   release manifest needs the all-severity DRC record and source hashes at the next release (B-R1).
 - Codex findings not yet acted on: #89 F3 (first-100
