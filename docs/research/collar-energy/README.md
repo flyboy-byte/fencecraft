@@ -34,6 +34,27 @@ On the same unenergized walk, timestamp receiver enable, first acceptable fix, t
 
 Keep Wio as the reference. If receiver tracking dominates measured energy, a module carrier using a modern receiver is credible. For scale, 25 mW receiver power at 90% conversion from 3.7 V is 7.5 mA at the pack, before antenna, backup supply and carrier idle current. Compare that with the *assumed* 25 mA baseline on an identical route, holding fix quality and latency constant. The exact MAX-M10 variant, constellation set and supply change its draw. If acquisition tails deteriorate under the panel, antenna placement may be a better investment than a new receiver. If idle or charger losses dominate, changing GNSS buys less. Preserve the local fence logic and defer cue policy. [u-blox MAX-M10S data sheet](https://content.u-blox.com/sites/default/files/MAX-M10S_DataSheet_UBX-20035208.pdf)
 
+## What each saving would buy (2026-12-12, PROPOSED (Claude))
+
+`options.py` reruns the same geometry with one change at a time. Two inputs moved the answer more than any scheduling
+change: Seeed lists the Wio's L76K at **~41 mA tracking with an active antenna** (REPORTED, Seeed's XIAO L76K sheet; Quectel's
+own L76K figure not found), not the 25 mA assumed above; and a modern low-power receiver is ~7.5 mA at the pack (INFERRED, above).
+
+| GNSS mAh/day, 200 × 200 m (net after 203 mAh harvest) | L76K 41 mA (Seeed) | 25 mA (paper model) | 7.5 mA (MAX-M10 class) |
+|---|---:|---:|---:|
+| Today's schedule | 624 (−421) | 380 (−178) | 114 (+89) |
+| 1 s wakes outside the band (receiver kept warm) | 533 (−331) | 325 (−122) | 98 (+105) |
+| Off while the cow is still, 40 % of the day (accelerometer) | 374 (−171) | 228 (−25) | 68 (+134) |
+| Continuous band 2 zones, not 3 | 505 (−302) | 308 (−105) | 92 (+110) |
+| Still-gate + 1 s wakes | 320 (−117) | 195 (+8) | 59 (+144) |
+
+Reading it (calculated, not measured): **on the L76K no schedule change closes the gap in a 4 ha paddock**; the receiver's
+own current does. A low-power receiver alone turns every case positive; an accelerometer still-gate is the best firmware
+lever and roughly halves what is left. Narrowing the continuous band saves least and gives up the most warning distance,
+so it is not proposed. The 40 % still fraction is an assumption (cattle lie down for a large part of the day; not
+measured on this herd). The first bench Wio settles the biggest unknown in an afternoon: its real receiver current
+tracking and asleep, with the Fluke on mA in the battery lead.
+
 ## How to build and support the first batch
 
 | Route | What to buy or build | Evidence that would justify moving on |

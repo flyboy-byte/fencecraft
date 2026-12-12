@@ -50,6 +50,8 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
 - Solar vs GPS (#122, `docs/research/collar-energy/`, calculated, not measured): within 3 zones of a fence the receiver runs
   continuously, so a 200 × 200 m paddock is ~380 mAh/day of GPS alone vs ~203 mAh/day from the P123 at 2.5 sun-hours
   (`tools/battery_budget.py` assumes 46). Measure useful-fix energy on the first build before trusting #138.
+  2026-12-12 (Claude, `docs/research/collar-energy/options.py`): Seeed lists the L76K at ~41 mA, not 25; no schedule change
+  closes the gap on it, a ~7.5 mA receiver does, an accelerometer still-gate halves what is left. First Wio: measure its GNSS mA.
 - Merged 2026-12-12 but not on the demo yet: #124 (collar flash durability, firmware 4, new collar.wasm), #125, #127,
   #129-#131, the weekly-report battery line; #128 changes the demo simulator's radio to SF9/500 kHz on the next deploy.
 - v1: T1 winding capacitance (40 pF stalls below 312 V in sim; only a board shows it); CP2 HIT sim still 0.5 Ω;
