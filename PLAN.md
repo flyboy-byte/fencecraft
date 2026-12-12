@@ -5,6 +5,11 @@ in git and [docs/history/](docs/history/) (the full plan up to today: [plan-to-2
 Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP.md](ROADMAP.md).
 
 ## Now
+- **OpenPasture parity (#141), on main, not deployed:** paddock import from KML/KMZ/GeoJSON (simplified to 64 corners),
+  herd records (retire with a reason and date, herd list CSV export and import), chute day records (collar fit checks,
+  grass heights per paddock), phone alerts by web push from the More tab beside ntfy. Each used at phone width on the
+  local ranch (2026-12-12). Web push is not yet tried on a real phone; the server needs https egress to the push
+  services. Deploy on the owner's word: `tools/release.sh`.
 - **Paddock removal (#140):** used paddocks archive out of active planning while keeping sent-fence links and grazing exports; unused drafts delete. Live on the demo at fa2cf51 (2026-12-12, full check passed): Codex PRs #132-143 plus the training double-listing fix.
 - **Website:** https://fencecraft.flyboybyte.com (publish: `tools/deploy_site.sh`); the old GitHub Pages site and `ranch.flyboybyte.com` are gone (2026-12-12).
   Trimmed for ranchers the same night (owner): network diagram and feedback first, no pricing, fee or failure-mode wording, collar picture viewer. Owner keeps wording: change it only on his word. The demo's nginx sends the app shell `no-cache`; the two latest demo deploys (ranch-start screen CSS) went through `ship.sh` with no test receipt.
