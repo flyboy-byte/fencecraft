@@ -177,3 +177,24 @@ ALTER TABLE collar ADD COLUMN IF NOT EXISTS spare boolean NOT NULL DEFAULT false
 ALTER TABLE collar ADD COLUMN IF NOT EXISTS retired_reason text;
 ALTER TABLE collar ADD COLUMN IF NOT EXISTS retired_on date;
 ALTER TABLE paddock ADD COLUMN IF NOT EXISTS notes text;  -- the paddock page (2026-12-01)
+
+-- Chute day records (#141): collar fit checks and grass heights, dated, with a note. Records only: nothing here
+-- changes a fence or a cue.
+CREATE TABLE IF NOT EXISTS fit_check (
+  id bigserial PRIMARY KEY,
+  collar_id bigint NOT NULL,
+  checked_at bigint NOT NULL,   -- ranch time
+  notes text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS fit_check_collar ON fit_check (collar_id, checked_at DESC);
+CREATE TABLE IF NOT EXISTS paddock_height (
+  id bigserial PRIMARY KEY,
+  paddock_id bigint NOT NULL,
+  height_cm real NOT NULL,
+  residual_cm real,             -- left after grazing, when measured
+  measured_at bigint NOT NULL,  -- ranch time
+  notes text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS paddock_height_paddock ON paddock_height (paddock_id, measured_at DESC);

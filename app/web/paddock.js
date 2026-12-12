@@ -97,6 +97,7 @@ export async function paddockSheet(app, id) {
       try { await api(`paddocks/${id}/notes`, { notes: notes.value }); toast("Notes saved"); }
       catch (e) { toast(e.message); }
     } }, "Save notes"),
+    ...heightRows(app, p, id),
     h("h2", {}, "Every stay"),
     !p.history.length && h("p", { class: "muted" }, "The herd hasn't been here since Fencecraft started keeping track."),
     p.history.length > 0 && h("div", { class: "card table" }, h("table", {}, h("thead", {}, h("tr", {}, ["In", "Out", "Days", "Warn", "Pulse"].map((t) => h("th", {}, t)))),
@@ -172,4 +173,41 @@ export function importPaddocks(app) {
   });
   document.body.append(input);
   input.click();
+}
+
+// Grass heights (#141 chute day records): dated readings someone measured, before grazing and what was left after.
+// Entered and shown in inches (Texas and New Mexico ranches), stored in cm.
+const IN = 2.54;
+const inches = (cm) => `${(cm / IN).toFixed(cm / IN < 10 ? 1 : 0)} in`;
+
+function heightRows(app, p, id) {
+  const now = app.state.ranch_time;
+  const list = p.heights ?? [];
+  const rows = [h("h2", {}, "Grass height")];
+  if (!list.length) rows.push(h("p", { class: "muted" }, p.archived ? "No readings were kept." : "No readings yet."));
+  else rows.push(h("div", { class: "list" }, list.map((x) => h("div", { class: "item" },
+    h("span", { class: "title" }, inches(x.height_cm), x.residual_cm != null && h("span", { class: "muted" }, ` · ${inches(x.residual_cm)} left`)),
+    h("span", { class: "sub" }, [when(x.measured_at), x.notes].filter(Boolean).join(" · ")),
+    !viewOnly() && !p.archived && h("span", { class: "end" }, h("button", { class: "ghost", "aria-label": "Delete this reading",
+      onclick: async () => {
+        if (!confirm(`Delete the ${inches(x.height_cm)} reading?`)) return;
+        try { await api(`paddocks/${id}/heights/${x.id}`, undefined, "DELETE"); paddockSheet(app, id); } catch (e) { toast(e.message); }
+      } }, "✕"))))));
+  if (!viewOnly() && !p.archived) {
+    const today = new Date(now * 1000).toLocaleDateString("en-CA", { timeZone: "America/Denver" });
+    const tall = h("input", { type: "number", min: 0.1, max: 118, step: 0.5, inputmode: "decimal", placeholder: "inches", style: "width:6em", "aria-label": "Grass height, inches" });
+    const left = h("input", { type: "number", min: 0, max: 118, step: 0.5, inputmode: "decimal", placeholder: "left", style: "width:6em", "aria-label": "Left after grazing, inches (optional)" });
+    const day = h("input", { type: "date", value: today, max: today, "aria-label": "Measured on" });
+    rows.push(h("div", { class: "row wrap" }, tall, left, day,
+      h("button", { onclick: async () => {
+        if (!(+tall.value > 0)) { toast("Enter the grass height in inches"); return; }
+        try {
+          await api(`paddocks/${id}/heights`, { height_cm: +tall.value * IN,
+            residual_cm: left.value === "" ? null : +left.value * IN, measured_on: day.value || today });
+          toast("Height saved"); paddockSheet(app, id);
+        } catch (e) { toast(e.message); }
+      } }, "Save height")),
+      h("div", { class: "muted small" }, "Height before grazing, and what was left after if you measured it."));
+  }
+  return rows;
 }

@@ -147,7 +147,11 @@ def detail(conn, paddock_id: int) -> dict:
         warn = conn.execute("SELECT coalesce(sum(warnings),0)::int AS n FROM report WHERE time>=%(a)s AND time<%(b)s "
                             f"AND fence_version IN ({mine})", span).fetchone()["n"]
         history.append({**{k: v for k, v in st.items() if k != "versions"}, "pulses": pulses, "warnings": warn})
-    return {**_json(row, herd_in(conn, now), use, now, rest_days(conn)), "history": history, "ranch_time": now}
+    heights = [dict(r) for r in conn.execute(
+        "SELECT id, height_cm, residual_cm, measured_at, notes FROM paddock_height WHERE paddock_id=%s "
+        "ORDER BY measured_at DESC, id DESC LIMIT 10", (paddock_id,))]
+    return {**_json(row, herd_in(conn, now), use, now, rest_days(conn)), "history": history, "heights": heights,
+            "ranch_time": now}
 
 
 # Codex #77: a row is a stretch with this paddock's fence as the herd fence (sent and due), not proof the herd walked

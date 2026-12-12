@@ -237,6 +237,12 @@ columns. It needs a collar column (the collar number) and any of name, tag, clas
 retired collar, a collar twice, a bad date or class); import only once none has a problem, and every row is applied
 together. A shelf spare given a record becomes an animal on the fence.
 
+**Chute day records (#141).** Herd tab → Collar fit checks: how many animals' collars are due (never checked, or not
+in the last 30 days; the interval is a setting). Record a chute day ticks the ones due, with a date and a note; an
+animal's page has Checked today for one. Paddock page → Grass height: a dated reading in inches, with what was left
+after grazing if measured; an archived paddock keeps its readings read-only. These are records only: nothing here
+changes a fence or a cue.
+
 **Retire collar** asks why she left (sold, died, culled, moved off the ranch, or the collar taken out of use) and the
 date; the herd list and her page show it. Bring back clears it.
 

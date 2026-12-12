@@ -389,6 +389,7 @@ export function herdView(app, simulationCard = null) {
     !showChecks && simulationCard,
     !showChecks && trainingCard(app),
     !showChecks && groupsCard(app),
+    !showChecks && chuteCard(app),
     empty, list,
     !showChecks && spares.length > 0 && h("h2", {}, "Spares"),
     !showChecks && spares.length > 0 && h("div", { class: "list" }, spares.map((c) => h("button", { class: "item", onclick: () => app.show(c.id) },
@@ -663,6 +664,7 @@ export async function animalSheet(app, id) {
     sandboxPage && collarTruth(app.movement?.truth, id),
     fromMe(app, c),
     recordCard(app, c),
+    !c.retired && !c.spare && fitCard(app, c),
     learnCard(app.state.collars.find((x) => x.id === id)?.learning, c.ranch_time),
     days && dayCharts(app, id, days.days),
     h("div", { class: "row" }, "Track and shocks:", ...TRACKS.map(([v, t]) =>
@@ -980,4 +982,85 @@ function importHerd(app) {
   });
   document.body.append(input);
   input.click();
+}
+
+// Chute day records (#141): collar fit checks. A collar is due when its last check is older than the ranch's interval.
+const DAY = 86400;
+const fitDue = (c, now, days) => c.fit_checked == null || now - c.fit_checked >= days * DAY;
+
+function chuteCard(app) {
+  const now = app.state.ranch_time, days = app.state.fit_check_days ?? 30;
+  const animals = app.state.collars.filter((c) => !c.retired && !c.spare);
+  if (!animals.length) return null;
+  const due = animals.filter((c) => fitDue(c, now, days));
+  return h("div", { class: "card" },
+    h("div", { class: "row", style: "margin:0" }, h("b", { class: "grow" }, "Collar fit checks"),
+      !viewOnly() && h("button", { onclick: () => chuteDay(app, animals, due) }, "Record a chute day")),
+    h("div", { class: due.length ? "warn" : "muted" }, due.length
+      ? `${due.length} of ${animals.length} due: not checked in the last ${days} days`
+      : `All ${animals.length} checked in the last ${days} days`),
+    !viewOnly() && h("div", { class: "row muted", style: "margin-bottom:0" }, "Check every",
+      h("input", { type: "number", min: 1, max: 365, value: days, style: "width:4.5em", "aria-label": "Days between fit checks",
+        onchange: async (e) => {
+          try { await api("chute/settings", { fit_check_days: +e.target.value }); toast("Saved"); app.refresh(true); }
+          catch (err) { toast(err.message); }
+        } }), "days"));
+}
+
+function chuteDay(app, animals, due) {
+  const now = app.state.ranch_time;
+  const today = new Date(now * 1000).toLocaleDateString("en-CA", { timeZone: "America/Denver" });
+  const chosen = new Set(due.map((c) => c.id));
+  const dialog = h("dialog", { class: "choose import", "aria-label": "Record a chute day" });
+  const finish = () => { dialog.close(); dialog.remove(); };
+  dialog.addEventListener("cancel", (e) => { e.preventDefault(); finish(); });
+  const day = h("input", { type: "date", value: today, max: today, "aria-label": "Date" });
+  const notes = h("input", { type: "text", maxlength: 300, placeholder: "Notes (optional): loosened two, one rubbing", "aria-label": "Notes" });
+  const go = h("button", { class: "primary" });
+  const count = () => { go.textContent = `Save ${chosen.size} fit check${chosen.size === 1 ? "" : "s"}`; go.disabled = !chosen.size; };
+  const boxes = [];
+  const row = (c) => {
+    const box = h("input", { type: "checkbox", checked: chosen.has(c.id), "aria-label": c.name,
+      onchange: (e) => { if (e.target.checked) chosen.add(c.id); else chosen.delete(c.id); count(); } });
+    boxes.push([c.id, box]);
+    return h("label", { class: "item imp" }, h("span", { class: "lead" }, box),
+      h("span", { class: "title" }, c.name, c.tag && h("span", { class: "muted" }, ` · ${c.tag}`)),
+      h("span", { class: "sub" }, c.fit_checked == null ? "never checked" : `checked ${ago(c.fit_checked, now)}`));
+  };
+  const all = (on) => { boxes.forEach(([id, b]) => { b.checked = on; if (on) chosen.add(id); else chosen.delete(id); }); count(); };
+  go.addEventListener("click", async () => {
+    go.disabled = true;
+    try {
+      await api("fit-checks", { collars: [...chosen], checked_on: day.value || today, notes: notes.value });
+      finish(); toast(`${chosen.size} fit check${chosen.size === 1 ? "" : "s"} saved`); app.refresh(true);
+    } catch (e) { toast(e.message); count(); }
+  });
+  const order = [...animals].sort((a, b) => (fitDue(b, now, app.state.fit_check_days ?? 30) - fitDue(a, now, app.state.fit_check_days ?? 30))
+    || a.name.localeCompare(b.name, undefined, { numeric: true }));
+  dialog.append(h("h2", {}, "Record a chute day"),
+    h("p", { class: "muted small" }, "Tick the collars you checked for fit. The ones due are ticked already."),
+    h("div", { class: "row", style: "margin:0 0 8px" }, h("button", { onclick: () => all(true) }, "All"), h("button", { onclick: () => all(false) }, "None")),
+    h("div", { class: "list" }, order.map(row)),
+    h("label", { class: "row", style: "margin:0 0 8px" }, h("span", { class: "grow" }, "Date"), day),
+    h("div", { class: "row", style: "margin:0 0 12px" }, notes),
+    h("div", { class: "row", style: "justify-content:flex-end;margin:0" }, h("button", { onclick: finish }, "Cancel"), go));
+  count();
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+function fitCard(app, c) {
+  const now = app.state.ranch_time, days = app.state.fit_check_days ?? 30;
+  const due = fitDue(c, now, days);
+  const left = c.fit_checked == null ? null : Math.ceil((c.fit_checked + days * DAY - now) / DAY);
+  return h("div", { class: "card" },
+    h("div", { class: "row", style: "margin:0" }, h("b", { class: "grow" }, "Collar fit"),
+      !viewOnly() && h("button", { onclick: async () => {
+        const note = prompt("Fit checked today. A note? (optional)", "");
+        if (note === null) return;
+        try { await api("fit-checks", { collars: [c.id], notes: note }); toast("Fit check saved"); animalSheet(app, c.id); app.refresh(true); }
+        catch (e) { toast(e.message); }
+      } }, "Checked today")),
+    h("div", { class: due ? "warn" : "muted" }, c.fit_checked == null ? "Never checked."
+      : `Checked ${ago(c.fit_checked, now)}. ${due ? "Due now." : `Next in ${left} day${left === 1 ? "" : "s"}.`}`));
 }

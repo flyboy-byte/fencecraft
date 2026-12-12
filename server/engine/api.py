@@ -23,7 +23,7 @@ from starlette.concurrency import run_in_threadpool
 
 from opcodec import Config
 
-from . import alerts, fences, groups, herd, importer, swap, learning, marks, moves, paddocks, research, rotation, sandbox, strips, training
+from . import alerts, chute, fences, groups, herd, importer, swap, learning, marks, moves, paddocks, research, rotation, sandbox, strips, training
 from .config import Settings
 from .db import VISITOR_FENCED, Database, RanchMissing, SandboxDatabase, get_meta, ranch_now, set_meta
 from .exports import CSV_SLOTS, RanchCSV, csv_cell
@@ -479,7 +479,8 @@ def create_app(settings: Settings) -> FastAPI:
     COLLAR = ("id, name, retired, lat, lon, state, zone, batt, temp, solar_mv, speed, flags, last_rx, last_fix, "
               "last_status, fence_running, audio_today, pulse_today, rssi, snr, "
               "(SELECT a.version FROM collar_fence a WHERE a.collar_id=collar.id) AS own_fence, group_id, tag, fence_off_at, fence_on_at, "
-              "fence_seen_at, firmware, spare, retired_reason, retired_on::text AS retired_on")
+              "fence_seen_at, firmware, spare, retired_reason, retired_on::text AS retired_on, "
+              "(SELECT max(f.checked_at) FROM fit_check f WHERE f.collar_id=collar.id) AS fit_checked")
 
     @app.get("/api/state", dependencies=app_api)
     def get_state(d: Database | SandboxDatabase = Depends(ranch_db)):
@@ -524,9 +525,10 @@ def create_app(settings: Settings) -> FastAPI:
             rot = rotation.status(conn)
             trained = training.status(conn)
             land = marks.land(conn)
+            fit_days = chute.fit_days(conn)
         online = bool(base) and base["ago"] is not None and base["ago"] <= settings.base_offline_s
         return {"ranch_time": now, "collars": collars, "fence": fence, "marks": marked, "paddocks": saved, "lanes": lanes, "move": move, "strip": strip, "rotation": rot,
-                "training": trained, "groups": herd_groups,
+                "training": trained, "groups": herd_groups, "fit_check_days": fit_days,
                 "land": land, "alerts_open": n_alerts,
                 "report_interval_min": cfg["settings"]["report_interval_min"] if cfg else Config(1).report_interval_min,
                 "base": {"online": online, "seen_s_ago": base["ago"] if base else None,
@@ -591,6 +593,55 @@ def create_app(settings: Settings) -> FastAPI:
         with d.connection() as conn:
             moves.delete_lane(conn, a, b)
         return {}
+
+    # ---- chute day records (#141) ----
+    @app.get("/api/chute", dependencies=app_api)
+    def chute_status(d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            return chute.fit_status(conn)
+
+    @app.post("/api/chute/settings", dependencies=edit_api)
+    def chute_settings(body: chute.FitDaysIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            out = {"fit_check_days": chute.set_fit_days(conn, body.fit_check_days)}
+        if isinstance(d, Database):
+            state["rev"] += 1
+        return out
+
+    @app.post("/api/fit-checks", status_code=201, dependencies=edit_api)
+    def fit_checks(body: chute.FitIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            out = chute.record_fit(conn, body)
+        if isinstance(d, Database):
+            state["rev"] += 1
+        return out
+
+    @app.get("/api/collars/{cid}/fit-checks", dependencies=app_api)
+    def collar_fit_checks(cid: int, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            collar_or_404(conn, cid)
+            return chute.fit_history(conn, cid)
+
+    @app.get("/api/paddocks/{paddock_id}/heights", dependencies=app_api)
+    def paddock_heights(paddock_id: int, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            return chute.heights(conn, paddock_id)
+
+    @app.post("/api/paddocks/{paddock_id}/heights", status_code=201, dependencies=edit_api)
+    def add_paddock_height(paddock_id: int, body: chute.HeightIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            out = chute.add_height(conn, paddock_id, body)
+        if isinstance(d, Database):
+            state["rev"] += 1
+        return out
+
+    @app.delete("/api/paddocks/{paddock_id}/heights/{height_id}", status_code=204, dependencies=edit_api)
+    def remove_paddock_height(paddock_id: int, height_id: int, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            chute.remove_height(conn, paddock_id, height_id)
+        if isinstance(d, Database):
+            state["rev"] += 1
+        return Response(status_code=204)
 
     @app.post("/api/herd/import/preview", dependencies=edit_api)
     async def import_herd_preview(request: Request, d: Database | SandboxDatabase = Depends(ranch_db)):
