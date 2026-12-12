@@ -221,8 +221,9 @@ def on_status(conn, collar: int, t: int, s, valid: bool):
         clear(conn, "gps_lost", collar)
 
 
-def heard(conn, collar: int):
-    clear(conn, "collar_silent", collar)
+def heard(conn, collar: int, rx_time: int):
+    # Upload time is not reception time: an offline backlog cannot resolve a later silence.
+    clear(conn, "collar_silent", collar, before=rx_time)
 
 
 def report_interval_min(conn) -> int:
