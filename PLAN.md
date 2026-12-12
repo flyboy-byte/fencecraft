@@ -31,7 +31,10 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
 3. **Safety rules: cue behaviour is parked until hardware** (#135, 2026-12-11). Evidence, models and the tests that
    settle it: `firmware/docs/cue-behaviour-open.md`. Nothing to do now except keep hardware neutral to it. Still to
    walk with the owner: the exposure caps and the fault/equipment layer (SPEC §7).
-4. **Phone collar on a phone:** the owner sideloads 0.3.0 and carries it for a day; we read the report.
+4. **Phone collar on a phone:** first GPS log read (2026-12-11, 13 h, 5-minute interval, phone in a pocket, mostly no sky view: 133 of 158
+   attempts timed out with 0 satellites). Sky-view fixes: median 3.9 s to a fix (p90 12 s), 0 of 21 at 5 m or better (best 7.1 m, phone-reported
+   accuracy, phone has network help). Not a collar test. Next: a few hours outdoors with sky view, ideally walking a real fence. The raw log
+   stays out of the repo (it holds real locations).
 5. **Wio tracker, no pulse (settles comms, #136):** two Wio L1s ($58; one collar, one base radio on USB, `firmware/base_l1/`) for GPS,
    current and range (SF9 vs SF8). Order list: `hardware/collar/bom.py`. Check the Wio pads (HIT, VCAP, ARM, FIRE)
    in hand; then add HIT and the pads to `hardware/stimulus/pinmap.csv`. At the same spots, log LTE signal at collar height (phone locked to LTE).
