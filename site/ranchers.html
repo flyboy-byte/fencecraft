@@ -4,11 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fencecraft for ranchers (draft)</title>
-<meta name="claude:search" content="A draft landing page for ranchers about Fencecraft, an open-source GPS virtual-fence collar for cattle at the prototype stage. It explains the problem, how the collar and ranch base work, the welfare limits, renders of the whole collar, its insides and the pulse board, what runs today and what does not, the pricing direction, common questions, and what to tell the team. A pasture map illustration with a dashed virtual fence leads a deep green first screen with orange accents.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 18 L8 6 L13 15 L17 9 L21 18 Z' fill='%23e8771c'/%3E%3C/svg%3E">
 <meta name="description" content="Fencecraft: solar GPS virtual-fence collars for cattle that you buy once and own. Prototype stage, with a simulated ranch you can try today.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#121713);--alt:light-dark(#f3f0e6,#1a211b);--ink:light-dark(#1c231d,#ece8dc);--soft:light-dark(#4d574e,#b8b6aa);--line:light-dark(#d9d3c2,#2f3a31);--deep:#22382a;--deep-ink:#f1eee2;--grass:#c8b77c;--acc:#e8771c;--acc-ink:light-dark(#a94f0a,#f39a4c);--ok:light-dark(#2f6b3f,#7fc08f);--wip:light-dark(#9a6a00,#e2b553);--no:light-dark(#8a3b2a,#e48b74)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -101,7 +98,7 @@ footer{background:#18261c;color:#bdb9a8;padding:28px 0;font-size:14.5px}
 </style>
 </head>
 <body>
-<div class="draft"><div class="wrap">Draft page for ranchers. The demo link and contact details are still to be chosen.</div></div>
+<div class="draft"><div class="wrap">Prototype. The working demo has a simulated herd: <a href="https://ranch.flyboybyte.com/mine" style="color:inherit;text-decoration:underline">try it on your phone &rarr;</a></div></div>
 
 <header><div class="wrap">
   <a class="brand" href="#top"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 L8 6 L13 15 L17 9 L21 18 Z" fill="#e8771c"/></svg>Fencecraft</a>
@@ -115,7 +112,7 @@ footer{background:#18261c;color:#bdb9a8;padding:28px 0;font-size:14.5px}
     <p class="lede">Fencecraft is a solar GPS collar that keeps cattle inside a fence you draw on a map. You buy the collars and the ranch base once, and they keep working without a monthly fee.</p>
     <div class="status"><b>Honest status: prototype.</b> The ranch app and the collar's software run today on a simulated herd. No collar has been built yet, and no cow has worn one. We're looking for a few ranchers to try the simulated ranch and tell us what's missing.</div>
     <div class="ctas">
-      <a class="btn primary" href="#try">Try the simulated ranch</a>
+      <a class="btn primary" href="https://ranch.flyboybyte.com/mine">Try the simulated ranch</a>
       <a class="btn" href="#talk">Tell us about your place</a>
     </div>
   </div>
@@ -162,7 +159,7 @@ footer{background:#18261c;color:#bdb9a8;padding:28px 0;font-size:14.5px}
 
 <section><div class="wrap">
   <h2>Cross-fence is expensive. Virtual fence is mostly rented.</h2>
-  <p class="sub">Splitting pasture with wire for rotational grazing costs a lot and is slow to change once it's up. The virtual-fence collars on the market do the job, but most of them charge a yearly fee for every collar, and some need towers or cell coverage that a lot of range doesn't have.</p>
+  <p class="sub">Splitting pasture with wire for rotational grazing costs a lot and is slow to change once it's up. The virtual-fence collars on the market do the job, but many of them charge a recurring fee for every collar, and some need towers or cell coverage that a lot of range doesn't have.</p>
   <p>Fencecraft goes after the same job with gear you own outright and can fix yourself.</p>
 </div></section>
 
@@ -194,8 +191,8 @@ footer{background:#18261c;color:#bdb9a8;padding:28px 0;font-size:14.5px}
   <div class="ladder">
     <div class="step"><div><b>Grazing inside</b><div class="bar" style="width:4%;opacity:.4"></div></div><span>Nothing happens.</span></div>
     <div class="step"><div><b>Near the line, heading out</b><div class="bar" style="width:40%"></div></div><span>A tone that rises for several seconds.</span></div>
-    <div class="step"><div><b>Still heading out</b><div class="bar" style="width:75%"></div></div><span>One small pulse, with its energy capped by the circuit itself. Only a couple per escape, and a daily limit.</span></div>
-    <div class="step"><div><b>She kept going</b><div class="bar" style="width:100%;background:var(--line)"></div></div><span>The collar stops cueing and you get an alert. She's never chased back.</span></div>
+    <div class="step"><div><b>Still heading out</b><div class="bar" style="width:75%"></div></div><span>One small pulse, with its energy capped. How many a cow can get is still being set with the hardware.</span></div>
+    <div class="step"><div><b>She kept going</b><div class="bar" style="width:100%;background:var(--line)"></div></div><span>You get an alert.</span></div>
   </div>
   <p class="note" style="margin-top:14px">These are design limits written into the collar's software and circuit. They have not been tested on an animal yet.</p>
   <h3 style="margin-top:28px">Never, by design</h3>
@@ -299,7 +296,7 @@ footer{background:#18261c;color:#bdb9a8;padding:28px 0;font-size:14.5px}
     <details><summary>Does it need cell service?</summary><p>Not at the cow. Collars talk to the base on your place by radio. The base needs some internet, such as a home line, Starlink or cell, to reach your phone.</p></details>
     <details><summary>How far does the radio reach?</summary><p>Not measured yet. Range tests come with the first real collars. Where one base can't cover the place, small solar repeaters are planned.</p></details>
     <details><summary>How long does the battery last?</summary><p>Not measured yet. Each collar has two rechargeable cells and a small solar panel to keep them charged.</p></details>
-    <details><summary>How heavy is it?</summary><p>About 1.7 pounds as drawn for the top box and counterweight, before the strap. Nothing has been weighed yet, because nothing has been built.</p></details>
+    <details><summary>How heavy is it?</summary><p>Not known yet. Nothing has been built or weighed, and the weight depends on parts we haven't bought.</p></details>
     <details><summary>How do cattle learn it?</summary><p>The app has a training week setting for new cattle. How they take to these particular tones hasn't been tested, and that's one of the first things field trials will answer.</p></details>
   </div>
 </div></section>
