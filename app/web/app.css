@@ -94,6 +94,9 @@ button.link { border: 0; background: none; padding: 0; min-height: 0; font: inhe
 /* demo visitors: one bar. The head count is on the card; the base pill shows only when something is wrong. */
 header:has(#demo:not([hidden])) :is(#summary, #clock, .pill.ok) { display: none; }
 @media (max-width: 360px) { header:has(#demo:not([hidden])) .brand { font-size: 0; } }
+/* A connection warning on a phone next to the demo buttons: the dot alone, so the header never runs off the screen
+   (2026-12-12: 490 px wide on a 390 px phone). The banner under the header says what is wrong. */
+@media (max-width: 480px) { header:has(#demo:not([hidden])) .pill:not(.ok) { font-size: 0; gap: 0; padding: 7px; } }
 
 /* ---- dialogs ---- */
 dialog { border: 0; border-radius: var(--r-lg); background: var(--card); color: inherit; box-shadow: var(--shadow-float); }
