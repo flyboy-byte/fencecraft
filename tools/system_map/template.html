@@ -23,6 +23,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
 .band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
 .in{max-width:1320px;margin:0 auto}
+.topbar{position:sticky;top:0;z-index:12;background:color-mix(in srgb,var(--mask2) 94%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,255,255,.1);padding:0 max(4vw,16px)}
+.tb{max-width:1320px;margin:0 auto;display:flex;align-items:center;gap:8px;min-height:52px}
+.tb .back,.tb .brandm{color:var(--silk);font:700 16px "Chakra Petch",sans-serif;text-decoration:none;padding:10px 4px;white-space:nowrap}
+.jump{margin-left:auto;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.jump a{color:var(--silk2);text-decoration:none;font-size:15px;padding:12px 10px;white-space:nowrap;border-radius:8px}
+.jump a:hover,.jump a:focus-visible{color:var(--silk);background:rgba(255,255,255,.08)}
+.jump a:focus-visible,.tb .back:focus-visible,.tabs button:focus-visible{outline:3px solid var(--cu);outline-offset:1px}
+.canvas,section,#map{scroll-margin-top:60px}
 .top{background:var(--mask);color:var(--silk);padding-bottom:6px}
 .top p{color:var(--silk2)}
 .lede{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;font-size:15px}
@@ -33,12 +41,19 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 /* map */
 .mapband{background:var(--mask2);color:var(--silk);padding-top:0}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 0}
-.crumb{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-family:"Chakra Petch",sans-serif;font-size:18px;margin-right:auto}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:rgba(0,0,0,.25);border-radius:12px;padding:4px;margin-right:auto;min-width:min(100%,420px)}
+.tabs button{min-height:44px;border:0;border-radius:9px;background:none;color:var(--silk2);font:600 15px "IBM Plex Sans",sans-serif;padding:6px 4px;white-space:nowrap;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
+.tabs button small{font-size:12px;font-weight:400;opacity:.8}
+.tabs button[aria-current]{background:var(--silk);color:var(--mask2)}
+@media(max-width:700px){.tabs button{font-size:14px}.bar .tabs{flex:1 1 100%}.lvls{width:100%}.lvls .chip{flex:1 1 auto;padding:8px 10px}}
 .crumb button{background:none;border:0;padding:8px 6px;min-height:44px;color:var(--silk2);font-weight:600}
 .crumb button[aria-current]{color:var(--silk)}
 .crumb i{color:var(--silk2);font-style:normal}
 .chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:22px;padding:8px 14px;min-height:44px;font-size:15px;color:var(--silk)}
-.chip[aria-pressed=true]{background:var(--silk);color:var(--mask2);border-color:var(--silk)}
+.chip{background:none;color:var(--silk2);border-color:rgba(255,255,255,.2);font-size:14px}
+.chip::before{content:"";display:inline-block;width:14px;height:14px;border-radius:4px;border:2px solid currentColor;margin-right:8px;vertical-align:-2px}
+.chip[aria-pressed=true]{color:var(--silk);border-color:rgba(255,255,255,.45)}
+.chip[aria-pressed=true]::before{background:var(--safe);border-color:var(--safe);box-shadow:inset 0 0 0 2px #0b3d24}
 .lvls{display:flex;gap:6px;flex-wrap:wrap}
 .walk{background:rgba(0,0,0,.25);border-radius:12px;padding:12px 14px;margin-bottom:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center}
 .wtop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center}
@@ -49,6 +64,14 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px soli
 .walk .ctl button:disabled{opacity:.35;cursor:default}
 .walk .ctl span{font-size:14px;color:var(--silk2);min-width:3.5em;text-align:center}
 @media(max-width:600px){.walk{grid-template-columns:minmax(0,1fr)}.wtop{grid-template-columns:minmax(0,1fr)}.walk .ctl{justify-content:space-between}.walk .ctl button{flex:1;max-width:120px}}
+.wend,.wtitle{display:none}
+.wtitle{font:700 15px "Chakra Petch",sans-serif;color:var(--silk2);grid-row:1}
+@media(max-width:700px){
+ .walk.dock{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:16px 16px 0 0;z-index:15;background:#06281a;box-shadow:0 -8px 30px rgba(0,0,0,.45);padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));max-height:40vh;overflow:auto;gap:6px}
+ .walk.dock .wtop{display:none}.walk.dock .wtitle{display:block}.walk.dock .wend{display:block}
+ .walk.dock .say{font-size:15px;min-height:0}
+ body.docked{padding-bottom:40vh}
+}
 .walk .say{grid-column:1/-1;font-size:16px;line-height:1.5;color:var(--silk);min-height:3em}
 .walk .say b{color:var(--cu)}
 .walk .note{grid-column:1/-1;font-size:13px;color:var(--silk2);margin-top:-6px}
@@ -134,6 +157,7 @@ details.bl summary span{font:400 14px "IBM Plex Sans",sans-serif;color:var(--mut
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
+<div class="topbar"><div class="tb"><!--back--><nav class="jump" aria-label="On this page"><a href="#map">Map</a><!--owner--><a href="#decisions">Decisions</a><!--/owner--><a href="#unknowns">Unknowns</a><a href="#parts">Parts</a></nav></div></div>
 
 <header class="band top">
 <div class="in">
@@ -145,16 +169,17 @@ details.bl summary span{font:400 14px "IBM Plex Sans",sans-serif;color:var(--mut
 <section class="band mapband" id="map">
 <div class="in">
 <div class="bar">
-<nav class="crumb" id="crumb" aria-label="Level"></nav>
+<nav class="tabs" id="crumb" aria-label="Level"></nav>
 <div class="lvls" role="group" aria-label="Show on the map">
-<button class="chip" id="ov-status" aria-pressed="true">Status</button>
-<!--owner--><button class="chip" id="ov-dec" aria-pressed="true">Decisions</button><!--/owner-->
-<button class="chip" id="ov-unk" aria-pressed="true">Unknowns</button>
+<button class="chip" id="ov-status" aria-pressed="true">Status dots</button>
+<!--owner--><button class="chip" id="ov-dec" aria-pressed="true">Decision badges</button><!--/owner-->
+<button class="chip" id="ov-unk" aria-pressed="true">Unknown badges</button>
 </div>
 </div>
-<div class="walk">
+<div class="walk" id="walk">
 <div class="wtop"><label for="wsel">Walkthrough</label><select id="wsel"></select></div>
-<div class="ctl"><button id="wprev" aria-label="Previous step">‹</button><span id="wpos"></span><button id="wnext" aria-label="Next step">›</button></div>
+<div class="ctl"><button id="wprev" aria-label="Previous step">‹</button><span id="wpos"></span><button id="wnext" aria-label="Next step">›</button><button id="wend" class="wend" aria-label="End the walkthrough">×</button></div>
+<div class="wtitle" id="wtitle"></div>
 <div class="say" id="wsay" aria-live="polite"></div>
 <div class="note" id="wnote"></div>
 </div>
@@ -506,9 +531,9 @@ function draw(){
 }
 
 function crumbs(){
- const path=S.l==='system'?['system']:S.l==='collar'?['system','collar']:['system','collar','board'];
- $('crumb').innerHTML=path.map((l,i)=>`${i?'<i>›</i>':''}<button data-l="${l}" ${l===S.l?'aria-current="page"':''}>${L[l].name}</button>`).join('');
- const map={system:'Tap a block to read it. The collar has more inside: open it.',collar:'The pulse board has more inside: open it. Crumbs above go back up.',board:'Every block lists its parts. Crumbs above go back up.'};
+ const tl={system:['System','whole ranch'],collar:['Collar','inside it'],board:['Pulse board','part by part']};
+ $('crumb').innerHTML=['system','collar','board'].map(l=>`<button data-l="${l}" ${l===S.l?'aria-current="page"':''}>${tl[l][0]}<small>${tl[l][1]}</small></button>`).join('');
+ const map={system:'Tap a block to read it. The collar has more inside.',collar:'Tap a block to read it. The pulse board has more inside.',board:'Tap a block for how it works and its parts.'};
  $('hint').textContent=map[S.l];
  $('about').textContent=L[S.l].about;
 }
@@ -545,16 +570,18 @@ function walk(){
  $('wpos').textContent=has?`${S.i+1} / ${w.steps.length}`:'';
  $('wsay').innerHTML=has?w.steps[S.i].x:'Pick one to light up its path step by step. The map follows it between levels.';
  $('wnote').textContent=has&&w.note?w.note:'';
+ $('wtitle').textContent=has?w.t:'';
+ const dock=has&&innerWidth<=700;$('walk').classList.toggle('dock',dock);document.body.classList.toggle('docked',dock);
 }
 
 function go(l,sel=null){S.l=l;S.sel=sel;if(location.hash.slice(1)!==l)history.replaceState(null,'','#'+l);render();}
 function focus(ids,sel){
  const c=$('canvas'),narrow=innerWidth<1100;
- if(sel&&narrow)c.scrollIntoView({block:'start'});if(c.scrollWidth<=c.clientWidth+4&&c.scrollHeight<=c.clientHeight+4)return;
+ if(narrow)c.scrollIntoView({block:'start'});if(c.scrollWidth<=c.clientWidth+4&&c.scrollHeight<=c.clientHeight+4)return;
  const ns=ids.map(i=>node(S.l,i)).filter(Boolean);if(!ns.length)return;
  const vb=L[S.l].vb,k=$('svg').clientWidth/vb[2];
  const x0=Math.min(...ns.map(n=>n.x)),x1=Math.max(...ns.map(n=>n.x+n.w)),y0=Math.min(...ns.map(n=>n.y)),y1=Math.max(...ns.map(n=>n.y+n.h));
- c.scrollTo({left:((x0+x1)/2-vb[0])*k-c.clientWidth/2,top:((y0+y1)/2-vb[1])*k-c.clientHeight*(sel&&narrow?.14:.5),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+ c.scrollTo({left:((x0+x1)/2-vb[0])*k-c.clientWidth/2,top:((y0+y1)/2-vb[1])*k-c.clientHeight*(narrow?(sel?.14:.3):.5),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 }
 function render(){draw();crumbs();panel();walk();const st=S.w>=0?W[S.w].steps[S.i]:null;if(st&&st.l===S.l)focus(st.n);else if(S.sel)focus([S.sel],true);}
 
@@ -582,6 +609,7 @@ for(const k of ['status','dec','unk']){const b=$('ov-'+k);if(!b)continue;b.addEv
 $('wsel').innerHTML='<option value="-1">Choose a walkthrough</option>'+W.map((w,i)=>`<option value="${i}">${esc(w.t)}</option>`).join('');
 const stepTo=i=>{S.i=i;const st=W[S.w].steps[i];S.sel=null;if(S.l!==st.l)go(st.l);else render();};
 $('wsel').addEventListener('change',ev=>{S.w=+ev.target.value;if(S.w<0){render();return;}stepTo(0);});
+$('wend').addEventListener('click',()=>{S.w=-1;$('wsel').value='-1';render();});
 $('wprev').addEventListener('click',()=>{if(S.w>=0&&S.i>0)stepTo(S.i-1);});
 $('wnext').addEventListener('click',()=>{if(S.w>=0&&S.i<W[S.w].steps.length-1)stepTo(S.i+1);});
 document.addEventListener('keydown',ev=>{if(S.w<0||ev.target.closest('select'))return;if(ev.key==='ArrowRight')$('wnext').click();if(ev.key==='ArrowLeft')$('wprev').click();if(ev.key==='Escape'&&S.sel){S.sel=null;render();}});

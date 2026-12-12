@@ -37,7 +37,7 @@ PUBLIC = [
     ('<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">',
      '<style>@font-face{font-family:Fraunces;src:url(fonts/fraunces-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}'
      '@font-face{font-family:Inter;src:url(fonts/inter-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}</style>'),
-    ('<h1>', '<p style="margin:0 0 14px"><a href="builders.html" style="color:var(--silk2)">‹ Fencecraft for builders</a></p>\n<h1>'),
+    ("<!--back-->", '<a class="back" href="builders.html">‹ Builders</a>'),
 ]
 
 
@@ -58,6 +58,7 @@ def build(owner: bool) -> str:
     s = (HERE / "template.html").read_text()
     s = s.replace("__PARTS__", json.dumps(parts(), ensure_ascii=False).replace("</", "<\\/"))
     if owner:
+        s = s.replace("<!--back-->", '<span class="brandm">Fencecraft</span>')
         return s.replace("<!--owner-->", "").replace("<!--/owner-->", "").replace("/*owner*/", "").replace("/*/owner*/", "")
     for a, b in PUBLIC:
         if s.count(a) != 1:

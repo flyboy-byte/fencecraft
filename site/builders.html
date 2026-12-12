@@ -12,7 +12,9 @@
 <header class="top"><div class="wrap">
   <a class="brand" href="./"><svg viewBox="0 0 24 24"><path d="M3 18 L8 6 L13 15 L17 9 L21 18 Z" fill="currentColor" opacity=".85"/></svg>Fencecraft</a>
   <nav><a href="./">For ranchers</a><a href="manual.html">Manual</a><a href="system.html">System map</a><a class="hide-sm" href="#how">How it works</a><a href="https://demo.fencecraft.flyboybyte.com/mine">Try it</a><a href="https://github.com/flyboy-byte/fencecraft">GitHub</a></nav>
+  <details class="mnav"><summary><svg class="ic-m" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4h14M2 9h14M2 14h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="ic-x" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Menu</summary><div class="mlist"><a href="./">For ranchers</a><a href="builders.html">For builders</a><a href="manual.html">Manual</a><a href="system.html">System map</a><a href="https://demo.fencecraft.flyboybyte.com/mine">Try it</a><a href="https://github.com/flyboy-byte/fencecraft">GitHub</a></div></details>
 </div></header>
+<script>{const m=document.querySelector('.mnav');if(m){m.addEventListener('click',e=>{if(e.target.closest('.mlist a'))m.open=false});document.addEventListener('click',e=>{if(m.open&&!m.contains(e.target))m.open=false});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&m.open){m.open=false;m.querySelector('summary').focus()}})}}</script>
 
 <main>
 <div class="wrap hero">
