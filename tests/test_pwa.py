@@ -199,8 +199,10 @@ def test_herd_search_keeps_focus_and_filters_without_a_network_round_trip(phone_
     assert page.evaluate("window.searchRequests") == 0
 
 
-def test_phone_archived_paddock_records_open_from_more(phone_page):
+@pytest.mark.parametrize("width", [390, 412])
+def test_phone_archived_paddock_records_open_from_more(phone_page, width):
     playwright, page, url = phone_page
+    page.set_viewport_size({"width": width, "height": 850})
     from test_engine import square
     with httpx.Client(base_url=url) as client:
         token = client.post("/api/login", json={"password": "ranch-password"}).json()["token"]
@@ -220,8 +222,14 @@ def test_phone_archived_paddock_records_open_from_more(phone_page):
     dialog.get_by_role("button", name="Old North").click()
     playwright.expect(dialog).not_to_be_visible()
     sheet = page.locator("#sheet")
-    playwright.expect(sheet.get_by_text("Archived: retained for grazing records, not available for new plans.", exact=True)).to_be_visible()
+    playwright.expect(sheet.get_by_text("Archived: retained for grazing records, not available for new plans. Dotted gray outline on the map.", exact=True)).to_be_visible()
     playwright.expect(sheet.locator("textarea")).to_be_disabled()
     playwright.expect(sheet.get_by_role("button", name="Edit shape", exact=True)).to_have_count(0)
     playwright.expect(sheet.get_by_role("link", name="Download this paddock's grazing record (CSV)")).to_be_visible()
+    geometry = page.evaluate("() => window.openPasture.map.map.getSource('archive').serialize().data.features[0].geometry")
+    assert geometry["type"] == "Polygon"
+    assert geometry["coordinates"][0][0] == geometry["coordinates"][0][-1]
+    assert not page.evaluate("document.documentElement.scrollWidth > innerWidth")
+    sheet.get_by_role("button", name="Close", exact=True).click()
+    assert page.evaluate("() => window.openPasture.map.map.getSource('archive').serialize().data.features") == []
     assert not errors
