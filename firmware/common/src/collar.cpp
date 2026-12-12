@@ -281,10 +281,11 @@ void Collar::check_return(uint64_t now) {
 void Collar::maybe_switch_fence(uint64_t now) {
   if (!pending_.valid || !have_time_) return;
   if (now_time_s(now) < pending_.active_from) return;
+  // Keep the durable pending copy until the active slot can take it. A reboot must not lose an ACKed fence.
+  if (!save_fence(NV_FENCE, pending_)) return;
   fence_ = pending_;
   pending_.valid = false;
   on_outer_ = false;
-  save_fence(NV_FENCE, fence_);
   save_fence(NV_FENCE_PENDING, pending_);
   hd_.reset();
   trk_.reset();
@@ -568,10 +569,13 @@ void Collar::on_downlink(const FrameHeader& h, const uint8_t* p, size_t n, uint6
       } else {
         st = asm_.commit(c, scratch_);
         if (st == ACK_OK) {
-          pending_ = scratch_;
-          save_fence(NV_FENCE_PENDING, pending_);
-          asm_.reset();
-          maybe_switch_fence(now);
+          if (save_fence(NV_FENCE_PENDING, scratch_)) {
+            pending_ = scratch_;
+            asm_.reset();
+            maybe_switch_fence(now);
+          } else {
+            st = ACK_REJECTED;
+          }
         }
       }
       ack_out_ = Ack{MT_FENCE_COMMIT, st, c.version};
@@ -604,15 +608,18 @@ void Collar::on_downlink(const FrameHeader& h, const uint8_t* p, size_t n, uint6
       Config c;
       uint8_t st = ACK_REJECTED;
       if (c.decode(p, n) && config_valid(c)) {  // rejected whole, never clamped
-        cfg_ = c;
-        cfg_until_ = c.ttl_q ? now + uint64_t(c.ttl_q) * 900000u : 0;
+        bool saved = true;
         if (!c.ttl_q) {
           uint8_t b[Config::kLen];
-          cfg_.encode(b);
-          hal_->nv_save(NV_CONFIG, b, Config::kLen);
+          c.encode(b);
+          saved = hal_->nv_save(NV_CONFIG, b, Config::kLen);
         }
-        st = ACK_OK;
-        schedule_status(now);
+        if (saved) {
+          cfg_ = c;
+          cfg_until_ = c.ttl_q ? now + uint64_t(c.ttl_q) * 900000u : 0;
+          st = ACK_OK;
+          schedule_status(now);
+        }
       }
       ack_out_ = Ack{MT_CONFIG, st, c.version};
       pending_ack_ = true;
@@ -639,7 +646,8 @@ void Collar::handle_rx(uint64_t now) {
     base_guard_.accept(fc);
     uint8_t fb[4];  // downlinks are rare (a few an hour), so saving each one is cheap on flash
     put_u32(fb, fc);
-    hal_->nv_save(NV_BASE_FC, fb, 4);
+    // A command accepted without its replay watermark could be replayed after a reset.
+    if (!hal_->nv_save(NV_BASE_FC, fb, 4)) continue;
     if (h.flags & F_MORE) radio.extend_rx(400);
     on_downlink(h, pl, size_t(pn), now);
   }

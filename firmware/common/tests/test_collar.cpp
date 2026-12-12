@@ -63,8 +63,10 @@ struct FakeCollarHal : CollarHal, RadioHal, StimHal {
     return true;
   }
   uint32_t rand32() override { return 12345; }
+  std::vector<std::vector<uint8_t>> sent_frames;
   std::vector<uint64_t> sent;  // when each frame went out
-  bool send(const uint8_t*, size_t) override {
+  bool send(const uint8_t* frame, size_t len) override {
+    sent_frames.emplace_back(frame, frame + len);
     sent.push_back(now);
     tx_end = now + 100;
     return true;
@@ -137,6 +139,72 @@ struct Run {
     }
   }
 };
+
+// Exercise the encrypted receive path and decode the collar's actual acknowledgement.
+void deliver(Run& r, uint8_t type, const uint8_t* payload, size_t len, uint32_t counter) {
+  Aes128 key;
+  const uint8_t zero[16] = {0};
+  key.set_key(zero);
+  FrameHeader h;
+  h.type = type;
+  h.src = 1;
+  h.dst = 7;
+  uint8_t frame[kMaxFrame];
+  const size_t n = frame_seal(key, h, counter, DIR_DOWN, payload, len, frame);
+  r.h.rxq.emplace_back(frame, frame + n);
+  r.next = r.h.now;
+}
+
+Ack last_ack(const Run& r) {
+  Aes128 key;
+  const uint8_t zero[16] = {0};
+  key.set_key(zero);
+  for (auto it = r.h.sent_frames.rbegin(); it != r.h.sent_frames.rend(); ++it) {
+    FrameHeader h;
+    if (!header_read(it->data(), it->size(), h) || h.type != MT_ACK) continue;
+    uint8_t payload[kMaxPayload];
+    const int n = frame_open(key, it->data(), it->size(), h.fc_lo, DIR_UP, payload);
+    Ack ack;
+    if (n >= 0 && ack.decode(payload, size_t(n))) return ack;
+  }
+  CHECK(false);
+  return Ack{0, ACK_REJECTED, 0};
+}
+
+void deliver_config(Run& r, uint16_t version, uint32_t counter, bool training = true) {
+  Config c;
+  c.version = version;
+  c.training = training;
+  uint8_t payload[Config::kLen];
+  c.encode(payload);
+  deliver(r, MT_CONFIG, payload, sizeof payload, counter);
+}
+
+void deliver_fence(Run& r, uint32_t counter) {
+  FakeCollarHal source;
+  source.store_fence(NV_FENCE, 200, 9, 1000100);
+  const auto& record = source.nv[NV_FENCE];
+  const size_t len = record.size() - 8;
+  const uint8_t total = uint8_t((len + kChunkData - 1) / kChunkData);
+  for (uint8_t i = 0; i < total; ++i) {
+    FenceChunk chunk;
+    chunk.version = 9;
+    chunk.idx = i;
+    chunk.total = total;
+    const size_t offset = size_t(i) * kChunkData;
+    chunk.len = uint8_t(len - offset < kChunkData ? len - offset : kChunkData);
+    std::memcpy(chunk.data, record.data() + 8 + offset, chunk.len);
+    uint8_t payload[kMaxPayload];
+    const size_t n = chunk.encode(payload);
+    deliver(r, MT_FENCE_CHUNK, payload, n, counter++);
+  }
+  FenceCommit commit;
+  commit.version = 9;
+  commit.crc = get_u32(record.data() + 4);
+  uint8_t payload[FenceCommit::kLen];
+  commit.encode(payload);
+  deliver(r, MT_FENCE_COMMIT, payload, sizeof payload, counter);
+}
 
 }  // namespace
 
@@ -558,4 +626,89 @@ TEST(collar_moving_fence_holds_her_on_the_outer_ring) {
   r.h.x_m = 400;  // and out through the outer ring
   r.go(120);
   CHECK(r.c.state() == CueState::ESCAPED);
+}
+
+// Persistent commands must survive reboot before ACK_OK can release the base's copy.
+TEST(collar_config_flash_failure_is_rejected_and_retry_survives_reboot) {
+  static Run r;
+  r.boot();
+  r.go(10);
+  r.h.fail_key = NV_CONFIG;
+  deliver_config(r, 9, 100);
+  r.go(5);
+  CHECK_EQ(last_ack(r).status, ACK_REJECTED);
+  CHECK_EQ(r.c.config().version, Config().version);
+  r.h.fail_key = -1;
+  deliver_config(r, 9, 101);
+  r.go(5);
+  CHECK_EQ(last_ack(r).status, ACK_OK);
+  r.c = Collar();
+  r.boot();
+  CHECK_EQ(r.c.config().version, 9);
+  CHECK(r.c.config().training);
+}
+
+TEST(collar_pending_fence_flash_failure_is_rejected_and_retry_survives_reboot) {
+  static Run r;
+  r.h.store_fence(NV_FENCE, 100, 4, 0);
+  r.boot();
+  r.go(10);
+  r.h.fail_key = NV_FENCE_PENDING;
+  deliver_fence(r, 100);
+  r.go(5);
+  CHECK_EQ(last_ack(r).status, ACK_REJECTED);
+  CHECK(!r.c.fence_pending());
+  r.h.fail_key = -1;
+  deliver_fence(r, 200);
+  r.go(5);
+  CHECK_EQ(last_ack(r).status, ACK_OK);
+  CHECK(r.c.fence_pending());
+  r.c = Collar();
+  r.boot();
+  r.go(110);
+  CHECK_EQ(r.c.fence_version(), 9);
+}
+
+TEST(collar_activation_flash_failure_keeps_the_stored_pending_fence) {
+  static Run r;
+  r.h.store_fence(NV_FENCE, 100, 4, 0);
+  r.h.store_fence(NV_FENCE_PENDING, 200, 9, 1000015);
+  r.boot();
+  r.h.fail_key = NV_FENCE;
+  r.go(30);
+  CHECK_EQ(r.c.fence_version(), 4);
+  CHECK(r.c.fence_pending());
+  r.c = Collar();
+  r.boot();
+  r.go(5);
+  CHECK(r.c.fence_pending());
+  r.h.fail_key = -1;
+  r.go(5);
+  CHECK_EQ(r.c.fence_version(), 9);
+  CHECK(!r.c.fence_pending());
+  r.c = Collar();
+  r.boot();
+  r.go(5);
+  CHECK_EQ(r.c.fence_version(), 9);
+}
+
+TEST(collar_counter_flash_failure_does_not_apply_a_replayable_command) {
+  static Run r;
+  r.boot();
+  r.go(10);
+  deliver_config(r, 2, 100, false);
+  r.go(5);
+  r.h.fail_key = NV_BASE_FC;
+  deliver_config(r, 3, 101);
+  r.go(5);
+  CHECK_EQ(r.c.config().version, 2);
+  r.h.fail_key = -1;
+  deliver_config(r, 4, 102, false);
+  r.go(5);
+  CHECK_EQ(r.c.config().version, 4);
+  r.c = Collar();
+  r.boot();
+  deliver_config(r, 3, 101);
+  r.go(5);
+  CHECK_EQ(r.c.config().version, 4);
 }
