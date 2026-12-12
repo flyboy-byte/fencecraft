@@ -1,5 +1,8 @@
 # Shrinking the pulse board and the collar: ideas (2026-12-12)
 
+> **RESEARCH, not a plan.** Nothing here is decided, ordered or built. It feeds the standing direction "get smaller"
+> (PLAN, Now). An idea becomes work only through the owner and a row in `docs/decisions.md`.
+
 PROPOSED (Claude), paper only: nothing measured, nothing decided. The owner asked for theory on making the pulse board and
 the whole collar "drastically smaller" and chose to keep it here (question tool, 2026-12-12). Each idea that touches a
 decision row (#113, #116, #136, #138) is the owner's call.

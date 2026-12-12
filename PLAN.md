@@ -19,6 +19,9 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
   Has the firmware from #124 and #131/#132, spare collars, grazing records from sent fences, unknown sensor readings.
   Live vhost: the app's files have their own rate limit (owner OK, 2026-12-12; backup in `/var/backups/open-pasture/`), so a
   fresh visit's first `/api/state` is no longer 429.
+- **Direction: smaller** (owner, 2026-12-12: "keep the getting smaller mood"; #138: "If anything, shrink it"). Every
+  hardware step asks what it does to size. Ideas, research only: `docs/research/shrink-ideas-2026-12-12.md`. Biggest
+  lever is the 1 J ceiling (#113): Halter caps at 0.45 J; v1's 0.25 / 0.5 / 1.0 J levels on real cows would answer it.
 - **Hardware is active (#133).** Nothing bought yet. The pulse module comes first (#117).
 - **Pulse board v1** (collar size, file letter B): released to `hardware/stimulus/fab/B/` at `d5a124e` (PR #117's fixes, then the logo on the back silkscreen), **not ordered**.
   Manufacturing data checked; an experimental bench build; full voltage unproven until T1's winding capacitance is
@@ -58,8 +61,6 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
    limit (#103 F1), so pick the clamp/charger path before the lid is frozen.
 
 ## Open, smaller
-- Shrink ideas (2026-12-12, PROPOSED Claude, paper only): `docs/research/shrink-ideas-2026-12-12.md`. Biggest lever is the
-  1 J ceiling (#113): Halter caps at 0.45 J; v1's 0.25 / 0.5 / 1.0 J levels on real cows would answer it.
 - Solar vs GPS (#122, `docs/research/collar-energy/`, calculated, not measured): within 3 zones of a fence the receiver runs
   continuously, so a 200 × 200 m paddock is ~380 mAh/day of GPS alone vs ~203 mAh/day from the P123 at 2.5 sun-hours
   (`tools/battery_budget.py` assumes 46). Measure useful-fix energy on the first build before trusting #138.
