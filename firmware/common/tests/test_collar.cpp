@@ -85,7 +85,8 @@ struct FakeCollarHal : CollarHal, RadioHal, StimHal {
     std::memcpy(b, f.data(), n);
     return int(n);
   }
-  void set_arm(bool) override {}
+  uint32_t arm_calls = 0;
+  void set_arm(bool on) override { if (on) ++arm_calls; }
   void fire_edge() override {}
   uint32_t vcap_mv() override { return 0; }
 
@@ -782,4 +783,47 @@ TEST(collar_exhausted_uplink_counter_never_wraps) {
   r.go(60);
   CHECK(r.h.sent_frames.empty());
   CHECK_EQ(get_u32(r.h.nv[NV_FC].data()), 0xFFFFFFF0u);
+}
+
+
+TEST(collar_unknown_battery_keeps_existing_pulse_battery_guard) {
+  static Run r;
+  r.h.store_fence(NV_FENCE, 100, 1, 0);
+  r.h.batt = limits::BATT_PULSE_MIN_PCT - 1;
+  r.h.speed = 0.4f;
+  r.h.course = 90;
+  r.boot();
+  for (int i = 0; i < 30; ++i) {
+    r.h.x_m = 75.0f + i * 0.4f;
+    r.go(1);
+  }
+  CHECK_EQ(r.h.arm_calls, 0u);
+  CHECK(r.c.status_flags(r.h.now) & SF_LOW_BATT);
+  r.h.batt = BATT_UNKNOWN;
+  for (int i = 30; i < 60; ++i) {
+    r.h.x_m = 75.0f + i * 0.4f;
+    r.go(1);
+  }
+  CHECK_EQ(r.h.arm_calls, 0u);  // a missing reading is not battery recovery
+  CHECK(r.c.status_flags(r.h.now) & SF_LOW_BATT);
+  r.h.batt = 50;
+  r.go(5);
+  CHECK(!(r.c.status_flags(r.h.now) & SF_LOW_BATT));
+}
+
+TEST(collar_valid_battery_recovery_restores_pulse_permission) {
+  static Run r;
+  r.h.store_fence(NV_FENCE, 100, 1, 0);
+  r.h.batt = limits::BATT_PULSE_MIN_PCT - 1;
+  r.h.speed = 0.4f;
+  r.h.course = 90;
+  r.boot();
+  for (int i = 0; i < 60; ++i) {
+    if (i == 30) r.h.batt = 50;
+    r.h.x_m = 75.0f + i * 0.4f;
+    r.go(1);
+    if (i == 29) CHECK_EQ(r.h.arm_calls, 0u);
+  }
+  CHECK(r.h.arm_calls > 0);
+  CHECK(!(r.c.status_flags(r.h.now) & SF_LOW_BATT));
 }
