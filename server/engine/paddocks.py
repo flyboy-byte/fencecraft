@@ -178,6 +178,20 @@ def _stay_shape(conn, versions: list[int]):
     return shape, area
 
 
+def _animal_count(ids: set[int], replacements: dict[int, int]) -> int:
+    """Count complete replacement chains, even when an intermediate collar never reported in the stay."""
+    animals = set()
+    for cid in ids:
+        path = []
+        while cid in replacements and cid not in path:
+            path.append(cid)
+            cid = replacements[cid]
+        if cid in path:  # corrupt cyclic history must neither loop forever nor depend on which collar was seen first
+            cid = min(path[path.index(cid):])
+        animals.add(cid)
+    return len(animals)
+
+
 def record(conn, paddock_id: int | None = None) -> list[list]:
     """O13 (2026-12-05, #73's first step before any compliance form): a grazing record to share. One row per stay of
     the herd, oldest first: when in and out (UTC), days, days rested before it, head on that paddock's fence, and the
@@ -193,6 +207,8 @@ def record(conn, paddock_id: int | None = None) -> list[list]:
                         (paddock_id, paddock_id)).fetchall()
     out = []
     every = stays(conn, now)
+    replacements = {r["id"]: r["replaced_by"] for r in conn.execute(
+        "SELECT id, replaced_by FROM collar WHERE replaced_by IS NOT NULL")}
     for p in rows:
         mine = "SELECT version FROM fence WHERE paddock_id=%(p)s"
         prev_end = None
@@ -207,9 +223,7 @@ def record(conn, paddock_id: int | None = None) -> list[list]:
             rep = conn.execute("SELECT coalesce(sum(warnings),0)::int AS w, array_agg(DISTINCT collar_id) AS ids "
                                f"FROM report WHERE time>=%(a)s AND time<%(b)s AND fence_version IN ({mine})", span).fetchone()
             ids = set(rep["ids"] or [])
-            moved = {r["id"] for r in conn.execute("SELECT id FROM collar WHERE id = ANY(%s) AND replaced_by = ANY(%s)",
-                                                   (list(ids), list(ids)))}  # swapped mid-stay: one animal
-            rep = {"w": rep["w"], "head": len(ids - moved)}
+            rep = {"w": rep["w"], "head": _animal_count(ids, replacements)}
             shape, area = _stay_shape(conn, st["versions"])
             acres = round(area / 4046.86, 1) if area else ""
             wet = shape is not None and any(shape.covers(Point(w["lon"], w["lat"])) for w in water)
