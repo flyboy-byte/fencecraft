@@ -57,7 +57,7 @@ What actually runs, versus what is only designed. Feature by feature: [app/docs/
 | ❌ | **Bench, field or animal tests** | None |
 
 <p align="center">
-  <img src="docs/images/collar-concept-worn.jpg" alt="Computer render of the Fencecraft collar on a stand-in neck: a dark top box with a solar panel, on a tan strap loop" width="48%">
+  <img src="docs/images/collar-concept.jpg" alt="Computer render of the Fencecraft collar: a dark top box with a solar panel on a tan strap loop" width="48%">
   <br><sub>A render, not a photo: the collar as drawn so far. Nothing here has been built or worn by a cow.</sub>
 </p>
 
