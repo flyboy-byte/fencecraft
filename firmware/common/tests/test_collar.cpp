@@ -733,7 +733,7 @@ TEST(collar_uplink_counter_flash_failure_stops_unreserved_transmissions) {
   }
   const size_t stopped = r.h.sent_frames.size();
   const uint32_t next_counter = r.c.frame_counter();
-  CHECK_EQ(next_counter % 16, 0);
+  CHECK_EQ(next_counter % 16, 0u);
   r.next = r.h.now;
   r.go(30);
   CHECK_EQ(r.h.sent_frames.size(), stopped);
