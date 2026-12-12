@@ -10,7 +10,7 @@ from __future__ import annotations
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import fences, paddocks
+from . import fences, moves, paddocks
 
 COLORS = ["#2f7de1", "#d6336c", "#7048e8", "#0ca678", "#f08c00", "#1098ad", "#5c940d", "#c2255c"]
 MAX_GROUPS = 12
@@ -44,6 +44,7 @@ def members(conn, group_id: int) -> list[int]:
 
 
 def add(conn, body: GroupIn) -> dict:
+    moves.lock(conn)
     n = conn.execute("SELECT count(*) AS n FROM herd_group").fetchone()["n"]
     if n >= MAX_GROUPS:
         raise HTTPException(409, f"at most {MAX_GROUPS} groups")
@@ -70,6 +71,7 @@ def set_members(conn, group_id: int, collars: list[int]):
 
 
 def change(conn, group_id: int, body: GroupIn) -> dict:
+    moves.lock(conn)
     get(conn, group_id)
     if body.name is not None:
         conn.execute("UPDATE herd_group SET name=%s WHERE id=%s", (body.name.strip(), group_id))
@@ -80,6 +82,7 @@ def change(conn, group_id: int, body: GroupIn) -> dict:
 
 def remove(conn, group_id: int):
     """Members go back to the herd fence."""
+    moves.lock(conn)
     get(conn, group_id)
     ids = members(conn, group_id)
     conn.execute("DELETE FROM collar_fence WHERE collar_id = ANY(%s)", (ids,))
@@ -89,6 +92,7 @@ def remove(conn, group_id: int):
 
 def send_paddock(conn, group_id: int, paddock_id: int, body: paddocks.SendIn) -> dict:
     """Put this group in a saved paddock: a fence of their own."""
+    moves.lock(conn)
     g = get(conn, group_id)
     ids = members(conn, group_id)
     if not ids:

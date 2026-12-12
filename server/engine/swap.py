@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from fastapi import HTTPException
 
-from . import fences, training
+from . import fences, moves, training
 from .db import ranch_now
 
 RECORD = ("name", "tag", "class", "born", "notes", "group_id")
@@ -43,6 +43,8 @@ def mark_spare(conn, cid: int, on: bool):
 
 
 def replace(conn, old: int, spare: int) -> dict:
+    # Group edits and fence sends must see either the old collar or its replacement throughout.
+    moves.lock(conn)
     if old == spare:
         raise HTTPException(422, "pick a different collar")
     a = conn.execute("SELECT * FROM collar WHERE id=%s FOR UPDATE", (old,)).fetchone()
