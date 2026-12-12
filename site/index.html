@@ -152,6 +152,27 @@ footer a{color:#ffd48a}
  body{padding-bottom:84px}
 }
 @media(max-width:820px) and (prefers-color-scheme:dark){.sticky{color:#0f1611}}
+
+.tech{background:var(--deep);color:var(--deep-ink)}
+.tech h2{color:var(--deep-ink)}
+.tech .sub,.tech p{color:#d4d8cb}
+.tech a{color:#ffd48a}
+.net{background:rgb(255 255 255 / .06);border:1px solid rgb(255 255 255 / .12);border-radius:18px;padding:14px;margin:8px 0 20px}
+.net-tabs{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:10px}
+.net-tabs button{flex:none;font:600 14px var(--sans);padding:9px 14px;border-radius:999px;border:1px solid rgb(255 255 255 / .25);background:transparent;color:var(--deep-ink);cursor:pointer;min-height:40px}
+.net-tabs button[aria-selected=true]{background:#ffd48a;border-color:#ffd48a;color:#1a1205}
+#netsvg{width:100%;max-width:460px;display:block;margin:0 auto;color:#e9e5d6}
+#netsvg .nt{font:600 12.5px var(--sans);fill:currentColor}#netsvg .nt.dim{opacity:.6;font-weight:400;font-size:11.5px}
+.netcap{min-height:3.6em;font-size:16px;margin:6px 4px 4px;text-align:center}
+.tech .note{color:#b9c0b4}
+.specs-d{margin-top:8px}
+.specs-d summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44px;color:#ffd48a}
+table.spec{background:transparent;color:inherit}
+table.spec tr{border:0;background:transparent;padding:0}
+@media(max-width:820px){table.spec tr{padding:8px 0}table.spec td{border-bottom:0}table.spec tr+tr{border-top:1px solid rgb(255 255 255 / .14)}}
+table.spec td{border-bottom:1px solid rgb(255 255 255 / .14);padding:11px 12px;color:#d4d8cb;vertical-align:top}
+table.spec td:first-child{font-weight:600;color:var(--deep-ink);width:10em}
+@media(max-width:820px){table.spec td:first-child{width:auto;padding-bottom:0}table.spec td:nth-child(2){padding-top:2px}table.spec tr{padding:10px 0}}
 </style>
 </head>
 <body>
@@ -159,7 +180,7 @@ footer a{color:#ffd48a}
 
 <header><div class="wrap">
   <a class="brand" href="#top"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 L8 6 L13 15 L17 9 L21 18 Z" fill="currentColor" opacity=".85"/></svg>Fencecraft</a>
-  <nav aria-label="Sections"><a href="#how">How it works</a><a href="#cow">What a cow feels</a><a href="#hardware">The collar</a><a href="#stands">Where it stands</a><a href="#faq">Questions</a><a href="#talk">Feedback</a><a href="builders.html">For builders</a><a class="navcta" href="https://demo.fencecraft.flyboybyte.com/mine">Try the demo</a></nav>
+  <nav aria-label="Sections"><a href="#how">How it works</a><a href="#cow">What a cow feels</a><a href="#hardware">The collar</a><a href="#stands">Where it stands</a><a href="#faq">Questions</a><a href="#tech">Under the hood</a><a href="#talk">Feedback</a><a href="builders.html">For builders</a><a class="navcta" href="https://demo.fencecraft.flyboybyte.com/mine">Try the demo</a></nav>
 </div></header>
 
 <main id="top">
@@ -234,7 +255,7 @@ footer a{color:#ffd48a}
 
 <section id="how"><div class="wrap">
   <h2>How it works</h2>
-  <p class="sub">Four steps, from drawing a paddock to seeing who's where.</p>
+  <p class="sub">Four steps, from drawing a paddock to seeing who's where. <a href="#tech">Radio details are further down</a>, if you care.</p>
   <div class="grid">
     <div class="card"><div class="n">1</div><h3>Draw it</h3><p>Sketch a paddock on a satellite map on your phone, or pick the next one in a rotation.</p></div>
     <div class="card"><div class="n">2</div><h3>The base sends it</h3><p>A small radio base on the ranch passes the new fence out to every collar and waits for each one to confirm.</p></div>
@@ -335,6 +356,60 @@ footer a{color:#ffd48a}
   </div>
 </div></section>
 
+<section id="tech" class="tech"><div class="wrap">
+  <p class="eyebrow" style="color:#ffd48a">Under the hood</p>
+  <h2>How the collars talk</h2>
+  <p class="sub">Optional reading. You can skip this and <a href="https://demo.fencecraft.flyboybyte.com/mine">try the demo</a>. The radio network is a <b>star, not a mesh</b>: every collar talks to one base on your place, with a solar repeater only where the base can't reach. That keeps airtime predictable and the design simple.</p>
+  <div class="net">
+    <div class="net-tabs" role="tablist" aria-label="Network scenarios">
+      <button role="tab" aria-selected="true" data-s="fence">New fence</button>
+      <button role="tab" aria-selected="false" data-s="report">Reporting in</button>
+      <button role="tab" aria-selected="false" data-s="repeat">Out of range</button>
+      <button role="tab" aria-selected="false" data-s="down">Internet down</button>
+    </div>
+    <svg id="netsvg" viewBox="0 0 360 400" role="img" aria-label="Diagram: a phone and server connect through the internet to a ranch base. Collars connect to the base by radio. A solar repeater reaches a collar that is outside the base's coverage.">
+      <circle cx="180" cy="190" r="150" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="5 6"/>
+      <text x="150" y="394" text-anchor="middle" class="nt dim">base coverage (range not measured yet)</text>
+      <g id="netlinks" stroke="currentColor" stroke-opacity=".35" stroke-width="1.6" fill="none">
+        <line id="l-ps" x1="180" y1="48" x2="180" y2="92"/>
+        <line id="l-sb" x1="180" y1="118" x2="180" y2="160"/>
+        <line x1="180" y1="190" x2="70" y2="275"/><line x1="180" y1="190" x2="150" y2="300"/>
+        <line x1="180" y1="190" x2="230" y2="290"/><line x1="180" y1="190" x2="95" y2="205"/>
+        <line id="l-br" x1="180" y1="190" x2="290" y2="235" stroke-dasharray="4 4"/>
+        <line id="l-rf" x1="290" y1="235" x2="318" y2="330" stroke-dasharray="4 4"/>
+        <line x1="180" y1="190" x2="318" y2="330" stroke-dasharray="2 6" stroke-opacity=".2"/>
+      </g>
+      <g class="nt"><text x="206" y="40">Your phone</text><text x="206" y="108">Server</text>
+        <text x="206" y="178">Ranch base</text><text x="270" y="262" class="dim">Repeater</text></g>
+      <rect x="165" y="28" width="30" height="20" rx="4" fill="currentColor" fill-opacity=".85"/>
+      <rect x="164" y="92" width="32" height="26" rx="5" fill="none" stroke="currentColor" stroke-width="2"/>
+      <g id="base"><line x1="180" y1="196" x2="180" y2="164" stroke="currentColor" stroke-width="3"/><circle cx="180" cy="162" r="6" fill="var(--green)"/></g>
+      <g id="rep"><line x1="290" y1="240" x2="290" y2="222" stroke="currentColor" stroke-width="3"/><rect x="282" y="214" width="16" height="8" fill="#3a6fb0"/></g>
+      <g id="cows"></g>
+      <g id="packets"></g>
+      <g id="badges"></g>
+    </svg>
+    <p id="netcap" class="netcap" aria-live="polite"></p>
+    <p class="note">Schematic, not to scale. Delivery and acknowledgement are tested in simulation. Nothing here has run on a real radio yet.</p>
+  </div>
+  <details class="specs-d">
+    <summary>The technical details</summary>
+    <table class="spec">
+      <tbody>
+        <tr><td>Radio</td><td>LoRa on 915 MHz (US), SX1262 chip, 500 kHz channel, spreading factor 9 by default. SF8 will be tried at a range test.</td></tr>
+        <tr><td>Topology</td><td>A star around the base, with at most two repeater hops. No flooding. Repeaters forward by rule (collar to base, base to collar).</td></tr>
+        <tr><td>Who talks when</td><td>Each collar reports in its own time slot, derived from its ID and synced to GPS time. Alerts send at once with a random back-off and up to 3 retries until acknowledged.</td></tr>
+        <tr><td>Battery</td><td>Collars don't listen all the time. The base replies in a short window right after a collar reports.</td></tr>
+        <tr><td>Fences</td><td>Sent in small pieces (up to 44 bytes), then a commit with a checksum. The collar checks it, switches over and acknowledges. Fences are versioned.</td></tr>
+        <tr><td>Frames</td><td>64 bytes at most for routine traffic: a 14-byte header plus a 4-byte authentication tag.</td></tr>
+        <tr><td>Security</td><td>AES-128-CCM. Each collar has its own key derived from a ranch key, so a lost collar exposes only itself. Replayed messages are rejected. A neighbour can't move your fence.</td></tr>
+        <tr><td>Never over the air</td><td>A pulse. The collar fires only from its own fence. Radio can change fences and settings only inside limits built into the firmware.</td></tr>
+        <tr><td>If the link drops</td><td>The fence lives on the collar, so it keeps working. Events wait in flash until acknowledged.</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Design values from the <a href="https://github.com/flyboy-byte/fencecraft/blob/main/firmware/docs/protocol-spec.md">protocol spec</a>. They hold in simulation and are not yet measured on real radios. More in the <a href="manual.html">manual</a>.</p>
+  </details>
+</div></section>
 <section id="faq" class="alt"><div class="wrap">
   <h2>Questions ranchers ask</h2>
   <p class="sub">Short answers, including the ones where we don't know yet.</p>
@@ -385,8 +460,51 @@ els.forEach(function(e){io.observe(e)});})();
 <a class="sticky" id="sticky" href="https://demo.fencecraft.flyboybyte.com/mine">Try the demo &rarr;</a>
 <script>
 (function(){var b=document.getElementById("sticky"),t=document.getElementById("talk");
-function f(){var y=window.scrollY>600,end=t&&t.getBoundingClientRect().top<innerHeight*0.9;b.classList.toggle("show",y&&!end)}
+function f(){var y=window.scrollY>600,end=t&&t.getBoundingClientRect().top<innerHeight*0.9,k=document.getElementById("tech").getBoundingClientRect(),inTech=k.top<innerHeight*0.6&&k.bottom>innerHeight*0.3;b.classList.toggle("show",y&&!end&&!inTech)}
 addEventListener("scroll",f,{passive:true});f();})();
+</script>
+<script>
+(function(){
+var NS="http://www.w3.org/2000/svg",svg=document.getElementById("netsvg");if(!svg)return;
+var reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+var P={phone:[180,38],server:[180,105],base:[180,190],R:[290,232],c1:[70,275],c2:[150,300],c3:[230,290],c4:[95,205],F:[318,330]};
+var cowsG=document.getElementById("cows"),pk=document.getElementById("packets"),bd=document.getElementById("badges"),cap=document.getElementById("netcap");
+["c1","c2","c3","c4","F"].forEach(function(k){var g=document.createElementNS(NS,"g"),x=P[k][0],y=P[k][1];g.setAttribute("id",k);
+ g.innerHTML='<ellipse cx="'+x+'" cy="'+y+'" rx="15" ry="8" fill="#3a2a1e"/><circle cx="'+(x+14)+'" cy="'+(y-3)+'" r="5" fill="#3a2a1e"/><circle id="d-'+k+'" cx="'+(x+8)+'" cy="'+(y-3)+'" r="3.4" fill="#e8771c"/>';cowsG.appendChild(g)});
+var run=0;
+function sleep(ms){return new Promise(function(r){setTimeout(r,reduce?0:ms)})}
+function hop(a,b,color,ms){return new Promise(function(res){
+ var c=document.createElementNS(NS,"circle");c.setAttribute("r",5);c.setAttribute("fill",color);pk.appendChild(c);
+ var t0=null,d=reduce?1:ms;function f(t){if(t0===null)t0=t;var k=Math.min(1,(t-t0)/d);
+  c.setAttribute("cx",P[a][0]+(P[b][0]-P[a][0])*k);c.setAttribute("cy",P[a][1]+(P[b][1]-P[a][1])*k);
+  if(k<1)requestAnimationFrame(f);else{c.remove();res()}}requestAnimationFrame(f)})}
+function badge(k,text,color){var t=document.createElementNS(NS,"text");t.setAttribute("x",P[k][0]);t.setAttribute("y",P[k][1]+26);t.setAttribute("text-anchor","middle");
+ t.setAttribute("style","font:700 11.5px Inter,sans-serif;fill:"+color);t.textContent=text;bd.appendChild(t)}
+function clear(){pk.innerHTML="";bd.innerHTML="";var l=document.getElementById("l-sb");l.setAttribute("stroke","currentColor");l.setAttribute("stroke-opacity",".35");l.setAttribute("stroke-dasharray","");
+ ["l-br","l-rf"].forEach(function(i){document.getElementById(i).style.opacity=".35"});document.getElementById("F").style.opacity="1"}
+var S={
+ fence:async function(id){cap.textContent="You draw a new fence. The base sends it to each collar in small pieces. Each collar checks it, switches over and answers \u201cgot it\u201d.";
+  await hop("phone","server","#ffd48a",500);if(id!=run)return;await hop("server","base","#ffd48a",500);
+  var ks=["c1","c2","c3","c4"];for(var i=0;i<ks.length;i++){if(id!=run)return;hop("base",ks[i],"#6fb3ff",650);await sleep(160)}await sleep(700);
+  for(i=0;i<ks.length;i++){if(id!=run)return;hop(ks[i],"base","#7fd68f",650);badge(ks[i],"fence v7 \u2713","#7fd68f");await sleep(160)}},
+ report:async function(id){cap.textContent="Each collar speaks in its own time slot, so they never talk over each other. Positions and alerts go up to your phone.";
+  var ks=["c1","c2","c3","c4"];for(var i=0;i<ks.length;i++){if(id!=run)return;await hop(ks[i],"base","#ffb347",600);badge(ks[i],"slot "+(i+1),"#ffb347")}
+  if(id!=run)return;await hop("base","server","#ffd48a",450);await hop("server","phone","#ffd48a",450)},
+ repeat:async function(id){cap.textContent="A collar past the base's reach sends through a solar repeater, one hop. Repeaters forward by rule. They don\u2019t rebroadcast everything.";
+  ["l-br","l-rf"].forEach(function(i){document.getElementById(i).style.opacity="1"});
+  await hop("F","R","#ffb347",650);if(id!=run)return;await hop("R","base","#ffb347",650);if(id!=run)return;badge("F","via repeater","#ffb347");
+  await sleep(500);await hop("base","R","#7fd68f",650);if(id!=run)return;await hop("R","F","#7fd68f",650)},
+ down:async function(id){cap.textContent="The base loses its internet. The collars keep their fence and keep working. Alerts wait in memory and are delivered when the link comes back.";
+  var l=document.getElementById("l-sb");l.setAttribute("stroke","#e8553e");l.setAttribute("stroke-opacity","1");l.setAttribute("stroke-dasharray","4 4");
+  var x=document.createElementNS(NS,"text");x.setAttribute("x",180);x.setAttribute("y",144);x.setAttribute("text-anchor","middle");x.setAttribute("style","font:700 14px Inter;fill:#e8553e");x.textContent="no internet";bd.appendChild(x);
+  ["c1","c2","c3","c4"].forEach(function(k){badge(k,"fence holds \u2713","#7fd68f")});
+  await sleep(600);for(var i=0;i<3;i++){if(id!=run)return;await hop("c2","base","#ffb347",600);await sleep(300)}badge("base","alerts queued","#ffb347")}
+};
+function play(name){run++;var id=run;clear();S[name](id)}
+var tabs=svg.parentNode.querySelectorAll("[data-s]");
+tabs.forEach(function(b){b.addEventListener("click",function(){tabs.forEach(function(t){t.setAttribute("aria-selected",t===b)});play(b.dataset.s)})});
+var started=false,io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&!started){started=true;play("fence")}})},{threshold:.4});io.observe(svg);
+})();
 </script>
 </body>
 </html>
