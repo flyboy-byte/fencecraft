@@ -35,7 +35,7 @@ struct CollarIdentity {
 
 // O33 (2026-12-05): the firmware build, sent as the BOOT event's value so the ranch can see which collars run which
 // build. Raise it with any change to what the collar does; 0 means a build from before this existed.
-constexpr uint8_t kFirmwareVersion = 4;
+constexpr uint8_t kFirmwareVersion = 5;
 
 enum NvKey : uint8_t { NV_FC = 1, NV_PULSES = 2, NV_FENCE = 3, NV_FENCE_PENDING = 4, NV_CONFIG = 5, NV_BASE_FC = 6, NV_EVENTS = 7 };
 
@@ -148,6 +148,7 @@ class Collar {
   bool gps_lost_sent_ = false;
   bool gps_bad_ = true;
   bool batt_crit_ = false;
+  uint8_t last_batt_pct_ = BATT_UNKNOWN;  // preserve battery restrictions across missing readings this boot
   uint64_t gps_bad_since_ = 0, cont_since_ = 0;
   uint8_t safe_ = SAFE_NONE, last_safe_ = SAFE_NONE;
   uint16_t buzzer_ = 0;

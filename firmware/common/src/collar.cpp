@@ -83,6 +83,7 @@ void Collar::boot(CollarHal* hal, const CollarIdentity& id) {
   gps_bad_since_ = now;
   cont_since_ = 0;
   batt_crit_ = false;
+  last_batt_pct_ = BATT_UNKNOWN;
   next_status_at_ = now + (hal_->rand32() % 60000);
   // Event numbers start from this boot's frame counter, so (collar, seq) stays unique across reboots even when the
   // collar has no clock yet: the backend can drop resends without merging two boots' events.
@@ -325,6 +326,7 @@ void Collar::update_gps_bad(uint64_t now) {
 void Collar::run_cues(uint64_t now) {
   uint8_t safe = SAFE_NONE;
   uint8_t batt = hal_->battery_pct();
+  if (batt != BATT_UNKNOWN) last_batt_pct_ = batt;
   if (!fence_.valid) safe |= SAFE_NO_FENCE;
   update_gps_bad(now);
   if (gps_bad_) safe |= SAFE_GPS_BAD;
@@ -363,7 +365,7 @@ void Collar::run_cues(uint64_t now) {
   in.safe = safe;
   in.arm_lead_ms = seq_.expected_charge_ms() + 300;
   if (in.arm_lead_ms > limits::ARM_LEAD_MS) in.arm_lead_ms = limits::ARM_LEAD_MS;
-  in.battery_ok_for_pulse = batt >= limits::BATT_PULSE_MIN_PCT;
+  in.battery_ok_for_pulse = last_batt_pct_ >= limits::BATT_PULSE_MIN_PCT;
   in.audio_scale_s = cfg_.audio_scale_s;
   in.level = cfg_.level;
   in.training = cfg_.training != 0;
@@ -463,7 +465,8 @@ uint16_t Collar::status_flags(uint64_t now) const {
   if (pending_.valid) fl |= SF_FENCE_PENDING;
   if (off_unsaved_) fl |= SF_OFF_UNSAVED;
   if (hal_->charging()) fl |= SF_CHARGING;
-  if (hal_->battery_pct() < limits::BATT_LOW_PCT) fl |= SF_LOW_BATT;
+  const uint8_t batt = hal_->battery_pct();
+  if ((batt == BATT_UNKNOWN ? last_batt_pct_ : batt) < limits::BATT_LOW_PCT) fl |= SF_LOW_BATT;
   if (have_time_ && hist_.count_24h(now_time_s(now)) >= limits::PULSE_MAX_PER_DAY) fl |= SF_PULSE_SPENT;
   return fl;
 }
