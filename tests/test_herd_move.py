@@ -457,3 +457,33 @@ def test_a_cow_given_the_new_fence_who_goes_silent_is_named_and_holds_the_move(r
     ranch.turn()
     assert ranch.turn()["state"] == "complete"
     assert ("move_waiting", None) not in open_alerts(ranch.c, ranch.h)
+
+
+@pytest.mark.parametrize("finish", ["cancel", "close"])
+@pytest.mark.parametrize("legacy", [False, True])
+def test_finishing_fast_move_preserves_new_owner_settings(ranch, finish, legacy):
+    # Faster reports are sandbox-only at the API; exercise their shared engine path directly.
+    with ranch.db() as conn:
+        moves.start(conn, moves.MoveIn(inclusion=NEW, name="East", accept_warnings=True, report_min=1))
+    if legacy:
+        with ranch.db() as conn:
+            from engine.db import get_meta, set_meta
+            plan = get_meta(conn, moves.KEY)
+            plan.pop("fast_config_seq")
+            set_meta(conn, moves.KEY, plan)
+    settings = {"audio_scale_s": 10, "level": 1, "training": True,
+                "report_interval_min": 5, "fix_interval_min": 1}
+    sent = ranch.post("config", settings)["version"]
+    ranch.post(f"move/{finish}")
+    actual = ranch.c.get("/api/config", headers=ranch.h).json()
+    assert actual["version"] == sent
+    assert actual["settings"] == settings
+
+
+def test_finishing_fast_move_still_restores_unchanged_settings(ranch):
+    before = ranch.c.get("/api/config", headers=ranch.h).json()["settings"]
+    # Faster reports are sandbox-only at the API; exercise their shared engine path directly.
+    with ranch.db() as conn:
+        moves.start(conn, moves.MoveIn(inclusion=NEW, name="East", accept_warnings=True, report_min=1))
+    ranch.post("move/cancel")
+    assert ranch.c.get("/api/config", headers=ranch.h).json()["settings"] == before
