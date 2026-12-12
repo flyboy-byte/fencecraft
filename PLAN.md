@@ -58,6 +58,8 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
    limit (#103 F1), so pick the clamp/charger path before the lid is frozen.
 
 ## Open, smaller
+- Shrink ideas (2026-12-12, PROPOSED Claude, paper only): `docs/research/shrink-ideas-2026-12-12.md`. Biggest lever is the
+  1 J ceiling (#113): Halter caps at 0.45 J; v1's 0.25 / 0.5 / 1.0 J levels on real cows would answer it.
 - Solar vs GPS (#122, `docs/research/collar-energy/`, calculated, not measured): within 3 zones of a fence the receiver runs
   continuously, so a 200 × 200 m paddock is ~380 mAh/day of GPS alone vs ~203 mAh/day from the P123 at 2.5 sun-hours
   (`tools/battery_budget.py` assumes 46). Measure useful-fix energy on the first build before trusting #138.
