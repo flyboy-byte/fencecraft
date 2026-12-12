@@ -206,6 +206,10 @@ def create_app(settings: Settings) -> FastAPI:
         return f"{body}.{hmac.new(secret, body.encode(), hashlib.sha256).hexdigest()}"
 
     def valid(token: str) -> bool:
+        # Issued tokens contain decimal expiry/epoch fields and a 64-character ASCII HMAC.
+        # Reject hostile headers before int() or compare_digest() can raise on their contents.
+        if len(token) > 128 or not token.isascii():
+            return False
         parts = token.split(".")
         if len(parts) not in (2, 3) or not all(p.isascii() and p.isdecimal() for p in parts[:-1]):
             return False
