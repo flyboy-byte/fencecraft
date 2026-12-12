@@ -28,8 +28,9 @@ BT151D's 50 A/µs (≥ 3 µH at 150 V, ≥ 7 µH at 345 V); a wirewound resistor
 blocker 2 (the real pulse is ~280 A). Nothing goes on S2 or E2, so HIT reads 0 here.
 
 **Drive: the collar itself (owner, 2026-12-11).** A Seeed Wio Tracker L1 running the collar firmware built with
-`FC_PULSE_BOARD=y tools/build_collar.sh`, **not provisioned** (the bench commands work only then). `charge` and `pulse` run
-the collar's own pulse sequencer, so bring-up tests the code the cows get. The ESP32 sketch ([bench-drive-a.md](bench-drive-a.md)) is retired.
+`FC_PULSE_BOARD=y tools/build_collar.sh`, **not provisioned** (the bench commands work only then). `charge`, `pulse`, `ilock` and `hold` run
+the collar's own pulse sequencer, so bring-up tests the code the cows get. **Step 0: build it.** The bench commands (`ilock`, `hold`, the `run` stop) were only
+syntax-checked against stub headers (PR #118, 2026-12-11); run `FC_PULSE_BOARD=y tools/build_collar.sh` and fix any error before flashing. The ESP32 sketch ([bench-drive-a.md](bench-drive-a.md)) is retired.
 Commands on the Wio's USB console:
 
 | Command | What it does |
