@@ -30,6 +30,7 @@ def mark_spare(conn, cid: int, on: bool):
     """A spare on the shelf (audit #123 F1): switched on near the base so it can be picked, but not a cow. Marked, it
     goes off fence, so it stays quiet and out of every herd count, move and alert; the swap puts it on her fence. Only
     a collar with no animal record can be marked, so a cow's collar is never silenced this way."""
+    moves.lock(conn)
     if on:
         if cid not in {r["id"] for r in spares(conn)}:
             row = conn.execute("SELECT name FROM collar WHERE id=%s", (cid,)).fetchone()

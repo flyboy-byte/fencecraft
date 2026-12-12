@@ -60,9 +60,9 @@ def set_members(conn, group_id: int, collars: list[int]):
     """These collars, and only these, are in the group. A collar leaving goes back to the herd fence; one joining keeps
     whatever it runs until the group is sent a fence."""
     wanted = set(collars)
-    known = {r["id"] for r in conn.execute("SELECT id FROM collar WHERE NOT retired AND id = ANY(%s)", (list(wanted),))}
+    known = {r["id"] for r in conn.execute("SELECT id FROM collar WHERE NOT retired AND NOT spare AND id = ANY(%s)", (list(wanted),))}
     if known != wanted:
-        raise HTTPException(422, "choose collars that are on this ranch")
+        raise HTTPException(422, "choose animal collars on this ranch, not shelf spares")
     leaving = [r["id"] for r in conn.execute(
         "SELECT id FROM collar WHERE group_id=%s AND NOT (id = ANY(%s))", (group_id, list(wanted)))]
     conn.execute("UPDATE collar SET group_id=NULL WHERE id = ANY(%s)", (leaving,))

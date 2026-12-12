@@ -865,6 +865,7 @@ def create_app(settings: Settings) -> FastAPI:
         if body.retired is not None and isinstance(d, Database) and not is_owner(request):
             raise HTTPException(403, "Only the owner can retire a collar")
         with d.connection() as conn:
+            moves.lock(conn)  # record, spare and Off fence changes share a boundary with group edits/swaps
             collar_or_404(conn, cid)
             if body.name is not None:
                 conn.execute("UPDATE collar SET name=%s WHERE id=%s", (body.name.strip() or f"#{cid}", cid))
