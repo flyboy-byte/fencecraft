@@ -24,7 +24,7 @@ function summaryCard(app, animals, from) {
   const sum = (k) => animals.reduce((n, a) => n + a[k], 0);
   const pulsed = animals.filter((a) => a.pulses > 0).sort((a, b) => b.pulses - a.pulses);
   const low = animals.filter((a) => a.batt_min !== null && a.batt_min < 20);
-  const collars = app.state.collars.filter((c) => !c.retired);
+  const collars = app.state.collars.filter((c) => !c.retired && !c.spare);
   const count = (k) => collars.filter((c) => kind(c, now, app.state.report_interval_min) === k).length;
   const out = count("out"), quiet = count("quiet");
   const cow = (a, extra) => h("button", { class: "link", onclick: () => app.show(a.id) }, `${a.name}${extra}`);
@@ -312,7 +312,7 @@ export function herdView(app, simulationCard = null) {
   const move = currentMove(app.state);
   const moveChecks = new Set(move?.cows.filter((cow) => needsMoveCheck(move, cow)).map((cow) => cow.id));
   const showChecks = Boolean(app.moveFilter && move && move.stage !== "opening");
-  const rows = collars.filter((c) => !c.retired && `${c.name} ${c.tag ?? ""}`.toLowerCase().includes(want))
+  const rows = collars.filter((c) => !c.retired && !c.spare && `${c.name} ${c.tag ?? ""}`.toLowerCase().includes(want))
     .map((c) => ({ ...c, k: kind(c, now, interval) }))
     .filter((c) => app.herdFilter === "position" ? !hasRecentPosition(c, now, interval)
       : !app.herdFilter || c.k === app.herdFilter)
@@ -322,7 +322,8 @@ export function herdView(app, simulationCard = null) {
   // A cow with a fence of her own is measured against that one.
   const behind = (c) => fence?.current && c.fence_running !== (c.own_fence ?? fence.current.version);
   const retired = collars.filter((c) => c.retired);
-  const live = collars.filter((c) => !c.retired);
+  const spares = collars.filter((c) => !c.retired && c.spare);
+  const live = collars.filter((c) => !c.retired && !c.spare);
   const overdue = live.filter((c) => !hasRecentPosition(c, now, interval)).length;
   const kinds = live.reduce((m, c) => { const k = kind(c, now, interval); m[k] = (m[k] ?? 0) + 1; return m; }, {});
   const chip = (on, label, n, onclick, color) => h("button", { class: on ? "on" : "", onclick },
@@ -376,6 +377,10 @@ export function herdView(app, simulationCard = null) {
         .filter(Boolean).join(" · ")),
       h("span", { class: "end" }, h("span", { class: `tag ${tone[c.k] ?? ""}` }, c.k === "off" ? fenceModeLabel(c) : KINDS[c.k].label), icon("chev", "chev")));
     })),
+    !showChecks && spares.length > 0 && h("h2", {}, "Spares"),
+    !showChecks && spares.length > 0 && h("div", { class: "list" }, spares.map((c) => h("button", { class: "item", onclick: () => app.show(c.id) },
+      h("span", { class: "lead status", style: "--c:var(--faint)" }), h("span", { class: "title" }, c.name),
+      h("span", { class: "sub" }, `spare · heard ${ago(c.last_rx, now)}`)))),
     !showChecks && retired.length > 0 && h("h2", {}, "Retired"),
     !showChecks && retired.length > 0 && h("div", { class: "list" }, retired.map((c) => h("button", { class: "item", onclick: () => app.show(c.id) },
       h("span", { class: "lead status", style: "--c:var(--faint)" }), h("span", { class: "title" }, c.name), h("span", { class: "sub" }, "retired")))),
@@ -413,6 +418,22 @@ function pulseCard(app, c) {
 
 // Off fence / Back on (#106): before the trailer, the barn or the vet. Her collar drops its fence at her next report
 // and goes quiet (no sound, no pulse) but keeps reporting where she is. Back on gives her the fence she'd have had.
+// A spare on the shelf (audit #123 F1): off fence, quiet and outside the herd until Swap collar puts it on a cow.
+// Offered only for a collar with no name, tag or group; the engine refuses one with any animal record.
+function spareCard(app, c) {
+  const set = (v) => async () => {
+    try { await api(`collars/${c.id}`, { spare: v }); toast(v ? "Marked as a spare" : "Not a spare: it joins the herd");
+      app.refresh(true); animalSheet(app, c.id); }
+    catch (e) { toast(e.message); }
+  };
+  return h("div", { class: "card" },
+    h("div", { class: "row", style: "margin:0" },
+      h("div", { class: "grow" }, h("b", {}, c.spare ? "Spare on the shelf" : "Blank collar"),
+        h("div", { class: "muted" }, c.spare ? "Kept off fence and out of the herd until you put it on a cow with Swap collar."
+          : "On the shelf, not on a cow? Mark it as a spare so it stays quiet and out of the herd.")),
+      !viewOnly() && h("button", { onclick: set(!c.spare) }, c.spare ? "Not a spare" : "Mark as spare")));
+}
+
 function offFenceCard(app, c) {
   const off = c.fence_off_at != null, st = offFenceStatus(c);
   const set = (v) => async () => {
@@ -623,7 +644,8 @@ export async function animalSheet(app, id) {
     cowMoveCard(app, c),
     k === "out" && escapeCard(app, c),
     pulseCard(app, c),
-    offFenceCard(app, c),
+    c.spare || (c.name === `#${c.id}` && !c.tag && c.group_id == null && c.fence_off_at == null) ? spareCard(app, c) : null,
+    !c.spare && offFenceCard(app, c),
     cowSimulationCard(app, c),
     sandboxPage && collarTruth(app.movement?.truth, id),
     fromMe(app, c),

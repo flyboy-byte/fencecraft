@@ -96,6 +96,7 @@ class CollarIn(BaseModel):
     born: str | None = Field(default=None, pattern=r"^(|\d{4}-\d{2}-\d{2})$")
     notes: str | None = Field(default=None, max_length=500)
     off_fence: bool | None = None  # #106: trailer, barn, vet; false puts her back on
+    spare: bool | None = None  # audit #123 F1: a blank collar on the shelf; true takes it off fence, false puts it on
 
 
 HISTORY_POINTS = 1000   # positions per animal in one playback
@@ -476,7 +477,7 @@ def create_app(settings: Settings) -> FastAPI:
     COLLAR = ("id, name, retired, lat, lon, state, zone, batt, temp, solar_mv, speed, flags, last_rx, last_fix, "
               "last_status, fence_running, audio_today, pulse_today, rssi, snr, "
               "(SELECT a.version FROM collar_fence a WHERE a.collar_id=collar.id) AS own_fence, group_id, tag, fence_off_at, fence_on_at, "
-              "fence_seen_at, firmware")
+              "fence_seen_at, firmware, spare")
 
     @app.get("/api/state", dependencies=app_api)
     def get_state(d: Database | SandboxDatabase = Depends(ranch_db)):
@@ -876,7 +877,13 @@ def create_app(settings: Settings) -> FastAPI:
                         except ValueError:
                             raise HTTPException(422, "born: not a real date") from None
                     conn.execute(f"UPDATE collar SET {col}=%s WHERE id=%s", (v.strip() or None, cid))
+            if (body.name or "").strip() or any((v or "").strip() for v in (body.tag, body.animal_class, body.born, body.notes)):
+                conn.execute("UPDATE collar SET spare=false WHERE id=%s", (cid,))  # an animal record: not a shelf spare
+            if body.spare is not None:
+                swap.mark_spare(conn, cid, body.spare)
             if body.off_fence is not None:
+                if body.off_fence is False:
+                    conn.execute("UPDATE collar SET spare=false WHERE id=%s", (cid,))
                 fences.set_off_fence(conn, cid, body.off_fence)
             if body.retired is not None:
                 conn.execute("UPDATE collar SET retired=%s WHERE id=%s", (body.retired, cid))

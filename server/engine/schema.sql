@@ -169,4 +169,7 @@ ALTER TABLE collar ADD COLUMN IF NOT EXISTS firmware smallint;
 ALTER TABLE collar ADD COLUMN IF NOT EXISTS firmware_at bigint;
 ALTER TABLE collar ADD COLUMN IF NOT EXISTS replaces bigint;
 ALTER TABLE collar ADD COLUMN IF NOT EXISTS replaced_by bigint;
+-- A collar on the shelf (audit #123 F1): kept off fence, so it is quiet and outside every herd count, until it is
+-- put on a cow with the swap.
+ALTER TABLE collar ADD COLUMN IF NOT EXISTS spare boolean NOT NULL DEFAULT false;
 ALTER TABLE paddock ADD COLUMN IF NOT EXISTS notes text;  -- the paddock page (2026-12-01)

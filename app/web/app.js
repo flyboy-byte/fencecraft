@@ -145,7 +145,7 @@ const app = {
     const s = this.state;
     if (!s || this.playback?.active) return; // playback owns the map
     const groupColor = new Map((s.groups ?? []).map((g) => [g.id, g.color]));
-    const animals = s.collars.filter((c) => !c.retired)
+    const animals = s.collars.filter((c) => !c.retired && !c.spare)  // a shelf spare is not a cow (audit #123 F1)
       .map((c) => ({ ...c, color: KINDS[kind(c, s.ranch_time, s.report_interval_min)].color,
         groupColor: groupColor.get(c.group_id) }));
     const groupOf = new Map(s.collars.map((c) => [c.id, c.group_id]));
