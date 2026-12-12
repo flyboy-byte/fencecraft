@@ -1,5 +1,5 @@
 // The alerts, herd and "more" tabs, and the animal sheet over the map.
-import { ALERT_TITLES, FLAG, KINDS, LEARNED_HELP, STATES, ago, api, downloadRanchFile, h, icon, kind, offFenceStatus, pulseAvailability, sandboxPage, toast, viewOnly, when, whenExact } from "./ui.js";
+import { ALERT_TITLES, FLAG, KINDS, LEARNED_HELP, ago, api, downloadRanchFile, h, icon, kind, fenceModeLabel, offFenceStatus, pulseAvailability, sandboxPage, toast, viewOnly, when, whenExact } from "./ui.js";
 import { bars } from "./chart.js";
 import { weeklyReport } from "./report.js";
 import { moveFenceLabel, movePositionLabel, moveSummary, needsMoveCheck } from "./move.js";
@@ -374,7 +374,7 @@ export function herdView(app, simulationCard = null) {
         // Sandbox only: what the simulated cow is really doing (#99). Not something a collar can know.
         app.movement?.cows?.[c.id] && `sim: ${app.movement.cows[c.id][0].replaceAll("_", " ")}`]
         .filter(Boolean).join(" · ")),
-      h("span", { class: "end" }, h("span", { class: `tag ${tone[c.k] ?? ""}` }, KINDS[c.k].label), icon("chev", "chev")));
+      h("span", { class: "end" }, h("span", { class: `tag ${tone[c.k] ?? ""}` }, c.k === "off" ? fenceModeLabel(c) : KINDS[c.k].label), icon("chev", "chev")));
     })),
     !showChecks && retired.length > 0 && h("h2", {}, "Retired"),
     !showChecks && retired.length > 0 && h("div", { class: "list" }, retired.map((c) => h("button", { class: "item", onclick: () => app.show(c.id) },
@@ -426,7 +426,9 @@ function offFenceCard(app, c) {
         going_on: "Putting her back on", on: "On the fence" }[st]),
         h("div", { class: "muted" }, {
           off: `Off fence since ${when(c.fence_off_at)}. No sound, no pulse; still reporting where she is.`,
-          going_off: `Waiting for her collar (sent ${when(c.fence_off_at)}). Until it hears, her old fence still cues her.`,
+          going_off: c.last_status >= c.fence_off_at && (c.flags & FLAG.offUnsaved)
+            ? "Her collar couldn't save Off fence. A restart can bring the fence back. Waiting for a saved confirmation."
+            : `Waiting for her collar (sent ${when(c.fence_off_at)}). Until it hears, her old fence still cues her.`,
           going_on: `Waiting for her collar to run her fence (sent ${when(c.fence_on_at)}).`,
           on: "Trailer, barn or vet? Take her off first so her collar stays quiet.",
         }[st])),
@@ -599,7 +601,7 @@ export async function animalSheet(app, id) {
     h("div", { class: "sheet-head" },
       h("span", { class: "lead status", style: `--c:${KINDS[k].color}` }),
       h("div", { class: "who" }, h("h2", {}, c.name),
-        h("div", { class: "muted" }, `${k === "quiet" ? "Last known: " : ""}${c.fence_off_at != null ? "Off fence" : STATES[c.state] ?? "–"} · heard ${
+        h("div", { class: "muted" }, `${k === "quiet" ? "Last known: " : ""}${fenceModeLabel(c)} · heard ${
           ago(c.last_rx, c.ranch_time)}`)),
       !viewOnly() && h("button", { class: "ghost", onclick: async () => {
         const name = prompt("Name for this animal", c.name);

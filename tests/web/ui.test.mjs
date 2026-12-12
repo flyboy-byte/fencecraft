@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 globalThis.location = { pathname: "/" };
-const { kind, offFenceStatus, pulseAvailability, setDayOne, when } = await import("../../app/web/ui.js");
+const { kind, offFenceStatus, fenceModeLabel, pulseAvailability, setDayOne, when } = await import("../../app/web/ui.js");
 
 const T = 1_780_000_800;  // 2026-05-28 20:40 UTC = 2:40 PM Mountain
 const now = T + 60, heard = { last_rx: T, state: 0, flags: 1, fence_running: 5 };
@@ -42,4 +42,23 @@ test("F11: pulse availability names each cause from the collar's own report", ()
   assert.equal(s({ ...ok, fence_running: 0 }), "Paused");
   assert.equal(s({ ...ok, last_status: T - 86400 }), "Unknown");
   assert.equal(s({ ...ok, fence_off_at: T - 60, fence_running: 0 }), "Off");
+});
+
+
+test("Off fence summaries wait for a durable report after the request", () => {
+  const pending = { ...heard, fence_running: 0, last_status: T, fence_off_at: T + 10 };
+  assert.equal(pulseAvailability(pending, now, 10)[0], "Unknown");
+  assert.equal(fenceModeLabel(pending), "Taking her off fence");
+  const unsaved = { ...pending, last_status: T + 30, flags: 256 };
+  assert.equal(pulseAvailability(unsaved, now, 10)[0], "Unconfirmed");
+  assert.match(pulseAvailability(unsaved, now, 10)[1], /restart/);
+  assert.equal(fenceModeLabel(unsaved), "Taking her off fence");
+  const confirmed = { ...unsaved, flags: 1 };
+  assert.equal(pulseAvailability(confirmed, now, 10)[0], "Off");
+  assert.equal(fenceModeLabel(confirmed), "Off fence");
+  assert.equal(fenceModeLabel({ ...heard, fence_on_at: T + 10, last_status: T }), "Putting her back on");
+  assert.equal(fenceModeLabel({ ...heard, last_status: T }), "Inside, quiet");
+  // Requesting Off must never conceal a warning or pulse the collar still reports.
+  assert.equal(fenceModeLabel({ ...pending, state: 1 }), "Hearing a warning");
+  assert.equal(fenceModeLabel({ ...pending, state: 2 }), "Pulse");
 });
