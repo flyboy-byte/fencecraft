@@ -29,8 +29,9 @@ if ! command -v chromium >/dev/null && command -v google-chrome-stable >/dev/nul
 fi
 
 set +e
-.venv/bin/pytest -q -rs -p no:cacheprovider 2>&1 | tee "$log" | tail -3
+.venv/bin/pytest -q -rfEs -p no:cacheprovider 2>&1 | tee "$log" | tail -3
 code=${PIPESTATUS[0]}
+grep -E '^(FAILED|ERROR) ' "$log" | cut -c1-200  # the names, since $log is removed on exit (2026-12-12)
 set -e
 
 .venv/bin/python - "$log" "$commit" "$dirty" "$code" "$fw" "$out" "$board" <<'PY'
