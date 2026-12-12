@@ -8,6 +8,7 @@ https://demo.fencecraft.flyboybyte.com (`deploy/`).
 | `index.html` | Home page for ranchers: problem, how it works, what a cow feels, the collar renders, honest status, FAQ, feedback. One file, its own CSS |
 | `builders.html`, `style.css` | The page for people building or reviewing it |
 | `manual.html` | Not in this folder: built from `docs/manual.md` by `tools/build_site.py` |
+| `system.html` | Not in this folder: the interactive system map, built from `tools/system_map/` by `tools/build_site.py` (the public copy: no dose counts, no owner decisions). The owner's copy: `python3 tools/system_map/build.py --owner runs/system-map/index.html` |
 | `img/` | Renders and screenshots (collar renders come from `hardware/collar/`; they are computer renders, never photos) |
 | `fonts/` | Fraunces and Inter, self-hosted (SIL Open Font License) |
 

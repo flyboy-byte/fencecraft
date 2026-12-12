@@ -1,5 +1,5 @@
 """Build the website into _site/: site/ as is, plus docs/manual.md rendered as manual.html, so the manual
-has one source (the repo doc). Needs `pip install markdown`. Run: python tools/build_site.py [out_dir]"""
+has one source (the repo doc), and the public system map (tools/system_map/) as system.html. Needs `pip install markdown`. Run: python tools/build_site.py [out_dir]"""
 from __future__ import annotations
 
 import re
@@ -28,6 +28,9 @@ def main(out: Path):
             f'{md.toc}</details></aside><article class="content">{body}'
             f'<p><a href="{REPO}docs/manual.md">Source: docs/manual.md</a></p></article></main></body></html>\n')
     (out / "manual.html").write_text(page)
+    sys.path.insert(0, str(ROOT / "tools" / "system_map"))
+    import build as system_map  # the public system map, from tools/system_map/template.html
+    (out / "system.html").write_text(system_map.build(owner=False))
     print(f"built {out}")
 
 

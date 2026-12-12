@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fencecraft system map</title>
+<meta name="claude:search" content="An interactive flow chart of a GPS virtual-fence collar system for cattle, from the phone app and server down to the radio, the collar's software and the high-voltage pulse board, part by part. Click a block to drill in or read how it works and fails; step through walkthroughs that light up the path; see open decisions and unknowns pinned where they sit. A system diagram, block diagram and explorer on a green circuit-board canvas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b120f);--ink:light-dark(#13201a,#e5eee8);--mute:light-dark(#4b5b53,#9db2a6);--line:light-dark(#d5ddd8,#233229);--card:light-dark(#f1f5f2,#121c17);
+--mask:#0c4529;--mask2:#093820;--silk:#f2f7f1;--silk2:#c6dccd;--cu:#e3a04e;--hv:#ff5b4b;--safe:#86e0aa;--radio:#7cc6ff;--soft:#c9b6ff;
+--live:#36c27a;--built:#5aa8ff;--designed:#e3a04e;--open:#ff8a7a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Chakra Petch","IBM Plex Sans",sans-serif;line-height:1.08;margin:0 0 .35em}
+h1{font-size:clamp(30px,4.4vw,48px)}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:21px}
+p{margin:.35em 0;max-width:70ch}
+code{font-size:.9em;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.in{max-width:1320px;margin:0 auto}
+.top{background:var(--mask);color:var(--silk);padding-bottom:6px}
+.top p{color:var(--silk2)}
+.lede{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;font-size:15px}
+.lede span{display:flex;align-items:center;gap:8px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.ln{width:26px;height:4px;border-radius:2px;flex:none}
+.ln.d{background:repeating-linear-gradient(90deg,currentColor 0 6px,transparent 6px 10px)!important}
+/* map */
+.mapband{background:var(--mask2);color:var(--silk);padding-top:0}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 0}
+.crumb{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-family:"Chakra Petch",sans-serif;font-size:18px;margin-right:auto}
+.crumb button{background:none;border:0;padding:8px 6px;min-height:44px;color:var(--silk2);font-weight:600}
+.crumb button[aria-current]{color:var(--silk)}
+.crumb i{color:var(--silk2);font-style:normal}
+.chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:22px;padding:8px 14px;min-height:44px;font-size:15px;color:var(--silk)}
+.chip[aria-pressed=true]{background:var(--silk);color:var(--mask2);border-color:var(--silk)}
+.lvls{display:flex;gap:6px;flex-wrap:wrap}
+.walk{background:rgba(0,0,0,.25);border-radius:12px;padding:12px 14px;margin-bottom:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center}
+.walk select{width:100%;font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:var(--mask);color:var(--silk);padding:6px 10px;max-width:100%}
+.walk .ctl{display:flex;gap:8px;align-items:center}
+.walk .ctl button{min-width:44px;min-height:44px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:var(--mask);color:var(--silk);font-size:18px}
+.walk .ctl button:disabled{opacity:.35;cursor:default}
+.walk .ctl span{font-size:14px;color:var(--silk2);min-width:3.5em;text-align:center}
+.walk .say{grid-column:1/-1;font-size:16px;line-height:1.5;color:var(--silk);min-height:3em}
+.walk .say b{color:var(--cu)}
+.walk .note{grid-column:1/-1;font-size:13px;color:var(--silk2);margin-top:-6px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:18px;align-items:start}
+.canvas{position:relative;background:var(--mask);border-radius:14px;overflow:auto;border:1px solid rgba(255,255,255,.1)}
+.canvas svg{display:block;width:100%;height:auto}
+.zoom{position:sticky;left:8px;top:8px;display:flex;gap:6px;z-index:2;width:max-content;padding:8px}
+.zoom button{width:44px;height:44px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(9,56,32,.92);color:var(--silk);font-size:19px}
+.legend .lede{font-size:14px;color:var(--silk2);margin-top:10px}
+.hint{font-size:13px;color:var(--silk2);padding:8px 2px 0}
+/* svg */
+.nd{cursor:pointer}
+.nd rect.b{fill:#0b3d24;stroke-width:2}
+.nd:hover rect.b{fill:#0f4a2c}
+.nd.sel rect.b{stroke-width:4}
+.nd .t{font:700 16px "Chakra Petch",sans-serif;fill:var(--silk)}
+.nd .s{font:400 13.5px "IBM Plex Sans",sans-serif;fill:var(--silk2)}
+.nd .go{font:600 13px "IBM Plex Sans",sans-serif;fill:var(--cu)}
+.ed path.l{fill:none;stroke-linejoin:round}
+.ed path.h{fill:none;stroke:#0c4529;stroke-width:9}
+.ed text{font:500 13px "IBM Plex Sans",sans-serif;paint-order:stroke;stroke:#0c4529;stroke-width:5px;stroke-linejoin:round}
+.dim{opacity:.16;transition:opacity .25s}
+.lit path.l{stroke-dasharray:9 6;animation:flow 1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-15}}
+@media(prefers-reduced-motion:reduce){.lit path.l{animation:none}.dim{transition:none}}
+.badge text{font:700 12px "IBM Plex Sans",sans-serif;text-anchor:middle;dominant-baseline:central}
+.free{font:600 13px "IBM Plex Sans",sans-serif;fill:var(--silk2)}
+/* panel */
+.panel{background:var(--bg);color:var(--ink);border-radius:14px;padding:18px 18px 22px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.panel .x{display:none}
+.panel h3{margin-right:40px}
+.panel h4{font:600 15px "IBM Plex Sans",sans-serif;margin:16px 0 6px;color:var(--mute)}
+.panel ol,.panel ul{margin:0;padding-left:1.2em}
+.panel li{margin:3px 0}
+.nums{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:15px;margin:0}
+.nums dt{color:var(--mute)}.nums dd{margin:0}
+.st{display:inline-flex;align-items:center;gap:7px;font-size:14px;border-radius:20px;padding:3px 10px;background:var(--card);margin:2px 0 8px}
+.open{display:inline-block;margin-top:12px;min-height:44px;padding:10px 16px;border-radius:10px;border:0;background:var(--mask);color:var(--silk);font-weight:600}
+.pin{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;margin:6px 0;font-size:15px;min-height:44px}
+.pin b{font-family:"Chakra Petch",sans-serif}
+.src{font-size:13px;color:var(--mute);margin-top:14px}
+.pt{width:100%;border-collapse:collapse;font-size:13.5px}
+.pt td,.pt th{border-top:1px solid var(--line);padding:5px 8px 5px 0;vertical-align:top;text-align:left}
+.pt th{font-weight:600;color:var(--mute)}
+.pt td:first-child{font-weight:600;white-space:nowrap}
+.dnf{color:var(--mute)}
+@media(max-width:699px){.canvas{max-height:72vh}}
+@media(max-width:1099px){
+ .stage{grid-template-columns:minmax(0,1fr)}
+ .panel{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:58vh;border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.4);z-index:20;transform:translateY(105%);transition:transform .25s}
+ .panel.on{transform:none}
+ .panel .x{display:block;position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:20px}
+}
+@media(max-width:1099px) and (prefers-reduced-motion:reduce){.panel{transition:none}}
+/* lists */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;margin-top:16px}
+.card{background:var(--card);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:6px}
+.card .hd{display:flex;gap:10px;align-items:baseline}
+.card .id{font:700 22px "Chakra Petch",sans-serif;color:var(--cu)}
+.card .nm{font:700 18px "Chakra Petch",sans-serif}
+.card p{font-size:15px;margin:0;color:var(--mute)}
+.card .who{font-size:14px}
+.card button{align-self:flex-start;margin-top:auto;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:8px 14px;font-size:15px}
+.tag{display:inline-block;font-size:13px;font-weight:600;border-radius:12px;padding:2px 9px;background:var(--bg);border:1px solid var(--line)}
+.tag.tg-ready{border-color:var(--live)}.tag.tg-waits{border-color:var(--built)}.tag.tg-parked{border-color:var(--line)}.tag.tg-open{border-color:var(--open)}
+.uk{width:100%;border-collapse:collapse;font-size:15px;margin-top:14px}
+.uk th,.uk td{text-align:left;border-top:1px solid var(--line);padding:10px 12px 10px 0;vertical-align:top}
+.uk th{font-weight:600;color:var(--mute);font-size:14px}
+.uk td:first-child{font:700 18px "Chakra Petch",sans-serif;color:var(--safe)}
+:root:not([data-theme=dark]) .uk td:first-child{color:#178a4c}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .uk td:first-child{color:var(--safe)}}
+.uk button{min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:6px 12px;font-size:14px}
+details.bl{border-top:1px solid var(--line);padding:6px 0}
+details.bl summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;font:700 18px "Chakra Petch",sans-serif}
+details.bl summary span{font:400 14px "IBM Plex Sans",sans-serif;color:var(--mute)}
+.scroll{overflow-x:auto}
+.foot{font-size:14px;color:var(--mute)}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute);font:400 13px "IBM Plex Sans",sans-serif}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band top">
+<div class="in">
+<h1>Fencecraft: the software runs, nothing physical is built yet</h1>
+<p>The whole system on one map, phone to pulse board. Tap a block to read how it works and fails; open the ones with more inside; pick a walkthrough to watch it run.<!--owner--> Your open decisions are pinned where they sit.<!--/owner--></p>
+</div>
+</header>
+
+<section class="band mapband" id="map">
+<div class="in">
+<div class="bar">
+<nav class="crumb" id="crumb" aria-label="Level"></nav>
+<div class="lvls" role="group" aria-label="Show on the map">
+<button class="chip" id="ov-status" aria-pressed="true">Status</button>
+<!--owner--><button class="chip" id="ov-dec" aria-pressed="true">Decisions</button><!--/owner-->
+<button class="chip" id="ov-unk" aria-pressed="true">Unknowns</button>
+</div>
+</div>
+<div class="walk">
+<label for="wsel" style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:center"><span style="font:700 17px 'Chakra Petch',sans-serif">Walkthrough</span>
+<select id="wsel"></select></label>
+<div class="ctl"><button id="wprev" aria-label="Previous step">‹</button><span id="wpos"></span><button id="wnext" aria-label="Next step">›</button></div>
+<div class="say" id="wsay" aria-live="polite"></div>
+<div class="note" id="wnote"></div>
+</div>
+<div class="stage">
+<div>
+<div class="canvas" id="canvas">
+<div class="zoom"><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit to width">⤢</button><button id="zin" aria-label="Zoom in">+</button></div>
+<svg id="svg" role="img" aria-label="System map"></svg>
+</div>
+<p class="hint" id="hint"></p>
+<div class="legend"><div class="lede">
+<span><i class="dot" style="background:var(--live)"></i>Live on the demo</span>
+<span><i class="dot" style="background:var(--built)"></i>Code built and tested, never on hardware</span>
+<span><i class="dot" style="background:var(--designed)"></i>Designed: board released, not ordered</span>
+<span><i class="dot" style="background:var(--open)"></i>Not chosen yet</span>
+</div>
+<div class="lede">
+<span><i class="ln" style="background:var(--cu)"></i>Energy</span>
+<span><i class="ln" style="background:var(--hv)"></i>High voltage</span>
+<span><i class="ln" style="background:var(--silk)"></i>Signal or data</span>
+<span><i class="ln d" style="color:var(--radio)"></i>Radio</span>
+<span><i class="ln d" style="color:var(--safe)"></i>Guard: stops or empties</span>
+<!--owner--><span><i class="dot" style="background:var(--cu);width:16px;height:16px"></i>Your decision</span><!--/owner-->
+<span><i class="dot" style="border:2px solid var(--safe);width:16px;height:16px"></i>Only hardware can show</span>
+</div>
+</div>
+</div>
+<aside class="panel" id="panel" aria-live="polite"></aside>
+</div>
+</div>
+</section>
+
+<!--owner--><section class="band" id="decisions">
+<div class="in">
+<h2>Your open decisions, and where they sit</h2>
+<p>Only the calls that are yours. Each one names what it changes and what it waits on. Nothing here needs an answer today except the order.</p>
+<div class="cards" id="dlist"></div>
+</div>
+</section>
+
+<!--/owner-->
+<section class="band" style="background:var(--card)" id="unknowns">
+<div class="in">
+<h2>What only hardware can show</h2>
+<p>The design rests on these. Each says what a wrong answer looks like and which test settles it. Bring-up tests (T0-T7★) are in <code>hardware/stimulus/docs/bringup-v1.md</code>.</p>
+<div class="scroll"><table class="uk stack" id="ulist"><thead><tr><th>#</th><th>Unknown</th><th>If it's wrong</th><th>Settled by</th><th>Where</th></tr></thead><tbody></tbody></table></div>
+</div>
+</section>
+
+<section class="band" id="parts">
+<div class="in">
+<h2>Every part on pulse board v1, by block</h2>
+<p>From the released netlist (<code>hardware/stimulus/gen/out/netlist_XFMR.json</code>, commit d5a124e). Greyed rows are not fitted. Open a block to see each part, its LCSC number and why it's there.</p>
+<div id="plist"></div>
+<p class="foot" style="margin-top:20px">Sources: <code>PLAN.md</code> (2026-12-12), <code>hardware/stimulus/STATE.md</code>, <code>docs/readiness-v1.md</code>, <code>docs/bringup-v1.md</code>, <code>firmware/common/src/stim.cpp</code>, <code>firmware/common/include/op/limits.hpp</code>, <code>proto.hpp</code>, <code>server/engine/fences.py</code>, <code>base/README.md</code>. Nothing physical is built or measured; values are design, sim or datasheet numbers, and each block says which. Cue behaviour on the collar is interim until hardware (#135).</p>
+</div>
+</section>
+
+<script>
+{
+const PARTS = __PARTS__;
+
+// ---------- the map ----------
+const L = {
+system:{name:'Fencecraft',vb:[0,0,1000,600],
+ about:'Five pieces. The collar decides everything about the fence on its own; the radio only carries fences and settings down and reports up. The base keeps reports on disk so a dead internet link loses nothing.',
+ free:[[300,196,'LoRa 915 MHz'],[530,196,'USB'],[300,314,'never a pulse']],
+ nodes:[
+ {id:'sats',x:30,y:24,w:210,h:56,t:'GPS satellites',s:['seen by the collar'],k:'ext'},
+ {id:'collar',x:30,y:160,w:210,h:190,t:'Collar',s:['Wio Tracker L1','GPS, radio, fence logic','pulse board v1 + T2','buzzer, cells, solar'],st:'built',into:'collar'},
+ {id:'cow',x:30,y:450,w:210,h:80,t:'Cow',s:['picks her own way (#97)'],k:'ext'},
+ {id:'br',x:360,y:200,w:160,h:120,t:'Base radio',s:['Wio L1 running the','base-radio firmware','on USB to the Pi'],st:'built'},
+ {id:'base',x:570,y:200,w:170,h:120,t:'Base station',s:['Raspberry Pi','op-base-agent','reports kept on disk'],st:'live'},
+ {id:'engine',x:790,y:160,w:180,h:190,t:'Engine',s:['FastAPI + PostGIS','fences, moves, alerts','grazing records','demo VPS; Pi 4 target'],st:'live'},
+ {id:'app',x:790,y:440,w:180,h:100,t:'Ranch app',s:['phone web app','map, fence, herd, alerts'],st:'live'},
+ {id:'rancher',x:570,y:455,w:170,h:70,t:'Rancher',s:['none has tried it yet'],k:'ext'},
+ {id:'sim',x:360,y:440,w:160,h:100,t:'Simulated ranch',s:['cows, GPS, radio','runs the demo'],st:'live'}],
+ edges:[
+ {id:'s1',f:['sats','b'],t:['collar','t'],k:'signal',l:'satellite signal'},
+ {id:'s2',f:['collar','r',230],t:['br','l',230],k:'radio',l:'reports, events'},
+ {id:'s3',f:['br','l',290],t:['collar','r',290],k:'radio',l:'fences, settings'},
+ {id:'s4',f:['br','r',260],t:['base','l',260],k:'data'},
+ {id:'s5',f:['base','r',230],t:['engine','l',230],k:'data',l:'reports'},
+ {id:'s6',f:['engine','l',290],t:['base','r',290],k:'data',l:'fences'},
+ {id:'s7',f:['engine','b'],t:['app','t'],k:'data',l:'HTTPS API'},
+ {id:'s8',f:['rancher','r'],t:['app','l',490],k:'data',l:'uses'},
+ {id:'s9',f:['collar','b',90],t:['cow','t',90],k:'hv',l:'sound, then pulse',lp:[112,414],la:'end'},
+ {id:'s10',f:['cow','t',190],t:['collar','b',190],k:'data',l:'carries it'},
+ {id:'s11',f:['sim','t'],t:['base','b'],k:'radio',l:'simulated radio'}]},
+
+collar:{name:'Collar',vb:[0,0,1000,700],
+ about:'Everything that decides a cue runs here, with no radio in the loop (#4). Air settings are checked against limits compiled into the firmware. The firmware is the same C++ the simulator and the host tests run; it builds for the Wio and has never run on one.',
+ free:[],
+ nodes:[
+ {id:'sats',x:20,y:20,w:180,h:50,t:'GPS satellites',s:[],k:'ext'},
+ {id:'gps',x:20,y:100,w:180,h:96,t:'GPS receiver',s:['L76K on the Wio','~41 mA (Seeed)','1 Hz near a fence'],st:'built'},
+ {id:'fence',x:260,y:100,w:180,h:96,t:'Fence check',s:['fence + keep-outs','zone 5-50 m wide','margin to the line'],st:'built'},
+ {id:'flash',x:520,y:100,w:180,h:96,t:'Flash',s:['identity and key','fence, settings','pulse count, cal'],st:'built'},
+ {id:'radio',x:780,y:100,w:200,h:96,t:'Radio SX1262',s:['915 MHz, SF9 / BW500','listens after it sends','AES-128, replay guard'],st:'built'},
+ {id:'track',x:20,y:250,w:180,h:96,t:'Track filter',s:['45 s of progress','Doppler must agree','no IMU on the Wio'],st:'built'},
+ {id:'cue',x:260,y:250,w:180,h:130,t:'Cue engine',s:['idle, warn, pulsing,','escaped, safe','interim until','hardware (#135)'],st:'built'},
+ {id:'budget',x:520,y:250,w:180,h:96,t:'Pulse limits',s:['2 per event','20 per 24 h, 5 s apart','saved before FIRE'],st:'built'},
+ {id:'sense',x:780,y:250,w:200,h:96,t:'Battery and heat',s:['no pulse under 15 %','safe at 60 °C','unknown = keep guard'],st:'built'},
+ {id:'buzzer',x:20,y:430,w:180,h:96,t:'Buzzer',s:['rising tone scale','5-20 s before a pulse'],st:'built'},
+ {id:'loop',x:260,y:430,w:180,h:96,t:'Main loop',s:['wake, read, decide','60 s watchdog','USB console'],st:'built'},
+ {id:'seq',x:520,y:430,w:180,h:96,t:'Pulse sequencer',s:['charge, hold, settle,','fire, check','faults'],st:'built'},
+ {id:'power',x:780,y:430,w:200,h:96,t:'Cell + solar',s:['two 18650 cells (#127)','1 × P123 panel (#138)','5 V input: open'],st:'open'},
+ {id:'cow',x:20,y:580,w:180,h:90,t:'Cow',s:[],k:'ext'},
+ {id:'board',x:400,y:580,w:300,h:100,t:'Pulse board v1',s:['+ T2 transformer, electrodes','released, not ordered'],st:'designed',into:'board'}],
+ edges:[
+ {id:'c1',f:['sats','b',60],t:['gps','t',60],k:'signal'},
+ {id:'c2',f:['gps','r'],t:['fence','l'],k:'signal',l:'position'},
+ {id:'c3',f:['gps','b'],t:['track','t'],k:'signal',l:'speed, Doppler'},
+ {id:'c4',f:['track','r',298],t:['cue','l',298],k:'signal',l:'out?'},
+ {id:'c5',f:['fence','b'],t:['cue','t',350],k:'signal',l:'zone 1-3',lp:[356,214]},
+ {id:'c6',f:['radio','l'],t:['flash','r'],k:'radio',l:'fence'},
+ {id:'c7',f:['flash','l'],t:['fence','r'],k:'data',l:'active'},
+ {id:'c8',f:['cue','r',298],t:['budget','l',298],k:'signal',l:'pulse?'},
+ {id:'c9',f:['budget','b'],t:['seq','t'],k:'signal',l:'arm, then fire'},
+ {id:'c10',f:['cue','b',300],t:['buzzer','t'],k:'signal',l:'warning tone',mid:405},
+ {id:'c11',f:['seq','b',660],t:['board','t',660],k:'signal',l:'ARM, FIRE'},
+ {id:'c12',f:['board','t',560],t:['seq','b',560],k:'signal',l:'VCAP, HIT'},
+ {id:'c13',f:['buzzer','b'],t:['cow','t'],k:'signal',l:'sound'},
+ {id:'c14',f:['board','l',630],t:['cow','r',630],k:'hv',l:'pulse'},
+ {id:'c15',f:['cue','t',372],t:['radio','b',880],k:'radio',l:'events up',via:[[372,225],[880,225]]},
+ {id:'c16',f:['power','t'],t:['sense','b'],k:'data',l:'cell voltage'},
+ {id:'c17',f:['sense','l'],t:['budget','r'],k:'guard',l:'low?'},
+ {id:'c18',f:['power','b',880],t:['board','r',630],k:'energy',l:'VBAT, ~1 A charging',via:[[880,630]]}]},
+
+board:{name:'Pulse board',vb:[0,-18,920,820],
+ about:'One wave charges it, one edge fires it, silence empties it. The ARM wave both runs the charger and, through a charge pump, tells the board it is armed. Stop the wave and FIRE is allowed after ~3-5 ms; the dump starts ~0.3 s later. Nothing here is built: behaviour is from the sim and the netlist.',
+ free:[],
+ nodes:[
+ {id:'iface',x:20,y:20,w:190,h:90,t:'Power in (B1)',s:['J1 / J2 / J3, 1 A fuse','220 µF + 2 × 22 µF'],st:'designed',blk:'iface'},
+ {id:'wio',x:270,y:20,w:520,h:90,t:'Wio Tracker L1 + collar firmware',s:['ARM pad 09 · FIRE pad 10 · VCAP pad 02 · HIT pad 29','pads inferred from Seeed\'s drawing'],st:'built'},
+ {id:'ovcut',x:20,y:170,w:170,h:110,t:'OV cut',s:['TP2021, own 1.248 V ref','cut 322-345 V','own divider, on VBAT'],st:'designed',blk:'ovcut'},
+ {id:'charger',x:270,y:170,w:230,h:110,t:'Charger (B2)',s:['flyback, T1 1:10.2','FET AO3422, 0.8 A cut','~2 s to 312 V'],st:'designed',blk:'charger'},
+ {id:'pump',x:560,y:170,w:230,h:110,t:'ARM detect (B4)',s:['charge pump off the wave','CHG_FAST τ ~1 ms','CHG_SLOW τ ~0.22 s'],st:'designed',blk:'pump'},
+ {id:'vcap',x:20,y:340,w:170,h:110,t:'VCAP sense (B6)',s:['store ÷ 133.8','312 V → 2.33 V'],st:'designed',blk:'vcap'},
+ {id:'store',x:270,y:340,w:230,h:110,t:'Store (B3)',s:['15 µF film at 312 V','0.73 J','TVS 400-442 V'],st:'designed',blk:'store',k:'hv'},
+ {id:'dump',x:560,y:340,w:180,h:110,t:'Dump (B5)',s:['self-biased FET','+ 20 kΩ','red LED = charged'],st:'designed',blk:'dump'},
+ {id:'cow',x:20,y:510,w:170,h:110,t:'Cow',s:['between the','electrodes'],k:'ext'},
+ {id:'t2',x:270,y:510,w:230,h:110,t:'T2 transformer (B9)',s:['off board, wire pads','~1:40, kV out','source not chosen'],st:'open',blk:'t2',k:'hv'},
+ {id:'hit',x:560,y:510,w:180,h:110,t:'HIT sense (B11)',s:['0.1 Ω in the return','peak held ~0.1 s'],st:'designed',blk:'hit'},
+ {id:'scr',x:270,y:680,w:230,h:100,t:'SCR switch (B8)',s:['BT151D, 600 V','closes T2\'s primary loop'],st:'designed',blk:'scr'},
+ {id:'fire',x:560,y:680,w:230,h:100,t:'FIRE one-shot (B7)',s:['edge → ~120 µs kick','blocked while armed'],st:'designed',blk:'fire'}],
+ edges:[
+ {id:'b1',f:['wio','b',385],t:['charger','t',385],k:'signal',l:'ARM wave'},
+ {id:'b2',f:['wio','b',675],t:['pump','t',675],k:'signal',l:'ARM wave'},
+ {id:'b3',f:['iface','r',95],t:['charger','l',200],k:'energy',l:'VBAT',mid:240},
+ {id:'b4',f:['ovcut','r',250],t:['charger','l',250],k:'guard',l:'stop'},
+ {id:'b5',f:['store','l',380],t:['ovcut','b',105],k:'guard',l:'senses',via:[[235,380],[235,308],[105,308]],lp:[150,302]},
+ {id:'b6',f:['store','l',425],t:['vcap','r',425],k:'signal',l:'divider'},
+ {id:'b7',f:['vcap','l',395],t:['wio','t',530],k:'signal',l:'VCAP to pad 02',via:[[8,395],[8,4],[530,4]],lp:[230,-2]},
+ {id:'b8',f:['store','r',425],t:['dump','l',425],k:'guard',l:'empties'},
+ {id:'b9',f:['pump','b',600],t:['dump','t',600],k:'guard',l:'CHG_SLOW: hold off'},
+ {id:'b10',f:['pump','b',765],t:['fire','t',765],k:'guard',l:'CHG_FAST: block',lp:[759,486],la:'end'},
+ {id:'b11',f:['charger','b',330],t:['store','t',330],k:'energy',l:'charges'},
+ {id:'b12',f:['store','b',330],t:['t2','t',330],k:'energy',l:'312 V'},
+ {id:'b13',f:['t2','b',330],t:['scr','t',330],k:'energy',l:'primary loop'},
+ {id:'b14',f:['fire','l',730],t:['scr','r',730],k:'signal',l:'gate kick'},
+ {id:'b15',f:['wio','r',40],t:['fire','r',755],k:'signal',l:'FIRE (pad 10)',via:[[880,40],[880,755]],lp:[896,400],rot:1},
+ {id:'b16',f:['t2','l',565],t:['cow','r',565],k:'hv',l:'kV pulse'},
+ {id:'b17',f:['t2','r',565],t:['hit','l',565],k:'hv',l:'return'},
+ {id:'b18',f:['hit','r',580],t:['wio','r',80],k:'signal',l:'HIT (pad 29)',via:[[830,580],[830,80]],lp:[846,330],rot:1}]}
+};
+
+// ---------- what each block is ----------
+const I = {
+'system.sats':{what:'GPS satellites. The collar needs open sky; under a shed or in a pocket the receiver can sit for minutes with no fix.',nums:[['Phone test, sky view','median 3.9 s to a fix, best 7.1 m (2026-12-11; a phone, not a collar)'],['Pocket test','133 of 158 tries timed out']],src:'PLAN.md item 4'},
+'system.collar':{what:'The whole collar: a Seeed Wio Tracker L1 board (nRF52840 MCU, SX1262 radio, L76K GPS) running our own firmware, plus pulse board v1, the T2 output transformer, a buzzer, two 18650 cells and a solar panel. It holds the fence and decides every cue itself.',how:['Reads GPS once a second near a fence','Checks the position against the fence it holds in flash','Warns with sound, then pulses only if she keeps walking out','Reports position, battery and events when it next talks to the base'],nums:[['Firmware','C++17, no heap after boot, core over a hardware layer'],['Tests','host tests + the simulator run the same code'],['Hardware','none bought (#133); pulse board first (#117)']],fails:['No GPS fix: never escalates on an old fix (5 s limit); stale 30 s while near a fence is reported','Radio lost: keeps its fence and keeps cueing','Battery low: no pulse under 15 %'],src:'firmware/collar/README.md'},
+'system.cow':{what:'The animal. Under #97 a fence move changes the enclosure and the cues, never her destination: cows choose their own movement.',src:'docs/decisions.md #97'},
+'system.br':{what:'A second Wio Tracker L1 running the collar firmware in base-radio mode, plugged into the Pi over USB. It holds the frames queued for each collar and sends them in the window right after that collar reports.',nums:[['Radio','US 915 MHz, SF9 / BW500 default (#128)'],['Link to the Pi','USB serial, COBS framing + CRC16'],['Queue','up to 64 frames per download'],['Range','unmeasured: SF9 vs SF8 is the two-Wio test (#136)']],fails:['A collar only listens just after it sends, so a fence reaches it at its next report, not instantly'],src:'firmware/base_l1/, base/README.md'},
+'system.base':{what:'A Raspberry Pi running op-base-agent. Every collar report is written to disk before it is confirmed, then synced to the engine over outbound HTTPS and a WebSocket, so it works behind Starlink, LTE or home internet with no open port.',nums:[['Outbox','200,000 rows; oldest routine reports dropped first, and the engine is told'],['State','runs live on the demo against the simulated radio; never on a Pi or a real radio']],fails:['Internet down: reports pile up on disk and sync later','Pi loses power: collars keep their fences; reports since the last radio window are lost'],src:'base/README.md'},
+'system.engine':{what:'One Python process on Postgres + PostGIS: ingest, the app\'s API, fence checks and delivery, moves, rotations, strips, alerts, grazing records, exports and the visitor sandboxes.',how:['Checks every fence exactly as the collar will see it, rounded to 0.1 m','Splits it into radio frames and keeps a list of what each collar should hold','Turns reports into positions, alerts and grazing records'],nums:[['Fence limits','warning zone 5-50 m; at most 20 km across; start up to 30 days ahead'],['Live demo','e3d8cb3 (2026-12-12)'],['Must run on','a Pi 4']],src:'server/README.md, server/engine/fences.py'},
+'system.app':{what:'The ranch app: a phone web app. Map, draw and move fences, herd list and cow sheets, alerts, spares, grazing history. On the demo at demo.fencecraft.flyboybyte.com; private ranches at /mine.',nums:[['Checked at','390 px phones; 412 px and a few screens still to walk (PLAN item 7)']],src:'app/'},
+'system.rancher':{what:'Nobody outside has used it yet. Next: 3-5 ranchers walked through the demo (PLAN item 6).',src:'PLAN.md'},
+'system.sim':{what:'The simulated ranch: cows that graze and walk, GPS with noise, and a simulated radio. The demo\'s collars are this, running the real collar firmware core and the real base agent.',nums:[['Rule','nothing staged: no scripted herd or picked seed shown as typical (#126)']],src:'sim/'},
+
+'collar.sats':{what:'The satellites the receiver tracks.'},
+'collar.gps':{what:'The L76K GPS on the Wio. It is the biggest power draw: within 3 zone widths of a fence it runs continuously.',nums:[['Current','~41 mA listed by Seeed (reported); budget assumed 25 mA; unmeasured'],['Rate','1 Hz near a fence; every 15 min when still or low on battery'],['Pulse-grade fix','HDOP under 2, 6+ satellites, under 5 s old']],fails:['No fix for 30 s while the fence needs it: reported, never escalates on old data','Power: a 200 × 200 m paddock costs ~380 mAh/day of GPS vs ~203 mAh/day from the panel (calculated)'],proves:['First Wio: Fluke on mA with gps on / gps off (firmware/collar/README.md)'],src:'docs/research/collar-energy/'},
+'collar.fence':{what:'Geometry: is she inside the fence and outside every keep-out, how far from the line, and which zone she is in. Zones are bands outside the line, each the warning-zone width.',nums:[['Zone width','5-50 m, set with the fence'],['Escaped','more than 3 zone widths outside'],['Cleared','back 5 m inside']],src:'firmware/common/include/op/geofence.hpp'},
+'collar.flash':{what:'Non-volatile storage. Identity and key from provisioning, the active and pending fence, settings, the pulse count and the per-collar pulse calibration (cal).',fails:['The pulse count is written before every FIRE edge: a failed save means no pulse that time (Codex #113 F2)'],src:'firmware/collar/src/board_hal.cpp'},
+'collar.radio':{what:'The SX1262 LoRa radio. The collar sends a report and then opens short receive windows; that is the only time it hears the base. Every frame is AES-128 sealed with a per-collar key and a counter that must always rise.',nums:[['Reports','every 1-60 min (settable)'],['Up','status, activity, events, acks'],['Down','fence chunks + commit, settings, time beacon, off-fence']],fails:['Off-fence can only make a collar quieter: no sound, no pulse, keeps reporting'],src:'firmware/common/include/op/proto.hpp'},
+'collar.track':{what:'Decides whether she is really walking outward. Position alone drifts up to 3 m in 45 s on a standing cow, so it needs steady progress outward over the window and the receiver\'s Doppler velocity to agree.',nums:[['Window','45 s (10 s short window)'],['Standing','slow for 10 s = stationary; a standing cow is never pulsed'],['IMU','none on the Wio: motion always reads yes, so the GPS is never left off for want of motion']],src:'firmware/common/include/op/cue.hpp (TrackFilter), O64'},
+'collar.cue':{what:'The state machine that turns zone + heading into sound and pulses: idle, warn, pulsing, escaped, outside-on-activation, safe. Its behaviour is interim: parked until hardware (#135). Don\'t build on it or let it shape a hardware choice.',how:['Zone 1 and heading out: warning tone','Still heading out at the end of the scale: a pulse, if the limits allow','Past 3 zone widths: escaped, no more pulses; it can guide her home for up to 30 min','60 s calm ends the event'],src:'firmware/common/src/cue.cpp, firmware/docs/cue-behaviour-open.md'},
+'collar.budget':{what:'Hard limits on pulses, compiled in. Air settings can only move inside them.',nums:[['Per event','2 (zones 1 and 2 only, #31)'],['Per day','20, rolling 24 h, kept on flash (#35)'],['Spacing','5 s minimum'],['Battery','none under 15 %']],src:'firmware/common/include/op/limits.hpp'},
+'collar.sense':{what:'Battery voltage and die temperature. A reading that fails reports unknown (255 / -128) and keeps whatever protection was on (fixed 2026-12-12, Codex #90 F1).',nums:[['Low','20 %; critical 10 %; no pulse under 15 %'],['Too hot','60 °C'],['Battery %','linear 3.30-4.15 V until the cell is measured']],src:'firmware/common/src/collar.cpp'},
+'collar.buzzer':{what:'A PWM buzzer playing a rising scale. Audio always comes first; the pulse only follows if she keeps going out.',nums:[['Scale','5-20 s, set per herd (floors compiled in)']]},
+'collar.loop':{what:'Wakes, reads sensors, runs the fence and cue logic, sends and listens, sleeps. A 60 s watchdog (fed at least every 15 s) restarts it if it hangs. The USB console provisions it and, before provisioning, runs the bench commands (vcap, charge, pulse, ilock, hold, run, gps).',src:'firmware/collar/src/main.cpp'},
+'collar.seq':{what:'Runs one pulse on the board: charge, hold, settle, fire, check. Starts charging up to 2 s before the scale ends.',how:['Charging: ARM wave on until the target (312 V default); gives up at the charge timeout (3 s unless cal sets 1-10 s) or no 50 V rise in 0.3 s','Hold: ARM off; top up when 15 V low','Settle: 80 ms quiet so the interlock lets go','Fire: one edge','Check, 50 ms: store fell 50 V = fired; HIT rose 150 mV = reached the cow'],fails:['Timeout or no rise: that pulse is skipped, nothing latches (#131)','Over the ceiling, an unexplained collapse, or charge left 2 s after: latches safe'],src:'firmware/common/src/stim.cpp'},
+'collar.power':{what:'Two 18650 cells in parallel (#127), charged by one P123 solar panel on a 141 mm lid (#138). The Wio\'s solar input is limited to 5 V; the clamp or charger path isn\'t picked (#103 F1).',fails:['GPS alone may outrun the panel: decide receiver, still-gate and panel on measurements (#139)'],src:'PLAN.md Open, smaller; docs/research/collar-energy/'},
+'collar.cow':{what:'The animal.'},
+'collar.board':{what:'Pulse board v1: the charger, store, guards and switch that turn the Wio\'s two wires into one pulse. Released (file letter B, commit d5a124e), audited, all parts in stock on 2026-12-12; not ordered. Open it to see every block.',src:'hardware/stimulus/'},
+
+'board.iface':{what:'Where power and the six wires come in. J1 is the locking JST-GH to the collar, J2 the same six pins on a 2.54 mm header for the bench, J3 takes one Li-ion cell for the bench. One battery at a time.',nums:[['Pins','1 VBAT · 2 GND · 3 ARM · 4 FIRE · 5 VCAP · 6 HIT'],['Charger draw','~1 A peaks while charging'],['Fuse','1 A on the charger branch (owner, 2026-12-09)']],fails:['A shorted charger FET would short the cell through T1: the fuse opens'],proves:['T1 (resistance), T2 (idle current < 20 µA after 5 min)']},
+'board.wio':{what:'The collar\'s brain, driving the board through four pads. Bring-up uses the real collar firmware\'s console, so it tests the code the cows get.',nums:[['ARM','pad 09, PWM ~45 kHz empty → ~500 kHz near 300 V (arm_schedule)'],['FIRE','pad 10, a 1 ms high'],['VCAP','pad 02 (AIN0) × 133.8'],['HIT','pad 29 (AIN5)']],fails:['A pad that can\'t read reads as 1000 V, so the sequencer latches over-voltage','ARM sits on an NFC pin; the frequency check before the first charge catches a problem (fallback: a Grove pin)'],proves:['Before the first charge: meter Hz and duty on J2 pin 3 read ~45 kHz, 7.5 %']},
+'board.ovcut':{what:'An independent ceiling. Its own comparator with its own reference watches the store on its own divider (separate from VCAP, so one bad resistor can\'t defeat both). Over the cut it pulls the charger\'s buffer input low: no more switching.',nums:[['Cut','333 V nominal, 322-345 V worst case (R10 41.2 kΩ 0.1 %)'],['Reference','1.248 V (1.230-1.265 V), on VBAT, 0.39 µA'],['Sim, firmware never stops ARM','329 V'],['Worst case stored','0.98 J (345 V, +10 % C)']],fails:['If it fails too, the TVS pair holds the store under 400-442 V: ~1.6 J (accepted, #113)'],proves:['T4★: run with no target; the peak must land at 322-345 V']},
+'board.charger':{what:'A flyback converter. Each cycle the FET pulls current through T1\'s primary; when it lets go, the energy jumps to the secondary and into the store through a fast diode. The ARM wave is AC-coupled into a Schmitt buffer, so a pin held high or low can\'t keep it switching.',how:['ARM edge → 1 nF / 2.2 kΩ (τ 2.2 µs) with a BAT54 DC restore','74LVC1G17 buffer drives the AO3422 gate (4.7 Ω)','0.75 Ω sense: an NPN cuts the cycle at ~0.8 A','Drain clamp: US1M + 22 nF ∥ 22 kΩ to VBAT','Secondary through US1M into the store'],nums:[['T1','TDK ATB322524, 1:10.2, 7 µH (NRND; second source footprint XR6014D, not fitted)'],['Charge time','~2 s to 312 V at 15 µF (scaled from the sim\'s 0.85 s at 6.8 µF; inferred)'],['Drain','≤ 37 V in sim; AO3422 is 55 V']],fails:['T1\'s winding capacitance is unknown: 40 pF stalls below 312 V in sim','T1\'s secondary polarity has no dots: wrong way, the store stops near 40 V; swap R200/R201 for R202/R203'],proves:['T3: idle or open ARM never charges','T4: 130 V in under 3 s']},
+'board.pump':{what:'Turns the ARM wave into two "armed" signals. A diode charge pump makes CHG_FAST while the wave runs; it decays in ~1 ms when the wave stops. CHG_FAST charges CHG_SLOW, which decays in ~0.22 s. A DC, low or floating ARM makes neither.',how:['ARM → 1 kΩ → 100 nF → BAT54S doubler','CHG_FAST: 10 nF ∥ 100 kΩ (τ ~1 ms): blocks FIRE','CHG_SLOW: via BAT54, 1 µF ∥ 220 kΩ (τ ~0.22 s): holds the dump off'],fails:['If the real parts shift these times, FIRE is refused or the dump starts early (readiness row 11): R14/C8, R30, C9/R15 can be resoldered'],proves:['T5 (fires), T6 (interlock holds), T7 (dump after the battery is pulled)']},
+'board.vcap':{what:'How the Wio reads the store: a divider separate from the OV cut\'s.',nums:[['Divider','4 × 2.74 MΩ / 82.5 kΩ = ÷ 133.8'],['312 V','2.33 V at the pin'],['442 V (TVS ceiling)','3.30 V: still under the pin\'s limit'],['Filter','100 nF at the pin']],proves:['T4: the meter × 133.8 and the printed V agree within 5 %']},
+'board.store':{what:'The energy for one pulse, in two polypropylene film caps (pulse-rated). A reverse diode keeps it from swinging negative after the pulse; a TVS pair is the last ceiling.',nums:[['Capacitance','10 µF 500 V + 5 µF 600 V = 15 µF (#121)'],['At 312 V','0.73 J (½CV²)'],['Cut working, worst case','0.98 J'],['Cut failed','TVS 400-442 V: ~1.6 J (#113)'],['Into 400 Ω, sim','0.39 J delivered']],fails:['Holds charge: the red LED shows it; handling sheet before touching'],src:'hardware/stimulus/STATE.md'},
+'board.dump':{what:'Empties the store whenever the board isn\'t armed, battery or not. The FET\'s gate is fed from the store itself through 10 MΩ; a transistor driven by CHG_SLOW holds it off while armed.',nums:[['Dump','BSS127S 600 V + 2 × 10 kΩ 2 W'],['Starts','~0.3 s after ARM stops'],['312 → 30 V','~0.7 s (τ 20 kΩ × 15 µF = 0.3 s)'],['No dump at all','passive bleed ~25 s'],['LED','4 × 1 MΩ chain, ~78 µA: faint, look in shade']],fails:['If it fails: passive bleed, the LED, and the firmware latches safe at 30 V after 2 s idle'],proves:['T4 and T7★: under 30 V within 2 s','T7: pull the battery mid-hold; it still dumps']},
+'board.cow':{what:'The load. Between the electrodes: a few hundred ohms through wet hide, far more through dry hair until it breaks down. Not modelled well.'},
+'board.t2':{what:'The output transformer, off the board on wire pads (P1 store, P2 to the SCR, S2 the return). It steps 312 V up to kV across the electrodes. Not chosen: the plan is to measure your fence energiser\'s transformer first (#137).',nums:[['Target','~1:40, ~15 µs pulse, potted, high-voltage insulation'],['Sizing sim','N·Ae 40-60 may do'],['Bring-up','stage 1 uses a 10 Ω wirewound + ≥ 7 µH air coil instead']],fails:['Into air the core saturates; the linear sim can\'t say what happens'],proves:['Not in bring-up: delivered output is stage 3, off the board']},
+'board.hit':{what:'Did current reach the cow? A 0.1 Ω shunt in the secondary\'s return; a diode and 100 nF hold the peak for the Wio\'s ADC, decaying in ~0.1 s; a 3.0 V zener protects the pin.',nums:[['Expected peak','~0.44 V at the board\'s 0.1 Ω (Codex CP2)'],['Firmware threshold','150 mV rise = delivered']],fails:['The HIT sim still uses 0.5 Ω'],proves:['Stage 3, with a T2']},
+'board.scr':{what:'The switch. A gate pulse latches the SCR on; it closes the loop store → T2 primary → SCR → ground. It turns itself off when the store is empty (the charger is off by then).',nums:[['Part','BT151D, 600 V'],['Gate','22 Ω from the follower: ~60 mA at -40 °C'],['Gate guards','1 kΩ + 10 nF gate to cathode'],['Peak','~214 A for ~15 µs into 400 Ω (sim, older store)']],fails:['Cold: no fire at -40 °C would show as a misfire (readiness row 13)'],proves:['T5: result 1, one click']},
+'board.fire':{what:'One rising edge = one gate kick. FIRE is AC-coupled through 1 nF, so a pin stuck high gives one pulse at most. While CHG_FAST is up, a transistor holds the one-shot\'s input low: no pulse while the charger can run.',how:['FIRE → 10 kΩ → 1 nF → node FT (100 kΩ to ground, τ 100 µs)','Interlock: Q6 from CHG_FAST via 33 kΩ shorts FT','74LVC1G17 buffer → SS8050 follower → 22 Ω → SCR gate, ~120 µs'],proves:['T6 (ilock): no click while armed','T5: one click per pulse']}
+};
+
+// ---------- decisions and unknowns ----------
+/*owner*/const D = [
+ {id:'D1',st:'ready',t:'Order pulse board v1',on:[['collar','board'],['system','collar']],p:'Released at d5a124e, audits done, every part in stock on 2026-12-12. Buy a Wio Tracker L1 with it: bring-up runs on the collar firmware.',w:'Your call (money). Steps: hardware/stimulus/ORDERS.md; re-check stock the day you pay.'},
+ {id:'D2',st:'ready',t:'Two Wio L1s for the comms test (#136)',on:[['system','br'],['collar','gps']],p:'$58: one collar, one base radio on USB. Settles GPS current, range (SF9 vs SF8) and the Wio pads the pulse board needs.',w:'Your call (money). Order list: hardware/collar/bom.py.'},
+ {id:'D3',st:'ready',t:'An LCR meter for the T2 reference (#137)',on:[['board','t2']],p:'The only buy the energiser test needs (~$100, price unchecked). The Fluke alone gets the turns ratio; leakage needs the LCR.',w:'Your call. Test sheet: hardware/stimulus/docs/t2-energiser-reference.md.'},
+ {id:'D4',st:'waits',t:'Where T2 comes from',on:[['board','t2']],p:'A fence-energiser part, hand-wound on an E-core, or a custom winding. The sizing sim says N·Ae 40-60 may do.',w:'Waits on the energiser measurements.'},
+ {id:'D5',st:'open',t:'1 J per pulse or per shock (#113)',on:[['board','store'],['collar','budget']],p:'As built: per pulse. A shock is up to 2 pulses per event.',w:'Open; no hardware choice depends on it.'},
+ {id:'D6',st:'parked',t:'Cue behaviour (#135)',on:[['collar','cue']],p:'Outer boundary, panic vs push, welfare shut-off. Researchers recommend a physical outer boundary.',w:'Parked until hardware. Evidence: firmware/docs/cue-behaviour-open.md.'},
+ {id:'D7',st:'waits',t:'GPS receiver, still-gate, panel (#139)',on:[['collar','gps'],['collar','power']],p:'L76K at ~41 mA can\'t be closed by scheduling; a ~7.5 mA receiver can, and a still-gate halves what is left.',w:'Decided on measurements only: the first Wio\'s GPS current.'},
+ {id:'D8',st:'open',t:'Solar input path (#103 F1)',on:[['collar','power']],p:'The Wio\'s solar input is limited to 5 V. Pick the clamp or charger path.',w:'Before the collar lid is frozen.'}
+];/*/owner*/
+const U = [
+ {id:'U1',t:'T1\'s winding capacitance',bad:'The store stalls below 312 V (40 pF does in sim)',by:'T4★: the peak',on:[['board','charger']]},
+ {id:'U2',t:'T1\'s secondary polarity',bad:'The store stops near 40 V',by:'T4; swap R200/R201 → R202/R203',on:[['board','charger']]},
+ {id:'U3',t:'Pump, interlock and dump timing on real parts',bad:'FIRE refused, or the dump starts early',by:'T5, T6, T7',on:[['board','pump'],['board','fire'],['board','dump']]},
+ {id:'U4',t:'Where the OV cut lands',bad:'Outside 322-345 V',by:'T4★',on:[['board','ovcut']]},
+ {id:'U5',t:'SCR gate drive at -40 °C',bad:'No fire in the cold',by:'A cold test (not in bring-up)',on:[['board','scr']]},
+ {id:'U6',t:'Delivered output, T2, HIT level',bad:'Too little reaches the cow, or HIT misses it',by:'Stage 3, with a T2',on:[['board','t2'],['board','hit']]},
+ {id:'U7',t:'The Wio\'s pad numbers',bad:'A wire on the wrong pad',by:'Check a Wio against pinmap.csv',on:[['board','wio']]},
+ {id:'U8',t:'GPS current on the Wio',bad:'The panel can\'t keep up',by:'Fluke on mA, gps on / off',on:[['collar','gps']]},
+ {id:'U9',t:'Radio range, SF9 vs SF8',bad:'Collars out of reach of the base',by:'Two Wios in the field',on:[['system','br']]},
+ {id:'U10',t:'The cell\'s real curve',bad:'Battery % wrong (linear 3.30-4.15 V now)',by:'Bench, measured cell',on:[['collar','sense']]}
+];
+
+// ---------- walkthroughs ----------
+const W = [
+ {t:'A rancher moves the fence',steps:[
+  {l:'system',n:['rancher','app'],e:['s8'],x:'The rancher draws the new paddock on the map, or uses <b>Move herd</b>. Nothing has left the phone yet.'},
+  {l:'system',n:['app','engine'],e:['s7'],x:'The <b>engine</b> checks the shape exactly as a collar will see it, to 0.1 m: no crossed outline, at most 20 km across, a warning zone 5-50 m wide. It splits it into radio frames and sets when it starts (up to 30 days ahead).'},
+  {l:'system',n:['engine','base'],e:['s6'],x:'The <b>base</b> keeps a WebSocket open to the engine (outbound only, so it works behind Starlink or LTE) and gets the new list of what each collar should hold.'},
+  {l:'system',n:['base','br'],e:['s4'],x:'The <b>base radio</b> queues the frames for each collar, up to 64 per download.'},
+  {l:'system',n:['br','collar'],e:['s2','s3'],x:'A collar only listens right after it sends. So the fence goes out when that collar <b>next reports</b> (every 1-60 min): chunk by chunk, then a commit, each acknowledged.'},
+  {l:'collar',n:['radio','flash','fence'],e:['c6','c7'],x:'The collar keeps the new fence in <b>flash</b> as pending and switches at its start time. Until then the old fence keeps running: it is never left without one.'},
+  {l:'system',n:['collar','br','base','engine','app'],e:['s2','s4','s5','s7'],x:'It reports <b>fence active</b> up the same path; the app shows the collar as confirmed.'}]},
+ {t:'A cow walks at the line',note:'The cue rules on this path are interim until hardware (#135).',steps:[
+  {l:'collar',n:['sats','gps'],e:['c1'],x:'Near a fence the <b>GPS</b> fixes once a second (every 15 min when she is still or the battery is low).'},
+  {l:'collar',n:['gps','fence','flash'],e:['c2','c7'],x:'<b>Fence check</b>: how far inside she is, and which zone. She has stepped into zone 1.'},
+  {l:'collar',n:['gps','track'],e:['c3'],x:'<b>Track filter</b>: is she really walking out? Steady progress over 45 s, and the Doppler velocity must agree, so GPS drift alone never counts. A standing cow is never pulsed.'},
+  {l:'collar',n:['track','fence','cue'],e:['c4','c5'],x:'The <b>cue engine</b> goes to warn.'},
+  {l:'collar',n:['cue','buzzer','cow'],e:['c10','c13'],x:'The <b>buzzer</b> plays the rising scale, 5-20 s. If she turns back, it stops and nothing else happens.'},
+  {l:'collar',n:['cue','budget','sense'],e:['c8','c17'],x:'Still heading out as the scale ends: the <b>pulse limits</b> check. Under 2 this event, under 20 in 24 h, 5 s since the last, battery at least 15 %, a fresh good fix.'},
+  {l:'collar',n:['budget','seq','board','power'],e:['c9','c11','c18'],x:'The <b>sequencer</b> starts charging up to 2 s before the scale ends, so the store is ready when it does.'},
+  {l:'collar',n:['seq','board','cow','flash'],e:['c11','c14'],x:'The pulse count goes to flash, then <b>one FIRE edge</b>: one pulse.'},
+  {l:'collar',n:['board','seq','cue','radio'],e:['c12','c15'],x:'<b>VCAP</b> fell and <b>HIT</b> rose: fired and delivered. The event goes up with the next report and shows in the app.'}]},
+ {t:'One pulse, inside the board',steps:[
+  {l:'board',n:['wio','charger','pump'],e:['b1','b2'],x:'The Wio starts the <b>ARM wave</b>: ~45 kHz with an empty store, rising toward ~500 kHz as it fills.'},
+  {l:'board',n:['iface','charger','store'],e:['b3','b11'],x:'The <b>charger</b> pulls 0.8 A bursts through T1; each burst lands in the store. ~2 s to 312 V.'},
+  {l:'board',n:['pump','fire','dump'],e:['b9','b10'],x:'The same wave runs the <b>charge pump</b>: CHG_FAST blocks FIRE, CHG_SLOW holds the dump off.'},
+  {l:'board',n:['store','ovcut','vcap','wio'],e:['b5','b6','b7'],x:'Two separate dividers watch the store: the <b>OV cut</b>\'s own, and <b>VCAP</b> for the Wio.'},
+  {l:'board',n:['wio','charger'],e:['b1'],x:'At <b>312 V</b> the Wio stops the wave. (If it didn\'t, the OV cut would stop the charger at 322-345 V.)'},
+  {l:'board',n:['pump','fire','dump'],e:[],x:'<b>80 ms of quiet.</b> CHG_FAST is gone after ~3-5 ms, so FIRE is allowed; CHG_SLOW still holds the dump off until ~0.3 s.'},
+  {l:'board',n:['wio','fire','scr'],e:['b15','b14'],x:'<b>One FIRE edge.</b> The one-shot kicks the SCR gate for ~120 µs.'},
+  {l:'board',n:['store','t2','scr','cow'],e:['b12','b13','b16'],x:'The <b>SCR</b> closes T2\'s primary loop; the store empties through it in ~15 µs. T2 steps it to kV across the electrodes.'},
+  {l:'board',n:['t2','hit','wio','vcap','store'],e:['b17','b18','b6','b7'],x:'The return current crosses the 0.1 Ω shunt; <b>HIT</b> holds the peak. <b>VCAP</b> shows the store fell. The Wio checks both within 50 ms.'},
+  {l:'board',n:['dump','store'],e:['b8'],x:'With ARM still off, the <b>dump</b> turns on at ~0.3 s and empties what is left.'}]},
+ {t:'Faults on the board',steps:[
+  {l:'board',n:['wio','charger','ovcut','store'],e:['b4','b5'],x:'<b>Firmware never stops ARM.</b> The OV cut stops the charger at 322-345 V (sim: 329 V). The firmware also latches safe past its own ceiling.'},
+  {l:'board',n:['store','ovcut'],e:[],x:'<b>The OV cut fails too.</b> The TVS pair clamps at 400-442 V: ~1.6 J stored, accepted (#113).'},
+  {l:'board',n:['wio','charger','pump','dump','store'],e:['b9','b8'],x:'<b>The Wio freezes or resets mid-charge.</b> A held pin can\'t switch the charger (AC coupling); the pump decays and the dump empties the store within ~1 s.'},
+  {l:'board',n:['iface','dump','store'],e:['b8'],x:'<b>Battery pulled while charged.</b> The dump\'s gate is fed from the store itself, so it still turns on.'},
+  {l:'board',n:['wio','fire','scr'],e:['b15','b14'],x:'<b>FIRE stuck high.</b> Only an edge gets through the 1 nF: one pulse at most, then nothing.'},
+  {l:'board',n:['pump','fire'],e:['b10'],x:'<b>FIRE while charging.</b> CHG_FAST holds the one-shot\'s input low: no pulse, and the store keeps rising.'},
+  {l:'board',n:['dump','store','vcap','wio'],e:['b6','b7'],x:'<b>The dump fails.</b> Passive bleed ~25 s, the red LED shows charge, and the firmware latches safe if the store is above 30 V 2 s after.'},
+  {l:'board',n:['iface','charger'],e:['b3'],x:'<b>The charger FET shorts.</b> The 1 A fuse opens the charger branch.'},
+  {l:'board',n:['t2','hit','wio','cow'],e:['b17','b18'],x:'<b>Fired, but nothing reached the cow</b> (a wire off, T2 open). VCAP fell but HIT didn\'t rise: logged as not delivered.'}]},
+ {t:'When the link breaks',steps:[
+  {l:'system',n:['collar','cow','sats'],e:['s1','s9','s10'],x:'<b>Radio lost.</b> The collar keeps its fence and keeps cueing: fence logic lives on the collar, and the radio is never in the cue loop (#4).'},
+  {l:'system',n:['base','br','engine'],e:['s4'],x:'<b>The base\'s internet is down.</b> Every report waits on the Pi\'s disk (up to 200,000 rows, oldest routine ones dropped first) and syncs when it is back.'},
+  {l:'system',n:['br','collar'],e:['s3'],x:'<b>No pulse can come over the air.</b> The air carries fences and settings only, checked against limits compiled into the collar.'},
+  {l:'system',n:['engine','base','br','collar'],e:['s6','s4','s3'],x:'<b>Off fence</b> (a sick cow, a spare): the message can only make a collar quieter. No sound, no pulse, still reports.'}]}
+];
+
+// ---------- state ----------
+const S = {l:'system',sel:null,w:-1,i:0,ov:{status:true,dec:true,unk:true},z:innerWidth<700?2.6:1};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KC = {energy:['var(--cu)',3.5,''],hv:['var(--hv)',3.5,''],signal:['var(--silk)',1.8,''],data:['var(--silk2)',1.8,''],radio:['var(--radio)',2,'7 5'],guard:['var(--safe)',2,'5 4']};
+const STC = {live:'var(--live)',built:'var(--built)',designed:'var(--designed)',open:'var(--open)'};
+const STW = {live:'Live on the demo',built:'Built and tested, never on hardware',designed:'Designed: released, not ordered',open:'Not chosen yet'};
+const node = (lv,id) => L[lv].nodes.find(n=>n.id===id);
+
+function port(n,s,at){
+ if(s==='t') return [at??n.x+n.w/2,n.y];
+ if(s==='b') return [at??n.x+n.w/2,n.y+n.h];
+ if(s==='l') return [n.x,at??n.y+n.h/2];
+ return [n.x+n.w,at??n.y+n.h/2];
+}
+function route(lv,e){
+ const a=node(lv,e.f[0]),b=node(lv,e.t[0]);
+ const p1=port(a,e.f[1],e.f[2]),p2=port(b,e.t[1],e.t[2]);
+ if(e.via) return [p1,...e.via,p2];
+ const v1='tb'.includes(e.f[1]),v2='tb'.includes(e.t[1]);
+ if(v1&&v2){ if(p1[0]===p2[0]) return [p1,p2]; const m=e.mid??(p1[1]+p2[1])/2; return [p1,[p1[0],m],[p2[0],m],p2]; }
+ if(!v1&&!v2){ if(p1[1]===p2[1]) return [p1,p2]; const m=e.mid??(p1[0]+p2[0])/2; return [p1,[m,p1[1]],[m,p2[1]],p2]; }
+ return v1?[p1,[p1[0],p2[1]],p2]:[p1,[p2[0],p1[1]],p2];
+}
+function labelAt(pts,e){
+ if(e.lp) return [e.lp[0],e.lp[1],e.rot?'middle':e.la||'start'];
+ let best=0,bi=0;
+ for(let i=0;i<pts.length-1;i++){const d=Math.abs(pts[i+1][0]-pts[i][0])+Math.abs(pts[i+1][1]-pts[i][1]);if(d>best){best=d;bi=i;}}
+ const [a,b]=[pts[bi],pts[bi+1]];
+ if(a[1]===b[1]) return [(a[0]+b[0])/2,a[1]-7,'middle'];
+ return [a[0]+7,(a[1]+b[1])/2+4,'start'];
+}
+const pins = (arr,lv,id) => arr.filter(d=>d.on.some(([l,n])=>l===lv&&n===id));
+
+function draw(){
+ const lv=L[S.l],svg=$('svg'),vb=lv.vb;
+ svg.setAttribute('viewBox',vb.join(' '));
+ svg.setAttribute('aria-label',lv.name+' level of the system map: '+lv.nodes.map(n=>n.t).join(', '));
+ svg.style.width=(S.z*100)+'%';
+ const st=S.w>=0?W[S.w].steps[S.i]:null, lit=st&&st.l===S.l;
+ const on=id=>!lit||st.n.includes(id), eon=id=>!lit||st.e.includes(id);
+ let h='<defs>'+Object.entries(KC).map(([k,c])=>`<marker id="m-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${k==='energy'||k==='hv'?5:7}" markerHeight="${k==='energy'||k==='hv'?5:7}" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c[0]}"/></marker>`).join('')+'</defs>';
+ h+=lv.free.map(([x,y,t])=>`<text class="free" x="${x}" y="${y}" text-anchor="middle">${esc(t)}</text>`).join('');
+ for(const e of lv.edges){
+  const pts=route(S.l,e),d='M'+pts.map(p=>p.join(' ')).join('L'),[c,w,da]=KC[e.k],[lx,ly,la]=labelAt(pts,e);
+  const cls=(lit&&!eon(e.id)?'dim':'')+(lit&&eon(e.id)&&st.e.includes(e.id)?' lit':'');
+  h+=`<g class="ed ${cls}"><path class="h" d="${d}"/><path class="l" d="${d}" stroke="${c}" stroke-width="${w}" ${da?`stroke-dasharray="${da}"`:''} marker-end="url(#m-${e.k})"/>${e.l?`<text x="${lx}" y="${ly}" text-anchor="${la}" fill="${c}"${e.rot?` transform="rotate(90 ${lx} ${ly})"`:''}>${esc(e.l)}</text>`:''}</g>`;
+ }
+ for(const n of lv.nodes){
+  const ext=n.k==='ext',stroke=n.k==='hv'?'var(--hv)':ext?'rgba(242,247,241,.45)':n.into?'var(--cu)':'var(--silk2)';
+  const cls=['nd',S.sel===n.id?'sel':'',lit&&!on(n.id)?'dim':''].join(' ');
+  h+=`<g class="${cls}" data-id="${n.id}" tabindex="0" role="button" aria-label="${esc(n.t)}${n.into?', has more inside':''}">`;
+  h+=`<rect class="b" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${ext?n.h/2>30?30:n.h/2:9}" stroke="${stroke}" ${ext?'stroke-dasharray="4 4"':''} ${n.into?'':''}/>`;
+  if(n.into) h+=`<rect x="${n.x+4}" y="${n.y+4}" width="${n.w-8}" height="${n.h-8}" rx="6" fill="none" stroke="var(--cu)" stroke-width="1" opacity=".55" pointer-events="none"/>`;
+  const ty=n.y+(n.s.length?26:n.h/2+6);
+  h+=`<text class="t" x="${n.x+14}" y="${ty}">${esc(n.t)}</text>`;
+  n.s.forEach((s,i)=>h+=`<text class="s" x="${n.x+14}" y="${ty+21+i*19}">${esc(s)}</text>`);
+  if(n.into) h+=`<text class="go" x="${n.x+n.w-12}" y="${n.y+n.h-10}" text-anchor="end">open ›</text>`;
+  // badges along the top edge, from the right
+  let bx=n.x+n.w-14;const by=n.y;
+  if(S.ov.status&&n.st){h+=`<g class="badge"><circle cx="${bx}" cy="${by}" r="8" fill="${STC[n.st]}" stroke="#0b3d24" stroke-width="2"><title>${STW[n.st]}</title></circle></g>`;bx-=24;}
+  if(S.ov.dec) for(const d of pins(D,S.l,n.id)){h+=`<g class="badge"><circle cx="${bx-4}" cy="${by}" r="12" fill="var(--cu)"/><text x="${bx-4}" y="${by}" fill="#2a1600">${d.id}</text></g>`;bx-=28;}
+  if(S.ov.unk) for(const u of pins(U,S.l,n.id)){const wid=u.id.length>2?17:12;h+=`<g class="badge"><rect x="${bx-4-wid}" y="${by-11}" width="${wid*2}" height="22" rx="11" fill="#0b3d24" stroke="var(--safe)" stroke-width="2"/><text x="${bx-4}" y="${by}" fill="var(--safe)">${u.id}</text></g>`;bx-=wid*2+6;}
+  h+='</g>';
+ }
+ svg.innerHTML=h;
+}
+
+function crumbs(){
+ const path=S.l==='system'?['system']:S.l==='collar'?['system','collar']:['system','collar','board'];
+ $('crumb').innerHTML=path.map((l,i)=>`${i?'<i>›</i>':''}<button data-l="${l}" ${l===S.l?'aria-current="page"':''}>${L[l].name}</button>`).join('');
+ const map={system:'Tap a block to read it. The collar has more inside: open it.',collar:'The pulse board has more inside: open it. Crumbs above go back up.',board:'Every block lists its parts. Crumbs above go back up.'};
+ $('hint').textContent=map[S.l]+(innerWidth<700?' Drag to move around; the frame button fits the whole level.':'');
+}
+
+function li(a){return a&&a.length?a.map(x=>`<li>${esc(x)}</li>`).join(''):''}
+function panel(){
+ const p=$('panel');
+ if(!S.sel){
+  const lv=L[S.l];
+  p.innerHTML=`<h3>${esc(lv.name==='Fencecraft'?'The whole system':lv.name)}</h3><p>${esc(lv.about)}</p><h4>Blocks here</h4>`+lv.nodes.map(n=>`<button class="pin" data-sel="${n.id}"><b>${esc(n.t)}</b>${n.st?` · ${STW[n.st].split(':')[0].toLowerCase()}`:''}</button>`).join('');
+  p.classList.remove('on');return;
+ }
+ const n=node(S.l,S.sel),info=I[S.l+'.'+S.sel]||{};
+ let h=`<button class="x" id="px" aria-label="Close">×</button><h3>${esc(n.t)}</h3>`;
+ if(n.st) h+=`<span class="st"><i class="dot" style="background:${STC[n.st]}"></i>${STW[n.st]}</span>`;
+ if(info.what) h+=`<p>${esc(info.what)}</p>`;
+ if(n.into) h+=`<button class="open" data-into="${n.into}">Open ${esc(L[n.into].name.toLowerCase())} ›</button>`;
+ if(info.how) h+=`<h4>How it works</h4><ol>${li(info.how)}</ol>`;
+ if(info.nums) h+=`<h4>Numbers</h4><dl class="nums">${info.nums.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+ if(info.fails) h+=`<h4>What can go wrong</h4><ul>${li(info.fails)}</ul>`;
+ if(info.proves) h+=`<h4>What proves it</h4><ul>${li(info.proves)}</ul>`;
+ const ds=pins(D,S.l,n.id),us=pins(U,S.l,n.id);
+ if(ds.length) h+=`<h4>Your decisions here</h4>`+ds.map(d=>`<button class="pin" data-goto="dec-${d.id}"><b>${d.id}</b> ${esc(d.t)} <span class="tag tg-${d.st}">${d.st}</span></button>`).join('');
+ if(us.length) h+=`<h4>Only hardware can show</h4>`+us.map(u=>`<button class="pin" data-goto="unk-${u.id}"><b>${u.id}</b> ${esc(u.t)}</button>`).join('');
+ const blk=n.blk&&PARTS[n.blk];
+ if(blk) h+=`<h4>Parts (${blk.filter(x=>!x.dnf).length} fitted)</h4><div class="scroll"><table class="pt"><tr><th>Ref</th><th>Value</th><th>Why</th></tr>${blk.map(x=>`<tr class="${x.dnf?'dnf':''}"><td>${esc(x.ref)}</td><td>${esc(x.value)}${x.dnf?' (not fitted)':''}</td><td>${esc(x.why)}</td></tr>`).join('')}</table></div>`;
+ if(info.src) h+=`<p class="src">Source: ${esc(info.src)}</p>`;
+ p.innerHTML=h;p.classList.add('on');p.scrollTop=0;
+}
+
+function walk(){
+ const has=S.w>=0,w=has?W[S.w]:null;
+ $('wprev').disabled=!has||S.i===0;$('wnext').disabled=!has||S.i===w.steps.length-1;
+ $('wpos').textContent=has?`${S.i+1} / ${w.steps.length}`:'';
+ $('wsay').innerHTML=has?w.steps[S.i].x:'Pick one to light up its path step by step. The map follows it between levels.';
+ $('wnote').textContent=has&&w.note?w.note:'';
+}
+
+function go(l,sel=null){S.l=l;S.sel=sel;if(location.hash.slice(1)!==l)history.replaceState(null,'','#'+l);render();}
+function focus(ids){
+ const c=$('canvas');if(c.scrollWidth<=c.clientWidth+4&&c.scrollHeight<=c.clientHeight+4)return;
+ const ns=ids.map(i=>node(S.l,i)).filter(Boolean);if(!ns.length)return;
+ const vb=L[S.l].vb,k=$('svg').clientWidth/vb[2];
+ const x0=Math.min(...ns.map(n=>n.x)),x1=Math.max(...ns.map(n=>n.x+n.w)),y0=Math.min(...ns.map(n=>n.y)),y1=Math.max(...ns.map(n=>n.y+n.h));
+ c.scrollTo({left:((x0+x1)/2-vb[0])*k-c.clientWidth/2,top:((y0+y1)/2-vb[1])*k-c.clientHeight/2+30,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+}
+function render(){draw();crumbs();panel();walk();const st=S.w>=0?W[S.w].steps[S.i]:null;if(st&&st.l===S.l)focus(st.n);else if(S.sel)focus([S.sel]);}
+
+function lists(){
+ if($('dlist')) $('dlist').innerHTML=D.map(d=>`<article class="card" id="dec-${d.id}"><div class="hd"><span class="id">${d.id}</span><span class="nm">${esc(d.t)}</span></div><span><span class="tag tg-${d.st}">${{ready:'ready for your call',waits:'waits on a measurement',open:'open',parked:'parked'}[d.st]}</span></span><p>${esc(d.p)}</p><p class="who">${esc(d.w)}</p><button data-show="${d.on[0].join('.')}">Show on the map</button></article>`).join('');
+ $('ulist').querySelector('tbody').innerHTML=U.map(u=>`<tr id="unk-${u.id}"><td>${u.id}</td><td>${esc(u.t)}</td><td>${esc(u.bad)}</td><td>${esc(u.by)}</td><td><button data-show="${u.on[0].join('.')}">${esc(node(...u.on[0]).t)}</button></td></tr>`).join('');
+ const names={iface:'Power in (B1)',charger:'Charger (B2)',store:'Store (B3)',ovcut:'OV cut (B3)',pump:'ARM detect (B4)',dump:'Dump and charged lamp (B5)',vcap:'VCAP sense (B6)',fire:'FIRE one-shot and interlock (B7)',scr:'SCR switch (B8)',t2:'T2 pads and electrodes (B9)',hit:'HIT sense (B11)'};
+ $('plist').innerHTML=Object.keys(names).filter(k=>PARTS[k]).map(k=>{const ps=PARTS[k];return `<details class="bl"><summary>${names[k]} <span>${ps.filter(x=>!x.dnf).length} fitted${ps.some(x=>x.dnf)?`, ${ps.filter(x=>x.dnf).length} not`:''}</span></summary><div class="scroll"><table class="pt stack"><thead><tr><th>Ref</th><th>Value</th><th>LCSC</th><th>Why</th></tr></thead><tbody>${ps.map(x=>`<tr class="${x.dnf?'dnf':''}"><td>${esc(x.ref)}</td><td>${esc(x.value)}${x.dnf?' (not fitted)':''}</td><td>${esc(x.lcsc||'')}</td><td>${esc(x.why)}</td></tr>`).join('')}</tbody></table></div><p style="margin-top:8px"><button class="pin" style="width:auto;display:inline-block" data-show="board.${k}">Show on the map</button></p></details>`}).join('');
+}
+
+// ---------- events ----------
+$('svg').addEventListener('click',ev=>{const g=ev.target.closest('.nd');if(!g)return;const id=g.dataset.id,n=node(S.l,id);if(S.sel===id&&n.into){go(n.into);return;}S.sel=id;render();});
+$('svg').addEventListener('dblclick',ev=>{const g=ev.target.closest('.nd');if(!g)return;const n=node(S.l,g.dataset.id);if(n.into)go(n.into);});
+$('svg').addEventListener('keydown',ev=>{if(ev.key!=='Enter'&&ev.key!==' ')return;const g=ev.target.closest('.nd');if(!g)return;ev.preventDefault();S.sel=g.dataset.id;render();});
+$('crumb').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)go(b.dataset.l);});
+$('panel').addEventListener('click',ev=>{
+ const b=ev.target.closest('button');if(!b)return;
+ if(b.id==='px'){S.sel=null;render();return;}
+ if(b.dataset.into){go(b.dataset.into);return;}
+ if(b.dataset.sel){S.sel=b.dataset.sel;render();return;}
+ if(b.dataset.goto){const t=$(b.dataset.goto);S.sel=null;panel();t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});}
+});
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-show]');if(!b)return;const [l,id]=b.dataset.show.split('.');go(l,id);$('map').scrollIntoView();});
+for(const k of ['status','dec','unk']){const b=$('ov-'+k);if(!b)continue;b.addEventListener('click',()=>{S.ov[k]=!S.ov[k];b.setAttribute('aria-pressed',S.ov[k]);draw();});}
+$('wsel').innerHTML='<option value="-1">Choose a walkthrough</option>'+W.map((w,i)=>`<option value="${i}">${esc(w.t)} (${w.steps.length} steps)</option>`).join('');
+const stepTo=i=>{S.i=i;const st=W[S.w].steps[i];S.sel=null;if(S.l!==st.l)go(st.l);else render();};
+$('wsel').addEventListener('change',ev=>{S.w=+ev.target.value;if(S.w<0){render();return;}stepTo(0);});
+$('wprev').addEventListener('click',()=>{if(S.w>=0&&S.i>0)stepTo(S.i-1);});
+$('wnext').addEventListener('click',()=>{if(S.w>=0&&S.i<W[S.w].steps.length-1)stepTo(S.i+1);});
+document.addEventListener('keydown',ev=>{if(S.w<0||ev.target.closest('select'))return;if(ev.key==='ArrowRight')$('wnext').click();if(ev.key==='ArrowLeft')$('wprev').click();if(ev.key==='Escape'&&S.sel){S.sel=null;render();}});
+$('zin').addEventListener('click',()=>{S.z=Math.min(4,S.z*1.25);draw();});
+$('zout').addEventListener('click',()=>{S.z=Math.max(1,S.z/1.25);draw();});
+$('zfit').addEventListener('click',()=>{S.z=1;draw();});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(L[h]&&h!==S.l)go(h);});
+
+lists();
+const h0=location.hash.slice(1);if(L[h0])S.l=h0;
+render();
+}
+</script>
+</body>
+</html>
