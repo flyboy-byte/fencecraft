@@ -26,7 +26,16 @@ export async function weeklyReport(app) {
   const byType = {};
   for (const a of raised) byType[a.type] = (byType[a.type] ?? 0) + 1;
   const pulsed = animals.filter((a) => a.pulses).sort((a, b) => b.pulses - a.pulses).slice(0, 8);
-  const low = (health?.collars ?? []).filter((c) => (c.batt ?? 100) < 30 || (c.days_left ?? 99) < 14);
+  const readings = health.collars ?? [];
+  const low = readings.filter((c) => (c.batt ?? 100) < 30 || (c.days_left ?? 99) < 14);
+  const uncertain = collars.filter((c) => {
+    const reading = readings.find((r) => r.id === c.id);
+    return !reading || reading.batt == null || reading.last_rx == null || reading.stale_since != null;
+  });
+  const batterySummary = health.error ? `Couldn't check collar health (${esc(health.error)}).` :
+    (low.map((c) => `${esc(c.name)} (${c.batt ?? "?"} %${c.days_left != null ? `, ~${Math.round(c.days_left)} d left` : ""})`).join(", ") ||
+      (collars.length ? "No low-battery flags in the received readings." : "No active collars to check.")) +
+    (uncertain.length ? ` Battery information missing or stale for ${uncertain.length} ${uncertain.length === 1 ? "collar" : "collars"}.` : "");
   const fence = st.fence?.current;
   const paddocks = (st.paddocks ?? []).map((p) => `${esc(p.name)}: ${p.herd_here ? "herd in" : p.left ?
     `rested ${Math.round((now - p.left) / 86400)} d` : "not grazed yet"}`);
@@ -50,7 +59,7 @@ ${learned.learning} still learning · ${learned.too_few} too few warnings to tel
 ${pulsed.length ? `<h2>Pulsed most</h2><table>${row(["Animal", "Warnings", "Pulses"], "th")}${pulsed.map((a) =>
     row([esc(a.name), a.warnings, a.pulses])).join("")}</table>` : ""}
 <h2>Alerts</h2><p>${Object.entries(byType).map(([k, n]) => `${esc(ALERT_TITLES[k] ?? k)} ×${n}`).join(" · ") || "None."}</p>
-<h2>Collars to look at</h2><p>${health.error ? `Couldn't check collar health (${esc(health.error)}).` : low.map((c) => `${esc(c.name)} (${c.batt ?? "?"} %${c.days_left ? `, ~${Math.round(c.days_left)} d left` : ""})`).join(", ") || "None: every battery is holding."}</p>
+<h2>Collars to look at</h2><p>${batterySummary}</p>
 ${paddocks.length ? `<h2>Paddocks</h2><p>${paddocks.join(" · ")}</p>` : ""}
 <p class="muted">Counts come from collar reports; distance is point to point between reports and skips stretches with no GPS fix, so it reads low.</p>`;
   tab.document.open();
