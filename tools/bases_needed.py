@@ -94,6 +94,8 @@ def collars_per_base(report_min: float, slot_share: float, max_load: float, sf: 
                      move_report_min: float = 2.0, verts: int = 20) -> int:
     """The most collars one base serves: slots (the chance a collar shares its slot with another stays under
     slot_share) and a move's airtime (under max_load of the channel), whichever is smaller."""
+    if workload(1, move_report_min, 0, verts, sf, bw)["load"] > max_load:
+        return 0
     slots = report_min * 60 / SLOT_S
     by_slots = 1 + int(math.log(1 - slot_share) / math.log(1 - 1 / slots))
     n = 1
@@ -213,9 +215,12 @@ def bases_needed(land, cows: int, report_min: float = 10, loss: float = 0.05, sl
                  max_load: float = 0.15, move_report_min: float = 3.0, radio: Radio = Radio(), sf: int = DEFAULT_SF,
                  bw: int = DEFAULT_BW_HZ) -> dict:
     """`sf`/`bw` set the airtime for the capacity count; `radio` the link budget for reach. Keep them the same radio."""
+    cap = collars_per_base(report_min, slot_share, max_load, sf=sf, bw=bw, move_report_min=move_report_min)
+    if cows and not cap:
+        raise ValueError("even one collar exceeds the requested move-traffic budget; change the radio profile, "
+                         "move report interval or offered-load limit before estimating bases")
     reach = radio.reach_m(loss)
     sites = place_bases(land, reach)
-    cap = collars_per_base(report_min, slot_share, max_load, sf=sf, bw=bw, move_report_min=move_report_min)
     by_capacity = math.ceil(cows / cap) if cows else 0
     n = max(len(sites), by_capacity, 1)
     return {
@@ -277,9 +282,13 @@ def main(argv=None):
         params = {name: float(value) for name, value in (setting.split("=", 1) for setting in resolved.set)}
     cows = a.cows if a.cows is not None else ranch_cows
     report_min = a.report_min if a.report_min is not None else ranch_report_min
-    print(report(bases_needed(land_from(a), cows, report_min, a.loss, a.slot_share, a.max_load,
+    try:
+        result = bases_needed(land_from(a), cows, report_min, a.loss, a.slot_share, a.max_load,
                               a.move_report_min, radio=radio_from_params(params),
-                              sf=int(params.get("sf", DEFAULT_SF)), bw=int(params.get("bw_hz", DEFAULT_BW_HZ)))))
+                              sf=int(params.get("sf", DEFAULT_SF)), bw=int(params.get("bw_hz", DEFAULT_BW_HZ)))
+    except ValueError as error:
+        ap.error(str(error))
+    print(report(result))
     return 0
 
 

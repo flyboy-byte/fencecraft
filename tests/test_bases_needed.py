@@ -99,3 +99,19 @@ def test_cli_uses_ranch_radio_and_report_settings(tmp_path, capsys):
     assert bn.main(["--ranch", str(ranch), "--cows", "40", "--report-min", "10"]) == 0
     override = capsys.readouterr().out
     assert "40 collars" in override and "10-minute regular reports" in override
+
+
+def test_impossible_move_budget_does_not_recommend_one_collar_per_base():
+    # Even one collar's moves exceed this budget; adding bases cannot fix its traffic.
+    assert bn.collars_per_base(10, .10, .01, sf=12, bw=125_000, move_report_min=3) == 0
+    with pytest.raises(ValueError, match="even one collar"):
+        bn.bases_needed(box(0, 0, 600, 400), cows=40, max_load=.01, sf=12, bw=125_000)
+
+
+def test_cli_reports_impossible_budget_without_a_base_recommendation(capsys):
+    with pytest.raises(SystemExit) as exit:
+        bn.main(["--land", "600x400", "--max-load", "0.0001"])
+    assert exit.value.code == 2
+    captured = capsys.readouterr()
+    assert "even one collar" in captured.err
+    assert not captured.out
