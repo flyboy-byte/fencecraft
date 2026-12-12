@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulse board flow</title>
+<meta name="claude:search" content="A flow chart of a small high-voltage pulse circuit board: how a microcontroller's charge wave and fire edge become one stored-energy pulse, and every path that stops or empties the store. A vertical diagram on a green circuit-board ground, with a timeline of one pulse and the fault each step guards against. Also known as a block diagram, signal flow or energiser schematic overview.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1310);--ink:light-dark(#14201a,#e6efe9);--mute:light-dark(#4d5c54,#9fb3a8);--line:light-dark(#d6ded9,#24332b);--mask:#0d4a2c;--silk:#f3f7f2;--cu:#e0a050;--hv:#ff5a4a;--safe:#8fe3b0;--card:light-dark(#f3f6f4,#131d18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Chakra Petch","IBM Plex Sans",sans-serif;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,50px)}
+h2{font-size:clamp(24px,3vw,32px)}
+p{max-width:68ch;margin:.4em 0}
+.hero{background:var(--mask);color:var(--silk)}
+.hero p{color:#cfe2d6}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0}
+.fig{overflow-x:auto}
+@media(max-width:600px){.fig svg{width:440px;max-width:none}}
+svg{display:block;width:100%;height:auto}
+figcaption{font-size:14px;color:#cfe2d6;margin-top:10px;max-width:60ch}
+.key{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px}
+.key li{display:flex;gap:10px;align-items:baseline;font-size:15px}
+.sw{flex:none;width:28px;height:4px;border-radius:2px;transform:translateY(-3px)}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:0;counter-reset:s}
+.steps li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.steps b{font-family:"Chakra Petch",sans-serif;font-size:18px}
+.steps .t{color:var(--mute);font-size:14px}
+@media(max-width:520px){.steps li{grid-template-columns:minmax(0,1fr);gap:2px}}
+.bar{position:relative;height:30px;border-radius:6px;background:var(--card);margin:18px 0 6px;overflow:hidden;display:flex}
+.bar span{display:block;height:100%}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.guards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:16px}
+.g{background:var(--card);border-radius:10px;padding:14px 16px}
+.g b{display:block;font-family:"Chakra Petch",sans-serif;font-size:17px;margin-bottom:2px}
+.g .n{font-family:"Chakra Petch",sans-serif;font-size:24px;color:var(--hv)}
+.g p{font-size:15px;margin:.2em 0 0;color:var(--mute)}
+.note{font-size:14px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-top:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band hero">
+<div class="in grid">
+<div>
+<h1>Pulse board v1: one wave charges it, one edge fires it, silence empties it</h1>
+<p>The collar's Wio drives two wires. A running <b>ARM wave</b> both charges the store and tells the board "armed". A single <b>FIRE edge</b> dumps the store into the output transformer. If the wave stops and no edge comes, the board empties itself in about a second, battery or not.</p>
+<ul class="key">
+<li><span class="sw" style="background:var(--cu)"></span>Energy path: battery to store to cow</li>
+<li><span class="sw" style="background:var(--silk)"></span>Signals from and to the Wio</li>
+<li><span class="sw" style="background:var(--safe)"></span>Guards: what stops or empties it</li>
+<li><span class="sw" style="background:var(--hv)"></span>High voltage: 312 V on the board, kV off it</li>
+</ul>
+<p class="note" style="color:#cfe2d6;margin-top:16px">Traced from the released v1 netlist (<code>gen/out/netlist_XFMR.json</code>, commit d5a124e) and the collar firmware (<code>firmware/common/src/stim.cpp</code>). Nothing here is built or measured: values are design and sim numbers. The Wio pad numbers are inferred.</p>
+</div>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 440 860" role="img" aria-label="Flow chart: the Wio's ARM wave runs the flyback charger into a 15 microfarad store and powers a charge pump that blocks FIRE and holds the dump off; when ARM stops, a FIRE edge triggers the SCR, which dumps the store through the output transformer to the electrodes; with no FIRE, the self-biased dump empties the store.">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
+</defs>
+<g font-family="IBM Plex Sans,sans-serif" font-size="13" fill="#f3f7f2">
+
+<!-- Wio -->
+<rect x="20" y="10" width="400" height="74" rx="10" fill="#0a3a22" stroke="#f3f7f2" stroke-width="1.5"/>
+<text x="220" y="34" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-size="17" font-weight="700">Wio Tracker L1, collar firmware</text>
+<text x="220" y="54" text-anchor="middle" fill="#cfe2d6">ARM wave out (pad 09) · FIRE edge out (pad 10)</text>
+<text x="220" y="72" text-anchor="middle" fill="#cfe2d6">VCAP in (pad 02) · HIT in (pad 29)</text>
+
+<!-- ARM split -->
+<line x1="110" y1="84" x2="110" y2="120" stroke="#f3f7f2" stroke-width="2" marker-end="url(#a)"/>
+<line x1="110" y1="102" x2="330" y2="102" stroke="#f3f7f2" stroke-width="2"/>
+<line x1="330" y1="102" x2="330" y2="120" stroke="#f3f7f2" stroke-width="2" marker-end="url(#a)"/>
+<text x="220" y="96" text-anchor="middle" fill="#cfe2d6" font-size="12">ARM wave, ~45 kHz rising</text>
+
+<!-- Charger -->
+<rect x="20" y="122" width="190" height="118" rx="8" fill="none" stroke="#e0a050" stroke-width="2"/>
+<text x="115" y="144" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-size="15" font-weight="700">Charger</text>
+<text x="32" y="166">1 nF couple → buffer</text>
+<text x="32" y="184">→ FET Q1 → T1 1:10.2</text>
+<text x="32" y="202">→ US1M diode</text>
+<text x="32" y="222" fill="#8fe3b0">cut 0.8 A/cycle · fuse 1 A</text>
+
+<!-- Pump -->
+<rect x="230" y="122" width="190" height="118" rx="8" fill="none" stroke="#f3f7f2" stroke-width="1.5"/>
+<text x="325" y="144" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-size="15" font-weight="700">ARM detect</text>
+<text x="242" y="166">charge pump from the wave</text>
+<text x="242" y="186">FAST ~1 ms → FIRE blocked</text>
+<text x="242" y="206">SLOW ~0.22 s → dump off</text>
+<text x="242" y="226" fill="#cfe2d6" font-size="12">DC or floating = not armed</text>
+
+<!-- charger to store -->
+<line x1="115" y1="240" x2="115" y2="284" stroke="#e0a050" stroke-width="3" marker-end="url(#a)"/>
+<text x="128" y="266" fill="#e0a050" font-size="12">~2 s to 312 V</text>
+
+<!-- Store -->
+<rect x="20" y="286" width="250" height="104" rx="8" fill="#3a1410" stroke="#ff5a4a" stroke-width="2.5"/>
+<text x="145" y="310" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-size="17" font-weight="700">Store 15 µF film</text>
+<text x="145" y="332" text-anchor="middle">312 V target = 0.73 J</text>
+<text x="145" y="352" text-anchor="middle" fill="#8fe3b0">OV cut 322-345 V stops the charger</text>
+<text x="145" y="372" text-anchor="middle" fill="#8fe3b0">TVS 400-442 V · red LED = charged</text>
+
+<!-- OV feedback to charger -->
+<line x1="40" y1="286" x2="40" y2="244" stroke="#8fe3b0" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#a)"/>
+<text x="48" y="268" fill="#8fe3b0" font-size="12">OV stop</text>
+
+<!-- VCAP sense -->
+<rect x="290" y="300" width="130" height="76" rx="8" fill="none" stroke="#f3f7f2" stroke-width="1.5"/>
+<text x="355" y="322" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-size="15" font-weight="700">VCAP</text>
+<text x="355" y="342" text-anchor="middle">÷133.8</text>
+<text x="355" y="362" text-anchor="middle" fill="#cfe2d6" font-size="12">312 V → 2.33 V</text>
+<line x1="270" y1="338" x2="288" y2="338" stroke="#f3f7f2" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M420 338 H432 V47 H422" fill="none" stroke="#f3f7f2" stroke-width="1.5" marker-end="url(#a)"/>
+
+
+<!-- Dump -->
+<rect x="20" y="426" width="190" height="104" rx="8" fill="none" stroke="#8fe3b0" stroke-width="2"/>
+<text x="115" y="448" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-size="15" font-weight="700">Dump</text>
+<text x="32" y="470">FET Q4 + 20 kΩ</text>
+<text x="32" y="488">gate fed by the store</text>
+<text x="32" y="506" fill="#8fe3b0">on ~0.3 s after ARM stops</text>
+<text x="32" y="522" fill="#cfe2d6" font-size="12">if no FIRE came</text>
+<line x1="80" y1="390" x2="80" y2="424" stroke="#8fe3b0" stroke-width="2" marker-end="url(#a)"/>
+<text x="88" y="412" fill="#8fe3b0" font-size="12">empties</text>
+
+<!-- FIRE path -->
+<rect x="230" y="426" width="190" height="104" rx="8" fill="none" stroke="#f3f7f2" stroke-width="1.5"/>
+<text x="325" y="448" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-size="15" font-weight="700">FIRE one-shot</text>
+<text x="242" y="470">edge → 1 nF → ~120 µs</text>
+<text x="242" y="488">→ buffer → SCR gate</text>
+<text x="242" y="506" fill="#8fe3b0">blocked while CHG_FAST up</text>
+<text x="242" y="522" fill="#cfe2d6" font-size="12">held level = nothing</text>
+
+<line x1="380" y1="398" x2="380" y2="424" stroke="#f3f7f2" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="372" y="414" fill="#cfe2d6" font-size="12" text-anchor="end">FIRE from Wio (pad 10)</text>
+
+<!-- SCR -->
+<rect x="120" y="566" width="200" height="62" rx="8" fill="none" stroke="#e0a050" stroke-width="2"/>
+<text x="220" y="590" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-size="15" font-weight="700">SCR BT151D</text>
+<text x="220" y="612" text-anchor="middle">store → T2 primary, ~15 µs</text>
+<line x1="325" y1="530" x2="300" y2="564" stroke="#f3f7f2" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="220" y1="390" x2="220" y2="564" stroke="#e0a050" stroke-width="3" marker-end="url(#a)"/>
+
+<!-- T2 -->
+<rect x="120" y="664" width="200" height="62" rx="8" fill="#3a1410" stroke="#ff5a4a" stroke-width="2.5" stroke-dasharray="7 4"/>
+<text x="220" y="688" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-size="15" font-weight="700">T2 output transformer</text>
+<text x="220" y="710" text-anchor="middle">off board, wire pads · kV</text>
+<line x1="220" y1="628" x2="220" y2="662" stroke="#e0a050" stroke-width="3" marker-end="url(#a)"/>
+
+<!-- Electrodes -->
+<rect x="120" y="762" width="200" height="50" rx="25" fill="none" stroke="#ff5a4a" stroke-width="2.5"/>
+<text x="220" y="792" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-size="15" font-weight="700">Electrodes → cow</text>
+<line x1="220" y1="726" x2="220" y2="760" stroke="#ff5a4a" stroke-width="3" marker-end="url(#a)"/>
+
+<!-- HIT -->
+<rect x="340" y="700" width="90" height="74" rx="8" fill="none" stroke="#f3f7f2" stroke-width="1.5"/>
+<text x="385" y="722" text-anchor="middle" font-family="Chakra Petch,sans-serif" font-size="15" font-weight="700">HIT</text>
+<text x="385" y="742" text-anchor="middle" font-size="12">0.1 Ω return</text>
+<text x="385" y="760" text-anchor="middle" font-size="12">peak hold</text>
+<path d="M320 787 H385 V776" fill="none" stroke="#f3f7f2" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="352" y="806" fill="#cfe2d6" font-size="12" text-anchor="middle">return</text>
+<path d="M430 737 H436 V58 H422" fill="none" stroke="#f3f7f2" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="220" y="848" text-anchor="middle" fill="#cfe2d6" font-size="12">VCAP and HIT feed back to the Wio on the right edge</text>
+</g>
+</svg>
+</div>
+<figcaption>Energy goes down the copper line, battery to cow. The ARM wave does double duty: it charges, and its charge pump blocks FIRE and holds the dump off. Stop the wave and both guards let go: FIRE is allowed after ~3-5 ms, and the dump starts ~0.3 s later.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band" id="pulse">
+<div class="in">
+<h2>One pulse, step by step</h2>
+<p>What the firmware's pulse sequencer does, and what the board does in reply. Times are firmware limits and sim numbers.</p>
+<div class="bar" aria-hidden="true">
+<span style="width:62%;background:var(--cu)"></span>
+<span style="width:8%;background:#c9b25a"></span>
+<span style="width:3%;background:var(--hv)"></span>
+<span style="width:27%;background:var(--safe)"></span>
+</div>
+<div class="ticks"><span>ARM on, charging ~2 s</span><span>settle 80 ms</span><span>fire</span><span>dump empties the rest</span></div>
+<ol class="steps" style="margin-top:18px">
+<li><b>Charging</b><div>The Wio runs the ARM wave, its frequency rising as the store fills (<code>arm_schedule</code>). The charger pumps 0.8 A bursts through T1. The firmware stops ARM at the collar's target (312 V by default). <span class="t">Gives up after the charge timeout (3 s unless <code>cal</code> sets one), or if the store hasn't risen 50 V in 0.3 s: that pulse is skipped, nothing latches.</span></div></li>
+<li><b>Hold</b><div>ARM off, waiting for the end of the audio warning. The dump starts after ~0.3 s, so the store sags. <span class="t">15 V under target: ARM runs again to top up.</span></div></li>
+<li><b>Settle</b><div>The cue asks for the pulse. ARM is stopped and the firmware waits 80 ms, so the charger is off and the interlock has let go, but the dump hasn't started. <span class="t">Store must be within 15 V of target, or it tops up; still short after 1.5 s: skipped.</span></div></li>
+<li><b>Fire</b><div>One FIRE edge. The one-shot gives the SCR gate a ~120 µs kick. The store dumps through T2's primary in ~15 µs; the kV side drives current through the cow and back through the 0.1 Ω shunt. <span class="t">The pulse count is saved to flash before the edge.</span></div></li>
+<li><b>Check</b><div>For 50 ms the Wio reads both senses: VCAP must have fallen 50 V (it fired), and HIT must have risen 150 mV (current reached the cow). <span class="t">No drop = misfire; no HIT = fired but not delivered.</span></div></li>
+<li><b>Idle</b><div>The dump empties what's left. <span class="t">Still above 30 V after 2 s idle: fault, collar goes safe.</span></div></li>
+</ol>
+</div>
+</section>
+
+<section class="band" style="background:var(--card)" id="guards">
+<div class="in">
+<h2>Five layers between the battery and too much energy</h2>
+<p>Each works without the one before it. The firmware layer is last on purpose: the board holds even if the code is wrong.</p>
+<div class="guards">
+<div class="g"><span class="n">1</span><b>The wave itself</b><p>A held, low or floating ARM pin can't switch the charger (AC coupling) and reads as not armed. A frozen Wio means no charge and an emptied store.</p></div>
+<div class="g"><span class="n">2</span><b>Current cut and fuse</b><p>0.8 A per cycle through the sense resistor; 1 A fuse on the charger branch for a shorted FET.</p></div>
+<div class="g"><span class="n">3</span><b>OV cut, 322-345 V</b><p>Its own comparator, reference and divider, on VBAT, separate from VCAP. Stops the charger even if firmware never stops ARM (sim: 329 V). Worst case 0.98 J stored.</p></div>
+<div class="g"><span class="n">4</span><b>TVS, 400-442 V</b><p>Last backup if the OV cut fails: the store tops out at ~1.6 J (accepted, #113).</p></div>
+<div class="g"><span class="n">5</span><b>Dump, battery or not</b><p>Self-biased from the store's own voltage, so it works with the cell pulled. Passive bleed ~25 s if the dump fails; the red LED shows charge.</p></div>
+</div>
+<p class="note" style="margin-top:14px">Firmware on top: over the ceiling, an unexplained collapse, or charge sitting while idle latches SAFE (#131). A timeout or no rise only skips a pulse.</p>
+</div>
+</section>
+
+<section class="band" id="pins">
+<div class="in">
+<h2>Six wires to the collar</h2>
+<p>J1 (locking JST-GH) and J2 (2.54 mm bench header) carry the same six pins; J3 takes one Li-ion cell for the bench. One battery at a time.</p>
+<table class="stack">
+<thead><tr><th>Pin</th><th>Name</th><th>Direction</th><th>What it carries</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>VBAT</td><td>in</td><td>Cell, 3.0-4.2 V; ~1 A peaks while charging</td></tr>
+<tr><td>2</td><td>GND</td><td>—</td><td>Ground</td></tr>
+<tr><td>3</td><td>ARM</td><td>Wio → board</td><td>The charge wave; also "armed"</td></tr>
+<tr><td>4</td><td>FIRE</td><td>Wio → board</td><td>One rising edge = one pulse; 100 kΩ pull-down</td></tr>
+<tr><td>5</td><td>VCAP</td><td>board → Wio</td><td>Store ÷ 133.8; 442 V TVS ceiling = 3.30 V</td></tr>
+<tr><td>6</td><td>HIT</td><td>board → Wio</td><td>Peak of the return current, held ~0.1 s, clamped 3.0 V</td></tr>
+</tbody>
+</table>
+<p class="note" style="margin-top:12px">Charge time ~2 s is scaled from the sim's 0.85 s at the old 6.8 µF store (inferred). 0.73 J is ½CV² at 312 V. The sim's 15 µF run delivers 0.39 J into a 400 Ω load (<code>sim/out/system_XFMRC.json</code>).</p>
+</div>
+</section>
+
+</body>
+</html>

@@ -35,7 +35,7 @@ Rev A (95 × 83 mm bench layout of the same circuit) was never ordered; its lett
 | `board/` | generated KiCad files with their voltage-class rules (`.kicad_dru`); `stimulus_b` = v1, `stimulus_a` = rev A |
 | `checks/` | every check (`checks.json`, `run_all.py`): DRC, rule-fire tests, rotation, stress budget, schematic self-check, sims, datasheet index, rebuild recipe |
 | `sim/` | ngspice: charger, whole stage through safety sequences T1-T8, transformer |
-| `docs/` | v1 documents: readiness, bring-up, handling, layout brief, T2 core, cost; method docs (review framework, math workbook, parts method; PROPOSED) |
+| `docs/` | v1 documents: readiness, bring-up, handling, layout brief, T2 core, cost, [flow chart](docs/flow/index.html) of how the board works; method docs (review framework, math workbook, parts method; PROPOSED) |
 | `review/`, `audit/`, `AUDIT.md` | review method, engineering audit, prompts; findings files and audit rounds (dated records) |
 | `fab/B/` | v1 as released; reaches `fab/` only through `checks/release.py` |
 | `REQUIREMENTS.md`, `parts_research.md`, `LESSONS.md`, `ORDERS.md` | owner's answers; per-part facts; mistakes caught; orders (none) |

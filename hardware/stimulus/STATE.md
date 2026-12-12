@@ -27,7 +27,7 @@ back here with the date and why. Exit conditions PROPOSED (Claude): stage 3 = fa
 ## Decisions in force (owner; why in `../../docs/decisions.md` or the archive)
 - **Transformer output only** (#116, 2026-12-09); ~300 V single-rail store; delivery sensed by a secondary shunt + VCAP drop.
 - **1 J stored ceiling** with the OV cut working, ~1.6 J on a failed cut accepted (#113). Levels 0.25 / 0.5 / 1.0 J.
-- **Store 10 + 5 µF KNSCHA film = 15 µF** (#121): 0.73 J at 312 V, worst single fault 0.98 J.
+- **Store 10 + 5 µF KNSCHA film = 15 µF** (#121): 0.73 J at 312 V; 0.98 J worst case with the cut working (345 V, +10 % C); ~1.6 J if the cut fails (TVS 442 V).
 - **OV cut raised:** R10 41.2 kΩ 0.1 %, cut 333 V nominal, 322-345 V worst case; TVS 2 × SMBJ180A (400-442 V); silk "DANGER 345 V".
 - **VCAP scale:** R27 82.5 kΩ, store = 133.8 × VCAP (312 V reads 2.33 V; 418 V fault reads 3.12 V).
 - **Fixes applied:** TP2021 OV cut on VBAT, lighter pump, R290 on FIRE (P1-P3); D4 = S5MC (E7-1); F1 1 A fuse on the
