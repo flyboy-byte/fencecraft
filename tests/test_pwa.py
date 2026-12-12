@@ -156,3 +156,44 @@ def test_timed_out_snapshot_frees_the_next_read(phone_page):
     assert result.pop("lastUpdate").startswith("No signal · showing the ranch as of ")
     assert result == {"disconnected": "No connection", "recovered": "Base offline",
                       "noticeCleared": True, "panelFailureLeftMapCurrent": True}
+
+
+@pytest.mark.parametrize("width", [390, 412])
+def test_herd_search_keeps_focus_and_filters_without_a_network_round_trip(phone_page, tmp_path, width):
+    playwright, page, url = phone_page
+    page.set_viewport_size({"width": width, "height": 850})
+    page.goto(url)
+    playwright.expect(page.locator("#summary")).to_have_text("0 head")
+    page.locator('[data-tab="herd"]').click()
+    page.evaluate("() => window.openPasture.refreshing")
+    page.evaluate("""async () => {
+        const app = window.openPasture;
+        clearInterval(app.timer);
+        app.tab = 'herd';
+        app.filter = '';
+        app.state.collars = [
+            {id: 1, name: 'Daisy', tag: '207', batt: 80, state: 0, flags: 1, last_rx: app.state.ranch_time},
+            {id: 2, name: 'Clover', tag: '315', batt: 80, state: 0, flags: 1, last_rx: app.state.ranch_time},
+        ];
+        const {herdView} = await import('/views.js');
+        app.panel.replaceChildren(...herdView(app).filter(Boolean));
+        window.searchRequests = 0;
+        window.fetch = () => { window.searchRequests++; return new Promise(() => {}); };
+    }""")
+    search = page.get_by_role("searchbox", name="Find an animal")
+    search.focus()
+    search.press_sequentially("Dai")
+    playwright.expect(search).to_be_focused()
+    playwright.expect(page.locator("#panel .item:visible .title")).to_have_text(["Daisy · 207"])
+    assert page.evaluate("window.searchRequests") == 0
+    # Changing the query and clearing it must restore rows, not filter an already reduced list.
+    search.fill("315")
+    playwright.expect(page.locator("#panel .item:visible .title")).to_have_text(["Clover · 315"])
+    page.screenshot(path=str(tmp_path / f"herd-search-{width}.png"), full_page=True)
+    assert not page.evaluate("document.documentElement.scrollWidth > innerWidth")
+    search.fill("missing")
+    playwright.expect(page.get_by_text("No animals match.", exact=True)).to_be_visible()
+    search.fill("")
+    playwright.expect(page.locator("#panel .item:visible .title")).to_have_count(2)
+    playwright.expect(search).to_be_focused()
+    assert page.evaluate("window.searchRequests") == 0
