@@ -1,5 +1,5 @@
 // The alerts, herd and "more" tabs, and the animal sheet over the map.
-import { ALERT_TITLES, FLAG, KINDS, LEARNED_HELP, ago, api, downloadRanchFile, h, icon, kind, fenceModeLabel, offFenceStatus, pulseAvailability, sandboxPage, toast, viewOnly, when, whenExact } from "./ui.js";
+import { ALERT_TITLES, FLAG, KINDS, LEARNED_HELP, ago, api, choose, downloadRanchFile, h, icon, kind, fenceModeLabel, offFenceStatus, pulseAvailability, sandboxPage, toast, viewOnly, when, whenExact } from "./ui.js";
 import { bars } from "./chart.js";
 import { weeklyReport } from "./report.js";
 import { moveFenceLabel, movePositionLabel, moveSummary, needsMoveCheck } from "./move.js";
@@ -860,6 +860,18 @@ export async function moreView(app) {
     h("h2", {}, "Take your data"),
     h("div", { class: "row" }, h("button", { onclick: () => weeklyReport(app).catch((e) => toast(e.message)) },
       "Weekly report (print or PDF)")),
+    h("div", { class: "row" }, h("button", { onclick: async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        const records = await api("paddocks?archived=true");
+        if (!records.length) { toast("No archived paddocks yet"); return; }
+        const chosen = await choose("Archived paddock records", "Read-only records retained after removal from the map.",
+          records, (p) => [p.name, `${p.stays} recorded ${p.stays === 1 ? "stay" : "stays"}`]);
+        if (chosen) await app.openPaddock(chosen.id);
+      } catch (e) { toast(e.message); }
+      finally { button.disabled = false; }
+    } }, "Archived paddock records")),
     h("ul", { class: "plain exports" },
       exportLink("export/reports.csv?days=30", "Positions and health, 30 days (CSV)"),
       exportLink("export/events.csv", "Events, a year (CSV)"),
