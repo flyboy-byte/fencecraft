@@ -43,7 +43,7 @@ back here with the date and why. Exit conditions PROPOSED (Claude): stage 3 = fa
 
 ## Open
 - **T1 winding capacitance** (pre-mortem PM-3): 40 pF in sim never reaches 312 V; only a board shows it.
-- CP2 HIT sim still 0.5 Ω (NOTE). `pinmap.csv` lacks HIT and the Wio pads (changes with the next design pass).
+- CP2 HIT sim still 0.5 Ω (NOTE). (`pinmap.csv` has HIT and the Wio pads since A4, 2026-12-11.)
 - Wio pads (02, 29, 09, 10) INFERRED from Seeed's drawing: verify on a Wio in hand.
 - R36 0.1 Ω shunt peak 3.9 W on ~50 µs pulses (P15, RISK accepted for v1).
 - **Collar version, not v1:** no charged lamp (47 % of the HV bleed, unseen in a sealed collar; proportionality review
