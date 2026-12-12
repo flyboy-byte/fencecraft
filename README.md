@@ -111,7 +111,7 @@ git clone https://github.com/flyboy-byte/fencecraft && cd fencecraft
 cmake -S firmware -B firmware/build -G Ninja && ninja -C firmware/build
 python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 .venv/bin/python -m opsim.ui        # the herd simulator: http://127.0.0.1:8787
-tools/local-ranch.sh up 10          # the whole ranch with the app: http://127.0.0.1:8800
+tools/local-ranch.sh up 10          # whole ranch + app: http://127.0.0.1:8800
 ```
 
 > [!NOTE]
@@ -151,14 +151,14 @@ end to end in simulation; next is the pulse board on a bench, then a collar on r
 Each room has its code, its own `docs/` and a README. Index of everything: [docs/README.md](docs/README.md).
 
 ```
-firmware/   common/ collar core + host tests; sim/ simulated board; collar/ Wio L1 (Zephyr)
+firmware/   common/ collar core + tests; sim/ simulated board; collar/ Wio L1
 base/       Raspberry Pi base agent
 server/     engine: ingest, database, API, fences, alerts
 app/        ranch app (PWA)
 sim/        herd simulator, cow model fitted to real collar data
-hardware/   stimulus/ pulse board (KiCad from code, checks, sims); collar/ whole-collar CAD and renders
-deploy/     VPS install (live demo at demo.fencecraft.flyboybyte.com) and Docker Compose
-site/       the website, https://fencecraft.flyboybyte.com (publish with tools/deploy_site.sh)
+hardware/   stimulus/ pulse board (KiCad from code); collar/ whole-collar CAD
+deploy/     VPS install (the live demo) and Docker Compose
+site/       the website (fencecraft.flyboybyte.com)
 tools/      codecs, release, local ranch, build helpers
 tests/      Python tests
 docs/       cross-room docs: decisions, research, business, audits, history
