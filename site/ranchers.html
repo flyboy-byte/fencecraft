@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fencecraft for ranchers (draft)</title>
-<meta name="claude:search" content="A draft landing page for ranchers about Fencecraft, an open-source GPS virtual-fence collar for cattle at the prototype stage. It explains the problem, how the collar and ranch base work, the welfare limits, renders of the collar and pulse board, what runs today and what does not, the pricing direction, common questions, and what to tell the team. A pasture map illustration with a dashed virtual fence leads a deep green first screen with orange accents.">
+<meta name="claude:search" content="A draft landing page for ranchers about Fencecraft, an open-source GPS virtual-fence collar for cattle at the prototype stage. It explains the problem, how the collar and ranch base work, the welfare limits, renders of the whole collar, its insides and the pulse board, what runs today and what does not, the pricing direction, common questions, and what to tell the team. A pasture map illustration with a dashed virtual fence leads a deep green first screen with orange accents.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 18 L8 6 L13 15 L17 9 L21 18 Z' fill='%23e8771c'/%3E%3C/svg%3E">
+<meta name="description" content="Fencecraft: solar GPS virtual-fence collars for cattle that you buy once and own. Prototype stage, with a simulated ranch you can try today.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;600&display=swap">
 <style>
@@ -81,6 +83,14 @@ ul.plain{padding-left:20px;margin:0}ul.plain li{margin-bottom:8px}
 .faq summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .faq p{color:var(--soft);margin:0 0 14px}
 footer a{color:#e9e5d6}
+.meet{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:40px;align-items:center;margin-bottom:44px}
+.hero-shot img{width:100%;height:auto;max-height:560px;object-fit:contain;display:block;border-radius:14px;background:#e9edf2}
+.specs{list-style:none;padding:0;margin:0;display:grid;gap:2px}
+.specs li{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.specs b{font-family:Archivo,sans-serif}
+.specs span{color:var(--soft)}
+.gal-h{font-size:22px;margin-bottom:14px}
+@media(max-width:820px){.meet{grid-template-columns:minmax(0,1fr)}.specs li{grid-template-columns:minmax(0,1fr);gap:2px}}
 footer{background:#18261c;color:#bdb9a8;padding:28px 0;font-size:14.5px}
 @media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.step{grid-template-columns:minmax(0,1fr);gap:4px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.mv{animation:none!important}}
@@ -95,7 +105,7 @@ footer{background:#18261c;color:#bdb9a8;padding:28px 0;font-size:14.5px}
 
 <header><div class="wrap">
   <a class="brand" href="#top"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 L8 6 L13 15 L17 9 L21 18 Z" fill="#e8771c"/></svg>Fencecraft</a>
-  <nav aria-label="Sections"><a href="#how">How it works</a><a href="#cow">What a cow feels</a><a href="#hardware">Hardware</a><a href="#stands">Where it stands</a><a href="#faq">Questions</a><a href="#talk">Talk to us</a></nav>
+  <nav aria-label="Sections"><a href="#how">How it works</a><a href="#cow">What a cow feels</a><a href="#hardware">The collar</a><a href="#stands">Where it stands</a><a href="#faq">Questions</a><a href="#talk">Talk to us</a></nav>
 </div></header>
 
 <main id="top">
@@ -198,30 +208,38 @@ footer{background:#18261c;color:#bdb9a8;padding:28px 0;font-size:14.5px}
 </div></section>
 
 <section id="hardware"><div class="wrap">
-  <h2>The hardware, as drawn so far</h2>
-  <p class="sub">These are computer renders of the designs. Nothing shown here has been built or worn by a cow yet.</p>
+  <div class="meet">
+    <figure class="hero-shot"><img src="img/collar-v1.jpg" alt="Render of the Fencecraft collar: a dark box with a solar panel on its lid, riding on a tan strap loop" loading="lazy"></figure>
+    <div>
+      <h2>Meet the collar</h2>
+      <p class="sub">This is the whole collar as drawn so far. It's a computer render. Nothing here has been built or worn by a cow yet.</p>
+      <ul class="specs">
+        <li><b>Top box</b><span>About 3 by 5.6 by 2.3 inches, riding on top of the neck</span></li>
+        <li><b>Power</b><span>A solar panel in the lid and two rechargeable cells inside</span></li>
+        <li><b>Strap</b><span>A plain strap loop with a buckle. The pulse contacts sit on its inside face</span></li>
+        <li><b>Counterweight</b><span>A curved steel weight under the throat keeps the box on top</span></li>
+      </ul>
+    </div>
+  </div>
+  <h3 class="gal-h">More views</h3>
   <!-- To add a render: put the image in site/img/ and copy one <figure> block below.
-       Replace a "Render coming" slot when its picture exists. -->
+       Replace the "Render coming" slot when its picture exists. -->
   <div class="gallery">
     <figure>
-      <img src="img/collar-top-unit-v1.png" alt="See-through render of the collar's top box with two blue cylindrical batteries and the boards stacked inside" loading="lazy">
-      <figcaption><b>Collar top unit, concept 1</b>The box that rides on top of the neck, about 3 by 5.6 by 2.3 inches. Blue: the two batteries. Purple: the main GPS and radio board. Green: the pulse board. Orange and red: the pulse parts. Some part sizes are still estimates. Not printed yet.</figcaption>
+      <img src="img/collar-v1-worn.jpg" alt="Render of the collar fitted around a dark stand-in neck shape, box on top and strap around" loading="lazy">
+      <figcaption><b>As worn</b>Fitted on a stand-in neck shape, sized from photos of cattle rather than a measured animal.</figcaption>
     </figure>
     <figure>
-      <img src="img/collar-front-v1.png" alt="Front view render: the collar's top box above and a flat steel counterweight below, with an empty gap between them where the neck goes" loading="lazy">
-      <figcaption><b>Collar from the front</b>The top box sits on the neck and a steel counterweight hangs under the jaw to keep it upright. The gap is where the neck goes. Strap not drawn yet.</figcaption>
+      <img src="img/collar-v1-top-box.jpg" alt="Close render of the collar's top box: dark housing, blue solar panel in the lid and a three-dot mark" loading="lazy">
+      <figcaption><b>The top box</b>Rounded housing with the solar panel set into the lid and the Fencecraft three-dot mark.</figcaption>
+    </figure>
+    <figure>
+      <img src="img/collar-v1-inside.jpg" alt="See-through render of the top box showing blue batteries at each end, an orange transformer block, red capacitors and stacked circuit boards" loading="lazy">
+      <figcaption><b>Inside the box</b>A battery at each end (blue), the circuit boards stacked in the middle, and the pulse parts (orange and red). Some part sizes are still estimates.</figcaption>
     </figure>
     <figure>
       <img class="dark" src="img/pulse-board-v1.jpg" alt="Render of the pulse circuit board, a small green board covered in parts" loading="lazy">
       <figcaption><b>Pulse board, version 1</b>The small circuit that makes the capped pulse. Its own parts limit how much energy it can deliver. Designed and checked, not built yet.</figcaption>
-    </figure>
-    <figure>
-      <div class="slot">Render coming: the whole collar on a cow</div>
-      <figcaption><b>Collar on a cow</b>Top box, strap and counterweight fitted, to show size against the animal.</figcaption>
-    </figure>
-    <figure>
-      <div class="slot">Render coming: lid and solar panel</div>
-      <figcaption><b>Lid and solar panel</b>The top that keeps the battery charged.</figcaption>
     </figure>
     <figure>
       <div class="slot">Render coming: ranch base</div>
@@ -240,7 +258,7 @@ footer{background:#18261c;color:#bdb9a8;padding:28px 0;font-size:14.5px}
       <tr><td>Collar software</td><td><span class="tag wip">In simulation</span></td><td>Runs unchanged inside the simulator. Not yet run on a real collar board.</td></tr>
       <tr><td>Ranch base</td><td><span class="tag wip">In simulation</span></td><td>Tested against the simulator, including restarts. Not yet on a real radio.</td></tr>
       <tr><td>Pulse circuit</td><td><span class="tag wip">Designed</span></td><td>Design checked part by part. First bench boards not built yet.</td></tr>
-      <tr><td>Collar hardware</td><td><span class="tag no">Not built</span></td><td>Main board picked. Battery life and GPS accuracy not measured yet.</td></tr>
+      <tr><td>Collar hardware</td><td><span class="tag no">Not built</span></td><td>Main board picked and the whole collar drawn. Battery life and GPS accuracy not measured yet.</td></tr>
       <tr><td>Trials on cattle</td><td><span class="tag no">None yet</span></td><td>Comes after the collar works on the bench.</td></tr>
     </tbody>
   </table>
