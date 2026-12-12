@@ -35,7 +35,8 @@ async function fillReport(app, tab) {
       escapes: hrs.reduce((s, x) => s + x.escapes, 0) });
   }
   const sum = (k) => animals.reduce((s, x) => s + x[k], 0);
-  const collars = st.collars.filter((c) => !c.retired);
+  const devices = st.collars.filter((c) => !c.retired);
+  const collars = devices.filter((c) => !c.spare);
   const learned = { learned: 0, learned_before: 0, learning: 0, too_few: 0 };
   for (const c of collars) learned[c.learning?.status ?? "too_few"] += 1;
   const raised = alerts.filter((a) => a.t >= from);
@@ -44,13 +45,13 @@ async function fillReport(app, tab) {
   const pulsed = animals.filter((a) => a.pulses).sort((a, b) => b.pulses - a.pulses).slice(0, 8);
   const readings = health.collars ?? [];
   const low = readings.filter((c) => (c.batt ?? 100) < 30 || (c.days_left ?? 99) < 14);
-  const uncertain = collars.filter((c) => {
+  const uncertain = devices.filter((c) => {
     const reading = readings.find((r) => r.id === c.id);
     return !reading || reading.batt == null || reading.last_rx == null || reading.stale_since != null;
   });
   const batterySummary = health.error ? `Couldn't check collar health (${esc(health.error)}).` :
     (low.map((c) => `${esc(c.name)} (${c.batt ?? "?"} %${c.days_left != null ? `, ~${Math.round(c.days_left)} d left` : ""})`).join(", ") ||
-      (collars.length ? "No low-battery flags in the received readings." : "No active collars to check.")) +
+      (devices.length ? "No low-battery flags in the received readings." : "No active collars to check.")) +
     (uncertain.length ? ` Battery information missing or stale for ${uncertain.length} ${uncertain.length === 1 ? "collar" : "collars"}.` : "");
   const fence = st.fence?.current;
   const paddocks = (st.paddocks ?? []).map((p) => `${esc(p.name)}: ${p.herd_here ? "herd in" : p.left ?
@@ -64,7 +65,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:4px 6px;t
 .tiles b{display:block;font-size:20px}@media print{button{display:none}}</style>
 <button id="print-report">Print or save as PDF</button>
 <h1>Ranch report: the week to ${esc(when(now))}</h1>
-<div class="muted">Fencecraft · ${collars.length} collared animals · fence ${esc(fence?.name ?? fence?.version ?? "none")}</div>
+<div class="muted">Fencecraft · ${collars.length} collared animal${collars.length === 1 ? "" : "s"} · fence ${esc(fence?.name ?? fence?.version ?? "none")}</div>
 <h2>The week</h2><div class="tiles"><div><b>${sum("warnings")}</b>warnings</div><div><b>${sum("pulses")}</b>pulses</div>
 <div><b>${sum("escapes")}</b>escapes</div><div><b>${(sum("distance_m") / 1000 / Math.max(collars.length, 1) / Math.max(1, days.filter((d) => d.heard).length)).toFixed(1)} km</b>walked a cow a day</div>
 <div><b>${raised.length}</b>alerts</div></div>
