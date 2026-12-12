@@ -23,7 +23,7 @@ from starlette.concurrency import run_in_threadpool
 
 from opcodec import Config
 
-from . import alerts, chute, fences, groups, herd, importer, swap, learning, marks, moves, paddocks, research, rotation, sandbox, strips, training
+from . import alerts, chute, fences, groups, herd, importer, swap, learning, marks, moves, paddocks, research, rotation, sandbox, strips, training, webpush
 from .config import Settings
 from .db import VISITOR_FENCED, Database, RanchMissing, SandboxDatabase, get_meta, ranch_now, set_meta
 from .exports import CSV_SLOTS, RanchCSV, csv_cell
@@ -130,6 +130,7 @@ def create_app(settings: Settings) -> FastAPI:
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.db = Database(settings.db)
+        app.state.push_http = None  # tests put a fake push service here
         app.state.db.ensure_partitions({int(time.time())})
         with app.state.db.connection() as conn:  # O8: "log out everywhere" survives a restart
             state["epoch"] = int(get_meta(conn, SESSION_EPOCH_KEY) or 0)
@@ -159,7 +160,7 @@ def create_app(settings: Settings) -> FastAPI:
                 research.attempt(conn, research.live_observe, build=settings.build_id, offline_s=settings.base_offline_s)
         if purge:
             state["research_prune_at"] = time.monotonic() + 3600
-        alerts.send_pending(db, settings)
+        alerts.send_pending(db, settings, push_client=app.state.push_http)
         if time.monotonic() >= state["sandbox_prune_at"]:
             sandbox.reap_expired(db)
             state["sandbox_prune_at"] = time.monotonic() + 60
@@ -593,6 +594,45 @@ def create_app(settings: Settings) -> FastAPI:
         with d.connection() as conn:
             moves.delete_lane(conn, a, b)
         return {}
+
+    # ---- phone alerts by web push (#141): the live ranch's owner only ----
+    def live_owner(request: Request) -> Database:
+        if request.headers.get("X-Ranch", "live") != "live":
+            raise HTTPException(409, "phone alerts work on your own ranch, not a sandbox")
+        owner(request)
+        return db(request)
+
+    @app.get("/api/push")
+    def push_view(request: Request):
+        d = live_owner(request)
+        with d.connection() as conn:
+            _, public = webpush.vapid(conn)
+            return {"public_key": public, "phones": webpush.listed(conn), "ntfy": bool(settings.ntfy_url)}
+
+    @app.post("/api/push/subscriptions", status_code=201)
+    def push_subscribe(body: webpush.SubscriptionIn, request: Request):
+        d = live_owner(request)
+        with d.connection() as conn:
+            return webpush.subscribe(conn, body)
+
+    @app.delete("/api/push/subscriptions/{sid}", status_code=204)
+    def push_unsubscribe(sid: int, request: Request):
+        d = live_owner(request)
+        with d.connection() as conn:
+            webpush.unsubscribe(conn, sid)
+        return Response(status_code=204)
+
+    @app.post("/api/push/subscriptions/{sid}/test")
+    def push_test(sid: int, request: Request):
+        d = live_owner(request)
+        with d.connection() as conn:
+            if not conn.execute("SELECT 1 FROM push_subscription WHERE id=%s", (sid,)).fetchone():
+                raise HTTPException(404, "no such phone")
+        out = webpush.deliver(d, settings, {"title": "Fencecraft test", "body": "Alerts from your ranch will show like this.",
+                                            "tag": "test", "url": "./#alerts"}, only=sid, http=app.state.push_http)
+        if out["gone"]:
+            return {"ok": False, "detail": "the push service says this phone unsubscribed: turn alerts on again"}
+        return {"ok": out["sent"] == 1, "detail": "sent" if out["sent"] else (out["errors"] or ["not sent"])[0]}
 
     # ---- chute day records (#141) ----
     @app.get("/api/chute", dependencies=app_api)
@@ -1095,12 +1135,12 @@ def create_app(settings: Settings) -> FastAPI:
             return conn.execute(
                 "SELECT id, collar_id, type, message, raised_ranch AS t, cleared_at IS NOT NULL AS cleared, "
                 "acked_at IS NOT NULL AS acked, sent_at IS NOT NULL AS sent, "
-                # Where it stands for the phone (Codex #76): off (no ntfy set up), muted, sent, unsent, failed, retrying, waiting.
+                # Where it stands for the phone (Codex #76): off (no ntfy, no web push phone), muted, sent, unsent, failed, retrying, waiting.
                 "CASE WHEN NOT %s THEN 'off' WHEN muted THEN 'muted' WHEN sent_at IS NOT NULL THEN 'sent' "
                 " WHEN cleared_at IS NOT NULL THEN 'unsent' "  # cleared before it went (Codex #77): never will
                 " WHEN send_tries >= 20 THEN 'failed' WHEN send_tries > 0 THEN 'retrying' ELSE 'waiting' END AS phone "
                 "FROM alert ORDER BY (cleared_at IS NULL AND acked_at IS NULL) DESC, raised_at DESC LIMIT 200",
-                (bool(settings.ntfy_url),)).fetchall()
+                (alerts.phones(conn, settings),)).fetchall()
 
     @app.get("/api/alerts/settings", dependencies=app_api)
     def alert_settings(d: Database | SandboxDatabase = Depends(ranch_db)):

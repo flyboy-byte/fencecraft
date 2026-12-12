@@ -9,7 +9,7 @@ description = "Simulator, base agent and engine for open-pasture virtual fencing
 requires-python = ">=3.11"
 dependencies = [
   "anyio>=3.4", "fastapi>=0.110", "uvicorn[standard]>=0.29", "psycopg[binary]>=3.1", "psycopg-pool>=3.2", "numpy>=1.26",
-  "shapely>=2.0", "httpx>=0.27", "websockets>=12",
+  "shapely>=2.0", "httpx>=0.27", "websockets>=12", "cryptography>=42",
 ]
 
 [project.optional-dependencies]

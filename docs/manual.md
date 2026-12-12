@@ -251,6 +251,16 @@ Distances everywhere skip a stretch with no GPS fix or a silence of more than 3 
 ## 5. Alerts
 *Source: `server/engine/alerts.py`*
 
+**Phone alerts (More tab, #141).** "Turn on alerts for this phone" subscribes the phone by web push: alerts show like a
+text, straight from the app, with no account and no extra app. An iPhone needs Fencecraft added to the Home Screen
+first. Each alert is encrypted for the phone and handed to its push service (Google, Apple, Mozilla or Microsoft),
+which can't read it; it holds names and counts, never positions. Which alert types buzz the phone is the same list
+as before (welfare ones always do); many at once arrive grouped. Tapping one opens the Alerts tab. Send a test, turn a
+phone off, or remove another phone from the same card. Only the owner of the live ranch can subscribe (a practice
+ranch runs on a fast clock). ntfy (`OP_NTFY_URL`) keeps working beside it; an alert counts as sent once either took
+it. The server needs to reach the push services over https; `OP_PUSH_CONTACT` is the address sent with each message
+(default: the project's GitHub page).
+
 Every alert follows the **collar's own clock**, not the order reports arrive in: an old escape that turns up after a
 newer report showing her inside opens nothing.
 

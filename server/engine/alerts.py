@@ -1,4 +1,4 @@
-"""Alert rules. One open alert per collar and type; ntfy pushes them to phones.
+"""Alert rules. One open alert per collar and type; ntfy and web push (webpush.py, #141) send them to phones.
 
 The thresholds and the list itself are PROPOSED (Claude): see server/docs/engine.md.
 """
@@ -384,9 +384,18 @@ def bundle(rows: list[dict]) -> list[tuple[list[int], str, int, str]]:
     return out
 
 
-def send_pending(db, settings, client: httpx.Client | None = None):
-    """Push new alerts to ntfy. A message holds names and numbers, never positions."""
-    if not settings.ntfy_url:
+def phones(conn, settings) -> bool:
+    """Whether any phone gets alerts: ntfy set up, or a phone subscribed to web push."""
+    return bool(settings.ntfy_url) or conn.execute("SELECT EXISTS (SELECT 1 FROM push_subscription) AS x").fetchone()["x"]
+
+
+def send_pending(db, settings, client: httpx.Client | None = None, push_client: httpx.Client | None = None):
+    """Push new alerts to ntfy and to phones subscribed to web push. A message holds names and numbers, never
+    positions. An alert counts as sent once one channel took it (a second phone failing doesn't send it twice)."""
+    from . import webpush  # noqa: PLC0415  (local: webpush needs the crypto library only when phones subscribe)
+    with db.connection() as conn:
+        subscribed = conn.execute("SELECT EXISTS (SELECT 1 FROM push_subscription) AS x").fetchone()["x"]
+    if not settings.ntfy_url and not subscribed:
         return
     with db.connection() as conn:
         off = list(push_off(conn))
@@ -404,13 +413,19 @@ def send_pending(db, settings, client: httpx.Client | None = None):
     http = client or httpx.Client(timeout=10)
     try:
         for ids, title, priority, message in batches:
-            try:
-                http.post(settings.ntfy_url, content=message.encode(),
-                          headers={**headers, "Title": title, "Priority": str(priority)}).raise_for_status()
-                ok = True
-            except httpx.HTTPError as e:
-                log.warning("ntfy: %s", e)
-                ok = False
+            ok = False
+            if settings.ntfy_url:
+                try:
+                    http.post(settings.ntfy_url, content=message.encode(),
+                              headers={**headers, "Title": title, "Priority": str(priority)}).raise_for_status()
+                    ok = True
+                except httpx.HTTPError as e:
+                    log.warning("ntfy: %s", e)
+            if subscribed:
+                out = webpush.deliver(db, settings, {"title": title, "body": message[:1500], "tag": f"alert-{ids[0]}",
+                                                     "url": "./#alerts"},
+                                      urgency="high" if priority >= 5 else "normal", http=push_client)
+                ok = ok or out["sent"] > 0
             with db.connection() as conn:
                 conn.execute("UPDATE alert SET send_tries=send_tries+1, sent_at=CASE WHEN %s THEN now() END "
                              "WHERE id = ANY(%s)", (ok, ids))

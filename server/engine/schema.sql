@@ -198,3 +198,15 @@ CREATE TABLE IF NOT EXISTS paddock_height (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS paddock_height_paddock ON paddock_height (paddock_id, measured_at DESC);
+
+-- Phones subscribed to web push (#141). The endpoint is the phone's push service address; the keys encrypt for it.
+CREATE TABLE IF NOT EXISTS push_subscription (
+  id bigserial PRIMARY KEY,
+  endpoint text NOT NULL UNIQUE,
+  p256dh text NOT NULL,
+  auth text NOT NULL,
+  label text NOT NULL DEFAULT 'A phone',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  last_ok_at timestamptz,
+  last_error text
+);

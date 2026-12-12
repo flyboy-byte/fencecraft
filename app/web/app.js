@@ -622,6 +622,8 @@ async function start() {
   // With no signal the map's background may never finish loading: don't wait on it for ever.
   await Promise.race([app.map.ready, new Promise((resolve) => setTimeout(resolve, 5000))]);
   app.map.basemap(app.background);
+  // A tapped phone alert opens the app at #alerts (sw.js, #141).
+  if (location.hash === "#alerts") { app.tab = "alerts"; history.replaceState(null, "", location.pathname + location.search); }
   app.setTab(app.tab);
   let n = 0;
   app.timer ??= setInterval(() => {
@@ -644,6 +646,9 @@ $("login").addEventListener("submit", async (e) => {
   }
 });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && app.timer) app.refresh(); });
+window.addEventListener("hashchange", () => {
+  if (location.hash === "#alerts" && app.timer) { history.replaceState(null, "", location.pathname + location.search); app.setTab("alerts"); }
+});
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 $("owner-login").addEventListener("click", () => { $("help").close(); showLogin(); });
 $("back-to-demo").addEventListener("click", () => start());

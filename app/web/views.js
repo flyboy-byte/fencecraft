@@ -866,7 +866,7 @@ export async function moreView(app) {
     h("h2", {}, "Collar health"), health.error  // F19: a failed read is never an empty, healthy-looking list
       ? h("div", { class: "card muted" }, `Couldn't check collar health (${health.error}).`) : healthTable(app, health),
     !viewOnly() && h("h2", {}, "Collar settings"), !viewOnly() && form,
-    h("h2", {}, "Phone alerts"), alertForm,
+    h("h2", {}, "Phone alerts"), phonePushCard(app), alertForm,
     h("h2", {}, "Take your data"),
     h("div", { class: "row" }, h("button", { onclick: () => weeklyReport(app).catch((e) => toast(e.message)) },
       "Weekly report (print or PDF)")),
@@ -1063,4 +1063,76 @@ function fitCard(app, c) {
       } }, "Checked today")),
     h("div", { class: due ? "warn" : "muted" }, c.fit_checked == null ? "Never checked."
       : `Checked ${ago(c.fit_checked, now)}. ${due ? "Due now." : `Next in ${left} day${left === 1 ? "" : "s"}.`}`));
+}
+
+// Phone alerts by web push (#141): this phone subscribes to the ranch's alerts; no account or extra app. The live
+// ranch's owner only. The id of this phone's subscription is kept in the browser to tell it apart from the others.
+const PUSH_ID = "fencecraft-push-id";
+const pushKey = (b64) => {
+  const raw = atob((b64 + "=".repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(raw, (ch) => ch.charCodeAt(0));
+};
+
+function phonePushCard(app) {
+  const card = h("div", { class: "card" }, h("div", { class: "muted" }, "Checking this phone…"));
+  const say = (...parts) => card.replaceChildren(...parts.filter(Boolean));
+  if (sandboxPage) { say(h("div", { class: "muted" }, "Phone alerts work on your own ranch, not in this practice ranch.")); return card; }
+  if (viewOnly()) { say(h("div", { class: "muted" }, "The ranch owner can turn on alerts for their phone here.")); return card; }
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    const ios = /iPhone|iPad/.test(navigator.userAgent);
+    say(h("div", { class: "muted" }, ios ? "On an iPhone, add Fencecraft to the Home Screen first (Share → Add to Home Screen), "
+      + "open it from there, then turn alerts on here." : "This browser can't show alerts from a web app."));
+    return card;
+  }
+  (async () => {
+    let view;
+    try { view = await api("push"); } catch (e) { say(h("div", { class: "muted" }, e.message)); return; }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    let mine = null;
+    try { mine = Number(localStorage.getItem(PUSH_ID)) || null; } catch { /* nothing kept */ }
+    const here = sub && view.phones.find((p) => p.id === mine);
+    const others = view.phones.filter((p) => p !== here);
+    const turnOn = async (button) => {
+      button.disabled = true;
+      try {
+        if (await Notification.requestPermission() !== "granted") { toast("Alerts are blocked for this site in the phone's settings"); return; }
+        const s = sub ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushKey(view.public_key) });
+        const label = (prompt("Name this phone", /Android/.test(navigator.userAgent) ? "Android phone"
+          : /iPhone/.test(navigator.userAgent) ? "iPhone" : "This browser") ?? "").trim() || "A phone";
+        const { id } = await api("push/subscriptions", { ...s.toJSON(), label });
+        try { localStorage.setItem(PUSH_ID, String(id)); } catch { /* still works this visit */ }
+        const t = await api(`push/subscriptions/${id}/test`, {});
+        toast(t.ok ? "Alerts on: a test is on its way" : `Saved, but the test didn't go: ${t.detail}`);
+      } catch (e) { toast(e.message); } finally { phonePushCard.redraw(); }
+    };
+    say(
+      h("div", { class: "row", style: "margin:0" }, h("b", { class: "grow" }, "This phone"),
+        here ? h("span", { class: "tag ok" }, "alerts on") : h("span", { class: "tag" }, "off")),
+      here && here.last_error && h("div", { class: "warn" }, `Last try failed: ${here.last_error}`),
+      h("div", { class: "row" },
+        !here && h("button", { class: "primary", onclick: (e) => turnOn(e.currentTarget) }, "Turn on alerts for this phone"),
+        here && h("button", { onclick: async () => {
+          try { const t = await api(`push/subscriptions/${here.id}/test`, {}); toast(t.ok ? "Test sent" : t.detail); }
+          catch (e) { toast(e.message); }
+        } }, "Send a test"),
+        here && h("button", { onclick: async () => {
+          try { await sub.unsubscribe(); await api(`push/subscriptions/${here.id}`, undefined, "DELETE"); toast("Alerts off for this phone"); }
+          catch (e) { toast(e.message); } finally { phonePushCard.redraw(); }
+        } }, "Turn off")),
+      others.length > 0 && h("div", { class: "muted small" }, "Other phones getting alerts:"),
+      others.length > 0 && h("div", { class: "list" }, others.map((p) => h("div", { class: "item" },
+        h("span", { class: "title" }, p.label), h("span", { class: "sub" },
+          p.last_error ? `last try failed: ${p.last_error}` : p.last_ok ? `last alert ${when(p.last_ok)}` : `added ${when(p.created)}`),
+        h("span", { class: "end" }, h("button", { onclick: async () => {
+          if (!confirm(`Stop alerts to ${p.label}?`)) return;
+          try { await api(`push/subscriptions/${p.id}`, undefined, "DELETE"); } catch (e) { toast(e.message); }
+          phonePushCard.redraw();
+        } }, "Remove"))))),
+      h("div", { class: "muted small" }, "Alerts show like a text, straight from this app. They hold names and counts, never "
+        + "where an animal is, and go through your phone's own push service (Google, Apple or Mozilla), which can't read them."
+        + (view.ntfy ? " ntfy alerts keep going too." : "")));
+  })();
+  phonePushCard.redraw = () => card.replaceWith(phonePushCard(app));
+  return card;
 }

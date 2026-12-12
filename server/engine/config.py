@@ -15,6 +15,8 @@ class Settings:
     app_dir: Path = Path(__file__).resolve().parents[2] / "app" / "web"
     ntfy_url: str = ""           # e.g. http://ntfy/my-ranch-topic ; empty = alerts only in the app
     ntfy_token: str = ""
+    # Web push (#141): who runs this ranch server, sent to the push services with each message (VAPID "sub").
+    push_contact: str = "https://github.com/flyboy-byte/fencecraft"
     session_days: int = 30
     tick_s: float = 15.0         # how often the alert rules run
     # Alert thresholds (PROPOSED, Claude: tune with real use)
@@ -46,6 +48,7 @@ class Settings:
         s.app_dir = Path(e("OP_APP_DIR", str(s.app_dir)))
         s.ntfy_url = e("OP_NTFY_URL", "")
         s.ntfy_token = e("OP_NTFY_TOKEN", "")
+        s.push_contact = e("OP_PUSH_CONTACT", s.push_contact)
         s.tick_s = float(e("OP_TICK_S", s.tick_s))
         s.silent_min = int(e("OP_SILENT_MIN", s.silent_min))
         s.pulses_per_day = int(e("OP_PULSES_PER_DAY", s.pulses_per_day))
