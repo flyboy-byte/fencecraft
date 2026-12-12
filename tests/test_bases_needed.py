@@ -83,3 +83,19 @@ def test_default_airtime_matches_both_board_builds_and_simulator():
     # A comparison run can still explicitly request the previous profile.
     previous = bn.bases_needed(box(0, 0, 600, 400), cows=40, sf=8, bw=250_000)
     assert (previous["sf"], previous["bw"]) == (8, 250_000)
+
+
+def test_cli_uses_ranch_radio_and_report_settings(tmp_path, capsys):
+    ranch = tmp_path / "radio.toml"
+    ranch.write_text("[run]\ncows=300\n[collar]\nreport_min=45\n"
+                     "[firmware]\nsf=12\nbw_hz=125000\npl_exp=3.5\n")
+    assert bn.main(["--ranch", str(ranch)]) == 0
+    text = capsys.readouterr().out
+    expected = bn.bases_needed(box(0, 0, 600, 400), cows=300, report_min=45,
+                               radio=bn.Radio(pl_exp=3.5), sf=12, bw=125000)
+    assert f"up to {expected['collars_per_base']} collars" in text
+    assert f"reaches {expected['reach_m']} m" in text
+    assert "SF12, 125 kHz, 45-minute regular reports" in text
+    assert bn.main(["--ranch", str(ranch), "--cows", "40", "--report-min", "10"]) == 0
+    override = capsys.readouterr().out
+    assert "40 collars" in override and "10-minute regular reports" in override
