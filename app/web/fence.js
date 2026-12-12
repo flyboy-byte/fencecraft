@@ -212,7 +212,7 @@ export class FenceTab {
   }
 
   async removePaddock() {
-    if (!confirm(`Delete the paddock ${this.paddock.name}? A fence already sent from it stays as it is.`)) return;
+    if (!confirm(`Remove ${this.paddock.name} from active paddocks? If it has been used, its grazing history is archived. A fence already sent stays as it is.`)) return;
     try { await api(`paddocks/${this.paddock.id}`, undefined, "DELETE"); } catch (e) { toast(e.message); return; }
     this.stop();
     this.app.refresh(true);
@@ -697,7 +697,7 @@ export class FenceTab {
       paddock && this.paddock && h("div", { class: "row secondary-actions" },
         !this.paddock.herd_here && h("button", { class: "ghost", disabled: this.app.sandboxWaiting(),
           onclick: () => this.putHerd(this.paddock) }, "Put the herd here now"),
-        h("button", { class: "ghost bad", onclick: () => this.removePaddock() }, "Delete paddock")),
+        h("button", { class: "ghost bad", onclick: () => this.removePaddock() }, "Remove paddock")),
       // The pinned bar stays last: anything after it ends up underneath.
       paddock ? h("div", { class: "row sticky-actions" },
         h("button", { class: "primary grow", disabled: !ready || (this.check && !this.check.ok),

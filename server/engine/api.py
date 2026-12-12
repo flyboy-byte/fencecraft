@@ -556,9 +556,9 @@ def create_app(settings: Settings) -> FastAPI:
 
     # ---- saved paddocks (engine/paddocks.py, #90). Saving one sends nothing; "send" puts the herd in it at once. ----
     @app.get("/api/paddocks", dependencies=app_api)
-    def get_paddocks(d: Database | SandboxDatabase = Depends(ranch_db)):
+    def get_paddocks(archived: bool = False, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
-            return paddocks.listed(conn)
+            return paddocks.listed(conn, archived=archived)
 
     @app.post("/api/paddocks/validate", dependencies=app_api)
     def validate_paddock(body: paddocks.PaddockIn, d: Database | SandboxDatabase = Depends(ranch_db)):

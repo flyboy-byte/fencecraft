@@ -68,6 +68,7 @@ an agent's suggestion, never cited as his. OPEN = not decided. **Why:** his word
 | 108 | Move-mode report rate stays a setting until mesh and battery tests | CHOSEN 2026-12-02 | "shouldn't fully pick permanently" |
 | 106 | Off fence / back on per animal (`FENCE_OFF`) | CHOSEN 2026-12-01 | trailer, barn, vet |
 | 122 | Simulated-ranch presets run continuous GPS | CHOSEN 2026-12-10 | 29 vs 11 crossings, same seed |
+| 140 | Archive used paddocks when removed from active planning; retain their history | CHOSEN 2026-12-12 | "Archive used paddocks and retain their history" |
 | 100 | Paddocks at the centre of the app; polish, not redesign (2026-12-07) | CHOSEN 2026-12-01 | "nail down paddocks way more" |
 | 65, 76, 91 | Sandbox per browser id, on its own fast clock; live ranch view-only | CHOSEN 2026-11-27/30 | built; why in history |
 
