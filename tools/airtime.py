@@ -22,6 +22,7 @@ STATUS_LEN = HDR + 28 + TAG          # 46
 ACK_LEN = HDR + 4 + TAG              # an MT_ACK
 COMMIT_LEN = HDR + 8 + TAG
 BANDS = [("SF8/BW250", 8, 250_000), ("SF9/BW500", 9, 500_000)]  # BW250 is outside the FCC 500 kHz case (PLAN §4b)
+DEFAULT_SF, DEFAULT_BW_HZ = 9, 500_000  # selected collar/base Kconfig defaults
 FCC_DWELL_MS = 400
 SLOT_S = 0.5                          # collar.cpp schedule_status: 2 * report-seconds slots of 500 ms
 
