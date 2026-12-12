@@ -1,10 +1,27 @@
 # What to print first for the cattle collar
 
-Independent investigation at b8c6cc94, 2026-12-11. PROPOSED (Codex). Keep the 75 × 141 × 58 mm design envelope, P123 and two cells. Print a saddle and a section through the lid and electronics first. The complete STEP is useful for seeing the shape on a neck. Printing its housing as supplied would answer the wrong question about fit and balance.
+Independent investigation at b8c6cc94, 2026-12-11. PROPOSED (Codex). Keep the 75 × 141 × 58 mm design envelope, P123 and two cells. The PR now corrects the solid base in the full-collar generator and export. Print a saddle and an electronics section before an assembly trial, because the remaining component and service allowances below are still open.
 
-## What the solid actually contains
+## Baseline defect and correction
 
 **RAN.** In Open CASCADE, the exported base encloses 546,440 mm³. Its intersection with the 24,200 mm³ Wio placeholder is 24,200 mm³. The entire tracker lies inside solid housing material. The source explains why. The top-unit timeline shells the base, but the whole-collar generator deletes that body, extrudes a fresh rounded block, and cuts the strap recess only. This is consequential for quoting an MJF shell, printing an assembly trial, or calculating ballast. A low-infill appearance print could feel plausible while representing an arbitrary mass. The earlier 72 g BOM shell comes from v0. Reproduce from the repository root with the command in [probe.tcl](probe.tcl). [Export](../../../hardware/collar/cad/collar-v1-full.step) · [Generator](../../../hardware/collar/cad/gen_collar_full.py) · [Original feature timeline](../../../hardware/collar/cad/top-unit-v1.json)
+
+**Corrected model (2026-12-12).** The generator cuts an electronics cavity from z=7 to the lid, with 2.5 mm walls and a 7 mm floor above the open strap channel. The 75 × 141 × 58 mm envelope and component positions stay fixed. Plan corners return to R6, with an R4 inset lid. The prior R14 styling consumes space required by the board and transverse cell. This is a proposed styling adjustment for review.
+
+The cavity's hand-calculated volume is `(70 × 136 − (4 − π) × 3.5²) × 47 = 446,946 mm³`. SolidCraft measures the resulting base at 106,910.48 mm³ and the independent OCCT STEP reader reports 106,910 mm³. The probe checks the shell volume and intersections against all eight declared electronics envelopes. It rejects the original solid export and passes the corrected one. The top section below shows the open cavity.
+
+![Top section through the corrected enclosure](fit-cavity-top.png)
+
+This is a geometric correction for the existing placeholders. The tracker still uses its old 8 mm height and the panel still uses the 0.9 mm appearance placeholder. The full protected battery pack, fasteners, gasket, vent, lead exits, strain relief and removal access remain unresolved. The current script's `--step` outputs remain shape studies. Existing website renders show the earlier styling.
+
+Rebuild the corrected export from `hardware/collar/cad` using the existing generator and input design.
+
+```sh
+python3 gen_collar_full.py --no-neck
+solidcraft-cli run collar-v1-full-noneck.json --in top-unit-v1.sc \
+  --save collar-v1-full.sc --out collar-v1-full.step
+python3 gen_collar_full.py
+```
 
 | Interface | Evidence and consequence for a build |
 |---|---|

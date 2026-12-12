@@ -72,18 +72,25 @@ def sector(name, s0, half, off1, off2, width, body, step=4):
 add("selection.delete", items=[{"id": 12, "type": "feature"}])
 
 # restyled housing (2026-12-11, owner: the plain box "looks like shit"): same 75 x 141 x 58 envelope and the same internals,
-# but 14 mm plan corners, a lid inset 2 mm all round (a pill-box step), rounded lid edge, strap tunnel, three-dot mark.
+# R6 plan corners retain space for the rectangular board and transverse cell. The base keeps a 2.5 mm wall and
+# a 7 mm floor above the strap channel. The inset lid, rounded edge and three-dot mark remain.
 add("selection.delete", items=[{"name": "TopUnitBase", "type": "body"}, {"name": "Lid", "type": "body"}])
 add("sketch.create", plane="XY", name="Housing sketch")
-add("sketch.rectangle.rounded", p0=[-37.5, -70.5], p1=[37.5, 70.5], radius=14)
+add("sketch.rectangle.rounded", p0=[-37.5, -70.5], p1=[37.5, 70.5], radius="rc")
 add("sketch.finish")
 add("solid.extrude", distance=54, operation="new", name="Housing base", body_name="TopUnitBase")
+add("sketch.create", plane="XY", offset="wall + strap_d", name="Electronics cavity sketch")
+add("sketch.rectangle.rounded", p0=["-L/2 + wall", "-W/2 + wall"],
+    p1=["L/2 - wall", "W/2 - wall"], radius="rc - wall")
+add("sketch.finish")
+add("solid.extrude", distance="Hb - wall - strap_d + 1 mm", operation="cut",
+    targets=["TopUnitBase"], name="Electronics cavity")
 add("sketch.create", plane="XY", name="Strap tunnel sketch")
 add("sketch.rectangle.two_point", p0=[-45, -23.0], p1=[45, 23.0])
 add("sketch.finish")
 add("solid.extrude", distance=4.5, operation="cut", targets=["TopUnitBase"], name="Strap tunnel")
 add("sketch.create", plane="XY", name="Lid sketch", offset=54)
-add("sketch.rectangle.rounded", p0=[-35.5, -68.5], p1=[35.5, 68.5], radius=12)
+add("sketch.rectangle.rounded", p0=[-35.5, -68.5], p1=[35.5, 68.5], radius="rc - 2 mm")
 add("sketch.finish")
 add("solid.extrude", distance=4, operation="new", name="Housing lid", body_name="Lid")
 add("solid.fillet", edges=[[35.5, 0, 58]], radius=2.5, body="Lid", name="Lid edge")

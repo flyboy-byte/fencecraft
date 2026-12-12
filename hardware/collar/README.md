@@ -5,6 +5,14 @@
 bought strap, steel counterweight, printed PA12 shell. The pulse stage is not in it: it stays at requirements and
 independent validation (owner, 2026-12-07). PROPOSED (Claude, 2026-12-07); nothing printed or bought.
 
+## Current full-collar fit correction (2026-12-12, PROPOSED Codex)
+The exported whole-collar base now has an electronics cavity, 2.5 mm walls and a 7 mm floor above the strap channel.
+Its outside envelope remains 75 × 141 × 58 mm. R6 plan corners and an R4 inset lid clear the existing board and cell
+placeholders. The earlier R14 rendering used a solid base around them. The independent STEP probe now clears all eight
+electronics envelopes. See [the fit investigation](../../docs/research/collar-fit/README.md) for the section view,
+rebuild command and remaining real-part, sealing, retention and service allowances. Earlier dimensions and estimates
+below belong to their dated concepts. Website renders still show the earlier styling.
+
 ## Run it
 ```sh
 python hardware/collar/bom.py          # BOM, mass, cost at 1 and ~100, and what the BOM says is wrong
