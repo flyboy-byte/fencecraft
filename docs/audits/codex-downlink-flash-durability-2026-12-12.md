@@ -49,6 +49,14 @@ cmake --build /tmp/fc-audit-build --target op_tests
 
 Additional counter tests reproduce the boot/checkpoint and exhaustion failures, then pass with the fix. The collar checks include temporary-config expiry, Off fence persistence, ordinary activation and replay rejection. Hardware write behavior and brownout timing remain unmeasured. This covers HAL-reported failure, with the existing HAL contract that a successful save is durable.
 
+## Actual Wio target build
+
+**RAN on `578fea8`.** Built `firmware/collar` for `wio_tracker_l1` using the installed Zephyr v4.5.0 workspace,
+GNU Arm toolchain, SF9/BW500 and separate output directories, first with `CONFIG_FC_PULSE_BOARD=n`, then `y`.
+Both produced `zephyr.uf2`. Neither build reported a warning or error in the project collar/common sources.
+The linker emitted its RWX LOAD-segment warning, also present in the existing baseline collar/base build logs.
+This verifies compilation for both board configurations; it does not verify pins, flash behavior or operation on hardware.
+
 ## Triage
 
 F1–F5 have proposed fixes and regressions in this PR. Firmware deployment and physical characterization are pending.
