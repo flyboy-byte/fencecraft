@@ -187,6 +187,12 @@ record remain. **More → Grazing record (CSV)** includes archived paddocks. An 
 any running move, strip or rotation that references it before removal. Archiving does not change a fence already sent.
 Open **More → Archived paddock records** for retained details and per-paddock exports; archived shapes and notes cannot be edited.
 
+**Import from a file** (Fence tab, under Paddocks; #141): a Google Earth KML or KMZ, or a GeoJSON file. Every polygon
+in it is checked like a drawn paddock; a hole becomes a keep-out (8 at most). An outline with more than 64 corners is
+simplified to 64, and the list says how far the line moved and how much the area changed. Untick the ones to skip,
+rename any, then Import: all of them save, or none if one fails. Importing sends nothing to the collars. Lines and
+points in the file are ignored. Files up to 10 MB.
+
 ### 4d. Rotation plan
 *Source: `server/engine/rotation.py`*
 

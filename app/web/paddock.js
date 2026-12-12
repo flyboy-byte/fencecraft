@@ -112,3 +112,64 @@ export async function paddockSheet(app, id) {
   app.sheet.hidden = false;
   return p;
 }
+
+// Paddocks from a file (decision #141): a Google Earth KML/KMZ or GeoJSON. The engine reads and checks every polygon;
+// here the owner picks which to keep and names them. Nothing is saved until "Import".
+export function importPaddocks(app) {
+  const input = h("input", { type: "file", accept: ".kml,.kmz,.geojson,.json,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz,application/geo+json", hidden: true });
+  input.addEventListener("change", async () => {
+    const file = input.files?.[0];
+    input.remove();
+    if (!file) return;
+    let preview;
+    try { preview = await api("paddocks/import/preview", file); } catch (e) { toast(e.message); return; }
+    const rows = preview.shapes.map((s) => ({ ...s, keep: !s.errors.length }));
+    const dialog = h("dialog", { class: "choose import", "aria-label": "Import paddocks" });
+    const done = () => { dialog.close(); dialog.remove(); };
+    dialog.addEventListener("cancel", (e) => { e.preventDefault(); done(); });
+    const go = h("button", { class: "primary" });
+    const room = h("p", { class: "muted small" });
+    const count = () => {
+      const n = rows.filter((r) => r.keep).length;
+      go.textContent = n === 1 ? "Import 1 paddock" : `Import ${n} paddocks`;
+      go.disabled = n === 0 || n > preview.room || rows.some((r) => r.keep && !r.name.trim());
+      room.textContent = n > preview.room ? `This ranch has room for ${preview.room} more paddocks: untick some.` : "";
+    };
+    const row = (r) => {
+      const name = h("input", { type: "text", value: r.name, maxlength: 60, "aria-label": "Paddock name", disabled: Boolean(r.errors.length),
+        oninput: (e) => { r.name = e.target.value; count(); } });
+      const box = h("input", { type: "checkbox", checked: r.keep, disabled: Boolean(r.errors.length), "aria-label": `Import ${r.name}`,
+        onchange: (e) => { r.keep = e.target.checked; count(); } });
+      return h("div", { class: `item imp${r.errors.length ? " off" : ""}` },
+        h("label", { class: "lead" }, box),
+        h("div", { class: "title" }, name),
+        h("div", { class: "sub" },
+          r.size ? paddockSize(r.size) : "",
+          r.file_name && r.file_name !== r.name ? ` · "${r.file_name}" in the file` : ""),
+        ...r.notes.map((n) => h("div", { class: "sub" }, n)),
+        ...r.warnings.map((w) => h("div", { class: "sub warn" }, w)),
+        ...r.errors.map((e) => h("div", { class: "sub bad" }, `Can't import: ${e}`)));
+    };
+    go.addEventListener("click", async () => {
+      go.disabled = true;
+      const keep = rows.filter((r) => r.keep);
+      try {
+        await api("paddocks/import", { paddocks: keep.map((r) => ({ name: r.name.trim(), inclusion: r.inclusion, exclusions: r.exclusions })) });
+        done();
+        toast(keep.length === 1 ? `${keep[0].name.trim()} saved` : `${keep.length} paddocks saved`);
+        app.refresh(true);
+      } catch (e) { toast(e.message); count(); }
+    });
+    const bad = rows.filter((r) => r.errors.length).length;
+    dialog.append(h("h2", {}, `${rows.length} ${rows.length === 1 ? "shape" : "shapes"} in ${file.name}`),
+      h("p", { class: "muted small" }, "Each is checked like a drawn paddock and simplified to the corners a collar holds. "
+        + "Nothing is sent to the collars." + (bad ? ` ${bad} can't be used as ${bad === 1 ? "it is" : "they are"}.` : "")),
+      h("div", { class: "list" }, rows.map(row)), room,
+      h("div", { class: "row", style: "justify-content:flex-end;margin:0" }, h("button", { onclick: done }, "Cancel"), go));
+    count();
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+  document.body.append(input);
+  input.click();
+}

@@ -38,7 +38,10 @@ const READ_TIMEOUT_MS = 12_000;
 
 export async function api(path, body, method = body === undefined ? "GET" : "POST") {
   const opts = {method};
-  if (body !== undefined) {
+  if (body instanceof Blob) {  // a file sent as it is (paddock import)
+    opts.headers = {"Content-Type": "application/octet-stream"};
+    opts.body = body;
+  } else if (body !== undefined) {
     opts.headers = {"Content-Type": "application/json"};
     opts.body = JSON.stringify(body);
   }

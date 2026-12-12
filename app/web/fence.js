@@ -3,7 +3,7 @@
 import { ago, api, choose, fenceReadiness, h, icon, paddockSize, toast, viewOnly, when, whenDate } from "./ui.js";
 import { Marks } from "./marks.js";
 import { MoveHerd } from "./move.js";
-import { paddockChip } from "./paddock.js";
+import { importPaddocks, paddockChip } from "./paddock.js";
 
 // The next 8 weeks of a rotation as one strip: a block per stay, its width its days, a tick each Monday (#100).
 const ROT_COLORS = ["#2f9e5c", "#1565c0", "#d08a1e", "#6a1b9a", "#00838f", "#c2185b", "#5d4037", "#827717"];
@@ -503,7 +503,8 @@ export class FenceTab {
     }
     if (!viewOnly()) {
       out.push(h("div", { class: "row" }, h("button", { class: saved.length ? "grow" : "primary grow",
-        onclick: () => this.start([[]], null, { mode: "paddock" }) }, "+ Draw a paddock")));
+        onclick: () => this.start([[]], null, { mode: "paddock" }) }, "+ Draw a paddock"),
+        h("button", { class: "grow", onclick: () => importPaddocks(this.app) }, "Import from a file")));
       if (saved.length && !others.length) out.push(h("p", { class: "muted" },
         "Draw another paddock to move the herd to."));
     }

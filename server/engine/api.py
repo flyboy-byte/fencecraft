@@ -20,10 +20,11 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocke
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
 from opcodec import Config
 
-from . import alerts, fences, groups, swap, learning, marks, moves, paddocks, research, rotation, sandbox, strips, training
+from . import alerts, fences, groups, importer, swap, learning, marks, moves, paddocks, research, rotation, sandbox, strips, training
 from .config import Settings
 from .db import VISITOR_FENCED, Database, RanchMissing, SandboxDatabase, get_meta, ranch_now, set_meta
 from .exports import CSV_SLOTS, RanchCSV, csv_cell
@@ -589,6 +590,27 @@ def create_app(settings: Settings) -> FastAPI:
         with d.connection() as conn:
             moves.delete_lane(conn, a, b)
         return {}
+
+    @app.post("/api/paddocks/import/preview", dependencies=edit_api)
+    async def import_paddocks_preview(request: Request, d: Database | SandboxDatabase = Depends(ranch_db)):
+        """A KML, KMZ or GeoJSON file as the raw request body: each polygon fitted and checked, nothing stored."""
+        data = bytearray()
+        async for chunk in request.stream():
+            data += chunk
+            if len(data) > importer.MAX_FILE:
+                raise HTTPException(413, f"files up to {importer.MAX_FILE // (1024 * 1024)} MB")
+        def read():
+            with d.connection() as conn:
+                return importer.preview(conn, bytes(data))
+        return await run_in_threadpool(read)
+
+    @app.post("/api/paddocks/import", status_code=201, dependencies=edit_api)
+    def import_paddocks(body: importer.ImportIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            out = importer.commit(conn, body)
+        if isinstance(d, Database):
+            state["rev"] += 1
+        return out
 
     @app.post("/api/paddocks", status_code=201, dependencies=edit_api)
     def add_paddock(body: paddocks.PaddockIn, d: Database | SandboxDatabase = Depends(ranch_db)):

@@ -102,6 +102,13 @@ header:has(#demo:not([hidden])) :is(#summary, #clock, .pill.ok) { display: none;
 dialog { border: 0; border-radius: var(--r-lg); background: var(--card); color: inherit; box-shadow: var(--shadow-float); }
 dialog.choose { width: min(92vw, 420px); padding: 16px; }
 dialog.choose .list { max-height: 60vh; overflow: auto; margin: 8px 0 12px; }
+dialog.import { width: min(94vw, 520px); }
+dialog.import .item.imp { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; padding: 10px 4px; }
+dialog.import .item.imp > .lead { grid-row: 1 / span 9; padding-top: 10px; }
+dialog.import .item.imp input[type=checkbox] { width: 22px; height: 22px; }
+dialog.import .item.imp input[type=text] { width: 100%; font: inherit; font-weight: 600; padding: 8px 10px; }
+dialog.import .item.imp .sub { grid-column: 2; font-size: 13px; }
+dialog.import .item.imp.off { opacity: .75; }
 dialog::backdrop { background: rgb(8 12 10 / .5); backdrop-filter: blur(2px); }
 #help { max-width: 520px; width: calc(100% - 32px); max-height: calc(100% - 48px); padding: 22px 22px 18px;
   font-size: 15px; line-height: 1.5; }
