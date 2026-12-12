@@ -42,10 +42,12 @@ higher once coated, and measures the numbers no sim can (T1's capacitance, the r
 - **Fixed 2026-12-11 (CP1):** the Wio drove ARM at a fixed 40 kHz, which settles near ~265 V and misses the charge deadlines.
   `op::arm_schedule` now follows `sim/charger.py` `f_sched` (~45 kHz empty to ~500 kHz near 300 V), re-set from each V_CAP
   reading; ARM pin on high drive. Host test passes (66/66), builds for the Wio with `FC_PULSE_BOARD=y`; **never run on a board**.
-- **Set from bring-up, not the sim (Claude A1/A2, 2026-12-11, `audit/FINDINGS-B-assess-claude-2026-12-11.md`):** the collar stops
-  charging only when its reading reaches `vmax_mv` (312 V) and faults after `CHARGE_TIMEOUT_MS` (3 s); a fault keeps it SAFE until
-  reboot. An OV cut at its low end (322 V) with an ADC reading a few % low, or a slower charger (T1 at 20 pF, a cold cell), faults a
-  good collar. Both numbers come from T4★ (the cut or plateau, and the charge time). Firmware only: no new board.
+- **Set from bring-up, not the sim (Claude A1/A2, 2026-12-11, `audit/FINDINGS-B-assess-claude-2026-12-11.md`; updated by
+  #131/#132):** the collar stops charging when its reading reaches the per-collar `vmax` (default 312 V, settable 100-345 V
+  with the Wio's `cal` command) and gives up after the per-collar charge timeout (default `CHARGE_TIMEOUT_MS`, 3 s; settable
+  1-10 s). A timeout or a store that never rises skips that one pulse with an alert and the next event tries again (#131);
+  only a dangerous board (over-voltage, an uncommanded or precharged store) latches SAFE. Both numbers come from T4★ (the
+  cut or plateau, and the charge time) and are set with `cal`. Firmware only: no new board.
 - Pads 09/10 are the nRF52840's NFC pins, which Nordic calls low-frequency I/O; ARM now runs up to ~500 kHz there (AUDIT F-B7,
   unchanged: check with a Wio in hand; Grove D0/D1 is the fallback).
 
@@ -56,9 +58,10 @@ higher once coated, and measures the numbers no sim can (T1's capacitance, the r
 
 ## The test plan works with the owner's gear (meter, iron, no scope, no bench supply)
 A meter shows charge and dump end points, gross current and that each command does what it says. It **cannot** show the drain
-spike, SCR turn-on or fast interlock margins. Fixed 2026-12-11 (PM-1, PM-2, PM-4, PM-5): `FULL` follows the same schedule as the
-firmware (40 kHz stalls ~265 V); `a` checks ARM with the battery off; T4 says what a reversed T1 secondary looks like; the
-handling sheet meters the battery lead first. Sketch compiles for `esp32:esp32:esp32` (core 3.3.11; Claude and Codex), never run.
+spike, SCR turn-on or fast interlock margins. The drive is a Wio Tracker L1 running the collar firmware (owner,
+2026-12-11; the earlier ESP32 sketch is retired): its bench commands (`vcap`, `charge`, `hold`, `pulse`, `ilock`, `run`,
+`fire`, `stop`) work only before provisioning, and the charge wave follows the same schedule as a running collar.
+`docs/bringup-v1.md` has the steps. Builds for the Wio, never run on a board.
 
 **Dummy load inductance (RD3):** the BT151D allows 50 A/µs at turn-on, so the load needs ≥ 3 µH at 150 V and ≥ 7 µH at 345 V.
 A wirewound resistor's inductance is unspecified, so the load gets a coil in series from stage 1: 30 turns of 22 AWG

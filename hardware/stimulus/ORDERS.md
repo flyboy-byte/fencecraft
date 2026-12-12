@@ -9,6 +9,10 @@ One row per order, written the day it is placed and finished when it arrives. Co
 - <order #>: <problem> — <what caught it> — <lesson in LESSONS.md?>
 
 ## Planned: v1 (revision B, released at `d5a124e` on 2026-12-11, not placed)
+Stock check 2026-12-12 (Claude, pcbparts: daily snapshot of 2026-12-11 for the BOM, live JLCPCB for T1, C6B and J3): every
+BOM line and every owner part in stock, all Economic. Lowest: C6B C55250715 816 (live), R10 C153308 1,705, T1 C249001
+2,621 (live; NRND), C6 C55250713 1,390, TP2021 C126712 3,178. C1/C2 C45783 is Obsolete at DigiKey but JLC holds 4.2 M:
+fine for this order, a replacement belongs to the next release. Repeat the check the day you pay.
 Same steps as rev A below, with `fab/B/` files: upload `stimulus_b-gerbers.zip`, 2 layers, 1.6 mm; assembly top side, Economic;
 `stimulus_b-bom.csv` + `stimulus_b-cpl.csv`, remark "No substitutions"; hand-solder parts from `fab/B/owner-parts.csv`
 (C6, C6B go on the **back**). In the preview check Q8, the diode bands, U pin 1s, T1. Pay (owner), then a row above.

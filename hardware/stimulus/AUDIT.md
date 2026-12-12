@@ -268,6 +268,26 @@ TP2021 3,178: each far over 2× a 2-board order.
 
 No BLOCKER, no open BUG. Still wanted: an independent electrical review of the whole board (`review/PROMPT-v1.md`).
 
+### Round 10 — 2026-12-11/12, v1 (board B): the outside assessment and the proportionality review, recorded (no design change)
+Commit: d5a124e
+Written 2026-12-12 by Claude so every review of v1 has a row here (STATE "Later"). The copper, BOM and CPL are those of round 9.
+Sources: Codex PR #115 `audit/FINDINGS-B-assess-codex-2026-12-11.md` (C1-C3) and PR #116
+`audit/FINDINGS-B-assess-codex-pass2-2026-12-11.md` (S1), both **independent**, verdict yes-after; Claude
+`audit/FINDINGS-B-assess-claude-2026-12-11.md` (A1-A5, self-review); the proportionality review behind #131/#132
+(`../../docs/decisions.md`). Triage text is in each file.
+
+| ID | Severity | Location | Finding | Fix | Status |
+|---|---|---|---|---|---|
+| C1 | BUG (verification) | bringup-v1.md T4★ | a T4★ plateau doesn't prove the OV cut acted | T4★ now claims only that the charger stopped in the window; `run` stops above 365 V | fixed (claim narrowed; no causal OV test, owner: no more bench steps) |
+| C2 | RISK | bringup-v1.md stage 1 | 1.05 V stop could pass 150 V | stage 1 stops at 130 V (≤ 141 V worst corner) | fixed |
+| C3 | NOTE | bringup-v1.md | full-voltage FIRE recipe | Wio drive, `pulse 312` | fixed |
+| S1 | RISK | pump interlock | interlock acquires after ARM starts | firmware sends FIRE only in SETTLE, ≥ 80 ms after ARM stops | accepted |
+| A1 | RISK (integration) | collar firmware | 312 V target vs ADC at a low OV cut | per-collar `vmax` from T4★ (`cal`), #132 | fixed (firmware) |
+| A2 | RISK (integration) | collar firmware | 3 s timeout from the sim | per-collar timeout from T4★; a timeout skips one pulse (#131) | fixed (firmware) |
+| A3 | NOTE | collar firmware | overshoot wait outlasts the FIRE window | none (owner: no more safety logic now) | accepted |
+| A4 | BUG (docs) | pinmap.csv | pre-Wio placeholder | rewritten | fixed |
+| A5 | NOTE | bringup-v1.md | wording | fixed | fixed |
+
 ### Round 9 — 2026-12-11, v1 (board B): silkscreen branding delta (Claude self-review, NOT independent)
 Commit: b1c1bd0
 Owner asked for a logo on the board (2026-12-11, question tool: "Apply as shown"). `gen/patch_b_logo.py` (in
