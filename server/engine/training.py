@@ -167,6 +167,8 @@ def status(conn) -> dict | None:
     # Observations belong to the animal only while she was assigned that collar. Keep the intervals in this week's
     # cohort, so delayed pre-swap events still count but a spare's shelf history or the removed collar's later activity
     # do not. Old plans without intervals keep their current collar from the start; unavailable swap times aren't guessed.
+    # A warning counter interval that crosses either end of a wearing (the spare's first report after fitting, the old
+    # collar's first report after removal) mixes her warnings with other time: it is shown as uncertain only.
     wearers = [{"owner": c["id"], "cid": w["id"], "start_s": w["start"], "end_s": w.get("end"),
                 "initial": w.get("initial", False)} for c in roster
                for w in c.get("wearers", [{"id": c["id"], "start": plan["started"], "initial": True}])]
@@ -176,14 +178,17 @@ def status(conn) -> dict | None:
     reports = conn.execute(enrolled +
         ", reports AS (SELECT collar_id, time, warnings, lag(time) OVER (PARTITION BY collar_id ORDER BY time) AS prev "
         "FROM report WHERE time >= to_timestamp(%(a)s) - interval '1 day' AND time <= to_timestamp(%(e)s)) "
-        "SELECT w.owner, coalesce(sum(r.warnings) FILTER (WHERE r.time >= to_timestamp(%(a)s) AND "
-        "(w.initial OR r.prev >= to_timestamp(w.start_s))),0)::bigint AS warnings, "
-        "coalesce(sum(r.warnings) FILTER (WHERE r.time > to_timestamp(%(x)s) AND "
-        "r.prev >= to_timestamp(greatest(%(x)s,w.start_s))),0)::bigint AS cued, "
-        "coalesce(sum(r.warnings) FILTER (WHERE r.time > to_timestamp(%(x)s) AND "
-        "(r.prev IS NULL OR r.prev < to_timestamp(greatest(%(x)s,w.start_s)))),0)::bigint AS unsure "
+        ", spans AS (SELECT w.owner, w.initial, w.start_s, r.time, r.warnings, r.prev, "
+        "(w.end_s IS NOT NULL AND r.time >= to_timestamp(w.end_s)) AS crossing "
         "FROM enrolled w JOIN reports r ON r.collar_id=w.cid AND r.time >= to_timestamp(w.start_s) "
-        "AND (w.end_s IS NULL OR r.time < to_timestamp(w.end_s)) GROUP BY w.owner", params)
+        "AND (w.end_s IS NULL OR r.time < to_timestamp(w.end_s) OR r.prev < to_timestamp(w.end_s))) "
+        "SELECT owner, coalesce(sum(warnings) FILTER (WHERE time >= to_timestamp(%(a)s) AND NOT crossing AND "
+        "(initial OR prev >= to_timestamp(start_s))),0)::bigint AS warnings, "
+        "coalesce(sum(warnings) FILTER (WHERE time > to_timestamp(%(x)s) AND NOT crossing AND "
+        "prev >= to_timestamp(greatest(%(x)s,start_s))),0)::bigint AS cued, "
+        "coalesce(sum(warnings) FILTER (WHERE time > to_timestamp(%(x)s) AND (crossing OR "
+        "prev IS NULL OR prev < to_timestamp(greatest(%(x)s,start_s)))),0)::bigint AS unsure "
+        "FROM spans GROUP BY owner", params)
     observations = {r["owner"]: r for r in reports}
     pulses = {r["owner"]: r["n"] for r in conn.execute(enrolled +
         "SELECT w.owner, count(*) AS n FROM enrolled w JOIN event e ON e.collar_id=w.cid "

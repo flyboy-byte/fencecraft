@@ -158,7 +158,7 @@ function trainingCard(app) {
     cued.length > 0 && h("details", {}, h("summary", {}, "Warnings and pulses, cow by cow"),
       h("p", { class: "muted small" }, "Counts each collar has reported since full cues began (from when the last collar "
         + "confirmed them). Reports don't link a warning to how it ended, so these are counts, not proof she turned back. "
-        + "\"Uncertain interval\": the report also covers sound-only time or time before this collar was fitted."),
+        + "\"Uncertain interval\": the report also covers sound-only time, or time when another collar was on her."),
       h("div", { class: "chips" }, cued.map((c) => h("button", { onclick: () => app.show(c.id) }, c.name,
         h("span", { class: "n" }, `${c.cue_warnings} warned, ${c.pulses} pulsed`
           + (c.cue_warnings_unsure ? `, ${c.cue_warnings_unsure} in uncertain intervals` : "")))))));

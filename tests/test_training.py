@@ -153,6 +153,12 @@ def test_replacement_retains_training_observations_without_crediting_shelf_or_re
     final = app.get('/api/training', headers=h).json()
     assert final['total'] == final['heard'] == final['felt'] == 1
     [cow] = final['cows']
-    # The spare's first post-fit warning interval straddles the collar change: retain it as uncertain only.
+    # The spare's first post-fit interval and the removed collar's first post-removal interval both straddle a collar
+    # change: retained as uncertain only (8 from collar 2000's first report, 13 from collar 1000's 300-500 s report).
     assert cow['id'] == 3000 and cow['name'] == 'Daisy'
-    assert (cow['warnings'], cow['pulses'], cow['cue_warnings'], cow['cue_warnings_unsure']) == (9, 3, 4, 8)
+    assert (cow['warnings'], cow['pulses'], cow['cue_warnings'], cow['cue_warnings_unsure']) == (9, 3, 4, 21)
+    # Later reports from the removed collar, wholly after its removal, add nothing.
+    feed.send(feed.status(1000, T0 + 800, audio=40))
+    at(app, T0 + 900)
+    [cow] = app.get('/api/training', headers=h).json()['cows']
+    assert (cow['warnings'], cow['pulses'], cow['cue_warnings'], cow['cue_warnings_unsure']) == (9, 3, 4, 21)
