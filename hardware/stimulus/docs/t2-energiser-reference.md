@@ -1,8 +1,12 @@
 # T2 reference: measure the energiser you already have (#137)
 
 Written 2026-12-12 (Claude, PROPOSED procedure for the owner's CHOSEN path #137: "measure a fence energiser he already has
-… as the reference, alongside v1; buy nothing for it"). Gear: Fluke 87 and an LCR meter only. Nothing here needs the v1
-board, and nothing gets bought.
+… as the reference, alongside v1; buy nothing for it"). Nothing here needs the v1 board.
+
+**Gear.** Part A0 needs only the Fluke 87. The inductance steps (A2-A4) need a handheld LCR meter, which the owner doesn't
+have: PLAN names one (~$100, price unchecked) as the only buy, and #137 says buy nothing, so that buy is his call. Without it
+you still get the core, the turns ratio, the resistances and the output (A0, A1, A5 with the ratio, A6, B); you don't get
+the leakage, which is the number that decides the series coil.
 
 **What it answers.** `t2-core-2026-12-10.md` lists what the board needs from T2 and says "no energiser transformer was
 measured". This sheet fills in the numbers a real energiser uses, so T2 is copied from a working part, not guessed:
@@ -32,6 +36,10 @@ potting on the other (secondary, to the fence and earth terminals). Photograph i
 Unsolder or unclip **both** primary leads so the meter sees the winding alone. The secondary can stay connected to the
 output terminals as long as nothing else is.
 
+0. **A0 Turns ratio, Fluke only.** Feed the primary a low AC voltage from a plain transformer wall adapter (9-12 V AC
+   output, the kind that says "AC" on its label; never mains directly). Fluke on V AC: read across the primary, then
+   across the secondary (fence to earth terminal). Ratio = V secondary ÷ V primary. The secondary reads 300-500 V with
+   12 V in at 1:40: insulated probes, one hand, adapter unplugged before touching anything. No AC adapter: skip, A3 gives it.
 1. **A1 Core.** Laminated steel (thin plates, a magnet sticks), ferrite (grey-black ceramic, a magnet sticks weakly,
    chips like pottery) or potted (can't see: note "potted"). Ruler: outside size of the core, width of the centre leg
    (tongue), stack depth (the thickness of the plate stack). Weight of the whole transformer if it comes out.
