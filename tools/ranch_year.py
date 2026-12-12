@@ -264,7 +264,7 @@ def report(seasons: list[dict], y: dict, ranch: list[str], sets: list[str] | Non
 
 def bases_line(ranch: list[str], cows: int | None, settings: list[str] = ()) -> str:
     """Estimate reach and capacity using the simulator's resolved land, herd and radio settings."""
-    from bases_needed import DEFAULT_BW_HZ, DEFAULT_SF, Radio, bases_needed
+    from bases_needed import DEFAULT_BW_HZ, DEFAULT_SF, bases_needed, radio_from_params
     from opsim.run import parse_args
     from opsim.world import Pasture
     from shapely.geometry import box
@@ -275,10 +275,7 @@ def bases_line(ranch: list[str], cows: int | None, settings: list[str] = ()) -> 
         flags += ["--cows", str(cows)]
     args = parse_args(flags)
     params = {name: float(value) for name, value in (setting.split("=", 1) for setting in args.set)}
-    radio_defaults = Radio()
-    radio_values = {name: params[name] for name in Radio.__dataclass_fields__ if name != "tx_dbm" and name in params}
-    radio = Radio(tx_dbm=min(params.get("tx_dbm_collar", radio_defaults.tx_dbm),
-                            params.get("tx_dbm_base", radio_defaults.tx_dbm)), **radio_values)
+    radio = radio_from_params(params)
     land = box(0, 0, args.pasture_kw.get("width", Pasture.width), args.pasture_kw.get("height", Pasture.height))
     r = bases_needed(land, args.cows, report_min=args.report_min, radio=radio,
                      sf=int(params.get("sf", DEFAULT_SF)), bw=int(params.get("bw_hz", DEFAULT_BW_HZ)))

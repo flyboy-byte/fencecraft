@@ -4,7 +4,10 @@ path loss, per-frame log-normal shadowing, the SX1262's sensitivity), not by run
 
     python tools/bases_needed.py --land 600x400 --cows 40              # one field
     python tools/bases_needed.py --land 8000x5000 --cows 300           # a whole ranch, metres
-    python tools/bases_needed.py --ranch sim/ranches/nm-dry-cows.toml  # the field a ranch file describes
+    python tools/bases_needed.py --ranch sim/ranches/nm-dry-cows.toml  # land, herd, reports and radio from the file
+
+Ranch files resolve through the simulator's parser. Explicit --cows and --report-min override the file. SF/BW
+set airtime; receiver sensitivity remains the explicit sens_dbm model input, not an automatic radio characterization.
 
 What it assumes, and what it leaves out:
 - Flat open land, as in the simulator; the base on its 5 dBi mast antenna. Hills, draws and trees block LoRa and
@@ -68,6 +71,14 @@ class Radio:
         """Distance at which `loss` of frames are lost."""
         margin = NormalDist().inv_cdf(1 - loss) * self.shadow_db
         return 10 ** ((self.budget_db - margin - self.pl_1m_db) / (10 * self.pl_exp))
+
+
+def radio_from_params(params: dict[str, float]) -> Radio:
+    """Resolve the same explicit radio overrides for CLI and ranch-year estimates."""
+    default = Radio()
+    values = {name: params[name] for name in Radio.__dataclass_fields__ if name != "tx_dbm" and name in params}
+    return Radio(tx_dbm=min(params.get("tx_dbm_collar", default.tx_dbm),
+                            params.get("tx_dbm_base", default.tx_dbm)), **values)
 
 
 def sim_radio_defaults(path: Path = ROOT / "firmware/sim/sim.cpp") -> dict[str, float]:
@@ -218,7 +229,7 @@ def bases_needed(land, cows: int, report_min: float = 10, loss: float = 0.05, sl
         "sites": [(round(x), round(y)) for x, y in sites],
         "worst_loss_pct": round(100 * worst_loss(land, sites, radio, max(reach / 10, 10.0)), 2),
         "limited_by": "reach" if len(sites) >= by_capacity else "collars",
-        "move_report_min": move_report_min, "max_load": max_load, "loss": loss, "sf": sf, "bw": bw,
+        "move_report_min": move_report_min, "report_min": report_min, "max_load": max_load, "loss": loss, "sf": sf, "bw": bw,
     }
 
 
@@ -239,6 +250,7 @@ def report(r: dict) -> str:
         f"- One base serves up to {r['collars_per_base']} collars (slots, and a whole-herd move at "
         f"{r['move_report_min']:g}-minute reports under {100 * r['max_load']:g} % of the channel).",
         f"- Sites (m from the land's corner): {', '.join(f'({x}, {y})' for x, y in r['sites'])}.",
+        f"- Radio SF{r['sf']}, {r['bw'] / 1000:g} kHz, {r['report_min']:g}-minute regular reports.",
         "- Flat-land floor: hills, draws and trees need a site walk.",
     ]
     return "\n".join(lines)
@@ -248,19 +260,26 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--land", help="WIDTHxHEIGHT in metres")
-    g.add_argument("--ranch", help="a ranch file: its [pasture] field")
+    g.add_argument("--ranch", help="ranch land, herd, regular reports and radio settings")
     ap.add_argument("--cows", type=int, default=None, help="collars (default: the ranch file's, or 40)")
-    ap.add_argument("--report-min", type=float, default=10)
+    ap.add_argument("--report-min", type=float, default=None, help="regular reports (default: ranch file, or 10 minutes)")
     ap.add_argument("--loss", type=float, default=0.05, help="range loss allowed at the worst point (share)")
     ap.add_argument("--slot-share", type=float, default=0.10)
     ap.add_argument("--max-load", type=float, default=0.15, help="offered channel share a move may use")
     ap.add_argument("--move-report-min", type=float, default=3.0, help="report interval during a move (#108 open)")
     a = ap.parse_args(argv)
-    cows = a.cows
-    if cows is None:
-        cows = int(tomllib.loads(Path(a.ranch).read_text()).get("run", {}).get("cows", 40)) if a.ranch else 40
-    print(report(bases_needed(land_from(a), cows, a.report_min, a.loss, a.slot_share, a.max_load,
-                              a.move_report_min)))
+    params = {}
+    ranch_cows, ranch_report_min = 40, 10
+    if a.ranch:
+        from opsim.run import parse_args
+        resolved = parse_args(["--ranch", a.ranch])
+        ranch_cows, ranch_report_min = resolved.cows, resolved.report_min
+        params = {name: float(value) for name, value in (setting.split("=", 1) for setting in resolved.set)}
+    cows = a.cows if a.cows is not None else ranch_cows
+    report_min = a.report_min if a.report_min is not None else ranch_report_min
+    print(report(bases_needed(land_from(a), cows, report_min, a.loss, a.slot_share, a.max_load,
+                              a.move_report_min, radio=radio_from_params(params),
+                              sf=int(params.get("sf", DEFAULT_SF)), bw=int(params.get("bw_hz", DEFAULT_BW_HZ)))))
     return 0
 
 
