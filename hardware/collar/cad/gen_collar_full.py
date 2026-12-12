@@ -20,6 +20,7 @@ WEIGHT_HALF = 45.0 # counterweight half length along the strap, mm
 EL_S = 110.0       # electrode bars sit this far along the strap from the unit's centre, each side
 EL_W = 30.0        # electrode bar length along the neck axis
 with_neck = "--no-neck" not in sys.argv
+stepped = "--step" in sys.argv   # shape study: the cell end steps down (cell B is only 26 mm tall, T2 ends at y = 47)
 
 N = 1440
 def base_pt(i, k=1.0):
@@ -91,6 +92,19 @@ add("sketch.rectangle.two_point", p0=[-33.3, -33.3], p1=[33.3, 33.3])
 add("sketch.finish")
 add("solid.extrude", distance=0.9, direction="negative", operation="cut", targets=["Lid"], name="Panel pocket")
 
+if stepped:
+    # side profile cut: from T2's end (y = 47, z = 58) an S-curve down to z = 36 at the cell end; front end eased 12 mm
+    ys = [47 + 23.5 * i / 12 for i in range(13)]
+    ease = lambda t: t * t * (3 - 2 * t)
+    curve = [[round(y, 3), round(36 + 22 * (1 - ease((y - 47) / 23.5)), 3)] for y in ys]
+    back = [[47.0, 58.0]] + curve[1:] + [[70.7, 36.0], [70.7, 60.0], [47.0, 60.0]]
+    front = [[-70.7, 60.0], [-70.7, 46.0]] + [[round(-70.5 + 12.5 * i / 8, 3), round(46 + 12 * ease(i / 8), 3)] for i in range(0, 9)] + [[-58.0, 60.0]]
+    for nm, pts in (("Step cut back", back), ("Step cut front", front)):
+        add("sketch.create", plane="YZ", name=nm + " sketch")
+        add("sketch.line", points=pts, closed=True)
+        add("sketch.finish")
+        add("solid.extrude", distance=100, direction="symmetric", operation="cut", targets=["TopUnitBase", "Lid"], name=nm)
+
 # the strap loop: two nested outlines make a ring
 add("sketch.create", plane="XZ", name="Strap sketch")
 add("sketch.line", points=[sk(off_pt(i, 0)) for i in range(0, N, 6)], closed=True)
@@ -112,7 +126,7 @@ add("solid.box", length=66.0, width=66.0, height=0.9, center=[0, 0, 57.45], oper
 for i, (x, y, r) in enumerate(((-3.0, -49.0, 3.0), (2.4, -53.5, 2.2), (-4.2, -55.5, 1.8)), 1):
     add("solid.cylinder", radius=r, height=0.6, base=[x, y, 58.0], axis=[0, 0, 1], operation="new",
         name=f"Mark dot {i}", body_name=f"Dot{i}")
-add("solid.cylinder", radius=2.2, height=0.8, base=[0, 52.0, 58.0], axis=[0, 0, 1], operation="new",
+add("solid.cylinder", radius=2.2, height=0.8, base=[0, 41.0 if stepped else 52.0, 58.0], axis=[0, 0, 1], operation="new",
     name="Status lens", body_name="Lens")
 
 if with_neck:
@@ -147,6 +161,6 @@ for b, c in look.items():
         continue
     add("appearance.assign", bodies=[b], color=c, **({"pbr": finish[b]} if b in finish else {}))
 
-out = "collar-v1-full.json" if with_neck else "collar-v1-full-noneck.json"
+out = ("collar-v1-stepped" if stepped else "collar-v1-full") + (".json" if with_neck else "-noneck.json")
 json.dump({"commands": cmds}, open(out, "w"))
 print("wrote", out, len(cmds), "commands; loop perimeter %.0f mm" % PERIM)
