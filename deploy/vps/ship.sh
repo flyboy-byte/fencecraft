@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-command deploy for the live demo (#99: no need to wait for the owner). Run from the laptop, on a clean, pushed main:
+# One-command deploy for the live demo, on the owner's word. Run from the laptop, on a clean, pushed main:
 #   deploy/vps/ship.sh "what changed"
 # Steps: push.sh (copies the committed tree) -> DB backup on the box (root 600, never copied off: it holds visitor
 # IPs) -> install.sh -> one line in the box's ~/security/hardening-log.md. Each install restarts the sandbox worker,
@@ -19,12 +19,14 @@ ssh flyboybyte "bash -s -- $(printf %q "$commit") $(printf %q "$note")" <<'REMOT
 set -euo pipefail
 commit=$1 note=$2
 T=$(date -u +%Y%m%dT%H%M%SZ)
-dump=/var/backups/open-pasture/pre-$T.dump
+part=$(sudo mktemp "/var/backups/open-pasture/pre-$T-XXXXXX.dump.part")
+dump=${part%.part}
+trap 'sudo rm -f -- "$part"' EXIT
 # Written aside and listed before it takes the name: a half dump is never counted as a recovery copy.
-sudo -u pasture sh -c 'set -a; . /etc/open-pasture/env; set +a; pg_dump -Fc "$OP_DB"' | sudo tee "$dump.part" >/dev/null
-sudo chmod 600 "$dump.part"
-sudo pg_restore -l "$dump.part" >/dev/null || { echo "backup is not readable: $dump.part" >&2; exit 1; }
-sudo mv "$dump.part" "$dump"
+sudo -u pasture sh -c 'set -a; . /etc/open-pasture/env; set +a; pg_dump -Fc "$OP_DB"' | sudo tee "$part" >/dev/null
+sudo chmod 600 "$part"
+sudo pg_restore -l "$part" >/dev/null || { echo "backup is not readable: $part" >&2; exit 1; }
+sudo mv "$part" "$dump"
 bash ~/open-pasture/deploy/vps/install.sh demo.fencecraft.flyboybyte.com | grep RESULT
 live=$(cat /opt/open-pasture/DEPLOYED_COMMIT)
 [ "$live" = "$commit" ] || { echo "live is $live, expected $commit" >&2; exit 1; }

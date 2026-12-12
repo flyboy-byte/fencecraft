@@ -66,6 +66,11 @@ Only the base agent runs there: `compose.pi.yml` (it connects outward, so Starli
 |---|---|
 | Logs | `docker compose logs -f engine` |
 | Update | `git pull && docker compose --profile sim up -d --build` |
-| Backup / restore | `./backup.sh` / `docker compose exec -T db pg_restore -U op -d openpasture --clean < file.dump` (restore not tried) |
+| Backup / restore | `./backup.sh` / `docker compose exec -T db pg_restore -U op -d openpasture --clean < file.dump` (live restore not exercised) |
 | Stop the sim | `docker compose --profile sim stop sim sim-agent` |
 | Start the sim ranch over | stop it, then remove the `sim` volume; also empty the database, or old fences and counters remain |
+
+Each backup uses a unique private temporary file and takes its final `.dump` name only after the dump succeeds, so
+runs in the same second do not overwrite each other. `pytest tests/test_backup_snapshots.py` exercises a synthetic
+ranch dump and restore into an empty disposable database with matching PostgreSQL clients, checks retained animal
+notes and fence/paddock links, and verifies failure cleanup. This is data-recovery evidence, not a live-host restore.
