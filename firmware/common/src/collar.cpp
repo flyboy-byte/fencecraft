@@ -328,17 +328,23 @@ void Collar::run_cues(uint64_t now) {
   if (!fence_.valid) safe |= SAFE_NO_FENCE;
   update_gps_bad(now);
   if (gps_bad_) safe |= SAFE_GPS_BAD;
-  if (batt < limits::BATT_CRIT_PCT) batt_crit_ = true;
-  else if (batt >= limits::BATT_CRIT_CLEAR_PCT) batt_crit_ = false;
+  if (batt == BATT_UNKNOWN) {
+    // no reading: keep the state it was in (Codex #90 F1)
+  } else if (batt < limits::BATT_CRIT_PCT) {
+    batt_crit_ = true;
+  } else if (batt >= limits::BATT_CRIT_CLEAR_PCT) {
+    batt_crit_ = false;
+  }
   if (batt_crit_) safe |= SAFE_LOW_BATT;
   if (seq_.faulted()) safe |= SAFE_STIM_FAULT;
-  if (hal_->temp_c() > limits::BATT_SAFE_TEMP_C) safe |= SAFE_OVERTEMP;
+  const int8_t temp = hal_->temp_c();
+  if (temp == TEMP_UNKNOWN ? (last_safe_ & SAFE_OVERTEMP) : temp > limits::BATT_SAFE_TEMP_C) safe |= SAFE_OVERTEMP;
   if ((safe & SAFE_GPS_BAD) && !(last_safe_ & SAFE_GPS_BAD) && !gps_lost_sent_ && fence_.valid) {
     queue_event(EV_GPS_LOST, 0, now);
     gps_lost_sent_ = true;
   }
   if ((safe & SAFE_LOW_BATT) && !(last_safe_ & SAFE_LOW_BATT)) queue_event(EV_LOW_BATT, batt, now);
-  if ((safe & SAFE_OVERTEMP) && !(last_safe_ & SAFE_OVERTEMP)) queue_event(EV_OVERTEMP, uint8_t(hal_->temp_c()), now);
+  if ((safe & SAFE_OVERTEMP) && !(last_safe_ & SAFE_OVERTEMP)) queue_event(EV_OVERTEMP, uint8_t(temp), now);
   last_safe_ = safe;
   safe_ = safe;
 

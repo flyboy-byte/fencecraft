@@ -7,6 +7,9 @@
 
 namespace op {
 
+constexpr uint8_t BATT_UNKNOWN = 0xFF;  // battery_pct(): no reading
+constexpr int8_t TEMP_UNKNOWN = -128;   // temp_c(): no reading
+
 struct GnssFix {
   bool valid = false;
   uint32_t time_s = 0;  // GPS/network seconds (Unix epoch in the sim)
@@ -43,9 +46,11 @@ class CollarHal {
   virtual RadioHal& radio() = 0;
   virtual StimHal& stim() = 0;
   virtual void buzzer(uint16_t hz) = 0;  // 0 = off
-  virtual uint8_t battery_pct() = 0;
+  // Codex #90 F1: a reading the board couldn't take is BATT_UNKNOWN / TEMP_UNKNOWN, never a made-up value, so it can't
+  // end a low-battery or over-temperature state or clear its alert. They travel on the wire as they are.
+  virtual uint8_t battery_pct() = 0;  // 0-100, or BATT_UNKNOWN
   virtual uint16_t solar_mv() = 0;
-  virtual int8_t temp_c() = 0;
+  virtual int8_t temp_c() = 0;  // or TEMP_UNKNOWN
   virtual bool charging() = 0;
   virtual bool imu_moved() = 0;  // motion since the last call
   virtual bool nv_load(uint8_t key, uint8_t* buf, size_t len) = 0;

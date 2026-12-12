@@ -91,7 +91,8 @@ class BoardHal final : public op::CollarHal, public op::RadioHal, public op::Sti
   struct k_poll_signal tx_sig_ {};
   uint8_t tx_buf_[op::kMaxFrame] = {0};
   uint16_t buzz_hz_ = 0;
-  uint8_t batt_pct_ = 100;
+  uint8_t batt_pct_ = op::BATT_UNKNOWN;
+  uint64_t batt_ok_at_ = 0;  // last good reading
   uint64_t batt_at_ = 0;
   uint32_t batt_mv_ = 3700;       // last cell reading (battery_pct), for the ARM wave
   uint32_t last_store_mv_ = 0;     // last V_CAP reading, store volts

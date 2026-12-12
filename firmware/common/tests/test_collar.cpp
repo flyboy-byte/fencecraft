@@ -47,7 +47,8 @@ struct FakeCollarHal : CollarHal, RadioHal, StimHal {
   uint8_t batt = 90;
   uint8_t battery_pct() override { return batt; }
   uint16_t solar_mv() override { return 0; }
-  int8_t temp_c() override { return 20; }
+  int8_t temp = 20;
+  int8_t temp_c() override { return temp; }
   bool charging() override { return false; }
   bool imu_moved() override { return moving; }
   bool nv_load(uint8_t k, uint8_t* b, size_t n) override {
@@ -347,6 +348,29 @@ TEST(collar_low_battery_does_not_flap) {
   r.h.batt = 13;
   r.go(60);  // in SAFE it only wakes every 30 s
   CHECK(!(r.c.safe_reason() & SAFE_LOW_BATT));
+}
+
+// Codex #90 F1: a reading the board couldn't take never ends low battery or over-temperature.
+TEST(collar_unknown_reading_keeps_protection) {
+  static Run r;
+  r.h.store_fence(NV_FENCE, 100, 1, 0);
+  r.h.x_m = 80;
+  r.boot();
+  r.go(60);
+  r.h.batt = 9;
+  r.h.temp = 70;
+  r.go(5);
+  CHECK(r.c.safe_reason() & SAFE_LOW_BATT);
+  CHECK(r.c.safe_reason() & SAFE_OVERTEMP);
+  r.h.batt = BATT_UNKNOWN;
+  r.h.temp = TEMP_UNKNOWN;
+  r.go(120);
+  CHECK(r.c.safe_reason() & SAFE_LOW_BATT);
+  CHECK(r.c.safe_reason() & SAFE_OVERTEMP);
+  r.h.batt = 50;
+  r.h.temp = 25;
+  r.go(60);
+  CHECK(!(r.c.safe_reason() & (SAFE_LOW_BATT | SAFE_OVERTEMP)));
 }
 
 // Codex audit finding 3: a reboot across the activation time still switches to the staged fence.

@@ -44,6 +44,8 @@ def apply_status(conn, m: dict, s: Status):
     t = plausible(s.time_s, rx)
     valid = bool(s.flags & SF_GPS_VALID) and (s.lat_e7 or s.lon_e7)
     lat, lon = s.lat_e7 / 1e7, s.lon_e7 / 1e7
+    batt = s.batt_pct if s.batt_pct <= 100 else None  # 255: the collar had no reading (Codex #90 F1)
+    temp = s.temp_c if s.temp_c != -128 else None
     prev = conn.execute("SELECT extract(epoch FROM time)::bigint AS t, audio_today FROM report "
                         "WHERE collar_id=%s AND time<%s ORDER BY time DESC LIMIT 1", (cid, when(t))).fetchone()
     # The collar counts warnings since its UTC midnight. The first report heard only sets the baseline.
@@ -56,8 +58,8 @@ def apply_status(conn, m: dict, s: Status):
         " fence_version, flags, audio_today, pulse_today, warnings, evq, rssi, snr, frame_counter) "
         "VALUES (%s,%s,%s, CASE WHEN %s THEN ST_SetSRID(ST_MakePoint(%s,%s),4326) END, "
         " %s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING RETURNING 1",
-        (when(t), cid, when(rx), bool(valid), lon, lat, s.hdop_x10 / 10, s.sats, s.speed_dms / 10, s.batt_pct,
-         s.solar_mv, s.temp_c, s.state, s.zone, s.fence_version, s.flags, s.audio_today, s.pulse_today, warnings,
+        (when(t), cid, when(rx), bool(valid), lon, lat, s.hdop_x10 / 10, s.sats, s.speed_dms / 10, batt,
+         s.solar_mv, temp, s.state, s.zone, s.fence_version, s.flags, s.audio_today, s.pulse_today, warnings,
          s.evq_depth, m["rssi"], m["snr"], m["fc"])).fetchone()
     if added:
         # F16 (Codex #60 O2): a report that lands between two stored ones takes its warnings from the one before, so
@@ -75,7 +77,7 @@ def apply_status(conn, m: dict, s: Status):
         "fence_running=CASE WHEN %s >= coalesce(fence_seen_at, 0) THEN %s ELSE fence_running END, "
         "fence_seen_at=greatest(coalesce(fence_seen_at, 0), %s), audio_today=%s, pulse_today=%s, "
         "no_fix_since=CASE WHEN %s THEN NULL ELSE coalesce(no_fix_since, %s) END WHERE id=%s",
-        (t, s.batt_pct, s.temp_c, s.solar_mv, s.state, s.zone, s.speed_dms / 10, s.flags, t, s.fence_version, t,
+        (t, batt, temp, s.solar_mv, s.state, s.zone, s.speed_dms / 10, s.flags, t, s.fence_version, t,
          s.audio_today, s.pulse_today, bool(valid), t, cid))
     if valid:
         conn.execute("UPDATE collar SET lat=%s, lon=%s, last_fix=%s WHERE id=%s", (lat, lon, t, cid))

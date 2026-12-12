@@ -213,9 +213,9 @@ def on_status(conn, collar: int, t: int, s, valid: bool):
     else:  # Codex #77: the report alone says so, with or without its event
         raise_alert(conn, "outside_fence", f"{name_of(conn, collar)} was outside when the fence switched on (not cued)",
                     collar, t)
-    if s.batt_pct >= 20:
+    if 20 <= s.batt_pct <= 100:  # 255 = the collar had no reading (Codex #90 F1): not proof of recovery
         clear(conn, "low_battery", collar, before=t)
-    if s.temp_c < 55:
+    if -128 < s.temp_c < 55:  # -128 = no reading
         clear(conn, "overtemp", collar, before=t - 600)
     if valid:
         clear(conn, "gps_lost", collar)

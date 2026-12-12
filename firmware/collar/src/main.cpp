@@ -305,8 +305,9 @@ void console_thread(void*, void*, void*) {
                              !std::strcmp(cmd, "fire"))) {
       std::printf("error: bench commands only before provisioning\n");
     } else if (!std::strcmp(cmd, "vcap")) {
-      std::printf("store %u V, HIT %d mV, battery %u %%\n", unsigned(g_hal.vcap_mv() / 1000), int(g_hal.hit_mv()),
-                  unsigned(g_hal.battery_pct()));
+      const uint8_t pct = g_hal.battery_pct();
+      if (pct == op::BATT_UNKNOWN) std::printf("store %u V, HIT %d mV, battery unknown\n", unsigned(g_hal.vcap_mv() / 1000), int(g_hal.hit_mv()));
+      else std::printf("store %u V, HIT %d mV, battery %u %%\n", unsigned(g_hal.vcap_mv() / 1000), int(g_hal.hit_mv()), unsigned(pct));
     } else if (!std::strcmp(cmd, "charge") || !std::strcmp(cmd, "pulse") || !std::strcmp(cmd, "ilock") ||
                !std::strcmp(cmd, "hold")) {
       unsigned long v = 0, s = kHoldDefaultS;

@@ -201,10 +201,14 @@ void BoardHal::buzzer(uint16_t hz) {
 
 uint8_t BoardHal::battery_pct() {
   uint64_t now = now_ms();
-  if (failed_ & P_VBATT || (batt_at_ && now - batt_at_ < 60000)) return batt_pct_;
+  if (failed_ & P_VBATT) return op::BATT_UNKNOWN;
+  // A good reading counts for 10 minutes; after that a failing sensor says unknown, not its old value (Codex #90 F1).
+  if (batt_at_ && now - batt_at_ < 60000) return batt_ok_at_ && now - batt_ok_at_ < 600000 ? batt_pct_ : op::BATT_UNKNOWN;
   batt_at_ = now;
   struct sensor_value v;
-  if (sensor_sample_fetch(kVbatt) || sensor_channel_get(kVbatt, SENSOR_CHAN_VOLTAGE, &v)) return batt_pct_;
+  if (sensor_sample_fetch(kVbatt) || sensor_channel_get(kVbatt, SENSOR_CHAN_VOLTAGE, &v))
+    return batt_ok_at_ && now - batt_ok_at_ < 600000 ? batt_pct_ : op::BATT_UNKNOWN;
+  batt_ok_at_ = now;
   int mv = v.val1 * 1000 + v.val2 / 1000;
   if (mv > 2000) batt_mv_ = uint32_t(mv);  // the ARM wave's on-time follows the cell (op::arm_schedule)
   // Linear between 3.30 V (empty) and 4.15 V (full): a placeholder until the cell is measured (bench T3).
@@ -221,9 +225,9 @@ bool BoardHal::charging() {
 uint16_t BoardHal::solar_mv() { return charging() ? 5000 : 0; }
 
 int8_t BoardHal::temp_c() {
-  if (failed_ & P_TEMP) return 20;
+  if (failed_ & P_TEMP) return op::TEMP_UNKNOWN;  // never a made-up 20 °C (Codex #90 F1)
   struct sensor_value v;
-  if (sensor_sample_fetch(kTemp) || sensor_channel_get(kTemp, SENSOR_CHAN_DIE_TEMP, &v)) return 20;
+  if (sensor_sample_fetch(kTemp) || sensor_channel_get(kTemp, SENSOR_CHAN_DIE_TEMP, &v)) return op::TEMP_UNKNOWN;
   return int8_t(v.val1);
 }
 

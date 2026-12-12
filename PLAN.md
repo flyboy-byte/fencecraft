@@ -56,14 +56,13 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
   #129-#131, the weekly-report battery line; #128 changes the demo simulator's radio to SF9/500 kHz on the next deploy.
 - v1: T1 winding capacitance (40 pF stalls below 312 V in sim; only a board shows it); CP2 HIT sim still 0.5 Ω;
   release manifest needs the all-severity DRC record and source hashes at the next release (B-R1).
-- Codex findings not yet acted on: #90 F1 (a fallback battery or temperature reading can clear a real alert), #91 F1
+- Codex findings not yet acted on: #91 F1
   (walk replay motion mode 0 vs the Wio's 1), #89 F3 (first-100
   cost leaves out the pulse stage), #108 F5 (v8 smoothing reopens ground; v8 experimental), #94 (escape-alert
   freshness target, real modem trial), #98 (log landed cost, yield, rework on the first order).
 - Demo privacy (peer audit 2026-12-11, owner: not now): the visitor table keeps IP + browser for 30 days (`OP_VISITOR_DAYS`, PROPOSED), nginx logs 14 days,
   and 3 pre-deploy DB dumps (147 MB, root-only, VPS) hold visitor rows. The demo shows no notice of this. Also open: an egress limit for the `pasture` user
   (confirm nothing needs the internet first); the old Spaceship key in `/root/dns-filter-retired-20261124.tgz` is unrevoked (owner).
-- On `3310ad7`, the local rebuild in `pytest tests/test_walk_wasm.py` differed from the checked-in collar WebAssembly.
 - PR #120 (merged locally, 2026-12-11): OpenPasture parity audit. F1: a README fix for their `collar-sim farm` command is
   prepared, **not sent** (needs the owner's OK); F2: shared move fixture waits on their simulator marker.
 - Overnight lab (`runs/lab-2026-12-08`) energy and charge figures predate v1 (15 µF, 312 V); re-run only when a decision

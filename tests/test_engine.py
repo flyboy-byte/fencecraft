@@ -1122,3 +1122,17 @@ def test_editing_a_paddock_today_does_not_rewrite_its_grazing_record(app):
     keep = ("acres", "fence_on_utc", "days", "water_marked")
     assert [{k: r[k] for k in keep} for r in after] == [{k: r[k] for k in keep} for r in before]
     assert before[0]["water_marked"] == "no" and float(before[0]["acres"]) > 0
+
+
+def test_a_collar_with_no_battery_reading_does_not_clear_its_low_battery_alert(app):
+    """Codex #90 F1: 255 % / -128 °C mean the collar had no reading. They are stored as unknown and prove nothing."""
+    h, feed = login(app), Feed(app)
+    feed.send(feed.status(1000, T0, batt=8))
+    with app.app.state.db.connection() as conn:
+        alerts.raise_alert(conn, "low_battery", "#1000: battery 8 %", 1000, T0)
+    feed.send(feed.status(1000, T0 + 600, batt=255))
+    open_ = {a["type"] for a in app.get("/api/alerts", headers=h).json() if a["collar_id"] == 1000 and not a["cleared"]}
+    assert "low_battery" in open_
+    assert {c["id"]: c["batt"] for c in app.get("/api/state", headers=h).json()["collars"]}[1000] is None
+    feed.send(feed.status(1000, T0 + 1200, batt=60))
+    assert "low_battery" not in {a["type"] for a in app.get("/api/alerts", headers=h).json() if a["collar_id"] == 1000 and not a["cleared"]}
