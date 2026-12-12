@@ -201,7 +201,12 @@ export function kind(c, now, interval) {
 export function pulseAvailability(c, now, interval) {
   if (!c.last_status || now - c.last_status > Math.max(35, 3 * interval + 5) * 60)
     return ["Unknown", `no status since ${ago(c.last_status, now)}`, "Check the base and her collar."];
-  if (c.fence_off_at != null && !c.fence_running) return ["Off", "off fence", "Back on when she returns."];
+  if (offFenceStatus(c) === "off") return ["Off", "off fence", "Back on when she returns."];
+  if (c.fence_off_at != null && !c.fence_running) {
+    if (c.flags & FLAG.offUnsaved) return ["Unconfirmed", "off fence isn't saved: a restart can bring her fence back",
+      "Wait for her collar to confirm the saved change."];
+    return ["Unknown", "waiting for off-fence confirmation", "Wait for a report after the request."];
+  }
   if (c.flags & FLAG.stimFault) return ["Paused", "pulse circuit fault", "Take the collar in for service."];
   if (c.flags & FLAG.training) return ["Paused", "training mode: sound only", "Turn training off when she has learned."];
   if (!c.fence_running) return ["Paused", "no fence on her collar", "Send the herd a fence."];
@@ -222,6 +227,14 @@ export function offFenceStatus(c) {
   }
   if (c.fence_on_at != null && (c.last_status == null || c.last_status < c.fence_on_at || !c.fence_running)) return "going_on";
   return "on";
+}
+
+// The same confirmation rule in summary surfaces as in the Off fence control.
+export function fenceModeLabel(c) {
+  if (c.state >= 1 && c.state <= 4) return STATES[c.state];
+  const status = offFenceStatus(c);
+  return { off: "Off fence", going_off: "Taking her off fence", going_on: "Putting her back on" }[status]
+    ?? STATES[c.state] ?? "–";
 }
 
 // The learning rule in one place (F10; engine/learning.py), for the cow card and the weekly report.
