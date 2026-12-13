@@ -21,7 +21,7 @@ right dose for a given cow is a firmware and field question, later.
 | Fault limits: what a single failed part may put into the animal | **not settled; IEC 60335-2-76 is a weak basis for a worn device** (below) | research question, qualified review |
 
 Transfer into 500 Ω (`sim/output_compare.py --loads 500`, sim, model transformer): A 48 %, F 56 %, Marx/D/E ~99 %.
-A real transformer will differ (the inquiry, `transformer-inquiry.md`).
+A real transformer will differ (the maker spec, `../docs/t2-spec.md`).
 
 ## Two weaknesses in the method itself (owner's challenges, 2026-12-08; Claude agrees)
 **The reference load is ours, not a shared one.** 500 Ω is the fence standard's test load; our own sims called 400 Ω

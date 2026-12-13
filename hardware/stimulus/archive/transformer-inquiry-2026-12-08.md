@@ -1,3 +1,5 @@
+# ARCHIVED 2026-12-12: superseded by `../docs/t2-spec.md` and `../docs/t2-rfq.md` (15 µF store). Kept whole for the record.
+
 # (Not to be sent: no outreach, owner 2026-12-08. Kept as the spec list for a transformer we design or wind ourselves.)
 # Output transformer inquiry (options A and F), plus the charger transformer question
 
