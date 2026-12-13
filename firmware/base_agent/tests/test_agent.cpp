@@ -238,3 +238,58 @@ TEST(agent_reserves_more_downlink_counters_before_the_radio_runs_out) {
   auto out = radio.take();
   CHECK(out.size() == 1 && out[0][0] == op::USB_RESTORE && op::get_u32(&out[0][out[0].size() - 4]) == ceiling + 4096);
 }
+
+// A two-chip base: the radio board on a UART can restart on its own, with no port reopening to say so. Its first
+// status (counter back near zero) is the sign; it gets its counters back without the agent restarting.
+TEST(agent_notices_a_radio_that_restarted_on_its_own) {
+  RamFlash f(4096, layout().total());
+  static Store store;
+  CHECK(store.open(f, layout(), kId));
+  auto base = std::make_unique<op::BaseRadio>();
+  base->init(kNet, kBaseId, kRanch);
+  th::LocalRadio link;
+  link.base = base.get();
+  Agent agent(store, link);
+  agent.radio_connected(1'800'000'000);
+  Collar collar;
+  uint8_t fr[op::kMaxFrame];
+  uint64_t now = 5'000;
+  for (int i = 0; i < 5; ++i, now += 30'000) {
+    const size_t n = collar.seal(op::MT_EVENT, op::F_ACK_REQ, th::event_payload(uint16_t(i), 1'800'000'000), fr);
+    base->on_rx(fr, n, op::RxMeta(), now);
+    pump(*base, agent, 1'800'000'000);
+    CHECK(acked_event(collar.listen(*base, now + 1020), uint16_t(i)));
+  }
+  base->emit_status();  // the agent learns the radio's counter
+  pump(*base, agent, 1'800'000'000);
+  const uint32_t used_down = base->frame_counter();
+
+  base = std::make_unique<op::BaseRadio>();  // power blip on the radio board only
+  base->init(kNet, kBaseId, kRanch);
+  link.base = base.get();
+  base->emit_status();  // as base_l1 does at boot
+  pump(*base, agent, 1'800'000'500);
+  CHECK(base->frame_counter() > used_down);  // its downlink nonces don't repeat
+  const size_t n = collar.seal(op::MT_EVENT, op::F_ACK_REQ, th::event_payload(9, 1'800'000'500), fr);
+  base->on_rx(fr, n, op::RxMeta(), now);
+  pump(*base, agent, 1'800'000'500);
+  CHECK(acked_event(collar.listen(*base, now + 1020), 9));
+  CHECK_EQ(base->resyncs(), 0u);  // it knew the collar's counter
+}
+
+TEST(agent_gives_the_radio_the_time_once_it_has_one) {
+  RamFlash f(4096, layout().total());
+  static Store store;
+  CHECK(store.open(f, layout(), kId));
+  th::RecordingRadio radio;
+  Agent agent(store, radio);
+  agent.radio_connected(0);  // a board with no clock yet
+  for (auto& m : radio.take()) CHECK(m[0] != op::USB_SET_TIME);
+  agent.poll(1'000, 0);
+  CHECK(radio.take().empty());
+  agent.poll(2'000, 1'800'000'000);  // the engine's first reply carried the date
+  auto out = radio.take();
+  CHECK(out.size() == 1 && out[0][0] == op::USB_SET_TIME && op::get_u32(&out[0][1]) == 1'800'000'000u);
+  agent.poll(3'000, 1'800'000'060);
+  CHECK(radio.take().empty());  // then hourly
+}

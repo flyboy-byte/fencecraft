@@ -20,7 +20,7 @@ op-base-agent --radio /dev/ttyACM0 --engine https://ranch.example.com
 | Piece | State |
 |---|---|
 | `src/main.cpp` | radio always listening; answers in the collar's window; USB is the agent's binary link; text provisioning once |
-| Board build | `tools/build_collar.sh base` |
+| Board build | `tools/build_collar.sh base`; `FC_AGENT_UART=y` puts the agent link on a UART (Grove pins) for a two-chip base ([../base_host](../base_host/README.md)) |
 | On a board | **Never run.** No board in hand |
 
 **Known limits.** One channel, like any single-radio base. USB has no wake signal, so the loop polls it every 5 ms

@@ -19,6 +19,13 @@ constexpr uint32_t kCkptVersion = 1;
 constexpr uint32_t kSecHdr = 16, kRecHdr = 12, kCkptHdr = 32;
 constexpr uint32_t kMaxBody = 16 + 20 + 12 + Store::kMaxCollars * 8 + Store::kMaxItems * 16 + Store::kMaxBlobs * 12 +
                               Store::kBlobArena;
+
+}  // namespace
+
+uint32_t Store::checkpoint_bytes() { return kCkptHdr + kMaxBody; }
+
+namespace {
+
 constexpr uint8_t USB_UPLINK = 0x01, USB_BASE_STATUS = 0x02, USB_DOWNLINK_ACKED = 0x03, MT_EVENT = 0x03;
 
 uint32_t align4(uint32_t n) { return (n + 3) & ~3u; }
@@ -122,12 +129,13 @@ bool Store::open(Flash& f, const StoreLayout& layout, const uint8_t new_id[16]) 
     if (c.rec.seq > last) last = c.rec.seq;
     cursor_next(c);
   }
-  for (const Ring* r : {&keep_, &routine_})
+  const Ring* const rings[] = {&keep_, &routine_};
+  for (const Ring* r : rings)
     for (int k = 0; k < r->used; ++k)
       if (r->s[r->order[k]].last_seq > last) last = r->s[r->order[k]].last_seq;
   if (last + 1 > next_seq_) next_seq_ = last + 1;
   pending_ = 0;
-  for (const Ring* r : {&keep_, &routine_})
+  for (const Ring* r : rings)
     for (int k = 0; k < r->used; ++k) pending_ += pending_in(*r, k);
   return ok_ = true;
 }

@@ -54,7 +54,8 @@ void write_msg_json(JsonOut& j, const uint8_t* m, size_t n) {
     const size_t plen = m[19] <= n - 20 ? m[19] : n - 20;
     const int snr4 = int8_t(m[17]);
     char snr[16];
-    std::snprintf(snr, sizeof snr, "%.2f", snr4 / 4.0);
+    const int a = snr4 < 0 ? -snr4 : snr4;  // quarters of a dB, printed as "%.2f" would, with no float printf
+    std::snprintf(snr, sizeof snr, "%s%d.%02d", snr4 < 0 ? "-" : "", a / 4, (a % 4) * 25);
     j.raw("{\"kind\":\"uplink\",\"rx_time\":");
     j.u(get_u32(m + 1));
     j.raw(",\"collar\":");

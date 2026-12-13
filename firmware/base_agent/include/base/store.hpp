@@ -40,17 +40,32 @@ struct Blob {  // one downlink content (frames), shared by every collar that get
   uint16_t len = 0;
 };
 
+#ifndef OPB_MAX_COLLARS
+#define OPB_MAX_COLLARS 512
+#endif
+#ifndef OPB_MAX_RING_SECTORS
+#define OPB_MAX_RING_SECTORS 512
+#endif
+#ifndef OPB_BLOB_ARENA
+#define OPB_BLOB_ARENA (24 * 1024)
+#endif
+
 class Store {
  public:
-  static constexpr int kMaxCollars = 512;      // as op::BaseRadio
-  static constexpr int kMaxRingSectors = 512;  // per ring
-  static constexpr int kMaxItems = 1024;
+  // RAM is mostly these tables (the downlink state twice: current and staging). A build can set them smaller for a
+  // small chip (OPB_MAX_COLLARS, OPB_MAX_RING_SECTORS, OPB_BLOB_ARENA); a store written by a build with larger limits
+  // may not load in one with smaller ones, so they are fixed per product, not changed in the field.
+  static constexpr int kMaxCollars = OPB_MAX_COLLARS;          // 512 as op::BaseRadio
+  static constexpr int kMaxRingSectors = OPB_MAX_RING_SECTORS;  // per ring
+  static constexpr int kMaxItems = 2 * kMaxCollars;            // a fence and a config per collar
   static constexpr int kMaxBlobs = 64;
-  static constexpr uint32_t kBlobArena = 24 * 1024;
+  static constexpr uint32_t kBlobArena = OPB_BLOB_ARENA;
   static constexpr uint32_t kMaxRecord = 128;  // a USB message from the radio is at most 66 bytes
 
   enum Meta : uint8_t { META_BASE_FC = 1, META_RESERVED = 2, META_DROPPED = 3 };  // base fc comes from base status
 
+  // Bytes one checkpoint slot needs (the layout's ckpt_sectors must cover it).
+  static uint32_t checkpoint_bytes();
   // Opens the store, formatting the flash if it holds none. new_id (16 bytes, random) names a freshly formatted store.
   bool open(Flash& f, const StoreLayout& layout, const uint8_t new_id[16]);
   bool ok() const { return ok_; }

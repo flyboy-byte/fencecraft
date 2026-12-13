@@ -45,6 +45,7 @@ class Agent {
  private:
   void send(const uint8_t* msg, size_t n);
   void send_time(uint32_t utc_s);
+  void restore_radio(uint32_t utc_s);  // time, a fresh counter range, collar counters, waiting downlinks
   void send_restore(uint32_t base_fc, bool with_collars, uint32_t ceiling);
   void send_downlink(int item);
 

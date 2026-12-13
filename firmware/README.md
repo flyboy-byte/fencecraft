@@ -22,6 +22,7 @@ The simulator loads `firmware/build/sim/libopsim.so` (built by the same command)
 | `base_l1/` | the base radio on a second Wio Tracker L1, on USB to the agent: the cheapest base ([README](base_l1/README.md)) |
 | `gateway/` | the base radio's logic for a Linux host, so an off-the-shelf LoRa gateway can be the base ([gateway/README.md](gateway/README.md)) |
 | `base_agent/` | the base agent for a microcontroller base (no Pi): outbox in flash, engine over HTTP, host harness `fcbase` ([base_agent/README.md](base_agent/README.md)) |
+| `base_host/` | the second chip of a two-chip base (Zephyr): runs `base_agent` beside a `base_l1` radio board on a UART ([base_host/README.md](base_host/README.md)) |
 | `web/` | the core as WebAssembly for the phone page "Walk the fence" ([web/README.md](web/README.md)) |
 | `collar/` | the core on the real board (Wio Tracker L1, Zephyr): `tools/build_collar.sh` ([README](collar/README.md)); built, not yet run on hardware or Renode |
 

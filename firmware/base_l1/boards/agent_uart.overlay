@@ -1,0 +1,45 @@
+/*
+ * Two-chip base: the agent link on a hardware UART instead of USB, for a second chip with the modem
+ * (firmware/base_host). UARTE1 on the Grove connector's two signal pins, 115200 8N1, 3.3 V logic.
+ * Pins from the Zephyr board doc (Grove SCL = P1.12, SDA = P1.11), not checked on a board:
+ *   P1.12 (Grove SCL) = radio TX -> host RX,  P1.11 (Grove SDA) = radio RX <- host TX, plus GND.
+ * Build: FC_AGENT_UART=y tools/build_collar.sh base. USB then stays free (and unused).
+ */
+&i2c1 {
+	status = "disabled";
+};
+
+&pinctrl {
+	uart1_agent_default: uart1_agent_default {
+		group1 {
+			psels = <NRF_PSEL(UART_TX, 1, 12)>;
+		};
+		group2 {
+			psels = <NRF_PSEL(UART_RX, 1, 11)>;
+			bias-pull-up;
+		};
+	};
+
+	uart1_agent_sleep: uart1_agent_sleep {
+		group1 {
+			psels = <NRF_PSEL(UART_TX, 1, 12)>,
+				<NRF_PSEL(UART_RX, 1, 11)>;
+			low-power-enable;
+		};
+	};
+};
+
+&uart1 {
+	compatible = "nordic,nrf-uarte";
+	status = "okay";
+	current-speed = <115200>;
+	pinctrl-0 = <&uart1_agent_default>;
+	pinctrl-1 = <&uart1_agent_sleep>;
+	pinctrl-names = "default", "sleep";
+};
+
+/ {
+	chosen {
+		fencecraft,agent-link = &uart1;
+	};
+};

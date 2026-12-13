@@ -1,6 +1,6 @@
 # The standalone base's agent: outbox in flash, the radio's byte stream, the engine link. Portable like op_core (no
 # heap, no exceptions, no OS calls); the host harness and the tests add a file-backed flash, sockets and HTTP.
-add_library(op_base_agent STATIC src/flash.cpp src/store.cpp src/agent.cpp src/engine.cpp)
+add_library(op_base_agent STATIC src/ram_flash.cpp src/store.cpp src/agent.cpp src/engine.cpp)
 target_include_directories(op_base_agent PUBLIC include)
 target_link_libraries(op_base_agent PUBLIC op_core)
 

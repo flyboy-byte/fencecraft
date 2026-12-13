@@ -8,6 +8,7 @@
 
 #include "base/agent.hpp"
 #include "base/engine.hpp"
+#include "base/ram_flash.hpp"
 #include "base/store.hpp"
 #include "op/base_radio.hpp"
 #include "op/bytes.hpp"

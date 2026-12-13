@@ -1,0 +1,36 @@
+mainmenu "Fencecraft base host"
+
+config FC_RADIO_TCP
+	bool "Radio over TCP instead of a UART"
+	help
+	  Talk to the base radio over a TCP connection (the simulator's --base-port) instead of the
+	  UART chosen as fencecraft,radio-link. For native_sim. The address is set with `fc radio`.
+
+config FC_HTTP_OUT_KB
+	int "Upload buffer (KB): one batch of records as JSON"
+	default 24
+
+config FC_HTTP_IN_KB
+	int "Reply buffer (KB): the engine's downlink state"
+	default 32
+
+config FC_MAX_COLLARS
+	int "Collars the base keeps counters and downlinks for"
+	default 512
+	help
+	  Most of the agent's RAM is sized by this (the downlink state, kept twice). 512 matches
+	  the base radio. Fixed per product: a smaller build may not read a larger one's store.
+
+config FC_MAX_RING_SECTORS
+	int "Most flash sectors per outbox ring"
+	default 512
+
+config FC_BLOB_ARENA_KB
+	int "Room for the distinct fence and config frames (KB, kept twice)"
+	default 24
+
+config FC_STATUS_S
+	int "Seconds between status lines on the console (0 = none)"
+	default 60
+
+source "Kconfig.zephyr"

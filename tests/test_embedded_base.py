@@ -1,7 +1,8 @@
-"""The standalone base's C++ agent (firmware/base_agent, run on the host as `fcbase`) against the real engine.
+"""The standalone base against the real engine, twice: the host harness `fcbase` (firmware/base_agent) and the
+host-chip firmware itself (firmware/base_host, Zephyr) built for native_sim.
 
-fcbase keeps its outbox in a file laid out like NOR flash, reads a radio's USB byte stream over TCP (here a fake radio
-played by this test) and talks plain HTTP to the engine through a proxy this test controls. It checks, in one run:
+Each keeps its outbox in flash (a file), reads the radio's byte stream over TCP (here a fake radio played by this
+test) and talks plain HTTP to the engine through a proxy this test controls. It checks, in one run:
 events confirmed to the radio only after they're stored, a lost engine reply, a kill -9 and restart with the counters
 and downlinks handed back to the radio, an engine outage, every record in the engine exactly once, and a fence going
 out to the radio and its delivery coming back.
@@ -9,6 +10,7 @@ out to the radio and its delivery coming back.
 from __future__ import annotations
 
 import os
+import random
 import select
 import signal
 import socket
@@ -29,7 +31,10 @@ from opcodec import (DG_FENCE, USB_DOWNLINK, USB_DOWNLINK_ACKED, USB_EVENT_STORE
 from test_base_upload_recovery import radio_frame
 from test_engine import T0, Feed, square
 
-FCBASE = Path(__file__).resolve().parents[1] / "firmware/build/base_agent/fcbase"
+ROOT = Path(__file__).resolve().parents[1]
+FCBASE = ROOT / "firmware/build/base_agent/fcbase"
+# The Zephyr base host (firmware/base_host) built for native_sim: the board's firmware, run on this computer.
+ZEPHYR_BASE_HOST = ROOT / "runs/zephyr/build-base_host-ns/zephyr/zephyr.exe"
 TOKEN = "agent-token-123"
 
 
@@ -169,15 +174,53 @@ def restore(msgs):
     return base_fc, collars, ceiling
 
 
-@pytest.mark.skipif(not FCBASE.exists(), reason="build firmware/ first (ninja -C firmware/build fcbase)")
-def test_standalone_base_keeps_every_record_through_a_lost_reply_a_kill_and_an_outage(fresh_db, tmp_path):
+class Base:
+    """The base under test, started and killed like a board losing power: the host harness, or the Zephyr firmware
+    on native_sim (provisioned once on its console; the settings and the outbox live in its flash file)."""
+
+    def __init__(self, kind, tmp_path, radio_port, engine_port):
+        self.kind, self.tmp, self.proc, self.provisioned = kind, tmp_path, None, False
+        self.radio_port, self.engine_port = radio_port, engine_port
+        self.log = open(tmp_path / f"{kind}.log", "w")
+
+    def start(self):
+        url = f"http://127.0.0.1:{self.engine_port}"
+        if self.kind == "fcbase":
+            args = [str(FCBASE), "--flash", str(self.tmp / "flash.img"), "--flash-mb", "1", "--radio",
+                    f"tcp://127.0.0.1:{self.radio_port}", "--engine", url, "--status-every", "0"]
+            self.proc = subprocess.Popen(args, env={**os.environ, "OP_AGENT_TOKEN": TOKEN}, stdout=self.log,
+                                         stderr=subprocess.STDOUT)
+            return
+        # Its fake entropy is fixed unless seeded: every simulated board would format the same store id.
+        self.proc = subprocess.Popen([str(ZEPHYR_BASE_HOST), f"--flash={self.tmp / 'flash.bin'}",
+                                      f"--seed={random.getrandbits(31)}"],
+                                     stdin=subprocess.PIPE, stdout=self.log, stderr=subprocess.STDOUT)
+        if not self.provisioned:
+            time.sleep(0.5)
+            self.proc.stdin.write(f"fc provision {url} {TOKEN}\nfc radio 127.0.0.1:{self.radio_port}\n".encode())
+            self.proc.stdin.flush()
+            self.provisioned = True
+
+    def kill(self):
+        if self.proc and self.proc.poll() is None:
+            self.proc.send_signal(signal.SIGKILL)
+        if self.proc:
+            self.proc.wait()
+            if self.proc.stdin:
+                self.proc.stdin.close()
+
+
+@pytest.mark.parametrize("kind", [
+    pytest.param("fcbase", marks=pytest.mark.skipif(not FCBASE.exists(), reason="build firmware/ first (ninja -C "
+                                                    "firmware/build fcbase)")),
+    pytest.param("zephyr", marks=pytest.mark.skipif(not ZEPHYR_BASE_HOST.exists(), reason="Zephyr base host not "
+                                                    "built (tools/build_base_host.sh)")),
+])
+def test_standalone_base_keeps_every_record_through_a_lost_reply_a_kill_and_an_outage(fresh_db, tmp_path, kind):
     engine = Engine(fresh_db)
     proxy, radio = Proxy(engine.port), Radio()
-    args = [str(FCBASE), "--flash", str(tmp_path / "flash.img"), "--flash-mb", "1", "--radio",
-            f"tcp://127.0.0.1:{radio.port}", "--engine", f"http://127.0.0.1:{proxy.port}", "--status-every", "0"]
-    env = {**os.environ, "OP_AGENT_TOKEN": TOKEN}
-    log = open(tmp_path / "fcbase.log", "w")
-    base = subprocess.Popen(args, env=env, stdout=log, stderr=subprocess.STDOUT)
+    base = Base(kind, tmp_path, radio.port, proxy.port)
+    base.start()
     feed, sent_events, sent_reports = Feed(None), 0, 0
 
     def batch(n, t, collars=(1000, 1001, 1002)):
@@ -205,7 +248,6 @@ def test_standalone_base_keeps_every_record_through_a_lost_reply_a_kill_and_an_o
         # 1. Connected: the base sets the radio's clock and hands it the counters (none yet) and a reserved range.
         radio.accept()
         first = radio.wait(lambda g: any(m[0] == USB_RESTORE for m in g), "the first restore")
-        assert first[0][0] == USB_SET_TIME
         _, _, ceiling1 = restore(first)
         assert ceiling1 > 0
 
@@ -213,6 +255,10 @@ def test_standalone_base_keeps_every_record_through_a_lost_reply_a_kill_and_an_o
         want = batch(40, T0)
         radio.wait(lambda g: want <= stored(g), "events confirmed after storing")
         wait_for(lambda: engine_counts() == (sent_events, sent_reports), what="batch 1 in the engine")
+        # The radio's clock: at once from the computer's, or (a board) from the engine's first reply.
+        clock = radio.wait(lambda g: any(m[0] == USB_SET_TIME for m in g), "the radio's clock")
+        utc = next(struct.unpack_from("<I", m, 1)[0] for m in clock if m[0] == USB_SET_TIME)
+        assert abs(utc - time.time()) < 5
         r = engine.http.post("/api/fences", json={"inclusion": square(), "accept_warnings": True}, headers=engine.user)
         assert r.status_code == 200, r.text
 
@@ -221,14 +267,13 @@ def test_standalone_base_keeps_every_record_through_a_lost_reply_a_kill_and_an_o
         want = batch(25, T0 + 600)
         radio.wait(lambda g: want <= stored(g), "batch 2 confirmed")
         assert proxy.dropped.wait(20)
-        base.send_signal(signal.SIGKILL)
-        base.wait()
+        base.kill()
         applied_before_restart = engine_counts()
         assert applied_before_restart == (sent_events, sent_reports)  # the engine has it; the base doesn't know
 
         # 4. Restart on the same flash: the radio gets its collars' counters back and a higher reserved range.
         uploads_before = len(proxy.uploads)
-        base = subprocess.Popen(args, env=env, stdout=log, stderr=subprocess.STDOUT)
+        base.start()
         radio.accept()
         again = radio.wait(lambda g: any(m[0] == USB_RESTORE for m in g), "the restore after restart")
         base_fc, collars, ceiling2 = restore(again)
@@ -269,6 +314,5 @@ def test_standalone_base_keeps_every_record_through_a_lost_reply_a_kill_and_an_o
         assert stats["agent"] == "embedded" and stats["dropped"] == 0
     finally:
         base.kill()
-        base.wait()
-        log.close()
+        base.log.close()
         engine.stop()
