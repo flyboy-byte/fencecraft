@@ -23,6 +23,9 @@ For the T2 reference, use the owner's existing energiser alongside the v1 bench 
 Budget (Codex #101, catalog model at 6c944b2, not a quote): ~$116 for 5 PCBs with 2 assembled, ~$130 with all 5 assembled
 (+$14 for three more), plus $15-40 freight; the $86 Extended-feeder fee is the big line. Breakdown: `audit/rev-b-cost-2026-12-11/`. Five of those
 lines are Preferred in the 2026-12-10 catalog (no fee if JLC agrees at checkout): fees nearer $70. (2026-12-11: Q1 is now AO3422 C37130, Extended; HL2310A was one of those five, so four remain: about +$6 on that estimate, ~$76; 46,463 in stock.) Cost pass: `docs/cost-v1-2026-12-11.md`.
+At the order (2026-12-12, `audit/FINDINGS-B-math-claude-2026-12-12.md`): check the form says **1 oz** outer copper (the
+pulse-path heat math assumes it), and add **5 × C2960712** (0.33 Ω 2512, R36 hand-swap spares for stage 3, ~$0.15) to the
+loose parts with the owner parts.
 How many assembled: probably all 5 (owner LEANING, 2026-12-11: "Prob 5. We'll decide when closer"; why: the +$14 is small). Decide at the order.
 
 ## Planned: rev A (not placed; release gate first)

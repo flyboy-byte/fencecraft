@@ -34,6 +34,9 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
 
 ## Next, in order
 Ordered by #142 (depth in the physical product; GNSS/power and packaging first). The v1 order call stays first: the pulse board is the go/no-go (#50, #117).
+Outside check (ChatGPT, 2026-12-12; owner: "these seem pretty accurate"): critical = pulse stage validation, GNSS power, T2 sourcing;
+high = enclosure, LoRa range, manufacturing cost; low = more app features. Same order as #142. Claude adds the 25 kV insulation
+inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not part of the enclosure.
 1. **Pulse board v1 order call (the owner's; still open to changes, 2026-12-11).** Re-released at d5a124e (logo, silk only) after sidewinderzz PR #117 (GND pour 0.2 mm from
    HV pads, DANGER label off the edge, a stray track; AUDIT round 8). The outside assessment is done: Codex ran it twice (PRs #115, #116),
    both "yes-after", every condition fixed or triaged; Claude's self-review found no order-killer. Order steps:
