@@ -1,0 +1,14 @@
+/*
+ * The base radio on a Heltec Mesh Node T096 (board file: firmware/boards/heltec). The shared board HAL wants a GPS
+ * supply pin and a buzzer: the base switches the GPS off at boot and never sounds the buzzer, which here is the
+ * green LED. Pins from Meshtastic's variant, unverified on a board.
+ */
+/ {
+	zephyr,user {
+		/* UC6580 supply enable, active low (GPS_EN P0.06) */
+		gnss-enable-gpios = <&gpio0 6 GPIO_ACTIVE_LOW>;
+	};
+	aliases {
+		buzzer0 = &pwm_led0;
+	};
+};

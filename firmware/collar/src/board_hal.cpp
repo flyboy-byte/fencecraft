@@ -23,7 +23,8 @@ const struct device* const kVbatt = DEVICE_DT_GET(DT_NODELABEL(vbatt));
 const struct device* const kTemp = DEVICE_DT_GET(DT_NODELABEL(temp));
 const struct pwm_dt_spec kBuzzer = PWM_DT_SPEC_GET(DT_ALIAS(buzzer0));
 const struct gpio_dt_spec kGnssEnable = GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), gnss_enable_gpios);
-const struct gpio_dt_spec kCharging = GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), charging_gpios);
+// A board without a charger status line (the base on a Heltec T096) reads as not charging.
+const struct gpio_dt_spec kCharging = GPIO_DT_SPEC_GET_OR(DT_PATH(zephyr_user), charging_gpios, {});
 
 #if CONFIG_FC_PULSE_BOARD
 // Pulse board v1 (hardware/stimulus): pads in boards/wio_tracker_l1.overlay, INFERRED until checked on a Wio.
@@ -107,7 +108,7 @@ int BoardHal::init() {
   gnss_power(false);  // the core turns it on when it wants a fix
   if (!pwm_is_ready_dt(&kBuzzer)) fail(P_BUZZER, -ENODEV, "buzzer not ready");
   if (!device_is_ready(kVbatt)) fail(P_VBATT, -ENODEV, "battery sense not ready");
-  if (!gpio_is_ready_dt(&kCharging) || gpio_pin_configure_dt(&kCharging, GPIO_INPUT))
+  if (kCharging.port && (!gpio_is_ready_dt(&kCharging) || gpio_pin_configure_dt(&kCharging, GPIO_INPUT)))
     fail(P_CHARGER, -ENODEV, "charger status pin");
   if (!device_is_ready(kTemp)) fail(P_TEMP, -ENODEV, "temperature not ready");
 #if CONFIG_FC_PULSE_BOARD
@@ -219,7 +220,7 @@ uint8_t BoardHal::battery_pct() {
 
 bool BoardHal::charging() {
   if (failed_ & P_CHARGER) return false;
-  return gpio_pin_get_dt(&kCharging) == 1;  // active low on the board: 1 here means charging
+  return kCharging.port && gpio_pin_get_dt(&kCharging) == 1;  // active low on the board: 1 here means charging
 }
 
 uint16_t BoardHal::solar_mv() { return charging() ? 5000 : 0; }

@@ -1,0 +1,6 @@
+board:
+  name: heltec_mesh_node_t096
+  full_name: Heltec Mesh Node T096
+  vendor: heltec
+  socs:
+  - name: nrf52840
