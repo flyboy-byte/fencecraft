@@ -99,3 +99,5 @@ Compare with `t2-core-2026-12-10.md`'s two requirements: leakage ≥ 7 µH (if l
 lead stays in the plan), N·Ae against 42 turn·cm² for steel, and the ratio against the sim's 1:40. Then put the
 measured core, turns and leakage into `sim/xfmr_sat.py` and rerun the system sim with them in place of the assumed 12 µH,
 so the next T2 decision rests on a part that works in a real energiser.
+Its weight and core size against its joule rating also test `sim/t2_size.py` (150-300 g estimated for our pulse): a
+real 0.3-0.5 J transformer far lighter than that means E3 is too strict (`t2-core-2026-12-10.md`, "Size and mass").

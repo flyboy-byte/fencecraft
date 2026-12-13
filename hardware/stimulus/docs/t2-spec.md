@@ -74,7 +74,7 @@ half-sine of about 40 µs, with a quarter-period (store from full to 0 V) of abo
 | # | Item | Value | Type |
 |---|---|---|---|
 | M1 | Size, potted, without leads | ≤ 45 × 45 × 40 mm (1.8 × 1.8 × 1.6 in); 40 × 40 × 30 mm (1.6 × 1.6 × 1.2 in) wished for | TARGET |
-| M2 | Mass, potted | ≤ 100 g; less is much better (it hangs on an animal's neck) | TARGET |
+| M2 | Mass, potted | ≤ 100 g; less is much better (it hangs on an animal's neck). Our own rough estimate for E3 and I1 is 150-300 g; if E3, I1 and M1-M2 can't all be met, tell us the size and mass of the smallest part that meets E3 and I1 | TARGET |
 | M3 | Construction | fully potted (epoxy or polyurethane), sealed against water | REQUIREMENT |
 | M4 | Mounting | two M3 inserts or a flange with two M3 holes; or tell us your standard | TARGET |
 | M5 | Primary leads (2) | stranded, ≥ 1.0 mm² (17 AWG), ≥ 600 V insulation, 100 mm (4 in), tinned ends | TARGET |

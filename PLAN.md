@@ -47,7 +47,9 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
 2. **Wio tracker, no pulse (settles comms, #136):** two Wio L1s ($58; one collar, one base radio on USB, `firmware/base_l1/`) for GPS,
    current and range (SF9 vs SF8). Order list: `hardware/collar/bom.py`. Check the Wio pads (HIT, VCAP, ARM, FIRE)
    in hand against `hardware/stimulus/pinmap.csv` (INFERRED there). First thing on the bench: its GPS current (`firmware/collar/README.md`, `gps on|off`). At the same spots, log LTE signal at collar height (phone locked to LTE).
-3. **T2 reference (#137):** measure the owner's existing fence energiser. Its transformer measurements and output into a known load give v1 an electrical comparison for #50.
+3. **T2 reference (#137):** measure the owner's existing fence energiser. Its transformer measurements and output into a known load give v1 an electrical comparison for #50. Its weight also tests the
+   2026-12-13 estimate that our T2 is 150-300 g (`hardware/stimulus/sim/t2_size.py`): on top it would push the collar to ~1.0-1.3 kg
+   with its counterweight, under the throat ~0.7 kg (`docs/research/smaller-power-and-packaging-2026-12-12.md` §2).
    Gear: the owner has a Fluke 87 only, no scope and no LCR meter, and won't buy a scope. The test uses inductance ratio (L_sec/L_pri = n²),
    leakage, resistance and store-voltage drop; one handheld LCR meter (~$100, price unchecked) is the only buy. Sizing: the saturating-core
    sim says N·Ae 40-60 may do (`hardware/stimulus/docs/t2-core-2026-12-10.md`), so the stolen part is bigger than needed. Test sheet written

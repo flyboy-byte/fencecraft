@@ -48,7 +48,8 @@ pictures raise, neither decided:
 - **The base sits on a crest.** A neck that deep and narrow bends the strap about 4-10 mm away from a flat 75 mm base at its
   ends. The base needs to follow the neck (curved underside) or be shorter along the strap. Needs a real neck to size.
 - **Scale against Monil's module.** By eye against the hand in their photos it is a fraction of our 75 x 141 x 58 mm unit
-  (not measured). The T2 transformer (~45 mm cube) and the second cell drive our size.
+  (not measured). The T2 transformer and the second cell drive our size; T2 is likely 150-300 g, and on top it pushes the collar to
+  ~1.0-1.3 kg with its counterweight (2026-12-13, `../../docs/research/smaller-power-and-packaging-2026-12-12.md` §2).
 
 ## Solar and shape study (2026-12-11, PROPOSED Claude; paper only, nothing measured)
 Panel energy uses `tools/battery_budget.py` (0.5 efficiency; 0.3 as the dirty/shaded case). Typical day 46 mAh, busy day 102

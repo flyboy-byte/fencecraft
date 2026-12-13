@@ -49,11 +49,27 @@ Top unit 75 × 141 × 58 mm ≈ 613 cm³ outside (#128). Bounding boxes of what'
 | Part | Box | cm³ | Set by |
 |---|---|---:|---|
 | Pulse board v1 with film caps | 68 × 60 × 37 | 151 | 15 µF store (#121) from the 1 J ceiling (#113) |
-| T2 | ~45 cube | ~91 | no part yet; energy per pulse |
+| T2 | ~45 cube (sized 2026-12-13: 45-58 × 38-49 × 26-31 mm, below) | ~91 | no part yet; the 25 kV hot end more than the energy |
 | Two 18650 | 2 × 18 × 18 × 65 | 42 | GNSS deficit (§1) |
 | Wio L1 | ~55 × 55 × 8 (guess, unmeasured) | ~24 | off-the-shelf board |
 | P123 panel | 66 × 66 × ~3 | 13 | harvest |
 | **Sum** | | **~321** | about half the shell; the rest is walls, gaps between stacked boxes, sounder, mounts |
+
+**Update 2026-12-13 (Claude): T2 is likely 150-300 g, not ~100 g** (`hardware/stimulus/sim/t2_size.py`, a model;
+`hardware/stimulus/docs/t2-core-2026-12-10.md`, "Size and mass"). Its size is set mostly by keeping the 24.5 kV open-air
+peak off the core, so a smaller pulse barely shrinks it; holding the peak near 12 kV does. What that does to the collar
+(CALCULATED from `hardware/collar/bom.py`, whose top unit has no pulse stage, and its rule counterweight ≥ 0.9 × top;
+pulse board ~60 g, INFERRED, not weighed; before the larger v1 shell):
+
+| T2 | Top unit | Counterweight needed | Collar with strap |
+|---|---:|---:|---:|
+| on top (owner LEANING 2026-12-10) | ~450-600 g | ~410-540 g | **~1.0-1.3 kg** |
+| under the throat, as the counterweight | ~300 g | ~270-325 g (T2 + cover, little or no steel) | **~0.7-0.75 kg** |
+
+Published for scale: Nofence cattle ~1.4 kg (press), Monil 0.71 kg (`bom.py`). T2 under the throat saves ~0.3-0.5 kg
+because its steel does the counterweight's job; the cost is wires along the strap, which the v0 shape avoided on
+purpose (snag, chew, swap), and a 312 V, ~300 A pulse loop or a kV lead running the length of the strap. Weigh the
+owner's energiser transformer before redrawing anything (`hardware/stimulus/docs/t2-energiser-reference.md`).
 
 ## 3. A smaller layout, if the research items land
 Assumptions, each from a separate open item: ceiling ~0.45 J and a ceramic store (shrink note #1, #2), one board with a
