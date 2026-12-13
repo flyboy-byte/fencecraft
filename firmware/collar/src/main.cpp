@@ -124,6 +124,65 @@ void status() {
 }
 
 
+// Power bench A3 (collar-energy README): time to a fix after the GPS has been off. Before provisioning only. Prints one
+// line per fix the receiver reports, then a summary; the summary is kept in RAM so `gpstest last` reads it after the
+// USB lead goes back in (the run itself happens unplugged when the battery current is being logged).
+struct GpsTest {
+  bool done = false;
+  uint32_t ran_s = 0, first_fix_ms = 0, good_ms = 0, fixes = 0;
+  uint8_t sats = 0;
+  uint16_t hdop_x10 = 0;
+} g_gpstest;
+constexpr uint32_t kGpsTestDefaultS = 120, kGpsTestMaxS = 1800;
+constexpr uint16_t kGoodHdopX10 = 20;  // "useful" fix: HDOP under 2
+
+void print_ms(const char* what, uint32_t ms) {
+  if (ms) std::printf("%s %u.%u s", what, unsigned(ms / 1000), unsigned(ms % 1000 / 100));
+  else std::printf("%s none", what);
+}
+
+void gpstest_summary() {
+  const GpsTest& g = g_gpstest;
+  if (!g.done) {
+    std::printf("gpstest: no run yet\n");
+    return;
+  }
+  std::printf("gpstest: %u s run, %u fixes, ", unsigned(g.ran_s), unsigned(g.fixes));
+  print_ms("first fix", g.first_fix_ms);
+  print_ms(", HDOP<2", g.good_ms);
+  std::printf(", last %u sats HDOP %u.%u\n", unsigned(g.sats), unsigned(g.hdop_x10 / 10), unsigned(g.hdop_x10 % 10));
+}
+
+void gpstest(uint32_t secs) {
+  g_gpstest = GpsTest{};
+  op::GnssFix f;
+  g_hal.gnss_power(true);
+  while (g_hal.gnss_poll(f)) {}  // drop a fix left from an earlier `gps on` (polls return nothing while it is off)
+  const uint64_t t0 = g_hal.now_ms();
+  std::printf("gpstest: GPS on for %u s; s, fix, sats, HDOP, lat, lon (1e-7 deg)\n", unsigned(secs));
+  for (uint64_t now = t0; now - t0 < uint64_t(secs) * 1000; now = g_hal.now_ms()) {
+    k_msleep(100);
+    if (!g_hal.gnss_poll(f)) continue;
+    const uint32_t ms = uint32_t(g_hal.now_ms() - t0);
+    const uint16_t hdop_x10 = uint16_t(f.hdop >= 99.0f ? 990 : f.hdop * 10.0f + 0.5f);
+    GpsTest& g = g_gpstest;
+    g.sats = f.sats;
+    g.hdop_x10 = hdop_x10;
+    if (f.valid) {
+      ++g.fixes;
+      if (!g.first_fix_ms) g.first_fix_ms = ms ? ms : 1;
+      if (!g.good_ms && hdop_x10 < kGoodHdopX10) g.good_ms = ms ? ms : 1;
+    }
+    std::printf("%u.%u %s %u %u.%u %d %d\n", unsigned(ms / 1000), unsigned(ms % 1000 / 100), f.valid ? "fix" : "no",
+                unsigned(f.sats), unsigned(hdop_x10 / 10), unsigned(hdop_x10 % 10), int(f.lat_e7), int(f.lon_e7));
+  }
+  g_hal.gnss_power(false);
+  g_gpstest.ran_s = secs;
+  g_gpstest.done = true;
+  gpstest_summary();
+  std::printf("gps off\n");
+}
+
 #if CONFIG_FC_PULSE_BOARD
 // Pulse board bring-up from this console (hardware/stimulus/docs/bringup-v1.md). Only while not provisioned, so the
 // collar's own cues never share the board. `charge`, `pulse`, `ilock` and `hold` run the collar's own PulseSequencer:
@@ -273,6 +332,21 @@ void console_thread(void*, void*, void*) {
         g_hal.gnss_power(arg[1] == 'n');
         std::printf("gps %s\n", arg);
       }
+    } else if (!std::strcmp(cmd, "gpstest")) {
+      // gpstest [seconds]: GPS on, time to a fix, GPS off (power bench A3). gpstest last: the summary again.
+      char arg[8] = {0};
+      unsigned long secs = kGpsTestDefaultS;
+      const bool has_arg = std::sscanf(line, "%*s %7s", arg) == 1;
+      if (has_arg && !std::strcmp(arg, "last")) {
+        gpstest_summary();
+      } else if (g_running) {
+        std::printf("error: gpstest only before provisioning\n");
+      } else if (has_arg && (std::sscanf(arg, "%lu", &secs) != 1 || !secs || secs > kGpsTestMaxS)) {
+        std::printf("error: gpstest [seconds 1-%u, default %u] | gpstest last\n", unsigned(kGpsTestMaxS),
+                    unsigned(kGpsTestDefaultS));
+      } else {
+        gpstest(uint32_t(secs));
+      }
     } else if (!std::strcmp(cmd, "provision")) {
       StoredIdentity s{};
       if (std::sscanf(line, "provision %lu %x %lu %39s", &id, &net, &base, keyhex) != 4 || !id || net > 0xFFFF ||
@@ -341,7 +415,7 @@ void console_thread(void*, void*, void*) {
       std::printf("FIRE edge\n");
 #endif
     } else {
-      std::printf("error: unknown command (status, provision, gps; pulse board: vcap, charge, pulse, ilock, hold, run, fire, stop)\n");
+      std::printf("error: unknown command (status, provision, gps, gpstest; pulse board: vcap, charge, pulse, ilock, hold, run, fire, stop)\n");
     }
   }
 }
