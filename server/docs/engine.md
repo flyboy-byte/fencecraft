@@ -205,7 +205,8 @@ lists that animal's pulses with the fence in force at each),
 `lanes/{a}/{b}`. Tracks break after a no-fix report or 3 of the longest report interval ever set (`gap_s`). Public demo mode (`OP_PUBLIC=1`): anyone may view, and edit fences and names within a per-visitor limit;
 `POST /api/feedback` is open, `GET /api/feedback` and `/api/visitors` are owner only; collar settings stay owner only.
 Base agent (its own token): `POST /api/agent/ingest`, WebSocket `/api/agent/ws` (the engine pushes the whole
-list of what each collar should have).
+list of what each collar should have). `GET /api/agent/downlinks` returns the same list with an ETag (304 when
+unchanged), for a base that polls (`firmware/base_agent/`).
 
 ## Security as built
 One owner password, one agent token, both required (8+ characters). Login is rate limited. Session cookie is HttpOnly,

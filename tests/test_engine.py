@@ -238,6 +238,27 @@ def test_fence_delivery_pipeline(app):
     assert fs["current"]["version"] == 1 and fs["next"]["version"] == 2
 
 
+def test_polled_downlinks_match_the_websocket(app):
+    """The standalone base polls GET /api/agent/downlinks; it must see what the WebSocket sends, and 304 when nothing
+    changed."""
+    h, feed = login(app), Feed(app)
+    assert app.get("/api/agent/downlinks").status_code == 401
+    feed.send(feed.status(1000, T0))
+    app.post("/api/fences", json={"inclusion": square(), "accept_warnings": True}, headers=h)
+    r = app.get("/api/agent/downlinks", headers=AGENT)
+    assert r.status_code == 200 and r.headers["etag"]
+    with app.websocket_connect("/api/agent/ws", headers=AGENT) as ws:
+        assert ws.receive_text() == r.text
+    assert [(i["collar"], i["tag"]) for i in r.json()["items"]] == [(1000, 1)]
+    same = app.get("/api/agent/downlinks", headers={**AGENT, "If-None-Match": r.headers["etag"]})
+    assert same.status_code == 304 and same.content == b""
+    feed.send({"kind": "downlink_acked", "collar": 1000, "group": DG_FENCE, "tag": 1, "status": 0})
+    feed.send(feed.status(1001, T0 + 60))
+    changed = app.get("/api/agent/downlinks", headers={**AGENT, "If-None-Match": r.headers["etag"]})
+    assert changed.status_code == 200 and changed.headers["etag"] != r.headers["etag"]
+    assert {i["collar"] for i in changed.json()["items"]} == {1000, 1001}
+
+
 def test_an_escape_with_her_fix_inside_the_fence_waits_for_a_report_outside(app):
     """O14: the collar also gives up after three warning rounds; a fix inside her fence is GPS at the line, not news."""
     h, feed = login(app), Feed(app)

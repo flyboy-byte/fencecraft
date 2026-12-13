@@ -374,6 +374,20 @@ def create_app(settings: Settings) -> FastAPI:
             state["rev"] += 1
         return {"acked": acked}
 
+    def downlink_state(d: Database) -> str:
+        with d.connection() as conn:
+            return json.dumps({"type": "downlinks", **fences.desired_downlinks(conn)}, sort_keys=True)
+
+    # The same state as the WebSocket, for a base that polls: a cellular modem's HTTP client can't hold a socket open,
+    # and a solar base shouldn't. An unchanged state answers 304 to the ETag it already has.
+    @app.get("/api/agent/downlinks", dependencies=[Depends(agent)])
+    def agent_downlinks(request: Request, d: Database = Depends(db)):
+        text = downlink_state(d)
+        tag = '"' + hashlib.sha256(text.encode()).hexdigest()[:32] + '"'
+        if request.headers.get("if-none-match") == tag:
+            return Response(status_code=304, headers={"ETag": tag})
+        return Response(text, media_type="application/json", headers={"ETag": tag})
+
     @app.websocket("/api/agent/ws")
     async def agent_ws(ws: WebSocket):
         if not is_agent(ws.headers):
@@ -383,8 +397,7 @@ def create_app(settings: Settings) -> FastAPI:
         d = ws.app.state.db
 
         def current() -> str:
-            with d.connection() as conn:
-                return json.dumps({"type": "downlinks", **fences.desired_downlinks(conn)}, sort_keys=True)
+            return downlink_state(d)
 
         async def push():
             sent, rev, at = None, -1, 0.0

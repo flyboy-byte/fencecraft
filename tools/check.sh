@@ -12,7 +12,7 @@ log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 
 cmake -S firmware -B firmware/build -G Ninja >/dev/null && ninja -C firmware/build >/dev/null
-fw=$(firmware/build/op_tests | tail -1)
+fw="$(firmware/build/op_tests | tail -1) | base agent: $(firmware/build/base_agent/base_agent_tests | tail -1)"
 echo "firmware: $fw"
 # The same core built for the real board (Phase 2), where Zephyr is set up (tools/build_collar.sh does it once).
 if [ -d runs/zephyr/zephyr/.git ]; then
@@ -42,7 +42,7 @@ summary = re.findall(r"^=*\s*(\d+ (?:passed|failed).*?) in [\d.]+s", text, re.M)
 counts = {k: int(n) for n, k in re.findall(r"(\d+) (passed|failed|skipped|errors?)", summary[-1] if summary else "")}
 skips = re.findall(r"SKIPPED \[\d+\] (\S+): (.*)", text)
 required = [s for s in skips if re.search(r"firmware|libopsim|OP_TEST_DB|docker|database", s[1], re.I)]
-fw_ok = fw.strip().endswith("0 failed checks")
+fw_ok = all(part.strip().endswith("0 failed checks") for part in fw.split("|"))  # collar core, base agent
 board_ok = board.startswith("collar: built") or board.startswith("skipped")
 ok = code == "0" and not required and fw_ok and board_ok and counts.get("failed", 0) == 0
 receipt = {"commit": commit, "dirty_files": int(dirty), "ok": ok, "pytest_exit": int(code), "counts": counts,

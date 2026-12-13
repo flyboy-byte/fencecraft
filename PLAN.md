@@ -24,6 +24,10 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
   `docs/research/smaller-power-and-packaging-2026-12-12.md` (a low-power receiver makes one cell plausible).
   Cellular base, manufacturing, OpenCollar reuse: `docs/research/base-manufacturing-opencollar-2026-12-12.md`. Biggest
   lever is the 1 J ceiling (#113): Halter caps at 0.45 J; v1's 0.25 / 0.5 / 1.0 J levels on real cows would answer it.
+- **Standalone base (2026-12-13):** the base agent in portable C++ for a microcontroller base with no Pi
+  (`firmware/base_agent/`): outbox in flash that survives power cuts, store-then-ACK, engine sync by polling (new
+  `GET /api/agent/downlinks`). Host harness `fcbase` runs it against the real engine and the simulator. Never built
+  for a board; one chip or two is the open choice (RAM: `fcbase --sizes`).
 - **Hardware is active (#133).** Nothing bought yet. The pulse module comes first (#117).
 - **Pulse board v1** (collar size, file letter B): released to `hardware/stimulus/fab/B/` at `d5a124e` (PR #117's fixes, then the logo on the back silkscreen), **not ordered**.
   Manufacturing data checked; an experimental bench build; full voltage unproven until T1's winding capacitance is

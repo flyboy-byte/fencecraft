@@ -28,3 +28,6 @@ endif()
 
 # Gateway base: the base radio's logic as a library for a Linux host behind an off-the-shelf LoRa gateway.
 add_subdirectory(gateway)
+
+# Standalone base: the base agent's job on a microcontroller (store in flash, engine over HTTP), with a host harness.
+add_subdirectory(base_agent)

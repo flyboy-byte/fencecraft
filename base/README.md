@@ -11,6 +11,7 @@ The ranch's base station: a Raspberry Pi with a base-radio board on USB. It keep
 | `agent/radio.py` | the USB link to the base radio (COBS + CRC16; `firmware/common/include/op/base_radio.hpp`) |
 | `agent/store.py` | store-and-forward on disk |
 | `agent/core.py`, `main.py` | sync to the engine, restore radio counters after a restart |
+| `../firmware/base_agent/` | the same agent in C++ for a microcontroller base with no Pi ([README](../firmware/base_agent/README.md)) |
 
 ## Talks to
 - **Collar room:** the base radio runs the collar firmware in base-radio mode.
