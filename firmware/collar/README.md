@@ -27,9 +27,7 @@ The battery budget rests on the GPS receiver's current, and the only figures are
 2. USB unplugged (it powers the board and hides the battery current). Console over USB first to type, then unplug and read.
    If unplugging loses the console, type `gps on`, unplug, wait 2 minutes outdoors, read; plug in, `gps off`, unplug, read.
 3. Read: `gps off` (the board idle), `gps on` in the first 30 s (acquiring) and after 2 minutes under open sky (tracking).
-4. Time to a fix after the GPS has been off: `gps off`, wait (10 s to 4 h), `gpstest` (unplugged is fine; `gpstest last`
-   repeats the summary once the USB lead is back). Full side-by-side plan: `docs/research/collar-energy/bench-and-range-plan.md`.
-5. Write the numbers and the date in `docs/research/collar-energy/README.md`; `options.py` takes the tracking one.
+4. Write the three numbers and the date in `docs/research/collar-energy/README.md`; `options.py` takes the tracking one.
 
 ## Pieces
 | File | What |

@@ -70,16 +70,15 @@ phase-1 bench plan already allows stock Meshtastic for checks like this; it neve
 Our own firmware then repeats the key numbers on the Wio (and on the T096 if it wins and gets a port).
 
 ## Software before the boards arrive
-1. **`gpstest [seconds]`** on the Wio's console (done): GPS on, one line per fix (seconds since on, fix, satellites,
-   HDOP, position), then time to first fix and to HDOP under 2; `gpstest last` repeats the summary.
+1. **Time to first fix on the Wio** (PR #147): `gps on`, then `gps` alone says how many seconds the first fix took,
+   with satellites and HDOP (collar README, step 5).
 2. **`tools/ina219_log.py`** (done): CSV of mA, battery volts and running mAh, a summary line a minute.
 3. **`options.py` takes measured inputs** for each board (after the bench): tracking mA, asleep mA, the A3 curve.
 4. **T096 port: wait.** A Zephyr board file and pin map is a day of work; only worth it if the T096 wins below.
 
 ## A. Bench, one afternoon per board (INA219 in the battery lead, open sky, same spot)
 INA219 between the battery and the board's battery plug, logged from the Pi; USB unplugged (USB powers the board and
-hides the battery current). On the Wio, `gpstest` runs unplugged and `gpstest last` prints its summary after the USB
-lead goes back in.
+hides the battery current). On the Wio, `gps on` can be typed before unplugging; `gps` reads the time to first fix once the USB lead is back.
 
 | # | Test | How | Record, per board |
 |---|---|---|---|
