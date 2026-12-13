@@ -13,12 +13,12 @@ reads the PDF. Replace `[name]`. Leave out phone numbers and the home address un
 > Hi, I'm looking for the **output transformer from a battery fence energiser** (0.3-1 J class), bought as a part.
 > Our circuit: 15 µF capacitor at 312 V, SCR discharge. We need about 1:40 ratio, potted, -40 to 85 °C, small
 > (≤ 45 mm cube). Spec attached. Could you send the datasheet of your closest transformer, the price for 5 samples
-> with shipping to the USA, and prices at 100 and 1,000? Thank you, [name]
+> with shipping to the USA, and prices at 50 and 100? Thank you, [name]
 
 **2. Alibaba or LCSC: engineer at a custom transformer factory** (builds to print; asks for the hard numbers)
 > Hello, please quote a custom **potted HV pulse transformer** to the attached spec. Drive: 15 µF at 312 V, SCR,
 > ~250 A peak, ~40 µs, one direction. Ratio ~1:40, **leakage ≥ 7 µH**, primary ≤ 0.1 Ω, secondary ≤ 150 Ω,
-> secondary withstands 30 kV peak, -40 to 85 °C, ≤ 100 g. We need 5 samples with a test sheet, then 100-1,000.
+> secondary withstands 30 kV peak, -40 to 85 °C, ≤ 100 g. We need 5 samples with a test sheet, then 50-100.
 > Which core would you use, and what are the sample cost, lead time and setup fee? Thank you, [name]
 
 **3. Email: applications engineer at a US custom magnetics shop** (a price and design check; expect higher prices)
@@ -26,7 +26,7 @@ reads the PDF. Replace `[name]`. Leave out phone numbers and the home address un
 >
 > Hello, I'm building an open-source GPS livestock collar and need its fence-energiser-style output transformer.
 > 15 µF at 312 V through an SCR, ~250 A peak, ~40 µs, unidirectional flux. About 1:40, leakage ≥ 7 µH, 30 kV
-> secondary insulation, potted, -40 to 85 °C, ≤ 45 mm cube. Spec attached. Could you quote 5 prototypes and 100-1,000
+> secondary insulation, potted, -40 to 85 °C, ≤ 45 mm cube. Spec attached. Could you quote 5 prototypes and 50-100
 > units, with lead time and NRE, and tell me what you'd change? Thanks, [name]
 
 ## Alibaba, step by step
@@ -74,7 +74,7 @@ Finding these numbers is what this round is for.
 ## Comparing what comes back
 One row per supplier; the decision is the owner's.
 
-| Supplier | Existing or custom | Ratio | Leakage µH | DCR p / s Ω | Hipot | Size mm | Mass g | Sample $ + ship | Lead time | $ @100 | $ @1,000 | Setup $ | MOQ |
+| Supplier | Existing or custom | Ratio | Leakage µH | DCR p / s Ω | Hipot | Size mm | Mass g | Sample $ + ship | Lead time | $ @50 | $ @100 | Setup $ | MOQ |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 
 Then: run the best part's numbers through `../sim/xfmr_sat.py` and `../sim/system.py` before buying samples. A part

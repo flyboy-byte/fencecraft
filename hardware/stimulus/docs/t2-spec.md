@@ -93,14 +93,14 @@ half-sine of about 40 µs, with a quarter-period (store from full to 0 V) of abo
 
 ## 7. Samples, tests and quotation
 
-**Samples:** 5 pieces now. **Volume forecast:** 100, then 1,000 (no commitment).
+**Samples:** 5 pieces now. **Volume forecast:** 50-100 (no commitment).
 
 With the samples, please send for each unit (a simple table is fine):
 turns ratio; primary inductance; **leakage inductance (primary, secondary shorted) and the test frequency**;
 primary and secondary DC resistance; secondary capacitance if you can; hipot result; mass; dimensions; a photo.
 If you can fire a charged capacitor into it (a fence-energiser tester), a scope picture into 500 Ω is very welcome.
 
-Please quote: sample price and lead time; unit price at 100, 1,000 and 5,000; any tooling or setup cost; MOQ;
+Please quote: sample price and lead time; unit price at 50 and 100; any tooling or setup cost; MOQ;
 production lead time; shipping to the USA.
 
 **If you already make a fence-energiser output transformer close to this** (battery or solar energisers of 0.3-1 J
