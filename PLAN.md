@@ -24,6 +24,7 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
   `docs/research/smaller-power-and-packaging-2026-12-12.md` (a low-power receiver makes one cell plausible).
   Cellular base, manufacturing, OpenCollar reuse: `docs/research/base-manufacturing-opencollar-2026-12-12.md`. Biggest
   lever is the 1 J ceiling (#113): Halter caps at 0.45 J; v1's 0.25 / 0.5 / 1.0 J levels on real cows would answer it.
+- **Boards (owner, 2026-12-13):** buying a Wio Tracker L1 and a Heltec Mesh Node T096 (nRF52840 + SX1262 + GNSS; US 902-928 MHz SKU). The L1 runs our builds as they are; the T096 has no Zephyr board file yet (a port).
 - **Standalone base (2026-12-13):** the base agent in portable C++ for a base with no Pi (`firmware/base_agent/`):
   outbox in flash that survives power cuts, store-then-ACK, engine sync by polling (new `GET /api/agent/downlinks`).
   Two chips, PROPOSED (Claude); owner 2026-12-13: "build what u lean to". The Wio L1 radio board on a UART (`FC_AGENT_UART=y`) plus a
