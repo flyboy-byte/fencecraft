@@ -51,7 +51,8 @@ Written by `checks/run_all.py` at commit d531129. Don't edit by hand.
 | --- | --- | --- | --- | --- |
 
 ## Open
-- Hair breakdown and arc holding at 312 V: physical (T5). Decides whether the hybrid lives. Owner. Bench plan with no board
+- Hair breakdown and arc holding at 312 V: physical (T5). Decides whether the hybrid lives. Owner, 2026-12-12: the plan is
+  "more just to have", he may or may not run it; no further hybrid design work waits on it. Bench plan with no board
   (a disposable camera flash circuit + 2 HV diodes, pass/fail fixed in advance): `docs/test-t5-hair-bench.md`.
 - Delivered-energy limit beside #113 before any animal use. Owner.
 - Trigger coil: read BO-02-3 / TC-B40 specs; one MODE 90-150-0 in hand for pinout and insulation. Owner's buy.
