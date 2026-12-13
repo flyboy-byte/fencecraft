@@ -11,19 +11,20 @@ We welcome your own design choices (core, ratio, construction) if they meet the 
 ## 1. What the part does
 
 ```
- +312 V ──┬────────────┬────── P1 ─┐         ┌── hot end ──────► electrode 1 (on the animal)
-          │            │           ║primary  ║secondary (~1:40)
-     store 15 µF   freewheel       ║         ║
-       (film)       diode          ║         ║
-          │            │           │         └── S2 cold end ── 0.1 Ω sense ── ground ── electrode 2
-          │            └────── P2 ─┤
-          │                       SCR
- ground ──┴────────────────────────┘
+ +312 V ──┬───────────┬────────── P1 •┐  ┌─── hot end ───────► electrode 1 (on the animal)
+          │           │               ║  ║
+     store 15 µF  freewheel diode     ║  ║   primary : secondary ~1:40
+       (film)     (anode to ground)   ║  ║
+          │           │          P2 ──┤  └•── S2 cold end ── 0.1 Ω sense ── ground ── electrode 2
+          │           │              SCR
+ ground ──┴───────────┴───────────────┘
+      • = same polarity: P1 and S2 swing positive together
 ```
 
 A 15 µF polypropylene film capacitor charged to 312 V is discharged through the primary by an SCR. A diode across
-the primary stops the capacitor reversing, so **the core sees unidirectional flux** (one pulse direction only, every
-time). The secondary's hot end goes straight to an electrode on the animal. The cold end returns to circuit ground
+the capacitor (anode to ground) stops it reversing: once the capacitor reaches 0 V, the primary current keeps flowing
+the same way through that diode and the SCR until it dies away, so **the core sees unidirectional flux** (one pulse
+direction only, every time). The secondary's hot end goes straight to an electrode on the animal. The cold end returns to circuit ground
 through a 0.1 Ω current-sense resistor, so it sits within a few volts of the primary circuit. The pulse is a
 half-sine of about 40 µs, with a quarter-period (store from full to 0 V) of about 20 µs.
 
@@ -39,7 +40,7 @@ half-sine of about 40 µs, with a quarter-period (store from full to 0 V) of abo
 | Switch | SCR (BT151 class), rated 50 A/µs | fixed |
 | Peak primary current | 190-260 A with a load; up to ~350 A into open circuit | from our simulation |
 | Primary volt-seconds per pulse (first quarter) | 4.2 mV·s at 312 V; 4.6 mV·s at 345 V | calculated |
-| Pulse repetition | max 2 pulses per event at ≥ 5 s apart; max 20 per rolling 24 h; typical a few per week | firmware limit |
+| Pulse repetition | at most one pulse per ~2 s: the charger needs ~1.6-2 s to refill the store. Design for that rate for 1 minute; normal use is far below it | hardware limit |
 | Life | 5 years; design for ≥ 200,000 pulses | TARGET |
 
 ## 3. Electrical requirements
@@ -55,7 +56,7 @@ half-sine of about 40 µs, with a quarter-period (store from full to 0 V) of abo
 | E7 | Secondary self-capacitance | REPORT; ≤ 100 pF preferred | TARGET | sets open-circuit peak and ringing |
 | E8 | Energy delivered into 500 Ω, 15 µF at 312 V | ≥ 0.30 J; ≥ 0.35 J preferred | TARGET | our model gives ~0.39 J into 400 Ω with an ideal-ish part; real energisers deliver ~50 % of stored |
 | E9 | Open-circuit secondary peak | expected 20-25 kV | REPORT | defines the insulation below |
-| E10 | Winding start marks | dot or colour on the start of each winding | REQUIREMENT | the cold end (S2) must be identifiable |
+| E10 | **Phasing and marks** | the cold end (S2) is the secondary end **in phase with P1**: when P1 is positive with respect to P2, S2 is positive with respect to the hot end. Mark P1 and S2 (dot or colour) | REQUIREMENT | our delivery sensor reads the cold-end current in that direction only; wound the other way it reads zero |
 
 ## 4. Insulation
 

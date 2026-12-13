@@ -105,7 +105,8 @@ with leakage under 7 µH still works with an air coil in series (`t2-core-2026-1
 | DCR effects (0.1 Ω primary, 150 Ω secondary) | `../CANDIDATE.md` (sim, `output_compare.py --rpri`) |
 | 0.394 J into 400 Ω | `../archive/STATE-to-2026-12-11.md` #121 (sim) |
 | 20-25 kV open circuit | `../options/A-transformer.md` (sim, `xfmr_sat.py`), 6.8 µF store: re-check at 15 µF |
-| 2 per event, 5 s, 20 per day | `firmware/common/include/op/limits.hpp`; SPEC §7 |
+| One pulse per ~2 s, for 1 minute | `../CANDIDATE.md` charge time (sim ~1.6-2 s to 312 V); the 1 minute is PROPOSED (Claude). The firmware's dose limits are deliberately not used: they are interim and must not shape hardware (#135) |
+| S2 in phase with P1; freewheel diode across the store | `../audit/FINDINGS-B-math-claude-2026-12-12.md` M1; netlist D4 (HV, GND) |
 | ~45 mm cube, ~100 g | `t2-core-2026-12-10.md` (INFERRED from core families) |
 | 30 kV hipot, 15 kV DC 60 s, 200,000 pulses, 1 m drop, M3 mounting, lead sizes | PROPOSED (Claude), not from a test or standard: change freely |
 | Cold end S2 near ground through the 0.1 Ω shunt | `../gen/gen_sch.py` T2, R36 |
