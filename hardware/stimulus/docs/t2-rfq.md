@@ -1,82 +1,75 @@
 # T2 quotes: how to ask makers (notes for the owner)
 
-Written 2026-12-12 (Claude, PROPOSED; owner asked for a detailed spec, Alibaba notes and a short message). **Nothing
+Written 2026-12-12 (Claude, PROPOSED; owner asked for a detailed spec, Alibaba notes and a short message; 2026-12-12 evening: a 50-100 word message per kind of maker and an Alibaba walkthrough). **Nothing
 has been sent.** Outreach and spending are the owner's word only (AGENTS.md). The spec to attach:
 [t2-spec.md](t2-spec.md) (export it to PDF: `pandoc t2-spec.md -o t2-spec.pdf`, or the copy in project files).
 It replaces the 2026-12-08 draft (`../archive/transformer-inquiry-2026-12-08.md`, 6.8 µF and ferrite numbers); that file still holds the questions for the charger transformer's second source (XR6014D), not repeated here.
 
-## The short message (Alibaba chat or a quote form)
-Paste as is, with the spec PDF attached. About 90 words: suppliers answer short, numeric messages fastest.
+## Messages: one per kind of maker (50-100 words each)
+Each goes with the spec PDF attached. Short, numbers only: a sales rep forwards it to an engineer, and the engineer
+reads the PDF. Replace `[name]`. Leave out phone numbers and the home address until a supplier is chosen.
 
-> Hello. We need a custom **output pulse transformer for a small electric fence energiser** (capacitor discharge,
-> SCR). Primary: 15 µF charged to 312 V, ~250 A peak, ~40 µs pulse. Ratio about 1:40, leakage inductance ≥ 7 µH,
-> secondary insulation 30 kV peak, fully potted, -40 to 85 °C, target ≤ 45 × 45 × 40 mm and ≤ 100 g.
-> Full spec attached. We need **5 samples** now, then 100-1,000.
-> Do you already make an energiser transformer close to this? Please send its datasheet, sample price and lead
-> time, and prices at 100 / 1,000. Thank you.
+**1. Alibaba: sales rep at an electric-fence energiser factory** (they already build this part; ask for theirs first)
+> Hi, I'm looking for the **output transformer from a battery fence energiser** (0.3-1 J class), bought as a part.
+> Our circuit: 15 µF capacitor at 312 V, SCR discharge. We need about 1:40 ratio, potted, -40 to 85 °C, small
+> (≤ 45 mm cube). Spec attached. Could you send the datasheet of your closest transformer, the price for 5 samples
+> with shipping to the USA, and prices at 100 and 1,000? Thank you, [name]
 
-## The email version (winding houses, US shops)
-Subject: RFQ: potted output pulse transformer, fence-energiser type, 5 samples
+**2. Alibaba or LCSC: engineer at a custom transformer factory** (builds to print; asks for the hard numbers)
+> Hello, please quote a custom **potted HV pulse transformer** to the attached spec. Drive: 15 µF at 312 V, SCR,
+> ~250 A peak, ~40 µs, one direction. Ratio ~1:40, **leakage ≥ 7 µH**, primary ≤ 0.1 Ω, secondary ≤ 150 Ω,
+> secondary withstands 30 kV peak, -40 to 85 °C, ≤ 100 g. We need 5 samples with a test sheet, then 100-1,000.
+> Which core would you use, and what are the sample cost, lead time and setup fee? Thank you, [name]
 
-> Hello,
+**3. Email: applications engineer at a US custom magnetics shop** (a price and design check; expect higher prices)
+> Subject: RFQ: potted capacitor-discharge output transformer, 5 prototypes
 >
-> I'm building an open-source GPS livestock collar (Fencecraft) with an electric-fence-style pulse stage, and I'm
-> looking for a maker for its output transformer. Spec attached; the short version:
->
-> - Drive: 15 µF film capacitor at 312 V (345 V max) discharged by an SCR; ~250 A peak, ~40 µs half-sine, unidirectional flux
-> - Ratio ~1:40; leakage inductance ≥ 7 µH (primary, secondary shorted); primary ≤ 0.1 Ω, secondary ≤ 150 Ω
-> - Secondary to primary/core: withstand 30 kV peak pulses; hipot every unit
-> - Fully potted, -40 to 85 °C, ≤ 45 × 45 × 40 mm, ≤ 100 g
-> - 5 samples with a test sheet (ratio, L, leakage, DCR, hipot), then 100-1,000 a year
->
-> Could you quote samples and volume pricing, lead time and any setup cost? If you already make a fence-energiser
-> output transformer near this, its datasheet would be the best start.
->
-> Thanks,
-> [name]
+> Hello, I'm building an open-source GPS livestock collar and need its fence-energiser-style output transformer.
+> 15 µF at 312 V through an SCR, ~250 A peak, ~40 µs, unidirectional flux. About 1:40, leakage ≥ 7 µH, 30 kV
+> secondary insulation, potted, -40 to 85 °C, ≤ 45 mm cube. Spec attached. Could you quote 5 prototypes and 100-1,000
+> units, with lead time and NRE, and tell me what you'd change? Thanks, [name]
 
-Leave out phone numbers and the home address until a supplier is chosen.
+## Alibaba, step by step
+1. **Account.** Sign up at alibaba.com as a buyer (free). Fill in the profile's name and "company" (Fencecraft is
+   fine): suppliers answer filled-in profiles first. Use a separate email address if you want to keep spam off yours.
+2. **Search.** Type `electric fence energizer transformer` and press search. Then repeat with `fence charger
+   transformer`, `high voltage pulse transformer`, `potted high voltage transformer`.
+3. **Filter.** In the left bar (or "Filters" on the app) tick **Verified Supplier** and **Trade Assurance**. Sort by
+   relevance, not price.
+4. **Open a supplier, check four things** (the supplier's page, "Company profile" tab):
+   - Business type says **Manufacturer** (or "Custom manufacturer"), not "Trading company".
+   - **3 years or more** on Alibaba (the "3 yrs" badge by the name).
+   - Their products include **energisers, ignition coils or HV transformers**.
+   - Response rate and time are shown; prefer ≥ 80 % and ≤ 24 h.
+   Pass: add it to the list. Aim for **5-8 suppliers**: 3-5 energiser factories (message 1), 2-3 transformer
+   factories (message 2).
+5. **Make the PDF** once: `fencecraft-t2-spec.pdf` (project files, or `pandoc t2-spec.md -o t2-spec.pdf`).
+6. **Send.** On the supplier or product page press **Contact Supplier** (or "Chat now"). Paste message 1 or 2,
+   attach the PDF with the paperclip, send. Ignore "minimum order" on the product page: samples are asked separately.
+7. **Optional: post an RFQ** (top menu, "Request for Quotation"): product name "Output pulse transformer for fence
+   energiser", quantity 5 pieces, paste message 2, attach the PDF. It reaches many factories; expect generic replies.
+8. **Wait one night.** China is 14 h ahead of Central time; replies come overnight. No reply in 3 days: send the
+   follow-up below once, then drop them.
+9. **Read each reply** against the table under "Comparing what comes back" and fill in its row. Datasheet with
+   numbers = keep. "Yes we can make" with nothing attached = ask once for numbers, then drop.
+10. **Before any money:** bring the table back here. The choice of supplier and the sample order are the owner's.
+11. **Paying for samples** (once chosen): ask the rep for a **Trade Assurance order** (they create it; you pay inside
+    Alibaba, by card). Never bank wire, Western Union or PayPal outside Alibaba, whatever they say: it's the common
+    scam, and it loses the refund protection. Ask for the test sheet (ratio, inductances, resistances, hipot) before
+    they ship.
+12. **Save** each quote and datasheet in `hardware/stimulus/audit/t2-quotes/<supplier>.md`, without contact
+    details: the repo is public.
 
-## Alibaba notes
+**Follow-up** (step 8, no answer after 3 days):
+> Hi, following up on the transformer quote (spec attached again). Could you tell me whether you can make this, and
+> the sample price? Thank you, [name]
 
-**Two ways in.**
-1. **Message suppliers directly** (best): search, open 5-8 supplier pages, "Contact supplier", paste the message,
-   attach the PDF. You choose who answers.
-2. **Post a Request for Quotation (RFQ)** (alibaba.com → "Request for Quotation"): paste the message as the
-   description, attach the PDF, quantity 5 pieces. Many quotes arrive, most generic. Use it to widen the net, not
-   instead of 1.
+**Reply to a rep who answers without numbers** (step 9):
+> Thank you. Before samples, could you send the transformer's datasheet: turns ratio, primary inductance, leakage
+> inductance, winding resistances, hipot test, size and weight? Thank you, [name]
 
-**Search terms** (try each; the useful ones are energiser factories, not general transformer shops):
-`electric fence energizer transformer` · `fence charger output transformer` · `electric fence pulse transformer` ·
-`high voltage pulse transformer custom` · `potted high voltage transformer EI` · `energizer spare transformer`.
-
-**Picking suppliers** (check on the supplier page):
-- **Manufacturer**, not trading company (the tag on the page; trading companies relay questions and add delay).
-- **Verified** supplier, **Trade Assurance** offered, ≥ 3 years on Alibaba.
-- Their product list already has fence energisers or HV pulse/ignition transformers. A factory that makes whole
-  energisers knows this part best and may sell its own transformer as-is.
-- Aim for 5-8 contacts: a mix of energiser factories and custom-transformer factories.
-
-**What good replies look like.** Read each reply for these; a supplier who answers none of them is out:
-| Ask | Good sign | Bad sign |
-|---|---|---|
-| Existing part? | datasheet with ratio, inductances, hipot | "yes we can" with nothing attached |
-| Leakage (E2) | a number with the test frequency | no idea what leakage is |
-| Insulation (I1-I2) | names its hipot test and level | "30 kV no problem" without a test |
-| Samples | price, lead time, test sheet per unit | MOQ 1,000 before any sample |
-| Price | per-unit at 100 / 1,000, setup cost separate | one number for everything |
-
-**Money and safety on Alibaba.**
-- Pay **only through Alibaba with Trade Assurance**. Never by bank wire or PayPal outside the platform, whatever a
-  seller says (the common scam).
-- Expect a **sample fee plus courier** (DHL/FedEx). How much is unknown until quotes come back; that is what this
-  round finds out. US import duty on a transformer from China may add a share on top (rate not checked).
-- Ask for a **proforma invoice** before paying, and the test sheet before they ship.
-- Keep every quote and datasheet: save them in `hardware/stimulus/audit/t2-quotes/` (one file per supplier).
-  Delete the supplier contact details from anything committed: the repo is public.
-
-**Timing.** Replies usually come overnight (China is 13-14 h ahead of Central time). Samples of a custom potted part:
-expect weeks, not days (INFERRED, typical; the quotes will say).
+**Costs, unknown until quotes:** sample fee plus courier (DHL/FedEx), and possibly US import duty (rate not checked).
+Finding these numbers is what this round is for.
 
 ## Comparing what comes back
 One row per supplier; the decision is the owner's.
