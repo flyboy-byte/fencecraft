@@ -1,0 +1,7 @@
+(version 1)
+# kV pair (OUT, TS) to all other copper: IPC-2221B B4 at 7.4 kV (see gen/board_head.py)
+(rule "KV-other" (constraint clearance (min 22.8mm)) (condition "(A.hasNetclass('KV') && !B.hasNetclass('KV')) || (B.hasNetclass('KV') && !A.hasNetclass('KV'))"))
+# the main board's 312 V nets: 2.5 mm, as there
+(rule "HV-other" (constraint clearance (min 2.5mm)) (condition "A.NetName != B.NetName && !A.hasNetclass('KV') && !B.hasNetclass('KV')"))
+(rule "KV-edge" (constraint edge_clearance (min 3mm)) (condition "A.hasNetclass('KV')"))
+(rule "edge" (constraint edge_clearance (min 1mm)))

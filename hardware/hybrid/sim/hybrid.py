@@ -5,10 +5,13 @@ Research project `hardware/hybrid/` (decision #143). Self-contained: models copi
 sim/output_compare.py (2026-12-08) and changed here; nothing imports from hardware/stimulus.
 
 Circuit (gen/netlist.py):
-  store CS (12.2 uF electrolytic, ESR guessed) -> L1 6.8 uH -> 8 x US1M -> electrode 1 (OUT)
+  store CS (12.2 uF electrolytic, ESR guessed) -> L1 6.8 uH -> one CL04-12 12 kV diode -> electrode 1 (OUT)
   electrode 2 (E2) -> QA (upper SCR) -> QB (lower SCR) -> shunt -> GND   [two SCRs in series: one shorted still blocks]
   trigger: CT 150 nF held at ~170 V (TVS clamp from the store) -> QT -> MODE 90-150-0 coil
-           (Lp 3.81 uH, Ls 2.64 mH, Rp 0.12, Rs 17.75 ohm: RP Electronics listing; coupling 0.95 guessed) -> 8 x US1M -> OUT
+           (Lp 3.81 uH, Ls 2.64 mH, Rp 0.12, Rs 17.75 ohm: RP Electronics listing; coupling 0.95 guessed) -> CL04-12 -> OUT
+CL04-12 (YFW datasheet Rev 2024M1): VRRM 12 kV, IFSM 60 A, VFM <= 12 V at 450 mA. Its curve above 450 mA isn't
+published: N=20 (about 20 junctions) and Rs fitted to 12 V at 450 mA (--rs 3.8, the pessimistic case: 49 V at 6 A);
+--rs 1 is the optimistic one. Was a lumped 10 x US1M string (2026-12-12 morning).
 Switches ideal (SW model), diodes one lumped model per string. All three SCRs fire on the same edge.
 
 Usage: python3 sim/hybrid.py [--esr 5] [--c 12.2e-6] [--v 312]   -> table, sim/out/hybrid.json
@@ -21,10 +24,11 @@ arg = lambda k, d: float(sys.argv[sys.argv.index(k) + 1]) if k in sys.argv else 
 C_STORE, ESR, V0 = arg("--c", 12.2e-6), arg("--esr", 5.0), arg("--v", 312.0)
 CT, VT = 150e-9, 170.0          # trigger cap and its clamp voltage (SMBJ150A class, INF)
 LP, LS, K = 3.81e-6, 2.64e-3, 0.95
+RS_HV = arg("--rs", 3.8)        # CL04-12 series resistance, ohm (fitted, see above)
 
-MODELS = """.model SWM SW(Vt=2.5 Vh=0 Ron=0.05 Roff=1e9)
+MODELS = f""".model SWM SW(Vt=2.5 Vh=0 Ron=0.05 Roff=1e9)
 .model DSW D(Is=1e-9 Rs=0.01 N=1.5 BV=10k)
-.model DSTR D(Is=1e-9 Rs=0.08 N=12 BV=8k)
+.model DSTR D(Is=1e-9 Rs={RS_HV} N=20 BV=16.5k)
 .model DLAT D(Is=1e-12 N=0.5)"""
 
 # Skin loads sit between OUT and E2 (the real topology: the switches are in the return).

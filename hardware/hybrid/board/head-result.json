@@ -1,0 +1,10 @@
+{
+ "size_mm": [
+  42.0,
+  52.0
+ ],
+ "drc_errors": 0,
+ "unconnected": 0,
+ "kv_gap_mm": 26.52,
+ "errors": []
+}

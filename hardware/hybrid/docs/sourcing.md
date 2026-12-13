@@ -4,22 +4,24 @@ All fitted parts with an LCSC number were checked against JLCPCB's catalog snaps
 (`jlc_get_parts`): 53 distinct parts, **all found, all in stock, all allowed in Economic assembly**. Re-check live
 stock the day of any order (`jlc_stock_check`); nothing is ordered.
 
-**Parts on the board: $5.33 per board at 1-piece prices** (125 fitted lines). Hand-soldered: J2 header, J3 battery
-plug, C16 film (through-hole). Not on the board: T3 trigger coil, the electrode leads.
+**Parts: $6.97 a set at 1-piece prices** (main board + head, 2026-12-12: $5.33 with the US1M strings; $6.61 after
+the two CL04-12 and the Nichicon cap; $6.97 after the shrink pass: two 1812 MLCCs for the film, J2/J3 left out). Main board: all SMD, JLC places everything (shrink pass, 2026-12-12). Head: the two
+CL04-12 and the wires, by hand. Not on either board: the T3 coil (its leads land on the head).
 
 ## The new parts (everything else is v1's BOM, sourced there)
 | Ref | Part | LCSC | Stock | $ (1 pc) | Notes |
 |---|---|---|---|---|---|
 | C15 | FOLLON EFVD450ADA100M10C0, 10 µF 450 V, D10 × 12.5 mm | C22469984 | 1,147 | 0.18 | -40..105 °C, 5,000 h at 105 °C. ESR not listed |
-| C15B | jieerrui JVL450V2R2M6X10, 2.2 µF 450 V, D6.3 × 10.5 mm | C53446704 | 7,378 | 0.11 | -40..105 °C, 2,000 h at 105 °C. Footprint CP_Elec_6.3x9.9 as in v1's MARXE (0.6 mm taller part than the outline) |
+| C15B | Nichicon ULH2W2R2MNL1GS, 2.2 µF 450 V, D8 × 10 mm | C250885 | 1,188 | 0.57 | -40..125 °C, 4,000 h at 125 °C. Replaced the jieerrui D6.3 (C53446704): its footprint's pads sit 2.1 mm apart, under the 2.5 mm HV rule |
 | Q8, Q8B, Q9 | FUXINSEMI BT151D, 600 V, 12 A, DPAK | C967628 | 22,342 | 0.20 | v1's SCR; 3 per board |
-| DH1-10, DT1-10, DU1 | MDD US1M, 1 kV, 1 A, 30 A surge, SMA | C412437 | 1.44 M | 0.013 | basic part (no loading fee) |
+| DH1, DT1 (head) | YFW CL04-12, 12 kV, 0.5 A, 60 A surge, axial 22 × 7.5 mm (DO-722) | C41382582 | 479 | 0.54 | microwave-oven HV diode; [datasheet](https://pcbparts.dev/mcp/datasheet/C41382582) Rev 2024M1; storage -40..130 °C, operating minimum not stated. Second source: XCH CL04-12 C2982878 (71 in stock). Hand-soldered on the head |
+| DU1 | MDD US1M, 1 kV, 1 A, SMA | C412437 | 1.44 M | 0.013 | basic part |
 | D30 | hongjiacheng SMBJ150A, VBR 167 V min | C42371745 | 4,598 | 0.05 | preferred part. Second source C123818 (MDD) |
-| C16 | JURCC JWMPP85-154K630VDCP10C3, 150 nF 630 V PP film, P10 | C47279082 | 900 | 0.06 | through-hole, not reflow |
+| C16, C16B | Murata GRM43DR72J104KW01L, 100 nF 630 V X7R, 1812 | C23743 | 26,642 | 0.24 | two in parallel; at 170 V ~75 % of nominal (INF, check SimSurfing). Replaced the 150 nF film (JURCC C47279082, through-hole) in the shrink pass |
 | R205, R205B | UNI-ROYAL 1 MΩ 1206, 200 V | C17927 | 2.2 M | 0.004 | basic |
 | R32U, R33U, C13U | 22 Ω, 1 kΩ, 10 nF 0805 | C17561, C17513, C1710 | millions | | basic |
 
-Stock limits per order (one listing, one day): C16 900 → 900 boards; C15 1,147 → 1,147 boards. The scarce part
+Stock limits per order (one listing, one day): CL04-12 479 → 239 heads; C15 1,147; C15B 1,188. The scarce part
 behind every Fencecraft pulse board is v1's charger transformer, TDK ATB322524 (C249001): 2,621 in stock, **NRND**
 (Mouser lifecycle). Also NRND/obsolete per DigiKey: Samsung CL21A226MAQNNNE 22 µF (C45783, 4.2 M in stock). Both
 are v1's choices, inherited.

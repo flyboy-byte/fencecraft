@@ -12,22 +12,24 @@ and the 312 V store then delivers its energy straight through that spark. The st
 |---|---|---|
 | Store | 15 µF film, 18 cm³, 24.5 mm tall | 12.2 µF SMD electrolytics, ~3 cm³, 12.5 mm tall |
 | Stored at 312 V / worst ceiling | 0.73 J / 0.98 J | 0.594 J / 0.871 J (under #113's 1 J) |
-| Into a 400 Ω cow load | ~0.30-0.35 J (41-48 %, sim, guessed T2) | **0.565 J (95 %)** (sim) |
-| Into 50 Ω (wet) / 2 kΩ (dry) | 0.022 / 0.285 J | 0.516 / 0.569 J |
+| Into a 400 Ω cow load | ~0.30-0.35 J (41-48 %, sim, guessed T2) | **0.546 J (92 %)** (sim) |
+| Into 50 Ω (wet) / 2 kΩ (dry) | 0.022 / 0.285 J | 0.470 / 0.554 J |
 | Output magnetics | T2, ~45 mm cube, custom, unsourced | trigger coil MODE 90-150-0 (catalog), small |
-| Board, unrouted, 60 mm strip | 62 × 53 mm + off-board T2 | **62 × 65 mm**, kV strings in the trigger head; 62 × 120 mm with them on the board |
-| Pulse stage volume (INF) | ~240 cm³ | ~60-75 cm³ |
-| Parts on the board | $4.55 | $5.33 (JLC 1-piece, 2026-12-12) |
-| Switch shorted while charging | no DC (transformer) | **0.000 mA** with the series SCR pair (19.3 mA with one SCR) |
+| Boards | 68 × 60 mm + off-board T2 | main 70 × 74 mm (2.8 × 2.9 in) + potted trigger head 42 × 52 mm (1.7 × 2.0 in) |
+| Parts | $4.55 + T2 | $6.97 a set + the coil ($2.90) (JLC 1-piece, 2026-12-12) |
+| Switch shorted while charging | no DC (transformer) | **0.000 mA** with the series SCR pair (16.4 mA with one SCR) |
 
-Sim numbers: `sim/hybrid.py` (ngspice, switches ideal, coil coupling and diode strings guessed). Board size:
-`gen/pack.py` (real footprints, unrouted). v1 numbers: the v1 room's `BLOCKS.md` B9.
+Sim numbers: `sim/hybrid.py` (ngspice, switches ideal, coil coupling guessed, the 12 kV diodes bracketed). Boards:
+`gen/board_main.py` (placed and autorouted as v1) and `gen/board_head.py` (hand-routed). v1 numbers: the v1 room's
+`BLOCKS.md` B9. Small-animal collar cost: `smallcollar/bom.py`.
 
 ## Where it could matter most: small animals (LEANING, owner 2026-12-12)
 Owner: "Where this could become super interesting is for smaller animals … what's limiting putting it on a pig or a
 sheep in mass is cost. You can put a $300–$400 collar on a cow and it makes sense, but if the collar costs as much as
 the animal on the market, then it's a little harder to justify." A separate small-animal collar, not a cattle change.
 Notes (Claude, 2026-12-12):
+- **Costed (`smallcollar/bom.py`, mostly estimates):** about $93 finished at ~100 with the pulse stage, vs the cattle
+  collar's $99 without one; ~$83 with our own brain board instead of the Wio (not designed). 356 g vs Nofence sheep 510 g.
 - The pulse stage isn't where a collar's money goes: `../collar/bom.py` puts the cattle collar at $81 of parts at 100,
   mostly the Wio L1 ($24), cells ($8), shell ($15), solar ($10), strap ($9). What the hybrid removes is T2 (custom,
   unsourced, ~45 mm cube) and the 18 cm³ film store, so the pulse stage fits inside a small top unit at all.
@@ -55,7 +57,10 @@ Notes (Claude, 2026-12-12):
 ```sh
 python3 gen/netlist.py   # netlist + BOM + self-check
 python3 sim/hybrid.py    # delivery, faults (~2 min; --esr, --c, --v to vary)
-python3 gen/pack.py      # board size from footprints (needs KiCad's pcbnew)
+python3 gen/board_main.py auto 70 74   # main board: place, Freerouting, finish (~1 h; needs pcbnew, java)
+python3 gen/board_fixup.py             # then: 0.2 mm finisher for what is left, GND islands stitched
+python3 gen/board_head.py              # trigger head: placed, routed, DRC, kV gap measured
+python3 smallcollar/bom.py             # small-animal collar cost next to the cattle collar's
 ```
 
 ## Rules for this room

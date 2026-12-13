@@ -1,1 +1,4 @@
 __pycache__/
+checks/out/
+board/*.kicad_prl
+board/*.ses

@@ -96,9 +96,10 @@ hardware, circuits and business; enclosure research (done as `hardware/collar/` 
 (leaning).
 
 ## Research, separate from the product path
-- **Hybrid pulse board (#143), `hardware/hybrid/`:** no output transformer; 0.594 J stored delivers 0.565 J into 400 Ω
-  (sim), board ~62 × 65 mm, $5.33 of parts, all in stock at JLC except the trigger coil (MODE 90-150-0, elsewhere).
-  Lives or dies on whether a few kV breaks cattle hair (bench test T5). Never carried into v1. State: its `STATE.md`.
+- **Hybrid pulse board (#143), `hardware/hybrid/`:** no output transformer; 0.594 J stored delivers ~0.55 J into 400 Ω
+  (sim). Two boards laid out from code: main (≤ 442 V) and a potted trigger head (two 12 kV diodes, the coil). ~$6.97
+  of parts + a $2.90 coil. Sheep/goat collar costed (`smallcollar/bom.py`, LEANING). Lives or dies on whether a few
+  kV breaks cattle hair (bench test T5). Never carried into v1. State: its `STATE.md`.
 
 ## Later
 Wrapping fence v8, road sides, urgent alerts, more cow-model work (all wait for a real GPS track) · Android app
