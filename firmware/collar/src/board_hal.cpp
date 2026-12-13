@@ -23,6 +23,8 @@ const struct device* const kVbatt = DEVICE_DT_GET(DT_NODELABEL(vbatt));
 const struct device* const kTemp = DEVICE_DT_GET(DT_NODELABEL(temp));
 const struct pwm_dt_spec kBuzzer = PWM_DT_SPEC_GET(DT_ALIAS(buzzer0));
 const struct gpio_dt_spec kGnssEnable = GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), gnss_enable_gpios);
+// A rail the GNSS switch hangs off, if the board has one (the T096's Vext): switched with it.
+const struct gpio_dt_spec kGnssRail = GPIO_DT_SPEC_GET_OR(DT_PATH(zephyr_user), gnss_rail_gpios, {});
 // A board without a charger status line (the base on a Heltec T096) reads as not charging.
 const struct gpio_dt_spec kCharging = GPIO_DT_SPEC_GET_OR(DT_PATH(zephyr_user), charging_gpios, {});
 
@@ -103,7 +105,8 @@ int BoardHal::init() {
   if (!device_is_ready(kLora)) fail(P_LORA, -ENODEV, "radio not ready");
   else if (int rc = radio_mode(true)) fail(P_LORA, rc, "radio config");
   if (!device_is_ready(kGnss)) fail(P_GNSS, -ENODEV, "gnss not ready");
-  if (!gpio_is_ready_dt(&kGnssEnable) || gpio_pin_configure_dt(&kGnssEnable, GPIO_OUTPUT_INACTIVE))
+  if (!gpio_is_ready_dt(&kGnssEnable) || gpio_pin_configure_dt(&kGnssEnable, GPIO_OUTPUT_INACTIVE) ||
+      (kGnssRail.port && (!gpio_is_ready_dt(&kGnssRail) || gpio_pin_configure_dt(&kGnssRail, GPIO_OUTPUT_INACTIVE))))
     fail(P_GNSS_PM, -ENODEV, "gnss power switch");
   gnss_power(false);  // the core turns it on when it wants a fix
   if (!pwm_is_ready_dt(&kBuzzer)) fail(P_BUZZER, -ENODEV, "buzzer not ready");
@@ -148,15 +151,22 @@ void BoardHal::on_fix() {
 }
 
 // ---- GNSS ----
+namespace {
+void gnss_supply(bool on) {
+  if (kGnssRail.port) gpio_pin_set_dt(&kGnssRail, on ? 1 : 0);
+  gpio_pin_set_dt(&kGnssEnable, on ? 1 : 0);
+}
+}  // namespace
+
 void BoardHal::gnss_power(bool on) {
   gnss_on_ = on;
-  if (!(failed_ & P_GNSS_PM)) gpio_pin_set_dt(&kGnssEnable, on ? 1 : 0);  // the module's own supply
+  if (!(failed_ & P_GNSS_PM)) gnss_supply(on);  // the module's own supply
   if (failed_ & P_GNSS) return;
   int rc = pm_device_action_run(kGnss, on ? PM_DEVICE_ACTION_RESUME : PM_DEVICE_ACTION_SUSPEND);
   if (rc && rc != -EALREADY && !(failed_ & P_GNSS_PM)) {
     // Codex #90 F2: on a failed suspend the rail was already switched off above, and once P_GNSS_PM is set it is never
     // written again, so "left on" really left it off for good (no fixes, collar in SAFE). Switch it on before giving up.
-    gpio_pin_set_dt(&kGnssEnable, 1);  // the rail only: gnss_on_ still follows what the core asked for
+    gnss_supply(true);  // the rail only: gnss_on_ still follows what the core asked for
     failed_ |= P_GNSS_PM;  // it stays powered: costs battery, never a missed fix
     LOG_WRN("gnss power control: %d (left on)", rc);
   }

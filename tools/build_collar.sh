@@ -5,7 +5,8 @@
 #   FC_LORA_SF=8 tools/build_collar.sh   # another LoRa setting (also FC_LORA_BW_KHZ); collar and base must match
 #   FC_PULSE_BOARD=y tools/build_collar.sh   # the collar drives pulse board v1 (bench only; pads INFERRED, overlay)
 #   FC_AGENT_UART=y tools/build_collar.sh base   # base radio for a two-chip base: agent link on the Grove UART
-#   FC_BOARD=heltec_mesh_node_t096 tools/build_collar.sh base   # the base radio on a Heltec T096 (firmware/boards)
+#   FC_BOARD=heltec_mesh_node_t096 tools/build_collar.sh [base]   # on a Heltec T096 (firmware/boards); the collar
+#                                    # there is for bench and range tests only (no buzzer, no pulse board)
 # Output: runs/zephyr/build-collar/zephyr/zephyr.uf2 (double-tap reset on the board, copy it to the USB drive).
 # Needs: python3, cmake, ninja, dtc, curl. The compiler is the Zephyr SDK's GCC 14 (ARM only, ~100 MB, fetched once into
 # runs/zephyr/sdk). Distro arm-none-eabi-gcc 13 can't build Zephyr v4.5 (no __rbit in arm_acle.h; its newlib has no
@@ -15,7 +16,9 @@ cd "$(dirname "$0")/.."
 APP=collar; [ "${1:-}" = base ] && APP=base_l1
 BOARD=${FC_BOARD:-wio_tracker_l1}
 OUT=build-$APP; [ "$BOARD" = wio_tracker_l1 ] || OUT=build-$APP-$BOARD
-[ "$BOARD" = wio_tracker_l1 ] || [ "$APP" = base_l1 ] || { echo "collar: only the Wio Tracker L1"; exit 2; }
+case "$BOARD" in wio_tracker_l1|heltec_mesh_node_t096) ;; *) echo "$APP: no board file for $BOARD"; exit 2 ;; esac
+[ "${FC_PULSE_BOARD:-n}" = n ] || [ "$BOARD" = wio_tracker_l1 ] || { echo "collar: the pulse board pads exist only on the Wio"; exit 2; }
+AGENT_OVERLAY=agent_uart.overlay; [ "$BOARD" = wio_tracker_l1 ] || AGENT_OVERLAY=agent_uart_$BOARD.overlay
 ZEPHYR_REF=v4.5.0            # the first release with the Wio Tracker L1 board file
 top=runs/zephyr
 if [ ! -d "$top/zephyr/.git" ]; then
@@ -49,10 +52,16 @@ else
   export ZEPHYR_TOOLCHAIN_VARIANT=zephyr ZEPHYR_SDK_INSTALL_DIR="$sdk"
 fi
 export ZEPHYR_BASE="$PWD/$top/zephyr" PATH="$PWD/$top/.venv/bin:$PATH"
-(cd "$top" && west build -p auto -b "$BOARD" ../../firmware/$APP -d $OUT -- \
+# CMake keeps the compiler a build folder was made with: start that folder over when the compiler changed.
+if [ "$ZEPHYR_TOOLCHAIN_VARIANT" = zephyr ]; then cc="$sdk/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gcc"
+else cc="$GNUARMEMB_TOOLCHAIN_PATH/bin/arm-none-eabi-gcc"; fi
+pristine=auto
+was=$(sed -n 's/^CMAKE_C_COMPILER:[A-Z]*=//p' "$top/$OUT/CMakeCache.txt" 2>/dev/null)
+[ -z "$was" ] || [ "$(readlink -f "$was")" = "$(readlink -f "$cc")" ] || pristine=always
+(cd "$top" && west build -p $pristine -b "$BOARD" ../../firmware/$APP -d $OUT -- \
     -DCONFIG_FC_LORA_SF=${FC_LORA_SF:-9} -DCONFIG_FC_LORA_BW_KHZ=${FC_LORA_BW_KHZ:-500} \
     $([ "$APP" = collar ] && echo "-DCONFIG_FC_PULSE_BOARD=${FC_PULSE_BOARD:-n}") \
-    $([ "$APP" = base_l1 ] && [ "${FC_AGENT_UART:-n}" = y ] && echo "-DEXTRA_DTC_OVERLAY_FILE=$PWD/../../firmware/base_l1/boards/agent_uart.overlay") \
+    $([ "$APP" = base_l1 ] && [ "${FC_AGENT_UART:-n}" = y ] && echo "-DEXTRA_DTC_OVERLAY_FILE=$PWD/../../firmware/base_l1/boards/$AGENT_OVERLAY") \
   ) > "$top/$OUT.log" 2>&1 \
   || { tail -30 "$top/$OUT.log"; exit 1; }
 if grep -E "firmware/(collar|base_l1|common)/[^ ]*:[0-9]+:[0-9]+: (warning|error)" "$top/$OUT.log"; then

@@ -1,6 +1,8 @@
 # Fencecraft collar on a real board (Zephyr, #51). Build (see README):
 #   west build -b wio_tracker_l1 firmware/collar
 cmake_minimum_required(VERSION 3.20.0)
+# Our own board files (firmware/boards: the Heltec T096); each board's overlay is boards/<board>.overlay here.
+list(APPEND BOARD_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/..)
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(fencecraft_collar CXX C)
 

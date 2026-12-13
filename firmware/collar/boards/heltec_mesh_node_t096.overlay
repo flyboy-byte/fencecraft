@@ -1,0 +1,10 @@
+/*
+ * The collar on a Heltec Mesh Node T096 (board file: firmware/boards/heltec), for bench and range tests only. The
+ * board has no buzzer: the audio cue lights the white LED instead, so it can't cue an animal, and the pulse board
+ * pads exist only on the Wio (FC_PULSE_BOARD fails to build here). Never on a cow.
+ */
+/ {
+	aliases {
+		buzzer0 = &pwm_led0;
+	};
+};

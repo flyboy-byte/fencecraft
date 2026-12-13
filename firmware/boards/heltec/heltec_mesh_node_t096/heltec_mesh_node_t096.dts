@@ -1,8 +1,10 @@
 /*
  * Heltec Mesh Node T096: nRF52840, SX1262 behind a KCT8103L front end (~28 dBm out), UC6580 GNSS, 0.96" TFT.
- * Pins from Meshtastic's variant (variants/nrf52840/heltec_mesh_node_t096/variant.h, read 2026-12-13) and its
- * board JSON (S140 6.1.1 bootloader). Not checked against a board or Heltec's schematic: no board in hand.
- * The display, I2C buses and VEXT rail (P0.26) are left out: nothing here uses them.
+ * Pins checked against Heltec's datasheet (Mesh Node T096 Rev 1.0, "Unrouted pins") and schematic
+ * (Mesh_Node_T096_V0.2.pdf), both read 2026-12-13; bootloader (S140 6.1.1) from Meshtastic's board JSON. Not yet
+ * checked on a board. Rails: VDD_3V3 always on; Vext_3V3 (P0.26, high = on, pulled off) feeds the display and,
+ * through a second switch (P0.06, low = on), the GNSS; Vfem (P0.30, pulled on) feeds the LoRa front end.
+ * The display and I2C buses are left out: nothing here uses them.
  */
 /dts-v1/;
 #include <nordic/nrf52840_qiaa.dtsi>
@@ -20,7 +22,7 @@
 		compatible = "gpio-leds";
 		led0: led_0 {
 			gpios = <&gpio0 28 GPIO_ACTIVE_HIGH>;
-			label = "Green LED";
+			label = "White LED";
 		};
 	};
 
@@ -40,13 +42,20 @@
 		};
 	};
 
-	/* Battery on AIN1 through a divider switched by P1.15; Meshtastic's multiplier is 4.916 */
+	/* Battery on AIN1 (P0.03) through 390k over 100k (schematic R22, R23), switched on by P1.15 */
 	vbatt: vbatt {
 		compatible = "voltage-divider";
 		io-channels = <&adc 1>;
 		output-ohms = <100000>;
-		full-ohms = <491600>;
+		full-ohms = <490000>;
 		power-gpios = <&gpio1 15 GPIO_ACTIVE_HIGH>;
+	};
+
+	/* The pins firmware/collar/src/board_hal.cpp drives itself (v4.5.0's NMEA driver switches no supply). The
+	 * board has no charger status line to the nRF (the CN3165's CHRG lights an LED only). */
+	zephyr,user {
+		gnss-enable-gpios = <&gpio0 6 GPIO_ACTIVE_LOW>;
+		gnss-rail-gpios = <&gpio0 26 GPIO_ACTIVE_HIGH>;
 	};
 
 	aliases {
@@ -77,7 +86,7 @@
 	/* The front end's own supply (VFEM LDO): on from boot */
 	fem-power {
 		gpio-hog;
-		gpios = <30 GPIO_ACTIVE_HIGH>;
+		gpios = <30 GPIO_ACTIVE_HIGH>;  /* pulled on (R13 5.1M) anyway: held on here so nothing turns it off */
 		output-high;
 	};
 };

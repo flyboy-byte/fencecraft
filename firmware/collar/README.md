@@ -12,6 +12,10 @@ Output: `runs/zephyr/build-collar/zephyr/zephyr.uf2`. To flash: double-tap reset
 the USB drive it shows. `tools/check.sh` rebuilds it on any machine where Zephyr is set up and fails on a build error
 or a warning in our code.
 
+`FC_BOARD=heltec_mesh_node_t096 tools/build_collar.sh` builds it for a Heltec T096 (board file `firmware/boards/heltec`),
+for bench and range tests only: the T096 has no buzzer (the audio cue lights its LED) and no pulse board pads, so it
+never goes on a cow. Its amplifier adds ~14 dB, so the radio is set to 6 for ~20 dBm out (13 for ~27).
+
 ## Run it
 On the USB serial console (the board shows up as a USB serial port):
 ```
