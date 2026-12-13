@@ -34,6 +34,9 @@ Host only; never built for a board. Shown on the host:
   synced record (random cuts, `store_survives_power_cuts_*`).
 - **Engine link:** a lost reply, a kill -9 mid-backlog and an outage lose and repeat nothing (C++ fakes and
   `tests/test_embedded_base.py` against the real engine); a fence goes down and its delivery comes back.
+- **With the simulator** (2026-12-13, 12 min, 10 collars through `op::BaseRadio`, `fcbase` killed for 40 s once): every
+  collar's reports and 20 events in the engine, no duplicates; the fence reached all 10 and came back from flash after
+  the kill. Simulated radio, not a measurement.
 - **RAM** (`--sizes`, 64-bit host): store ~108 KB, agent ~8 KB, plus HTTP buffers. `op::BaseRadio` is another ~104 KB
   if the same chip runs the radio.
 
