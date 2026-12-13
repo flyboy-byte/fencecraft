@@ -106,7 +106,7 @@ hand-off below is the background it came from.
 ## Earlier hand-off (2026-12-08: design data round, nothing built, nothing chosen)
 - **What this is:** the Fencecraft collar pulse stage, designed six ways (output architectures A-F) on one shared front
   end, to collect data for decisions. Owner: carry all six (#116 k); lock nothing. No KiCad schematic or layout yet.
-- **Read, in order:** `DESIGN.md` (requirements and provenance), `BLOCKS.md` (every block; B9: the six architectures,
+- **Read, in order:** `archive/DESIGN-2026-12-08.md` (requirements and provenance then), `BLOCKS.md` (every block; B9: the six architectures,
   the data round, module numbers), `../../docs/decisions.md` row #116 (a-k).
 - **Code:** `gen/gen_sch.py` (parts, pins, nets, reasons; six variants; self-check), `gen/module_metrics.py`,
   `gen/gen_fp.py`; sims `sim/charger.py` and `sim/system.py` (the two checks), `sim/output_compare.py`,

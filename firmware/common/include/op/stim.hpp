@@ -1,4 +1,4 @@
-// Pulse sequencer for the SCR capacitor-discharge stage (stimulus-scope §8, hardware/stimulus/DESIGN.md §4).
+// Pulse sequencer for the SCR capacitor-discharge stage (stimulus-scope §8, hardware/stimulus/archive/DESIGN-2026-12-08.md §4).
 // Every way out of this class that is not a clean, checked FIRE ends with ARM off and no pulse.
 #pragma once
 #include <cstdint>

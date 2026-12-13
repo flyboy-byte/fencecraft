@@ -1,7 +1,7 @@
 # Bring-up plan, v1 (board B, multimeter only)
 
 Scope CHOSEN (owner, 2026-12-09): multimeter tests only; the pulse-shape test (old T10, scope and HV probe) is dropped from
-this board's plan. Adapted from the draft in `SCOPE.md` §6; corrected after audit round 2 (F2, F3, F6, F9). Read
+this board's plan. Adapted from the draft in `../archive/SCOPE-2026-11-26.md` §6; corrected after audit round 2 (F2, F3, F6, F9). Read
 `handling-v1.md` first. **v1:** this is rev A's plan (same circuit, store and J2 pin order) with v1's terminals: J2's
 pin names and J3's 1+ / 2- are printed on the **back**, by the pins; ground is J2 pin 2 (v1 has no J4). The drive is a Wio running the collar firmware (below).
 

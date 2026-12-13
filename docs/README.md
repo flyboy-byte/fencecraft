@@ -11,13 +11,13 @@ README (what it is · run it · pieces · talks to · state · docs).
 | Engine | [server/](../server/README.md) | ingest, API, fences, moves, rotations, alerts, sandboxes |
 | App | [app/](../app/README.md) | rancher's phone app (web) and the phone collar app (`app/android/`) |
 | Sim | [sim/](../sim/README.md) | ranch engine: world, cows, every room at once |
-| Hardware | [hardware/](../hardware/README.md) | pulse board (`stimulus/`, state in its `STATE.md`), collar top unit (`collar/`) |
+| Hardware | [hardware/](../hardware/README.md) | pulse board v1 (`stimulus/`, state in its `STATE.md`), hybrid pulse research prototype (`hybrid/`), collar top unit (`collar/`) |
 | Deploy | [deploy/](../deploy/README.md) | VPS and Compose |
 | Website | [site/](../site/README.md) | fencecraft.flyboybyte.com: home page, builders page, manual; `tools/deploy_site.sh` |
 | Tools | [tools/](../tools/README.md) | release, fleet digest, trials, battery budget, codecs |
 
 ## This folder
-- [decisions.md](decisions.md): the owner's active decisions.
+- [decisions.md](decisions.md): the owner's active decisions; its top says what counts as one and how the list is audited.
 - [manual.md](manual.md): how it works, in tables (collar states, pulse rules, fences, moves, alerts); built into the website.
 - [test-results.md](test-results.md): what was tested, what it found, what it changes.
 - [design-review-2026-12-08.md](design-review-2026-12-08.md): the owner's walk through each subsystem (leanings, not rulings).

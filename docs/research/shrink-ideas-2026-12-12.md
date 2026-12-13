@@ -29,7 +29,7 @@ Store needed at 312 V (E = ½CV², INFERRED): 0.45 J ≈ 9 µF, 0.2 J ≈ 4 µF,
 
 **Audit 2026-12-12 (Claude): stored is not delivered.** #113's 1 J is stored in the cap. Halter's and Nofence's figures
 don't say whether they are stored or delivered; a pulse into a cow is delivered. Our own output sim delivers 0.135 J of
-0.33 J stored into 400 Ω (~41 %) and 0.285 J into 2 kΩ (`hardware/stimulus/DESIGN.md`, output stage; linear model,
+0.33 J stored into 400 Ω (~41 %) and 0.285 J into 2 kΩ (`hardware/stimulus/archive/DESIGN-2026-12-08.md`, output stage; linear model,
 guessed parts). At ~41 %, a 1 J store delivers ~0.4 J, about Halter's 0.45 J maximum, and a 0.45 J store delivers ~0.18 J.
 So idea 1 may be smaller than it looks: matching Halter could need the store we have. T2's real transfer (#137) and
 v1's output into a known load decide it; until then compare like with like.
@@ -53,4 +53,4 @@ Guess, not computed: 1 + 2 + 3 + 5 together could take the top unit to about hal
 - **Cellular in the collar:** no size gain. An nRF9151-class chip is small and carries GNSS, but adds an LTE antenna,
   a SIM and per-fix power; #136 chose LoRa. It removes the base, not collar volume.
 - **600 V store:** a quarter of the capacitance, but the owner reversed 600 V (#116 c) and "600 V gives an easier output
-  transformer" was found wrong (`hardware/stimulus/DESIGN.md` evidence ledger).
+  transformer" was found wrong (`hardware/stimulus/archive/DESIGN-2026-12-08.md` evidence ledger).

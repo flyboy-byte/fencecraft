@@ -2,7 +2,7 @@
 """Discrete flyback charger for the collar pulse stage (current design, #116: ~312 V single rail, 0.33 J per pulse);
 first written 2026-12-08 for a 1 J / 246 V version (superseded): cycle-level ngspice runs, then charge time by integration.
 
-What it models (PROPOSED (Claude) 2026-12-08, DESIGN.md):
+What it models (PROPOSED (Claude) 2026-12-08, archive/DESIGN-2026-12-08.md):
   ARM (MCU PWM, 3.3 V) -> C_AC + R_AC (AC coupling, sets the longest on-time) -> Schmitt buffer powered from VBAT
   -> NMOS gate. NMOS drain on the TDK ATB322524 primary (7 uH, 1:10.2), secondary -> HV diode -> C_STORE.
   Peak-current cut: R_SENSE in the source; an NPN on R_SENSE pulls the buffer input low, so the pulse ends at I_LIM
@@ -14,7 +14,7 @@ Runs, each at a fixed cap voltage (the cap barely moves in 40 cycles):
   3. fault:   ARM held high (DC) -> no switching after the first pulse
 Then charge time 0 -> 0.33 J (~312 V on 6.8 uF) at VBAT 3.0 / 3.5 / 3.7 / 4.2 V by integrating dt = C V dV / P(V).
 
-Model values are datasheet or guesses, marked in DESIGN.md. Every run is checked to have finished (the .meas
+Model values are datasheet or guesses, marked in archive/DESIGN-2026-12-08.md. Every run is checked to have finished (the .meas
 results must all be present), else the script exits non-zero.
 Usage: python3 sim/charger.py [--quick]
 """

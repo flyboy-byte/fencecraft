@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rev B pulse board: the collar-size board, ordered once (#120, owner LEANING 2026-12-10). Lives in the collar's top unit.
 
-Started from sidewinderzz's collar layout (PR #80, `collar/gen_board_collar.py`, credited there), changed by Claude
+Started from sidewinderzz's collar layout (PR #80, `archive/collar-layout-pr80/gen_board_collar.py`, credited there), changed by Claude
 2026-12-10 for rev B:
 - Today's netlist: F1 (1 A fuse, net VBAT_T1 to T1) and D4 = S5MC (SMC footprint), both after his base commit.
 - Kept (owner, 2026-12-10): J2, the 6-pin bench header, and the charged lamp D20 + R400-R430 (a fourth chain row).

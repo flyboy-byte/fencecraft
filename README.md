@@ -3,7 +3,7 @@
 **An open-source virtual-fence GPS collar for cattle that you buy once and own.** Draw a fence on a map. The collar
 keeps the cow inside it with a rising tone, and only if she keeps walking out, a small capped pulse.
 
-![stage](https://img.shields.io/badge/stage-software%20live%2C%20no%20hardware-lightgrey)
+![stage](https://img.shields.io/badge/stage-pre--hardware%2C%20pulse%20board%20v1%20released-orange)
 ![species](https://img.shields.io/badge/species-cattle-6a994e)
 ![radio](https://img.shields.io/badge/radio-LoRa%20915%20MHz-blue)
 ![license](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)
@@ -47,13 +47,16 @@ What actually runs, versus what is only designed. Feature by feature: [app/docs/
 |---|---|---|
 | ✅ | **Live demo** | [demo.fencecraft.flyboybyte.com](https://demo.fencecraft.flyboybyte.com): 30 simulated cows on the real collar firmware, history playback, feedback form. Your own private ranch at [/mine](https://demo.fencecraft.flyboybyte.com/mine) |
 | ✅ | **Website** | [fencecraft.flyboybyte.com](https://fencecraft.flyboybyte.com): the pitch for ranchers, a builders page and the manual. Source in [site/](site/) |
-| ✅ | **Ranch app and engine** | Map, paddocks, rotations with lanes, herd moves, strip grazing, groups, training week, spare-collar swap, alerts, history, grazing heat map, exports |
+| ✅ | **Ranch app and engine** | Map, paddocks (import from KML/KMZ/GeoJSON), rotations with lanes, herd moves, strip grazing, groups, training week, spare-collar swap, herd and chute-day records, alerts (ntfy or web push), history, grazing heat map, exports |
 | 🚧 | **Collar firmware** | Geofence, warning state machine, hard limits, radio protocol: host-tested (`firmware/build/op_tests`), and it runs unchanged in the simulator. **Builds** for the Seeed Wio Tracker L1 (Zephyr); **never run on a board** |
 | 🚧 | **Base agent** | Tested against the simulator, including kills and restarts. Never met a real radio or a Pi |
 | 🚧 | **Herd simulator** | Cattle fitted to 17,553 days of real USDA collar data. Fence behaviour is still off target ([cow-model](sim/docs/cow-model.md)) |
-| 🚧 | **Pulse board** | Designed: schematic and layout generated from code, every part checked against its ratings, `checks/run_all.py` passing; released, **not ordered, never built**. This board is the project's go/no-go |
+| 🚧 | **Pulse board v1** | 68 × 60 mm: a ~300 V store fired by an SCR into an output transformer. Schematic and layout generated from code, every part checked against its ratings, checks passing; released, **not ordered, never built**. This board is the project's go/no-go ([what it must do](hardware/stimulus/REQUIREMENTS.md), [ready to order?](hardware/stimulus/docs/readiness-v1.md)) |
+| ❌ | **Output transformer (T2)** | Not chosen. The owner's own fence energiser is the reference to measure; a maker spec is written, nothing sent ([t2-spec](hardware/stimulus/docs/t2-spec.md)) |
+| 🚧 | **Hybrid pulse stage** | A research prototype, separate from v1: a kV trigger coil breaks the hair and the store delivers, no output transformer. Both boards routed clean; not ordered ([hardware/hybrid](hardware/hybrid/README.md)) |
 | 🚧 | **Whole-collar design** | Drawn in CAD and rendered (picture below): top unit with a solar lid and two cells, strap loop, electrodes, counterweight. Sizes are estimates; **nothing is built** |
-| ❌ | **Collar hardware** | Board chosen (Seeed Wio Tracker L1), none bought. Waiting on budget |
+| 🚧 | **Phone collar app** | An Android app that runs the collar firmware or logs GPS on a phone ([app/android](app/android/)); released, not yet installed on a phone |
+| ❌ | **Collar hardware** | Board chosen (Seeed Wio Tracker L1), none bought yet: two are the next order after the pulse board, to measure GPS current and radio range |
 | ❌ | **Bench, field or animal tests** | None |
 
 <p align="center">
@@ -84,8 +87,9 @@ Server (Pi or cloud): engine -> PostgreSQL/PostGIS -> API -> phone app, alerts
 
 <br>
 
-Every choice, who made it and why: [docs/decisions.md](docs/decisions.md) (active decisions only). Nothing is
-locked: owner choices are marked CHOSEN, his ideas LEANING, an agent's suggestions PROPOSED.
+The owner's decisions, who made each and why: [docs/decisions.md](docs/decisions.md) (only the ones that steer work now;
+small things live with the work). Nothing is locked: owner choices are marked CHOSEN, his ideas LEANING, an agent's
+suggestions PROPOSED.
 
 | Chosen by the owner | Still open |
 |---|---|
@@ -94,6 +98,7 @@ locked: owner choices are marked CHOSEN, his ideas LEANING, an agent's suggestio
 | Collar board: Seeed Wio Tracker L1; Zephyr | Base power at the antenna site |
 | LoRa, US 915 MHz, 500 kHz channel | Enclosure, strap and electrodes (wait for real hardware) |
 | Pulse: ~300 V store into an output transformer, 1 J stored | Whether LoRa range and LTE signal hold at collar height on real pastures (decides the comms design) |
+| The hybrid pulse stage stays separate research | How the collar cues beyond the basic boundary rule, and how many pulses: open until hardware |
 | Comms: LoRa collars, one cellular-connected base per ranch | |
 | Top unit: one 0.6 W solar panel and two cells, no bigger | |
 | Reuse open projects before building | |
@@ -130,6 +135,7 @@ Welcome, from people and from AI agents.
 | Review or audit (any model, any person) | [docs/audits/README.md](docs/audits/README.md): what kind of review helps, the report template, a paste-ready prompt |
 | Report one problem | Open an issue with the **Finding** template |
 | Change the website | [site/README.md](site/README.md): build, rules, publish |
+| Work on the pulse board | [hardware/stimulus/README.md](hardware/stimulus/README.md): read order, checks, the state file |
 | Work as a coding agent | [AGENTS.md](AGENTS.md) |
 
 > [!WARNING]
@@ -151,12 +157,14 @@ end to end in simulation; next is the pulse board on a bench, then a collar on r
 Each room has its code, its own `docs/` and a README. Index of everything: [docs/README.md](docs/README.md).
 
 ```
-firmware/   common/ collar core + tests; sim/ simulated board; collar/ Wio L1
+firmware/   common/ collar core + tests; sim/ simulated board; collar/ Wio L1;
+            base_l1/ and gateway/ base radios
 base/       Raspberry Pi base agent
 server/     engine: ingest, database, API, fences, alerts
-app/        ranch app (PWA)
+app/        ranch app (PWA); android/ phone collar app
 sim/        herd simulator, cow model fitted to real collar data
-hardware/   stimulus/ pulse board (KiCad from code); collar/ whole-collar CAD
+hardware/   stimulus/ pulse board v1 (KiCad from code); hybrid/ pulse research;
+            collar/ top-unit CAD and BOM
 deploy/     VPS install (the live demo) and Docker Compose
 site/       the website (fencecraft.flyboybyte.com)
 tools/      codecs, release, local ranch, build helpers
@@ -170,7 +178,7 @@ docs/       cross-room docs: decisions, research, business, audits, history
 
 ## License
 
-GPL-3.0-or-later ([LICENSE](LICENSE)), chosen by the owner (decision #9). Third-party code keeps its own licence.
-Formerly called Open Pasture, which is another project's name (#10): code paths still use `open-pasture`.
+GPL-3.0-or-later ([LICENSE](LICENSE)), chosen by the owner. Third-party code keeps its own licence.
+Formerly called Open Pasture, which is another project's name: code paths still use `open-pasture`.
 
 Owner: [flyboy-byte](https://github.com/flyboy-byte). Collaborator: sidewinderzz.

@@ -2,7 +2,7 @@
 
 > **Partly superseded (2026-12-11 note):** R1's 0.45 J is now a 1 J stored ceiling (#113); there is **no hardware rate
 > limit** (R4; owner 2026-12-08: firmware limits are enough); the output is transformer only (#116). Current state:
-> `../stimulus/DESIGN.md`, `../stimulus/STATE.md`; safety layers: `SPEC.md` §7. §8's rules hold where they don't conflict.
+> `../stimulus/REQUIREMENTS.md`, `../stimulus/STATE.md`; safety layers: `SPEC.md` §7. §8's rules hold where they don't conflict.
 
 > **Status: nothing here is decided.** The owner's proposal (2026-11-26, #43 LEANING) is an SCR capacitor-discharge
 > fence charger, dialed back. Everything else is **PROPOSED (Claude)**. It scopes the problem and lists designs to start

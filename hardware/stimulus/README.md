@@ -38,10 +38,9 @@ Rev A (95 × 83 mm bench layout of the same circuit) was never ordered; its lett
 | `docs/` | v1 documents: readiness, bring-up, handling, layout brief, T2 core, cost, [flow chart](docs/flow/index.html) of how the board works; method docs (review framework, math workbook, parts method; PROPOSED) |
 | `review/`, `audit/`, `AUDIT.md` | review method, engineering audit, prompts; findings files and audit rounds (dated records) |
 | `fab/B/` | v1 as released; reaches `fab/` only through `checks/release.py` |
-| `REQUIREMENTS.md`, `parts_research.md`, `LESSONS.md`, `ORDERS.md` | owner's answers; per-part facts; mistakes caught; orders (none) |
-| `DESIGN.md`, `BLOCKS.md`, `CANDIDATE.md` | the stage spec and the block-by-block reasoning behind it (background) |
-| `collar/` | smaller layouts from PR #80 (pre-F1/D4; see its README) |
-| `SCOPE.md`, `options/`, `archive/` | original scope, the six output options (transformer chosen), rev A and older state: history |
+| `REQUIREMENTS.md`, `parts_research.md`, `LESSONS.md`, `ORDERS.md` | what v1 must do (one table, sourced); per-part facts; mistakes caught; orders (none) |
+| `BLOCKS.md`, `CANDIDATE.md` | the block-by-block reasoning and the open physical blockers (background) |
+| `options/`, `archive/` | the six output options (transformer chosen); history: original scope, the 2026-12-08 design, rev A, the PR #80 collar layout, older state |
 | `datasheets/` | local PDFs, git-ignored |
 
 ## Run it

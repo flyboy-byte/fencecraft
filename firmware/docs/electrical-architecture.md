@@ -3,7 +3,7 @@
 > **Status: PROPOSED (Claude, 2026-11-26).** Owner direction: "we're designing the electrical architecture and how it
 > gets priced together, works comms etc". This doc ties the pieces together with numbers. Detail lives in
 > `firmware-spec.md`, `protocol-spec.md`, `system-integration.md`, `hardware-architecture.md`, `hardware-options.md`
-> and `../hardware/stimulus/DESIGN.md`. Every number is **INF** (Claude's estimate) unless tagged; the Phase 1 tests
+> and `../hardware/stimulus/archive/DESIGN-2026-12-08.md`. Every number is **INF** (Claude's estimate) unless tagged; the Phase 1 tests
 > (T1-T5) replace them with measurements.
 
 ## 1. The system's electrical map
@@ -50,7 +50,7 @@ fences; SX1262 TX ~118 mA at +22 dBm (Semtech datasheet class figure); 144 STATU
 
 ## 4. Pulse board power, inside that budget
 Per pulse at max: ~0.75 J drawn from the cell (0.45 J stored at ~60%) ≈ 0.06 mAh. The LT3750 charges in well under a second
-at up to ~1 A peak from VBAT (DESIGN.md §3). Idle draw target < 5 µA (no ARM wave = charger off, comparator unpowered).
+at up to ~1 A peak from VBAT (the 2026-12-08 design, §3). Idle draw target < 5 µA (no ARM wave = charger off, comparator unpowered).
 
 ## 5. Signals and buses (collar)
 | Bus / signal | Between | Type |

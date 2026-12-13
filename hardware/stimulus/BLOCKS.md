@@ -2,7 +2,7 @@
 
 The collar pulse stage, block by block. Each block: what it must do, options, the proposed pick (PROPOSED (Claude)
 unless marked owner), a first-pass circuit with values, parts (JLC stock 2026-12-08), how it is checked, open points.
-Requirements and the design summary: [DESIGN.md](DESIGN.md). Nothing here is built or measured; circuits are first
+Requirements now: [REQUIREMENTS.md](REQUIREMENTS.md); the 2026-12-08 design summary: [archive/DESIGN-2026-12-08.md](archive/DESIGN-2026-12-08.md). Nothing here is built or measured; circuits are first
 passes for audit and for `sim/system.py`.
 
 ## Index

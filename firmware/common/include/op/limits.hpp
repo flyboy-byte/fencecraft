@@ -62,7 +62,7 @@ constexpr uint16_t ENERGY_CEILING_MJ_SHEEP = 340;
 constexpr uint16_t ENERGY_CEILING_MJ_CATTLE = 1000;  // owner 2026-12-08: 1 J stored (was 2000, 450); the cap value sets the rest
 constexpr uint16_t LEVEL_ENERGY_MJ[LEVEL_MAX + 1] = {0, 250, 500, 1000};  // owner 2026-12-08 (was 100/200/300)
 
-// Pulse sequencing (stimulus-scope §8, hardware/stimulus/DESIGN.md §4).
+// Pulse sequencing (stimulus-scope §8, hardware/stimulus/archive/DESIGN-2026-12-08.md §4).
 constexpr uint32_t GPS_STALE_CONT_MS = 30000;        // no good fix this long while the fence needs 1 Hz
 constexpr uint32_t GPS_IDLE_INTERVAL_MS = 15u * 60000u;  // fix interval when still or low on battery
 constexpr uint32_t GPS_STALE_MARGIN_MS = 120000;     // grace past the longest scheduled gap

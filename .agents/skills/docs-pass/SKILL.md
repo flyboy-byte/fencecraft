@@ -5,8 +5,9 @@ description: Organise and update the Fencecraft docs after a big build or projec
 
 # Docs pass: update and organise without breaking things
 
-Owner's rules (2026-12-01): be self-aware of where cleanup can break things; always ask with interactive questionnaires
-to narrow context; do, don't just record; restate the owner's words without adding to them.
+Owner's rules: be self-aware of where cleanup can break things; do, don't just record; restate the owner's words without
+adding to them (2026-12-01). Ask only on a real gray area: "We don't really need to ask me unless it's a real gray area"
+(2026-12-12; replaces the 2026-12-01 "always ask with questionnaires").
 
 ## 1. Know the shape
 - Rooms: `firmware/` (collar), `base/`, `server/` (engine), `app/`, `sim/`, `hardware/` (pulse board), `deploy/`; each
@@ -24,10 +25,15 @@ For each proposed move or cut, say what it touches:
 - other agents' notes and the owner's memory vault (`~/brain`), session notes, Codex audits mid-flight;
 - numbers quoted in docs (test counts, live commit, scores) that must match the code.
 
-## 3. Ask
-Use AskUserQuestion: 2-4 questions, options with the risk stated and a recommended one first, "stop here" always an
-option. Read the answers literally: "idk" means park it, not pick the default. Record a direction as one line in
-ROADMAP or a decisions row, never a new doc.
+## 3. Ask only on a real gray area
+Most moves have an obvious right answer: make it and say what you picked in the report. Ask (AskUserQuestion, 2-4
+options, risk stated, recommended first) only when the owner's own docs don't settle it and the answer changes what
+gets built. Read answers literally: "idk" means park it, not pick the default. A direction goes in ROADMAP as one line,
+or in `docs/decisions.md` only if it is a real decision (its top says what counts), never a new doc.
+
+## 3b. Audit the decisions
+At every docs pass, walk `docs/decisions.md` row by row as its top says: keep what still steers work; move built,
+replaced or merged rows whole to `docs/history/` with where they went; settle conflicts the newer row already settles.
 
 ## 4. Do it
 - Move with `git mv`, rewriting every markdown link and plain repo path in one scripted pass (map old → new; resolve

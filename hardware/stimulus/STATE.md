@@ -33,6 +33,10 @@ back here with the date and why. Exit conditions PROPOSED (Claude): stage 3 = fa
 - **Fixes applied:** TP2021 OV cut on VBAT, lighter pump, R290 on FIRE (P1-P3); D4 = S5MC (E7-1); F1 1 A fuse on the
   charger branch (E4-1); Q1 AO3422 and R35 full-terminal land (Codex CP3/CP4, 2026-12-11).
 - **No hardware rate limit** (2026-12-08): firmware limits are enough; a frozen MCU stops the ARM wave, so charging stops.
+- **Lockout at the species energy ceiling, not the charge target;** vmax and charge timeout set per collar from bring-up
+  (PROPOSED (Claude), applied 2026-12-11 on "act on assessment"; proportionality review).
+- **T2 reference first:** measure the owner's own fence energiser (transformer and output) alongside v1; buy nothing for it
+  (owner, 2026-12-11).
 - **v1 keeps the bench header J2 and the charged lamp** (2026-12-10). C1/C2 keep C45783 (2026-12-10).
 - **T2 never a jumper:** a stand-in transformer must give ≥ 7 µH series inductance (SCR 50 A/µs at 345 V, E2-2), else
   an air-core coil in the primary lead. T2 core: EI steel and nanocrystalline both open (2026-12-10).
@@ -48,7 +52,7 @@ back here with the date and why. Exit conditions PROPOSED (Claude): stage 3 = fa
 - R36 0.1 Ω shunt peak 3.9 W on ~50 µs pulses (P15, RISK accepted for v1).
 - **HIT at stage 3 (2026-12-12, `audit/FINDINGS-B-math-claude-2026-12-12.md`):** T2's secondary must be phased so S2 swings positive (M1), and 0.1 Ω may miss deliveries above ~1-2 kΩ (M2): 0.33 Ω spares on the buy list. Nothing for the order.
 - **Collar version, not v1:** no charged lamp (47 % of the HV bleed, unseen in a sealed collar; proportionality review
-  P1); collar-size layout in `collar/` (from PR #80) needs F1, S5MC D4, re-route with 2.5 mm, see `collar/README.md`;
+  P1); collar-size layout from PR #80 in `archive/collar-layout-pr80/` (never built) needs F1, S5MC D4, re-route with 2.5 mm, see its README;
   cost ideas in `docs/cost-v1-2026-12-11.md`.
 - T2 part and size; electrode anchor design. T2: measure the owner's energiser first (#137), sheet `docs/t2-energiser-reference.md` (2026-12-12). Maker spec for quotes `docs/t2-spec.md` and how to ask (Alibaba step by step, a message per kind of maker) `docs/t2-rfq.md` (2026-12-12, nothing sent: owner's word).
 
