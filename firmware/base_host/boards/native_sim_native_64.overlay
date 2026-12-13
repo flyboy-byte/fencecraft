@@ -1,0 +1,10 @@
+/* The outbox in the simulated flash's free second megabyte (the flash file is --flash=FILE). */
+&flash0 {
+	partitions {
+		fc_store_partition: partition@100000 {
+			compatible = "zephyr,mapped-partition";
+			label = "fc-store";
+			reg = <0x00100000 0x00100000>;
+		};
+	};
+};

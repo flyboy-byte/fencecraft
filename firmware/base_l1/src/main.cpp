@@ -35,7 +35,12 @@ struct StoredBase {
   uint8_t ranch_key[16];
 };
 
+// The agent link: USB by default; a hardware UART on a two-chip base (boards/agent_uart.overlay).
+#if DT_HAS_CHOSEN(fencecraft_agent_link)
+const struct device* const kUsb = DEVICE_DT_GET(DT_CHOSEN(fencecraft_agent_link));
+#else
 const struct device* const kUsb = DEVICE_DT_GET(DT_CHOSEN(zephyr_console));
+#endif
 const struct device* const kWdt = DEVICE_DT_GET(DT_ALIAS(watchdog0));
 int g_wdt = -1;
 

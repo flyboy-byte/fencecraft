@@ -29,6 +29,7 @@
 #include "base/agent.hpp"
 #include "base/engine.hpp"
 #include "base/store.hpp"
+#include "http_socket.hpp"
 
 using namespace opb;
 
@@ -82,57 +83,21 @@ class FileFlash : public Flash {
   uint32_t ss_ = 4096, n_ = 0;
 };
 
-bool split_url(const std::string& url, const char* scheme, std::string& host, std::string& port, std::string& path) {
-  const std::string s = scheme;
-  if (url.compare(0, s.size(), s)) return false;
-  std::string rest = url.substr(s.size());
-  const size_t slash = rest.find('/');
-  path = slash == std::string::npos ? "" : rest.substr(slash);
-  if (!path.empty() && path.back() == '/') path.pop_back();
-  rest = rest.substr(0, slash);
+bool split_tcp(const std::string& url, std::string& host, std::string& port) {
+  if (url.compare(0, 6, "tcp://")) return false;
+  const std::string rest = url.substr(6);
   const size_t colon = rest.rfind(':');
-  if (colon == std::string::npos) return false;
+  if (colon == std::string::npos || !colon) return false;
   host = rest.substr(0, colon);
   port = rest.substr(colon + 1);
-  return !host.empty() && !port.empty();
+  return !port.empty();
 }
 
-int connect_tcp(const std::string& host, const std::string& port, int timeout_s) {
-  addrinfo hints{}, *res = nullptr;
-  hints.ai_socktype = SOCK_STREAM;
-  if (getaddrinfo(host.c_str(), port.c_str(), &hints, &res)) return -1;
-  int fd = -1;
-  for (addrinfo* a = res; a && fd < 0; a = a->ai_next) {
-    fd = socket(a->ai_family, a->ai_socktype, a->ai_protocol);
-    if (fd < 0) continue;
-    timeval tv{timeout_s, 0};
-    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
-    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv);
-    if (connect(fd, a->ai_addr, a->ai_addrlen)) {
-      close(fd);
-      fd = -1;
-    }
-  }
-  freeaddrinfo(res);
-  return fd;
-}
-
-bool send_all(int fd, const char* p, size_t n) {
-  while (n) {
-    const ssize_t k = send(fd, p, n, MSG_NOSIGNAL);
-    if (k <= 0) return false;
-    p += k;
-    n -= size_t(k);
-  }
-  return true;
-}
-
-// HTTP/1.1, one connection per request, on its own thread so the radio is served meanwhile (as a modem's AT
-// commands or an RTOS task would be on a board). Plain HTTP only: a board's modem or TLS stack does HTTPS.
+// The engine link: http_socket.hpp's client (the one the Zephyr base host uses) on its own thread, so the radio is
+// served meanwhile (as a modem's AT commands or an RTOS task would be on a board). Plain HTTP only.
 class PosixHttp : public Transport {
  public:
-  PosixHttp(std::string host, std::string port, std::string prefix, std::string token)
-      : host_(std::move(host)), port_(std::move(port)), prefix_(std::move(prefix)), token_(std::move(token)) {}
+  explicit PosixHttp(const HttpTarget& t) : t_(t) {}
   ~PosixHttp() override {
     if (th_.joinable()) th_.join();
   }
@@ -142,7 +107,8 @@ class PosixHttp : public Transport {
     state_ = BUSY;
     th_ = std::thread([=, m = std::string(method), p = std::string(path), e = std::string(inm ? inm : "")] {
       Response r;
-      const bool ok = request(m.c_str(), p.c_str(), inm ? e.c_str() : nullptr, body, n, resp, max, r);
+      uint32_t date = 0;
+      const bool ok = http_request(t_, m.c_str(), p.c_str(), inm ? e.c_str() : nullptr, body, n, resp, max, r, &date, 10);
       result_ = r;
       state_ = ok ? DONE : FAILED;
     });
@@ -157,54 +123,7 @@ class PosixHttp : public Transport {
   }
 
  private:
-  bool request(const char* method, const char* path, const char* inm, const char* body, size_t n, char* resp,
-               size_t max, Response& out) {
-    const int fd = connect_tcp(host_, port_, 10);
-    if (fd < 0) return false;
-    std::string h = std::string(method) + " " + prefix_ + path + " HTTP/1.1\r\nHost: " + host_ + ":" + port_ +
-                    "\r\nAuthorization: Bearer " + token_ + "\r\nAccept: application/json\r\nConnection: close\r\n";
-    if (inm) h += std::string("If-None-Match: ") + inm + "\r\n";
-    if (body) h += "Content-Type: application/json\r\nContent-Length: " + std::to_string(n) + "\r\n";
-    h += "\r\n";
-    std::string got;
-    bool ok = send_all(fd, h.data(), h.size()) && (!body || send_all(fd, body, n));
-    char buf[8192];
-    while (ok) {
-      const ssize_t k = recv(fd, buf, sizeof buf, 0);
-      if (k < 0) ok = false;
-      if (k <= 0) break;
-      got.append(buf, size_t(k));
-    }
-    close(fd);
-    const size_t end = got.find("\r\n\r\n");
-    if (!ok || end == std::string::npos || got.compare(0, 9, "HTTP/1.1 ")) return false;
-    out.status = std::atoi(got.c_str() + 9);
-    std::string head = got.substr(0, end), payload = got.substr(end + 4);
-    for (auto& c : head) c = char(std::tolower(c));
-    out.etag[0] = 0;
-    if (size_t e = head.find("\r\netag: "); e != std::string::npos) {
-      const size_t s = e + 8, eol = head.find("\r\n", s);
-      std::snprintf(out.etag, sizeof out.etag, "%s", got.substr(s, eol - s).c_str());  // original case
-    }
-    if (head.find("transfer-encoding: chunked") != std::string::npos) {
-      std::string plain;
-      for (size_t at = 0;;) {
-        const size_t eol = payload.find("\r\n", at);
-        if (eol == std::string::npos) return false;
-        const size_t len = std::strtoul(payload.c_str() + at, nullptr, 16);
-        if (!len) break;
-        plain.append(payload, eol + 2, len);
-        at = eol + 2 + len + 2;
-      }
-      payload.swap(plain);
-    }
-    out.len = payload.size() < max ? payload.size() : max;
-    std::memcpy(resp, payload.data(), out.len);
-    if (payload.size() >= max) out.len = max;  // too big: EngineSync rejects it
-    return true;
-  }
-
-  std::string host_, port_, prefix_, token_;
+  HttpTarget t_;
   std::thread th_;
   std::atomic<Poll> state_{DONE};
   Response result_;
@@ -215,7 +134,7 @@ class TcpRadio : public RadioLink {
  public:
   int fd = -1;
   void write(const uint8_t* b, size_t n) override {
-    if (fd >= 0 && !send_all(fd, reinterpret_cast<const char*>(b), n)) drop();
+    if (fd >= 0 && !send_all(fd, reinterpret_cast<const char*>(b), n)) drop();  // SIGPIPE is ignored
   }
   void drop() {
     if (fd >= 0) close(fd);
@@ -248,14 +167,16 @@ int main(int argc, char** argv) {
     else { std::fprintf(stderr, "unknown argument %s\n", a.c_str()); return 2; }
   }
   const char* token = std::getenv("OP_AGENT_TOKEN");
-  std::string rh, rp, rpath, eh, ep, epath;
-  if (flash_path.empty() || !token || !split_url(radio_url, "tcp://", rh, rp, rpath) ||
-      !split_url(engine_url, "http://", eh, ep, epath)) {
+  std::string rh, rp;
+  HttpTarget target;
+  if (flash_path.empty() || !token || !split_tcp(radio_url, rh, rp) ||
+      !parse_http_url(engine_url.c_str(), token, target)) {
     std::fprintf(stderr, "usage: OP_AGENT_TOKEN=... fcbase --flash FILE [--flash-mb 2] --radio tcp://HOST:PORT "
                          "--engine http://HOST:PORT\n");
     return 2;
   }
   setvbuf(stdout, nullptr, _IOLBF, 0);  // a log line survives a kill
+  signal(SIGPIPE, SIG_IGN);  // a closed socket is an error return, not a signal
   signal(SIGINT, [](int) { g_stop = 1; });
   signal(SIGTERM, [](int) { g_stop = 1; });
 
@@ -263,7 +184,7 @@ int main(int argc, char** argv) {
   FileFlash flash;
   const uint32_t sectors = flash_mb * 256;
   StoreLayout layout;
-  layout.ckpt_sectors = 12;
+  layout.ckpt_sectors = (Store::checkpoint_bytes() + 4095) / 4096;
   layout.keep_sectors = sectors / 8 < 512 ? sectors / 8 : 512;
   layout.routine_sectors = sectors - 2 * layout.ckpt_sectors - layout.keep_sectors;
   if (layout.routine_sectors > 512) layout.routine_sectors = 512;
@@ -280,7 +201,7 @@ int main(int argc, char** argv) {
   }
   TcpRadio radio;
   Agent agent(*store, radio);
-  PosixHttp http(eh, ep, epath, token);
+  PosixHttp http(target);
   std::vector<char> out(128 * 1024), in(256 * 1024);
   EngineSync sync(*store, agent, http, out.data(), out.size(), in.data(), in.size());
   std::printf("fcbase: store %02x%02x%02x%02x..., backlog %u, next seq %u, %d downlink items\n", store->store_id()[0],
@@ -293,7 +214,7 @@ int main(int argc, char** argv) {
     const uint64_t now = now_ms();
     const uint32_t utc = uint32_t(std::time(nullptr));
     if (radio.fd < 0 && now >= radio_retry) {
-      radio.fd = connect_tcp(rh, rp, 2);
+      radio.fd = connect_tcp(rh.c_str(), rp.c_str(), 2);
       if (radio.fd >= 0) {
         std::printf("fcbase: radio connected\n");
         agent.radio_connected(utc);
@@ -326,10 +247,11 @@ int main(int argc, char** argv) {
       last_status = now;
       const auto& st = sync.stats();
       const Store::Usage u = store->usage();
-      std::printf("fcbase: backlog %u, dropped %u, uploads %u (%u failed), items sent %u, downlink updates %u, "
-                  "flash: events %u/%u reports %u/%u sectors, %u checkpoints\n",
-                  store->backlog(), store->dropped(), st.uploads, st.upload_failures, st.items_sent,
-                  st.downlink_updates, u.keep_used, u.keep_total, u.routine_used, u.routine_total, u.checkpoints);
+      std::printf("fcbase: backlog %u, dropped %u, uploads %u (%u failed), items sent %u, downlink polls %u (%u failed, "
+                  "%u unreadable), updates %u, flash: events %u/%u reports %u/%u sectors, %u checkpoints\n",
+                  store->backlog(), store->dropped(), st.uploads, st.upload_failures, st.items_sent, st.polls,
+                  st.poll_failures, st.rejected_states, st.downlink_updates, u.keep_used, u.keep_total, u.routine_used,
+                  u.routine_total, u.checkpoints);
       std::fflush(stdout);
     }
   }

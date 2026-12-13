@@ -25,7 +25,7 @@ firmware/build/base_agent/fcbase --sizes                   # RAM the parts take
 | `store.cpp` | the outbox in NOR flash: two checkpoint slots, a ring for events and acks (never dropped; full = no ACK, the collar keeps the event), a ring for reports (oldest dropped and counted when full) |
 | `agent.cpp` | `base/agent/core.py` ported: store, then confirm events; counters and reserved downlink range back to a restarted radio; downlink diff |
 | `engine.cpp` | batches up, acks, the downlink poll; non-blocking (start a request, poll it) so events keep being confirmed during a slow upload |
-| `flash.cpp` | the flash interface and `RamFlash`, a NOR model that can cut power mid-write |
+| `flash.hpp`, `ram_flash.cpp` | the flash interface; `RamFlash`, a NOR model for the tests that can cut power mid-write |
 | `host/fcbase.cpp` | the host harness: flash in a file, radio over TCP, HTTP on a thread |
 
 ## State (2026-12-13)
@@ -37,8 +37,8 @@ Host only; never built for a board. Shown on the host:
 - **With the simulator** (2026-12-13, 12 min, 10 collars through `op::BaseRadio`, `fcbase` killed for 40 s once): every
   collar's reports and 20 events in the engine, no duplicates; the fence reached all 10 and came back from flash after
   the kill. Simulated radio, not a measurement.
-- **RAM** (`--sizes`, 64-bit host): store ~108 KB, agent ~8 KB, plus HTTP buffers. `op::BaseRadio` is another ~104 KB
-  if the same chip runs the radio.
+- **RAM** (`--sizes`, 64-bit host): store ~108 KB with the default 512-collar tables, agent ~8 KB, plus HTTP buffers.
+  On an nRF52840 with a cellular stack it fits only with smaller tables: `firmware/base_host`.
 
-Needs a board: flash and UART drivers, the modem or Wi-Fi HTTP client with TLS, the clock, provisioning. Needs
-measuring: flash timing and wear, modem current and latency, power through a day.
+The board side is `firmware/base_host` (two chips, PROPOSED (Claude); owner 2026-12-13: "build what u lean to"). Needs measuring:
+flash timing and wear, modem current and latency, power through a day.

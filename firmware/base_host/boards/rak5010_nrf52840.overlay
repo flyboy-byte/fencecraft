@@ -1,0 +1,29 @@
+/*
+ * A build check on real hardware's terms: the RAK5010 (nRF52840 + Quectel BG95 LTE-M/NB-IoT modem) as the host chip.
+ * Not a chosen board. Its two UARTs: UARTE0 runs the modem (board file), UARTE1 goes to the base radio board (its
+ * pins on the board file's P1.01 TX / P1.02 RX, not checked against the RAK5010 headers); the console moves to USB.
+ * The outbox takes the internal flash's second image slot (no MCUboot): 472 KB.
+ */
+#include <../boards/common/usb/cdc_acm_serial.dtsi>
+
+/delete-node/ &slot1_partition;
+
+&flash0 {
+	partitions {
+		fc_store_partition: partition@82000 {
+			compatible = "zephyr,mapped-partition";
+			label = "fc-store";
+			reg = <0x00082000 0x00076000>;
+		};
+	};
+};
+
+&uart1 {
+	current-speed = <115200>;
+};
+
+/ {
+	chosen {
+		fencecraft,radio-link = &uart1;
+	};
+};

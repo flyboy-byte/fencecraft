@@ -16,7 +16,7 @@ fw="$(firmware/build/op_tests | tail -1) | base agent: $(firmware/build/base_age
 echo "firmware: $fw"
 # The same core built for the real board (Phase 2), where Zephyr is set up (tools/build_collar.sh does it once).
 if [ -d runs/zephyr/zephyr/.git ]; then
-  board="$(tools/build_collar.sh 2>&1 | tail -1); $(tools/build_collar.sh base 2>&1 | tail -1)"
+  board="$(tools/build_collar.sh 2>&1 | tail -1); $(tools/build_collar.sh base 2>&1 | tail -1); $(tools/build_base_host.sh 2>&1 | tail -1)"
 else
   board="skipped: Zephyr not set up (tools/build_collar.sh)"
 fi
@@ -43,7 +43,7 @@ counts = {k: int(n) for n, k in re.findall(r"(\d+) (passed|failed|skipped|errors
 skips = re.findall(r"SKIPPED \[\d+\] (\S+): (.*)", text)
 required = [s for s in skips if re.search(r"firmware|libopsim|OP_TEST_DB|docker|database", s[1], re.I)]
 fw_ok = all(part.strip().endswith("0 failed checks") for part in fw.split("|"))  # collar core, base agent
-board_ok = board.startswith("collar: built") or board.startswith("skipped")
+board_ok = board.startswith("skipped") or all(": built" in part for part in board.split(";"))  # every image built
 ok = code == "0" and not required and fw_ok and board_ok and counts.get("failed", 0) == 0
 receipt = {"commit": commit, "dirty_files": int(dirty), "ok": ok, "pytest_exit": int(code), "counts": counts,
            "skips": [{"where": w, "why": r} for w, r in skips], "required_layer_skips": len(required),

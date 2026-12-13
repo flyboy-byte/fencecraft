@@ -47,7 +47,7 @@ void Agent::send_restore(uint32_t base_fc, bool with_collars, uint32_t ceiling) 
 }
 
 void Agent::send_downlink(int i) {
-  static uint8_t m[8 + Store::kBlobArena];
+  static uint8_t m[op::kUsbMaxMsg];  // longer ones are refused below
   const DownlinkItem& it = store_.item(i);
   const uint16_t len = store_.blob_len(it.blob);  // the frame count, then each frame's type, length and payload
   if (8 + size_t(len) > op::kUsbMaxMsg) return;
@@ -61,6 +61,10 @@ void Agent::send_downlink(int i) {
 
 void Agent::radio_connected(uint32_t utc_s) {
   deframer_ = op::UsbDeframer();
+  restore_radio(utc_s);
+}
+
+void Agent::restore_radio(uint32_t utc_s) {
   send_time(utc_s);
   // Codex audit R1 (2026-12-02), as core.py: reserve a fresh counter range on disk first, so two restarts in a row
   // can never hand the radio the same start twice; always, even on a new store.
@@ -78,7 +82,7 @@ void Agent::radio_bytes(const uint8_t* data, size_t n, uint32_t utc_s) {
   int nconfirm = 0;
   bool stored = false;
   uint32_t more = 0;  // a new counter ceiling to give the radio
-  bool synced = true;
+  bool synced = true, restarted = false;
   for (size_t i = 0; i < n; ++i) {
     if (!deframer_.feed(data[i])) continue;
     const uint8_t* m = deframer_.data();
@@ -99,7 +103,10 @@ void Agent::radio_bytes(const uint8_t* data, size_t n, uint32_t utc_s) {
       status_n_ = 29;
       const uint32_t fc = get_u32(m + 25);
       const uint32_t reserved = store_.meta(Store::META_RESERVED);
-      if (reserved && fc + kFcLow >= reserved) {
+      // A counter below one already seen: the radio restarted on its own. Over USB the port reopening says so; over
+      // a UART (two-chip base) only this does. It needs its counters and downlinks back.
+      if (fc < store_.meta(Store::META_BASE_FC)) restarted = true;
+      else if (reserved && fc + kFcLow >= reserved) {
         more = (reserved > fc ? reserved : fc) + kFcRange;
         if (!store_.set_meta(Store::META_RESERVED, more)) more = 0;
       }
@@ -118,7 +125,8 @@ void Agent::radio_bytes(const uint8_t* data, size_t n, uint32_t utc_s) {
     unconfirmed_ += uint32_t(nconfirm);
     return;  // nothing is known to be durable: confirm nothing, give no counters
   }
-  if (more) send_restore(0, false, more);
+  if (restarted) restore_radio(utc_s);
+  else if (more) send_restore(0, false, more);
   // Only now is it safe to let the radio ACK the collar.
   for (int i = 0; i < nconfirm; ++i) {
     uint8_t c[7] = {op::USB_EVENT_STORED};
@@ -131,8 +139,9 @@ void Agent::radio_bytes(const uint8_t* data, size_t n, uint32_t utc_s) {
 }
 
 void Agent::poll(uint64_t now_ms, uint32_t utc_s) {
-  // Hourly: the radio counts on its own crystal between syncs (Codex #92 F1); this bounds the drift.
-  if (time_sent_ && utc_s >= time_sent_ + kTimeResyncS) send_time(utc_s);
+  // The first clock (a board learns the time from the engine's replies), then hourly: the radio counts on its own
+  // crystal between syncs (Codex #92 F1); this bounds the drift.
+  if (utc_s && (!time_sent_ || utc_s >= time_sent_ + kTimeResyncS)) send_time(utc_s);
   if (now_ms >= last_retry_ms_ + kRetryFullMs) {
     last_retry_ms_ = now_ms;
     for (int i = 0; i < store_.item_count(); ++i) {

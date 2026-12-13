@@ -1,0 +1,43 @@
+# Base host: the second chip of a two-chip base
+
+The standalone base without a Pi, as two chips. The base radio board (`firmware/base_l1`, a Wio Tracker L1) keeps
+the radio, the keys and the collars' 1 s ACK window. A second chip with a modem runs this app: the base agent
+(`firmware/base_agent`), with the outbox in flash and the engine over HTTP. They talk over a UART using the radio's
+own byte stream. Zephyr, so the same app builds for any board with a UART, a flash partition and a network.
+
+```
+ collars ))) Wio L1 radio board ==UART== host chip + modem ))) internet ))) engine
+             (base_l1, FC_AGENT_UART=y)  (this app)
+```
+
+## Build and run
+```sh
+FC_AGENT_UART=y tools/build_collar.sh base   # the radio board, agent link on its Grove pins
+tools/build_base_host.sh                     # this app for native_sim: runs on this computer
+tools/build_base_host.sh rak5010             # this app for an nRF52840 + BG95 LTE-M board (build check)
+.venv/bin/pytest -q tests/test_embedded_base.py   # native_sim build against the real engine
+```
+On native_sim, `runs/zephyr/build-base_host-ns/zephyr/zephyr.exe --flash=base.bin` starts it. The console is on
+stdin/stdout. Provision it once there:
+`fc provision http://HOST:PORT TOKEN` and `fc radio HOST:PORT` (for the simulator's `--base-port`). `fc status`
+shows its state. On a board the same commands go over the USB console.
+
+## Pieces
+| Piece | What |
+|---|---|
+| `src/main.cpp` | flash partition, radio UART (or TCP on native_sim), HTTP on its own thread, clock from the engine's `Date` header, `fc` shell commands, settings |
+| `boards/native_sim_native_64.*` | flash in a file, the host's sockets, console on stdin |
+| `boards/rak5010_nrf52840.*` | modem over PPP (Zephyr's `modem_cellular`), radio on UARTE1, console on USB, sized for 128 collars |
+| `Kconfig` | buffer and table sizes (`FC_MAX_COLLARS` sets most of the RAM) |
+
+## State (2026-12-13)
+- **Runs on native_sim** against the real engine: lost reply, kill -9 and restart from its flash file, outage,
+  fence down and delivery back, clock from the engine (`tests/test_embedded_base.py`).
+- **Builds for the RAK5010** (nRF52840, 256 KB RAM, BG95 modem): RAM 186,324 B (71%), flash 309 KB. Linker numbers,
+  with the cellular stack, USB console and shell. Sized for up to 128 collars; with the default 512-collar tables and
+  buffers it overflows RAM by 29,652 B. A build check only: it is not a chosen board, and nothing here has run on hardware.
+- **Not done:** HTTPS (Zephyr's TLS sockets), the APN set at run time, the watchdog fed, power saving, a pin-checked
+  UART between the boards.
+- **Board-specific checks:** the outbox writes each 4-byte word once between erases (records and checkpoint chunks
+  are word-aligned). Flash timing and wear on a real chip are still unmeasured. native_sim's entropy is fixed unless
+  `--seed` is given; a board needs its hardware RNG for the store id.
