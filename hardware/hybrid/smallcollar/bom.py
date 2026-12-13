@@ -8,7 +8,8 @@ counterweight, and the pulse stage included (the cattle BOM leaves it out).
     python3 hardware/hybrid/smallcollar/bom.py --json
 
 Sources: pub = a seller or maker page (date), jlc = JLC's catalog 2026-12-12 (docs/sourcing.md), est = Claude's
-estimate, meas = must be measured. Lines copied from the cattle BOM (hardware/collar/bom.py, 2026-12-07) say so.
+estimate, meas = must be measured. The source names where the one-piece price came from; ~100 prices are INF unless the
+note says otherwise (sourcing pass 2026-12-12: buzzer, cell, panel, strap). Lines copied from the cattle BOM (hardware/collar/bom.py, 2026-12-07) say so.
 Pigs are not covered: a pig's neck is about as wide as its head, so a collar slips off (INF); that is a mechanical
 question before it is a cost one.
 """
@@ -38,11 +39,15 @@ PARTS = [
          28.90, 24.00, 20.0, "pub", "cattle BOM line. The biggest single cost: a custom board is the lever (below)"),
     Part("915 MHz flexible antenna, U.FL", "LoRa", "top", 1, 4.00, 2.00, 2.0, "est", "cattle BOM line"),
     Part("Seeed Grove LIS3DHTR accelerometer", "motion, collar-off", "top", 1, 4.30, 3.90, 3.0, "pub", "cattle BOM line"),
-    Part("Piezo sounder with driver", "the audio cue", "top", 1, 3.00, 1.50, 4.0, "est", "cattle BOM line"),
-    Part("18650 Li-ion cell, protected, ~3000 mAh", "one cell, ~11 Wh (the cattle collar has two)", "top", 1,
-         9.95, 4.00, 46.0, "est", "~65 days with no sun at the firmware's ~46 mAh/day (firmware/docs/battery-estimate.md)"),
-    Part("Small ETFE solar panel, ~0.3 W, ~50 x 50 mm", "roof", "top", 1, 9.00, 5.50, 8.0, "est",
-         "half the cattle collar's 66 mm panel; Voc must stay under the L1's 5-6 V input or keep the clamp"),
+    Part("Active buzzer 12 mm, 3 V, 85 dB (Huaneng TMB12A03)", "the audio cue", "top", 1, 0.19, 0.12, 2.0, "jlc",
+         "C96222, 73,191 in stock 2026-12-12. Rated -20 C only (needs a -40 C part) and 85 dB at 10 cm: loud enough for a "
+         "sheep is a bench question"),
+    Part("18650 Li-ion cell, protected, ~3000 mAh (XTAR 3000 mAh 5 A)", "one cell, ~11 Wh (the cattle collar has two)", "top", 1,
+         7.99, 4.00, 46.0, "pub", "~65 days with no sun at the firmware's ~46 mAh/day (firmware/docs/battery-estimate.md). imrbatteries.com $7.99 sale "
+         "(2026-12-12); protected Samsung 30Q $9.99 at 18650batterystore.com, sold out"),
+    Part("ETFE solar panel 5 V 0.3 W (Adafruit 5855 / Voltaic)", "roof", "top", 1, 6.90, 5.00, 8.0, "pub",
+         "DigiKey EUR 6.40 before VAT (2026-12-12, ~$6.90); size not confirmed (the 6 V Voltaic P122 is 52 x 52 mm). Voc must "
+         "stay under the L1's 5-6 V input or keep the clamp"),
     Part("Solar input clamp", "as the cattle collar", "top", 1, 0.50, 0.15, 0.5, "est", "cattle BOM line"),
     Part("Hybrid pulse main board, assembled", "charger, 12.2 uF store, SCR pair, trigger switch", "top", 1,
          30.00, 8.50, 12.0, "est",
@@ -58,7 +63,8 @@ PARTS = [
     Part("Fasteners, inserts, O-ring, vent", "", "top", 1, 5.00, 2.50, 10.0, "est", "scaled from the cattle BOM"),
     Part("Steel counterweight, ~120 g, with cover", "keeps the top unit up", "bottom", 1, 5.00, 1.80, 130.0, "est",
          "the cattle collar's is 315 g with cover"),
-    Part("Nylon goat/sheep collar strap, 1 in", "bought strap", "strap", 1, 8.00, 4.00, 45.0, "est", ""),
+    Part("Nylon sheep/goat collar, 1 in x 30 in (Premier1 #615704)", "bought strap", "strap", 1, 4.00, 3.00, 45.0, "pub",
+         "premier1supplies.com bell collar $4.00 (2026-12-12; back-ordered on one page); mass est"),
     Part("Breakaway link", "releases in a fence", "strap", 1, 2.00, 0.80, 5.0, "est", "cattle BOM line"),
 ]
 ASSEMBLY_MIN = {"one": 100, "volume": 28}   # the cattle collar's 90 / 25 plus the head and its potting (est)

@@ -29,7 +29,7 @@ Review pages: none yet
 - kV parts on a separate potted trigger head joined by four HV wires (H1 HV, H2 T+, H3 T-, H4 GND); main board ≤ 442 V.
 - One YFW CL04-12 (12 kV, 60 A surge) per path instead of 10 × US1M (sim: ~3 % less delivered at 400 Ω).
 - C15B Nichicon ULH2W2R2MNL1GS (D8): the D6.3 part's pads were under the 2.5 mm HV rule.
-- Small-animal collar (sheep, goats), owner's idea LEANING: `smallcollar/bom.py`, ~$93 at ~100 (mostly est).
+- Small-animal collar (sheep, goats), owner's idea LEANING: `smallcollar/bom.py`, ~$90 at ~100 (6 of 15 lines sourced; the 12 mm buzzer is rated -20 C only).
 - Shrink pass (2026-12-12): J2/J3 left out (bench by a GH pigtail on J1), C16 film -> 2 x 100 nF 630 V 1812 MLCC; main board
   74 × 72 -> 70 × 74 mm. 70 × 70 placed but routed with 130+ errors (trigger loop scattered); 70 × 66 had no room for the
   2512 return resistors. The extra 4 mm of height is what lets the trigger stage sit by the link pads.

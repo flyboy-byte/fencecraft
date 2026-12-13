@@ -28,8 +28,8 @@ Owner: "Where this could become super interesting is for smaller animals … wha
 sheep in mass is cost. You can put a $300–$400 collar on a cow and it makes sense, but if the collar costs as much as
 the animal on the market, then it's a little harder to justify." A separate small-animal collar, not a cattle change.
 Notes (Claude, 2026-12-12):
-- **Costed (`smallcollar/bom.py`, mostly estimates):** about $93 finished at ~100 with the pulse stage, vs the cattle
-  collar's $99 without one; ~$83 with our own brain board instead of the Wio (not designed). 356 g vs Nofence sheep 510 g.
+- **Costed (`smallcollar/bom.py`, 6 of 15 lines sourced 2026-12-12):** about $90 finished at ~100 with the pulse stage, vs the cattle
+  collar's $99 without one; ~$80 with our own brain board instead of the Wio (not designed). 354 g vs Nofence sheep 510 g.
 - The pulse stage isn't where a collar's money goes: `../collar/bom.py` puts the cattle collar at $81 of parts at 100,
   mostly the Wio L1 ($24), cells ($8), shell ($15), solar ($10), strap ($9). What the hybrid removes is T2 (custom,
   unsourced, ~45 mm cube) and the 18 cm³ film store, so the pulse stage fits inside a small top unit at all.
