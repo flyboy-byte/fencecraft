@@ -52,6 +52,7 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
    leakage, resistance and store-voltage drop; one handheld LCR meter (~$100, price unchecked) is the only buy. Sizing: the saturating-core
    sim says N·Ae 40-60 may do (`hardware/stimulus/docs/t2-core-2026-12-10.md`), so the stolen part is bigger than needed. Test sheet written
    2026-12-12: `hardware/stimulus/docs/t2-energiser-reference.md` (Fluke-only ratio, core and output; leakage needs the LCR meter).
+   Quotes, if the owner says go: maker spec `hardware/stimulus/docs/t2-spec.md`, Alibaba notes and short message `hardware/stimulus/docs/t2-rfq.md` (nothing sent).
 4. **Inert collar mock-up print** (Codex #99, #103-#105): floor clearance, seal, antenna, strap balance, tones at the
    ear, wet and thermal; before any CAD change. Panel is chosen (#138: 1 × P123, 141 mm lid); still open: the Wio's 5 V solar input
    limit (#103 F1), so pick the clamp/charger path before the lid is frozen.

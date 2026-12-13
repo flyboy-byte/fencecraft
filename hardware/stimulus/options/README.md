@@ -16,7 +16,7 @@ what is known about each so a reviewer (owner, ChatGPT, Codex, another model) ca
 | [E-hybrid.md](E-hybrid.md) | E HYBRID | small kV trigger coil breaks the hair, energy follows at 312 V |
 | [F-split.md](F-split.md) | F SPLIT | ±312 V (624 V) store, 1:20 output transformer (custom) |
 | [interface.md](interface.md) | all | what the rest of the collar sees, whatever option is fitted |
-| [transformer-inquiry.md](transformer-inquiry.md) | A, F (+ charger) | what to ask a winding house or energiser maker |
+| [../docs/t2-spec.md](../docs/t2-spec.md), [../docs/t2-rfq.md](../docs/t2-rfq.md) | A | the maker spec and how to ask (2026-12-12); the old A/F + charger draft is in `../archive/transformer-inquiry-2026-12-08.md` |
 | [energy-decision.md](energy-decision.md) | all | how the pulse energy gets decided: a ceiling, four numbers, a rule written in advance |
 
 ## Where it stands, and where effort goes (Claude's assessment, 2026-12-08, round 8; a preference, not a choice)
@@ -66,7 +66,7 @@ low-voltage impedance measurement through the coat (no stimulus; owner's call, a
 
 | Option | State | What actually blocks it | Evidence that resolves it | Effort now |
 |---|---|---|---|---|
-| A transformer | sim pass, fewest parts (83), smallest kV board (62 × 53), no DC to the animal on a shorted SCR | the custom output transformer: losses, insulation at ~24 kV, size, mass, price; and it needs ~2× a Marx's store for the same energy into 500 Ω, so a high delivered-energy target grows it | a supplier answer or one sample, measured ([transformer-inquiry.md](transformer-inquiry.md)); not more sim | **lead** |
+| A transformer | sim pass, fewest parts (83), smallest kV board (62 × 53), no DC to the animal on a shorted SCR | the custom output transformer: losses, insulation at ~24 kV, size, mass, price; and it needs ~2× a Marx's store for the same energy into 500 Ω, so a high delivered-energy target grows it | a supplier answer or one sample, measured ([t2-spec.md](../docs/t2-spec.md)); not more sim | **lead** |
 | F split | sim pass incl. both rails; 0 mA DC on a shorted SCR (sim) | the same transformer family (1:20, bigger core) plus a second charger on an NRND part | same inquiry, as a variant | second |
 | D direct | sim pass; HIT reading weak | the requirement: does 312 V reach skin through a dry coat | the load question above | fallback, and the cheapest front-end test vehicle |
 | E hybrid | energy path sim only | does a 312 V store follow a kV-struck arc through hair; trigger coil ratings unread | arc-sustain literature (desk), then a bench arc test | parked, viable |
