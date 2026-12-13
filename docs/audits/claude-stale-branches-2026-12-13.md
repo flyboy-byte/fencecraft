@@ -75,5 +75,8 @@ Not carried forward: `codex/final-claude-handoff` (#70, unmerged), a 2026-12-04 
 2. For each branch below, check its tip still matches the SHA listed. If one moved, someone pushed after this audit: skip it and tell the owner.
 3. Delete the rest, plus this PR's own branch:
 ```sh
-git push origin --delete $(git branch -r | grep -v -e 'origin/main' -e 'origin/HEAD' -e "origin/$(git branch --show-current)" | sed 's#origin/##')
+# list from this file; remove any skipped branch from it first
+branches=$(sed -n 's/^- `\([^`]*\)` [0-9a-f]*$/\1/p' docs/audits/claude-stale-branches-2026-12-13.md)
+git push origin --delete $branches claude/project-thread-zsrmlh
 ```
+4. Report to the owner what was deleted and anything skipped.
