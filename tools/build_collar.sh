@@ -34,10 +34,17 @@ else
   sdk="$PWD/$top/sdk/zephyr-sdk-$SDK_VER"
   if [ ! -x "$sdk/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gcc" ]; then
     url=https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v$SDK_VER
-    mkdir -p "$top/sdk"
-    curl -sSfL "$url/zephyr-sdk-${SDK_VER}_linux-x86_64_minimal.tar.xz" | tar xJ -C "$top/sdk"
+    mkdir -p "$top/sdk/dl"
+    # Checked against the release's own sha256.sum before anything is unpacked
+    (cd "$top/sdk/dl" && curl -sSfLO "$url/sha256.sum" \
+      && curl -sSfLO "$url/zephyr-sdk-${SDK_VER}_linux-x86_64_minimal.tar.xz" \
+      && curl -sSfLO "$url/toolchain_gnu_linux-x86_64_arm-zephyr-eabi.tar.xz" \
+      && grep -E " (zephyr-sdk-${SDK_VER}_linux-x86_64_minimal|toolchain_gnu_linux-x86_64_arm-zephyr-eabi)\.tar\.xz$" sha256.sum \
+         | sha256sum -c --quiet -) || { echo "collar: Zephyr SDK download failed its checksum"; exit 1; }
+    tar xJf "$top/sdk/dl/zephyr-sdk-${SDK_VER}_linux-x86_64_minimal.tar.xz" -C "$top/sdk"
     mkdir -p "$sdk/gnu"
-    curl -sSfL "$url/toolchain_gnu_linux-x86_64_arm-zephyr-eabi.tar.xz" | tar xJ -C "$sdk/gnu"
+    tar xJf "$top/sdk/dl/toolchain_gnu_linux-x86_64_arm-zephyr-eabi.tar.xz" -C "$sdk/gnu"
+    rm -rf "$top/sdk/dl"
   fi
   export ZEPHYR_TOOLCHAIN_VARIANT=zephyr ZEPHYR_SDK_INSTALL_DIR="$sdk"
 fi
