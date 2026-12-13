@@ -5,6 +5,21 @@ has been sent.** Outreach and spending are the owner's word only (AGENTS.md). Th
 [t2-spec.md](t2-spec.md) (export it to PDF: `pandoc t2-spec.md -o t2-spec.pdf`, or the copy in project files).
 It replaces the 2026-12-08 draft (`../archive/transformer-inquiry-2026-12-08.md`, 6.8 µF and ferrite numbers); that file still holds the questions for the charger transformer's second source (XR6014D), not repeated here.
 
+## When to send (scope, PROPOSED Claude 2026-12-12; the owner decides)
+Asking costs nothing and commits to nothing; buying samples does. So the two are timed apart.
+
+| Step | When | Why then | Cost |
+|---|---|---|---|
+| 1. Measure the owner's energiser (#137, `t2-energiser-reference.md`) | before step 2, any free afternoon | its ratio, core and turns give the makers a real reference and let us sanity-check their replies | $0 (Fluke) |
+| 2. **Send the messages** (5-8 Alibaba suppliers, 1 US shop) | **the week v1 is ordered** | replies take days, samples take weeks (INFERRED); sending then lands samples near when v1 reaches its full-voltage tests | $0 |
+| 3. Fill the comparison table, run the best part through `sim/xfmr_sat.py` | as replies come in | a part that fails the sim is dropped before money moves | $0 |
+| 4. **Order 5 samples** from one or two suppliers | after v1 passes bring-up T0-T7 (charges, holds, dumps, fires into the 10 Ω + air-coil dummy) | if v1 fails the go/no-go (#50) the T2 spec changes, and samples bought before that may be wrong | sample fee + courier (unknown until quoted) |
+| 5. Measure the samples on v1 (★ tests, `bringup-v1.md`) | when they arrive | the first real T2 numbers | — |
+
+**Hold the send** if any of these changes first: the energy ceiling (#113: 1 J vs ~0.45 J changes the core and size),
+the store (#121), or the hybrid (#143) shows on the bench that hair breaks without a transformer. Then reissue the spec.
+**Send earlier** only if lead time turns out to be the bottleneck (a supplier says 6+ weeks for samples).
+
 ## Messages: one per kind of maker (50-100 words each)
 Each goes with the spec PDF attached. Short, numbers only: a sales rep forwards it to an engineer, and the engineer
 reads the PDF. Replace `[name]`. Leave out phone numbers and the home address until a supplier is chosen.
