@@ -56,6 +56,7 @@ Notes (Claude, 2026-12-12):
 ## Run
 ```sh
 python3 gen/netlist.py   # netlist + BOM + self-check
+python3 gen/sch.py       # KiCad schematic, 11 sheets + board/sch/schematic_hybrid.pdf, checked against the netlist
 python3 sim/hybrid.py    # delivery, faults (~2 min; --esr, --c, --v to vary)
 python3 gen/board_main.py auto 70 74   # main board: place, Freerouting, finish (~1 h; needs pcbnew, java)
 python3 gen/board_fixup.py             # then: 0.2 mm finisher for what is left, GND islands stitched

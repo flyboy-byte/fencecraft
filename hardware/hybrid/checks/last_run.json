@@ -1,9 +1,9 @@
 {
  "date": "2026-12-12",
- "git_head": "8bf0043",
+ "git_head": "d531129",
  "runner": {
   "checks/run_all.py": "ce7126eee2e9",
-  "checks/checks.json": "ba73c8139ee4",
+  "checks/checks.json": "79c033057ed7",
   "checks/kicad_check.py": "f04d8e1f280b"
  },
  "results": [
@@ -18,12 +18,21 @@
    }
   },
   {
+   "name": "Schematic matches netlist",
+   "status": "pass",
+   "summary": "schematic self-check: 66 nets, 0 problems",
+   "files": {
+    "gen/sch.py": "44838f01bf54",
+    "gen/out/netlist.json": "8f588f9afda8"
+   }
+  },
+  {
    "name": "Head board: DRC and kV gap",
    "status": "pass",
    "summary": "PASS head 42 x 52 mm: 0 DRC errors, 0 unconnected, kV gap 26.5 mm",
    "files": {
     "gen/board_head.py": "a1875165cc8c",
-    "board/head.kicad_pcb": "81c5aa83c178"
+    "board/head.kicad_pcb": "7f66cb8d1110"
    }
   },
   {
@@ -31,7 +40,7 @@
    "status": "pass",
    "summary": "DRC 0 errors (report checks/out/main-drc.json)",
    "files": {
-    "board/main.kicad_pcb": "3bc6581b6b82",
+    "board/main.kicad_pcb": "0d743d7aa60b",
     "board/main.kicad_pro": "9ca5926621c1",
     "board/main.kicad_dru": "9a92abea25ed"
    }

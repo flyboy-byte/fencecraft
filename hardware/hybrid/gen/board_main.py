@@ -436,8 +436,9 @@ def project(path):
 def silk(board, L, W, H):
     # terminal labels by the wire pads (wire by the print, never by reference): H1-H4 to the trigger head, E2 electrode 2
     P = L["P"]; xh1, yl = P["JH"][0], P["JH"][1]
-    items = [("H1 HV", xh1, yl - 2.6, 0.9), ("H2 T+", xh1 - 10, yl - 2.6, 0.9), ("H3 T-", xh1 - 20, yl - 2.6, 0.9),
-             ("H4 GND", xh1 - 30, yl - 2.6, 0.9), ("E2", P["E2"][0], yl - 2.6, 0.9)]
+    # under the pads (above them sat on Q9's tab and R39's pad once the trigger stage moved there, 2026-12-12)
+    items = [("H1 HV", xh1, yl + 2.6, 0.9), ("H2 T+", xh1 - 10, yl + 2.6, 0.9), ("H3 T-", xh1 - 20, yl + 2.6, 0.9),
+             ("H4 GND", xh1 - 30, yl + 2.6, 0.9), ("E2", P["E2"][0], yl + 2.6, 0.9)]
     for txt, x, y, h in items:
         t = pcbnew.PCB_TEXT(board); t.SetText(txt); t.SetPosition(at(x, y)); t.SetLayer(pcbnew.F_SilkS)
         t.SetTextSize(pcbnew.VECTOR2I(mm(h), mm(h))); t.SetTextThickness(mm(max(0.16, h * 0.15))); board.Add(t)
@@ -446,7 +447,7 @@ def silk(board, L, W, H):
 
 def silk_back_items(W, H):
     """Back silk: the board's name and the warning."""
-    return [("Fencecraft hybrid pulse, research (#143), not v1 - DANGER 345 V, store stays charged", W / 2, 1.6, 0.7)]
+    return [("Fencecraft hybrid pulse, research (#143), not v1 - DANGER 345 V, store stays charged", W / 2, 1.6, 0.8)]
 
 
 def silk_back(board, W, H):

@@ -1,5 +1,51 @@
 [
-  {"name": "Netlist self-check", "cmd": ["python3", "gen/netlist.py"], "files": ["gen/netlist.py", "gen/base_v1_hybrid_variant.json", "gen/base_v1_bench_parts.json"]},
-  {"name": "Head board: DRC and kV gap", "cmd": ["python3", "gen/board_head.py"], "files": ["gen/board_head.py", "board/head.kicad_pcb"]},
-  {"name": "Main board DRC (errors)", "cmd": ["python3", "checks/kicad_check.py", "drc", "board/main.kicad_pcb"], "files": ["board/main.kicad_pcb", "board/main.kicad_pro", "board/main.kicad_dru"]}
+ {
+  "name": "Netlist self-check",
+  "cmd": [
+   "python3",
+   "gen/netlist.py"
+  ],
+  "files": [
+   "gen/netlist.py",
+   "gen/base_v1_hybrid_variant.json",
+   "gen/base_v1_bench_parts.json"
+  ]
+ },
+ {
+  "name": "Schematic matches netlist",
+  "cmd": [
+   "python3",
+   "gen/sch.py",
+   "--check"
+  ],
+  "files": [
+   "gen/sch.py",
+   "gen/out/netlist.json"
+  ]
+ },
+ {
+  "name": "Head board: DRC and kV gap",
+  "cmd": [
+   "python3",
+   "gen/board_head.py"
+  ],
+  "files": [
+   "gen/board_head.py",
+   "board/head.kicad_pcb"
+  ]
+ },
+ {
+  "name": "Main board DRC (errors)",
+  "cmd": [
+   "python3",
+   "checks/kicad_check.py",
+   "drc",
+   "board/main.kicad_pcb"
+  ],
+  "files": [
+   "board/main.kicad_pcb",
+   "board/main.kicad_pro",
+   "board/main.kicad_dru"
+  ]
+ }
 ]

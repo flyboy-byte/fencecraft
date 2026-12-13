@@ -3,6 +3,8 @@
 2026-12-12, 70 x 74 mm: FT and PMP open, and two GND pads on a front-pour island: R28.2, Q4.2).
 
 1. Re-runs checks/finish_routes.py on the open non-GND nets with 0.2 mm track (the board's floor).
+3. Places reference labels: each at the first spot, around its part, that overlaps no other label, silk line, pad or the
+   board edge, at 0.8 mm text (the board's floor); a label with no free spot is hidden (the assembly drawing still has it).
 2. Gives every GND pad that DRC lists as unconnected a short 0.3 mm track to a via in the back pour, at the nearest
    spot where the via sits 0.35 mm inside the B.Cu GND fill and clears other nets' copper by 0.3 mm on both layers.
 Run: python3 gen/board_fixup.py [board/main.kicad_pcb], then checks/kicad_check.py drc board/main.kicad_pcb.
@@ -84,6 +86,52 @@ def stitch(b, ref, num):
     return f"{ref}.{num}: no spot"
 
 
+def labels(b):
+    """Reference labels clear of each other, of silk lines, of pads and of the edge (see the docstring, step 3)."""
+    edge = b.GetBoardEdgesBoundingBox()
+    def r(bb, g=0.0):
+        return (T(bb.GetLeft()) - g, T(bb.GetTop()) - g, T(bb.GetRight()) + g, T(bb.GetBottom()) + g)
+    def hit(a, c): return a[0] < c[2] and c[0] < a[2] and a[1] < c[3] and c[1] < a[3]
+    E = r(edge)
+    fixed = []          # silk lines and pads, which labels may not cover
+    for f in b.GetFootprints():
+        for it in f.GraphicalItems():
+            if it.GetLayer() == pcbnew.F_SilkS and it.Type() != pcbnew.PCB_FIELD_T and not isinstance(it, pcbnew.PCB_TEXT):
+                fixed.append(r(it.GetBoundingBox()))
+        for pd in f.Pads():
+            if pd.IsOnLayer(pcbnew.F_Cu): fixed.append(r(pd.GetBoundingBox(), 0.15))
+    for d in b.GetDrawings():
+        if d.GetLayer() == pcbnew.F_SilkS: fixed.append(r(d.GetBoundingBox()))
+    placed, hidden = [], []
+    fps = sorted([f for f in b.GetFootprints() if not f.IsFlipped()], key=lambda f: f.GetReference())
+    for f in fps:
+        ref = f.Reference()
+        if ref.GetLayer() != pcbnew.F_SilkS: continue
+        ref.SetVisible(True)
+        cy = r(f.GetBoundingBox(False, False)); cx, cyy = (cy[0] + cy[2]) / 2, (cy[1] + cy[3]) / 2
+        done = False
+        for h in (0.8,):
+            ref.SetTextSize(pcbnew.VECTOR2I(mm(h), mm(h))); ref.SetTextThickness(mm(h * 0.15))
+            for ang in (0, 90):
+                ref.SetTextAngle(pcbnew.EDA_ANGLE(ang, pcbnew.DEGREES_T))
+                spots = []
+                for d in (0.25, 0.6, 1.0):
+                    o = h * 0.5 + d
+                    spots += [(cx, cy[1] - o), (cx, cy[3] + o), (cy[0] - o - h, cyy), (cy[2] + o + h, cyy),
+                              (cy[0], cy[1] - o), (cy[2], cy[3] + o), (cy[0], cy[3] + o), (cy[2], cy[1] - o)]
+                for x, y in spots + [(cx, cyy)]:
+                    ref.SetPosition(pcbnew.VECTOR2I(mm(x), mm(y)))
+                    bb = r(ref.GetBoundingBox(), 0.05)
+                    if bb[0] < E[0] + 0.3 or bb[1] < E[1] + 0.3 or bb[2] > E[2] - 0.3 or bb[3] > E[3] - 0.3: continue
+                    if any(hit(bb, c) for c in fixed) or any(hit(bb, c) for c in placed): continue
+                    placed.append(bb); done = True; break
+                if done: break
+            if done: break
+        if not done:
+            ref.SetVisible(False); hidden.append(ref.GetText())
+    return hidden
+
+
 def main():
     path = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "board", "main.kicad_pcb"))
     os.environ["PATH"] = "/usr/bin" + os.pathsep + os.environ["PATH"]
@@ -94,6 +142,8 @@ def main():
     pcbnew.ZONE_FILLER(b).Fill(b.Zones()); b.Save(path)
     for ref, num in gnd_pads_open(drc(path)) + island_pads(b):
         print("stitch:", stitch(b, ref, num))
+    hidden = labels(b)
+    print("labels: hidden", len(hidden), ", ".join(hidden))
     pcbnew.ZONE_FILLER(b).Fill(b.Zones()); b.Save(path)
     d = drc(path)
     e, u = sum(v["severity"] == "error" for v in d["violations"]), len(d["unconnected_items"])

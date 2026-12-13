@@ -89,13 +89,13 @@
 	)
 	(footprint "HV_Wire_Pad"
 		(layer "F.Cu")
-		(uuid "0c340866-a433-4225-851b-82745b4f3fe0")
-		(at 75 91)
+		(uuid "287bb58b-78cb-4a3e-9446-516a1fdf61ad")
+		(at 86 61.5)
 		(descr "HV silicone lead pad, drill 1.2 mm")
-		(property "Reference" "CP2"
+		(property "Reference" "CS1"
 			(at 0 -3.2 0)
 			(layer "F.SilkS")
-			(uuid "3df710eb-8cba-42be-a3d4-4b85b0e1c20d")
+			(uuid "df905752-f0ca-4675-87ef-69fe0f0bbb1f")
 			(effects
 				(font
 					(size 1 1)
@@ -106,7 +106,7 @@
 		(property "Value" "coil lead"
 			(at 0 3.2 0)
 			(layer "F.Fab")
-			(uuid "a7f21466-38c4-4cc5-aa50-76690bd5851a")
+			(uuid "4e13bc88-aa04-49a8-8f51-76f313eb6d36")
 			(effects
 				(font
 					(size 1 1)
@@ -118,7 +118,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "df473ad8-c70c-48d2-b308-17256d1ab320")
+			(uuid "b5abf8f4-5896-4b41-a689-b626eb4e3997")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -129,7 +129,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "94b8152c-e592-49d9-8df3-39afc686b471")
+			(uuid "628b1e28-ab16-42f2-a49f-bb1b2e6d2a25")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -147,7 +147,7 @@
 			)
 			(fill no)
 			(layer "F.CrtYd")
-			(uuid "e713eef6-b8a1-41b0-8684-65d0215c488a")
+			(uuid "3201d4eb-c4b1-444b-b4be-abbbe4298046")
 		)
 		(pad "1" thru_hole circle
 			(at 0 0)
@@ -155,20 +155,20 @@
 			(drill 1.2)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "TA")
-			(uuid "c4ef0833-c101-4ace-8382-690746358415")
+			(net "TS")
+			(uuid "a86f1952-c599-4499-b5d2-4c7f96d6e96b")
 		)
 		(embedded_fonts no)
 	)
-	(footprint "D_Axial_L22_D7.5_P30mm"
+	(footprint "HV_Wire_Pad"
 		(layer "F.Cu")
-		(uuid "31c37bf0-8596-43f4-86be-19908f736435")
-		(at 56 55)
-		(descr "Axial HV diode, body 22 x 7.5 mm (YFW CL04-12, DO-722: A 22, C 7.0-8.0, lead 1.17-1.23 mm), lead pitch 30 mm, horizontal")
-		(property "Reference" "DT1"
-			(at 15 -5 0)
+		(uuid "420f95f8-bafa-4e23-ae22-ab3b61ec510f")
+		(at 63 61.5)
+		(descr "HV silicone lead pad, drill 1.2 mm")
+		(property "Reference" "E1"
+			(at 0 -3.2 0)
 			(layer "F.SilkS")
-			(uuid "087090a3-8a71-4851-921d-c0ef0068e0c7")
+			(uuid "dd1cd73f-0c94-4e52-83b7-b581ad70f932")
 			(effects
 				(font
 					(size 1 1)
@@ -176,10 +176,10 @@
 				)
 			)
 		)
-		(property "Value" "CL04-12 12kV"
-			(at 15 5 0)
+		(property "Value" "electrode 1"
+			(at 0 3.2 0)
 			(layer "F.Fab")
-			(uuid "f34f9bf9-206d-4510-a9ce-30141c1248e5")
+			(uuid "03b0c636-b3f1-43d7-a4a3-65bd3516e883")
 			(effects
 				(font
 					(size 1 1)
@@ -191,7 +191,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "dff8ae61-a1fe-4cbb-aed9-5a7878543c50")
+			(uuid "ec6d3544-366a-420b-bb69-7ba5d7a7daa2")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -202,7 +202,153 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "b36ec41b-edaf-41da-a706-31b80ba20a16")
+			(uuid "0635d7da-570a-47e3-9522-aaef5ca77d86")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(attr through_hole)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_rect
+			(start -2 -2)
+			(end 2 2)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "8c46fa02-0b2c-449e-9106-1cec1be1853e")
+		)
+		(pad "1" thru_hole circle
+			(at 0 0)
+			(size 3 3)
+			(drill 1.2)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net "OUT")
+			(uuid "147701cc-846f-4eed-81f7-76f697be1833")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "HV_Wire_Pad"
+		(layer "F.Cu")
+		(uuid "5d1cadcf-f982-468d-9c3f-3ce40d836020")
+		(at 75 91)
+		(descr "HV silicone lead pad, drill 1.2 mm")
+		(property "Reference" "CP2"
+			(at 0 -3.2 0)
+			(layer "F.SilkS")
+			(uuid "b3d3905b-7db3-4d7c-9aeb-a7d78cb51353")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "coil lead"
+			(at 0 3.2 0)
+			(layer "F.Fab")
+			(uuid "767cb0bf-da49-4927-91b6-b0d02203733a")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "1c28aeb0-aceb-40c0-bddf-9a1f8ee16628")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "6d5bb8e3-3d68-4cba-9c62-e780acdf0388")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(attr through_hole exclude_from_pos_files exclude_from_bom)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_rect
+			(start -2 -2)
+			(end 2 2)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "f5aeb071-c8b7-4b82-b952-ecb8ab216d4c")
+		)
+		(pad "1" thru_hole circle
+			(at 0 0)
+			(size 3 3)
+			(drill 1.2)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net "TA")
+			(uuid "4166f3eb-c8af-4ff0-8922-14cde75b2c29")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "D_Axial_L22_D7.5_P30mm"
+		(layer "F.Cu")
+		(uuid "70954c49-0694-49ae-9ff6-cb833e9db617")
+		(at 56 55)
+		(descr "Axial HV diode, body 22 x 7.5 mm (YFW CL04-12, DO-722: A 22, C 7.0-8.0, lead 1.17-1.23 mm), lead pitch 30 mm, horizontal")
+		(property "Reference" "DT1"
+			(at 15 -5 0)
+			(layer "F.SilkS")
+			(uuid "5b1d7f96-5c50-46f6-9ddc-8c56289a9ee3")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "CL04-12 12kV"
+			(at 15 5 0)
+			(layer "F.Fab")
+			(uuid "345fb34f-cdda-4b14-93ad-7bf3f8e7bd29")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "2374799b-8612-49ac-994a-c49f9c9183e8")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "92755756-f33b-46b1-afac-e1e68c3e0f14")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -219,7 +365,7 @@
 				(type solid)
 			)
 			(layer "F.SilkS")
-			(uuid "003c35a6-4a1b-413a-840b-4831eaea35a1")
+			(uuid "b6704b42-e1dc-47f1-8b86-34f9774d9908")
 		)
 		(fp_line
 			(start 4 3.9)
@@ -229,7 +375,7 @@
 				(type solid)
 			)
 			(layer "F.SilkS")
-			(uuid "a7280067-d983-4a99-831e-de66366939fc")
+			(uuid "68cfa263-936c-4576-ab1a-9726e222840f")
 		)
 		(fp_line
 			(start 6 -3.9)
@@ -239,7 +385,7 @@
 				(type solid)
 			)
 			(layer "F.SilkS")
-			(uuid "73088420-7d2a-43ed-b489-7a8ae818a1a5")
+			(uuid "8c7a0890-3b62-4ef5-a7b7-e9b06563a89c")
 		)
 		(fp_rect
 			(start -1.55 -4.15)
@@ -250,7 +396,7 @@
 			)
 			(fill no)
 			(layer "F.CrtYd")
-			(uuid "87fa57e5-2b9c-4053-ace9-1c6d246e5586")
+			(uuid "cb7b87ef-e80b-485a-bf37-356087aeeec3")
 		)
 		(fp_line
 			(start 6 -3.75)
@@ -260,7 +406,7 @@
 				(type solid)
 			)
 			(layer "F.Fab")
-			(uuid "8e49b67d-cbf0-4f99-b66b-89be20b85877")
+			(uuid "38d4c40f-43bb-4f68-bd55-82272ccd96f1")
 		)
 		(fp_rect
 			(start 4 -3.75)
@@ -271,7 +417,7 @@
 			)
 			(fill no)
 			(layer "F.Fab")
-			(uuid "d0eecf48-8f4d-4afc-9829-c5f2d18ec197")
+			(uuid "2fc795c8-174c-46e5-89d1-3b4e2a11f954")
 		)
 		(pad "1" thru_hole rect
 			(at 0 0)
@@ -280,7 +426,7 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "OUT")
-			(uuid "f4626e5e-3933-44f6-a7ce-8753861f9f4c")
+			(uuid "6192049f-8d43-402d-842d-a03e407c0150")
 		)
 		(pad "2" thru_hole circle
 			(at 30 0)
@@ -289,19 +435,152 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "TS")
-			(uuid "746507af-6094-445a-95d3-841eb7b63227")
+			(uuid "187497bf-07cb-422a-92ea-6720dd673768")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "D_Axial_L22_D7.5_P30mm"
+		(layer "F.Cu")
+		(uuid "8f49d3ef-28f1-44db-935e-fee3c46ce7ab")
+		(at 55 61 -90)
+		(descr "Axial HV diode, body 22 x 7.5 mm (YFW CL04-12, DO-722: A 22, C 7.0-8.0, lead 1.17-1.23 mm), lead pitch 30 mm, horizontal")
+		(property "Reference" "DH1"
+			(at 15 -5 270)
+			(layer "F.SilkS")
+			(uuid "d3af439a-1cef-4678-a439-9e832096d9a2")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "CL04-12 12kV"
+			(at 15 5 270)
+			(layer "F.Fab")
+			(uuid "9b75bd14-2ecf-4442-8120-18e8030ae4aa")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 270)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "19eed314-1210-4e34-9d60-762e61b466d0")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 270)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "d6a64008-ae61-49c3-9e0e-74fd9f91617f")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(attr through_hole)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_line
+			(start 4 3.9)
+			(end 26 3.9)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "a600aead-3c29-446e-a330-edb22fa64ba3")
+		)
+		(fp_line
+			(start 4 -3.9)
+			(end 26 -3.9)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "c5f5867f-041f-4dbd-b623-a1a564380225")
+		)
+		(fp_line
+			(start 6 -3.9)
+			(end 6 3.9)
+			(stroke
+				(width 0.3)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "c35a7c97-7b5b-4d9e-9963-81a8d4ac5b28")
+		)
+		(fp_rect
+			(start -1.55 -4.15)
+			(end 31.55 4.15)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "f8559c4a-955e-46ea-8a31-abdd1b42b3b9")
+		)
+		(fp_line
+			(start 6 -3.75)
+			(end 6 3.75)
+			(stroke
+				(width 0.3)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "dbacfcb4-f8e2-4f96-b5b0-a9731c1ef548")
+		)
+		(fp_rect
+			(start 4 -3.75)
+			(end 26 3.75)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "fca5b5d9-393c-4a34-a898-c6167f52d950")
+		)
+		(pad "1" thru_hole rect
+			(at 0 0 270)
+			(size 2.6 2.6)
+			(drill 1.5)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net "OUT")
+			(uuid "e283a441-ddca-4fd2-a6d6-4ad4e5ea5688")
+		)
+		(pad "2" thru_hole circle
+			(at 30 0 270)
+			(size 2.6 2.6)
+			(drill 1.5)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net "HVL")
+			(uuid "aef42304-8883-40da-9526-e2c510b77e76")
 		)
 		(embedded_fonts no)
 	)
 	(footprint "HV_Wire_Pad"
 		(layer "F.Cu")
-		(uuid "3dfdee6e-eedc-481e-8fd5-660e2d37df42")
+		(uuid "be64238b-6c35-4805-832c-5b7d8debba01")
 		(at 85 91)
 		(descr "HV silicone lead pad, drill 1.2 mm")
 		(property "Reference" "CS2"
 			(at 0 -3.2 0)
 			(layer "F.SilkS")
-			(uuid "0501216f-4317-49d4-8217-54e3c01c7644")
+			(uuid "e048a92f-5cca-457a-a8ee-d8ef47be275c")
 			(effects
 				(font
 					(size 1 1)
@@ -312,7 +591,7 @@
 		(property "Value" "coil lead"
 			(at 0 3.2 0)
 			(layer "F.Fab")
-			(uuid "f14d141f-045e-45e1-bcd1-f8b5994aedaa")
+			(uuid "0da1793b-8e27-4f6d-9643-cf7857487fa5")
 			(effects
 				(font
 					(size 1 1)
@@ -324,7 +603,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "d529e8e5-044a-410b-ad4e-1698f1120c20")
+			(uuid "71184bc9-c086-4f63-bfeb-fa910b448d09")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -335,7 +614,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "2aeba647-158f-4a95-8364-08019417f675")
+			(uuid "ce03f134-99cd-45e5-bcd1-d5513ef8dbdc")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -353,7 +632,7 @@
 			)
 			(fill no)
 			(layer "F.CrtYd")
-			(uuid "e3a5043f-3093-4418-aa64-1c9312101d9d")
+			(uuid "de5d952f-57a1-476a-b668-b498bc637bed")
 		)
 		(pad "1" thru_hole circle
 			(at 0 0)
@@ -362,19 +641,19 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "GND")
-			(uuid "5bc433a2-be97-421f-b341-6ab45e7b96b2")
+			(uuid "7c8605f1-f45f-40c0-8af4-23e8debd15f5")
 		)
 		(embedded_fonts no)
 	)
 	(footprint "HV_Wire_Pad"
 		(layer "F.Cu")
-		(uuid "3e6f2bcc-9272-47ca-aada-c347956059b2")
+		(uuid "ea2f87ab-36da-468f-b982-dc15822195f4")
 		(at 65 91)
 		(descr "HV silicone lead pad, drill 1.2 mm")
 		(property "Reference" "CP1"
 			(at 0 -3.2 0)
 			(layer "F.SilkS")
-			(uuid "1f1907f7-2ee9-4390-88a5-38dc14b8e19b")
+			(uuid "4845cd71-82e1-42d5-88fa-aeacba2469b1")
 			(effects
 				(font
 					(size 1 1)
@@ -385,7 +664,7 @@
 		(property "Value" "coil lead"
 			(at 0 3.2 0)
 			(layer "F.Fab")
-			(uuid "b4e20473-ceeb-42fa-a71d-7e603b3fc8ef")
+			(uuid "ba6004dc-e2b5-4771-9f64-46a952c81316")
 			(effects
 				(font
 					(size 1 1)
@@ -397,7 +676,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "7b2f5151-343a-4c7c-bfd4-83b87c4a0b31")
+			(uuid "2cc6cc3a-549e-4416-9867-8fd9b33e51c3")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -408,7 +687,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "826d2396-1fa2-42eb-b171-fbeb21bc0229")
+			(uuid "f3882834-107f-47be-96ba-4739bb31c751")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -426,7 +705,7 @@
 			)
 			(fill no)
 			(layer "F.CrtYd")
-			(uuid "f61ebe67-e130-4ee1-9a7c-0eb484e3777f")
+			(uuid "bd972139-019d-4db1-903d-695e768a0c7b")
 		)
 		(pad "1" thru_hole circle
 			(at 0 0)
@@ -435,92 +714,19 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "TP")
-			(uuid "89f516d1-6844-4db0-8c7b-38fc42def9fc")
-		)
-		(embedded_fonts no)
-	)
-	(footprint "HV_Wire_Pad"
-		(layer "F.Cu")
-		(uuid "41e9be22-04f7-432e-a324-0f842c90f064")
-		(at 86 61.5)
-		(descr "HV silicone lead pad, drill 1.2 mm")
-		(property "Reference" "CS1"
-			(at 0 -3.2 0)
-			(layer "F.SilkS")
-			(uuid "b534d20c-6649-4448-8440-5a3d43c3ebaa")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Value" "coil lead"
-			(at 0 3.2 0)
-			(layer "F.Fab")
-			(uuid "29a52717-747a-49b3-90d8-b31f8031d4a4")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "02ed4877-e4e6-423b-a4e2-2f2ce369a568")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "7a5ead26-e80a-402b-9a69-294df9cd16fe")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(attr through_hole exclude_from_pos_files exclude_from_bom)
-		(duplicate_pad_numbers_are_jumpers no)
-		(fp_rect
-			(start -2 -2)
-			(end 2 2)
-			(stroke
-				(width 0.05)
-				(type solid)
-			)
-			(fill no)
-			(layer "F.CrtYd")
-			(uuid "bb5789b0-c955-4b4a-8b58-82ae31f5fc93")
-		)
-		(pad "1" thru_hole circle
-			(at 0 0)
-			(size 3 3)
-			(drill 1.2)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net "TS")
-			(uuid "6288e53b-16f1-4ab2-bbea-3d29ea480eac")
+			(uuid "b8427062-319e-4447-8c35-e89bb358a914")
 		)
 		(embedded_fonts no)
 	)
 	(footprint "HV_Wire_4pad_P10mm"
 		(layer "F.Cu")
-		(uuid "50fe5fb4-b581-406a-9dec-d9276c69f289")
+		(uuid "fc320726-c806-4281-93fc-0168cc6ddd41")
 		(at 55 98)
 		(descr "off-board transformer leads P1 P2 S1 S2, 10 mm pitch")
 		(property "Reference" "JK"
 			(at 0 -3.2 0)
 			(layer "F.SilkS")
-			(uuid "75b8b428-37bb-4770-a50f-b90979924791")
+			(uuid "9de61379-8e5f-4616-a336-39e9e4980271")
 			(effects
 				(font
 					(size 1 1)
@@ -531,7 +737,7 @@
 		(property "Value" "link to main: HVL TP TA GND"
 			(at 0 3.2 0)
 			(layer "F.Fab")
-			(uuid "7c3f16f9-15ca-4237-944e-4b2f2c6f4706")
+			(uuid "ded032b5-bc2d-4a84-b51e-dc2d23f900be")
 			(effects
 				(font
 					(size 1 1)
@@ -543,7 +749,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "dd3e5af3-d3aa-458a-bb5b-a0e7f43fa3a8")
+			(uuid "5f7e7eed-949e-48b9-89d1-db48d8a212a4")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -554,7 +760,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "6801316b-3e46-4727-8d23-338668b81b99")
+			(uuid "1bdc45da-6ada-48ca-89c7-0ad21cfd3572")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -572,7 +778,7 @@
 			)
 			(fill no)
 			(layer "F.CrtYd")
-			(uuid "6545efc8-e408-4894-8475-8b278f6b89c4")
+			(uuid "de5877f5-5ed7-4564-916f-dd0d48b03aac")
 		)
 		(pad "P1" thru_hole circle
 			(at 0 0)
@@ -581,7 +787,7 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "HVL")
-			(uuid "c7e7be49-b4c3-449f-8a7f-4a8c894b0dcc")
+			(uuid "217a773d-27c4-4947-ac45-063ba7e04d22")
 		)
 		(pad "P2" thru_hole circle
 			(at 10 0)
@@ -590,7 +796,7 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "TP")
-			(uuid "0756e459-6320-4042-a264-94f67c1de1c8")
+			(uuid "f4bf4a24-7c2b-44bd-8d69-1a6e3b2f269f")
 		)
 		(pad "S1" thru_hole circle
 			(at 20 0)
@@ -599,7 +805,7 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "TA")
-			(uuid "2c6d9780-97bb-4d33-a1d6-54b46e3373c0")
+			(uuid "2ea25c57-04d2-4028-bd58-b31ae8f34164")
 		)
 		(pad "S2" thru_hole circle
 			(at 30 0)
@@ -608,213 +814,7 @@
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "GND")
-			(uuid "5a0c482e-6f4d-4466-bad4-af31daebb7f8")
-		)
-		(embedded_fonts no)
-	)
-	(footprint "HV_Wire_Pad"
-		(layer "F.Cu")
-		(uuid "d3e60c83-a180-435c-a1fc-7fac32ac5888")
-		(at 63 61.5)
-		(descr "HV silicone lead pad, drill 1.2 mm")
-		(property "Reference" "E1"
-			(at 0 -3.2 0)
-			(layer "F.SilkS")
-			(uuid "d3421bf4-8926-4979-9ad6-20269a4d7471")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Value" "electrode 1"
-			(at 0 3.2 0)
-			(layer "F.Fab")
-			(uuid "8f790845-b8fc-48ae-a6dd-40f144c9933f")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "c665744a-82ab-43f2-82c3-b2a291696d0b")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "bae7b46f-0ad9-4446-ac82-a75f0169fcf7")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(attr through_hole)
-		(duplicate_pad_numbers_are_jumpers no)
-		(fp_rect
-			(start -2 -2)
-			(end 2 2)
-			(stroke
-				(width 0.05)
-				(type solid)
-			)
-			(fill no)
-			(layer "F.CrtYd")
-			(uuid "990a3760-f74b-4d39-9e85-9fab08d36e66")
-		)
-		(pad "1" thru_hole circle
-			(at 0 0)
-			(size 3 3)
-			(drill 1.2)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net "OUT")
-			(uuid "bf3fa7d7-c0c8-4a4a-9e90-ff8597dd8b14")
-		)
-		(embedded_fonts no)
-	)
-	(footprint "D_Axial_L22_D7.5_P30mm"
-		(layer "F.Cu")
-		(uuid "ea819053-f3f5-413f-b310-ae0d6191020b")
-		(at 55 61 -90)
-		(descr "Axial HV diode, body 22 x 7.5 mm (YFW CL04-12, DO-722: A 22, C 7.0-8.0, lead 1.17-1.23 mm), lead pitch 30 mm, horizontal")
-		(property "Reference" "DH1"
-			(at 15 -5 270)
-			(layer "F.SilkS")
-			(uuid "80ea3207-770e-411c-bdc2-1e6ec9d03af6")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Value" "CL04-12 12kV"
-			(at 15 5 270)
-			(layer "F.Fab")
-			(uuid "3ca2fafd-61f8-4138-9275-84371d71cbf4")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 0 0 270)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "f4b4d247-b2b9-4545-a619-24850e95672a")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 270)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "33c06147-bc20-41da-ae18-1a9fae53f897")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(attr through_hole)
-		(duplicate_pad_numbers_are_jumpers no)
-		(fp_line
-			(start 4 3.9)
-			(end 26 3.9)
-			(stroke
-				(width 0.12)
-				(type solid)
-			)
-			(layer "F.SilkS")
-			(uuid "4fbefb6e-00f2-43b8-9c1e-1eb78850fb20")
-		)
-		(fp_line
-			(start 4 -3.9)
-			(end 26 -3.9)
-			(stroke
-				(width 0.12)
-				(type solid)
-			)
-			(layer "F.SilkS")
-			(uuid "40aa7959-383d-49da-9676-a6a6f35dfd58")
-		)
-		(fp_line
-			(start 6 -3.9)
-			(end 6 3.9)
-			(stroke
-				(width 0.3)
-				(type solid)
-			)
-			(layer "F.SilkS")
-			(uuid "4e4cd962-763d-4219-ba6c-c63ee402877b")
-		)
-		(fp_rect
-			(start -1.55 -4.15)
-			(end 31.55 4.15)
-			(stroke
-				(width 0.05)
-				(type solid)
-			)
-			(fill no)
-			(layer "F.CrtYd")
-			(uuid "8cfbd956-55c5-4ebe-8498-b3305bf8f2dc")
-		)
-		(fp_line
-			(start 6 -3.75)
-			(end 6 3.75)
-			(stroke
-				(width 0.3)
-				(type solid)
-			)
-			(layer "F.Fab")
-			(uuid "fe0d6f6f-64a3-4c51-979e-c210d844ca95")
-		)
-		(fp_rect
-			(start 4 -3.75)
-			(end 26 3.75)
-			(stroke
-				(width 0.1)
-				(type solid)
-			)
-			(fill no)
-			(layer "F.Fab")
-			(uuid "00b2d361-cc27-49f9-bae8-9b2a56c69341")
-		)
-		(pad "1" thru_hole rect
-			(at 0 0 270)
-			(size 2.6 2.6)
-			(drill 1.5)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net "OUT")
-			(uuid "e73c1af5-4f14-4e8d-8afc-428a494f6ac9")
-		)
-		(pad "2" thru_hole circle
-			(at 30 0 270)
-			(size 2.6 2.6)
-			(drill 1.5)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net "HVL")
-			(uuid "fc916790-dbff-4bc9-aaee-51bfc1157687")
+			(uuid "93d0b1c6-cd7b-40d1-8a3e-870360570345")
 		)
 		(embedded_fonts no)
 	)
@@ -827,7 +827,7 @@
 			(type default)
 		)
 		(layer "Edge.Cuts")
-		(uuid "87354770-3a01-4af9-972f-f310db9cdf41")
+		(uuid "9546423e-7c57-45f1-9be4-c87c922700ee")
 	)
 	(gr_line
 		(start 50 99)
@@ -837,7 +837,7 @@
 			(type default)
 		)
 		(layer "Edge.Cuts")
-		(uuid "a95c2230-3ad1-429b-b4ab-a83202dd7d36")
+		(uuid "5cf6b9fd-caba-4efc-bc46-666967a0a0c8")
 	)
 	(gr_line
 		(start 53 50)
@@ -847,7 +847,7 @@
 			(type default)
 		)
 		(layer "Edge.Cuts")
-		(uuid "59097889-ec9c-4947-9940-bc5776b9acd7")
+		(uuid "58f2810e-7e19-4fcb-885e-25ce4c37015b")
 	)
 	(gr_arc
 		(start 53 102)
@@ -858,7 +858,7 @@
 			(type default)
 		)
 		(layer "Edge.Cuts")
-		(uuid "c81b2cbb-48bb-4469-b6c3-a81c20ac6acb")
+		(uuid "c5d0ec8d-9928-4725-9843-77963f4c1710")
 	)
 	(gr_arc
 		(start 89 50)
@@ -869,7 +869,7 @@
 			(type default)
 		)
 		(layer "Edge.Cuts")
-		(uuid "04621f31-b733-4323-a763-49768d8f07da")
+		(uuid "88f61c6f-49b1-4eda-9982-b2e39bc8fc58")
 	)
 	(gr_line
 		(start 89 102)
@@ -879,7 +879,7 @@
 			(type default)
 		)
 		(layer "Edge.Cuts")
-		(uuid "e2cfbc56-d3f1-4ee6-87a3-afed5bb7e23c")
+		(uuid "6bb7edfc-e488-419b-92da-ac20daa23e0f")
 	)
 	(gr_line
 		(start 92 53)
@@ -889,7 +889,7 @@
 			(type default)
 		)
 		(layer "Edge.Cuts")
-		(uuid "29a91023-ea8c-49a4-a6f0-5f8a60381268")
+		(uuid "8faa7725-2dba-4a94-98bb-5f94fa8c63dd")
 	)
 	(gr_arc
 		(start 92 99)
@@ -900,12 +900,12 @@
 			(type default)
 		)
 		(layer "Edge.Cuts")
-		(uuid "4bb0d446-0d4b-4c1d-acc7-fd34b4165c6e")
+		(uuid "a385ba25-4951-4a24-9fde-bfbb96881777")
 	)
 	(gr_text "H1 HV"
 		(at 55 100.6 0)
 		(layer "F.SilkS")
-		(uuid "d982f0e5-9433-4492-9f4d-33ad8193f178")
+		(uuid "13b5ace4-c739-4bd6-a187-691d3612a4cf")
 		(effects
 			(font
 				(size 0.9 0.9)
@@ -916,7 +916,7 @@
 	(gr_text "E1"
 		(at 63 64.099999 0)
 		(layer "F.SilkS")
-		(uuid "c02f6ee2-ea94-48a0-9ce4-ac2e72b3b345")
+		(uuid "87c902a6-45ba-4dfd-97a9-7841a245c152")
 		(effects
 			(font
 				(size 0.9 0.9)
@@ -927,7 +927,7 @@
 	(gr_text "C-PRI+"
 		(at 65 88.4 0)
 		(layer "F.SilkS")
-		(uuid "c1cb13d4-bb32-4366-a739-c344a02a81d7")
+		(uuid "e77f52d1-b718-4516-881f-20de70b6a6ca")
 		(effects
 			(font
 				(size 0.9 0.9)
@@ -938,7 +938,7 @@
 	(gr_text "H2 T+"
 		(at 65 100.6 0)
 		(layer "F.SilkS")
-		(uuid "4bd779fb-6143-4b2a-b9fb-8ef308621d7a")
+		(uuid "7db0a022-0409-48cc-a4bd-437d9dde39ae")
 		(effects
 			(font
 				(size 0.9 0.9)
@@ -949,7 +949,7 @@
 	(gr_text "DANGER 8 kV - pot before use"
 		(at 71 82 0)
 		(layer "F.SilkS")
-		(uuid "b1f1b4a1-3e3d-45ec-82d1-fd8680f765a2")
+		(uuid "ed4eeba2-7409-4687-95c5-e087c0256644")
 		(effects
 			(font
 				(size 0.9 0.9)
@@ -960,7 +960,7 @@
 	(gr_text "Fencecraft hybrid head (#143)"
 		(at 71 84 0)
 		(layer "F.SilkS")
-		(uuid "ac5f7147-3d34-4cb6-aad2-806afbe51220")
+		(uuid "ea6183e8-5e8b-4d09-a144-ecc5cba940b9")
 		(effects
 			(font
 				(size 0.9 0.9)
@@ -971,7 +971,7 @@
 	(gr_text "C-PRI-"
 		(at 75 88.4 0)
 		(layer "F.SilkS")
-		(uuid "7db4b5e7-7e02-40ed-97f3-267e2dbc2167")
+		(uuid "7a93bf5c-b251-4590-a867-579c27938f39")
 		(effects
 			(font
 				(size 0.9 0.9)
@@ -982,7 +982,7 @@
 	(gr_text "H3 T-"
 		(at 75 100.6 0)
 		(layer "F.SilkS")
-		(uuid "786e8508-fda4-4595-97a9-b9bb12232a2e")
+		(uuid "6f82ffca-e2f0-44a8-8a40-f935e0053b29")
 		(effects
 			(font
 				(size 0.9 0.9)
@@ -993,7 +993,7 @@
 	(gr_text "C-SEC 0V"
 		(at 85 88.4 0)
 		(layer "F.SilkS")
-		(uuid "1e5b3051-4967-4642-bf66-ec27214051ae")
+		(uuid "ad4d8bad-25b7-432f-82e5-2b22949fe118")
 		(effects
 			(font
 				(size 0.9 0.9)
@@ -1004,7 +1004,7 @@
 	(gr_text "H4 GND"
 		(at 85 100.6 0)
 		(layer "F.SilkS")
-		(uuid "3d572068-7fa7-4aee-a75f-0a8ec7134399")
+		(uuid "837f9fe1-4742-4616-b754-6398d1057aec")
 		(effects
 			(font
 				(size 0.9 0.9)
@@ -1015,7 +1015,7 @@
 	(gr_text "C-SEC HV"
 		(at 86 64.099999 0)
 		(layer "F.SilkS")
-		(uuid "c046ff4e-11b6-4fe6-a9af-f2c424420f5a")
+		(uuid "c12eabd1-848f-4d2d-9392-d76b04da3343")
 		(effects
 			(font
 				(size 0.9 0.9)
@@ -1029,7 +1029,7 @@
 		(width 1.5)
 		(layer "F.Cu")
 		(net "OUT")
-		(uuid "1ae5e843-be13-494e-8bf6-85b573d8061a")
+		(uuid "a3c2b758-2880-4637-87e7-20f99f601239")
 	)
 	(segment
 		(start 56 55)
@@ -1037,7 +1037,7 @@
 		(width 1.5)
 		(layer "F.Cu")
 		(net "OUT")
-		(uuid "6098c52a-e4ad-4ab4-a356-92ac00b92a64")
+		(uuid "f3169881-3ec5-4fa2-8d97-de72c1bd9837")
 	)
 	(segment
 		(start 55 98)
@@ -1045,7 +1045,7 @@
 		(width 1.5)
 		(layer "F.Cu")
 		(net "HVL")
-		(uuid "c1a94387-7229-4d4c-a06c-2abd7712104a")
+		(uuid "e240c101-0707-4b58-a3a6-83b8ed072d65")
 	)
 	(segment
 		(start 86 61.5)
@@ -1053,7 +1053,7 @@
 		(width 0.8)
 		(layer "F.Cu")
 		(net "TS")
-		(uuid "f605b9af-9212-4514-84ff-0e1e57e4a84e")
+		(uuid "0617b1b9-e0d3-4992-839f-9429a7db3c32")
 	)
 	(segment
 		(start 65 98)
@@ -1061,7 +1061,7 @@
 		(width 0.8)
 		(layer "F.Cu")
 		(net "TP")
-		(uuid "bb02dc21-8b96-49fb-b4f8-14c108acfaae")
+		(uuid "062e4dcf-9686-4e48-90d6-374929f67f26")
 	)
 	(segment
 		(start 75 98)
@@ -1069,7 +1069,7 @@
 		(width 0.8)
 		(layer "F.Cu")
 		(net "TA")
-		(uuid "9a00d074-14d5-403f-b776-13b8a5ccd5d5")
+		(uuid "e5d66df3-81a4-45ae-8e39-ccecd7881bf2")
 	)
 	(segment
 		(start 85 98)
@@ -1077,7 +1077,7 @@
 		(width 0.8)
 		(layer "F.Cu")
 		(net "GND")
-		(uuid "a0781909-621b-4e16-8232-e4492e6c8029")
+		(uuid "efb7b44e-7c91-47a0-8ad2-a2385e31f068")
 	)
 	(embedded_fonts no)
 )
