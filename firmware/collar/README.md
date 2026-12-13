@@ -28,6 +28,10 @@ The battery budget rests on the GPS receiver's current, and the only figures are
    If unplugging loses the console, type `gps on`, unplug, wait 2 minutes outdoors, read; plug in, `gps off`, unplug, read.
 3. Read: `gps off` (the board idle), `gps on` in the first 30 s (acquiring) and after 2 minutes under open sky (tracking).
 4. Write the three numbers and the date in `docs/research/collar-energy/README.md`; `options.py` takes the tracking one.
+5. Hot start after a rest: once tracking, `gps off`, wait 15 min, `gps on`, then `gps` (alone) every few seconds: it
+   says how many seconds the first fix took. `gps off` cuts the module's supply (P1.09); if that also drops its backup supply the
+   receiver forgets its ephemeris and every periodic fix is a 30 s+ cold start instead of ~1-2 s. Write the time down
+   too: a cold start on every fix changes the battery budget more than the tracking current does.
 
 ## Pieces
 | File | What |

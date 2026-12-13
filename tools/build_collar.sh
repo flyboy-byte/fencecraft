@@ -5,7 +5,9 @@
 #   FC_LORA_SF=8 tools/build_collar.sh   # another LoRa setting (also FC_LORA_BW_KHZ); collar and base must match
 #   FC_PULSE_BOARD=y tools/build_collar.sh   # the collar drives pulse board v1 (bench only; pads INFERRED, overlay)
 # Output: runs/zephyr/build-collar/zephyr/zephyr.uf2 (double-tap reset on the board, copy it to the USB drive).
-# Needs: python3, cmake, ninja, dtc and the GNU Arm compiler (arm-none-eabi-gcc); the Zephyr SDK isn't needed.
+# Needs: python3, cmake, ninja, dtc, curl. The compiler is the Zephyr SDK's GCC 14 (ARM only, ~100 MB, fetched once into
+# runs/zephyr/sdk). Distro arm-none-eabi-gcc 13 can't build Zephyr v4.5 (no __rbit in arm_acle.h; its newlib has no
+# retargetable locking). To use your own GCC >= 14 with a locking newlib instead: GNUARMEMB_TOOLCHAIN_PATH=/path.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 APP=collar; [ "${1:-}" = base ] && APP=base_l1
@@ -18,9 +20,22 @@ if [ ! -d "$top/zephyr/.git" ]; then
   (cd "$top" && .venv/bin/west init -m https://github.com/zephyrproject-rtos/zephyr --mr "$ZEPHYR_REF" .)
 fi
 git -C "$top/zephyr" checkout -q "$ZEPHYR_REF"
-(cd "$top" && .venv/bin/west update -n hal_nordic cmsis_6 cmsis loramac-node >/dev/null)
+(cd "$top" && .venv/bin/west update -n hal_nordic cmsis_6 cmsis loramac-node picolibc >/dev/null)
 "$top/.venv/bin/pip" -q install -r "$top/zephyr/scripts/requirements-base.txt"
-export ZEPHYR_TOOLCHAIN_VARIANT=gnuarmemb GNUARMEMB_TOOLCHAIN_PATH=${GNUARMEMB_TOOLCHAIN_PATH:-/usr}
+if [ -n "${GNUARMEMB_TOOLCHAIN_PATH:-}" ]; then
+  export ZEPHYR_TOOLCHAIN_VARIANT=gnuarmemb
+else
+  SDK_VER=1.0.0
+  sdk="$PWD/$top/sdk/zephyr-sdk-$SDK_VER"
+  if [ ! -x "$sdk/gnu/arm-zephyr-eabi/bin/arm-zephyr-eabi-gcc" ]; then
+    url=https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v$SDK_VER
+    mkdir -p "$top/sdk"
+    curl -sSfL "$url/zephyr-sdk-${SDK_VER}_linux-x86_64_minimal.tar.xz" | tar xJ -C "$top/sdk"
+    mkdir -p "$sdk/gnu"
+    curl -sSfL "$url/toolchain_gnu_linux-x86_64_arm-zephyr-eabi.tar.xz" | tar xJ -C "$sdk/gnu"
+  fi
+  export ZEPHYR_TOOLCHAIN_VARIANT=zephyr ZEPHYR_SDK_INSTALL_DIR="$sdk"
+fi
 export ZEPHYR_BASE="$PWD/$top/zephyr" PATH="$PWD/$top/.venv/bin:$PATH"
 (cd "$top" && west build -p auto -b wio_tracker_l1 ../../firmware/$APP -d build-$APP -- \
     -DCONFIG_FC_LORA_SF=${FC_LORA_SF:-9} -DCONFIG_FC_LORA_BW_KHZ=${FC_LORA_BW_KHZ:-500} \

@@ -250,6 +250,9 @@ void bench_thread(void*, void*, void*) {
 K_THREAD_DEFINE(g_bench_tid, 2048, bench_thread, nullptr, nullptr, nullptr, 6, 0, 0);
 #endif
 
+uint64_t g_gps_on_ms = 0, g_gps_fix_ms = 0;  // `gps` bench readout (power check, before provisioning)
+op::GnssFix g_gps_last;
+
 void console_thread(void*, void*, void*) {
   console_getline_init();
   for (;;) {
@@ -267,10 +270,23 @@ void console_thread(void*, void*, void*) {
       char arg[8] = {0};
       if (g_running) {
         std::printf("error: gps on/off only before provisioning\n");
+      } else if (std::sscanf(line, "%*s %7s", arg) != 1) {
+        // `gps` alone: the first good fix since `gps on` and how long it took (the hot-start check, collar README).
+        op::GnssFix f;
+        while (g_hal.gnss_poll(f)) {
+          if (f.valid && !g_gps_fix_ms) g_gps_fix_ms = f.at_ms;
+          g_gps_last = f;
+        }
+        if (!g_gps_on_ms) std::printf("gps off\n");
+        else if (g_gps_fix_ms) std::printf("gps fix by %u s after on (as of the first `gps` that saw it), %u sats, hdop %d.%d\n", unsigned((g_gps_fix_ms - g_gps_on_ms) / 1000),
+                                           unsigned(g_gps_last.sats), int(g_gps_last.hdop), int(g_gps_last.hdop * 10) % 10);
+        else std::printf("gps on %u s, no fix yet\n", unsigned((g_hal.now_ms() - g_gps_on_ms) / 1000));
       } else if (std::sscanf(line, "%*s %7s", arg) != 1 || (std::strcmp(arg, "on") && std::strcmp(arg, "off"))) {
-        std::printf("error: gps <on|off>\n");
+        std::printf("error: gps [on|off]\n");
       } else {
         g_hal.gnss_power(arg[1] == 'n');
+        g_gps_on_ms = arg[1] == 'n' ? g_hal.now_ms() : 0;
+        g_gps_fix_ms = 0;
         std::printf("gps %s\n", arg);
       }
     } else if (!std::strcmp(cmd, "provision")) {

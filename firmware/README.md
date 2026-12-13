@@ -31,7 +31,7 @@ The simulator loads `firmware/build/sim/libopsim.so` (built by the same command)
 - **Hardware room:** drives the pulse board.
 
 ## State (2026-12-04)
-Core built and tested on the host; runs in the sim. Board layer built for the Wio Tracker L1 under Zephyr (#51 chosen 2026-12-04): the image builds (192 KB flash, 57 KB RAM) with no warnings in our code; never run on hardware or in Renode. Nothing measured on hardware. Phase 2 ([ROADMAP](../ROADMAP.md)).
+Core built and tested on the host; runs in the sim. Board layer built for the Wio Tracker L1 under Zephyr (#51 chosen 2026-12-04): the image builds (140 KB of 788 KB flash, 57 KB of 256 KB RAM, no heap; Zephyr SDK 1.0 GCC 14 + picolibc, 2026-12-13) with no warnings in our code; never run on hardware or in Renode. Nothing measured on hardware. Phase 2 ([ROADMAP](../ROADMAP.md)).
 
 ## Docs in this room
 | Doc | What |
