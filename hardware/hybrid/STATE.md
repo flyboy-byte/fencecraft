@@ -1,6 +1,6 @@
 # STATE: hybrid pulse board (research, #143)
 
-Status: two boards laid out from code (main 70 × 74 mm, trigger head 42 × 52 mm), parts sourced, small-animal collar costed; nothing ordered (2026-12-12)
+Status: kept as a prototype (owner, 2026-12-12: "keep it as a prototype"); two boards laid out from code (main 70 × 74 mm, trigger head 42 × 52 mm), parts sourced, small-animal collar costed; nothing ordered (2026-12-12)
 Revision in progress: none   Revisions used (ordered; never reused): none
 Review pages: none yet
 

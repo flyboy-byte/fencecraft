@@ -35,7 +35,7 @@ higher once coated, and measures the numbers no sim can (T1's capacitance, the r
 | 11 | Pump, interlock and dump timing on real parts | FIRE refused, or the dump starts early | R14/C8, R30, C9/R15, R29/C12 (0805). They interact; "can resolder", not "will fix" |
 | 12 | OV cut point | cut outside 322-345 V | R10 recalibrates a divider error only |
 | 13 | SCR gate drive cold | no fire at -40 °C | R32; limited by the emitter follower and buffer, not only R32 (RD1) |
-| 14 | Delivered output, T2, HIT | (stage 3, off the board) | T2 on wire pads. HIT: the board's 0.1 Ω gives ~0.44 V peak (Codex, CP2); the firmware's 150 mV threshold sits under it. The HIT system sim still has 0.5 Ω |
+| 14 | Delivered output, T2, HIT | (stage 3, off the board) | T2 on wire pads. HIT: the board's 0.1 Ω gives ~0.44 V peak (Codex, CP2); the firmware's 150 mV threshold sits under it. The HIT system sim still has 0.5 Ω. **2026-12-12 (Claude, `../audit/FINDINGS-B-math-claude-2026-12-12.md`):** HIT sees the pulse only if T2's secondary end in phase with P1 is on S2 (M1, bring-up note added); with 0.1 Ω it may miss deliveries above ~0.7-2.1 kΩ (M2, inferred), so 0.33 Ω spares are on the buy list |
 | 15 | Q1 at a low cell (CP3) | at a 3.0 V cell Q1 sees ~2.4 V gate-source at the 0.8 A cut; HL2310A is specified only at 4.5/10 V; its typical curve carries ~3 A at 2.5 V, a high-threshold part may not | **Swapped 2026-12-11 (owner):** Q1 is AOS AO3422, 200 mΩ max at Vgs 2.5 V (datasheet). Same SOT-23 pinout and rotation (180°) as HL2310A. Real switching at a 3.0 V cell still unmeasured |
 
 ## Collar firmware (not on the board, but the board is useless without it)
@@ -52,7 +52,7 @@ higher once coated, and measures the numbers no sim can (T1's capacitance, the r
   unchanged: check with a Wio in hand; Grove D0/D1 is the fallback).
 
 ## Not checked
-- Copper by eye beyond renders.
+- Copper by eye beyond renders. The pulse path was measured 2026-12-12 (store to P1 1.5 mm, SW and SCRK 2.0 mm, D4 branch 0.8 mm: ≤ ~25 °C a pulse, ≥ 18× under melting, assuming 1 oz outer copper; findings V1).
 - Charger heat at ~500 kHz: sim only.
 - T1 has no second source on v1 (T1B dropped); T1 is NRND with 2,626 in stock. Buy spares with the order.
 
@@ -71,4 +71,4 @@ check it). Air core: it can't saturate at 31 A.
 ## Buy with the board
 Seeed Wio Tracker L1 (~$40, the collar board itself; drives bring-up with the collar firmware, owner 2026-12-11) and a small LiPo for it · 5 jumper wires · protected 18650 with a 2-pin JST PH lead · 10 Ω ≥ 5 W wirewound plus the coil above (a 15 cm length of 3/4"
 PVC pipe and ~3 m of 22 AWG hook-up wire) · 10 kΩ ≥ 5 W bleeder · conformal coating (stage 2) · insulated clip leads ·
-2-3 spare ATB322524 (C249001).
+2-3 spare ATB322524 (C249001) · 5 × FOJAN FRL2512FR330TS 0.33 Ω 2512 (C2960712), hand-swap spares for R36 at stage 3 (findings M2).

@@ -46,6 +46,7 @@ back here with the date and why. Exit conditions PROPOSED (Claude): stage 3 = fa
 - CP2 HIT sim still 0.5 Ω (NOTE). (`pinmap.csv` has HIT and the Wio pads since A4, 2026-12-11.)
 - Wio pads (02, 29, 09, 10) INFERRED from Seeed's drawing: verify on a Wio in hand.
 - R36 0.1 Ω shunt peak 3.9 W on ~50 µs pulses (P15, RISK accepted for v1).
+- **HIT at stage 3 (2026-12-12, `audit/FINDINGS-B-math-claude-2026-12-12.md`):** T2's secondary must be phased so S2 swings positive (M1), and 0.1 Ω may miss deliveries above ~1-2 kΩ (M2): 0.33 Ω spares on the buy list. Nothing for the order.
 - **Collar version, not v1:** no charged lamp (47 % of the HV bleed, unseen in a sealed collar; proportionality review
   P1); collar-size layout in `collar/` (from PR #80) needs F1, S5MC D4, re-route with 2.5 mm, see `collar/README.md`;
   cost ideas in `docs/cost-v1-2026-12-11.md`.
@@ -67,7 +68,7 @@ copper or blocks the order. Each row says when it starts to matter; move it to O
 | T1 winding capacitance may stall the charge below 312 V | Open, above | first board on the bench |
 | ARM on an NFC pin (pad 09) at ~45 kHz; R35 joint; Q1 at a low cell | `docs/bringup-v1.md` v1 notes, T0 | first board on the bench |
 | Stale text: Status names only the first patch (the recipe runs all three) | Status above | next docs pass |
-| CP2 HIT sim still uses 0.5 Ω | Open, above | a decision that rests on HIT levels |
+| CP2 HIT sim still uses 0.5 Ω; it also has a diode across the SCR (DSCRB) where the board has D4 across the store (findings M3) | Open, above; `sim/system.py` | a decision that rests on HIT levels or the post-pulse tail |
 | Collar audits (product fit F1-F3, Wio field evidence F1-F3 incl. the GPS supply) are about the collar, not this board | `docs/audits/` | collar version |
 
 ## Checks

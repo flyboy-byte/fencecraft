@@ -79,6 +79,11 @@ to the next test. Results go in `../STATE.md` as the bring-up record for v1.
 Not covered by this plan (owner's choice): pulse shape, energy delivered into 500 Ω, secondary voltage, transformer
 behaviour. Those are the physical blockers in `../CANDIDATE.md`; they need other gear and a transformer that exists.
 
+**When a T2 exists (stage 3, not this plan; `../audit/FINDINGS-B-math-claude-2026-12-12.md` M1, M2):** the secondary end
+in phase with P1 goes to S2, the other to electrode 1. First pulse into a 400 Ω load: HIT must read well above 150 mV;
+~0 on every pulse means the secondary is reversed, so swap its two leads. Then read HIT on 400 Ω, 1 kΩ and 3.3 kΩ with
+the 0.1 Ω shunt and with a 0.33 Ω spare in its place: the 0.1 Ω one may read "not seen" above ~1-2 kΩ (inferred).
+
 What a pass here shows: **this board, driven by the collar firmware** (commit and build recorded with the results, and
 the load). T7 pulls the board's battery while the Wio stays on USB, so it does not show the Wio dropping ARM on a real
 brown-out of a shared cell. Delivered output stays separate evidence.
