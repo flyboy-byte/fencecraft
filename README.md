@@ -49,14 +49,14 @@ What actually runs, versus what is only designed. Feature by feature: [app/docs/
 | ✅ | **Website** | [fencecraft.flyboybyte.com](https://fencecraft.flyboybyte.com): the pitch for ranchers, a builders page and the manual. Source in [site/](site/) |
 | ✅ | **Ranch app and engine** | Map, paddocks (import from KML/KMZ/GeoJSON), rotations with lanes, herd moves, strip grazing, groups, training week, spare-collar swap, herd and chute-day records, alerts (ntfy or web push), history, grazing heat map, exports |
 | 🚧 | **Collar firmware** | Geofence, warning state machine, hard limits, radio protocol: host-tested (`firmware/build/op_tests`), and it runs unchanged in the simulator. **Builds** for the Seeed Wio Tracker L1 (Zephyr); **never run on a board** |
-| 🚧 | **Base agent** | Tested against the simulator, including kills and restarts. Never met a real radio or a Pi |
+| 🚧 | **Base agent** | Tested against the simulator, including kills and restarts. Never met a real radio or a Pi. A Pi-free version for a small board with a cell modem runs in Zephyr's simulator against the real engine (`firmware/base_host/`) |
 | 🚧 | **Herd simulator** | Cattle fitted to 17,553 days of real USDA collar data. Fence behaviour is still off target ([cow-model](sim/docs/cow-model.md)) |
 | 🚧 | **Pulse board v1** | 68 × 60 mm: a ~300 V store fired by an SCR into an output transformer. Schematic and layout generated from code, every part checked against its ratings, checks passing; released, **not ordered, never built**. This board is the project's go/no-go ([what it must do](hardware/stimulus/REQUIREMENTS.md), [ready to order?](hardware/stimulus/docs/readiness-v1.md)) |
 | ❌ | **Output transformer (T2)** | Not chosen. The owner's own fence energiser is the reference to measure; a maker spec is written, nothing sent ([t2-spec](hardware/stimulus/docs/t2-spec.md)) |
 | 🚧 | **Hybrid pulse stage** | A research prototype, separate from v1: a kV trigger coil breaks the hair and the store delivers, no output transformer. Both boards routed clean; not ordered ([hardware/hybrid](hardware/hybrid/README.md)) |
 | 🚧 | **Whole-collar design** | Drawn in CAD and rendered (picture below): top unit with a solar lid and two cells, strap loop, electrodes, counterweight. Sizes are estimates; **nothing is built** |
 | 🚧 | **Phone collar app** | An Android app that runs the collar firmware or logs GPS on a phone ([app/android](app/android/)); released, not yet installed on a phone |
-| ❌ | **Collar hardware** | Board chosen (Seeed Wio Tracker L1), none bought yet: two are the next order after the pulse board, to measure GPS current and radio range |
+| ❌ | **Collar hardware** | Board chosen (Seeed Wio Tracker L1). A Wio and a Heltec T096 are being bought to measure GPS current and radio range; the firmware builds for both |
 | ❌ | **Bench, field or animal tests** | None |
 
 <p align="center">
@@ -158,7 +158,7 @@ Each room has its code, its own `docs/` and a README. Index of everything: [docs
 
 ```
 firmware/   common/ collar core + tests; sim/ simulated board; collar/ Wio L1;
-            base_l1/ and gateway/ base radios
+            base_l1/ and gateway/ base radios; base_host/ Pi-free base; boards/ T096
 base/       Raspberry Pi base agent
 server/     engine: ingest, database, API, fences, alerts
 app/        ranch app (PWA); android/ phone collar app
