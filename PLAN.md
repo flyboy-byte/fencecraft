@@ -51,7 +51,8 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
    it: bring-up runs on a Wio with the collar firmware (console `vcap`, `charge`, `pulse`, `ilock`, `hold`, `run`, `fire`, `stop`). The bench commands (PR #118) build
    for the Wio (`FC_PULSE_BOARD=y tools/build_collar.sh`, no warnings, 2026-12-12); never run on a board. Stock re-checked 2026-12-12: all in
    stock (`ORDERS.md`); repeat the day he pays.
-2. **Wio tracker, no pulse (settles comms, #136):** two Wio L1s ($58; one collar, one base radio on USB, `firmware/base_l1/`) for GPS,
+2. **Wio tracker, no pulse (settles comms, #136):** being bought (owner, 2026-12-13): one Wio L1 (collar) and one Heltec T096
+   (base radio on USB, `FC_BOARD=heltec_mesh_node_t096 tools/build_collar.sh base`; or a second Wio) for GPS,
    current and range (SF9 vs SF8). Order list: `hardware/collar/bom.py`. Check the Wio pads (HIT, VCAP, ARM, FIRE)
    in hand against `hardware/stimulus/pinmap.csv` (INFERRED there). First thing on the bench: its GPS current (`firmware/collar/README.md`, `gps on|off`). At the same spots, log LTE signal at collar height (phone locked to LTE).
 3. **T2 reference (#137):** measure the owner's existing fence energiser. Its transformer measurements and output into a known load give v1 an electrical comparison for #50. Its weight also tests the
@@ -100,13 +101,14 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
 
 ## Open for the owner (asked through the question tool when it matters)
 - 1 J per pulse or per shock (#113; as built: per pulse).
+- Pause the standalone base until the first boards are measured? (PROPOSED in #146 F5; not asked yet.) Open in it:
+  HTTPS, APN at run time, watchdog, power saving, a host board (`firmware/base_host/README.md`).
 - Outside boundary, panic vs push, welfare shut-off: parked with cue behaviour (#135); researchers recommend a physical
   outer boundary (see the cue-behaviour doc).
 
-## This week's goals (owner, 2026-12-07, to 2026-12-13)
-App ready to send (polish); collar firmware clean and safe moving fences; sim with openpasture both ways; collar
-hardware, circuits and business; enclosure research (done as `hardware/collar/` concept); the three-part split
-(leaning).
+## Week of 2026-12-14
+A slower week (owner, 2026-12-13: no midweek credit reset). Hardware first; no promotion before something physical
+exists: docs get small accurate fixes only.
 
 ## Research, separate from the product path
 - **Hybrid pulse board (#143), `hardware/hybrid/`:** no output transformer; 0.594 J stored delivers ~0.55 J into 400 Ω
@@ -120,8 +122,10 @@ packaging · shared ranch logins · offline herd data · backup restore practice
 flash twice per event (`firmware/common/src/collar.cpp`, append records instead) · **delete old database dumps holding
 visitor IPs by 2026-12-30.**
 
-## Last session (2026-12-12)
-Website trimmed for ranchers (owner's wording kept), builders header fits phones. PRs #122, #124-#131 merged; #121, #123
-taken in part. Audit #123 F1 (spares) and F2 (grazing record), Codex #90 F1, #91 F1 fixed. Pulse board: stock checked,
-AUDIT round 10, T2 energiser sheet. GPS energy options (`docs/research/collar-energy/options.py`). Demo released at
-`e3d8cb3`. Next: the owner's order call (item 1), else measure the energiser (item 2).
+## Last session (2026-12-13)
+Standalone base (`firmware/base_agent/`, `firmware/base_host/`): runs on Zephyr's native_sim against the real engine
+(`tests/test_embedded_base.py`), builds for an nRF52840 + BG95 board; not deployed, nothing on hardware. Heltec T096
+port (`firmware/boards/heltec`): base radio and a bench-only collar, pins checked against Heltec's schematic. PRs #146,
+#147 merged after checks (build folders now start over when the compiler changes; SDK download checksummed); #145
+closed and its branch cleanup done (backup bundle in `runs/`, git-ignored). PR #148 (bench plan, INA219 logger) open.
+Next: the owner's order call (item 1); when the boards arrive, the Wio's GPS current (item 2).

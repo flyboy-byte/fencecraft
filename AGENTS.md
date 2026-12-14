@@ -2,12 +2,13 @@
 
 Authoritative for all agents; `CLAUDE.md` imports it. Edit here, not there.
 
-## What this is (2026-12-11)
+## What this is (2026-12-13)
 **Fencecraft**: an open-source GPS virtual-fence collar for **cattle** you buy once, a LoRa base on a Raspberry Pi, a
 self-hostable engine and a phone app. Owner: Logan (flyboy-byte). Public repo, GPL-3.0-or-later: **pushing publishes**.
 Code paths still say open-pasture.
-- **Built (software):** collar firmware core (C++17, builds for the Wio Tracker L1 under Zephyr, never run on a board),
-  base agent, engine, ranch app, a simulated ranch running all of it: https://demo.fencecraft.flyboybyte.com (`/mine` = private).
+- **Built (software):** collar firmware core (C++17, builds for the Wio Tracker L1 and, bench only, a Heltec T096 under
+  Zephyr, never run on a board),
+  base agent (Pi; a Pi-free Zephyr version runs in native_sim), engine, ranch app, a simulated ranch running all of it: https://demo.fencecraft.flyboybyte.com (`/mine` = private).
 - **Hardware is active, none built.** The pulse board is the go/no-go and the dominant priority:
   v1 released, not ordered. No rancher has tried it.
 
