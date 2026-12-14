@@ -22,3 +22,7 @@ tools/local-ranch.sh up 10                                       # a whole simul
 ```
 For a PR, say which test proves the change and what you did not run. Never skip, delete or loosen a test to get green.
 No secrets in the repo. Say if an AI agent wrote the change (a `Co-Authored-By` line is enough).
+
+Security problems go through [SECURITY.md](SECURITY.md), not issues. By contributing you agree your work is licensed
+GPL-3.0-or-later, like the rest of the repo; code from elsewhere keeps its own licence and needs a note where it lands.
+Pull requests run [CI](.github/workflows/ci.yml): the firmware host tests and the fast Python tests above.

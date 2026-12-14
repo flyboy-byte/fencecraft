@@ -1,0 +1,30 @@
+# The checks a contributor can run without Docker, Zephyr or a browser (CONTRIBUTING.md). The full check, with the
+# database, the board builds and the browser tests, is tools/check.sh, run before each release.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Firmware host tests
+        run: |
+          sudo apt-get install -y ninja-build
+          cmake -S firmware -B firmware/build -G Ninja
+          ninja -C firmware/build
+          firmware/build/op_tests
+          firmware/build/base_agent/base_agent_tests
+      - name: Python fast tests
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -q -e '.[dev]'
+          .venv/bin/pytest -q -m "not db and not native and not browser"

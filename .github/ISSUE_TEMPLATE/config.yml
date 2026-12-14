@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem
+    url: https://github.com/flyboy-byte/fencecraft/security/advisories/new
+    about: Anything that could reach an animal or a collar's fence. Report it privately, not as an issue (SECURITY.md).
