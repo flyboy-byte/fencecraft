@@ -12,7 +12,7 @@
 | GNSS antenna | active patch, in the box | LDS antenna on the board; IPEX if a resistor is moved |
 | Battery / solar in | JST 1.25 mm / 5 V max | SH 1.25 mm / solar connector, input limit not published |
 | Screen | none on the Lite | 0.96" TFT: must be off for every power test |
-| Our firmware | builds (Zephyr), never run | **no port yet** |
+| Our firmware | builds (Zephyr), never run | builds as base radio and as a bench-only collar (no buzzer), never run |
 | Price | $28.90 (Seeed) | $30.90 (Heltec store) |
 
 On paper the two receivers draw about the same, so neither is the ~7.5 mA receiver that closes the solar gap in
@@ -67,14 +67,15 @@ settings. GPS current is read as the difference, board with GPS on minus the sam
 own overhead cancels. Meshtastic's Range Test module logs every packet with RSSI, SNR and position to a CSV. The
 phase-1 bench plan already allows stock Meshtastic for checks like this; it never ships (#22).
 
-Our own firmware then repeats the key numbers on the Wio (and on the T096 if it wins and gets a port).
+Our own firmware then repeats the key numbers on the Wio (and on the T096, which our firmware now builds for).
 
 ## Software before the boards arrive
 1. **Time to first fix on the Wio** (PR #147): `gps on`, then `gps` alone says how many seconds the first fix took,
    with satellites and HDOP (collar README, step 5).
 2. **`tools/ina219_log.py`** (done): CSV of mA, battery volts and running mAh, a summary line a minute.
 3. **`options.py` takes measured inputs** for each board (after the bench): tracking mA, asleep mA, the A3 curve.
-4. **T096 port: wait.** A Zephyr board file and pin map is a day of work; only worth it if the T096 wins below.
+4. **T096 port: done for the bench (2026-12-13).** Board file `firmware/boards/heltec` (pins checked against Heltec's
+   schematic, not on a board): base radio and a collar without a buzzer, so never on a cow.
 
 ## A. Bench, one afternoon per board (INA219 in the battery lead, open sky, same spot)
 INA219 between the battery and the board's battery plug, logged from the Pi; USB unplugged (USB powers the board and
@@ -115,7 +116,8 @@ sending and receiving.
 - **At each spot:** 2 min each at SF9 and SF8 (500 kHz, 20 dBm), a packet every 5 s; then swap boards and repeat; at
   the far and shadowed spots one more run with the T096 at 27 dBm. Then lock the phone to LTE, hold it at collar height
   and note bars and RSRP (#136).
-- Our own firmware's range check needs two Wios (collar and base), so it waits for a second Wio.
+- Our own firmware's range check runs with one of each: Wio collar, T096 base (`FC_BOARD=heltec_mesh_node_t096
+  tools/build_collar.sh base`, radio set for ~20 dBm out).
 
 **Pass:** at every spot cows use, 95 % or more packets through with SNR at least 6 dB above the limit (SF9 -12.5 dB,
 SF8 -10 dB). Short of that: a taller base, the T096's PA, a repeater, or the LTE alternative.
