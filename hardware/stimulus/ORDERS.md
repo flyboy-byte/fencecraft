@@ -28,6 +28,12 @@ pulse-path heat math assumes it), and add **5 × C2960712** (0.33 Ω 2512, R36 h
 loose parts with the owner parts.
 How many assembled: probably all 5 (owner LEANING, 2026-12-11: "Prob 5. We'll decide when closer"; why: the +$14 is small). Decide at the order.
 
+**Pre-order check 2026-12-14 (Claude):** every BOM line, owner part and spare in stock, all Economic (pcbparts daily
+snapshot of that day; lowest C6B 816). A fresh export matches `fab/B` except the KiCad version line in the job file
+(10.0.8 released, 10.0.9 installed now): upload the released files, don't regenerate. Assembled: **5, if JLC's quote for
+5 is only a little more than for 2** (owner, 2026-12-14). Loose parts cart (LCSC), 5 boards: C55250713, C55250715,
+C492405, C48580004, C2960712 × 5 each; C249001 (spare T1) × 3.
+
 ## Planned: rev A (not placed; release gate first)
 How to order, once `checks/release.py A ...` has copied the files to `fab/A/` (it needs one audit round in AUDIT.md first):
 1. jlcpcb.com → Order now → upload `fab/A/stimulus_a-gerbers.zip`. 2 layers, 1.6 mm, HASL lead-free is fine, qty 5.
