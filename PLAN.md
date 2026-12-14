@@ -1,6 +1,6 @@
 # PLAN: where Fencecraft stands
 
-**Updated 2026-12-12.** The one state file (#114): what is true now and what is next. Done work leaves this file; it is
+**Updated 2026-12-13.** The one state file (#114): what is true now and what is next. Done work leaves this file; it is
 in git and [docs/history/](docs/history/) (the full plan up to today: [plan-to-2026-12-11.md](docs/history/plan-to-2026-12-11.md)).
 Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP.md](ROADMAP.md).
 
