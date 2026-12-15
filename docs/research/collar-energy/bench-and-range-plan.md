@@ -50,12 +50,16 @@ widths (30 m) of a fence. The bench numbers say how much that choice costs on ea
 
 **Core total ~$100** with the INA219 (~$195 with a PPK2).
 
-**What the INA219 can and can't see.** Its step is 10 µV on the shunt, so 0.1 mA with the usual 0.1 Ω shunt. It reads
-the ~40 mA GPS current and the day's mAh total well, and with its 128-sample averaging (~68 ms a reading, set by the
-script) radio bursts and short GPS wakes are counted in the total. It can't show a burst's shape, and it can't read the
-board's sleep current (budgeted at 50 µA, half a step). Take that one with the Fluke 87 on µA, GPS off, radio idle. It
-matters little: 50 µA is 1.2 mAh/day against hundreds for the GPS, unless the board turns out to idle at milliamps,
-which the INA219 would show.
+**INA219 measurement limits.** The usual 0.1 Ω shunt gives 0.1 mA steps. The logger alternates nominal 68 ms averages of
+shunt and bus voltage. A short current burst can fall in a bus conversion, so verify radio-event charge separately
+before using this setup for burst energy. The logger estimates charge over accepted polling intervals and excludes gaps
+longer than two nominal conversion pairs and readings at the configured shunt limit. Use `quality`, `elapsed_s`, and
+`covered_s` to compare the coverage of two runs. Unix time aligns notes. Elapsed time drives the charge calculation.
+Choose a new output filename for each run. [INA219 datasheet, ADC settings](https://www.ti.com/lit/ds/symlink/ina219.pdf).
+
+Before comparing boards, log a known steady load and compare the INA219 mean and estimated mAh with an independent
+meter and elapsed time. Check the two boards with the same shunt and setup. For sleep current, use the Fluke on µA
+with GPS off and radio idle. The budgeted 50 µA idle would account for 1.2 mAh/day and is half an INA219 step.
 
 Later, not for this test: a P123 panel ($14) plus the 5.1 V clamp for the solar test; a Grove LIS3DHTR ($4.30) for
 the still-gate.
