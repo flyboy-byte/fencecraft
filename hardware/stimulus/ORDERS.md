@@ -4,6 +4,7 @@ One row per order, written the day it is placed and finished when it arrives. Co
 
 | Date | Fab | Order # | Revision | Qty | Boards | Assembly setup | Loading fees | Parts | Shipping + customs | Total | Arrived (days) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-15 | LCSC | WM2612150302 | B loose parts | see cart | - | - | - | $12.10 - $0.93 | $14.63 + $3.00 handling + $2.29 tax | $31.09 | |
 
 ## What went wrong, per order
 - <order #>: <problem> — <what caught it> — <lesson in LESSONS.md?>
