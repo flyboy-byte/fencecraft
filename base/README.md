@@ -25,6 +25,7 @@ first, and the engine is told (O9). Never run with a real radio or on a Pi (arm6
 ## Docs in this room
 | Doc | What |
 |---|---|
+| [two-mile-ranch-backhaul.md](docs/two-mile-ranch-backhaul.md) | powered bridge, direct LoRa and cellular choices for a first install |
 | [mast-installation-tradeoff.md](docs/mast-installation-tradeoff.md) | feeder loss, equipment placement and physical commissioning |
 | [base-station-scope.md](docs/base-station-scope.md) | mast, antenna, power, what is unknown |
 | [remote-base-solar-recovery.md](docs/remote-base-solar-recovery.md) | regional solar sensitivity, power delivery and restart commissioning |
