@@ -34,6 +34,14 @@ snapshot of that day; lowest C6B 816). A fresh export matches `fab/B` except the
 5 is only a little more than for 2** (owner, 2026-12-14). Loose parts cart (LCSC), 5 boards: C55250713, C55250715,
 C492405, C48580004, C2960712 × 5 each; C249001 (spare T1) × 3.
 
+**Carts filled 2026-12-14 (Claude, owner's word; not paid):** JLCPCB: `fab/B` files as released, 2 layers, 1.6 mm,
+1 oz, lead-free HASL, 5 PCBs, Economic PCBA top side × 5, Confirm Parts Placement on ("do not confirm automatically"),
+remark "No substitutions", customs "DIY Hobby Circuit Board". 47/47 BOM lines matched the released LCSC numbers. Quote
+**$115.41** before freight (PCB $5.20, PCBA $110.21 of which Extended fees $74.16, components $22.61, setup $8.24). Q8,
+C3, T1 and the pin-1 marks looked right in JLC's preview; JLC's engineer placement check comes back for the owner's OK.
+LCSC cart "Fencecraft v1 loose parts", 6 lines, ~$11.17 before freight (minimum order quantities raise C6B to 6,
+J2 to 20, J3 to 50, the 0.33 Ω to 20).
+
 ## Planned: rev A (not placed; release gate first)
 How to order, once `checks/release.py A ...` has copied the files to `fab/A/` (it needs one audit round in AUDIT.md first):
 1. jlcpcb.com → Order now → upload `fab/A/stimulus_a-gerbers.zip`. 2 layers, 1.6 mm, HASL lead-free is fine, qty 5.
