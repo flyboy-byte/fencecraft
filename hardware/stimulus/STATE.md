@@ -1,6 +1,7 @@
 # STATE: Fencecraft pulse board
 
-Status (2026-12-11): **v1 (collar size, file letter B) is in stage 3, released to `fab/B/` at d5a124e, not ordered.**
+Status (2026-12-15): **v1 (file letter B) ORDERED from JLCPCB 2026-12-15, 5 boards all assembled, $212.65 at checkout (`ORDERS.md`). Letter B is now used for good. Next: approve JLC's placement check when it arrives (production waits for it), then bring-up (`docs/bringup-v1.md`).**
+Earlier status (2026-12-11): v1 in stage 3, released to `fab/B/` at d5a124e.
 **Re-released at d5a124e (2026-12-11): the Fencecraft logo and project text added to the back silkscreen, silk only (`gen/patch_b_logo.py`, AUDIT round 9).** Before that, at 83bd3d4, after sidewinderzz PR #117 (AUDIT round 8): GND pour back to 2.5 mm from D4/Q4's 345 V pads (was 0.20), front DANGER label moved onto the board, a 17 mm dangling track deleted (`gen/patch_b_2026_12_11b.py`). DRC 0 / 0, 132 warnings.
 Manufacturing data checked; an experimental bench build; full voltage unproven until T1's winding capacitance is measured
 (readiness: `docs/readiness-v1.md`). Codex PRs #111-#116 merged and triaged, every BUG/BLOCKER fixed, no new copper

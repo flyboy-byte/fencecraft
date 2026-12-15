@@ -1,6 +1,6 @@
 # Fab files — v1 (revision B)
 
-**Released 2026-12-10; re-released 2026-12-11 at commit d5a124e by `checks/release.py B` (Q1 AO3422, R35's land, after Codex PR #111; then GND pour back to 2.5 mm from HV pads, DANGER label on the board, a stray track removed, after sidewinderzz PR #117; then the Fencecraft logo and project text on the back silkscreen, silk only; owner). Not ordered yet.** Re-releasing B replaces these files until then (`release.py`, owner 2026-12-10). When the order is placed, add the date,
+**Released 2026-12-10; re-released 2026-12-11 at commit d5a124e by `checks/release.py B` (Q1 AO3422, R35's land, after Codex PR #111; then GND pour back to 2.5 mm from HV pads, DANGER label on the board, a stray track removed, after sidewinderzz PR #117; then the Fencecraft logo and project text on the back silkscreen, silk only; owner). Ordered 2026-12-15 from JLCPCB (order number: owner to add), 5 boards, all 5 assembled; these files are the exact upload.** Re-releasing B replaces these files until then (`release.py`, owner 2026-12-10). When the order is placed, add the date,
 fab and order number here and a row in `../../ORDERS.md`; these files are then the exact upload.
 
 | File | What |

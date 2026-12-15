@@ -1,6 +1,6 @@
 # PLAN: where Fencecraft stands
 
-**Updated 2026-12-13.** The one state file (#114): what is true now and what is next. Done work leaves this file; it is
+**Updated 2026-12-15.** The one state file (#114): what is true now and what is next. Done work leaves this file; it is
 in git and [docs/history/](docs/history/) (the full plan up to today: [plan-to-2026-12-11.md](docs/history/plan-to-2026-12-11.md)).
 Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP.md](ROADMAP.md).
 
@@ -24,14 +24,14 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
   `docs/research/smaller-power-and-packaging-2026-12-12.md` (a low-power receiver makes one cell plausible).
   Cellular base, manufacturing, OpenCollar reuse: `docs/research/base-manufacturing-opencollar-2026-12-12.md`. Biggest
   lever is the 1 J ceiling (#113): Halter caps at 0.45 J; v1's 0.25 / 0.5 / 1.0 J levels on real cows would answer it.
-- **Boards (owner, 2026-12-13):** buying a Wio Tracker L1 and a Heltec Mesh Node T096 (nRF52840 + SX1262 + GNSS; US 902-928 MHz SKU). The L1 runs our builds as they are; the base radio and a bench-only collar (no buzzer) also build for the T096 (`FC_BOARD=heltec_mesh_node_t096 tools/build_collar.sh [base]`, own board file checked against Heltec's schematic, not on a board). A Wio collar with a T096 base runs our own range check with one of each.
+- **Boards: ordered 2026-12-15 (owner):** a Wio Tracker L1 and a Heltec Mesh Node T096 (nRF52840 + SX1262 + GNSS; US 902-928 MHz SKU). The L1 runs our builds as they are; the base radio and a bench-only collar (no buzzer) also build for the T096 (`FC_BOARD=heltec_mesh_node_t096 tools/build_collar.sh [base]`, own board file checked against Heltec's schematic, not on a board). A Wio collar with a T096 base runs our own range check with one of each.
 - **Standalone base (2026-12-13):** the base agent in portable C++ for a base with no Pi (`firmware/base_agent/`):
   outbox in flash that survives power cuts, store-then-ACK, engine sync by polling (new `GET /api/agent/downlinks`).
   Two chips, PROPOSED (Claude); owner 2026-12-13: "build what u lean to". The Wio L1 radio board on a UART (`FC_AGENT_UART=y`) plus a
   host chip with a modem running `firmware/base_host/` (Zephyr). The firmware runs on native_sim against the real
   engine; it builds for an nRF52840 + BG95 cellular board at 70% RAM for 128 collars. Nothing run on hardware; no
   host board chosen.
-- **Hardware is active (#133).** Nothing bought yet. The pulse module comes first (#117).
+- **Hardware is active (#133).** Pulse board v1 **ordered 2026-12-15** (JLCPCB, 5 assembled, $212.65 at checkout; LCSC loose parts WM2612150302, $31.09). JLC's placement check comes back for the owner's OK before production.
 - **Pulse board v1** (collar size, file letter B): released to `hardware/stimulus/fab/B/` at `d5a124e` (PR #117's fixes, then the logo on the back silkscreen), **not ordered**.
   Manufacturing data checked; an experimental bench build; full voltage unproven until T1's winding capacitance is
   measured on a real board. Readiness table: `hardware/stimulus/docs/readiness-v1.md`. Room state: `hardware/stimulus/STATE.md`.
@@ -44,14 +44,14 @@ Ordered by #142 (depth in the physical product; GNSS/power and packaging first).
 Outside check (ChatGPT, 2026-12-12; owner: "these seem pretty accurate"): critical = pulse stage validation, GNSS power, T2 sourcing;
 high = enclosure, LoRa range, manufacturing cost; low = more app features. Same order as #142. Claude adds the 25 kV insulation
 inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not part of the enclosure.
-1. **Pulse board v1 order call (the owner's; still open to changes, 2026-12-11).** Re-released at d5a124e (logo, silk only) after sidewinderzz PR #117 (GND pour 0.2 mm from
+1. **Pulse board v1: ORDERED 2026-12-15; on arrival, bring-up (`hardware/stimulus/docs/bringup-v1.md`).** First approve JLC's placement check when it comes (production waits for it). History of the call: Re-released at d5a124e (logo, silk only) after sidewinderzz PR #117 (GND pour 0.2 mm from
    HV pads, DANGER label off the edge, a stray track; AUDIT round 8). The outside assessment is done: Codex ran it twice (PRs #115, #116),
    both "yes-after", every condition fixed or triaged; Claude's self-review found no order-killer. Order steps:
    `hardware/stimulus/ORDERS.md` (money: his call). Buy a Wio Tracker L1 with
    it: bring-up runs on a Wio with the collar firmware (console `vcap`, `charge`, `pulse`, `ilock`, `hold`, `run`, `fire`, `stop`). The bench commands (PR #118) build
    for the Wio (`FC_PULSE_BOARD=y tools/build_collar.sh`, no warnings, 2026-12-12); never run on a board. Stock re-checked 2026-12-12: all in
    stock (`ORDERS.md`); repeat the day he pays.
-2. **Wio tracker, no pulse (settles comms, #136):** being bought (owner, 2026-12-13): one Wio L1 (collar) and one Heltec T096
+2. **Wio tracker, no pulse (settles comms, #136):** ordered 2026-12-15 (owner): one Wio L1 (collar) and one Heltec T096
    (base radio on USB, `FC_BOARD=heltec_mesh_node_t096 tools/build_collar.sh base`; or a second Wio) for GPS,
    current and range (SF9 vs SF8). Order list: `hardware/collar/bom.py`. Check the Wio pads (HIT, VCAP, ARM, FIRE)
    in hand against `hardware/stimulus/pinmap.csv` (INFERRED there). First thing on the bench: its GPS current (`firmware/collar/README.md`, `gps on|off`). At the same spots, log LTE signal at collar height (phone locked to LTE).
