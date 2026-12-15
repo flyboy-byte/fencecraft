@@ -30,6 +30,12 @@ Use a local queue and a replaceable storage image. On sites with frequent outage
 average and measured start-up peaks. At an assumed 6 W, a full day's reserve needs 144 Wh usable, or 180 Wh nominal at
 80% usable, before charger and temperature losses. [Remote power and recovery](remote-base-solar-recovery.md)
 
+For comparison, Teltonika measured the RUT241 at 12 V at **1.31 W idle on mobile data**, **1.48 W with one
+LAN client**, and **3.28 W** in its loaded LTE/Wi-Fi test. Those figures exclude the Pi, USB radio, converter and
+backup supply. A mains site can tolerate several extra watts more easily than an extra trip to revive a modem.
+Log idle, data bursts and weak-signal attach on the finished install, especially if it runs from a well circuit that
+regularly switches off. [Teltonika power measurements](https://wiki.teltonika-networks.com/view/RUT241_Power_Consumption)
+
 ## SIM and useful data
 
 Choose on **the band and operator that work at the mast**, then compare tariffs. Ordinary LTE Cat-4/Cat-1-class is a good
