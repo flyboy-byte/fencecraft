@@ -216,3 +216,25 @@ TEST(sync_records_heard_during_an_upload_go_up_right_after_it) {
   CHECK_EQ(b.store->backlog(), 0u);  // not left for the 15 s heartbeat
   CHECK_EQ(e.applied.size(), size_t(2));
 }
+
+TEST(sync_counts_http_bytes_from_success_and_partial_failure) {
+  struct MeteredEngine : th::FakeEngine {
+    Poll poll(Response& out) override {
+      const auto result = th::FakeEngine::poll(out);
+      out.http_tx_bytes = 250;
+      out.http_rx_bytes = result == DONE ? 200 : 20;
+      return result;
+    }
+  } engine;
+  RamFlash flash(4096, layout().total());
+  Base base(flash, engine);
+  base.sync->step(0);  // Initial downlink poll succeeds.
+  CHECK_EQ(base.sync->stats().http_tx_bytes, 250u);
+  CHECK_EQ(base.sync->stats().http_rx_bytes, 200u);
+
+  engine.mode = th::FakeEngine::DOWN;
+  base.sync->step(1);  // First upload fails after some socket traffic.
+  CHECK_EQ(base.sync->stats().upload_failures, 1u);
+  CHECK_EQ(base.sync->stats().http_tx_bytes, 500u);
+  CHECK_EQ(base.sync->stats().http_rx_bytes, 220u);
+}

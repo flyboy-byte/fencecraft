@@ -64,10 +64,11 @@ inline uint32_t http_date(const char* v) {
   return uint32_t(days * 86400 + hh * 3600 + mm * 60 + ss);
 }
 
-inline bool send_all(int fd, const char* p, size_t n) {
+inline bool send_all(int fd, const char* p, size_t n, size_t* bytes = nullptr) {
   while (n) {
     const ssize_t k = send(fd, p, n, 0);
     if (k <= 0) return false;
+    if (bytes) *bytes += size_t(k);
     p += k;
     n -= size_t(k);
   }
@@ -113,7 +114,8 @@ inline bool http_request(const HttpTarget& t, const char* method, const char* pa
   hn += std::snprintf(head + hn, sizeof head - size_t(hn), "\r\n");
   const int fd = connect_tcp(t.host, t.port, timeout_s);
   if (fd < 0) return false;
-  bool ok = send_all(fd, head, size_t(hn)) && (!body || send_all(fd, body, n));
+  bool ok = send_all(fd, head, size_t(hn), &out.http_tx_bytes) &&
+            (!body || send_all(fd, body, n, &out.http_tx_bytes));
   // The reply's head into `head`, the body straight into resp.
   size_t got = 0, body_n = 0;
   long want = -1;
@@ -122,7 +124,10 @@ inline bool http_request(const HttpTarget& t, const char* method, const char* pa
     if (got + 1 >= sizeof head) ok = false;
     const ssize_t k = ok ? recv(fd, head + got, sizeof head - 1 - got, 0) : -1;
     if (k <= 0) ok = false;
-    else got += size_t(k);
+    else {
+      got += size_t(k);
+      out.http_rx_bytes += size_t(k);
+    }
     head[got] = 0;
     end = ok ? std::strstr(head, "\r\n\r\n") : nullptr;
   }
@@ -158,6 +163,7 @@ inline bool http_request(const HttpTarget& t, const char* method, const char* pa
     if (k < 0) ok = false;
     if (k <= 0) break;
     body_n += size_t(k);
+    out.http_rx_bytes += size_t(k);
   }
   close(fd);
   if (want >= 0 && long(body_n) != want) ok = false;

@@ -252,6 +252,8 @@ int main(int argc, char** argv) {
                   store->backlog(), store->dropped(), st.uploads, st.upload_failures, st.items_sent, st.polls,
                   st.poll_failures, st.rejected_states, st.downlink_updates, u.keep_used, u.keep_total, u.routine_used,
                   u.routine_total, u.checkpoints);
+      std::printf("fcbase: HTTP bytes tx %llu rx %llu since boot\n",
+                  static_cast<unsigned long long>(st.http_tx_bytes), static_cast<unsigned long long>(st.http_rx_bytes));
       std::fflush(stdout);
     }
   }

@@ -460,6 +460,8 @@ uint64_t EngineSync::step(uint64_t now) {
     Transport::Response r;
     const Transport::Poll p = t_.poll(r);
     if (p == Transport::BUSY) return now + kInFlightMs;
+    st_.http_tx_bytes += r.http_tx_bytes;
+    st_.http_rx_bytes += r.http_rx_bytes;
     const Pending was = pending_;
     pending_ = NONE;
     if (was == UPLOAD) upload_done(p == Transport::DONE, r, now);
