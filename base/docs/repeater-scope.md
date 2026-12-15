@@ -41,6 +41,28 @@ hardware, compare an elevated direct link first. A complete two-relay bench chai
 full fence transfer, the return ACK, a broken link in each direction, and recovery. Check the model with
 `python -m unittest discover -s tests -p test_relay_timing.py`.
 
+### Replay a known occupied slot
+
+`python tools/relay_timing.py --busy 850:900` introduces one same-channel transmission, audible on every hop in
+the model. The aligned two-relay route starts its first hop early and collides, even though a direct route is idle until
+1,020 ms. `--reserve-downlink` holds the first complete hop train for the known interval. The first collar frame starts
+at 1,166 ms and the fence fits. With `--busy 850:1290 --reserve-downlink`, the delay crosses the collar deadline.
+This experiment reports airtime through the first failure. It models known reservations and worst-case overlap.
+It does not estimate capture, hidden nodes, traffic load across the herd, or antenna range.
+
+For a first four-radio test, configure one fixed path and log transmit start/end, receive start/end and per-hop sequence.
+Use existing collars' frames as controlled competing traffic. Reproduce direct, one relay and two relays with the VPN or
+cellular service disabled. Verify the first and last fence frames and the later return ACK from the collar.
+Then add a second collar overlapping the relay route. Drop the late attempt and retry from a later collar uplink.
+Reserve airtime by the complete hop train, including guard time, and cap repeat traffic per route before considering
+automatic alternate paths.
+
+An independently powered node such as the SenseCAP P1 family can serve as a hardware survey candidate. Its stock
+Meshtastic firmware does not forward Fencecraft frames. Compare measured idle receive power, battery restart and
+antenna placement before treating an integrated panel as adequate. At 915 MHz and two miles, 60% of the midpoint first
+Fresnel zone is about 9.7 m. A collar at animal height makes pasture tests necessary even with an elevated fixed node.
+[SenseCAP Solar Node overview](https://wiki.seeedstudio.com/meshtastic_solar_node/)
+
 ## 1. What the repo has now
 - Topology line in `protocol-spec.md` section 1; the `repeated` flag in the header; a "via repeater" byte in the USB uplink message that is always 0.
 - Hardware idea: SenseCAP Solar Node P1 running our firmware in repeater mode, about $90, "only where the range test shows a dead spot" (hardware-architecture section 8).

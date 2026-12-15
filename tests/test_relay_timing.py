@@ -33,3 +33,21 @@ class RelayTimingTest(unittest.TestCase):
         self.assertIsNotNone(down.uplink_at_ms)
         self.assertFalse(down.complete)
         self.assertGreater(down.airtime_ms, up.airtime_ms)
+
+    def test_reservation_avoids_known_interference_only_within_window_budget(self):
+        frames = airtime.fence_frames(64)
+        burst = ((850, 900),)
+        collided = exchange(2, frames, busy_spans=burst)
+        planned = exchange(2, frames, busy_spans=burst, reserve_downlink=True)
+        self.assertEqual(collided.outcome, "downlink lost at link 3 (channel conflict)")
+        self.assertTrue(planned.complete)
+        self.assertGreater(planned.first_downlink_ms, 1020)
+
+        blocked = exchange(2, frames, busy_spans=((850, 1290),), reserve_downlink=True)
+        self.assertFalse(blocked.complete)
+        self.assertEqual(blocked.outcome, "frame 1 missed receive window")
+
+    def test_uplink_collision_prevents_a_return_route_even_with_reservations(self):
+        result = exchange(2, [airtime.ACK_LEN], busy_spans=((50, 100),), reserve_downlink=True)
+        self.assertIsNone(result.uplink_at_ms)
+        self.assertEqual(result.outcome, "uplink lost at link 2 (channel conflict)")
