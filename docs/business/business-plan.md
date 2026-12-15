@@ -23,6 +23,8 @@ estimates (**INF**) or vendor claims (**REP**) unless a source says otherwise. M
   (~$65-100+ a head a year all-in, REP) or at towers and base stations ($4,500-12,500, REP).
 - First real customers are people we know: the family running Monil, then friends' ranches (Scale 2 in ROADMAP).
 
+For a managed sale with installation and support, use [Managed ranch economics](managed-ranch-economics.md).
+
 ## 3. Price and unit economics (INF; re-price before quoting anyone)
 Per collar, small batch, built on the Wio Tracker L1 (#101):
 | Part | $ |
