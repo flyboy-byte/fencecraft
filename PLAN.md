@@ -99,6 +99,12 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
 - openpasture: check #35 for a reply; a device-message boundary on paper (`server/docs/device-messages.md`, not written yet) waits for
   their answer or an LTE collar (#115).
 
+- Collar power, from the owner's cousin (sidewinderzz, North Valley telemetry board, 2026-12-15; outside input, not decided):
+  a real on/off (his first revision had none: pull the battery), push-and-hold on/off with a click for network status,
+  firmware and remote shut-off, and a battery-protection chip as backup to the cell's own. Belongs to the collar, not
+  v1: v1 is a bench board whose J3 plug is its switch (`hardware/stimulus/docs/bringup-v1.md` T7). Check what the Wio
+  Tracker L1 already has (button, charger, protection) when it is in hand.
+
 ## Open for the owner (asked through the question tool when it matters)
 - 1 J per pulse or per shock (#113; as built: per pulse).
 - Pause the standalone base until the first boards are measured? (PROPOSED in #146 F5; not asked yet.) Open in it:
