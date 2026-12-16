@@ -86,6 +86,9 @@ reads the PDF. Replace `[name]`. Leave out phone numbers and the home address un
 **Costs, unknown until quotes:** sample fee plus courier (DHL/FedEx), and possibly US import duty (rate not checked).
 Finding these numbers is what this round is for.
 
+**Found so far (2026-12-16, nothing sent):** [Tianwang EE57](../audit/t2-quotes/tianwang-ee57.md), a $10 stock sample, too big for the
+collar; no smaller match yet.
+
 ## Comparing what comes back
 One row per supplier; the decision is the owner's.
 
