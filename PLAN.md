@@ -83,6 +83,11 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
    service; what they would not give up; time to a working replacement; who fixes it). Write-ups in `docs/interviews/`.
 8. **App polish, screen by screen** (390 and 412 px): cow sheet, Move herd, private-ranch start and 412 px still to walk.
 ## Open, smaller
+- **Ranch planner (LEANING, owner 2026-12-16: "we need to just work toward that"):** a rancher gives the map and existing fences, says how they
+  graze, and the engine drafts the paddocks and the rotation. From a rancher who ordered Monil
+  ([notes](docs/interviews/2026-12-16-monil-buyer.md)). The missing piece is deciding the paddocks; rotation, strips and guided moves exist.
+  PROPOSED (Claude) first version: outline, real fences, water, head count and days per paddock in; a draft to adjust out; nothing sent to a
+  collar until the rancher approves. Score drafts in the simulator with the move data below.
 - **Ranch data for tuning moves (2026-12-16):** `tools/vps-pull.sh`, then `tools/ranch_moves.py`. First pull: 13 moves, 8 guided to the end, on
   simulated cows. To act on, in order (PROPOSED, Claude):
   1. **Live demo batteries are running down:** median 85 % on 12-03, 38 % on 12-16, lowest 11 %. The collars could start going flat within days.
@@ -91,7 +96,8 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
   3. **Holding a shrunk fence costs more than shrinking it:** 5 of 68 shrink steps gave 56 % of the warnings; the rate doesn't follow the
      share of ground taken (rank correlation -0.08).
   4. Live warnings per cow-hour rose from ~0.6 to ~2.5 in the 4.3 ha north-east paddock. Cause not checked (grass, size, battery).
-- **Sandbox crash fixed, not deployed (2026-12-16):** a guided move whose way has a bend stopped its ranch (`server/engine/guide.py` `_across`).
+- **Sandbox crash fixed, not deployed (2026-12-16):** a guided move whose way has a bend stopped its ranch (the owner's phone
+  sandbox, at 04:24 UTC, as its 3-paddock rotation looped back to the first) (`server/engine/guide.py` `_across`).
 - Base, before one is trusted at a remote site: the Pi needs a hardware watchdog. The ESP32 base now recovers from hours
   with no engine contact and notices a quiet radio (2026-12-16, host tests only, never on a board). Full list: `base/docs/base-options.md`. The Zephyr host (`firmware/base_host/`)
   still lacks HTTPS, an APN at run time and a fed watchdog.
