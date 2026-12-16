@@ -113,9 +113,10 @@ def checks():
          "(the industry pattern: Nofence, OpenCollar V1-REQUIREMENTS)."),
         ("Total mass", "ok" if m["total"] <= 900 else "HEAVY",
          f"{m['total']} g with strap. Published: Nofence cattle ~1.4 kg (press), Nofence sheep 0.51 kg, Monil 0.71 kg."),
-        ("Battery", "ok on paper",
-         "~22 Wh vs 20-70 Wh in the industry (Nofence 72 Wh). firmware/docs/battery-estimate.md: ~46 mAh/day typical, "
-         "so ~100 days with no sun at all."),
+        ("Battery", "OPEN",
+         "~22 Wh vs 20-70 Wh in the industry (Nofence 72 Wh). The ~46 mAh/day of firmware/docs/battery-estimate.md "
+         "assumes 25 mA GPS and 1 h a day near a fence; the 3-zone always-on band makes a 4 ha paddock ~380-620 "
+         "mAh/day of GPS alone (docs/research/collar-energy/). Measure first: bench-and-range-plan.md."),
         ("Unsourced numbers", f"{t['unsourced_lines']} of {len(PARTS)} lines",
          "est/meas lines need a quote or a scale before any price is promised."),
     ]
