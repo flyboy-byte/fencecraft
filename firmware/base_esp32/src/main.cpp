@@ -4,6 +4,7 @@
 #include <ctime>
 
 #include "base/agent.hpp"
+#include "base/contact.hpp"
 #include "base/store.hpp"
 #include "bootloader_random.h"
 #include "cJSON.h"
@@ -218,7 +219,8 @@ extern "C" void app_main() {
   std::printf("Fencecraft base store RAM %u B, HTTP buffers %u B, UART2 %d/%d\n",
               unsigned(sizeof store), unsigned(sizeof request + sizeof response), kRadioTx, kRadioRx);
   const uint32_t initial_seq = store.next_seq();
-  bool radio_heard = false;
+  bool radio_heard = false, radio_up = true;
+  opb::ContactWatch contact;
   constexpr auto internal_ram = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
   uint64_t last_log = 0;
   ESP_ERROR_CHECK(esp_task_wdt_add(nullptr));  // a hung main loop restarts the board (sdkconfig: 60 s, panic)
@@ -227,6 +229,20 @@ extern "C" void app_main() {
     const uint64_t now = esp_timer_get_time() / 1000;
     const uint64_t next = sync.step(now);
     agent.poll(now, utc());
+    if (const bool up = agent.check_radio(now); up != radio_up) {
+      radio_up = up;
+      ESP_LOGW(kTag, "%s", up ? "Radio is back" : "Radio not answering: check its cable and power");
+      if (up) agent.radio_connected(utc());  // downlinks sent meanwhile were lost
+      sync.set_radio_connected(up);          // the engine's "can't reach its radio" alert
+      sync.kick(now);
+    }
+    switch (contact.step(now, sync.stats().last_answer_ms, fc::cellular_up())) {
+      case opb::ContactWatch::RESET_MODEM: fc::reset_modem(); break;
+      case opb::ContactWatch::RESTART:
+        ESP_LOGE(kTag, "No engine contact for 6 hours. Restarting; the outbox is in flash.");
+        esp_restart();
+      case opb::ContactWatch::NONE: break;
+    }
     fc::check_update_boot(sync.stats().uploads > 0 && radio_heard, now);
     const auto wait = std::clamp<uint64_t>(next > now ? next - now : 1, 1, 30);
     uint8_t buf[512];

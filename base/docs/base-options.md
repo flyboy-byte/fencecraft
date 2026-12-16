@@ -55,10 +55,10 @@ alerts and fence moves until the base is back.
 | Power cut | kept on disk; SD wear and corruption untested | written to survive a cut at any write (host tests) | pull power 50 times under load |
 | Software hangs | Docker restarts a crash, not a hang; no watchdog set up | watchdog 60 s, stuck request 5 min | force a hang |
 | Modem stops answering | depends on the router | reset pin, retried for good | weak signal, SIM pulled, tower lost |
-| Connected, but the engine is unreachable | retries | Wi-Fi falls back to LTE; after hours of nothing: **open** | block the engine's address |
+| Connected, but the engine is unreachable | retries | Wi-Fi falls back to LTE; modem reset at 30 min, restart at 6 h | block the engine's address |
 | Supply dips while the modem transmits | Pi supply limits | vendor asks for 5 V, 2 A peak | lowest battery, longest cable |
 | Bad update | by hand | signed, two slots, rolls back if no contact in 15 min | ship a broken one on purpose |
-| Radio board hangs or comes unplugged | app alert | its own watchdog; a pulled UART is not noticed: **open** | unplug it |
+| Radio board hangs or comes unplugged | app alert | its own watchdog; pinged, app alert after about 5 min | unplug it |
 | Nobody notices | app alert after 3 min without the base | the same engine alert | turn it off and time the phone |
 | Heat, cold, water, lightning, cattle | not tested | not tested | a season outside |
 

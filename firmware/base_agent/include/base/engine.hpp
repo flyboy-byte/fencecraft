@@ -76,7 +76,8 @@ class EngineSync {
   struct Stats {
     uint32_t uploads = 0, upload_failures = 0, items_sent = 0, polls = 0, poll_failures = 0, downlink_updates = 0,
              rejected_states = 0;
-    uint64_t last_upload_ms = 0, http_tx_bytes = 0, http_rx_bytes = 0;
+    uint64_t last_upload_ms = 0, last_answer_ms = 0;  // any HTTP answer, even an error, proves the link works
+    uint64_t http_tx_bytes = 0, http_rx_bytes = 0;
   };
   const Stats& stats() const { return st_; }
 

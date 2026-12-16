@@ -25,6 +25,7 @@ class Agent {
   static constexpr uint32_t kFcMargin = 512, kFcRange = 4096, kFcLow = 1024;
   static constexpr uint32_t kTimeResyncS = 3600;
   static constexpr uint64_t kRetryFullMs = 30000;
+  static constexpr uint64_t kPingMs = 20000, kRadioQuietMs = 90000;
 
   Agent(Store& store, RadioLink& radio) : store_(store), radio_(radio) {}
 
@@ -32,6 +33,9 @@ class Agent {
   void radio_connected(uint32_t utc_s);
   void radio_bytes(const uint8_t* data, size_t n, uint32_t utc_s);
   void poll(uint64_t now_ms, uint32_t utc_s);  // time resync, retries of downlinks the radio had no room for
+  // For a radio on a UART, where nothing says it was unplugged or hung. Call it often: it pings a silent radio.
+  // false: no readable message for kRadioQuietMs. When it turns true again, call radio_connected().
+  bool check_radio(uint64_t now_ms);
   // The engine's full downlink state, staged in the store (Store::begin_downlinks/add_blob/add_item): keeps the
   // delivery marks of what didn't change, persists it, then tells the radio. false: kept the previous state.
   bool apply_downlinks();
@@ -53,7 +57,8 @@ class Agent {
   RadioLink& radio_;
   op::UsbDeframer deframer_;
   uint32_t time_sent_ = 0;
-  uint64_t last_retry_ms_ = 0;
+  uint64_t last_retry_ms_ = 0, heard_ms_ = 0, ping_ms_ = 0;
+  bool heard_ = false;
   bool stored_ = false;
   uint32_t unconfirmed_ = 0;
   uint8_t status_[29] = {0};

@@ -69,8 +69,14 @@ Built, never run on a board. Each restart keeps the outbox, the settings and the
 - **Outbox, radio UART or HTTPS task won't start:** retry by restarting every 30 s.
 - **Modem driver won't start:** retry every 30 s. A modem that stops answering is reset through its reset pin.
 
-Still open: what to do after hours with no engine contact on either link, noticing a radio that
-goes quiet (the T096 has its own watchdog), and a supply that dips during modem attach. The engine already alerts
+- **LTE says connected but nothing answers:** hard-reset the modem after 30 minutes, and every 30 minutes after that.
+- **No answer from the engine on any link for 6 hours:** restart the board, and every 6 hours after that. An error reply
+  counts as an answer. Both times are PROPOSED (Claude, 2026-12-16), in `base_agent/include/base/contact.hpp`.
+- **Radio goes quiet:** the host pings it after 20 s of silence. With no answer for 90 s the engine is told, and the app
+  alerts about 3 minutes later. When it answers again it gets its counters and waiting fences back. The host can't reset the
+  radio: that needs a wire to its reset pin. Both boards need firmware from 2026-12-16 or later.
+
+Still open: a supply that dips during modem attach. The engine already alerts
 when a base stops reporting. [Base options](../../base/docs/base-options.md)
 
 ## Signed remote update

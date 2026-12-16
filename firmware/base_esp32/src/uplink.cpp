@@ -34,7 +34,7 @@ constexpr char kTag[] = "fc_uplink";
 constexpr gpio_num_t kPowerKey = GPIO_NUM_18, kModemReset = GPIO_NUM_17, kModemDtr = GPIO_NUM_9;
 constexpr int kModemTx = 11, kModemRx = 10;
 constexpr int64_t kStuckRequestMs = 5 * 60'000;  // each socket step times out at 15 s, so this is a hang
-constexpr EventBits_t kWifi = BIT0, kCell = BIT1, kWifiNoEngine = BIT2;
+constexpr EventBits_t kWifi = BIT0, kCell = BIT1, kWifiNoEngine = BIT2, kCellDead = BIT3;
 EventGroupHandle_t g_links;
 
 
@@ -88,6 +88,12 @@ esp_modem_dce_t* open_modem(const Settings& s) {
   return modem;
 }
 
+void pulse_modem_reset() {
+  gpio_set_level(kModemReset, 0);
+  pause_ms(2600);
+  gpio_set_level(kModemReset, 1);
+}
+
 void cellular_task(void* arg) {
   const auto& s = *static_cast<const Settings*>(arg);
   if (s.mode == Settings::Auto && s.ssid[0]) {
@@ -108,19 +114,21 @@ void cellular_task(void* arg) {
         pause_ms(100);
         gpio_set_level(kPowerKey, 0);
       } else {
-        gpio_set_level(kModemReset, 0);
-        pause_ms(2600);
-        gpio_set_level(kModemReset, 1);
+        pulse_modem_reset();
       }
       pause_ms(4000);
     }
     cold = false;
     if (esp_modem_sync(modem) == ESP_OK && esp_modem_set_mode(modem, ESP_MODEM_MODE_DATA) == ESP_OK) {
       if (xEventGroupWaitBits(g_links, kCell, pdFALSE, pdTRUE, pdMS_TO_TICKS(45'000)) & kCell)
-        while (xEventGroupGetBits(g_links) & kCell) pause_ms(1000);
+        while ((xEventGroupGetBits(g_links) & (kCell | kCellDead)) == kCell) pause_ms(1000);
     }
     esp_modem_set_mode(modem, ESP_MODEM_MODE_COMMAND);
-    xEventGroupClearBits(g_links, kCell);
+    if (xEventGroupClearBits(g_links, kCell | kCellDead) & kCellDead) {
+      ESP_LOGW(kTag, "LTE connected but nothing answers. Resetting the modem.");
+      pulse_modem_reset();
+      pause_ms(10'000);  // it needs longer to start than to answer
+    }
     pause_ms(10'000);
   }
 }
@@ -252,6 +260,9 @@ bool start_network(const Settings& settings) {
     return false;
   return xTaskCreate(connection_task, "fc_net", 5120, const_cast<Settings*>(&settings), 4, nullptr) == pdPASS;
 }
+
+bool cellular_up() { return g_links && (xEventGroupGetBits(g_links) & kCell); }
+void reset_modem() { if (g_links) xEventGroupSetBits(g_links, kCellDead); }
 
 void start_updates(const Settings& settings) {
   if (!settings.ota_url[0]) return;

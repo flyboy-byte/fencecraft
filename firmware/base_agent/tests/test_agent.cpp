@@ -293,3 +293,35 @@ TEST(agent_gives_the_radio_the_time_once_it_has_one) {
   agent.poll(3'000, 1'800'000'060);
   CHECK(radio.take().empty());  // then hourly
 }
+
+// A pulled UART says nothing, and so does a quiet herd: only an unanswered ping tells them apart.
+TEST(agent_tells_a_quiet_herd_from_an_unplugged_radio) {
+  RamFlash f(4096, layout().total());
+  static Store store;
+  CHECK(store.open(f, layout(), kId));
+  auto base = std::make_unique<op::BaseRadio>();
+  base->init(kNet, kBaseId, kRanch);
+  th::LocalRadio link;
+  link.base = base.get();
+  Agent agent(store, link);
+  agent.radio_connected(1'800'000'000);
+  const uint32_t seq = store.next_seq();
+  uint64_t t = 0;
+  for (; t < 600'000; t += 1000) {  // no collars, radio alive
+    CHECK(agent.check_radio(t));
+    pump(*base, agent, 1'800'000'000);
+  }
+  CHECK_EQ(store.next_seq(), seq);  // its answers cost no flash and no data
+  uint8_t lost[2048];
+  const uint64_t pulled = t;
+  while (agent.check_radio(t)) {
+    while (base->usb_take(lost, sizeof lost)) {}
+    t += 1000;
+  }
+  CHECK(t - pulled > 60'000 && t - pulled <= Agent::kRadioQuietMs);
+  for (int i = 0; i < 30; ++i, t += 1000) {  // plugged back in: the next ping is answered
+    agent.check_radio(t);
+    pump(*base, agent, 1'800'000'000);
+  }
+  CHECK(agent.check_radio(t));
+}

@@ -17,6 +17,8 @@ struct Settings {
 
 bool https_url(const char* url);
 bool start_network(const Settings& settings);
+bool cellular_up();
+void reset_modem();  // LTE says connected but nothing gets through: hard reset and attach again
 void start_updates(const Settings& settings);
 void check_update_boot(bool healthy, uint64_t now_ms);
 

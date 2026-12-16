@@ -88,6 +88,7 @@ void Agent::radio_bytes(const uint8_t* data, size_t n, uint32_t utc_s) {
     const uint8_t* m = deframer_.data();
     const size_t len = deframer_.len();
     if (!len) continue;
+    heard_ = true;
     bool event = false;
     uint32_t collar = 0;
     uint16_t seq = 0;
@@ -149,6 +150,19 @@ void Agent::poll(uint64_t now_ms, uint32_t utc_s) {
       if ((it.flags & DL_FULL) && !(it.flags & DL_ACKED)) send_downlink(i);
     }
   }
+}
+
+bool Agent::check_radio(uint64_t now_ms) {
+  if (heard_) {
+    heard_ = false;
+    heard_ms_ = now_ms;
+  }
+  if (now_ms >= heard_ms_ + kPingMs && now_ms >= ping_ms_ + kPingMs) {
+    ping_ms_ = now_ms;
+    const uint8_t ping = op::USB_PING;
+    send(&ping, 1);
+  }
+  return now_ms < heard_ms_ + kRadioQuietMs;
 }
 
 bool Agent::apply_downlinks() {

@@ -240,6 +240,7 @@ def _decode_fence_blob(version: int, blob: bytes) -> FenceSpec:
 # ---- USB link to the base radio (COBS + CRC16) ----
 USB_UPLINK, USB_BASE_STATUS, USB_DOWNLINK_ACKED = 0x01, 0x02, 0x03
 USB_DOWNLINK, USB_CLEAR, USB_SET_TIME, USB_EVENT_STORED, USB_RESTORE = 0x10, 0x11, 0x12, 0x13, 0x14
+USB_PONG, USB_PING = 0x04, 0x15  # only a host on a UART pings (firmware/base_agent)
 DL_STATUS_FULL = 0xFF
 DG_FENCE, DG_CONFIG, DG_OTHER = 0, 1, 2
 

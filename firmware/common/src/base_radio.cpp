@@ -321,6 +321,11 @@ void BaseRadio::handle_usb(const uint8_t* m, size_t n) {
     case USB_SET_TIME:
       if (n >= 5) set_time(get_u32(m + 1));
       break;
+    case USB_PING: {
+      const uint8_t pong = USB_PONG;
+      usb_push(&pong, 1);
+      break;
+    }
     case USB_EVENT_STORED: {
       if (n < 7) return;
       Collar* c = find(get_u32(m + 1), false);

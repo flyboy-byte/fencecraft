@@ -16,11 +16,13 @@ enum UsbType : uint8_t {
   USB_UPLINK = 0x01,          // radio -> Pi: a decrypted uplink
   USB_BASE_STATUS = 0x02,     // radio -> Pi: counters, including the downlink frame counter the Pi must keep
   USB_DOWNLINK_ACKED = 0x03,  // radio -> Pi: a queued group was acked by the collar (status 0xFF: radio full, retry)
+  USB_PONG = 0x04,           // radio -> host: answers USB_PING. Never stored or uploaded
   USB_DOWNLINK = 0x10,        // Pi -> radio: replace one downlink group for a collar
   USB_CLEAR = 0x11,           // Pi -> radio: drop a group
   USB_SET_TIME = 0x12,        // Pi -> radio: network time
   USB_EVENT_STORED = 0x13,    // Pi -> radio: collar u32, seq u16. The event is durable: ACK it to the collar
   USB_RESTORE = 0x14,         // Pi -> radio: base fc u32, count u8, then count x (collar u32, last uplink fc u32), ceiling u32
+  USB_PING = 0x15,            // host -> radio: are you there? A UART has no unplug signal
 };
 enum DownlinkGroup : uint8_t { DG_FENCE = 0, DG_CONFIG = 1, DG_OTHER = 2, DG_COUNT = 3 };
 constexpr uint8_t DL_STATUS_FULL = 0xFF;
