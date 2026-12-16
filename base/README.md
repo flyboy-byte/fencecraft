@@ -28,6 +28,7 @@ first, and the engine is told (O9). Never run with a real radio or on a Pi (arm6
 | [mast-installation-tradeoff.md](docs/mast-installation-tradeoff.md) | feeder loss, equipment placement and physical commissioning |
 | [base-station-scope.md](docs/base-station-scope.md) | mast, antenna, power, what is unknown |
 | [remote-base-solar-recovery.md](docs/remote-base-solar-recovery.md) | regional solar sensitivity, power delivery and restart commissioning |
+| [pi-cellular-pilot.md](docs/pi-cellular-pilot.md) | measured agent traffic, LTE shortlist and fleet data costs |
 | [shared-cellular-backhaul.md](docs/shared-cellular-backhaul.md) | backhaul options, pilot workload and site comparison |
 | [repeater-scope.md](docs/repeater-scope.md) | repeaters for big or hilly ranches |
 How the agent behaves inside the system: [../server/docs/engine.md](../server/docs/engine.md).

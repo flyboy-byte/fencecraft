@@ -25,6 +25,8 @@ from .store import Store
 
 log = logging.getLogger("base_agent")
 HEARTBEAT_S = 15
+# Keep the upload connection eligible for reuse between 15-second heartbeats.
+UPLOAD_KEEPALIVE_S = 60
 BATCH = 500
 
 
@@ -65,7 +67,8 @@ class Runner:
 
     async def upload(self):
         delay = 1.0
-        async with httpx.AsyncClient(base_url=self.a.engine, headers=self.headers, timeout=30) as client:
+        limits = httpx.Limits(keepalive_expiry=UPLOAD_KEEPALIVE_S)
+        async with httpx.AsyncClient(base_url=self.a.engine, headers=self.headers, timeout=30, limits=limits) as client:
             while True:
                 self.new_data.clear()
                 rows = self.store.peek(BATCH)
