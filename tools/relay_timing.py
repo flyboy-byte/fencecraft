@@ -45,6 +45,8 @@ def exchange(
     align_window: bool = True,
     uplink_outage: int | None = None,
     downlink_outage: int | None = None,
+    busy_spans: tuple[tuple[int, int], ...] = (),
+    reserve_downlink: bool = False,
     sf: int = DEFAULT_SF,
     bw_hz: int = DEFAULT_BW_HZ,
 ) -> Exchange:
@@ -59,6 +61,9 @@ def exchange(
     if min(envelope_bytes, turnaround_ms, ready_ms) < 0:
         raise ValueError("timing and envelope inputs must be nonnegative")
 
+    if any(start >= end for start, end in busy_spans):
+        raise ValueError("busy intervals must have positive length")
+    busy = sorted(busy_spans)
     links = relays + 1
     result = Exchange()
 
@@ -72,13 +77,16 @@ def exchange(
         result.largest_frame_bytes = max(result.largest_frame_bytes, on_air)
         return duration
 
-    transmit(uplink_size)
-    up_end = 0
+    def conflict(start: int, end: int) -> bool:
+        return any(start < busy_end and busy_start < end for busy_start, busy_end in busy)
+
+    up_end = -lora_airtime_ms(air_bytes(uplink_size), sf, bw_hz)
     for link in range(1, links + 1):
-        if link > 1:
-            up_end += turnaround_ms + transmit(uplink_size)
-        if uplink_outage == link:
-            result.outcome = f"uplink lost at link {link}"
+        start = up_end + (turnaround_ms if link > 1 else 0)
+        up_end = start + transmit(uplink_size)
+        if uplink_outage == link or conflict(start, up_end):
+            cause = "outage" if uplink_outage == link else "channel conflict"
+            result.outcome = f"uplink lost at link {link} ({cause})"
             return result
     result.uplink_at_ms = up_end
 
@@ -92,12 +100,22 @@ def exchange(
         if index == 0:
             earliest = BASE_DELAY_MS - to_last_hop if align_window else up_end + BASE_DELAY_MS
             down_ready = max(down_ready, earliest)
+        if reserve_downlink:
+            # An optimistic slot planner knows these occupied spans before scheduling a whole frame.
+            # The model treats every listed span as audible on every hop.
+            transit = to_last_hop + duration
+            for busy_start, busy_end in busy:
+                if down_ready + transit <= busy_start:
+                    break
+                if down_ready < busy_end:
+                    down_ready = busy_end
         end = down_ready
         for link in range(links, 0, -1):
             start = end
             end = start + transmit(size)
-            if downlink_outage == link:
-                result.outcome = f"downlink lost at link {link}"
+            if downlink_outage == link or conflict(start, end):
+                cause = "outage" if downlink_outage == link else "channel conflict"
+                result.outcome = f"downlink lost at link {link} ({cause})"
                 return result
             if link > 1:
                 end += turnaround_ms
@@ -115,6 +133,16 @@ def exchange(
     return result
 
 
+def busy_span(arg: str) -> tuple[int, int]:
+    try:
+        start, end = map(int, arg.split(":"))
+        if start < end:
+            return start, end
+    except ValueError:
+        pass
+    raise argparse.ArgumentTypeError("use START:END in milliseconds with START < END")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--downlink", choices=("ack", "fence"), default="fence")
@@ -124,6 +152,10 @@ def main() -> None:
     parser.add_argument("--ready-ms", type=int, default=0, help="time from base RX to queued downlink or durable event ACK")
     parser.add_argument("--outage-link", type=int, choices=(1, 2, 3), help="failed link, numbered outward from the collar")
     parser.add_argument("--outage-direction", choices=("both", "up", "down"), default="both")
+    parser.add_argument("--busy", type=busy_span, action="append", default=[], metavar="START:END",
+                        help="occupied interval in milliseconds after the original uplink end; repeat as needed")
+    parser.add_argument("--reserve-downlink", action="store_true",
+                        help="schedule around known busy intervals before starting each full hop chain")
     parser.add_argument("--sf", type=int, choices=(8, 9), default=DEFAULT_SF)
     args = parser.parse_args()
     if min(args.envelope_bytes, args.turnaround_ms, args.ready_ms) < 0:
@@ -144,6 +176,8 @@ def main() -> None:
                 align_window=align,
                 uplink_outage=args.outage_link if args.outage_direction in ("both", "up") else None,
                 downlink_outage=args.outage_link if args.outage_direction in ("both", "down") else None,
+                busy_spans=tuple(args.busy),
+                reserve_downlink=args.reserve_downlink,
                 sf=args.sf,
             )
             base_rx = "-" if r.uplink_at_ms is None else str(r.uplink_at_ms)
