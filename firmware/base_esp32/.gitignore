@@ -1,0 +1,6 @@
+.pio/
+sdkconfig.*
+!sdkconfig.defaults
+managed_components/
+!sdkconfig.signed.defaults
+*.pem

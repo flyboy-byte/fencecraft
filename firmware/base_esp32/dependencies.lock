@@ -1,0 +1,15 @@
+dependencies:
+  espressif/esp_modem:
+    component_hash: dca5a8d8cf80dd88dc91bb22cbea52956950f1e80488996c5b41168d3cdefbb6
+    source:
+      service_url: https://api.components.espressif.com/
+      type: service
+    version: 1.4.1
+  idf:
+    component_hash: null
+    source:
+      type: idf
+    version: 5.4.0
+manifest_hash: a3dd4366d5d2ce612f78b494802582441abe46f0df4215894beee2257154a8eb
+target: esp32s3
+version: 1.0.0

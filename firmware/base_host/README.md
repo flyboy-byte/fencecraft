@@ -10,6 +10,8 @@ own byte stream. Zephyr, so the same app builds for any board with a UART, a fla
              (base_l1, FC_AGENT_UART=y)  (this app)
 ```
 
+The [LILYGO ESP32-S3 bench port](../base_esp32/README.md) runs the same portable agent with Wi-Fi or LTE.
+
 ## Build and run
 ```sh
 FC_AGENT_UART=y tools/build_collar.sh base   # the radio board, agent link on its Grove pins
