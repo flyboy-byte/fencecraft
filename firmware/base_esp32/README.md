@@ -1,6 +1,6 @@
 # Fencecraft embedded base on LILYGO T-SIM7670G S3 N16R8
 
-Bench target. The ESP32-S3 runs the portable C++ base agent, and a US915 Heltec T096 runs the existing base radio.
+PROPOSED (Codex, PR #157, 2026-12-15): a bench target, not a chosen board. The ESP32-S3 runs the portable C++ base agent, and a US915 Heltec T096 runs the existing base radio.
 The host stores events before giving the radio permission to ACK them. The existing engine API handles uploads
 and downlink polling. HTTPS runs on a separate task from the radio UART and outbox.
 
@@ -60,6 +60,18 @@ HTTP redirects. The serial status reports completed transport attempts and HTTP 
 start. TX counts offered body bytes, including retries. RX includes partial responses. TCP/IP, TLS, modem
 signaling, OTA and carrier billing require separate measurement. Lab provisioning leaves credentials in ordinary
 NVS. Physical-access protection and field credential handling need a production provisioning decision.
+
+## Recovery without a visit
+
+Built, never run on a board. Each restart keeps the outbox, the settings and the radio's counters in flash.
+- **Main loop hangs:** the task watchdog restarts the board after 60 s.
+- **An HTTPS request never returns:** restart after 5 minutes.
+- **Outbox, radio UART or HTTPS task won't start:** retry by restarting every 30 s.
+- **Modem driver won't start:** retry every 30 s. A modem that stops answering is reset through its reset pin.
+
+Still open: what to do after hours with no engine contact on either link, noticing a radio that
+goes quiet (the T096 has its own watchdog), and a supply that dips during modem attach. The engine already alerts
+when a base stops reporting. [Base options](../../base/docs/base-options.md)
 
 ## Signed remote update
 

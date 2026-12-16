@@ -33,6 +33,7 @@ namespace {
 constexpr char kTag[] = "fc_uplink";
 constexpr gpio_num_t kPowerKey = GPIO_NUM_18, kModemReset = GPIO_NUM_17, kModemDtr = GPIO_NUM_9;
 constexpr int kModemTx = 11, kModemRx = 10;
+constexpr int64_t kStuckRequestMs = 5 * 60'000;  // each socket step times out at 15 s, so this is a hang
 constexpr EventBits_t kWifi = BIT0, kCell = BIT1, kWifiNoEngine = BIT2;
 EventGroupHandle_t g_links;
 
@@ -82,7 +83,9 @@ esp_modem_dce_t* open_modem(const Settings& s) {
   dte.uart_config.baud_rate = 115200;
   esp_modem_dce_config_t dce = ESP_MODEM_DCE_DEFAULT_CONFIG(s.apn);
   // SIM7670G uses the SIMCOM PPP command family. Validate the profile over UART on the board.
-  return esp_modem_new_dev(ESP_MODEM_DCE_SIM7600, &dte, &dce, ppp);
+  auto* modem = esp_modem_new_dev(ESP_MODEM_DCE_SIM7600, &dte, &dce, ppp);
+  if (!modem) esp_netif_destroy(ppp);  // so the next try can create it again
+  return modem;
 }
 
 void cellular_task(void* arg) {
@@ -92,11 +95,10 @@ void cellular_task(void* arg) {
     pause_ms(20'000);
     while (xEventGroupGetBits(g_links) & kWifi) pause_ms(5000);
   }
-  auto* modem = open_modem(s);
-  if (!modem) {
-    ESP_LOGE(kTag, "Modem driver unavailable");
-    vTaskDelete(nullptr);
-    return;
+  esp_modem_dce_t* modem;
+  while (!(modem = open_modem(s))) {  // nobody is at a remote site to power-cycle it
+    ESP_LOGE(kTag, "Modem driver unavailable. Trying again in 30 s.");
+    pause_ms(30'000);
   }
   bool cold = true;
   for (;;) {
@@ -230,7 +232,7 @@ void offer_update(const Settings& settings) {
   const auto& settings = *static_cast<const Settings*>(arg);
   for (;;) {
     // Delay the first check until the base has had a chance to verify a newly booted image.
-    pause_ms(115 * 60'000);
+    pause_ms(15 * 60'000);
     if (online() && clock_valid() && (settings.ota_cellular || wifi_route())) offer_update(settings);
   }
 }
@@ -285,6 +287,7 @@ struct Https::State {
   size_t n = 0, capacity = 0, received = 0;
   Response result;
   bool busy = false, ok = false, used_wifi = false;
+  int64_t started_ms = 0;
   unsigned wifi_errors = 0;
 
   static esp_err_t event(esp_http_client_event_t* e) {
@@ -378,12 +381,19 @@ bool Https::start(const char* method, const char* path, const char* inm, const c
   state_->in = response;
   state_->capacity = capacity;
   state_->busy = true;
+  state_->started_ms = esp_timer_get_time() / 1000;
   xSemaphoreGive(state_->go);
   return true;
 }
 
 opb::Transport::Poll Https::poll(Response& response) {
-  if (xSemaphoreTake(state_->done, 0) != pdTRUE) return BUSY;
+  if (xSemaphoreTake(state_->done, 0) != pdTRUE) {
+    if (state_->busy && esp_timer_get_time() / 1000 - state_->started_ms > kStuckRequestMs) {
+      ESP_LOGE(kTag, "A request never returned. Restarting; the outbox is in flash.");
+      esp_restart();
+    }
+    return BUSY;
+  }
   state_->busy = false;
   response = state_->result;
   auto& usage = state_->used_wifi ? wifi_usage_ : cellular_usage_;

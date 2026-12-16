@@ -14,6 +14,7 @@
 #include "esp_partition.h"
 #include "esp_random.h"
 #include "esp_system.h"
+#include "esp_task_wdt.h"
 #include "esp_timer.h"
 #include "nvs.h"
 #include "nvs_flash.h"
@@ -159,6 +160,14 @@ uint32_t utc() {
   return now >= 1704067200 ? uint32_t(now) : 0;
 }
 
+// A base at a remote site must not sit stopped until someone visits. USB provisioning keeps working during the wait,
+// and a new OTA image that fails here is rolled back by the bootloader on the restart.
+void restart_soon(const char* why) {
+  ESP_LOGE(kTag, "%s. Restarting in 30 s.", why);
+  vTaskDelay(pdMS_TO_TICKS(30'000));
+  esp_restart();
+}
+
 }  // namespace
 
 extern "C" void app_main() {
@@ -178,7 +187,7 @@ extern "C" void app_main() {
   static Radio radio;
   static opb::Store store;
   if (!flash.open() || !radio.open()) {
-    ESP_LOGE(kTag, "Flash or radio UART unavailable");
+    restart_soon("Flash or radio UART unavailable");
     return;
   }
 
@@ -191,12 +200,15 @@ extern "C" void app_main() {
   esp_fill_random(id, sizeof id);
   bootloader_random_disable();
   if (!store.open(flash, layout, id)) {
-    ESP_LOGE(kTag, "Outbox could not be opened");
+    restart_soon("Outbox could not be opened");
     return;
   }
   if (!fc::start_network(g_settings)) ESP_LOGE(kTag, "Uplink initialization failed. UART logging remains available.");
   static fc::Https transport;
-  if (!transport.open(g_settings)) return;
+  if (!transport.open(g_settings)) {
+    restart_soon("HTTPS task unavailable");
+    return;
+  }
   static opb::Agent agent(store, radio);
   static char request[24 * 1024], response[32 * 1024];
   static opb::EngineSync sync(store, agent, transport, request, sizeof request, response, sizeof response);
@@ -209,7 +221,9 @@ extern "C" void app_main() {
   bool radio_heard = false;
   constexpr auto internal_ram = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
   uint64_t last_log = 0;
+  ESP_ERROR_CHECK(esp_task_wdt_add(nullptr));  // a hung main loop restarts the board (sdkconfig: 60 s, panic)
   for (;;) {
+    esp_task_wdt_reset();
     const uint64_t now = esp_timer_get_time() / 1000;
     const uint64_t next = sync.step(now);
     agent.poll(now, utc());
