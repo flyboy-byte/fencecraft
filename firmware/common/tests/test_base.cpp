@@ -265,3 +265,32 @@ TEST(base_time_advances_between_syncs) {
       if (d.feed(out[i]) && d.data()[0] == USB_BASE_STATUS) stamp = get_u32(d.data() + 1);
   CHECK(stamp == 1'700'000'060u);
 }
+
+// A future fixed relay can deliver the same authenticated inner frame after the direct copy.
+TEST(base_duplicate_path_does_not_reopen_the_event_ack_window) {
+  static BaseRadio base;
+  base.init(5, 1, kRanch);
+  Sender sender(42);
+  uint8_t frame[kMaxFrame];
+  const size_t len = sender.frame(MT_EVENT, F_ACK_REQ, 1, 7, frame);
+
+  base.on_rx(frame, len, RxMeta(), 1000);
+  base.on_rx(frame, len, RxMeta(), 1250);  // Same counter through a slower path.
+  CHECK_EQ(base.rx_ok(), 1u);
+  CHECK_EQ(base.rx_replay(), 1u);
+  CHECK_EQ(base.next_tx_at(), 0u);  // Persistence has yet to confirm the event.
+
+  stored(base, 42, 7);
+  CHECK_EQ(base.next_tx_at(), 2020u);  // The collar listens after the original radio contact.
+  CHECK_EQ(acks_in_window(base, 1000), 1);
+
+  base.on_rx(frame, len, RxMeta(), 5000);  // Old alternate-path copy cannot create a second ACK.
+  CHECK_EQ(base.next_tx_at(), 0u);
+
+  const size_t retry_len = sender.frame(MT_EVENT, F_ACK_REQ, 2, 7, frame);
+  base.on_rx(frame, retry_len, RxMeta(), 6000);  // A genuine retry has a new radio counter.
+  CHECK_EQ(base.next_tx_at(), 0u);
+  stored(base, 42, 7);
+  CHECK_EQ(base.next_tx_at(), 7020u);
+  CHECK_EQ(acks_in_window(base, 6000), 1);
+}

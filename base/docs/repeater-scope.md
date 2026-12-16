@@ -63,6 +63,15 @@ antenna placement before treating an integrated panel as adequate. At 915 MHz an
 Fresnel zone is about 9.7 m. A collar at animal height makes pasture tests necessary even with an elevated fixed node.
 [SenseCAP Solar Node overview](https://wiki.seeedstudio.com/meshtastic_solar_node/)
 
+### Direct and relay copies of the same transmission
+
+The base core regression `base_duplicate_path_does_not_reopen_the_event_ack_window` sends one authenticated
+event twice with the same counter to represent direct-first delivery plus a later relay copy. The second copy
+leaves the original receive window intact. Durable storage is still required before sending one ACK. A retry
+with a new radio counter opens a new window. Keep this invariant when a relay envelope is added. It also explains
+why a late alternate copy alone cannot recover a downlink over a failed direct return path. Route selection needs
+its own authenticated metadata. The base replay guard should continue to act on the unchanged inner frame.
+
 ## 1. What the repo has now
 - Topology line in `protocol-spec.md` section 1; the `repeated` flag in the header; a "via repeater" byte in the USB uplink message that is always 0.
 - Hardware idea: SenseCAP Solar Node P1 running our firmware in repeater mode, about $90, "only where the range test shows a dead spot" (hardware-architecture section 8).
