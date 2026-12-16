@@ -1,6 +1,7 @@
 # Base options and deployment: start here
 
-Updated 2026-12-15 from PRs #148-#157. **Nothing here is decided.** This page pulls the base research together for later
+Updated 2026-12-16. **One thing here is decided:** the LILYGO T-SIM7670G S3 is the bench board for an LTE base, bought after a
+band check at the pasture (#144, [bench plan](lilygo-bench.md)). The final remote board is open, and so is the rest. This page pulls the base research together for later
 decisions, pilots, pricing and code; the linked pages hold the detail. The agents' rankings in them are PROPOSED, not the
 owner's picks.
 
@@ -66,7 +67,7 @@ alerts and fence moves until the base is back.
 1. **Signal:** carrier, band and strength at the likely mast spots (a phone screens it; the real modem settles it).
 2. **LoRa range:** the range day in the [bench plan](../../docs/research/collar-energy/bench-and-range-plan.md), Wio and T096.
 3. **Pi + T096 at the house:** the first real base. Run it for weeks; log every restart and gap.
-4. **An ESP32 board + T096 on the bench** (buying one is the owner's call): every row of the table above, plus watts.
+4. **The LILYGO + T096 on the bench**, if step 1 passes: [lilygo-bench.md](lilygo-bench.md).
 5. **One remote site, 30 days unattended.** Count visits, gaps, data and minutes of support.
 
 ## For the business
