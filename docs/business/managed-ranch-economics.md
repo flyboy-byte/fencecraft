@@ -1,13 +1,16 @@
 # Managed ranch economics
 
-**Proposal.** Fencecraft is the open-source project. The business sells finished equipment, installation, commissioning,
+PROPOSED (Codex, PR #151, 2026-12-15). Nothing here is decided and no price is approved ([#8](../decisions.md)). The
+**$150 per finished collar** is the owner's rough guess from JLC, Amazon and parts totals; the ~$100 target (#47) stands.
+
+Fencecraft is the open-source project. The business sells finished equipment, installation, commissioning,
 managed hosting, updates and support. Buying a managed deployment should require zero self-hosting work. Equipment
 ownership, data export and the free self-host path preserve the customer's choices. Quote site work separately and define
 what remote support, spare replacement and planned site visits the agreement includes. [Owner decision #8](../decisions.md)
 
 ## Model a quote
 
-Run `python tools/ranch_quote.py --head 30 100 --site bridge`. The direct, bridge and LTE examples cover powered sites.
+Run `python tools/ranch_quote.py --head 30 100 --site bridge`. It ends with competitors' published prices for the same herd. The direct, bridge and LTE examples cover powered sites.
 Change inputs with `--equipment`, `--install-hours`, `--travel`, `--base-price` and `--support-min`. Use
 `--format json` to inspect every input and move the quote into a spreadsheet.
 
@@ -19,7 +22,7 @@ Change inputs with `--equipment`, `--install-hours`, `--travel`, `--base-price` 
 | Upfront contribution after direct costs and reserve | $2,182 | $7,038 |
 | Monthly contribution after support costs | $26.69 | $94.94 |
 
-Illustrative inputs are $249 per collar, **$150 per finished collar**, 5% included spares rounded up, an 8% equivalent
+Illustrative inputs are $249 per collar, $150 per finished collar, 5% included spares rounded up, an 8% equivalent
 full-replacement reserve plus $25 claim handling, and $5 per shipped collar for packing and outbound shipping. The service
 example is $49 per ranch plus $1 per active collar per month, 30 minutes of remote support, $12 hosting, a reserve of one
 $400 visit every four ranch-years, and 2.5% payment cost. Carrier data is a separate pass-through in the LTE example.
@@ -51,6 +54,6 @@ where cellular already works. [Published comparison and assumptions](business-pl
   herd, terrain, seasonal use and warranty. Ask whether the quoted competitor needs a base at that ranch. Advantage at
   a LoRa site can be different from advantage at a site where a competitor covers every collar by cellular.
 
-For the first managed pilot, propose a collar price of $249, a separately quoted powered site, and $49/ranch plus
-$1/active collar/month as discussion numbers. A signed quote needs site costs and service terms. Commercial launch
+Discussion numbers for a first managed pilot (Codex's, not the owner's): a collar price of $249, a separately quoted powered site, and $49/ranch plus
+$1/active collar/month. A signed quote needs site costs and service terms. Commercial launch
 costs such as liability cover, certification and fixtures are owner inputs to `--launch-cost` once scoped.

@@ -31,7 +31,7 @@ SITES = {
 
 @dataclass(frozen=True)
 class Terms:
-    collar_cost: float = 150            # user's planning input per finished collar
+    collar_cost: float = 150            # the owner's rough guess, 2026-12-15
     collar_price: float = 249
     spare_rate: float = 0.05
     warranty_rate: float = 0.08         # expected equivalent full replacements per sold collar
@@ -91,6 +91,18 @@ def quote(head: int, site: Site, terms: Terms, years: int = 5) -> dict:
     }
 
 
+def competitors(head: int, years: int = 5) -> dict[str, float]:
+    """Published or reported prices collected in ChatGPT's PR #79 (2026-12-07), hardware and fees only. Not quotes."""
+    months = 12 * years
+    return {
+        "Nofence N3 (intro price)": head * (170 + 55 * years),
+        "Gallagher eShepherd (reported)": head * (250 + 2 * months),
+        "Gallagher base variant (NDSU, Feb 2026)": head * ((299 if head < 100 else 249) + 18 * years) + 5500,
+        "Halter ($6/mo + $1,500 deployment)": head * 6 * months + 1500,
+        "Vence ($40/yr, 2 batteries/yr, base)": head * years * (40 + 20) + 10000,
+    }
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--head", type=int, nargs="+", default=[30, 100])
@@ -137,6 +149,9 @@ def main() -> None:
         renewals = q["renewal_ranches_to_cover_annual_fixed"]
         print(f"  Ranches to cover fixed costs: {sales if sales is not None else '—'} "
               f"first full-year sales or {renewals if renewals is not None else '—'} renewals.")
+        print(f"  Competitors over {args.years} yr, published prices, support and installation not matched:")
+        for name, usd in sorted(competitors(q["head"], args.years).items(), key=lambda kv: kv[1]):
+            print(f"    {name:42} ${usd:>9,.0f}")
     print("Planning figures. Enter actual site bids, labour, support and launch expenses before quoting.")
 
 
