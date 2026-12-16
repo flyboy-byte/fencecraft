@@ -1,78 +1,143 @@
-"""What a first ranch would get, what it costs us, and five years against the competitors' published prices.
+"""Model a managed Fencecraft sale in USD. Defaults are planning inputs, not quotes.
 
-    python tools/ranch_quote.py                 # 25 and 100 head
-    python tools/ranch_quote.py --head 60 --price 199 --base-price 450
-
-Our costs come from hardware/collar/bom.py (finished collar at ~100 units) and firmware/gateway/README.md (an
-off-the-shelf LTE LoRa gateway as the base). Competitor numbers are the published or reported ones collected in
-ChatGPT's PR #79 (docs/audits/chatgpt-commercial-service-and-pricing-2026-12-07.md on that branch), dated there. None of
-our prices is an offer: they are knobs (owner decides prices, #8).
+    python tools/ranch_quote.py --head 30 100 --site bridge
+    python tools/ranch_quote.py --head 50 --site lte --support-min 60 --format json
 """
 from __future__ import annotations
 
 import argparse
-import importlib.util
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("bom", ROOT / "hardware/collar/bom.py")
-bom = importlib.util.module_from_spec(spec)
-import sys  # noqa: E402
-sys.modules["bom"] = bom  # dataclasses look their module up
-spec.loader.exec_module(bom)
-
-GATEWAY_USD = 239.0       # RAK7268CV2 US915 LTE, Rokland, searched 2026-12-07 (indoor: + outdoor box/antenna below)
-GATEWAY_EXTRAS = 120.0    # est: outdoor enclosure, 915 MHz fibreglass antenna, mast mount, 12 V solar or mains
-SIM_USD_MONTH = 3.0       # est: one LTE data SIM for the gateway (not per collar)
-SPARES = 0.05             # est: spare collars shipped with the kit
-WARRANTY = 0.08           # est: share of collar cost set aside for replacements over the warranty
+import json
+import math
+from dataclasses import dataclass
 
 
-def competitors(n: int, years: int = 5) -> dict:
-    """PR #79 formulas, its sources and caveats apply."""
-    m = 12 * years
+@dataclass(frozen=True)
+class Site:
+    equipment: float
+    install_hours: float
+    travel: float
+    consumables: float
+    installed_price: float
+    data_month: float = 0
+
+
+# Examples for powered sites and accessible mounts. Add trenching, power or tower work to the actual quote.
+SITES = {
+    "direct": Site(300, 8, 120, 40, 1250),
+    "bridge": Site(575, 12, 160, 60, 2000),
+    "lte": Site(575, 8, 120, 40, 1600, 18),
+}
+
+
+@dataclass(frozen=True)
+class Terms:
+    collar_cost: float = 150            # user's planning input per finished collar
+    collar_price: float = 249
+    spare_rate: float = 0.05
+    warranty_rate: float = 0.08         # expected equivalent full replacements per sold collar
+    claim_handling: float = 25         # freight and bench handling per expected replacement
+    packing: float = 5                 # per shipped collar, including included spares
+    labour_hour: float = 60
+    service_base: float = 49
+    service_head: float = 1
+    hosting_month: float = 12
+    support_min: float = 30
+    visits_year: float = 0.25
+    visit_cost: float = 400
+    payment_fee: float = 0.025
+    fixed_annual: float = 12_000
+    launch_cost: float = 0              # enter actual launch costs when scoped
+
+
+def quote(head: int, site: Site, terms: Terms, years: int = 5) -> dict:
+    spares = math.ceil(head * terms.spare_rate)
+    warranty = head * terms.warranty_rate * (terms.collar_cost + terms.claim_handling)
+    collar_direct = (head + spares) * (terms.collar_cost + terms.packing) + warranty
+    install_direct = site.equipment + site.install_hours * terms.labour_hour + site.travel + site.consumables
+    upfront = head * terms.collar_price + site.installed_price
+    upfront_cost = collar_direct + install_direct + upfront * terms.payment_fee
+    upfront_contribution = upfront - upfront_cost
+
+    service = terms.service_base + head * terms.service_head
+    support = terms.support_min / 60 * terms.labour_hour + terms.visits_year * terms.visit_cost / 12
+    monthly = service + site.data_month
+    monthly_direct = support + terms.hosting_month + site.data_month
+    monthly_cost = monthly_direct + monthly * terms.payment_fee
+    monthly_contribution = monthly - monthly_cost
+    first_year_contribution = upfront_contribution + 12 * monthly_contribution
+    fixed = terms.fixed_annual + terms.launch_cost
+    fee_factor = 1 - terms.payment_fee
     return {
-        "Nofence N3 (intro price)": n * (170 + 55 * years),
-        "Gallagher eShepherd (reported)": n * (250 + 2 * m),
-        "Gallagher base variant (NDSU, Feb 2026)": n * ((299 if n < 100 else 249) + 18 * years) + 5500,
-        "Halter ($6/mo + $1,500 deployment)": n * 6 * m + 1500,
-        "Vence ($40/yr, 2 batteries/yr, base)": n * years * (40 + 20) + 10000,
+        "head": head,
+        "spares": spares,
+        "warranty_reserve": warranty,
+        "installed_cost": install_direct,
+        "customer_upfront": upfront,
+        "upfront_cost": upfront_cost,
+        "upfront_contribution": upfront_contribution,
+        "customer_monthly": monthly,
+        "monthly_cost": monthly_cost,
+        "monthly_contribution": monthly_contribution,
+        "customer_total": upfront + 12 * years * monthly,
+        "first_year_contribution": first_year_contribution,
+        "first_year_ranches_to_cover_fixed": (
+            math.ceil(fixed / first_year_contribution) if first_year_contribution > 0 else None
+        ),
+        "renewal_ranches_to_cover_annual_fixed": (
+            math.ceil(terms.fixed_annual / (12 * monthly_contribution)) if monthly_contribution > 0 else None
+        ),
+        "collar_price_floor": collar_direct / head / fee_factor,
+        "service_price_floor": monthly_direct / fee_factor,
     }
 
 
-def ours(n: int, price: float, base_price: float, service_month: float, years: int = 5) -> dict:
-    t = bom.totals()["volume"]
-    collar_cost = t["finished"]
-    cost = n * collar_cost * (1 + SPARES + WARRANTY) + GATEWAY_USD + GATEWAY_EXTRAS + SIM_USD_MONTH * 12 * years
-    revenue_once = n * price + base_price
-    rancher_5y = revenue_once + SIM_USD_MONTH * 12 * years + service_month * 12 * years
-    return {"collar_cost": collar_cost, "our_cost": cost, "hardware_revenue": revenue_once,
-            "hardware_margin": revenue_once - (cost - SIM_USD_MONTH * 12 * years),
-            "rancher_5y_self_hosted": revenue_once + SIM_USD_MONTH * 12 * years, "rancher_5y_managed": rancher_5y}
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--head", type=int, nargs="+", default=[30, 100])
+    ap.add_argument("--site", choices=SITES, default="direct")
+    ap.add_argument("--format", choices=("text", "json"), default="text")
+    ap.add_argument("--years", type=int, default=5)
+    ap.add_argument("--price", dest="collar_price", type=float, help="collar selling price in USD")
+    ap.add_argument("--service", dest="service_base", type=float, help="monthly service base fee in USD")
+    ap.add_argument("--base-price", dest="installed_price", type=float, help="quoted site equipment and commissioning in USD")
+    defaults = Terms()
+    for key, value in vars(defaults).items():
+        if key in ("collar_price", "service_base"):
+            ap.set_defaults(**{key: value})
+        else:
+            ap.add_argument("--" + key.replace("_", "-"), type=float, default=value)
+    for key in ("equipment", "install_hours", "travel", "consumables", "data_month"):
+        ap.add_argument("--" + key.replace("_", "-"), type=float)
+    args = ap.parse_args()
 
+    terms = Terms(**{k: getattr(args, k) for k in vars(defaults)})
+    profile = SITES[args.site]
+    site = Site(**{
+        key: value if getattr(args, key) is None else getattr(args, key)
+        for key, value in vars(profile).items()
+    })
+    amounts = [*vars(terms).values(), *vars(site).values()]
+    if min(args.head) <= 0 or args.years <= 0 or any(not math.isfinite(v) or v < 0 for v in amounts):
+        ap.error("head and years must be positive, and commercial inputs must be finite and nonnegative")
+    if terms.payment_fee >= 1:
+        ap.error("--payment-fee must be a fraction below 1")
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--head", type=int, nargs="*", default=[25, 100])
-    ap.add_argument("--price", type=float, default=199.0, help="collar price (PR #79 working target $179-199)")
-    ap.add_argument("--base-price", type=float, default=450.0, help="base price (PR #79 working target $300-600)")
-    ap.add_argument("--service", type=float, default=30.0, help="managed service $/ranch/month (optional, #8)")
-    a = ap.parse_args()
-    print("What the ranch gets: N collars (+5 % spares), one outdoor LTE LoRa gateway on a mast, the ranch app"
-          " (self-hosted free, or our hosted service), setup on site, the walk-the-fence phone check.\n")
-    for n in a.head:
-        o = ours(n, a.price, a.base_price, a.service)
-        print(f"== {n} head, collar ${a.price:.0f}, base ${a.base_price:.0f} ==")
-        print(f"  our finished collar ${o['collar_cost']:.0f}; our cost for the kit ${o['our_cost']:,.0f};"
-              f" hardware margin ${o['hardware_margin']:,.0f}"
-              f" ({o['hardware_margin'] / o['hardware_revenue']:.0%})")
-        rows = {"Fencecraft, self-hosted": o["rancher_5y_self_hosted"],
-                f"Fencecraft, managed ${a.service:.0f}/mo": o["rancher_5y_managed"], **competitors(n)}
-        for name, usd in sorted(rows.items(), key=lambda kv: kv[1]):
-            print(f"  {name:44} ${usd:>9,.0f}  (${usd / n / 5:,.0f}/head/yr)")
-        print()
-    print("Not counted: our labour to install and support, certification (FCC on a finished collar), shipping, the pulse"
-          " stage (requirements only), and that competitors' collars are proven and ours are not.")
+    quotes = [quote(head, site, terms, args.years) for head in args.head]
+    if args.format == "json":
+        print(json.dumps({"site": vars(site), "terms": vars(terms), "years": args.years, "quotes": quotes}, indent=2))
+        return
+    print(f"{args.site} · ${terms.collar_cost:.2f} finished collar planning cost")
+    for q in quotes:
+        print(f"{q['head']} head + {q['spares']} spares · ${q['customer_upfront']:,.0f} upfront + "
+              f"${q['customer_monthly']:,.2f}/mo · ${q['customer_total']:,.0f} over {args.years} yr")
+        print(f"  Contribution: ${q['upfront_contribution']:,.0f} upfront and "
+              f"${q['monthly_contribution']:,.2f}/mo before fixed costs. "
+              f"Floors: ${q['collar_price_floor']:,.2f}/collar and ${q['service_price_floor']:,.2f}/mo incl. data.")
+        sales = q["first_year_ranches_to_cover_fixed"]
+        renewals = q["renewal_ranches_to_cover_annual_fixed"]
+        print(f"  Ranches to cover fixed costs: {sales if sales is not None else '—'} "
+              f"first full-year sales or {renewals if renewals is not None else '—'} renewals.")
+    print("Planning figures. Enter actual site bids, labour, support and launch expenses before quoting.")
 
 
 if __name__ == "__main__":

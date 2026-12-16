@@ -8,7 +8,7 @@ independent validation (owner, 2026-12-07). PROPOSED (Claude, 2026-12-07); nothi
 ## Run it
 ```sh
 python hardware/collar/bom.py          # BOM, mass, cost at 1 and ~100, and what the BOM says is wrong
-python tools/ranch_quote.py            # a first ranch's kit: our cost, and five years against competitors
+python tools/ranch_quote.py            # a managed ranch quote: installation, service and contribution
 ```
 CAD: `cad/top-unit-v0.sc` (SolidCraft, parametric: `L`, `W`, `Hb`, `wall`, `rc`, `strap_w`, `strap_d`, `lid_t`, `panel`),
 `cad/top-unit-v0.step` (any CAD), `cad/top-unit-v0.json` (the build script, replayable with `solidcraft-cli run`).
