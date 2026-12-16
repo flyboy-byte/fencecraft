@@ -70,5 +70,17 @@ Deliver one file in the shape of docs/audits/TEMPLATE.md, starting with a one-se
 When about a quarter of your budget is left, stop starting new checks and write the verdict and coverage.
 ```
 
+## 7. Research PRs
+Outside agents research, model and audit; Claude checks and builds (owner, 2026-12-15: he favours Claude as the
+implementer and wants outside work used fully, to save tokens and get other views). One question per PR. Start the PR
+text with, in half a page:
+1. **Question**, and the owner's words that raised it, quoted. If you don't have them, say so.
+2. **Answer so far**, each claim tagged RAN / READ / INFERRED / UNCHECKED, with sources.
+3. **What would prove it wrong**, and the cheapest test.
+4. **What to build**, if anything, and the files it touches.
+
+Label picks and prices PROPOSED with your name; never write them as the owner's. Claude checks the claims a decision
+would rest on, fixes, merges in order and moves the findings into the room's docs. Someone else audits what Claude built.
+
 ## Past reports
 This folder; older ones in `docs/history/audits/`. Each file's first line is its verdict.

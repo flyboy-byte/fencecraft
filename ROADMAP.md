@@ -20,7 +20,7 @@ one part at a time, starting with the part that decides the whole project: the p
 |---|---|---|---|
 | 0 | Software half: firmware core, engine, base agent, app, live demo with sandboxes | done | ✅ 2026-12-01 |
 | 1 | One engine: the simulators as one world with collars, radio, bases and faults as parts | one checkpoint, one clock; drills survive restarts | E1-E4 done; tuning paused since 2026-12-04 |
-| 2 | **Pulse board v1** (#50, #117, #120): order, bring-up on a Wio, measured against the go/no-go | it charges, fires and is measured; #50's criteria set by the owner | **now:** released, not ordered |
+| 2 | **Pulse board v1** (#50, #117, #120): order, bring-up on a Wio, measured against the go/no-go | it charges, fires and is measured; #50's criteria set by the owner | **now:** ordered 2026-12-15 |
 | 3 | Collar as it will ship: firmware core + Wio L1 board layer under Zephyr (#51), on real boards | the same firmware runs on a Wio with GPS, radio and pulse | builds for the Wio, never run on one |
 | 4 | Real-world evidence: Wio tracker GPS/range/current, phone collar walks, ranchers see the demo | measured numbers replace the sim's assumptions; 3-5 rancher interviews | phone app released; nothing measured |
 | 5 | Business in the engine: ranch-year reports (containment, battery, bases, support load, cost per head) | business-plan numbers come from runs | first cut (`tools/ranch_year.py`, `tools/bases_needed.py`) |

@@ -1,5 +1,7 @@
 # Pi cellular pilot and fleet data costs
 
+PROPOSED (Codex, PR #156, 2026-12-15). Research, nothing chosen; prices were read that day. Overview: [base-options.md](base-options.md)
+
 **Proposal.** Use the existing Pi base agent and US915 Heltec as a reference for this pilot. The equipment choice can
 follow the site and fleet results. Start at a powered well or barn with working LoRa reach. Test a conventional Ethernet
 router as the recoverable reference and compare a USB modem with the same SIM and antenna position. [Powered base comparison](https://github.com/flyboy-byte/fencecraft/pull/153)

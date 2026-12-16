@@ -22,7 +22,8 @@ README (what it is · run it · pieces · talks to · state · docs).
 - [test-results.md](test-results.md): what was tested, what it found, what it changes.
 - [design-review-2026-12-08.md](design-review-2026-12-08.md): the owner's walk through each subsystem (leanings, not rulings).
 - [system-integration.md](system-integration.md): the chain from collar to app.
-- `business/` (plan, rancher walkthrough, validation), `research/` (outside evidence; dated files are snapshots),
+- [../base/docs/base-options.md](../base/docs/base-options.md): where a base can go, which boards, and what has to be proven before one is trusted.
+- `business/` (plan, managed ranch economics, rancher walkthrough, validation), `research/` (outside evidence; dated files are snapshots),
   `interviews/` (rancher notes, no names), `audits/` (reviews: one file each, first line is the verdict; process in
   [audits/README.md](audits/README.md)), `history/` (superseded docs, kept whole).
 

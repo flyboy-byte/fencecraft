@@ -1,5 +1,7 @@
 # Two miles from the ranch internet connection
 
+PROPOSED (Codex, PR #152, 2026-12-15). Research, nothing chosen; prices were read that day. Overview: [base-options.md](base-options.md)
+
 **Proposed first install.** Put the Pi and LoRa radio wherever two-way collar coverage is best. If the existing internet
 and that site are two miles apart, price a commercial 5 GHz Ethernet bridge first when the remote site has power and a
 clear path. The bridge carries IP between buildings and leaves LoRa timing and acknowledgments at the remote base.

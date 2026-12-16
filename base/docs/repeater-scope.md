@@ -8,6 +8,8 @@ that has no code, no spec text beyond three lines, and no test. A dead spot on a
 
 ## Fixed-route timing experiment (2026-12-15)
 
+Codex, PRs #150, #154, #155. A timing model, not a radio test. Overview: [base-options.md](base-options.md)
+
 Use `python tools/relay_timing.py` for a 64-corner fence or add `--downlink ack` for a stored event confirmation.
 Use `--sf 8`, `--ready-ms 1200` or `--outage-link 2 --outage-direction down` to vary those assumptions.
 The model serializes each frame through the chain before the base starts the next, so a half-duplex relay can receive

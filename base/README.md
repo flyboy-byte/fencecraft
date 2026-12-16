@@ -11,7 +11,7 @@ The ranch's base station: a Raspberry Pi with a base-radio board on USB. It keep
 | `agent/radio.py` | the USB link to the base radio (COBS + CRC16; `firmware/common/include/op/base_radio.hpp`) |
 | `agent/store.py` | store-and-forward on disk |
 | `agent/core.py`, `main.py` | sync to the engine, restore radio counters after a restart |
-| `../firmware/base_agent/` | the same agent in C++ for a microcontroller base with no Pi ([README](../firmware/base_agent/README.md)) |
+| `../firmware/base_agent/` | the same agent in C++ for a microcontroller base with no Pi ([README](../firmware/base_agent/README.md)); hosts: `base_host/` (Zephyr), `base_esp32/` (ESP32-S3 with LTE) |
 
 ## Talks to
 - **Collar room:** the base radio runs the collar firmware in base-radio mode.
@@ -25,6 +25,7 @@ first, and the engine is told (O9). Never run with a real radio or on a Pi (arm6
 ## Docs in this room
 | Doc | What |
 |---|---|
+| **[base-options.md](docs/base-options.md)** | **start here:** sites, boards, what can take a base down, what would settle it |
 | [two-mile-ranch-backhaul.md](docs/two-mile-ranch-backhaul.md) | powered bridge, direct LoRa and cellular choices for a first install |
 | [mast-installation-tradeoff.md](docs/mast-installation-tradeoff.md) | feeder loss, equipment placement and physical commissioning |
 | [base-station-scope.md](docs/base-station-scope.md) | mast, antenna, power, what is unknown |

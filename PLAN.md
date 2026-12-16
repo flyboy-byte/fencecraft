@@ -31,8 +31,11 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
   host chip with a modem running `firmware/base_host/` (Zephyr). The firmware runs on native_sim against the real
   engine; it builds for an nRF52840 + BG95 cellular board at 70% RAM for 128 collars. Nothing run on hardware; no
   host board chosen.
+- **Base and deployment research (2026-12-15, PRs #148-#157 merged):** where a base can go, which boards, and what can take one
+  down are in [base/docs/base-options.md](base/docs/base-options.md). Nothing chosen. The work to carry on while the boards ship
+  (owner: "the board ideas and research are valid and very important"). An ESP32 base with LTE is in `firmware/base_esp32/`.
 - **Hardware is active (#133).** Pulse board v1 **ordered 2026-12-15** (JLCPCB, 5 assembled, $212.65 at checkout; LCSC loose parts WM2612150302, $31.09). JLC's placement check comes back for the owner's OK before production.
-- **Pulse board v1** (collar size, file letter B): released to `hardware/stimulus/fab/B/` at `d5a124e` (PR #117's fixes, then the logo on the back silkscreen), **not ordered**.
+- **Pulse board v1** (collar size, file letter B): released to `hardware/stimulus/fab/B/` at `d5a124e` (PR #117's fixes, then the logo on the back silkscreen), **ordered 2026-12-15**.
   Manufacturing data checked; an experimental bench build; full voltage unproven until T1's winding capacitance is
   measured on a real board. Readiness table: `hardware/stimulus/docs/readiness-v1.md`. Room state: `hardware/stimulus/STATE.md`.
 - **Phone collar app** (`app/android/`): 0.3.0 released on GitHub (`phone-collar-v0.3.0`, not latest), two modes
@@ -78,6 +81,9 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
    service; what they would not give up; time to a working replacement; who fixes it). Write-ups in `docs/interviews/`.
 8. **App polish, screen by screen** (390 and 412 px): cow sheet, Move herd, private-ranch start and 412 px still to walk.
 ## Open, smaller
+- Base, before one is trusted at a remote site: the ESP32 base needs a rule for hours with no engine contact and must notice a
+  quiet radio; the Pi needs a hardware watchdog. Full list: `base/docs/base-options.md`. The Zephyr host (`firmware/base_host/`)
+  still lacks HTTPS, an APN at run time and a fed watchdog.
 - Solar vs GPS (#122, `docs/research/collar-energy/`, calculated, not measured): within 3 zones of a fence the receiver runs
   continuously, so a 200 × 200 m paddock is ~380 mAh/day of GPS alone vs ~203 mAh/day from the P123 at 2.5 sun-hours
   (`tools/battery_budget.py` assumes 46). Measure useful-fix energy on the first build before trusting #138.
@@ -110,8 +116,6 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
 
 ## Open for the owner (asked through the question tool when it matters)
 - 1 J per pulse or per shock (#113; as built: per pulse).
-- Pause the standalone base until the first boards are measured? (PROPOSED in #146 F5; not asked yet.) Open in it:
-  HTTPS, APN at run time, watchdog, power saving, a host board (`firmware/base_host/README.md`).
 - Outside boundary, panic vs push, welfare shut-off: parked with cue behaviour (#135); researchers recommend a physical
   outer boundary (see the cue-behaviour doc).
 
@@ -131,10 +135,8 @@ packaging · shared ranch logins · offline herd data · backup restore practice
 flash twice per event (`firmware/common/src/collar.cpp`, append records instead) · **delete old database dumps holding
 visitor IPs by 2026-12-30.**
 
-## Last session (2026-12-13)
-Standalone base (`firmware/base_agent/`, `firmware/base_host/`): runs on Zephyr's native_sim against the real engine
-(`tests/test_embedded_base.py`), builds for an nRF52840 + BG95 board; not deployed, nothing on hardware. Heltec T096
-port (`firmware/boards/heltec`): base radio and a bench-only collar, pins checked against Heltec's schematic. PRs #146,
-#147 merged after checks (build folders now start over when the compiler changes; SDK download checksummed); #145
-closed and its branch cleanup done (backup bundle in `runs/`, git-ignored). PR #148 (bench plan, INA219 logger) open.
-Next: the owner's order call (item 1); when the boards arrive, the Wio's GPS current (item 2).
+## Last session (2026-12-15)
+v1, the Wio and the T096 ordered. PRs #148-#157 reviewed, fixed and merged in order: bench plan and current logger, relay timing,
+two-mile link, managed pricing, LTE base, Pi data use, ESP32 base. Their findings are in `base/docs/base-options.md`; how outside
+agents should write research PRs is in `docs/audits/README.md` §7. Next: approve JLC's placement check; keep working the base
+questions; when the boards arrive, the Wio's GPS current (item 2).

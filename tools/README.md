@@ -45,6 +45,13 @@
   `rehearse/box_check.py` is different: it runs on the server after a deploy.
 - `loadgen.py`: loads the engine with a synthetic herd and times the speed targets (server/docs/engine.md).
 
-Not built yet: airtime calculator, provisioning, log decoders.
+- `relay_timing.py`: does a fence fit the collar's receive window through one or two fixed relays ([study](../base/docs/repeater-scope.md)).
+- `bridge_path.py`: clearance and path loss for a point-to-point link from a terrain profile.
+- `base_wan_meter.py`: counts the bytes a base agent sends and receives through a local proxy, TLS included.
+- `ina219_log.py`: battery current to CSV from an INA219 on a Pi ([bench plan](../docs/research/collar-energy/bench-and-range-plan.md)).
+- `ranch_quote.py`: a managed ranch's price, cost and support margin, beside competitors' published prices.
+- `airtime.py`: offered airtime for reports and fence moves.
+
+Not built yet: provisioning, log decoders.
 
 - The simulated ranch manager moved to `sim/opsim/manager.py` (`python -m opsim.manager`, F29).

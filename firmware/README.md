@@ -24,6 +24,7 @@ The simulator loads `firmware/build/sim/libopsim.so` (built by the same command)
 | `base_agent/` | the base agent for a microcontroller base (no Pi): outbox in flash, engine over HTTP, host harness `fcbase` ([base_agent/README.md](base_agent/README.md)) |
 | `boards/` | Zephyr board files we keep ourselves: the Heltec T096 |
 | `base_host/` | the second chip of a two-chip base (Zephyr): runs `base_agent` beside a `base_l1` radio board on a UART ([base_host/README.md](base_host/README.md)) |
+| `base_esp32/` | the base agent on a LILYGO ESP32-S3 with LTE and Wi-Fi, beside a T096 radio (ESP-IDF, PlatformIO); bench target, never run on a board ([README](base_esp32/README.md)) |
 | `web/` | the core as WebAssembly for the phone page "Walk the fence" ([web/README.md](web/README.md)) |
 | `collar/` | the core on the real board (Wio Tracker L1, Zephyr): `tools/build_collar.sh` ([README](collar/README.md)); built, not yet run on hardware or Renode |
 

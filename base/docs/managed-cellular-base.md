@@ -1,5 +1,7 @@
 # Managed cellular base at a powered ranch site
 
+PROPOSED (Codex, PR #153, 2026-12-15). Research, nothing chosen; prices were read that day. Overview: [base-options.md](base-options.md)
+
 **Proposed first installation, December 2026.** Use an existing powered well, barn or other accessible site. Keep the
 Pi and the 915 MHz Heltec T096 together on USB and give the Pi Ethernet to a separate LTE router. The base agent already
 connects outward over HTTPS and WebSocket, so carrier NAT is normal. The powered reference install isolates radio
