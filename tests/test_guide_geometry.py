@@ -232,3 +232,17 @@ def test_a_deeper_strip_that_jumps_lobes_is_caught():
     assert not strips.grows([u], "N", 75, 190)
     rect = ring([(0, 0), (300, 0), (300, 400), (0, 400)])
     assert strips.grows([rect], "N", 75, 190)
+
+
+def test_a_bent_way_draws_at_its_start():
+    """2026-12-16: a sandbox crashed every tick here. With the line still at the start, nothing is behind a bent way."""
+    to, back, _, plan, cows = scene()
+    for c in cows:
+        c["lon"], c["lat"] = back((600, 50))  # the far arm: the way to the new paddock goes round the notch
+    plan.update(guide.setup(plan["opened_rings"], plan["destination"], cows))
+    assert len(plan["way"]) > 2
+    start = guide.way(plan).off
+    plan["back_m"] = start
+    assert guide._across(plan, start) is None
+    trend = {c["id"]: (0.0, 0.0, 0.0, 0.0) for c in cows}
+    assert guide._view(plan, cows, trend, 10000, 600, set())["arrows"]

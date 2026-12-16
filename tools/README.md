@@ -10,7 +10,10 @@
 - `overnight_night.sh`: the whole night in one command (bench, stepcheck, ablation 12 seeds, sensitivity 4 seeds), laptop kept awake, resumable by date.
 - `soak.py`: leaves a whole simulated ranch running, injects restarts and outages if asked, then reports crashes,
   lost events, memory and disk growth, and every alert checked against where the cows really were.
-- `vps-pull.sh`: copies the live demo's data from the VPS and reports on it (sim/README.md).
+- `vps-pull.sh`: copies the live demo's and every sandbox ranch's data from the VPS into `runs/vps/<stamp>/` and reports on the live one
+  (sim/README.md). Visitor addresses stay on the box. A sandbox is deleted about two weeks after it was last opened: pull before then.
+- `ranch_moves.py runs/vps/<stamp>`: every herd move in a pull as tuning data: `moves.csv` (time, cows in, warnings, pulses, escapes),
+  `steps.csv` (one row per shrink step) and `moves.jsonl` (the engine's whole plan, to rebuild a case).
 - `fleet.py`: one digest of every ranch on the server (live and each sandbox): fence, collars, move, alerts and the
   last 24 sim hours of what the herd did and why. Saves to `runs/fleet/`. Runs `engine.fleet` there over ssh (#99).
 - `research-export.py`: archive authorized demo observations and daily totals in SQLite ([runbook](../deploy/docs/demo-operations.md#data-collection)).

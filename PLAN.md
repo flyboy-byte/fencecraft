@@ -83,6 +83,15 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
    service; what they would not give up; time to a working replacement; who fixes it). Write-ups in `docs/interviews/`.
 8. **App polish, screen by screen** (390 and 412 px): cow sheet, Move herd, private-ranch start and 412 px still to walk.
 ## Open, smaller
+- **Ranch data for tuning moves (2026-12-16):** `tools/vps-pull.sh`, then `tools/ranch_moves.py`. First pull: 13 moves, 8 guided to the end, on
+  simulated cows. To act on, in order (PROPOSED, Claude):
+  1. **Live demo batteries are running down:** median 85 % on 12-03, 38 % on 12-16, lowest 11 %. The collars could start going flat within days.
+  2. **"Guided in" is said when the collars run the new fence, not when the cows are in it:** one move ended with 16 of 30 inside (the rest up to
+     55 m out), another with 46 of 50 (three ~440 m out), by each collar's last report.
+  3. **Holding a shrunk fence costs more than shrinking it:** 5 of 68 shrink steps gave 56 % of the warnings; the rate doesn't follow the
+     share of ground taken (rank correlation -0.08).
+  4. Live warnings per cow-hour rose from ~0.6 to ~2.5 in the 4.3 ha north-east paddock. Cause not checked (grass, size, battery).
+- **Sandbox crash fixed, not deployed (2026-12-16):** a guided move whose way has a bend stopped its ranch (`server/engine/guide.py` `_across`).
 - Base, before one is trusted at a remote site: the Pi needs a hardware watchdog. The ESP32 base now recovers from hours
   with no engine contact and notices a quiet radio (2026-12-16, host tests only, never on a board). Full list: `base/docs/base-options.md`. The Zephyr host (`firmware/base_host/`)
   still lacks HTTPS, an APN at run time and a fed watchdog.
