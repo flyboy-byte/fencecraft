@@ -1,7 +1,7 @@
 # T2 quotes: how to ask makers (notes for the owner)
 
-Written 2026-12-12 (Claude, PROPOSED; owner asked for a detailed spec, Alibaba notes and a short message; 2026-12-12 evening: a 50-100 word message per kind of maker and an Alibaba walkthrough). **Nothing
-has been sent.** Outreach and spending are the owner's word only (AGENTS.md). The spec to attach:
+Written 2026-12-12 (Claude, PROPOSED; owner asked for a detailed spec, Alibaba notes and a short message; 2026-12-12 evening: a 50-100 word message per kind of maker and an Alibaba walkthrough). **One
+inquiry sent, 2026-12-16** (`../audit/t2-quotes/tianwang-ee57.md`). Outreach and spending are the owner's word only (AGENTS.md). The spec to attach:
 [t2-spec.md](t2-spec.md) (export it to PDF: `pandoc t2-spec.md -o t2-spec.pdf`, or the copy in project files).
 It replaces the 2026-12-08 draft (`../archive/transformer-inquiry-2026-12-08.md`, 6.8 µF and ferrite numbers); that file still holds the questions for the charger transformer's second source (XR6014D), not repeated here.
 
@@ -86,7 +86,7 @@ reads the PDF. Replace `[name]`. Leave out phone numbers and the home address un
 **Costs, unknown until quotes:** sample fee plus courier (DHL/FedEx), and possibly US import duty (rate not checked).
 Finding these numbers is what this round is for.
 
-**Found so far (2026-12-16, nothing sent):** [Tianwang EE57](../audit/t2-quotes/tianwang-ee57.md), a $10 stock sample, too big for the
+**Found so far (2026-12-16; one inquiry sent, to Tianwang):** [Tianwang EE57](../audit/t2-quotes/tianwang-ee57.md), a $10 stock sample, too big for the
 collar; no smaller match yet.
 
 ## Comparing what comes back

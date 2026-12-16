@@ -56,7 +56,7 @@ back here with the date and why. Exit conditions PROPOSED (Claude): stage 3 = fa
   P1); collar-size layout from PR #80 in `archive/collar-layout-pr80/` (never built) needs F1, S5MC D4, re-route with 2.5 mm, see its README;
   cost ideas in `docs/cost-v1-2026-12-11.md`.
 - T2 part and size (estimate 2026-12-13: 150-300 g, 45-58 mm; insulation for the 24.5 kV open-air peak sets it,
-  `docs/t2-core-2026-12-10.md` "Size and mass"); electrode anchor design. T2: measure the owner's energiser first (#137), sheet `docs/t2-energiser-reference.md` (2026-12-12). Maker spec for quotes `docs/t2-spec.md` and how to ask (Alibaba step by step, a message per kind of maker) `docs/t2-rfq.md` (2026-12-12, nothing sent: owner's word).
+  `docs/t2-core-2026-12-10.md` "Size and mass"); electrode anchor design. T2: measure the owner's energiser first (#137), sheet `docs/t2-energiser-reference.md` (2026-12-12). Maker spec for quotes `docs/t2-spec.md` and how to ask (Alibaba step by step, a message per kind of maker) `docs/t2-rfq.md` (2026-12-12). First inquiry sent by the owner 2026-12-16, waiting: `audit/t2-quotes/tianwang-ee57.md`.
 
 ## Later: still true, not needed before the order
 Found in the 2026-12-11 cross-check of v1 against every audit and decision (Claude, PROPOSED). None of these changes the
