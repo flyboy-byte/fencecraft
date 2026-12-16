@@ -43,7 +43,7 @@ where cellular already works. [Published comparison and assumptions](business-pl
 ## What to track before repeating the first sale
 
 - **Production:** keep the $150 planning input and measure landed finished units by lot. The legacy tracker BOM is
-  $98.89 at roughly 100 units with assumed labor and yield. The five-board prototype order records $212.65 at checkout
+  $98.89 at roughly 100 units with assumed labor and yield. The five-board prototype order records $228.38 paid
   plus $31.09 for a separate loose-parts lot. Record complete delivered parts, actual assembly and test time, rework
   and usable units. Those receipts measure prototype cash outlay. [Tracker BOM](../../hardware/collar/bom.py) · [Order ledger](../../hardware/stimulus/ORDERS.md)
 - **Installation:** record materials, loaded labor and door-to-door travel on the first site. Charge a survey separately

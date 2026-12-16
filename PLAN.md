@@ -34,7 +34,7 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
 - **Base and deployment research (2026-12-15, PRs #148-#157 merged):** where a base can go, which boards, and what can take one
   down are in [base/docs/base-options.md](base/docs/base-options.md). Nothing chosen. The work to carry on while the boards ship
   (owner: "the board ideas and research are valid and very important"). An ESP32 base with LTE is in `firmware/base_esp32/`.
-- **Hardware is active (#133).** Pulse board v1 **ordered 2026-12-15** (JLCPCB, 5 assembled, $212.65 at checkout; LCSC loose parts WM2612150302, $31.09). JLC's placement check comes back for the owner's OK before production.
+- **Hardware is active (#133).** Pulse board v1 **ordered 2026-12-15** (JLCPCB, 5 assembled, $228.38 paid; LCSC loose parts WM2612150302, $31.09). Files approved; on 2026-12-15 JLC was still preparing data, with nothing to confirm yet. Its placement check comes back for the owner's OK before production.
 - **Pulse board v1** (collar size, file letter B): released to `hardware/stimulus/fab/B/` at `d5a124e` (PR #117's fixes, then the logo on the back silkscreen), **ordered 2026-12-15**.
   Manufacturing data checked; an experimental bench build; full voltage unproven until T1's winding capacitance is
   measured on a real board. Readiness table: `hardware/stimulus/docs/readiness-v1.md`. Room state: `hardware/stimulus/STATE.md`.
