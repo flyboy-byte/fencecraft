@@ -34,6 +34,7 @@ open: O60 (deleted paddocks leave the grazing record), retention (Q4).
 | Doc | What |
 |---|---|
 | [engine.md](docs/engine.md) | how it works, API, alerts, measured speed (as built) |
+| [ranch-planner.md](docs/ranch-planner.md) | scope, not built: draft the paddocks and rotation from a map; guide fixes from the ranch data |
 | [data-model.md](docs/data-model.md) | tables and fence validation |
 | [backend-engine.md](docs/backend-engine.md) | why one process, Pi targets |
 

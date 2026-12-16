@@ -1,0 +1,64 @@
+# Ranch planner: scope
+
+2026-12-16. Ideas, not built. The direction is LEANING (owner: "we need to just work toward that"); the details are PROPOSED (Claude).
+Where it came from: [a rancher who ordered Monil](../../docs/interviews/2026-12-16-monil-buyer.md).
+
+**The idea:** give it the ranch, say how you want to graze, and it drafts the paddocks and the schedule. The rancher adjusts and approves.
+Nothing reaches a collar before that. It plans enclosures, never where a cow goes.
+
+## Version 1
+**In:** ranch outline (drawn, or KML/KMZ/GeoJSON: `importer.py`), real fences (new), water and gates (`marks.py`), ground to keep out of,
+head count, rotation or strips, days per paddock, days of rest.
+
+**Out:** two or three drafts on the map, each with its paddocks, schedule and a plain reason ("8 paddocks, 4 days each, 28 days of rest; every
+one reaches the north trough"), and what it could not solve.
+
+**How it decides:**
+1. Count: paddocks = rest days / days in each + 1, rounded up. 28 days of rest at 4 days each is 8.
+2. Candidate layouts: strips across the pasture at several headings, and wedges around each water point. Real fences are cut lines first.
+3. Throw out any that break a hard rule:
+   - the collar can't hold it (64 corners, 8 keep-outs) or `paddocks.check` refuses it
+   - no water inside and no lane to water
+   - too narrow for the warning zone on both sides plus GPS error
+   - the next paddock in the order neither touches nor has a lane (`rotation.missing_lanes`)
+4. Rank the rest by even area, short moves, few bends, few virtual edges where a real fence could serve.
+5. The approved draft becomes ordinary saved paddocks and an ordinary rotation or strip plan. No second system to maintain.
+
+Plain geometry, no AI model: it runs on a Pi 4, gives the same answer twice and can say why.
+
+**Not in version 1:** grass estimates. Paddocks are equal in area unless the rancher says which ground is better.
+
+## Build order
+Each step is useful alone.
+
+| # | Piece | Done when |
+|---|---|---|
+| 1 | Real fences: a line on the map, kept like marks | drawn, imported, shown, and split along |
+| 2 | Draft engine: outline + water + count in, layouts out | tests on a square, an L shape, one trough in a corner, and a pasture cut by a real fence |
+| 3 | "Plan my ranch" in the app: four questions, drafts, adjust, approve | a new sandbox goes from empty to a running rotation on a phone |
+| 4 | Simulator score for each draft | drafts ranked on the same seeds by move time, warnings, pulses, escapes and cows left behind |
+
+## Later, worth keeping
+- **From a picture:** lay a photo or screenshot over the satellite map, match two or more points, trace it. Finding the fences in the picture
+  automatically comes after that; the rancher checks every line either way.
+- **Grass:** the rancher rates the ground, or satellite greenness does; areas shift to match.
+- **Learn from the ranch:** paddocks that gave slow moves or many warnings get a suggested change, never a silent one.
+- **Re-plan:** a trough goes dry or the herd grows, and it offers a new draft.
+
+## Guide fixes from the first ranch data
+From `tools/ranch_moves.py` on the 2026-12-16 pull. Simulated cows, collar-reported positions.
+
+1. **Check the herd again before saying "Guided in".** All 7 guided moves had every cow inside when the final fence was sent. In 2, cows
+   walked back out in the 15-20 min before every collar ran it: 14 of 30 in one, 4 of 50 in the other. The move still closed as complete.
+   All were back in within 1 h and 6 h. Fix: at the end, count who is inside and keep the move open, saying who is out, until they are in.
+   Test: replay both moves.
+2. **Don't hold a tight fence for hours.** 5 of 68 shrink steps gave 56 % of the warnings; 3 of those were held 9 h or more. Try a step back
+   out after a long stall, against today's rule, on the same seeds.
+3. **Live batteries:** median 85 % on 12-03, 38 % on 12-16. Find the cause before tuning on the live ranch: flat collars would spoil the data.
+
+## What the simulator can and can't say
+It can compare two layouts on the same model and find engine bugs. The cow model was never fitted to paddock moves, so it can't say how long real
+cattle will take. Don't tune the cow model on its own output.
+
+## Ask ranchers
+Head, acres, water points and rotation today; approve the plan or let it run; what map they already have.

@@ -83,16 +83,13 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
    service; what they would not give up; time to a working replacement; who fixes it). Write-ups in `docs/interviews/`.
 8. **App polish, screen by screen** (390 and 412 px): cow sheet, Move herd, private-ranch start and 412 px still to walk.
 ## Open, smaller
-- **Ranch planner (LEANING, owner 2026-12-16: "we need to just work toward that"):** a rancher gives the map and existing fences, says how they
-  graze, and the engine drafts the paddocks and the rotation. From a rancher who ordered Monil
-  ([notes](docs/interviews/2026-12-16-monil-buyer.md)). The missing piece is deciding the paddocks; rotation, strips and guided moves exist.
-  PROPOSED (Claude) first version: outline, real fences, water, head count and days per paddock in; a draft to adjust out; nothing sent to a
-  collar until the rancher approves. Score drafts in the simulator with the move data below.
-- **Ranch data for tuning moves (2026-12-16):** `tools/vps-pull.sh`, then `tools/ranch_moves.py`. First pull: 13 moves, 8 guided to the end, on
+- **Ranch planner (LEANING, owner 2026-12-16: "we need to just work toward that"):** give it the map, the real fences and how you graze; it drafts the
+  paddocks and schedule to adjust and approve. Scope and build order: [`server/docs/ranch-planner.md`](server/docs/ranch-planner.md). Not started.
+- **Ranch data for tuning moves (2026-12-16):** `tools/vps-pull.sh`, then `tools/ranch_moves.py`. First pull: 13 moves, 7 guided to the end, on
   simulated cows. To act on, in order (PROPOSED, Claude):
   1. **Live demo batteries are running down:** median 85 % on 12-03, 38 % on 12-16, lowest 11 %. The collars could start going flat within days.
-  2. **"Guided in" is said when the collars run the new fence, not when the cows are in it:** one move ended with 16 of 30 inside (the rest up to
-     55 m out), another with 46 of 50 (three ~440 m out), by each collar's last report.
+  2. **"Guided in" doesn't look again at the herd:** every cow was in when the final fence was sent, but in 2 of 7 moves some walked back out (14 of
+     30; 4 of 50) before all collars ran it, and the move still closed as complete. Fix: `server/docs/ranch-planner.md`.
   3. **Holding a shrunk fence costs more than shrinking it:** 5 of 68 shrink steps gave 56 % of the warnings; the rate doesn't follow the
      share of ground taken (rank correlation -0.08).
   4. Live warnings per cow-hour rose from ~0.6 to ~2.5 in the 4.3 ha north-east paddock. Cause not checked (grass, size, battery).
