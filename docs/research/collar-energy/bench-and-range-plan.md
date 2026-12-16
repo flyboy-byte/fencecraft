@@ -41,7 +41,7 @@ widths (30 m) of a fence. The bench numbers say how much that choice costs on ea
 ## What to buy
 | Qty | Item | ~$ | Why |
 |---|---|---|---|
-| 1 + 1 | Wio Tracker L1, Heltec T096 | 60 | Buying (owner, 2026-12-13) |
+| 1 + 1 | Wio Tracker L1, Heltec T096 | 60 | **Ordered 2026-12-15** (owner) |
 | 1 | **INA219 current sensor breakout** (0.1 Ω shunt; the INA226 is the same idea at 4× finer steps) | ~10 | Logs battery current from the base Pi over I2C, `tools/ina219_log.py`. Counts mA and adds up mAh over hours or days |
 | (1) | Nordic Power Profiler Kit II (PPK2), optional | ~97 | Only if a trace needs the shape of a burst or a reliable sleep reading; see below |
 | 2 | 3.7 V LiPo, ~2000 mAh, 2-pin 1.25 mm plug | ~20 | One per board. **Check the polarity against each board's silkscreen first;** cheap packs are often reversed, and the two boards may differ |
@@ -61,8 +61,8 @@ Later, not for this test: a P123 panel ($14) plus the 5.1 V clamp for the solar 
 the still-gate.
 
 ## One firmware for a fair comparison
-Our firmware runs only on the Wio. **Stock Meshtastic runs on both** (both are sold as Meshtastic nodes), so the
-comparison runs on Meshtastic, set the same on both: screen off, Bluetooth off, same position interval, same radio
+Our firmware builds for both boards but has never run on either, and the T096 collar build is bench only. **Stock
+Meshtastic runs on both** (both are sold as Meshtastic nodes), so the first comparison runs on Meshtastic, set the same on both: screen off, Bluetooth off, same position interval, same radio
 settings. GPS current is read as the difference, board with GPS on minus the same board with GPS off, so Meshtastic's
 own overhead cancels. Meshtastic's Range Test module logs every packet with RSSI, SNR and position to a CSV. The
 phase-1 bench plan already allows stock Meshtastic for checks like this; it never ships (#22).
@@ -130,8 +130,8 @@ The PA costs current: measure it in A4 before counting the range it buys.
 
 ## Choosing a board
 The board that wins A2 + A3 (less mAh per useful fix) and B (smaller error radius) is the better collar, unless its
-range in C fails a spot the other passes. A T096 win means a firmware port and new pad checks for the pulse board
-(the pin map is for the Wio). If both draw ~40 mA, #139's real question stays the receiver, and this result goes to
+range in C fails a spot the other passes. A T096 win means finishing its collar build (it has no buzzer)
+and new pad checks for the pulse board (the pin map is for the Wio). If both draw ~40 mA, #139's real question stays the receiver, and this result goes to
 you with the numbers.
 
 ## What comes back to the repo
