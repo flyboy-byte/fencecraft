@@ -390,6 +390,8 @@ int main() {
       printk("fencecraft base: backlog %u, dropped %u, uploads %u (%u failed), polls %u (%u failed), clock %s\n",
              g_store.backlog(), g_store.dropped(), st.uploads, st.upload_failures, st.polls, st.poll_failures,
              utc_now() ? "set" : "unknown");
+      printk("fencecraft base: HTTP bytes tx %llu rx %llu since boot\n",
+             static_cast<unsigned long long>(st.http_tx_bytes), static_cast<unsigned long long>(st.http_rx_bytes));
     }
   }
   return 0;

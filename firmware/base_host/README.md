@@ -20,7 +20,9 @@ tools/build_base_host.sh rak5010             # this app for an nRF52840 + BG95 L
 On native_sim, `runs/zephyr/build-base_host-ns/zephyr/zephyr.exe --flash=base.bin` starts it. The console is on
 stdin/stdout. Provision it once there:
 `fc provision http://HOST:PORT TOKEN` and `fc radio HOST:PORT` (for the simulator's `--base-port`). `fc status`
-shows its state. On a board the same commands go over the USB console.
+shows its state. On a board the same commands go over the USB console. Periodic status also logs cumulative HTTP
+request and response bytes since boot. Partial exchanges count. Compare those deltas with IP interface and SIM usage
+before choosing a data plan. The host harness emits the same counters with `--status-every 60`.
 
 ## Pieces
 | Piece | What |

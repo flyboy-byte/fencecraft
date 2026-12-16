@@ -18,6 +18,8 @@ class Transport {
     int status = 0;
     size_t len = 0;
     char etag[80] = {0};
+    // HTTP headers and body bytes accepted by or read from the socket, including partial exchanges.
+    size_t http_tx_bytes = 0, http_rx_bytes = 0;
   };
   enum Poll { BUSY, DONE, FAILED };
   virtual ~Transport() = default;
@@ -74,7 +76,7 @@ class EngineSync {
   struct Stats {
     uint32_t uploads = 0, upload_failures = 0, items_sent = 0, polls = 0, poll_failures = 0, downlink_updates = 0,
              rejected_states = 0;
-    uint64_t last_upload_ms = 0;
+    uint64_t last_upload_ms = 0, http_tx_bytes = 0, http_rx_bytes = 0;
   };
   const Stats& stats() const { return st_; }
 
