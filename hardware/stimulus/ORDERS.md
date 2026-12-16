@@ -4,7 +4,7 @@ One row per order, written the day it is placed and finished when it arrives. Co
 
 | Date | Fab | Order # | Revision | Qty | Boards | Assembly setup | Loading fees | Parts | Shipping + customs | Total | Arrived (days) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-15 | JLCPCB | (owner to add) | B (v1, `fab/B` at d5a124e) | 5 PCB, 5 assembled | $5.20 | $8.24 setup + $1.55 stencil | $74.16 Extended | $22.61 + $2.29 SMT + $0.45 placement check + $0.91 N2 | UPS DDP $52.40 (incl. $16.86 remote area) + duty $40.40 + $4.44 fee | $212.65 at checkout (owner: ordered) | |
+| 2026-12-15 | JLCPCB | W2026121510325606 | B (v1, `fab/B` at d5a124e) | 5 PCB, 5 assembled | $5.20 | $8.24 setup + $1.55 stencil | $74.16 Extended | $22.61 + $2.29 SMT + $0.45 placement check + $0.91 N2 | UPS DDP $52.40 (incl. $16.86 remote area) + duty $40.40 + $4.44 fee | $212.65 at checkout (owner: ordered) | |
 | 2026-12-15 | LCSC | WM2612150302 | B loose parts | see cart | - | - | - | $12.10 - $0.93 | $14.63 + $3.00 handling + $2.29 tax | $31.09 | |
 
 ## What went wrong, per order
