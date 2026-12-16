@@ -6,6 +6,41 @@ changes no rule. Arithmetic marked *(est.)* uses assumed turnaround times and is
 **Why this item:** the repeater is the one radio feature the plan relies on ("star + 1-2 repeater hops", SPEC.md, decision #24, PROPOSED)
 that has no code, no spec text beyond three lines, and no test. A dead spot on a real ranch is likely, so it will be asked for.
 
+## Fixed-route timing experiment (2026-12-15)
+
+Use `python tools/relay_timing.py` for a 64-corner fence or add `--downlink ack` for a stored event confirmation.
+Use `--sf 8`, `--ready-ms 1200` or `--outage-link 2 --outage-direction down` to vary those assumptions.
+The model serializes each frame through the chain before the base starts the next, so a half-duplex relay can receive
+each frame. The base's first transmission can follow its current wait from base receipt or be scheduled so the last hop
+starts just after the collar opens RX. In both cases the model requires the full frame to arrive before the collar closes RX.
+It uses the existing LoRa airtime calculator, fence frame sizing and receive windows. The channel is otherwise idle.
+
+| SF9/BW500, 20 ms turnaround | First fence frame starts at collar, current base wait | Full exchange TX time with aligned timing |
+|---|---:|---:|
+| Direct | 1,020 ms | 781 ms |
+| One relay | 1,266 ms | 1,902 ms |
+| Two relays | 1,512 ms, misses | 2,853 ms |
+
+Times start at the collar uplink's end. A short event ACK through two relays starts at 1,400 ms under the current base wait
+and fits the 1,500 ms close. A full fence would still fail, so an ACK-only bench check would miss this problem.
+With aligned timing the modeled first frame starts at 1,020 ms for each path and each fence frame fits. This budget
+covers the triggering uplink and the downlink burst. A later collar fence ACK requires another uplink. The proposed
+16-byte outer overhead makes the largest frame in this fence exchange 78 bytes versus the current 64-byte buffer.
+Test alternate envelope sizes before choosing a radio frame format. That overhead is a sizing input.
+
+Before firmware integration, pick how the base learns the collar-relative timing and selects the return route. A first
+implementation can provision one route per collar. Keep the inner authenticated frame intact, and evaluate a separate hop
+credential so a relay can reject unauthenticated traffic without holding a collar key. Each authorized hop can verify its
+expected sender, receiver and direction, and enforce a bounded replay window and transmit budget. Verify what happens
+after a relay or base restarts, and ensure an alternate received copy of the same uplink cannot open a second downlink burst.
+The existing rule for an event ACK stays tied to durable storage at the base. An ACK that misses its deadline waits for
+the next uplink.
+
+Next verification should add overlapping collar traffic and relay turnaround measurements to the existing radio sim. On
+hardware, compare an elevated direct link first. A complete two-relay bench chain needs four radios and should verify a
+full fence transfer, the return ACK, a broken link in each direction, and recovery. Check the model with
+`python -m unittest discover -s tests -p test_relay_timing.py`.
+
 ## 1. What the repo has now
 - Topology line in `protocol-spec.md` section 1; the `repeated` flag in the header; a "via repeater" byte in the USB uplink message that is always 0.
 - Hardware idea: SenseCAP Solar Node P1 running our firmware in repeater mode, about $90, "only where the range test shows a dead spot" (hardware-architecture section 8).
