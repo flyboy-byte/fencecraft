@@ -243,6 +243,110 @@ function cowMoveCard(app, c) {
     h("button", {onclick: () => app.setTab("fence")}, "Open move"));
 }
 
+// Check against the operator's list, including IDs the engine has never seen.
+export function checkIds(text) {
+  const parts = text.trim().split(/[\s,]+/);
+  const ids = parts.map(Number);
+  if (ids.length > 100 || parts.some((x, i) => !/^\d+$/.test(x) || ids[i] < 1 || ids[i] >= 0xffffffff))
+    throw new Error("Enter up to 100 numeric collar IDs separated by spaces or commas.");
+  if (new Set(ids).size !== ids.length) throw new Error("Each collar ID must be different.");
+  return ids;
+}
+
+export function checkCollars(state, ids, since) {
+  const now = state.ranch_time;
+  const fresh = t => Number.isFinite(t) && t > since && t <= now && now - t <= 180 * (state.report_interval_min || 10);
+  const herd = new Map(state.collars.map(c => [c.id, c]));
+  return ids.map(id => {
+    const c = herd.get(id);
+    if (!c) return {id, note: "Never heard. Check ID, power and radio setup."};
+    if (c.retired || c.spare) return {id, note: c.retired ? "Retired" : "Assigned as a spare"};
+    const heard = fresh(c.last_rx);
+    const report = heard && fresh(c.last_status);
+    const fix = report && c.last_fix === c.last_status && Boolean(c.flags & FLAG.gps)
+      && Number.isFinite(c.lat) && Number.isFinite(c.lon);
+    const target = c.own_fence ?? state.fence?.current?.version;
+    const off = c.fence_off_at != null;
+    const matched = report && !off && !!target && c.fence_running === target;
+    const note = !heard ? "Waiting for radio contact" : !report ? "Heard. Waiting for a status report"
+      : !fix ? "Status received. Waiting for GPS" : off ? "Taken off fencing"
+      : !target ? "GPS received. No active fence assigned"
+      : !matched ? "Waiting for fence " + target : "Reporting fence " + target;
+    return {id, name: c.name, heard, report, fix, matched, note, batt: report ? c.batt : null,
+      rssi: heard ? c.rssi : null, version: report ? c.fence_running : null};
+  });
+}
+
+export function collarCheck(app) {
+  const dialog = h("dialog", {class: "choose", "aria-label": "Check collars"});
+  const entry = h("input", {placeholder: "1001 1002 1003 1004 1005", "aria-label": "Expected collar IDs",
+    autocomplete: "off", style: {width: "100%", boxSizing: "border-box"}});
+  const output = h("div", {});
+  const message = h("p", {role: "status"});
+  let ids, since, last;
+  const update = () => {
+    if (!ids) return;
+    const s = app.state;
+    if (app.snapshotStale || !s || !app.snapshotAt || Date.now() - app.snapshotAt > 20000) {
+      message.textContent = "Updates paused. Reconnect for current reports.";
+      output.replaceChildren();
+      last = null;
+      return;
+    }
+    if (s.ranch_time < since) {
+      message.textContent = "Ranch clock changed. Start a new check.";
+      output.replaceChildren();
+      ids = null;
+      return;
+    }
+    if (last === s) return;
+    last = s;
+    const results = checkCollars(s, ids, since);
+    const count = key => results.filter(x => x[key]).length + "/" + ids.length;
+    const b = s.base;
+    message.textContent = count("report") + " reporting · " + count("fix") + " GPS · " + count("matched") + " on current fence";
+    const next = s.fence?.next;
+    const delivery = s.fence?.delivery;
+    const upcoming = next && delivery?.version === next.version;
+    output.replaceChildren(
+      (!b?.online || !b.radio_connected || s.bases?.some(x => x.downlink_ok === false)) ?
+        h("p", {class: "warn"}, "Check base connectivity, radio and fence updates.") : "",
+      next ? h("div", {class: "card"},
+        h("b", {}, "Scheduled fence " + next.version),
+        h("p", {}, upcoming ? "Whole herd target · " + delivery.stored + " stored · " + delivery.running
+          + " running · " + delivery.waiting + " waiting" : "Check delivery before the scheduled change."),
+        upcoming && h("button", {onclick: () => {
+          dialog.close();
+          app.openDelivery(next.version);
+        }}, "See delivery by collar")) : "",
+      ...results.map(x => h("div", {class: "card"},
+        h("b", {}, "#" + x.id + (x.name && x.name !== "#" + x.id ? " · " + x.name : "")),
+        h("div", {class: x.matched && x.fix ? "" : "warn"}, x.note),
+        h("div", {class: "small muted"}, [x.batt != null && x.batt + "% battery", x.rssi != null && x.rssi + " dBm",
+          x.version != null && "Fence " + x.version].filter(Boolean).join(" · ")))));
+  };
+  const begin = () => {
+    try {
+      if (app.snapshotStale || !app.state || !app.snapshotAt || Date.now() - app.snapshotAt > 20000)
+        throw new Error("Reconnect to start a check.");
+      ids = checkIds(entry.value);
+      since = app.state.ranch_time;
+      last = null;
+      update();
+    } catch (e) { ids = null; output.replaceChildren(); message.textContent = e.message; }
+  };
+  entry.oninput = () => { ids = null; message.textContent = ""; output.replaceChildren(); };
+  dialog.append(h("h2", {}, "Check collars"), h("p", {}, "Enter the IDs on the collars. Only new reports after you start count."),
+    entry, h("div", {class: "row"}, h("button", {onclick: begin}, "Start check"),
+      h("button", {onclick: () => dialog.close()}, "Close")),
+    h("p", {class: "muted small"}, "Allow up to three report intervals. This checks communication only. It sends no commands and cannot verify containment."),
+    message, output);
+  const timer = setInterval(update, 1000);
+  dialog.onclose = () => { clearInterval(timer); dialog.remove(); };
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
 function hasRecentPosition(c, now, interval) {
   return c.last_fix != null && now - c.last_fix <= 180 * (interval || 10);
 }
@@ -376,6 +480,7 @@ export function herdView(app, simulationCard = null) {
   filterRows();
   return [
     herdMoveCard(app, move, moveChecks.size, showChecks),
+    !showChecks && !app.groupEdit && h("button", {class: "small", onclick: () => collarCheck(app)}, "Check collars"),
     h("div", { class: "row" }, h("input", { class: "grow", type: "search", placeholder: "Find an animal",
       "aria-label": "Find an animal", value: app.filter, oninput: (e) => {
         app.filter = e.target.value;
