@@ -98,3 +98,42 @@ export function planPasture(tab, saved) {
   document.body.append(dialog);
   dialog.showModal();
 }
+
+// Minimum rest within a repeating plan. A repeated paddock can have several different gaps.
+export function rotationReview(draft, paddocks) {
+  const byId = new Map(paddocks.map(p => [p.id, p]));
+  const { steps, loop } = draft;
+  if (!steps.length || steps.length > 50) return {error: "Choose 1 to 50 stays."};
+  const first = new Map(), last = new Map(), gaps = new Map();
+  let total = 0;
+  function gap(id, days) {
+    gaps.set(id, Math.min(gaps.get(id) ?? Infinity, days));
+  }
+  for (const {paddock_id: id, days} of steps) {
+    if (!byId.has(id)) return {error: "A paddock is unavailable. Replace or remove it."};
+    if (!Number.isFinite(days) || days < 0.25 || days > 365) return {error: "Enter 0.25 to 365 days for each stay."};
+    if (last.has(id)) gap(id, total - last.get(id));
+    else first.set(id, total);
+    total += days;
+    last.set(id, total);
+  }
+  if (loop) for (const [id, start] of first) gap(id, total - last.get(id) + start);
+  const short = [];
+  for (const [id, days] of gaps) {
+    const p = byId.get(id);
+    if (days + 1e-9 < p.rest_ready_d) short.push({name: p.name, days, target: p.rest_ready_d});
+  }
+  return {total, count: first.size, minimum: gaps.size ? Math.min(...gaps.values()) : null, short};
+}
+
+export function reviewPanel(draft, saved) {
+  const result = rotationReview(draft, saved);
+  if (result.error) return h("p", {class: "warn"}, result.error);
+  const days = n => Number(n.toFixed(2)) + (n === 1 ? " day" : " days");
+  return h("div", {class: "rotation-review"},
+    h("b", {}, days(result.total) + (draft.loop ? " per loop" : " · one pass") + " · " + result.count
+      + (result.count === 1 ? " paddock" : " paddocks")),
+    h("div", {}, result.minimum === null ? "No return visits planned." : "Shortest planned rest · " + days(result.minimum)),
+    result.short.map(x => h("div", {class: "warn"}, x.name + " · " + days(x.days) + " off, target " + days(x.target))),
+    h("div", {class: "muted small"}, "Excludes travel and earlier grazing. Rest targets are a guide."));
+}

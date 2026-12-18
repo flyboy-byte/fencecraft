@@ -671,3 +671,4 @@ ol.todo li::marker { color: var(--bad); font-weight: 700; }
 
 /* A phrase that wraps as one piece ("· confirmed 2 min ago"), never leaving a word alone on a line. */
 .nowrap { white-space: nowrap; }
+.rotation-review { background: var(--accent-soft); padding: 12px; border-radius: 12px; display: grid; gap: 5px; margin: 12px 0; }
