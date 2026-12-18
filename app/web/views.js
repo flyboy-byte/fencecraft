@@ -305,24 +305,34 @@ function cowSimulationCard(app, c) {
     }, label)))));
 }
 
+// Keep battery checks independent of the primary status. An outside or silent collar may also need a swap.
+export function needsBatteryCheck(c) {
+  return !c.retired && !c.spare && (Boolean(c.flags & FLAG.lowBatt)
+    || (Number.isFinite(c.batt) && c.batt >= 0 && c.batt < 20));
+}
+
 export function herdView(app, simulationCard = null) {
+  const batteryRound = app.herdFilter === "battery";
   const { collars, ranch_time: now, report_interval_min: interval, fence } = app.state;
   const order = { out: 0, attention: 1, quiet: 2, gps: 3, nofence: 3, cued: 4, ok: 5, off: 6 };
   const move = currentMove(app.state);
   const moveChecks = new Set(move?.cows.filter((cow) => needsMoveCheck(move, cow)).map((cow) => cow.id));
   const showChecks = Boolean(app.moveFilter && move && move.stage !== "opening");
+  const showTools = !showChecks && !batteryRound;
   const rows = collars.filter((c) => !c.retired && !c.spare)
     .map((c) => ({ ...c, k: kind(c, now, interval) }))
     .filter((c) => app.herdFilter === "position" ? !hasRecentPosition(c, now, interval)
-      : !app.herdFilter || c.k === app.herdFilter)
+      : batteryRound ? needsBatteryCheck(c) : !app.herdFilter || c.k === app.herdFilter)
     .filter((c) => !app.learnFilter || c.learning?.status === app.learnFilter)
     .filter((c) => !showChecks || moveChecks.has(c.id))
-    .sort((a, b) => order[a.k] - order[b.k] || a.name.localeCompare(b.name, undefined, { numeric: true }));
+    .sort((a, b) => (batteryRound ? (a.batt ?? 101) - (b.batt ?? 101) : 0)
+      || order[a.k] - order[b.k] || a.name.localeCompare(b.name, undefined, { numeric: true }));
   // A cow with a fence of her own is measured against that one.
   const behind = (c) => fence?.current && c.fence_running !== (c.own_fence ?? fence.current.version);
   const retired = collars.filter((c) => c.retired);
   const spares = collars.filter((c) => !c.retired && c.spare);
   const live = collars.filter((c) => !c.retired && !c.spare);
+  const lowCount = live.filter(needsBatteryCheck).length;
   const overdue = live.filter((c) => !hasRecentPosition(c, now, interval)).length;
   const kinds = live.reduce((m, c) => { const k = kind(c, now, interval); m[k] = (m[k] ?? 0) + 1; return m; }, {});
   const chip = (on, label, n, onclick, color) => h("button", { class: on ? "on" : "", onclick },
@@ -337,6 +347,7 @@ export function herdView(app, simulationCard = null) {
   const list = h("div", { class: "list" }, rows.map((c) => {
     const group = c.group_id && (app.state.groups ?? []).find((g) => g.id === c.group_id);
     const chosen = app.groupEdit?.chosen.has(c.id);
+    const checkBattery = batteryRound && c.k === "ok";
     return h("button", { class: `item${chosen ? " on" : ""}`, "aria-pressed": app.groupEdit ? String(chosen) : null,
       onclick: () => {
         const ge = app.groupEdit;
@@ -356,7 +367,7 @@ export function herdView(app, simulationCard = null) {
       // Sandbox only: what the simulated cow is really doing (#99). Not something a collar can know.
       app.movement?.cows?.[c.id] && `sim: ${app.movement.cows[c.id][0].replaceAll("_", " ")}`]
       .filter(Boolean).join(" · ")),
-    h("span", { class: "end" }, h("span", { class: `tag ${tone[c.k] ?? ""}` }, c.k === "off" ? fenceModeLabel(c) : KINDS[c.k].label), icon("chev", "chev")));
+    h("span", { class: "end" }, h("span", { class: `tag ${checkBattery ? "check" : tone[c.k] ?? ""}` }, checkBattery ? "Battery" : c.k === "off" ? fenceModeLabel(c) : KINDS[c.k].label), icon("chev", "chev")));
   }));
   const empty = h("p", {class: "muted"});
   function filterRows() {
@@ -383,20 +394,25 @@ export function herdView(app, simulationCard = null) {
       } })),
     h("div", { class: "chips", role: "toolbar", "aria-label": "Filter the herd" },
       chip(!app.herdFilter && !app.learnFilter && !showChecks, "All", live.length, () => { app.learnFilter = ""; app.openHerd(""); }),
+      (lowCount > 0 || batteryRound) && chip(batteryRound, "Low battery", lowCount, () => {
+        app.learnFilter = "";
+        app.openHerd(batteryRound ? "" : "battery");
+      }),
       statusChips, (overdue > 0 || app.herdFilter === "position") && chip(app.herdFilter === "position",
         "No recent position", overdue, () => app.openHerd(app.herdFilter === "position" ? "" : "position")),
       learnChips.length > 0 && h("span", { class: "chips-gap" }), learnChips),
-    !showChecks && simulationCard,
-    !showChecks && trainingCard(app),
-    !showChecks && groupsCard(app),
-    !showChecks && chuteCard(app),
+    batteryRound && h("p", { class: "muted" }, "Last reading below 20% or a low battery flag. Check the time last heard. Unknown readings with a flag appear last."),
+    showTools && simulationCard,
+    showTools && trainingCard(app),
+    showTools && groupsCard(app),
+    showTools && chuteCard(app),
     empty, list,
-    !showChecks && spares.length > 0 && h("h2", {}, "Spares"),
-    !showChecks && spares.length > 0 && h("div", { class: "list" }, spares.map((c) => h("button", { class: "item", onclick: () => app.show(c.id) },
+    showTools && spares.length > 0 && h("h2", {}, "Spares"),
+    showTools && spares.length > 0 && h("div", { class: "list" }, spares.map((c) => h("button", { class: "item", onclick: () => app.show(c.id) },
       h("span", { class: "lead status", style: "--c:var(--faint)" }), h("span", { class: "title" }, c.name),
       h("span", { class: "sub" }, `spare · heard ${ago(c.last_rx, now)}`)))),
-    !showChecks && retired.length > 0 && h("h2", {}, "Retired"),
-    !showChecks && retired.length > 0 && h("div", { class: "list" }, retired.map((c) => h("button", { class: "item", onclick: () => app.show(c.id) },
+    showTools && retired.length > 0 && h("h2", {}, "Retired"),
+    showTools && retired.length > 0 && h("div", { class: "list" }, retired.map((c) => h("button", { class: "item", onclick: () => app.show(c.id) },
       h("span", { class: "lead status", style: "--c:var(--faint)" }), h("span", { class: "title" }, c.name), h("span", { class: "sub" }, leftLabel(c))))),
   ];
 }
