@@ -35,3 +35,24 @@ first, and the engine is told (O9). Never run with a real radio or on a Pi (arm6
 | [shared-cellular-backhaul.md](docs/shared-cellular-backhaul.md) | backhaul options, pilot workload and site comparison |
 | [repeater-scope.md](docs/repeater-scope.md) | repeaters for big or hilly ranches |
 How the agent behaves inside the system: [../server/docs/engine.md](../server/docs/engine.md).
+
+## Fixed coverage areas on one ranch
+
+A single station still uses OP_AGENT_TOKEN. For a second, use the wall clock and set OP_EXTRA_BASES
+on the engine only. For example, use this shape with an independent random secret for each station.
+
+```json
+[{"id":"north","token":"REPLACE_WITH_RANDOM_SECRET","collars":[1002,1003]}]
+```
+
+Set the north agent's OP_AGENT_TOKEN to its own secret. Give it a separate persistent store.
+The name is an engine label. Provision that radio and its assigned collars with a matching, distinct
+numeric base ID. Unlisted collars belong to base1. Keep agents on HTTPS and never commit the secrets.
+
+Check the base pill on the phone. Confirm each station checks in, then check that a test collar
+reports and receives its own fence on the assigned radio. Disconnect one station and confirm the
+other keeps reporting while the phone names the missing station.
+
+Keep assignments fixed. A mismatched batch is refused in full (403), including early events. Restore
+the correct agent credentials and mapping to drain queued reports. Never discard the store or reset
+counters to move a collar. This does not support roaming, automatic failover or live reassignment.

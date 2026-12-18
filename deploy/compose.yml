@@ -38,6 +38,7 @@ services:
       OP_DB: postgresql://op:${OP_DB_PASSWORD}@db:5432/openpasture
       OP_PASSWORD: ${OP_PASSWORD:?run ./make-env.sh}
       OP_AGENT_TOKEN: ${OP_AGENT_TOKEN:?run ./make-env.sh}
+      OP_EXTRA_BASES: ${OP_EXTRA_BASES:-[]}
       OP_SECRET: ${OP_SECRET:-}
       OP_NTFY_URL: ${OP_NTFY_URL:-}
       OP_NTFY_TOKEN: ${OP_NTFY_TOKEN:-}

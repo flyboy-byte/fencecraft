@@ -245,34 +245,38 @@ def note_heard(conn, times: list[int]):
     set_meta(conn, "listening", h)
 
 
-def tick(conn, settings, wall_now: float):
+def tick(conn, settings, wall_now: float, *, station_ids=None, routes=None):
     """Rules about things that did not happen. Run every few seconds."""
     if (get_meta(conn, "ranch_clock") or {}).get("paused"):
         return
     now = ranch_now(conn)
-    base = conn.execute("SELECT extract(epoch FROM max(last_seen)) AS seen FROM base_station").fetchone()
-    base_ok = base["seen"] is not None and wall_now - float(base["seen"]) <= settings.base_offline_s
-    if base["seen"] is not None:
-        if base_ok:
-            clear(conn, "base_offline")
-        else:
-            raise_alert(conn, "base_offline", "The base station has stopped reporting: no new positions or alerts")
-    if base_ok:
-        radio = conn.execute("SELECT bool_or((stats->>'radio_connected')::bool) AS ok FROM base_station "
-                             "WHERE last_seen > now() - make_interval(secs => %s)",
-                             (settings.base_offline_s,)).fetchone()
-        if radio["ok"] is False:  # a replug or restart takes seconds: only say so if it stays away
-            since = get_meta(conn, "radio_down_since")
-            if since is None:
-                set_meta(conn, "radio_down_since", wall_now)
-            elif wall_now - since >= settings.base_offline_s:
-                raise_alert(conn, "radio_offline", "The base station can't reach its radio")
-        elif radio["ok"]:
-            set_meta(conn, "radio_down_since", None)
-            clear(conn, "radio_offline")
+    rows = conn.execute("SELECT id, extract(epoch FROM last_seen) AS seen, stats FROM base_station").fetchall()
+    by_id = {r["id"]: r for r in rows}
+    expected = station_ids or list(by_id)
+    missing = [name for name in expected if by_id.get(name, {}).get("seen") is None
+               or wall_now - float(by_id[name]["seen"]) > settings.base_offline_s]
+    if not missing:
+        clear(conn, "base_offline")
+    elif station_ids or any(r["seen"] is not None for r in rows):
+        message = ("Bases offline: " + ", ".join(missing) if station_ids else
+                   "The base station has stopped reporting: no new positions or alerts")
+        if not raise_alert(conn, "base_offline", message):
+            conn.execute("UPDATE alert SET message=%s WHERE type='base_offline' AND cleared_at IS NULL AND message<>%s",
+                         (message, message))
+    connected = [by_id[name]["stats"].get("radio_connected") for name in expected if name not in missing]
+    if False in connected:
+        since = get_meta(conn, "radio_down_since")
+        if since is None:
+            set_meta(conn, "radio_down_since", wall_now)
+        elif wall_now - since >= settings.base_offline_s:
+            raise_alert(conn, "radio_offline", "A base station can't reach its radio. Check Base stations.")
+    elif any(connected):
+        set_meta(conn, "radio_down_since", None)
+        clear(conn, "radio_offline")
     interval = report_interval_min(conn)
     silent_s = max(settings.silent_min, 4 * interval + 5) * 60
     hearing = get_meta(conn, "listening")
+    base_ok = bool(connected)  # at least one station has checked in recently
     if base_ok and hearing:  # with the base down every collar is silent: one alert says that
         quiet = now - hearing["last"]
         if quiet > silent_s:  # nothing at all: one alert about the radio, not one per animal
@@ -282,6 +286,8 @@ def tick(conn, settings, wall_now: float):
             for c in conn.execute("SELECT id, name, last_rx FROM collar WHERE NOT retired AND fence_off_at IS NULL "
                                   "AND last_rx < %s AND %s < %s",  # off fence (#106): in the barn or a trailer
                                   (now - silent_s, hearing["since"], now - silent_s)).fetchall():
+                if routes and routes.get(c["id"], "base1") in missing:
+                    continue
                 raise_alert(conn, "collar_silent",
                             f"{c['name']} not heard for {(now - c['last_rx']) // 60} min", c["id"])
     # Reports without a position over more than one report interval (a collar reports at once after a restart,

@@ -119,7 +119,11 @@ def gap_s(conn) -> int:
 
 
 def create_app(settings: Settings) -> FastAPI:
+    from .stations import Stations, health
     settings.check()
+    stations = Stations(settings.agent_token, settings.extra_bases)
+    if stations.routes and settings.ranch_clock != "wall":
+        raise SystemExit("Static bases require OP_RANCH_CLOCK=wall")
     secret = (settings.secret or hashlib.sha256(b"op-session:" + settings.password.encode()).hexdigest()).encode()
     state = {"rev": 0, "research_prune_at": 0.0, "sandbox_prune_at": 0.0, "epoch": 0}
     epoch_lock = Lock()
@@ -151,7 +155,8 @@ def create_app(settings: Settings) -> FastAPI:
             strips.advance(conn)
             rotation.advance(conn)
             training.advance(conn)
-            alerts.tick(conn, settings, time.time())
+            alerts.tick(conn, settings, time.time(), station_ids=stations.tokens if stations.routes else None,
+                        routes=stations.routes)
             if settings.public:
                 visitors.flush(conn)
             if purge:
@@ -249,12 +254,11 @@ def create_app(settings: Settings) -> FastAPI:
             return
         owner(request)
 
-    def is_agent(headers) -> bool:
-        return hmac.compare_digest(bearer(headers).encode(), settings.agent_token.encode())
-
     def agent(request: Request):
-        if not is_agent(request.headers):
+        name = stations.authenticate(bearer(request.headers))
+        if not name:
             raise HTTPException(401, "wrong base agent token")
+        return name
 
     def db(request: Request) -> Database:
         return request.app.state.db
@@ -366,23 +370,25 @@ def create_app(settings: Settings) -> FastAPI:
         return {"ok": True}
 
     # ---- base agent ----
-    @app.post("/api/agent/ingest", dependencies=[Depends(agent)])
-    def agent_ingest(batch: AgentBatch, d: Database = Depends(db)):
-        acked = ingest(d, "base1", batch.store_id, batch.stats, [i.model_dump() for i in batch.items],
+    @app.post("/api/agent/ingest")
+    def agent_ingest(batch: AgentBatch, station: str = Depends(agent), d: Database = Depends(db)):
+        if any(not stations.allows(station, i.msg) for i in batch.items + batch.early):
+            raise HTTPException(403, "collar assigned to another base")
+        acked = ingest(d, station, batch.store_id, batch.stats, [i.model_dump() for i in batch.items],
                        wall_clock=settings.ranch_clock == "wall", early=[i.model_dump() for i in batch.early])
         if batch.items:
             state["rev"] += 1
         return {"acked": acked}
 
-    def downlink_state(d: Database) -> str:
+    def downlink_state(d: Database, station: str) -> str:
         with d.connection() as conn:
-            return json.dumps({"type": "downlinks", **fences.desired_downlinks(conn)}, sort_keys=True)
+            return json.dumps({"type": "downlinks", **stations.downlinks(station, fences.desired_downlinks(conn))}, sort_keys=True)
 
     # The same state as the WebSocket, for a base that polls: a cellular modem's HTTP client can't hold a socket open,
     # and a solar base shouldn't. An unchanged state answers 304 to the ETag it already has.
-    @app.get("/api/agent/downlinks", dependencies=[Depends(agent)])
-    def agent_downlinks(request: Request, d: Database = Depends(db)):
-        text = downlink_state(d)
+    @app.get("/api/agent/downlinks")
+    def agent_downlinks(request: Request, station: str = Depends(agent), d: Database = Depends(db)):
+        text = downlink_state(d, station)
         tag = '"' + hashlib.sha256(text.encode()).hexdigest()[:32] + '"'
         if request.headers.get("if-none-match") == tag:
             return Response(status_code=304, headers={"ETag": tag})
@@ -390,14 +396,15 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.websocket("/api/agent/ws")
     async def agent_ws(ws: WebSocket):
-        if not is_agent(ws.headers):
+        station = stations.authenticate(bearer(ws.headers))
+        if not station:
             await ws.close(code=4401)
             return
         await ws.accept()
         d = ws.app.state.db
 
         def current() -> str:
-            return downlink_state(d)
+            return downlink_state(d, station)
 
         async def push():
             sent, rev, at = None, -1, 0.0
@@ -513,8 +520,9 @@ def create_app(settings: Settings) -> FastAPI:
                 c["learning"] = learned.get(c["id"], {"status": "too_few", "warnings_30d": 0, "warnings_7d": 0,
                                                       "pulses_7d": 0, "answered_7d": 0, "last_pulse": None,
                                                       "last_warning_at": None})
-            base = conn.execute("SELECT extract(epoch FROM now() - last_seen)::int AS ago, stats FROM base_station "
-                                "ORDER BY last_seen DESC NULLS LAST LIMIT 1").fetchone()
+            rows = conn.execute("SELECT id, extract(epoch FROM now() - last_seen)::int AS ago, stats FROM base_station").fetchall()
+            names = ["base1"] if isinstance(d, SandboxDatabase) else stations.tokens
+            bases, base = health(names, rows, settings.base_offline_s)
             running = fences.herd_fence(conn, now)
             newest = fences.herd_fence(conn)
             n_alerts = conn.execute("SELECT count(*) AS n FROM alert WHERE cleared_at IS NULL AND acked_at IS NULL"
@@ -540,15 +548,11 @@ def create_app(settings: Settings) -> FastAPI:
             trained = training.status(conn)
             land = marks.land(conn)
             fit_days = chute.fit_days(conn)
-        online = bool(base) and base["ago"] is not None and base["ago"] <= settings.base_offline_s
         return {"ranch_time": now, "collars": collars, "fence": fence, "marks": marked, "paddocks": saved, "lanes": lanes, "move": move, "strip": strip, "rotation": rot,
                 "training": trained, "groups": herd_groups, "fit_check_days": fit_days,
                 "land": land, "alerts_open": n_alerts,
                 "report_interval_min": cfg["settings"]["report_interval_min"] if cfg else Config(1).report_interval_min,
-                "base": {"online": online, "seen_s_ago": base["ago"] if base else None,
-                         "radio_connected": bool(base and base["stats"].get("radio_connected")),
-                         "backlog": base["stats"].get("backlog", 0) if base else 0,
-                         "dropped": base["stats"].get("dropped", 0) if base else 0}}
+                "base": base, "bases": bases}
 
     # ---- marks: water, gates and the like. On the live ranch only the owner changes them. ----
     @app.get("/api/marks", dependencies=app_api)

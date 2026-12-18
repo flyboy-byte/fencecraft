@@ -37,12 +37,15 @@ class Settings:
     public_edits: int = 20       # edits per visitor per 10 minutes
     visitor_days: int = 30       # days the visitor log is kept (PROPOSED, Claude; owner to choose)
 
+    extra_bases: str = "[]"
+
     @classmethod
     def from_env(cls) -> "Settings":
         e = os.environ.get
         s = cls()
         s.db = e("OP_DB", s.db)
         s.password = e("OP_PASSWORD", "")
+        s.extra_bases = e("OP_EXTRA_BASES", "[]")
         s.agent_token = e("OP_AGENT_TOKEN", "")
         s.secret = e("OP_SECRET", "")
         s.app_dir = Path(e("OP_APP_DIR", str(s.app_dir)))
