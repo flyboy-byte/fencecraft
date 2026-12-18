@@ -191,9 +191,28 @@ const app = {
 
   header() {
     const s = this.state, b = s.base;
+    const stations = s.bases || [{...b, id: "base1"}];
+    const ready = stations.filter((x) => x.online && x.radio_connected).length;
     const [text, cls] = this.sandbox?.clock?.status === "stale" ? ["Simulator disconnected", "bad"] :
-      this.sandboxEnded() ? ["Run ended", "muted"] : this.sandboxWaiting() ? ["Simulator idle", "muted"] : !b.online ? ["Base offline", "bad"] : !b.radio_connected ? ["Radio unplugged", "bad"]
-      : b.backlog > 200 ? ["Catching up", "warn"] : ["Base online", "ok"];
+      this.sandboxEnded() ? ["Run ended", "muted"] : this.sandboxWaiting() ? ["Simulator idle", "muted"] : stations.length > 1 && ready < stations.length
+      ? [ready + "/" + stations.length + " bases ready", "bad"] : !b.online ? ["Base offline", "bad"] : !b.radio_connected ? ["Radio unplugged", "bad"]
+      : b.backlog > 200 ? ["Catching up", "warn"] : [stations.length > 1 ? "Bases online" : "Base online", "ok"];
+    $("base").onclick = () => {
+      const dialog = h("dialog", {class: "choose", "aria-label": "Base stations"});
+      dialog.append(h("h2", {}, "Base stations"), h("p", {class: "muted small"},
+        this.snapshotStale ? "Saved snapshot. Reconnect to check current status." : "Status when opened. Reopen for an update."));
+      for (const x of stations) {
+        const age = x.seen_s_ago == null ? "Never heard" : "Heard " + Math.ceil(x.seen_s_ago / 60) + " min ago";
+        const advice = !x.online ? "Check power and the internet link." : !x.radio_connected
+          ? "Check the radio cable and power." : x.backlog > 0 ? "Catching up. Wait for the queue to drain." : "Radio connected.";
+        dialog.append(h("h3", {}, x.id), h("p", {}, age + ". " + advice),
+          h("p", {class: "muted small"}, x.backlog + " queued · " + x.dropped + " dropped"));
+      }
+      dialog.append(h("button", {onclick: () => dialog.close()}, "Close"));
+      dialog.onclose = () => dialog.remove();
+      document.body.append(dialog);
+      dialog.showModal();
+    };
     $("base").textContent = text;
     $("base").className = `pill ${cls}`;
     $("summary").textContent = `${s.collars.filter((x) => !x.retired).length} head`;
