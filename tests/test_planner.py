@@ -65,3 +65,31 @@ def test_too_many_or_too_narrow():
         planner.preview(ROW, planner.PlanIn(days=1, rest=365), [], 10, None)
     result = planner.preview(ROW | dict(zone_width_m=50), planner.PlanIn(days=1, rest=18), [], 10, None)
     assert not result["drafts"] and len(result["problems"]) == 2
+
+
+def test_preview_and_approval_in_one_transaction(fresh_db):
+    from fastapi.testclient import TestClient
+    from engine.api import create_app
+    from engine.config import Settings
+    from test_engine import login
+    settings = Settings(db=fresh_db, password="ranch-password", agent_token="agent-token-123", tick_s=3600)
+    with TestClient(create_app(settings)) as client:
+        headers = login(client)
+
+        def post(route, body):
+            return client.post("/api/" + route, json=body, headers=headers)
+
+        pid = post("paddocks", dict(name="South", inclusion=OUTLINE)).json()["id"]
+        for mark in WATER:
+            assert post("marks", dict(kind="water", **mark)).status_code == 201
+        url = f"paddocks/{pid}/plan"
+        args = dict(days=3, rest=8)
+        draft = post(url, args).json()["drafts"][0]
+        assert len(client.get("/api/state", headers=headers).json()["paddocks"]) == 1
+        args["approve"] = draft["key"]
+        steps = post(url, args).json()["steps"]
+        assert len(steps) == 4
+        assert post(url, args).status_code == 422
+        ranch = client.get("/api/state", headers=headers).json()
+        assert len(ranch["paddocks"]) == 5
+        assert not ranch["rotation"] and not ranch["fence"]
