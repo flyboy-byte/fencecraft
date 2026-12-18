@@ -1,0 +1,100 @@
+import { api, h, toast } from "./ui.js";
+
+function diagram(draft) {
+  const canvas = h("canvas", {width: 680, height: 390, style: "width:100%;height:auto",
+    role: "img", "aria-label": draft.label + " grazing strips and marked water"});
+  const g = canvas.getContext("2d");
+  const pts = draft.cells.flatMap(c => c.rings[0]);
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const midX = (Math.min(...xs) + Math.max(...xs)) / 2, midY = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const k = Math.cos(midY * Math.PI / 180);
+  const scale = Math.min(634 / ((Math.max(...xs) - Math.min(...xs)) * k), 350 / (Math.max(...ys) - Math.min(...ys)));
+  const xy = ([x, y]) => [340 + (x - midX) * k * scale, 195 - (y - midY) * scale];
+  draft.cells.forEach((cell, i) => {
+    g.beginPath();
+    for (const ring of cell.rings) {
+      g.moveTo(...xy(ring[0]));
+      ring.slice(1).forEach(p => g.lineTo(...xy(p)));
+      g.closePath();
+    }
+    g.fillStyle = draft.dry.includes(i + 1) ? "#f5c694" : i % 2 ? "#b9d7b1" : "#dcebd1";
+    g.strokeStyle = "#356145";
+    g.lineWidth = 2;
+    g.fill("evenodd");
+    g.stroke();
+    g.fillStyle = "#14321f";
+    g.font = "bold 23px sans-serif";
+    g.textAlign = "center";
+    g.fillText(String(i + 1), ...xy(cell.label_at));
+  });
+  for (const p of draft.water) {
+    g.beginPath();
+    g.arc(...xy(p), 7, 0, 2 * Math.PI);
+    g.fillStyle = "#145ea8";
+    g.fill();
+    g.strokeStyle = "white";
+    g.stroke();
+  }
+  return canvas;
+}
+
+export function planPasture(tab, saved) {
+  const dialog = h("dialog", {class: "choose", "aria-label": "Plan grazing"});
+  const pasture = h("select", {style: "max-width:100%"}, saved.map(p => h("option", {value: p.id}, p.name)));
+  const input = value => h("input", {type: "number", value, min: 1, max: 365, required: true, style: "width:5em"});
+  const days = input(4), rest = input(28);
+  const results = h("div", {"aria-live": "polite"});
+  const error = h("p", {class: "warn", role: "alert"});
+  const close = h("button", {type: "button", onclick: () => dialog.close()}, "Close");
+  const form = h("form", {}, h("h2", {}, "Plan grazing"),
+    h("p", {}, "Choose one saved pasture. Split along real fences first. Check gates and water access yourself."),
+    h("label", {}, "Pasture ", pasture), h("label", {class: "row"}, "Days per stay ", days),
+    h("label", {class: "row"}, "Minimum rest days ", rest),
+    h("div", {class: "row"}, h("button", {class: "primary", type: "submit"}, "Preview strips"), close));
+  let busy = false;
+  function lock(value) {
+    busy = value;
+    for (const el of dialog.querySelectorAll("button, input, select")) el.disabled = value;
+  }
+  dialog.oncancel = e => { if (busy) e.preventDefault(); };
+  form.oninput = () => { results.replaceChildren(); error.textContent = ""; };
+  form.onsubmit = async e => {
+    e.preventDefault();
+    if (busy) return;
+    results.replaceChildren();
+    error.textContent = "";
+    const url = "paddocks/" + pasture.value + "/plan", args = {days: +days.value, rest: +rest.value};
+    const save = async draft => {
+      if (busy) return;
+      lock(true);
+      try {
+        tab.rotationDraft = await api(url, {...args, approve: draft.key});
+        dialog.close();
+        await tab.app.refresh(true);
+        tab.render();
+        toast("Paddocks saved. Review the rotation before starting.");
+      } catch (err) { error.textContent = err.message; }
+      finally { lock(false); }
+    };
+    lock(true);
+    try {
+      const response = await api(url, args);
+      results.append(h("p", {class: "muted"}, "North is up. Blue dots show water. Saving adds paddocks and keeps the original. No fence is sent."));
+      for (const draft of response.drafts) {
+        results.append(h("h3", {}, draft.label), diagram(draft),
+          h("p", {}, draft.cells.length + " stays × " + draft.days + " days · " + draft.rest + " days off if repeated"),
+          h("p", {class: "muted"}, "About " + draft.cells[0].acres + " acres each. Check forage before setting herd size."));
+        for (const note of draft.warnings) results.append(h("p", {class: "warn"}, note));
+        results.append(draft.dry.length
+          ? h("p", {class: "warn"}, "No marked water inside " + draft.dry.join(", ") + ". Check water marks or try fewer strips.")
+          : h("button", {class: "primary", onclick: () => save(draft)}, "Save paddocks and review rotation"));
+      }
+      for (const problem of response.problems) results.append(h("p", {class: "warn"}, problem));
+    } catch (err) { error.textContent = err.message; }
+    finally { lock(false); }
+  };
+  dialog.append(form, error, results);
+  dialog.onclose = () => dialog.remove();
+  document.body.append(dialog);
+  dialog.showModal();
+}
