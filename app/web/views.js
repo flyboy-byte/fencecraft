@@ -364,7 +364,7 @@ export function herdView(app, simulationCard = null) {
     const want = app.filter.toLowerCase();
     let shown = 0;
     rows.forEach((c, index) => {
-      const matches = `${c.name} ${c.tag ?? ""}`.toLowerCase().includes(want);
+      const matches = `${c.name} ${c.tag ?? ""} ${c.id}`.toLowerCase().includes(want);
       list.children[index].hidden = !matches;
       if (matches) shown++;
     });
@@ -1135,4 +1135,35 @@ function phonePushCard(app) {
   })();
   phonePushCard.redraw = () => card.replaceWith(phonePushCard(app));
   return card;
+}
+
+// Use only the existing snapshot. No extra animal records are stored on the phone.
+export function savedHerd(state, at, initial = "") {
+  const rows = state.collars.filter(c => !c.retired && !c.spare)
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric: true}));
+  const results = h("div");
+  const search = h("input", {type: "search", value: initial, placeholder: "Name, tag or collar number",
+    "aria-label": "Search saved herd", style: "width:100%"});
+  const render = () => {
+    const q = search.value.trim().toLowerCase();
+    const shown = rows.filter(c => [c.name, c.tag, c.id].some(v => String(v ?? "").toLowerCase().includes(q)));
+    results.replaceChildren(...shown.map(c => {
+      const position = c.last_fix && Number.isFinite(c.lat) && Number.isFinite(c.lon)
+        ? c.lat.toFixed(5) + ", " + c.lon.toFixed(5) + " · " + when(c.last_fix) : "No saved position";
+      const charge = c.batt == null ? "Battery unknown" : c.batt + "% battery";
+      const fence = c.fence_running ? "Fence " + c.fence_running :
+        offFenceStatus(c) === "off" ? "Off fence" : "No confirmed fence";
+      return h("section", {class: "card"},
+        h("b", {}, c.name, c.tag && " · " + c.tag),
+        h("div", {class: "muted small"}, "Collar " + c.id + " · " + charge + " · " + fence),
+        h("p", {}, position),
+        h("div", {class: "muted small"}, c.last_rx ? "Last contact " + when(c.last_rx) : "No saved contact"));
+    }));
+    if (!shown.length) results.append(h("p", {}, rows.length ? "No animals match." : "No animals in this snapshot."));
+  };
+  search.oninput = render;
+  render();
+  return h("section", {id: "saved-herd"}, h("h2", {}, "Last known herd"),
+    h("p", {class: "muted"}, "Saved " + new Date(at).toLocaleString() + ". Read only. Positions may be out of date."),
+    search, results);
 }
