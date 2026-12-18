@@ -23,7 +23,7 @@ from starlette.concurrency import run_in_threadpool
 
 from opcodec import Config
 
-from . import alerts, chute, fences, groups, herd, importer, swap, learning, marks, moves, paddocks, research, rotation, sandbox, strips, training, webpush
+from . import alerts, chute, fences, groups, herd, importer, swap, learning, marks, moves, paddocks, planner, research, rotation, sandbox, strips, training, webpush
 from .config import Settings
 from .db import VISITOR_FENCED, Database, RanchMissing, SandboxDatabase, get_meta, ranch_now, set_meta
 from .exports import CSV_SLOTS, RanchCSV, csv_cell
@@ -768,6 +768,14 @@ def create_app(settings: Settings) -> FastAPI:
     def paddock_page(paddock_id: int, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
             return paddocks.detail(conn, paddock_id)
+
+    @app.post("/api/paddocks/{paddock_id}/plan", dependencies=edit_api)
+    def plan_pasture(paddock_id: int, body: planner.PlanIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            result = planner.plan(conn, paddock_id, body)
+        if body.approve and isinstance(d, Database):
+            state["rev"] += 1
+        return result
 
     @app.post("/api/paddocks/{paddock_id}/split", dependencies=edit_api)
     def split_paddock(paddock_id: int, body: paddocks.SplitIn, d: Database | SandboxDatabase = Depends(ranch_db)):
