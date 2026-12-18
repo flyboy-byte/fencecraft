@@ -80,6 +80,7 @@ fc::BoardHal g_hal;
 op::Collar g_collar;
 K_SEM_DEFINE(g_provisioned, 0, 1);
 volatile bool g_running = false;
+volatile bool g_pair_ready = false;
 
 StoredCal load_cal() {
   StoredCal c{};
@@ -262,7 +263,9 @@ void console_thread(void*, void*, void*) {
     unsigned long id = 0, base = 0;
     unsigned int net = 0;
     if (std::sscanf(line, "%15s", cmd) != 1) continue;
-    if (!std::strcmp(cmd, "status")) {
+    if (!std::strcmp(cmd, "identify")) {
+      std::printf("fc1 collar %s %s %x\n", CONFIG_BOARD, g_pair_ready ? "ready" : "busy", unsigned(g_hal.failed_parts()));
+    } else if (!std::strcmp(cmd, "status")) {
       status();
     } else if (!std::strcmp(cmd, "gps")) {
       // Power bench (collar-energy README): the GPS receiver on or off by hand, to read its current with a meter in the
@@ -300,7 +303,13 @@ void console_thread(void*, void*, void*) {
       s.id = uint32_t(id);
       s.net = uint16_t(net);
       s.base_id = uint32_t(base);
-      g_hal.nv_save(kNvIdentity, reinterpret_cast<const uint8_t*>(&s), sizeof(s));
+      StoredIdentity check{};
+      if (!g_hal.nv_save(kNvIdentity, reinterpret_cast<const uint8_t*>(&s), sizeof(s)) ||
+          !g_hal.nv_load(kNvIdentity, reinterpret_cast<uint8_t*>(&check), sizeof(check)) ||
+          std::memcmp(&s, &check, sizeof(s)) != 0) {
+        std::printf("error: identity readback failed\n");
+        continue;
+      }
       std::printf("ok %lu: restarting\n", id);
       k_msleep(200);
       sys_reboot(SYS_REBOOT_COLD);
@@ -370,6 +379,7 @@ int main() {
   StoredIdentity s{};
   if (!g_hal.nv_load(kNvIdentity, reinterpret_cast<uint8_t*>(&s), sizeof(s)) || s.magic != kIdentityMagic) {
     LOG_INF("not provisioned: off the air until `provision` on the USB console");
+    g_pair_ready = true;
     k_sem_take(&g_provisioned, K_FOREVER);  // provisioning restarts the collar, so this never returns
   }
   op::CollarIdentity id;

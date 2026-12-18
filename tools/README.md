@@ -55,6 +55,6 @@
 - `ranch_quote.py`: a managed ranch's price, cost and support margin, beside competitors' published prices.
 - `airtime.py`: offered airtime for reports and fence moves.
 
-Not built yet: provisioning, log decoders.
+[USB bench pairing](bench-pair.md) covers a fresh Wio collar and T096 base. Log decoders remain open.
 
 - The simulated ranch manager moved to `sim/opsim/manager.py` (`python -m opsim.manager`, F29).
