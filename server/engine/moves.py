@@ -254,9 +254,16 @@ def tally(conn, plan: dict, now: int) -> dict:
             silent = c["fence_running"] != plan["dest"] and now - since > fresh and not report_fresh
         else:
             where = position
-        if not (known and _inside(local, area, c)):
+        inside = known and _inside(local, area, c)
+        if not inside:
             loose += 1  # outside or location unknown if the fence closed now
-        cows.append({"id": c["id"], "name": c["name"], "where": where, "running": c["fence_running"],
+        # A fence ACK can arrive without a position. Require a valid position report
+        # after the final send, including if the latest status lost GPS.
+        arrival = "unknown"
+        if (known and plan.get("final_sent_at") is not None
+                and plan["final_sent_at"] < c["last_fix"] <= now and c["last_fix"] == c["last_status"]):
+            arrival = "inside" if inside else "outside"
+        cows.append({"id": c["id"], "name": c["name"], "where": where, "arrival": arrival, "running": c["fence_running"],
                      "silent": silent, "position": position, "last_rx": c["last_rx"], "last_fix": c["last_fix"],
                      "report_fresh": report_fresh,
                      "status_fresh": c["last_status"] is not None and now - c["last_status"] <= fresh})
@@ -409,12 +416,23 @@ def _guide(conn, plan: dict, now: int) -> bool:
                         "AND fence_off_at IS NULL ORDER BY id").fetchall()
     t = tally(conn, plan, now)
     if plan.get("dest") is not None:
-        # Sending a fence isn't delivery: wait for the collars, as an ordinary move does.
-        if t["cows"] and not plan.get("lagging") and all(c["running"] == plan["dest"] for c in t["cows"]):
-            _end(conn, plan, "complete", f"Guided in: every collar is running the new paddock after {plan['steps'] + 1} steps.")
-            return True
+        if not t["cows"]:
+            plan["reason"] = "No active collars to confirm arrival."
+            return False
         left = t["total"] - t["running_new"]
-        plan["reason"] = f"Final fence sent: waiting for {left} collar{'s' if left != 1 else ''} to run it."
+        if not left and not plan.get("lagging"):
+            missing = []
+            for state, label in (("outside", "outside"), ("unknown", "without a current position")):
+                names = [c["name"] for c in t["cows"] if c["arrival"] == state]
+                if names:
+                    missing.append(f"{len(names)} {label} ({_names(names)})")
+            if missing:
+                plan["reason"] = "Final fence running. Waiting for the herd: " + "; ".join(missing) + "."
+                return False
+            _end(conn, plan, "complete", f"Guided in: every collar runs the new fence and reported inside after {plan['steps'] + 1} steps.")
+            return True
+        plan["reason"] = (f"Final fence sent: waiting for {left} collar{'s' if left != 1 else ''} to run it."
+                          if left else "Waiting for the remaining cattle to catch up.")
         if plan.get("lagging"):  # v7: those still behind keep closing in on their own
             out = guide.step(conn, plan, now, cows, _interval(conn))
             if out and out.get("v7"):
@@ -569,7 +587,8 @@ def advance(conn):
                 fences.promote(conn, plan["dest"])
                 _end(conn, plan, "complete", None)
                 return
-        late = [c["name"] for c in t["cows"] if c["where"] not in ("closed", "across")] if (
+        late = [c["name"] for c in t["cows"] if c["where"] not in ("closed", "across") or (
+            plan.get("mode") == "guide" and plan["dest"] is not None and c["arrival"] != "inside")] if (
             now - plan["begin"] >= LATE_S) else []
         silent = [c["name"] for c in t["cows"] if c["silent"]]
         if plan.get("guide_alert"):  # the guided move's own alert (stalled, or gave up) is open: leave it be

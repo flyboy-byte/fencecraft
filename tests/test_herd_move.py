@@ -487,3 +487,35 @@ def test_finishing_fast_move_still_restores_unchanged_settings(ranch):
         moves.start(conn, moves.MoveIn(inclusion=NEW, name="East", accept_warnings=True, report_min=1))
     ranch.post("move/cancel")
     assert ranch.c.get("/api/config", headers=ranch.h).json()["settings"] == before
+
+
+@pytest.mark.parametrize("total, outside", [(30, 14), (50, 4), (1, 1)])
+def test_guided_destination_needs_current_herd_evidence(monkeypatch, total, outside):
+    now = T0 + HOUR
+    plan = dict(dest=11, begin=T0, destination=[NEW], close_at=.9, zone_width_m=15,
+                mode="guide", final_sent_at=now - 60, steps=3)
+    conn = Mock()
+    rows = [dict(id=i, name=f"Cow{i}", lat=LAT + IN_NEW[1], lon=LON + (IN_OLD if i < outside else IN_NEW)[0],
+                 last_fix=now, last_rx=now, last_status=now, own=None, since=None, fence_running=11)
+            for i in range(total)]
+    conn.execute.side_effect = lambda sql, *args: Mock(**{"fetchall.return_value": [] if "FROM report" in sql else rows})
+    monkeypatch.setattr(moves, "_interval", lambda _: 600)
+    end = Mock()
+    monkeypatch.setattr(moves, "_end", end)
+    assert not moves._guide(conn, plan, now)
+    assert f"{outside} outside (Cow0" in plan["reason"]
+    for row in rows:
+        row["lon"] = LON + AT_THE_GATE[0]  # inside, even without two reports deep inside
+    for stamp in (None, T0, now - 60, now - 1, now + 1):
+        rows[0]["last_fix"] = stamp
+        assert not moves._guide(conn, plan, now)
+        assert "without a current position" in plan["reason"]
+    rows[0].update(last_fix=now, fence_running=10)
+    assert not moves._guide(conn, plan, now)
+    assert "waiting for 1 collar" in plan["reason"]
+    end.assert_not_called()
+    rows[0]["fence_running"] = 11
+    assert moves._guide(conn, plan, now)
+    end.assert_called_once()
+    rows.clear()
+    assert not moves._guide(conn, plan, now)
