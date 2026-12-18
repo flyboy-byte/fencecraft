@@ -10,6 +10,7 @@
 //
 // Built (tools/build_collar.sh base), never run on a board: no board in hand.
 #include <cstdlib>
+#include <cstdio>
 #include <cstring>
 
 #include <zephyr/drivers/uart.h>
@@ -96,6 +97,12 @@ bool hex_bytes(const char* s, uint8_t* out, size_t n) {
     char keyhex[40] = {0};
     unsigned int net = 0;
     unsigned long base = 0;
+    if (!std::strcmp(line, "identify")) {
+      char reply[96];
+      std::snprintf(reply, sizeof(reply), "fc1 base %s ready %x\r\n", CONFIG_BOARD, unsigned(g_hal.failed_parts()));
+      usb_write(reinterpret_cast<const uint8_t*>(reply), std::strlen(reply));
+      continue;
+    }
     if (std::strncmp(line, "provision ", 10) != 0) continue;
     // No sscanf with %lu on minimal libc: split by hand.
     char* p = line + 10;
@@ -111,7 +118,14 @@ bool hex_bytes(const char* s, uint8_t* out, size_t n) {
     s.magic = kBaseMagic;
     s.net = uint16_t(net);
     s.base_id = uint32_t(base);
-    g_hal.nv_save(kNvBaseIdentity, reinterpret_cast<const uint8_t*>(&s), sizeof(s));
+    StoredBase check{};
+    if (!g_hal.nv_save(kNvBaseIdentity, reinterpret_cast<const uint8_t*>(&s), sizeof(s)) ||
+        !g_hal.nv_load(kNvBaseIdentity, reinterpret_cast<uint8_t*>(&check), sizeof(check)) ||
+        std::memcmp(&s, &check, sizeof(s)) != 0) {
+      const char* error = "error: identity readback failed\r\n";
+      usb_write(reinterpret_cast<const uint8_t*>(error), std::strlen(error));
+      continue;
+    }
     const char* ok = "ok: restarting as a base radio (binary from now on)\r\n";
     usb_write(reinterpret_cast<const uint8_t*>(ok), std::strlen(ok));
     k_msleep(200);
