@@ -56,3 +56,42 @@ without it.
 - **Modem, band or power fails:** try Walter. It is also an ESP32-S3, so most of the code should carry over (INFERRED); the
   modem part is new work and LTE-M coverage needs its own check.
 - **The ESP32 itself fails:** Pi + LTE router, as in [managed-cellular-base.md](managed-cellular-base.md).
+
+## Compare the same pasture over five years
+
+Proposed by Codex, December 18, 2026. [LILYGO lists the S3 modem as LTE Cat 1](https://wiki.lilygo.cc/products/t-sim-series/t-sim7670g-s3/).
+Keep LTE-M as a separate candidate until an exact module, service plan and field result exist.
+A Pi can use a Cat 1 modem too. To isolate the host, compare on the same operator and antenna site,
+then compare the complete installed options that actually work.
+
+```sh
+mkdir -p runs
+python -m tools.site_cost --template > runs/sites.json
+# Fill the private copy, including head count.
+python -m tools.site_cost runs/sites.json
+```
+
+Keep one option per hardware, site layout and tariff. Duplicate options under new names as needed.
+Use the same herd and time period. Fill every cost, including explicit zeros.
+
+- **Per station** enter installed cost including activation, power, radio, mounts, travel and labor.
+  Use the station count needed to cover the same paddocks. Enter the monthly line price, included MB,
+  billed decimal MB each month, overage per MB and other monthly costs such as power and support.
+  Use the carrier bill including retransmissions and updates. For a pooled or tiered tariff enter
+  the effective average line cost for the scenario and zero overage. Rerun for a busy month.
+- **Per ranch** enter total expected service trips over the term. Use a fully loaded cost per visit.
+  The default $400 matches the managed quote example. Do not also count the same trips in monthly costs.
+  Compare the one-extra-visit result. Hardware savings of $300 disappear with one additional $400 visit.
+- Set **site_verified** only after coverage, command delivery, power recovery and outage catch-up pass
+  at that site. Record the evidence beside the private worksheet. Missing costs stay missing.
+  Comparison covers backhaul alone. Carry the selected costs into the managed quote once.
+
+The [embedded sync](../../firmware/base_agent/include/base/engine.hpp) schedules idle uploads and
+polls every 15 seconds. At nominal cadence that is 345,600 exchanges in 30 days. An illustrative
+500 MB bucket allows about 1,447 bytes per exchange before additional traffic. At 2,000 bytes per
+exchange that is 691.2 MB. A hypothetical $1 line plus $0.03 per MB with zero included costs $21.74
+per month, or $704.16 more over 60 months than a compatible $10 flat line. Neither is a current bid.
+Check actual portal usage against the [Pi meter](pi-cellular-pilot.md) and the embedded HTTP counters.
+The Pi uses a WebSocket for updates. Do not apply the polling estimate to it or infer usage from radio category.
+
+Check the arithmetic with `python -m pytest tests/test_site_cost.py`.
