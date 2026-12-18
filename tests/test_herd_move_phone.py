@@ -84,8 +84,8 @@ def test_phone_saves_paddocks_and_moves_the_herd_between_them(phone_page, tmp_pa
     page.once("dialog", lambda dialog: (dialogs.append(dialog.message), dialog.accept()))
     panel.get_by_role("button", name="Cancel move").click()
     expect(panel).to_contain_text("Cancelled: move to East side")
-    expect(panel).to_contain_text("The old fence stays")
-    assert all("old fence stays" in text for text in dialogs[-2:]), dialogs
+    expect(panel).to_contain_text("The old fence was requested again")
+    assert all("send the old fence again" in text for text in dialogs[-2:]), dialogs
     expect(herd_here("West")).to_be_visible()  # still in West
 
     # Again, closed by hand: the herd ends up in East side.
@@ -170,8 +170,26 @@ def test_phone_move_card_distinguishes_arrival_delivery_and_silence(width, path)
         page.get_by_text("Move controls", exact=True).click()
         page.wait_for_function("ranch.move.recoveryOpen")  # <details> toggle fires after the click
         cancel = page.get_by_role("button", name="Cancel move")
+        page.evaluate("ranch.app.state.base = {online:false}; ranch.move.tab.render()")
+        notice = page.get_by_role("alert")
+        expect(notice).to_contain_text("Base · offline")
+        expect(notice).to_contain_text("Stored fences can still activate")
+        expect(cancel).to_be_enabled()
+        dialogs = []
+        page.once("dialog", lambda d: (dialogs.append(d.message), d.dismiss()))
+        cancel.click()
+        assert "Base · offline" in dialogs[-1] and not writes
+        page.evaluate("""() => {
+            ranch.app.state.bases = [{id:'barn',online:true,radio_connected:false},
+                                     {id:'well',online:true,radio_connected:true,downlink_ok:false}];
+            ranch.move.tab.render();
+        }""")
+        expect(notice).to_contain_text("barn · radio disconnected")
+        expect(notice).to_contain_text("well · fence updates unconfirmed")
         page.evaluate("ranch.app.snapshotStale = true; ranch.move.tab.render()")
         expect(cancel).to_be_disabled()
+        expect(notice).to_have_count(0)
+        page.evaluate("ranch.app.state.bases = [{online:true,radio_connected:true,downlink_ok:true}]")
         expect(page.get_by_role("status")).to_have_text("Updates paused · last known status")
         page.evaluate("ranch.app.snapshotStale = false; ranch.move.tab.render()")
         page.once("dialog", lambda dialog: dialog.accept())

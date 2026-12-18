@@ -391,9 +391,10 @@ def cancel(conn) -> dict:
         raise HTTPException(409, "that fence is gone: send the herd a fence instead")
     fences.create(conn, keep["rings"][0], keep["rings"][1:], keep["zone_width_m"], None, 0, keep["name"], True,
                   paddock_id=keep.get("paddock_id"))  # still the same paddock
-    _end(conn, plan, "cancelled", "Cancelled before it started. The old fence stays." if early else
-         "Cancelled. Everyone keeps the opened fence; send a fence to close it." if plan.get("mode") != "guide" else
-         "Cancelled. Everyone keeps the fence the guided move had reached; send a fence to change it.")
+    target = "old fence" if early else (
+        "fence reached by the guided move" if plan.get("mode") == "guide" else "opened fence")
+    _end(conn, plan, "cancelled", f"Cancelled. The {target} was requested again. "
+         "Check collar delivery before relying on it." + ("" if early else " Send a fence to change it."))
     return status(conn)
 
 
