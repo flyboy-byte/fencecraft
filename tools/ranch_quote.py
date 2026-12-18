@@ -103,6 +103,32 @@ def competitors(head: int, years: int = 5) -> dict[str, float]:
     }
 
 
+@dataclass(frozen=True)
+class RanchWork:
+    alternative_cash: float    # total avoidable non-labor spend over the same horizon
+    alternative_hours: float   # ranch work per year
+    owner_cash: float          # extra out-of-pocket costs beyond the managed quote, whole horizon
+    owner_hours: float         # ranch work still needed per year with Fencecraft
+    hour_value: float          # rancher's time, independent of installer wages
+
+
+def compare_work(q: dict, years: int, work: RanchWork) -> dict:
+    """Positive savings favor Fencecraft. Value time separately from cash."""
+    if years <= 0 or any(not math.isfinite(v) or v < 0 for v in vars(work).values()):
+        raise ValueError("use positive years and finite nonnegative ranch inputs")
+    cash = work.alternative_cash - q["customer_total"] - work.owner_cash
+    hours = work.alternative_hours - work.owner_hours
+    needed = (0.0 if cash >= 0 else
+              -cash / years / work.hour_value if work.hour_value else None)
+    return {
+        "cash_savings": cash,
+        "net_hours_saved_year": hours,
+        "savings_including_time": cash + years * hours * work.hour_value,
+        "hours_needed_year": needed,
+        "possible_on_time_alone": needed is not None and needed <= work.alternative_hours,
+    }
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--head", type=int, nargs="+", default=[30, 100])
@@ -120,7 +146,14 @@ def main() -> None:
             ap.add_argument("--" + key.replace("_", "-"), type=float, default=value)
     for key in ("equipment", "install_hours", "travel", "consumables", "data_month"):
         ap.add_argument("--" + key.replace("_", "-"), type=float)
+    ap.add_argument("--ranch-work", type=float, nargs=5,
+                    metavar=("ALT_USD", "ALT_H_YR", "EXTRA_USD", "FC_H_YR", "USD_H"),
+                    help="one herd size only. Alternative cash and extra owner cash cover the full term. "
+                         "Hours are annual totals for the ranch. Supply the value of one hour.")
     args = ap.parse_args()
+    work = RanchWork(*args.ranch_work) if args.ranch_work else None
+    if work and (len(args.head) != 1 or any(not math.isfinite(v) or v < 0 for v in vars(work).values())):
+        ap.error("--ranch-work requires a single --head count and finite nonnegative amounts")
 
     terms = Terms(**{k: getattr(args, k) for k in vars(defaults)})
     profile = SITES[args.site]
@@ -135,6 +168,8 @@ def main() -> None:
         ap.error("--payment-fee must be a fraction below 1")
 
     quotes = [quote(head, site, terms, args.years) for head in args.head]
+    if work:
+        quotes[0]["ranch_work"] = {"inputs": vars(work), **compare_work(quotes[0], args.years, work)}
     if args.format == "json":
         print(json.dumps({"site": vars(site), "terms": vars(terms), "years": args.years, "quotes": quotes}, indent=2))
         return
@@ -145,6 +180,16 @@ def main() -> None:
         print(f"  Contribution: ${q['upfront_contribution']:,.0f} upfront and "
               f"${q['monthly_contribution']:,.2f}/mo before fixed costs. "
               f"Floors: ${q['collar_price_floor']:,.2f}/collar and ${q['service_price_floor']:,.2f}/mo incl. data.")
+        if work:
+            comparison = q["ranch_work"]
+            needed = comparison["hours_needed_year"]
+            threshold = "unreachable at $0/h" if needed is None else f"{needed:,.1f} h/year"
+            print(f"  Ranch savings over {args.years} yr: ${comparison['cash_savings']:,.2f} cash, "
+                  f"${comparison['savings_including_time']:,.2f} including time. "
+                  f"Net hours saved: {comparison['net_hours_saved_year']:,.1f}/year. "
+                  f"Time needed to cover cash premium: {threshold}.")
+            if not comparison["possible_on_time_alone"]:
+                print("  Even eliminating all current work cannot cover the cash premium.")
         sales = q["first_year_ranches_to_cover_fixed"]
         renewals = q["renewal_ranches_to_cover_annual_fixed"]
         print(f"  Ranches to cover fixed costs: {sales if sales is not None else '—'} "
