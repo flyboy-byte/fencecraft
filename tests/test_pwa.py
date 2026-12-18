@@ -84,6 +84,9 @@ def test_phone_pwa_reconnects_after_offline_launch(phone_page):
         });
     }""")
 
+    # Exercise a phone with the shell installed but no saved ranch, independent of how fast the
+    # first online refresh finished relative to service worker activation.
+    page.add_init_script("localStorage.removeItem('fencecraft-last-ranch'); localStorage.removeItem('fencecraft-last-mine')")
     page.context.set_offline(True)
     for path in ("/mine", "/"):
         page.goto(url + path, wait_until="domcontentloaded")
