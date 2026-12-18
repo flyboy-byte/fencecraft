@@ -238,3 +238,31 @@ TEST(sync_counts_http_bytes_from_success_and_partial_failure) {
   CHECK_EQ(base.sync->stats().http_tx_bytes, 500u);
   CHECK_EQ(base.sync->stats().http_rx_bytes, 220u);
 }
+
+TEST(sync_update_requires_recent_two_way_success_and_radio) {
+  RamFlash f(4096, layout().total());
+  th::FakeEngine e;
+  Base b(f, e);
+  uint64_t now = 0;
+  const auto& st = b.sync->stats();
+  CHECK(!st.ready_for_update(now, true));
+  e.downlinks = "invalid";
+  b.run(now, 1000);
+  CHECK(st.upload_ok && !st.downlink_ok && st.rejected_states == 1);
+  CHECK(!st.ready_for_update(now, true));
+  CHECK(e.bodies.back().find("\"downlink_ok\":false") != std::string::npos);
+  e.downlinks = "{\"blobs\":{},\"items\":[],\"type\":\"downlinks\"}";
+  b.run(now, 16000);
+  CHECK(st.ready_for_update(now, true));
+  CHECK(!st.ready_for_update(now, false));
+  CHECK(!st.ready_for_update(now + 31000, true));
+  b.run(now, 16000);
+  CHECK_EQ(st.downlink_http, 304);
+  CHECK(st.ready_for_update(now, true));
+  e.mode = th::FakeEngine::DOWN;
+  b.run(now, 16000);
+  CHECK(!st.ready_for_update(now, true));
+  e.mode = th::FakeEngine::UP;
+  b.run(now, 61000);
+  CHECK(st.ready_for_update(now, true));
+}

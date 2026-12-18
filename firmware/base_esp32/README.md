@@ -1,6 +1,6 @@
 # Fencecraft embedded base on LILYGO T-SIM7670G S3 N16R8
 
-PROPOSED (Codex, PR #157, 2026-12-15): a bench target, not a chosen board. The ESP32-S3 runs the portable C++ base agent, and a US915 Heltec T096 runs the existing base radio.
+PROPOSED (Codex, PR #157, 2026-12-15): the bench target chosen on December 16 (#144), with the production board still open. The ESP32-S3 runs the portable C++ base agent, and a US915 Heltec T096 runs the existing base radio.
 The host stores events before giving the radio permission to ACK them. The existing engine API handles uploads
 and downlink polling. HTTPS runs on a separate task from the radio UART and outbox.
 
@@ -93,8 +93,12 @@ pio run -d firmware/base_esp32 -e lilygo_sim7670g_s3_n16r8_signed
 The signed build verifies app signatures without writing secure-boot eFuses. Boot the signed image via USB first.
 Set `ota_url` to an HTTPS URL serving the signed app image with the same project name and a new `version.txt`.
 The base checks every 15 minutes. Updates use Wi-Fi by default. An explicit `"ota_cellular":true` permits LTE.
-The host retains the outbox across slot changes and confirms a new boot after an authenticated ingest succeeds
-and valid UART traffic arrives. If those checks fail within 15 minutes, it requests rollback. A recorded failed
+The host retains the outbox across slot changes and confirms a new boot after both an authenticated ingest and a usable downlink poll
+succeed within the last 30 seconds, with valid radio traffic observed and the radio still up.
+A 304 counts only after applying a state with an ETag. A rejected state leaves the old fences
+in place and blocks confirmation. The minute log distinguishes uploads and downlinks. HTTP 0
+means no HTTP status was available. For 401 check the token, for 403 check station assignments,
+and for HTTP 200 with rising rejections check the downlink size and format. If those checks fail within 15 minutes, it requests rollback. A recorded failed
 offer needs a new version to be offered again. App signing protects the update path. Hardware secure boot,
 encrypted provisioning and key rotation are separate production work.
 

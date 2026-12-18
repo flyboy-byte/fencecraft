@@ -243,7 +243,7 @@ extern "C" void app_main() {
         esp_restart();
       case opb::ContactWatch::NONE: break;
     }
-    fc::check_update_boot(sync.stats().uploads > 0 && radio_heard, now);
+    fc::check_update_boot(sync.stats().ready_for_update(now, radio_heard && radio_up), now);
     const auto wait = std::clamp<uint64_t>(next > now ? next - now : 1, 1, 30);
     uint8_t buf[512];
     const int n = uart_read_bytes(kRadio, buf, sizeof buf, std::max<TickType_t>(1, pdMS_TO_TICKS(wait)));
@@ -259,6 +259,11 @@ extern "C" void app_main() {
     }
     if (now - last_log >= 60'000) {
       last_log = now;
+      const auto& link = sync.stats();
+      std::printf("Engine: upload %s HTTP %d, downlinks %s HTTP %d, rejected states %u, radio %s\n",
+                  link.upload_ok ? "ok" : "waiting", link.upload_http,
+                  link.downlink_ok ? "ok" : "waiting", link.downlink_http, unsigned(link.rejected_states),
+                  !radio_heard ? "unconfirmed" : radio_up ? "up" : "quiet");
       std::printf("Fencecraft: backlog %u dropped %u uploads %u polls %u internal heap min %u largest %u\n",
                   unsigned(store.backlog()), unsigned(store.dropped()),
                   unsigned(sync.stats().uploads), unsigned(sync.stats().polls),
