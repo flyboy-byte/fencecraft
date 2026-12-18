@@ -66,14 +66,16 @@ K_MSGQ_DEFINE(g_rxq, sizeof(RxFrame), 8, 4);
 // The newest GNSS data, written by the driver's callback.
 struct k_spinlock g_fix_lock;
 struct gnss_data g_fix;
-uint32_t g_fix_count = 0;
+FixWindow g_window;
 
 void gnss_cb(const struct device*, const struct gnss_data* d) {
+  const uint64_t at = k_uptime_get();
   k_spinlock_key_t k = k_spin_lock(&g_fix_lock);
-  g_fix = *d;
-  ++g_fix_count;
+  const bool accepted = g_window.receive(at, d->info.fix_status != GNSS_FIX_STATUS_NO_FIX,
+                                         d->info.satellites_cnt, d->info.hdop);
+  if (accepted) g_fix = *d;
   k_spin_unlock(&g_fix_lock, k);
-  if (g_hal) g_hal->on_fix();
+  if (accepted) k_sem_give(&g_wake);
 }
 GNSS_DATA_CALLBACK_DEFINE(DEVICE_DT_GET(DT_ALIAS(gnss)), gnss_cb);
 
@@ -146,8 +148,11 @@ void BoardHal::sleep_until(uint64_t until_ms) {
   k_sem_take(&g_wake, K_MSEC(until_ms - now));
 }
 
-void BoardHal::on_fix() {
-  if (gnss_on_) k_sem_give(&g_wake);
+FixWindow BoardHal::fix_window() const {
+  k_spinlock_key_t k = k_spin_lock(&g_fix_lock);
+  const auto copy = g_window;
+  k_spin_unlock(&g_fix_lock, k);
+  return copy;
 }
 
 // ---- GNSS ----
@@ -159,29 +164,29 @@ void gnss_supply(bool on) {
 }  // namespace
 
 void BoardHal::gnss_power(bool on) {
-  gnss_on_ = on;
+  k_spinlock_key_t k = k_spin_lock(&g_fix_lock);
+  g_window.power(on, now_ms());
+  k_spin_unlock(&g_fix_lock, k);
   if (!(failed_ & P_GNSS_PM)) gnss_supply(on);  // the module's own supply
   if (failed_ & P_GNSS) return;
   int rc = pm_device_action_run(kGnss, on ? PM_DEVICE_ACTION_RESUME : PM_DEVICE_ACTION_SUSPEND);
   if (rc && rc != -EALREADY && !(failed_ & P_GNSS_PM)) {
     // Codex #90 F2: on a failed suspend the rail was already switched off above, and once P_GNSS_PM is set it is never
     // written again, so "left on" really left it off for good (no fixes, collar in SAFE). Switch it on before giving up.
-    gnss_supply(true);  // the rail only: gnss_on_ still follows what the core asked for
+    gnss_supply(true);  // the rail only: the window still follows what the core asked for
     failed_ |= P_GNSS_PM;  // it stays powered: costs battery, never a missed fix
     LOG_WRN("gnss power control: %d (left on)", rc);
   }
 }
 
 bool BoardHal::gnss_poll(op::GnssFix& fix) {
-  if (!gnss_on_) return false;
   struct gnss_data d;
-  uint32_t count;
+  uint64_t at;
   k_spinlock_key_t k = k_spin_lock(&g_fix_lock);
-  d = g_fix;
-  count = g_fix_count;
+  const bool pending = g_window.take(at);
+  if (pending) d = g_fix;
   k_spin_unlock(&g_fix_lock, k);
-  if (count == delivered_fix_) return false;
-  delivered_fix_ = count;
+  if (!pending) return false;
   fix = op::GnssFix{};
   fix.valid = d.info.fix_status != GNSS_FIX_STATUS_NO_FIX;
   fix.lat_e7 = int32_t(d.nav_data.latitude / 100);   // nanodegrees -> 1e-7 degrees
@@ -194,7 +199,7 @@ bool BoardHal::gnss_poll(op::GnssFix& fix) {
     int64_t days = days_from_civil(2000 + d.utc.century_year, d.utc.month, d.utc.month_day);
     fix.time_s = uint32_t(days * 86400 + d.utc.hour * 3600 + d.utc.minute * 60 + d.utc.millisecond / 1000);
   }
-  fix.at_ms = now_ms();
+  fix.at_ms = at;
   return true;
 }
 
