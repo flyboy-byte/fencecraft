@@ -28,6 +28,8 @@ Installation and support close most of the price gap below: at 30 head its examp
 can be trusted unattended decides that support cost: [Base options](../../base/docs/base-options.md).
 
 ## 3. Price and unit economics (INF; re-price before quoting anyone)
+For the December 15 board orders and the gap in the $100 target, use the [five-unit decision worksheet](five-unit-decision.md). The older ranges below predate those purchases.
+
 Per collar, small batch, built on the Wio Tracker L1 (#101):
 | Part | $ |
 |---|---|
