@@ -85,13 +85,13 @@ def walk(expect, page, url, ranch, ids, width):
         panel.get_by_text("Move controls", exact=True).click()
         panel.get_by_role("button", name=button).click()
 
-    # 1. A move scheduled for later, then cancelled: the old fence stays.
+    # 1. A move scheduled for later, then cancelled: the old fence is requested again.
     ranch.start(delay_s=3600, paddock_id=ids["East"], inclusion=[])
     look("1-scheduled")
     expect(panel.get_by_role("heading", name="Moving to East")).to_be_visible()
     expect(panel.get_by_role("status")).to_contain_text("Opens")
     controls("Cancel move")
-    expect(panel).to_contain_text("The old fence stays")
+    expect(panel).to_contain_text("The old fence was requested again")
     for _ in range(2):
         ranch.turn()
     look("2-cancelled")

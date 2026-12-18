@@ -84,8 +84,8 @@ def test_phone_saves_paddocks_and_moves_the_herd_between_them(phone_page, tmp_pa
     page.once("dialog", lambda dialog: (dialogs.append(dialog.message), dialog.accept()))
     panel.get_by_role("button", name="Cancel move").click()
     expect(panel).to_contain_text("Cancelled: move to East side")
-    expect(panel).to_contain_text("The send the old fence again")
-    assert all("old fence stays" in text for text in dialogs[-2:]), dialogs
+    expect(panel).to_contain_text("The old fence was requested again")
+    assert all("send the old fence again" in text for text in dialogs[-2:]), dialogs
     expect(herd_here("West")).to_be_visible()  # still in West
 
     # Again, closed by hand: the herd ends up in East side.
