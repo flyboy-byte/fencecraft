@@ -55,7 +55,9 @@ def health(names, rows, timeout):
         row = by_id.get(name, {})
         age, stats = row.get("ago"), row.get("stats", {})
         stations.append(dict(id=name, online=age is not None and age <= timeout, seen_s_ago=age,
-                             radio_connected=bool(stats.get("radio_connected")),
+                             radio_connected=stats.get("radio_connected") is True,
+                             downlink_ok=stats.get("downlink_ok") if type(stats.get("downlink_ok")) is bool else None,
+                             downlink_http=_count(stats.get("downlink_http")),
                              backlog=_count(stats.get("backlog")), dropped=_count(stats.get("dropped"))))
     ages = [s["seen_s_ago"] for s in stations]
     return stations, dict(online=all(s["online"] for s in stations),

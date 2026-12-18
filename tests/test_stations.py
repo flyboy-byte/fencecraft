@@ -49,6 +49,8 @@ def test_transport_isolation(monkeypatch):
         assert client.get(path, headers=headers | {"If-None-Match": response.headers["etag"]}).status_code == 304
         with client.websocket_connect("/api/agent/ws", headers=headers) as ws:
             assert ws.receive_json() == response.json()
+            ws.send_text("done")  # let the server finish the session before TestClient tears down its event loop
+            assert ws.receive()["type"] == "websocket.close"
 
 
 def test_missing_station_not_hidden():
@@ -58,3 +60,42 @@ def test_missing_station_not_hidden():
     rows.append(dict(id="north", ago=1, stats=dict(radio_connected=False, backlog=3)))
     _, overall = health(["base1", "north"], rows, 60)
     assert overall["online"] and not overall["radio_connected"] and overall["backlog"] == 5
+
+
+def test_two_stores_live_outage_and_recovery(fresh_db):
+    import time
+    from engine import alerts
+    from test_engine import login, open_alerts
+
+    settings = Settings(db=fresh_db, password="ranch-password", agent_token=PRIMARY, tick_s=3600,
+                        extra_bases=json.dumps([NORTH]), ranch_clock="wall")
+    with TestClient(api.create_app(settings)) as client:
+        headers = login(client)
+
+        def send(token, seq, healthy):
+            response = client.post("/api/agent/ingest", headers=auth(token), json=dict(
+                store_id="same", stats=dict(radio_connected=True, downlink_ok=healthy, downlink_http=200),
+                items=[dict(seq=seq, msg=dict(kind="base_status"))]))
+            assert response.json() == {"acked": seq}
+
+        def check():
+            with client.app.state.db.connection() as conn:
+                alerts.tick(conn, settings, time.time(), station_ids=["base1", "north"])
+            return client.get("/api/state", headers=headers).json()
+
+        send(PRIMARY, 8, True)
+        assert not check()["base"]["online"]
+        assert ("base_offline", None) in open_alerts(client, headers)
+        send(NORTH["token"], 2, False)
+        state = check()
+        assert state["base"]["online"] and state["bases"][1]["downlink_ok"] is False
+        assert ("base_offline", None) not in open_alerts(client, headers)
+        with client.app.state.db.connection() as conn:
+            rows = conn.execute("SELECT id, last_seq FROM base_station ORDER BY id").fetchall()
+            assert [r["last_seq"] for r in rows] == [8, 2]
+            conn.execute("UPDATE base_station SET last_seen=now()-interval '1 day' WHERE id='north'")
+        assert not check()["base"]["online"]
+        assert ("base_offline", None) in open_alerts(client, headers)
+        send(NORTH["token"], 3, True)
+        assert check()["bases"][1]["downlink_ok"] is True
+        assert ("base_offline", None) not in open_alerts(client, headers)

@@ -245,7 +245,7 @@ def note_heard(conn, times: list[int]):
     set_meta(conn, "listening", h)
 
 
-def tick(conn, settings, wall_now: float, *, station_ids=None):
+def tick(conn, settings, wall_now: float, *, station_ids=None, routes=None):
     """Rules about things that did not happen. Run every few seconds."""
     if (get_meta(conn, "ranch_clock") or {}).get("paused"):
         return
@@ -276,6 +276,7 @@ def tick(conn, settings, wall_now: float, *, station_ids=None):
     interval = report_interval_min(conn)
     silent_s = max(settings.silent_min, 4 * interval + 5) * 60
     hearing = get_meta(conn, "listening")
+    base_ok = bool(connected)  # at least one station has checked in recently
     if base_ok and hearing:  # with the base down every collar is silent: one alert says that
         quiet = now - hearing["last"]
         if quiet > silent_s:  # nothing at all: one alert about the radio, not one per animal
@@ -285,6 +286,8 @@ def tick(conn, settings, wall_now: float, *, station_ids=None):
             for c in conn.execute("SELECT id, name, last_rx FROM collar WHERE NOT retired AND fence_off_at IS NULL "
                                   "AND last_rx < %s AND %s < %s",  # off fence (#106): in the barn or a trailer
                                   (now - silent_s, hearing["since"], now - silent_s)).fetchall():
+                if routes and routes.get(c["id"], "base1") in missing:
+                    continue
                 raise_alert(conn, "collar_silent",
                             f"{c['name']} not heard for {(now - c['last_rx']) // 60} min", c["id"])
     # Reports without a position over more than one report interval (a collar reports at once after a restart,

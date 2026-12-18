@@ -155,7 +155,8 @@ def create_app(settings: Settings) -> FastAPI:
             strips.advance(conn)
             rotation.advance(conn)
             training.advance(conn)
-            alerts.tick(conn, settings, time.time(), station_ids=stations.tokens if stations.routes else None)
+            alerts.tick(conn, settings, time.time(), station_ids=stations.tokens if stations.routes else None,
+                        routes=stations.routes)
             if settings.public:
                 visitors.flush(conn)
             if purge:
