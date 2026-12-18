@@ -333,6 +333,12 @@ void EngineSync::write_stats(JsonOut& j) {
   j.raw(radio_connected_ ? "true" : "false");
   j.raw(",\"unconfirmed_events\":");
   j.u(agent_.unconfirmed_events());
+  j.raw(",\"downlink_ok\":");
+  j.raw(st_.downlink_ok ? "true" : "false");
+  j.raw(",\"downlink_http\":");
+  j.i(st_.downlink_http);
+  j.raw(",\"rejected_states\":");
+  j.u(st_.rejected_states);
   j.raw(",\"agent\":\"embedded\",\"store\":{\"keep_used\":");
   j.u(u.keep_used);
   j.raw(",\"keep_total\":");
@@ -406,6 +412,8 @@ void EngineSync::begin_upload(uint64_t now) {
 void EngineSync::upload_done(bool ok, const Transport::Response& r, uint64_t now) {
   uint32_t acked = 0;
   ok = ok && r.status >= 200 && r.status < 300 && parse_acked(in_, r.len, acked);
+  st_.upload_http = r.status;
+  st_.upload_ok = ok;
   failing_ = !ok;
   if (!ok) {
     ++st_.upload_failures;
@@ -429,10 +437,14 @@ void EngineSync::begin_poll(uint64_t now) {
 }
 
 void EngineSync::poll_done(bool ok, const Transport::Response& r, uint64_t now) {
-  ok = ok && (r.status == 200 || r.status == 304);
+  st_.downlink_http = r.status;
+  st_.downlink_ok = false;
+  ok = ok && (r.status == 200 || (r.status == 304 && etag_[0] && st_.downlink_updates));
   if (ok && r.status == 200) {
     if (r.len >= in_size_ || !parse_downlinks(in_, r.len, store_)) {
-      ++st_.rejected_states;  // too big or unreadable: the old state stays; asking again soon won't change it
+      ++st_.rejected_states;  // retain the last applied state and the regular poll cadence
+      dl_due_ = now + kDownlinkPollMs;
+      return;
     } else if (agent_.apply_downlinks()) {
       ++st_.downlink_updates;
       std::snprintf(etag_, sizeof etag_, "%s", r.etag);
@@ -441,6 +453,8 @@ void EngineSync::poll_done(bool ok, const Transport::Response& r, uint64_t now) 
     }
   }
   if (ok) {
+    st_.downlink_ok = true;
+    st_.last_downlink_ms = now;
     dl_backoff_ = 1000;
     dl_due_ = now + kDownlinkPollMs;
   } else {
