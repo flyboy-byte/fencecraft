@@ -53,7 +53,8 @@ export class RanchMap {
           { id: "bg", type: "background", paint: { "background-color": "#c9cfc0" } },
           { id: "osm", type: "raster", source: "osm", paint: { "raster-saturation": -0.4 },
             layout: { visibility: "none" } },
-          { id: "aerial", type: "raster", source: "aerial" },
+          // start() enables the selected background once the local layers are ready.
+          { id: "aerial", type: "raster", source: "aerial", layout: { visibility: "none" } },
         ],
       },
     });
