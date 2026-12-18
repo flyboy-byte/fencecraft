@@ -98,6 +98,34 @@ One row per supplier; the decision is the owner's.
 Then: run the best part's numbers through `../sim/xfmr_sat.py` and `../sim/system.py` before buying samples. A part
 with leakage under 7 µH still works with an air coil in series (`t2-core-2026-12-10.md`).
 
+## What the first order ties up
+
+Proposed by Codex, December 18, 2026. Compare cash required before assembly with cost per consumed part.
+Keep vendor replies private. A posted price break at 50 does not establish a minimum order of 50.
+The EE57 listing above remains a size mismatch. These invented inputs illustrate the arithmetic only.
+
+```sh
+python -m tools.t2_lot --need 5 --minimum 50 --pack 10 --unit 6 --landed-extras 50 --setup 100 --samples 25
+```
+
+Enter one T2 per attempt plus deliberate spares in `need`. Confirm the supplier's actual minimum and
+order multiple (use 1 for singles). Check the resulting order quantity against the quoted unit tier.
+Include freight, duty and fees for that lot in landed extras. Include only incremental setup and
+qualification sample costs after any supplier credits. Keep unknowns blank in the comparison until
+confirmed. The calculator requires every field. Use zero for confirmed exclusions.
+
+The example commits $475. Five parts consume $35. Another $315 sits in stock and $125 goes to
+qualification and setup. If a revision strands the other 45, this trial absorbs $95 per attempt.
+For comparison, five compatible samples at $10 plus $20 total freight would cost $70. Even at a higher
+sticker price a small order can preserve cash. Requote each quantity and price the repeat lot
+without charging one-time costs again. Count only usable inventory as reusable.
+
+Record the drawing revision, written exceptions, sample ship date, production lead time after acceptance,
+expiration date, payment terms and second source. Request the same drawing and quantity breaks from
+the alternate. Keep the existing technical review and owner purchase decision separate from cost.
+
+Run `python -m pytest tests/test_t2_lot.py` to check the lot calculation.
+
 ## Where the spec's numbers come from (internal; not for the maker)
 | Spec item | Source |
 |---|---|
