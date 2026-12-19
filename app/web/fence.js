@@ -159,7 +159,7 @@ export class FenceTab {
       : { ...shape, delay_s: this.delay, name: this.name };
   }
 
-  get checkPath() { return { paddock: "paddocks/validate", lane: "lanes/validate" }[this.mode] ?? "fences/validate"; }
+  get checkPath() { return { paddock: "paddocks/validate", lane: "lanes/validate" }[this.mode] ?? "fences/validate?details=true"; }
 
   // O17: draw the lane a rotation step needs, between two saved paddocks; nothing moves until the plan gets there.
   drawLane(from, to) {
@@ -622,6 +622,33 @@ export class FenceTab {
         h("button", { onclick: () => this.stop() }, "Cancel")))];
   }
 
+  impact(preview) {
+    if (!preview.checks) return null;
+    const reasons = {outside: "Outside", keepout: "In keep-out", near: "Inside warning zone", unknown: "No recent fix"};
+    const now = this.app.state.ranch_time;
+    const stale = this.app.snapshotStale || now - preview.checked_at > preview.report_interval_min * 60;
+    return h("div", {},
+      h("div", {class: "row"},
+        h("b", {class: "grow"}, preview.checks.length + " to check"),
+        h("button", {class: "small", onclick: () => this.changed()}, "Recheck positions")),
+      h("p", {class: stale ? "warn small" : "muted small"},
+        "Checked " + when(preview.checked_at) + " · geometry only, including collars on separate fences."
+        + (stale ? " Refresh before relying on these positions." : "")),
+      preview.checks.map(x => {
+        const c = this.app.state.collars.find(c => c.id === x.id);
+        const locate = !stale && x.distance_m != null && c?.last_fix === x.fix && c.lat != null && c.lon != null
+          && now - x.fix <= preview.report_interval_min * 120;
+        const name = x.name === "#" + x.id ? x.name : x.name + " · #" + x.id;
+        return h("div", {class: "row"},
+          h("div", {class: "grow"}, h("b", {}, name),
+            h("div", {class: "small"}, reasons[x.reason],
+              x.distance_m != null && " · " + x.distance_m + " m from line",
+              x.fix != null && " · " + ago(x.fix, now))),
+          locate && h("button", {class: "small", "aria-label": "Locate " + name,
+            onclick: () => this.app.map.reveal([c.lon, c.lat], 0, 17)}, "Map"));
+      }));
+  }
+
   editor() {
     const ring = this.draft[this.active];
     const ready = this.draft[0].length >= 3 && this.draft.every((r, i) => i === 0 || !r.length || r.length >= 3);
@@ -680,6 +707,7 @@ export class FenceTab {
       !paddock && preview && h("section", {class: "card"},
         h("h2", {}, "Before you send it"),
         h("p", {}, `${preview.inside} inside the target · ${preview.outside} outside · ${preview.uncertain} without a recent fix`),
+        this.impact(preview),
         this.app.state?.fence?.current?.size && h("p", {}, `Now: ${paddockSize(this.app.state.fence.current.size)}`),
         this.size && h("p", {}, `This one: ${paddockSize(this.size)}`),
         h("p", {class: "muted"}, "Based on last collar fixes. Animals can move before activation."),

@@ -161,23 +161,41 @@ def positions(conn) -> list[dict]:
                         "AND lat IS NOT NULL").fetchall()
 
 
-def move_preview(conn, spec: FenceSpec, now: int, activate: int) -> dict:
+def move_preview(conn, spec: FenceSpec, now: int, activate: int, *, details=False) -> dict:
     """Summarize the target fence against recent collar fixes in the collar's coordinate frame."""
     cfg = current_config(conn)
     interval = cfg["settings"]["report_interval_min"] if cfg else Config(1).report_interval_min
     rings = [[(x / 10, y / 10) for x, y in ring] for ring in spec.rings_dm()]
     target = Polygon(rings[0], rings[1:])
     frame = spec.frame()
-    inside = outside = uncertain = 0
-    for row in conn.execute("SELECT lat, lon, last_fix FROM collar WHERE NOT retired AND fence_off_at IS NULL"):
-        if row["last_fix"] is None or row["lat"] is None or now - row["last_fix"] > interval * 120:
-            uncertain += 1
-        elif target.covers(Point(frame.to_local(row["lat"] * 1e7, row["lon"] * 1e7))):
-            inside += 1
+    counts = dict(inside=0, outside=0, uncertain=0)
+    checks = []
+    boundary = target.boundary
+    outline = Polygon(rings[0])
+    for row in conn.execute("SELECT id, name, lat, lon, last_fix FROM collar "
+                            "WHERE NOT retired AND fence_off_at IS NULL ORDER BY id"):
+        fix = row["last_fix"]
+        distance = None
+        if fix is None or row["lat"] is None or row["lon"] is None or not 0 <= now - fix <= interval * 120:
+            reason = "unknown"
+            counts["uncertain"] += 1
         else:
-            outside += 1
-    return {"inside": inside, "outside": outside, "uncertain": uncertain, "activate_at": activate,
-            "report_interval_min": interval, "lead_s": activate - now}
+            point = Point(frame.to_local(row["lat"] * 1e7, row["lon"] * 1e7))
+            # Use the same strict containment as check(), including on a keep-out edge.
+            inside = target.contains(point)
+            counts["inside" if inside else "outside"] += 1
+            if not details:
+                continue
+            distance = boundary.distance(point)
+            if inside and distance >= spec.zone_width_m:
+                continue
+            reason = "near" if inside else "keepout" if outline.contains(point) else "outside"
+        if details:
+            checks.append(dict(id=row["id"], name=row["name"], reason=reason, fix=fix,
+                               distance_m=None if distance is None else round(distance, 1)))
+    if details:
+        counts.update(checks=checks, checked_at=now)
+    return {**counts, "activate_at": activate, "report_interval_min": interval, "lead_s": activate - now}
 
 
 def herd_fence(conn, active_by: int | None = None) -> dict | None:
