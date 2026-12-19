@@ -3,6 +3,7 @@ import os
 import socket
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -55,6 +56,46 @@ def test_phone_five_collars(phone_page, tmp_path):  # noqa: F811
         expect(dialog).to_contain_text("5/5 reporting · 5/5 GPS · 5/5 on current fence", timeout=75000)
         assert dialog.evaluate("d => d.scrollWidth <= d.clientWidth")
         page.screenshot(path=str(tmp_path / "five.png"))
+
+        # Make a real edit through the owner UI on this isolated simulator.
+        assert page.request.post(url + "/api/login", data={"password": "ranch-password"}).ok
+        page.reload()
+        expect(page.locator("#summary")).to_have_text("5 head", timeout=30000)
+        before = page.request.get(url + "/api/state").json()["fence"]["current"]
+        page.locator('[data-tab="fence"]').click()
+        page.get_by_text("Advanced: send a fence straight to the collars").click()
+        page.get_by_role("button", name="Edit the herd's fence").click()
+        page.get_by_label("Switch on").select_option("0")
+        zone = 16 if before["zone_width_m"] == 15 else 15
+        field = page.get_by_label("Warning zone (m)")
+        field.fill(str(zone))
+        field.blur()
+        expect(page.locator("#panel")).to_contain_text("Activate on delivery")
+
+        def send(label):
+            with page.expect_response(lambda r: r.url == url + "/api/fences" and r.request.method == "POST") as result:
+                page.get_by_role("button", name=label, exact=True).click()
+            return result.value
+
+        response = send("Send to collars")
+        if response.status == 409 and response.json().get("warnings"):
+            response = send("Send anyway")
+        assert response.ok, response.text()
+        version = response.json()["version"]
+        assert version != before["version"]
+
+        # A successful POST only queues the fence. Wait for every radio to report it running.
+        expected = {i: version for i in range(1000, 1005)}
+        deadline = time.monotonic() + 75
+        while True:
+            state = page.request.get(url + "/api/state").json()
+            running = {c["id"]: c["fence_running"] for c in state["collars"]}
+            if running == expected:
+                break
+            assert time.monotonic() < deadline, (running, expected)
+            time.sleep(1)
+        assert state["fence"]["current"]["version"] == version
+        assert state["fence"]["current"]["zone_width_m"] == zone
     finally:
         for child in children:
             child.terminate()
