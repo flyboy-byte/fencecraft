@@ -1175,3 +1175,21 @@ def test_preview_uses_metres_for_both_boundary_and_fix(app):
     body["exclusions"] = [square(-106.899, 34.051, 0.001)]
     assert counts() == (1, 2, 1)
     assert not app.get("/api/fences", headers=h).json()
+
+
+def test_drawn_fence_names_only_positions_needing_review(app):
+    h, feed = login(app), Feed(app)
+    feed.send(feed.status(1000, T0, lat=34.0505), feed.status(1001, T0, lat=34.06),
+              feed.status(1002, T0), feed.status(1003, T0, valid=False),
+              feed.status(1004, T0, lat=34.05005))
+    body = {"inclusion": square(), "exclusions": [square(-106.899, 34.051, 0.001)]}
+    assert "checks" not in app.post("/api/fences/validate", json=body, headers=h).json()["preview"]
+    result = app.post("/api/fences/validate?details=true", json=body, headers=h).json()["preview"]
+    rows = {r["id"]: r for r in result["checks"]}
+    assert {k: r["reason"] for k, r in rows.items()} == {
+        1001: "outside", 1002: "keepout", 1003: "unknown", 1004: "near"}
+    assert rows[1003]["distance_m"] is None
+    assert 5 < rows[1004]["distance_m"] < 6
+    assert 760 < rows[1001]["distance_m"] < 800
+    assert (result["inside"], result["outside"], result["uncertain"]) == (2, 2, 1)
+    assert not app.get("/api/fences", headers=h).json()
