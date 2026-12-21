@@ -94,9 +94,8 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
   paddocks and schedule to adjust and approve. Built: equal-area strips on two axes and wedges round one trough (every wedge reaches the water), then an editable rotation. Next pieces go to Codex (owner, 2026-12-21): lanes to water for strips, real fence lines, scoring drafts in the sim. Remaining scope: [`server/docs/ranch-planner.md`](server/docs/ranch-planner.md).
 - **Ranch data for tuning moves (2026-12-16):** `tools/vps-pull.sh`, then `tools/ranch_moves.py`. First pull: 13 moves, 7 guided to the end, on
   simulated cows. To act on, in order (PROPOSED, Claude):
-  1. **Live demo batteries ran flat (checked 2026-12-21):** median 13 %, 15 of 30 collars in safe mode, containment 0.94. Cause: continuous GPS
-     (#122, since 2026-12-10) uses more than the simulated panel puts back, even in summer weather. Owner 2026-12-21: fix battery-saving GPS
-     (why it let cows out, #122's trial) and move the demo back to it.
+  1. **Live demo batteries ran flat (2026-12-21):** continuous GPS (#122) used more than the panel puts back. Rechecked: battery-saving GPS
+     is no worse on today's code (3 seeds: 5 escapes vs 9), so the presets went back to it (#145). Batteries recharge over the coming days.
   2. **"Guided in" doesn't look again at the herd:** every cow was in when the final fence was sent, but in 2 of 7 moves some walked back out (14 of
      30; 4 of 50) before all collars ran it, and the move still closed as complete. Guided completion now waits for each collar to run the fence and report inside after the final send. Replay on the original traces is still open.
   3. **Holding a shrunk fence costs more than shrinking it:** 5 of 68 shrink steps gave 56 % of the warnings; the rate doesn't follow the
