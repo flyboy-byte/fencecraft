@@ -95,6 +95,44 @@ TEST(sync_lost_reply_repeats_the_batch_and_the_engine_keeps_one_copy) {
   CHECK(b.sync->stats().upload_failures >= 1u);
 }
 
+TEST(sync_checks_for_a_changed_fence_when_uploads_recover_first) {
+  RamFlash f(4096, layout().total());
+  th::FakeEngine e;
+  Base b(f, e);
+  b.radio.take();
+  e.mode = th::FakeEngine::DOWN;
+  b.sync->step(0);     // GET fails
+  b.sync->step(500);   // POST fails
+  b.sync->step(1000);  // GET fails again, next GET normally at 3000
+  e.mode = th::FakeEngine::UP;
+  e.downlinks =
+      "{\"blobs\":{\"f2\":[[16,\"0200000011223344\"],[17,\"0200aabbccdd0102\"]]},"
+      "\"items\":[{\"collar\":5,\"group\":0,\"tag\":2,\"blob\":\"f2\"}],\"type\":\"downlinks\"}";
+  e.etag = "\"v1\"";
+  b.sync->step(1500);
+  CHECK_EQ(e.gets, 0);
+  b.sync->step(1501);
+  CHECK_EQ(e.gets, 1);
+  auto sent = b.radio.take();
+  CHECK(sent.size() == 1 && sent[0][0] == op::USB_DOWNLINK);
+  b.sync->step(3000);
+  CHECK_EQ(e.gets, 1);  // normal cadence resumes
+}
+
+TEST(sync_keeps_poll_backoff_if_only_downlinks_fail) {
+  RamFlash f(4096, layout().total());
+  th::FakeEngine e;
+  Base b(f, e);
+  e.mode = th::FakeEngine::DOWN;
+  b.sync->step(0);
+  e.mode = th::FakeEngine::UP;
+  b.sync->step(1);
+  b.sync->step(2);
+  CHECK_EQ(e.gets, 0);
+  b.sync->step(1000);
+  CHECK_EQ(e.gets, 1);
+}
+
 TEST(sync_outage_keeps_everything_and_catches_up) {
   RamFlash f(4096, layout().total());
   th::FakeEngine e;

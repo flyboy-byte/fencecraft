@@ -479,8 +479,16 @@ uint64_t EngineSync::step(uint64_t now) {
     if (p == Transport::DONE) st_.last_answer_ms = now;
     const Pending was = pending_;
     pending_ = NONE;
-    if (was == UPLOAD) upload_done(p == Transport::DONE, r, now);
-    else poll_done(p == Transport::DONE, r, now);
+    if (was == UPLOAD) {
+      upload_done(p == Transport::DONE, r, now);
+      // Both routes were unreachable. On the first valid upload, check for a fence change
+      // before draining the rest of the outbox. A reachable server rejecting GETs keeps its backoff.
+      if (lost_upload_ && lost_poll_ && !failing_) dl_due_ = now;
+      lost_upload_ = p == Transport::FAILED;
+    } else {
+      lost_poll_ = p == Transport::FAILED;
+      poll_done(p == Transport::DONE, r, now);
+    }
   }
   return up_due_ < dl_due_ ? up_due_ : dl_due_;
 }

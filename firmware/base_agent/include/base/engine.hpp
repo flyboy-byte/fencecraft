@@ -107,6 +107,7 @@ class EngineSync {
   size_t in_size_;
   uint64_t up_due_ = 0, dl_due_ = 0, up_backoff_ = 1000, dl_backoff_ = 1000;
   bool radio_connected_ = false, failing_ = false, batch_full_ = false, kicked_ = false;
+  bool lost_poll_ = false, lost_upload_ = false;
   Pending pending_ = NONE;
   uint32_t batch_last_ = 0;
   int batch_count_ = 0;
