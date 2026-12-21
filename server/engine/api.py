@@ -1204,7 +1204,7 @@ def create_app(settings: Settings) -> FastAPI:
             return {**fence_json(f), "delivery": fences.delivery_counts(conn, version), "collars": per}
 
     @app.post("/api/fences/validate", dependencies=app_api)
-    def validate_fence(body: FenceIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+    def validate_fence(body: FenceIn, details: bool = False, d: Database | SandboxDatabase = Depends(ranch_db)):
         size = fences.measure(body.inclusion, body.exclusions)  # shown while drawing, sendable or not
         with d.connection() as conn:
             try:
@@ -1213,7 +1213,7 @@ def create_app(settings: Settings) -> FastAPI:
                                               waters=marks.waters(conn), land=marks.land(conn))
                 now = ranch_now(conn)
                 activate = body.active_from if body.active_from is not None else now + body.delay_s
-                preview = fences.move_preview(conn, spec, now, activate)
+                preview = fences.move_preview(conn, spec, now, activate, details=details)
             except fences.Invalid as e:
                 return {"ok": False, "errors": e.errors, "warnings": [], "size": size}
         return {"ok": True, "errors": [], "warnings": warnings, "preview": preview, "size": size}
