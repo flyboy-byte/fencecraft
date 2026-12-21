@@ -17,6 +17,7 @@ class PlanIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     days: int = Field(ge=1, le=365)
     rest: int = Field(ge=1, le=365)
+    lanes: bool = False
     approve: str | None = Field(default=None, pattern="^[a-f0-9]{64}$")
 
 
@@ -95,7 +96,24 @@ def _water_inside(spec, points):
     return any(interior.contains(Point(frame.to_local(lat * 1e7, lon * 1e7))) for lon, lat in points)
 
 
-def _cells(row, parts, label, points, back, audio, land, body, count, *, hub=None):
+def _lane_layout(area, strips_in, axis, point, half):
+    # A lane is part of every saved fence, not a temporary move between two paddocks.
+    x, y, right, top = area.bounds
+    cx, cy = point
+    band = box(x - 1, cy - half, right + 1, cy + half) if axis == 0 else box(cx - half, y - 1, cx + half, top + 1)
+    lane = area.intersection(band)
+    if not isinstance(lane, Polygon) or lane.interiors or lane.area > area.area * 0.1:
+        raise fences.Invalid(["no continuous lane within the shared area limit"])
+    parts = []
+    for strip in strips_in:
+        part = strip.union(lane)
+        if not isinstance(part, Polygon) or strip.difference(lane).area < 1:
+            raise fences.Invalid(["the water lane misses or consumes a strip"])
+        parts.append(orient(part))
+    return parts, lane
+
+
+def _cells(row, parts, label, points, back, audio, land, body, count, *, hub=None, shared=None, lane_width=None):
     cells, warnings, dry = [], [], []
     for i, part in enumerate(parts, 1):
         rings = [[back(p) for p in list(r.coords)[:-1]] for r in [part.exterior, *part.interiors]]
@@ -103,14 +121,23 @@ def _cells(row, parts, label, points, back, audio, land, body, count, *, hub=Non
             raise fences.Invalid(["too many keep-outs"])
         spec, notes = fences.check(rings[0], rings[1:], row["zone_width_m"], audio, land=land)
         if cells:
-            moves.join(cells[-1]["rings"], rings, None)
+            opened = moves.join(cells[-1]["rings"], rings, None)
+            fences.check(opened[0], opened[1:], row["zone_width_m"], audio, land=land)
         if not _water_inside(spec, points):
             dry.append(i)
-        cells.append(dict(name=f"{row['name'][:50]} {i}", rings=rings, label_at=back(part.representative_point().coords[0]),
-                          acres=round(part.area / 4046.86, 2)))
+        exclusive = part if shared is None else part.difference(shared)
+        if exclusive.is_empty:
+            raise fences.Invalid(["no exclusive grazing area remains"])
+        cells.append(dict(name=f"{row['name'][:50]} {i}", rings=rings, label_at=back(exclusive.representative_point().coords[0]),
+                          acres=round(part.area / 4046.86, 2), exclusive_acres=round(exclusive.area / 4046.86, 2)))
         warnings.extend(f"{i}. {note}" for note in notes)
     draft = dict(label=label, cells=cells, warnings=warnings, dry=dry, water=points,
                  days=body.days, rest=(count - 1) * body.days, zone=row["zone_width_m"], source=row["id"])
+    if shared is not None:
+        draft["shared"] = [back(p) for p in list(shared.exterior.coords)[:-1]]
+        draft["shared_acres"] = round(shared.area / 4046.86, 2)
+    if lane_width:
+        draft["lane_width_m"] = lane_width
     if hub:
         draft["hub"] = hub
     draft["key"] = hashlib.sha256(json.dumps(draft, sort_keys=True).encode()).hexdigest()
@@ -151,9 +178,10 @@ def preview(row, body, water, audio, land):
                 if sectors is None:
                     sectors = list(_sectors(area, count, to(point)))
                 try:
-                    candidate = _cells(row, _wedges(sectors, centre.buffer(radius, 8)), "Around the water",
+                    hub = centre.buffer(radius, 8)
+                    candidate = _cells(row, _wedges(sectors, hub), "Around the water",
                                        points, back, audio, land, body, count,
-                                       hub=dict(point=list(point), radius_m=radius))
+                                       hub=dict(point=list(point), radius_m=radius), shared=hub)
                 except fences.Invalid as err:
                     reason = str(err)
                     continue
@@ -164,7 +192,35 @@ def preview(row, body, water, audio, land):
             drafts.append(best)
         else:
             problems.append(f"Around the water: {reason}")
-    return dict(drafts=sorted(drafts, key=lambda d: (len(d["dry"]), len(d["warnings"]))), problems=problems)
+        if body.lanes:
+            half = zone + 5
+            for axis, (label, parts) in enumerate(layouts):
+                if any(d["label"] == label and not d["dry"] for d in drafts):
+                    continue
+                options = []
+                try:
+                    strips_in = list(parts())
+                except fences.Invalid:
+                    continue
+                for point in eligible[:3]:
+                    try:
+                        shapes, lane = _lane_layout(area, strips_in, axis, to(point), half)
+                        option = _cells(row, shapes, label + " with water lane", points, back,
+                                        audio, land, body, count, shared=lane, lane_width=2 * half)
+                        if not option["dry"]:
+                            options.append(option)
+                    except fences.Invalid:
+                        continue
+                if options:
+                    drafts.append(min(options, key=_rank))
+                else:
+                    problems.append(f"{label}: no straight water lane passed the fence and 10% shared area limits.")
+    return dict(drafts=sorted(drafts, key=_rank), problems=problems)
+
+
+def _rank(draft):
+    return len(draft["dry"]), len(draft["warnings"]), draft.get("shared_acres", 0)
+
 
 
 def plan(conn, pid, body):

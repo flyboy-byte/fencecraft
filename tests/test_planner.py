@@ -128,3 +128,26 @@ def test_water_inside_warning_zone_of_keepout_does_not_count():
     spec, _ = fences.check(OUTLINE, [hole], 15, 10)
     assert not planner._water_inside(spec, [[-106.9971, 34.004]])
     assert planner._water_inside(spec, [[-106.998, 34.004]])
+
+
+def test_water_lane_is_shared_not_counted_as_resting_land():
+    water = [dict(lon=-106.998, lat=34.002)]
+    body = planner.PlanIn(days=4, rest=28, lanes=True)
+    result = planner.preview(ROW, body, water, 10, None)
+    lanes = [d for d in result["drafts"] if "lane_width_m" in d]
+    assert len(lanes) == 2, result["problems"]
+    for draft in lanes:
+        assert not draft["dry"] and draft["lane_width_m"] == 40
+        polygons = [Polygon(c["rings"][0], c["rings"][1:]) for c in draft["cells"]]
+        common = Polygon(draft["shared"])
+        assert all(p.buffer(1e-8).covers(common) for p in polygons)
+        assert unary_union(polygons).symmetric_difference(Polygon(OUTLINE)).area < 1e-12
+        assert all(abs(c["exclusive_acres"] + draft["shared_acres"] - c["acres"]) < .02 for c in draft["cells"])
+    assert all("lane_width_m" not in d for d in planner.preview(ROW, BODY, water, 10, None)["drafts"])
+
+
+def test_water_lane_never_bridges_a_keepout():
+    hole = [[-106.997, 34.003], [-106.995, 34.003], [-106.995, 34.005], [-106.997, 34.005]]
+    result = planner.preview(ROW | dict(rings=[OUTLINE, hole]), planner.PlanIn(days=4, rest=28, lanes=True),
+                             [dict(lon=-106.998, lat=34.004)], 10, None)
+    assert not any(d["label"] == "West to east with water lane" for d in result["drafts"])

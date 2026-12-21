@@ -8,13 +8,19 @@ valid trial radius. Limit hubs to 10% of the pasture and keep the full circle in
 With the trough near a corner the wedges get too narrow and the preview says so.
 Orange means no marked water beyond the warning zone plus 2.5 m on the rounded collar shape.
 This planner check does not change manually drawn fences or rotation policy.
+The phone can also try a straight shared water lane across dry strips. This is common ground in every
+saved paddock, not a temporary move lane. Try a half-width of the zone plus 5 m and at most 10% of the
+pasture (proposed defaults). Reject disconnected lanes, holes in the lane and invalid transitions.
+Blue ground stays open. Exclusive acres and optional head-days per acre omit this shared ground.
+These are geometry and grazing load figures, not a forage estimate. Ranking prefers fewer dry stays,
+then fewer warnings, then fewer shared acres. The editor still checks any return trip if you enable looping.
 Review all warnings and confirm actual access yourself. The server checks the preview again on approval.
 Saving retains the source, adds ordinary paddocks in one transaction and opens an unsaved, one-pass
 rotation in the editor. Start separately after reviewing the route. Cancelling the rotation does
 not remove saved paddocks. No change is made to an active fence.
 
-The wider design below remains a proposal. Stored physical fence lines, lanes to water,
-head-count planning and simulator scores are still open. The direction is LEANING (owner: "we need to just work toward that"); the details are PROPOSED (Claude).
+The wider design below remains a proposal. Stored physical fence lines, routing around obstacles
+and simulator scores are still open. The direction is LEANING (owner: "we need to just work toward that"); the details are PROPOSED (Claude).
 Where it came from: [a rancher who ordered Monil](../../docs/interviews/2026-12-16-monil-buyer.md).
 
 **The idea:** give it the ranch, say how you want to graze, and it drafts the paddocks and the schedule. The rancher adjusts and approves.

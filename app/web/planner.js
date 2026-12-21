@@ -27,6 +27,16 @@ function diagram(draft) {
     g.textAlign = "center";
     g.fillText(String(i + 1), ...xy(cell.label_at));
   });
+  if (draft.shared) {
+    g.beginPath();
+    g.moveTo(...xy(draft.shared[0]));
+    draft.shared.slice(1).forEach(p => g.lineTo(...xy(p)));
+    g.closePath();
+    g.fillStyle = "#a7d7ef";
+    g.fill();
+    g.strokeStyle = "#145ea8";
+    g.stroke();
+  }
   for (const p of draft.water) {
     g.beginPath();
     g.arc(...xy(p), 7, 0, 2 * Math.PI);
@@ -43,6 +53,8 @@ export function planPasture(tab, saved) {
   const pasture = h("select", {style: "max-width:100%"}, saved.map(p => h("option", {value: p.id}, p.name)));
   const input = value => h("input", {type: "number", value, min: 1, max: 365, required: true, style: "width:5em"});
   const days = input(4), rest = input(28);
+  const lanes = h("input", {type: "checkbox", checked: true});
+  const head = h("input", {type: "number", min: 1, max: 100000, placeholder: "Optional", style: "width:7em"});
   const results = h("div", {"aria-live": "polite"});
   const error = h("p", {class: "warn", role: "alert"});
   const close = h("button", {type: "button", onclick: () => dialog.close()}, "Close");
@@ -50,6 +62,8 @@ export function planPasture(tab, saved) {
     h("p", {}, "Choose one saved pasture. Split along real fences first. Check gates and water access yourself."),
     h("label", {}, "Pasture ", pasture), h("label", {class: "row"}, "Days per stay ", days),
     h("label", {class: "row"}, "Minimum rest days ", rest),
+    h("label", {class: "row"}, "Head grazing together ", head),
+    h("label", {class: "row"}, lanes, " Try a shared lane to water"),
     h("div", {class: "row"}, h("button", {class: "primary", type: "submit"}, "Preview layouts"), close));
   let busy = false;
   function lock(value) {
@@ -63,7 +77,7 @@ export function planPasture(tab, saved) {
     if (busy) return;
     results.replaceChildren();
     error.textContent = "";
-    const url = "paddocks/" + pasture.value + "/plan", args = {days: +days.value, rest: +rest.value};
+    const url = "paddocks/" + pasture.value + "/plan", args = {days: +days.value, rest: +rest.value, lanes: lanes.checked};
     const save = async draft => {
       if (busy) return;
       lock(true);
@@ -83,9 +97,12 @@ export function planPasture(tab, saved) {
       for (const draft of response.drafts) {
         results.append(h("h3", {}, draft.label), diagram(draft),
           h("p", {}, draft.cells.length + " stays × " + draft.days + " days · " + draft.rest + " days off if repeated"),
-          h("p", {class: "muted"}, "About " + draft.cells[0].acres + " acres each. Check forage before setting herd size."));
-        if (draft.hub) results.append(h("p", {}, "Shared water area · " + draft.hub.radius_m
-          + " m radius. This ground stays open every day."));
+          h("p", {}, grazingArea(draft, +head.value)));
+        if (draft.shared) {
+          const shape = draft.hub ? draft.hub.radius_m + " m radius hub" : draft.lane_width_m + " m wide lane";
+          results.append(h("p", {class: "muted"}, "Blue area · " + shape + " · " + draft.shared_acres
+            + " shared acres stay open every day. Check fences and gates before saving."));
+        }
         for (const note of draft.warnings) results.append(h("p", {class: "warn"}, note));
         results.append(draft.dry.length
           ? h("p", {class: "warn"}, "No water clear of the warning zone plus 2.5 m in paddocks " + draft.dry.join(", ") + ". Check water marks, or try the layout around the water.")
@@ -138,4 +155,15 @@ export function reviewPanel(draft, saved) {
     h("div", {}, result.minimum === null ? "No return visits planned." : "Shortest planned rest · " + days(result.minimum)),
     result.short.map(x => h("div", {class: "warn"}, x.name + " · " + days(x.days) + " off, target " + days(x.target))),
     h("div", {class: "muted small"}, "Excludes travel and earlier grazing. Rest targets are a guide."));
+}
+
+// Exclude the common lane or hub from each stay's acreage. No forage or carrying-capacity model.
+export function grazingArea(draft, head) {
+  const values = draft.cells.map(c => c.exclusive_acres ?? c.acres);
+  const lo = Math.min(...values), hi = Math.max(...values);
+  const range = (a, b) => a === b ? a : a + "–" + b;
+  const load = head > 0 && lo > 0
+    ? " · " + range((head * draft.days / hi).toFixed(1), (head * draft.days / lo).toFixed(1)) + " head-days/acre"
+    : "";
+  return range(lo, hi) + " exclusive acres per stay" + load + ". Check forage separately.";
 }
