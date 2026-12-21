@@ -59,3 +59,32 @@ where cellular already works. [Published comparison and assumptions](business-pl
 Discussion numbers for a first managed pilot (Codex's, not the owner's): a collar price of $249, a separately quoted powered site, and $49/ranch plus
 $1/active collar/month. A signed quote needs site costs and service terms. Commercial launch
 costs such as liability cover, certification and fixtures are owner inputs to `--launch-cost` once scoped.
+
+## Would a rancher come out ahead?
+
+Proposed by Codex, December 18, 2026. Compare one herd and the same acreage, water access,
+season and number of moves. Ask what they would actually do next year. Existing paid-for wire
+has no new purchase cost. Keep perimeter work that both options still require on both sides or omit it from both.
+
+```sh
+python tools/ranch_quote.py --site lte --head 30 --years 5 --ranch-work 6000 80 500 20 30
+```
+
+These are invented inputs for a sensitivity test. In order, enter the following.
+
+| Input | Example | Measure |
+|---|---:|---|
+| Alternative cash over the whole term | $6,000 | Avoidable materials, fuel, hired services and fees |
+| Alternative ranch hours each year | 80 | Travel, setup, moves and repairs |
+| Extra Fencecraft cash over the whole term | $500 | Costs outside the quote, including uncovered replacements |
+| Fencecraft ranch hours each year | 20 | Fitting, charging, checking, calls, failures and remaining fence work |
+| Value per ranch hour | $30 | Use zero to compare cash alone |
+
+Count each cost once. Exclude hours already covered by paid services. The managed quote includes installation,
+service and the selected data charge. Use the actual installed bid and plan for each site. Annualize seasonal
+work from a full rotation log including weeks with no moves. This simple comparison omits discounting and resale.
+
+The example requires $14,890 for the system plus $500 outside the quote. The $9,390 cash premium takes
+62.6 saved hours per year to cover. Saving 60 leaves the buyer $390 behind over five years, even though
+the seller shows positive contribution. A buyer who cannot fund the $9,070 upfront still has a cash problem.
+Record the actual cash limit and ask which line would have to change. Keep customer details outside git.
