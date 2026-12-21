@@ -1,7 +1,7 @@
 # T2 option: Tianwang TW-DZWL-EE57 (stock part, Alibaba)
 
 2026-12-16. Saved as an option at the owner's request ("save this as an option and look for smaller options"). Nothing bought,
-one inquiry sent (below). Figures are from the public listings, not measured. Against the [T2 spec](../../docs/t2-spec.md).
+follow-up sent 2026-12-19 (below). This first table uses public listings. Against the [T2 spec](../../docs/t2-spec.md).
 
 - [TW-DZWL-EE57, "40 km" output pulse transformer](https://www.alibaba.com/product-detail/TW-EE57-40km-DC-Electric-Fence_1601189931372.html):
   sample $10, $5.85 each at 50. Seller Jiangsu Tianwang Solar Technology: Verified, 10 years, 4.5/5. Sample shipping not seen
@@ -31,8 +31,30 @@ measure leakage (under 7 µH needs the series coil) and check the phase of both 
 ## Inquiry sent 2026-12-16 (by the owner, reported in chat)
 To Tianwang, drafted for the inquiry page on its own site. Asked: which transformer its 1-1.5 J, 10 km energisers use; size, weight, inductances,
 leakage, resistance, insulation test voltage; price for 5 samples shipped to the USA. Given: 15 µF at 312 V, SCR, 1 pulse per 2 s,
-ratio 1:30-1:40, potted, ≤ 45 × 45 × 40 mm. The phasing and 30 kV needs were not in it: raise them in the reply.
-**Waiting for an answer.** No reply by 2026-12-19: one follow-up (`../../docs/t2-rfq.md`).
+ratio 1:30-1:40, potted, ≤ 45 × 45 × 40 mm. The original inquiry omitted phasing and the 30 kV requirement.
+
+## 2026-12-19 — Datasheet received and follow-up sent
+
+Tianwang supplied **TW-G-EE57**, sheet EE57高压包更新2026-7-16.pdf, V2 (July 2026), sections 1–4.
+The Alibaba listing above says TW-DZWL-EE57. Confirm equivalence before using its prices or specifications.
+No direct quote or order recorded.
+
+- Primary 26 turns, 250 µH and 0.15 Ω. Each secondary half has 400 turns, 52 mH and 52 Ω.
+  Inductance and resistance are ±20% at the stated 0.3 V / 1 kHz test conditions.
+  Calculated across the full secondary, 800/26 gives 1:30.77 and nominal resistance totals 104 Ω.
+  Primary resistance exceeds the 0.1 Ω target. The 250 µH figure does not establish leakage.
+- Body 61 × 51.5 × 48 mm, vacuum epoxy potted twice. Exceeds the 45 × 45 × 40 mm target.
+  Rated −15 to +55 °C versus requested −40 to +85 °C.
+- Body withstand listed as 16 kV. The 30 kV per mm figure describes epoxy. The one-minute test
+  procedure does not establish 30 kV impulse withstand from secondary hot end to primary and core.
+
+**Awaiting supplier response.** Owner confirmed sending the follow-up on 2026-12-19. It restated
+15 µF at 312 V, SCR discharge and 0.73 J stored. Requested weight, primary leakage with secondary
+shorted, maximum pulse energy and capacitor voltage, secondary-to-primary impulse rating and test method,
+a smaller equivalent, prices at 5/50/100 and US shipping for five samples.
+
+Still open beyond that message: confirm model identity, winding polarity (P1 and S2), and explicit
+30 kV impulse compliance including the core. No qualification for animal use.
 
 ## Smaller parts: search of 2026-12-16
 **None found that fits.** Alibaba showed a CAPTCHA after the first search, so this is one results page, web search and the maker's own site,
