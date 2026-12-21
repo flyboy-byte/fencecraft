@@ -1,18 +1,37 @@
 # Ranch planner: scope
 
 2026-12-18. First working slice in the Fence tab, under "Plan grazing from a pasture".
-Save or import an outline first. Use Split along any real fences before planning.
-Choose days per stay and rest to preview up to 24 equal-area strips on two axes, and wedges round the trough nearest the
-middle (2026-12-21): each wedge takes in a shared circle round the water (warning zone + 20 m), so every paddock reaches it.
+With an empty ranch choose Draw pasture or Import outline, save, then reopen the planner.
+On a saved pasture, Add to the map opens the water, gate or physical fence tool. Reopen the planner
+after saving a mark. The current tab remembers the stay settings during this detour. Counts cover
+the whole ranch. The preview checks the selected pasture. The number of stays rounds minimum rest
+up to whole stays and includes the current one. At most 24 paddocks can be created in one plan.
+
+Under Water, gates and marks, choose + Physical fence. Tap both ends of a straight
+segment and name it. Dashed brown lines are shared ranch planning records. Mark bends as separate
+segments. A line crossing the interior blocks preview and saving, even if it has a gate mark.
+Split along a listed line only if the full straight cut makes sense. It extends past both posts
+and changes the saved pasture after you name the pieces. Plan each side separately.
+These lines do not change saved rotations, simulator movement, or manual fence sends.
+Choose days per stay and rest to preview up to 24 equal-area strips on two axes, and wedges round a trough. Try up to three eligible troughs nearest the middle.
+Start at the warning zone plus 20 m and try larger shared hubs when wedges pinch. Prefer the smallest
+valid trial radius. Limit hubs to 10% of the pasture and keep the full circle inside (Codex proposal).
 With the trough near a corner the wedges get too narrow and the preview says so.
-Orange indicates no marked water in the interior (a 15 cm margin avoids ambiguous edges).
+Orange means no marked water beyond the warning zone plus 2.5 m on the rounded collar shape.
+This planner check does not change manually drawn fences or rotation policy.
+The phone can also try a straight shared water lane across dry strips. This is common ground in every
+saved paddock, not a temporary move lane. Try a half-width of the zone plus 5 m and at most 10% of the
+pasture (proposed defaults). Reject disconnected lanes, holes in the lane and invalid transitions.
+Blue ground stays open. Exclusive acres and optional head-days per acre omit this shared ground.
+These are geometry and grazing load figures, not a forage estimate. Ranking prefers fewer dry stays,
+then fewer warnings, then fewer shared acres. The editor still checks any return trip if you enable looping.
 Review all warnings and confirm actual access yourself. The server checks the preview again on approval.
 Saving retains the source, adds ordinary paddocks in one transaction and opens an unsaved, one-pass
 rotation in the editor. Start separately after reviewing the route. Cancelling the rotation does
 not remove saved paddocks. No change is made to an active fence.
 
-The wider design below remains a proposal. Stored physical fence lines, lanes to water,
-head-count planning and simulator scores are still open. The direction is LEANING (owner: "we need to just work toward that"); the details are PROPOSED (Claude).
+The wider design below remains a proposal. Automatic gate routing, import of physical lines
+and simulator scores are still open. The direction is LEANING (owner: "we need to just work toward that"); the details are PROPOSED (Claude).
 Where it came from: [a rancher who ordered Monil](../../docs/interviews/2026-12-16-monil-buyer.md).
 
 **The idea:** give it the ranch, say how you want to graze, and it drafts the paddocks and the schedule. The rancher adjusts and approves.
@@ -67,6 +86,26 @@ From `tools/ranch_moves.py` on the 2026-12-16 pull. Simulated cows, collar-repor
 2. **Don't hold a tight fence for hours.** 5 of 68 shrink steps gave 56 % of the warnings; 3 of those were held 9 h or more. Try a step back
    out after a long stall, against today's rule, on the same seeds.
 3. **Live batteries:** median 85 % on 12-03, 38 % on 12-16. Find the cause before tuning on the live ranch: flat collars would spoil the data.
+
+## Compare layouts offline
+
+In Preview layouts open Offline simulator and download the JSON. It includes private ranch locations and names.
+In the simulator environment with libopsim built, try a compressed diagnostic first.
+
+```sh
+python -m opsim.planner_trial grazing-preview.json --cows 10 --seeds 3 --seconds 1800 > comparison.json
+```
+
+Omit --seconds to run the full planned duration per stay, which can take hours. Each seed uses the same
+initial herd in the west, summer weather model, water and synthetic grass across drafts. Only rectangular
+north-aligned outlines without holes are supported. Dry drafts are skipped. There is no connection to a ranch.
+Each stay switches directly to its fence through the simulated base. This tests delivery and response to a
+sudden change. It cannot measure guided moves. Starting in the west can favor west-first layouts.
+
+Time on an old or missing version is separate from time outside while running the requested fence.
+first_all_inside_s is the first instant all collars run it and all cows are inside. Check the end count too.
+An incomplete run stopped on a violation or missing activation at the end of a stay. Never compare its raw
+cue totals to a full run. Completion alone says nothing about containment. No automatic winner or dispatch.
 
 ## What the simulator can and can't say
 It can compare two layouts on the same model and find engine bugs. The cow model was never fitted to paddock moves, so it can't say how long real

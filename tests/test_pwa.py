@@ -290,3 +290,37 @@ def test_saved_herd_is_searchable_offline_and_recovers(phone_page, width):
     page.evaluate("() => window.openPasture.refresh()")
     playwright.expect(saved).to_have_count(0)
     playwright.expect(page.locator("#ranch-connection")).to_be_hidden()
+
+
+def test_planner_recovers_from_name_collision_without_starting_rotation(phone_page):
+    playwright, page, url = phone_page
+    from test_planner import OUTLINE
+
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    assert page.request.post(url + "/api/login", data={"password": "ranch-password"}).ok
+    for name in ("South", "south 1"):
+        result = page.request.post(url + "/api/paddocks", data={"name": name, "inclusion": OUTLINE})
+        assert result.ok, result.text()
+    assert page.request.post(url + "/api/marks", data={"kind": "water", "lon": -106.996, "lat": 34.004}).ok
+    page.goto(url)
+    playwright.expect(page.locator("#summary")).to_have_text("0 head")
+    page.locator('[data-tab="fence"]').click()
+    page.get_by_role("button", name="Plan grazing from a pasture").click(timeout=6000)
+    dialog = page.get_by_role("dialog", name="Plan grazing")
+    dialog.locator("select").select_option(label="South")
+    dialog.get_by_text("Preview layouts").click()
+    playwright.expect(dialog.get_by_text("Choose a different prefix.", exact=False)).to_be_visible()
+    save = dialog.get_by_role("button", name="Save paddocks and review rotation")
+    playwright.expect(save).to_have_count(0)
+    dialog.get_by_label("Paddock name prefix").fill("Spring")
+    dialog.get_by_text("Preview layouts").click()
+    playwright.expect(dialog.get_by_text("New paddocks · Spring 1 through Spring 8")).to_be_visible()
+    assert dialog.evaluate("el => el.scrollWidth <= el.clientWidth")
+    save.first.click()
+    playwright.expect(page.get_by_role("button", name="Start rotation")).to_be_visible()
+    playwright.expect(page.locator(".steps li")).to_have_count(8)
+    state = page.request.get(url + "/api/state").json()
+    assert len(state["paddocks"]) == 10
+    assert not state["rotation"] and not state["fence"]
+    assert not errors

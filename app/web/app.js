@@ -181,7 +181,13 @@ const app = {
   },
 
   drawMarks() {
-    this.map.marks(this.state?.marks ?? [], this.fence.marks.adding);
+    const pending = this.fence.marks.adding;
+    const lines = (this.state?.barriers ?? []).map(b => b.line);
+    if (pending?.start && pending.point) lines.push([pending.start, pending.point]);
+    this.map.set("barriers", lines.map(coordinates => ({type: "Feature", properties: {},
+      geometry: {type: "LineString", coordinates}})));
+    this.map.marks(this.state?.marks ?? [], pending?.kind === "barrier"
+      ? {kind: "other", point: pending.start} : pending);
   },
 
   sandboxWaiting() {

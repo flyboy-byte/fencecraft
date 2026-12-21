@@ -2,6 +2,8 @@
 They are notes for people and for fence warnings. Nothing here reaches a collar."""
 from __future__ import annotations
 
+import math
+from uuid import uuid4
 from typing import Annotated, Literal
 
 from fastapi import HTTPException
@@ -85,3 +87,43 @@ def seed(conn, water: list[tuple[float, float]], land=None) -> int:
         _insert(conn, mark)
     set_meta(conn, SEEDED, True)
     return len(marks)
+
+# Straight physical barriers for planning. A gate mark never authorizes crossing.
+BARRIERS = "planner_barriers"
+
+
+class BarrierIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=40)
+    line: list[tuple[Longitude, Latitude]] = Field(min_length=2, max_length=2)
+
+    @field_validator("line")
+    @classmethod
+    def distinct(cls, line):
+        (x, y), (u, v) = line
+        if 111320 * math.hypot((x - u) * math.cos(math.radians(y)), y - v) < 1:
+            raise ValueError("Fence ends must be at least one metre apart")
+        return line
+
+
+def barriers(conn):
+    return get_meta(conn, BARRIERS, [])
+
+
+def change_barrier(conn, *, add=None, remove=None):
+    conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK,))
+    rows = barriers(conn)
+    if remove is not None:
+        kept = [b for b in rows if b["id"] != remove]
+        if len(rows) == len(kept):
+            raise HTTPException(404, "No such physical fence")
+        rows = kept
+    else:
+        name = add.name.strip()
+        if not name or any(b["name"].casefold() == name.casefold() for b in rows):
+            raise HTTPException(422, "Give this fence a unique name")
+        if len(rows) >= MAX_MARKS:
+            raise HTTPException(409, "Physical fence limit reached")
+        rows = [*rows, dict(id=uuid4().hex, name=name, line=add.model_dump(mode="json")["line"])]
+    set_meta(conn, BARRIERS, rows)
+    return rows

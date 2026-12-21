@@ -480,7 +480,7 @@ export class FenceTab {
     }
     out.push(this.stripCard());
     out.push(this.rotationCard());
-    if (saved.length && !viewOnly() && !this.rotationDraft && this.app.state.rotation?.state !== "running") {
+    if (!viewOnly() && !this.rotationDraft && !this.marks.adding && this.app.state.rotation?.state !== "running") {
       out.push(h("button", {disabled: this.app.snapshotStale, onclick: () => planPasture(this, saved)}, "Plan grazing from a pasture"));
     }
     out.push(h("h2", {}, "Paddocks"));
