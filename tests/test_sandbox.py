@@ -137,3 +137,21 @@ def test_engine_reclaims_expired_schemas_without_a_new_visitor(fresh_db):
         assert client.get("/api/state").json()["collars"][0]["name"] == "live"
         settings.sandbox = True
         assert client.get("/api/sandbox").status_code == 200
+
+
+def test_a_stopped_ranch_resumes_with_its_herd(fresh_db):
+    app = create_app(Settings(db=fresh_db, password="ranch-password", agent_token="agent-token",
+                              public=True, sandbox=True, tick_s=3600))
+    with TestClient(app, base_url="https://testserver") as client:
+        assert client.post("/api/sandbox", json={"preset": "demo"}).status_code == 201
+        assert client.post("/api/sandbox/resume", json={}).status_code == 409  # running ranches are left alone
+        db = app.state.db
+        with db.connection() as conn:
+            schema = conn.execute("UPDATE public.sandbox SET runner_state='error' RETURNING schema_name").fetchone()[
+                "schema_name"]
+        with db.connection(schema) as conn:
+            conn.execute("INSERT INTO collar (id, name) VALUES (1, 'kept')")
+        resumed = client.post("/api/sandbox/resume", json={})
+        assert resumed.status_code == 200, resumed.text
+        assert resumed.json()["state"] == "resting"
+        assert client.get("/api/state", headers=MINE).json()["collars"][0]["name"] == "kept"

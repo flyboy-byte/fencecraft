@@ -322,6 +322,10 @@ def create_app(settings: Settings) -> FastAPI:
     def reset_sandbox(body: sandbox.ResetIn, request: Request, d: Database = Depends(db)):
         return sandbox.reset(d, request, body, settings.sandbox_presets, collect=settings.demo_research)
 
+    @app.post("/api/sandbox/resume", dependencies=[Depends(sandbox_enabled)])
+    def resume_sandbox(request: Request, d: Database = Depends(db)):
+        return sandbox.resume(d, request)
+
     @app.post("/api/sandbox/research", dependencies=[Depends(sandbox_enabled)])
     def sandbox_consent(body: sandbox.ResearchConsent, request: Request, d: Database = Depends(db)):
         if not settings.demo_research:

@@ -17,7 +17,7 @@ const PRESETS = {
 const SANDBOX_STATUS = {
   awaiting_runner: "Waiting for the simulator", running: "Running", paused: "Paused",
   sleeping: "Waking ranch", resting: "Resting · waking ranch", empty: "No cattle", fast_forwarding: "Fast-forwarding",
-  finished: "This run has ended", resource_limited: "Waiting for server capacity", error: "Simulation stopped. Reset to try again.",
+  finished: "This run has ended", resource_limited: "Waiting for server capacity", error: "Simulation stopped after an error. Try again keeps your herd and history.",
   queued: "Waiting for a free simulator. Other ranches are using them", retrying: "Simulation hit a problem. Retrying",
 };
 const presetOptions = (selected) => Object.entries(PRESETS).map(([id, label]) =>
@@ -386,6 +386,7 @@ const app = {
           this.sandbox.state === "finished" ? SANDBOX_STATUS.finished
             : `Your simulated ranch · ${SANDBOX_STATUS[this.sandbox.state] ?? this.sandbox.state}`;
         $("sandbox-restart").hidden = this.sandbox.state !== "finished";
+        $("sandbox-resume").hidden = this.sandbox.state !== "error";
       }
       this.state = await api("state");
       this.snapshotAt = Date.now();
@@ -577,6 +578,15 @@ function showSandboxStart() {
   $("login").hidden = true;
   $("sandbox-start").hidden = false;
 }
+$("sandbox-resume").addEventListener("click", async (event) => {
+  event.currentTarget.disabled = true;
+  try {
+    await api("sandbox/resume", {});
+    toast("Restarting your ranch. It picks up where it stopped.");
+    await app.refresh(true);
+  } catch (e) { toast(e.message); }
+  finally { event.currentTarget.disabled = false; }
+});
 $("sandbox-restart").addEventListener("click", async () => {
   if (!confirm("Start a fresh run? This ranch's herd, fences and history are cleared.")) return;
   try {

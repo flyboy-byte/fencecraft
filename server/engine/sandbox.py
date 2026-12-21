@@ -315,6 +315,18 @@ def movement(db: Database, request: Request):
                 "drills_recent": get_meta(conn, "drills_done") or []}
 
 
+def resume(db: Database, request: Request) -> dict:
+    """Put a ranch the runner stopped after repeated failures back in the queue, herd and history kept. The runner
+    tries it once more; another failure stops it again."""
+    key = browser_hash(request)
+    with db.connection() as conn:
+        row = find(conn, key, lock=True)
+        if row["runner_state"] != "error":
+            raise HTTPException(409, "This ranch is not stopped")
+        conn.execute("UPDATE public.sandbox SET runner_state='resting', last_seen=now() WHERE browser_hash=%s", (key,))
+        return describe({**row, "runner_state": "resting"})
+
+
 def reset(db: Database, request: Request, body: ResetIn, presets, *, collect: bool = False) -> dict:
     key = browser_hash(request)
     with db.connection() as conn:
