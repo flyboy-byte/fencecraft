@@ -89,7 +89,7 @@ export class RanchMap {
 
   layers() {
     const m = this.map;
-    for (const id of ["heat", "land", "lanes", "paddocks", "archive", "groups", "fence", "next", "zone", "dest", "then", "draft", "track", "marks", "across", "truth-links", "truth", "guide", "animals",
+    for (const id of ["heat", "land", "lanes", "barriers", "paddocks", "archive", "groups", "fence", "next", "zone", "dest", "then", "draft", "track", "marks", "across", "truth-links", "truth", "guide", "animals",
       "selected", "shocks"]) m.addSource(id, { type: "geojson", data: EMPTY });
     for (const kind of Object.keys(MARK_KINDS)) m.addImage(`mark-${kind}`, markIcon(kind), { pixelRatio: 2 });
     const add = (id, type, source, paint, extra = {}) => m.addLayer({ id, type, source, paint, ...extra });
@@ -124,6 +124,8 @@ export class RanchMap {
     add("track", "line", "track", { "line-color": "#3b2f8f", "line-width": 2, "line-opacity": 0.85 });
     add("track-points", "circle", "track", { "circle-radius": 2.5, "circle-color": "#3b2f8f" },
       { filter: ["==", ["geometry-type"], "Point"] });
+    add("physical-casing", "line", "barriers", {"line-color": "#fff", "line-width": 5});
+    add("physical-line", "line", "barriers", {"line-color": "#582b17", "line-width": 3, "line-dasharray": [3, 1]});
     add("marks", "symbol", "marks", { "icon-opacity": ["case", ["get", "pending"], 0.65, 1] },
       { layout: { "icon-image": ["concat", "mark-", ["get", "kind"]], "icon-allow-overlap": true } });
     add("selected", "circle", "selected", { "circle-radius": 13, "circle-color": "rgba(0,0,0,0)",

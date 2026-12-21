@@ -539,6 +539,7 @@ def create_app(settings: Settings) -> FastAPI:
                              "JOIN fence f USING (version) JOIN collar c ON c.id=a.collar_id AND NOT c.retired "
                              "GROUP BY f.version ORDER BY f.seq").fetchall()]}
             marked = marks.listed(conn)
+            barriers = marks.barriers(conn)
             herd_groups = groups.listed(conn)
             saved = paddocks.listed(conn, now)
             lanes = moves.listed_lanes(conn)
@@ -548,7 +549,7 @@ def create_app(settings: Settings) -> FastAPI:
             trained = training.status(conn)
             land = marks.land(conn)
             fit_days = chute.fit_days(conn)
-        return {"ranch_time": now, "collars": collars, "fence": fence, "marks": marked, "paddocks": saved, "lanes": lanes, "move": move, "strip": strip, "rotation": rot,
+        return {"ranch_time": now, "collars": collars, "fence": fence, "marks": marked, "barriers": barriers, "paddocks": saved, "lanes": lanes, "move": move, "strip": strip, "rotation": rot,
                 "training": trained, "groups": herd_groups, "fit_check_days": fit_days,
                 "land": land, "alerts_open": n_alerts,
                 "report_interval_min": cfg["settings"]["report_interval_min"] if cfg else Config(1).report_interval_min,
@@ -575,6 +576,16 @@ def create_app(settings: Settings) -> FastAPI:
     def delete_mark(mark_id: int, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
             marks.remove(conn, mark_id)
+
+    @app.post("/api/barriers", status_code=201, dependencies=[Depends(ranch_owner)])
+    def add_barrier(body: marks.BarrierIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            return marks.change_barrier(conn, add=body)
+
+    @app.delete("/api/barriers/{barrier_id}", dependencies=[Depends(ranch_owner)])
+    def delete_barrier(barrier_id: str, d: Database | SandboxDatabase = Depends(ranch_db)):
+        with d.connection() as conn:
+            return marks.change_barrier(conn, remove=barrier_id)
 
     # ---- saved paddocks (engine/paddocks.py, #90). Saving one sends nothing; "send" puts the herd in it at once. ----
     @app.get("/api/paddocks", dependencies=app_api)

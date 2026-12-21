@@ -1,7 +1,12 @@
 # Ranch planner: scope
 
 2026-12-18. First working slice in the Fence tab, under "Plan grazing from a pasture".
-Save or import an outline first. Use Split along any real fences before planning.
+Save or import an outline first. Under Water, gates and marks, choose + Physical fence. Tap both ends of a straight
+segment and name it. Dashed brown lines are shared ranch planning records. Mark bends as separate
+segments. A line crossing the interior blocks preview and saving, even if it has a gate mark.
+Split along a listed line only if the full straight cut makes sense. It extends past both posts
+and changes the saved pasture after you name the pieces. Plan each side separately.
+These lines do not change saved rotations, simulator movement, or manual fence sends.
 Choose days per stay and rest to preview up to 24 equal-area strips on two axes, and wedges round a trough. Try up to three eligible troughs nearest the middle.
 Start at the warning zone plus 20 m and try larger shared hubs when wedges pinch. Prefer the smallest
 valid trial radius. Limit hubs to 10% of the pasture and keep the full circle inside (Codex proposal).
@@ -19,7 +24,7 @@ Saving retains the source, adds ordinary paddocks in one transaction and opens a
 rotation in the editor. Start separately after reviewing the route. Cancelling the rotation does
 not remove saved paddocks. No change is made to an active fence.
 
-The wider design below remains a proposal. Stored physical fence lines, routing around obstacles
+The wider design below remains a proposal. Automatic gate routing, import of physical lines
 and simulator scores are still open. The direction is LEANING (owner: "we need to just work toward that"); the details are PROPOSED (Claude).
 Where it came from: [a rancher who ordered Monil](../../docs/interviews/2026-12-16-monil-buyer.md).
 

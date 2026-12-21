@@ -7,7 +7,7 @@ import math
 
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from shapely.geometry import Point, Polygon, box
+from shapely.geometry import LineString, Point, Polygon, box
 from shapely.geometry.polygon import orient
 
 from . import fences, marks, moves, paddocks, strips
@@ -223,11 +223,25 @@ def _rank(draft):
 
 
 
+def crossing_lines(row, barriers):
+    # Ignore only the rounding sliver from a seven-decimal split along this same line.
+    to, _ = strips._frame(row["rings"])
+    interior = strips._paddock_area(row["rings"], to).buffer(-0.02)
+    return [b for b in barriers if LineString([to(p) for p in b["line"]]).intersects(interior)]
+
+
 def plan(conn, pid, body):
     if body.approve:
         conn.execute("SELECT pg_advisory_xact_lock(%s)", (paddocks.LOCK,))
+        conn.execute("SELECT pg_advisory_xact_lock(%s)", (marks.LOCK,))
         conn.execute("LOCK TABLE mark IN SHARE MODE")  # keep water stable through the save
     row = paddocks.get(conn, pid)
+    blocked = crossing_lines(row, marks.barriers(conn))
+    if blocked:
+        if body.approve:
+            raise HTTPException(409, "A physical fence crosses this pasture. Preview again before saving.")
+        return dict(drafts=[], barriers=blocked, problems=[
+            "Physical fencing crosses this pasture. Check the map and split it first. A gate mark does not open a route."])
     result = preview(row, body, marks.waters(conn), fences.audio_scale(conn), marks.land(conn))
     if not body.approve:
         return result

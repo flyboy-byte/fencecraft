@@ -57,7 +57,8 @@ export class Marks {
   tap(point) {
     if (!this.adding) return false;
     document.activeElement?.blur(); // or the panel would not redraw with the name field focused
-    this.adding.point = point;
+    if (this.adding.kind === "barrier" && !this.adding.start) this.adding.start = point;
+    else this.adding.point = point;
     this.changed();
     return true;
   }
@@ -83,6 +84,13 @@ export class Marks {
     if (this.saving) return;
     this.saving = true;
     try {
+      if (kind === "barrier") {
+        const rows = await api("barriers", {name: name.trim(), line: [this.adding.start, point]});
+        this.app.state.barriers = rows;
+        this.adding = null;
+        toast("Physical fence saved for planning");
+        return;
+      }
       const mark = await api("marks", { kind, name, lon: point[0], lat: point[1] });
       this.app.state.marks = [...this.list(), mark];
       this.adding = null;
@@ -108,9 +116,20 @@ export class Marks {
     this.app.map.note([mark.lon, mark.lat], markTitle(mark));
   }
 
+  async removeBarrier(b) {
+    if (!confirm("Remove " + b.name + " from planning? This will not change any saved paddock.")) return;
+    try {
+      const rows = await api("barriers/" + b.id, undefined, "DELETE");
+      this.app.state.barriers = rows;
+      this.changed();
+    } catch (error) { toast(error.message); }
+  }
+
   card() {
     const list = this.list(), adding = this.adding, may = canMark();
-    if (!may && !list.length) return null;
+    const barriers = this.app.state?.barriers ?? [];
+    const physical = adding?.kind === "barrier";
+    if (!may && !list.length && !barriers.length) return null;
     return h("section", { class: "marks" },
       h("h2", {}, "Water, gates and marks"),
       list.length ? h("div", { class: "list" }, list.map((m) => h("div", { class: "item" },
@@ -121,14 +140,19 @@ export class Marks {
           h("button", { class: "ghost small", onclick: () => this.show(m), "aria-label": `Show ${markTitle(m)} on map` }, "Map"),
           may && h("button", { class: "ghost small bad", onclick: () => this.remove(m), "aria-label": `Delete ${markTitle(m)}` }, "Delete")))))
         : h("p", { class: "muted" }, "Nothing marked yet. With water marked, a fence that leaves it out says so."),
+      barriers.map(b => h("div", {class: "row"}, h("span", {class: "grow"}, "Fence · " + b.name),
+        h("button", {class: "small", onclick: () => this.app.map.reveal(b.line[0], 0, 15)}, "Map"),
+        may && h("button", {class: "small bad", onclick: () => this.removeBarrier(b)}, "Remove"))),
+      may && !adding && h("button", {onclick: () => this.start("barrier")}, "+ Physical fence"),
       may && (adding ? h("div", { class: "card" },
-        h("b", {}, adding.point ? "Tap again to move it" : `Tap the map where the ${adding.kind === "other" ? "mark goes"
+        h("b", {}, physical ? (adding.start ? "Tap the other end. Tap again to adjust it." : "Tap the first fence post on the map.")
+          : adding.point ? "Tap again to move it" : `Tap the map where the ${adding.kind === "other" ? "mark goes"
           : `${adding.kind} is`}`),
-        h("label", { class: "field" }, "Name", h("input", { maxlength: 40, value: adding.name, placeholder: "optional",
+        h("label", { class: "field" }, "Name", h("input", { maxlength: 40, value: adding.name, placeholder: physical ? "Required" : "optional",
           oninput: (e) => { adding.name = e.target.value; } })),
         h("div", { class: "row" },
           h("button", { class: "primary grow", disabled: !adding.point || this.saving,
-            onclick: () => this.save() }, "Save mark"),
+            onclick: () => this.save() }, physical ? "Save physical fence" : "Save mark"),
           h("button", { onclick: () => this.cancel() }, "Cancel")))
         : h("div", { class: "chips" }, Object.entries(MARK_KINDS).map(([kind, k]) =>
           h("button", { onclick: () => this.start(kind) }, `+ ${k.label}`)))),

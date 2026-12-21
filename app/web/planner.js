@@ -94,6 +94,16 @@ export function planPasture(tab, saved) {
     try {
       const response = await api(url, args);
       results.append(h("p", {class: "muted"}, "North is up. Blue dots show water. Saving adds paddocks and keeps the original. No fence is sent."));
+      for (const b of response.barriers ?? []) {
+        results.append(h("button", {onclick: () => {
+          const source = saved.find(p => p.id === Number(pasture.value));
+          if (!source || !confirm("Split " + source.name + " along " + b.name
+            + "? The cut extends through the entire pasture. This changes the saved paddock after you name both pieces.")) return;
+          dialog.close();
+          tab.app.splitting = {id: source.id, name: source.name, pts: [b.line[0]]};
+          tab.app.splitTap(b.line[1]);
+        }}, "Split along " + b.name));
+      }
       for (const draft of response.drafts) {
         results.append(h("h3", {}, draft.label), diagram(draft),
           h("p", {}, draft.cells.length + " stays × " + draft.days + " days · " + draft.rest + " days off if repeated"),

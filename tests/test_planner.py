@@ -40,6 +40,7 @@ def test_no_implicit_write_and_recheck(monkeypatch):
     conn = Mock()
     water = list(WATER)
     monkeypatch.setattr(planner.marks, "waters", lambda _: water)
+    monkeypatch.setattr(planner.marks, "barriers", lambda _: [])
     monkeypatch.setattr(planner.marks, "land", lambda _: None)
     monkeypatch.setattr(planner.paddocks, "get", lambda *_: ROW)
     monkeypatch.setattr(fences, "audio_scale", lambda _: 10)
@@ -151,3 +152,50 @@ def test_water_lane_never_bridges_a_keepout():
     result = planner.preview(ROW | dict(rings=[OUTLINE, hole]), planner.PlanIn(days=4, rest=28, lanes=True),
                              [dict(lon=-106.998, lat=34.004)], 10, None)
     assert not any(d["label"] == "West to east with water lane" for d in result["drafts"])
+
+
+def test_physical_fence_blocks_stale_approval_and_allows_split_edge(monkeypatch):
+    from engine import marks
+    conn = Mock()
+    meta = {}
+    monkeypatch.setattr(marks, "get_meta", lambda _, k, default=None: meta.get(k, default))
+    monkeypatch.setattr(marks, "set_meta", lambda _, k, v: meta.update({k: v}))
+    monkeypatch.setattr(marks, "waters", lambda _: WATER)
+    monkeypatch.setattr(planner.paddocks, "get", lambda *_: ROW)
+    monkeypatch.setattr(fences, "audio_scale", lambda _: 10)
+    add = Mock()
+    monkeypatch.setattr(planner.paddocks, "add", add)
+    key = planner.plan(conn, 1, BODY)["drafts"][0]["key"]
+    line = [[-106.996, 34], [-106.996, 34.008]]
+    barrier = marks.BarrierIn(name="Division", line=line)
+    rows = marks.change_barrier(conn, add=barrier)
+    assert planner.plan(conn, 1, BODY)["barriers"] == rows
+    assert planner.plan(conn, 1, BODY)["drafts"] == []
+    with pytest.raises(HTTPException) as err:
+        planner.plan(conn, 1, BODY.model_copy(update={"approve": key}))
+    assert err.value.status_code == 409
+    add.assert_not_called()
+    west = ROW | dict(rings=[[OUTLINE[0], *line, OUTLINE[-1]]])
+    assert not planner.crossing_lines(west, rows)
+    with pytest.raises(HTTPException):
+        marks.change_barrier(conn, add=barrier)
+    assert not marks.change_barrier(conn, remove=rows[0]["id"])
+    assert planner.plan(conn, 1, BODY)["drafts"]
+    with pytest.raises(ValueError):
+        marks.BarrierIn(name="Short", line=[line[0], line[0]])
+
+
+def test_physical_fence_roundtrip(fresh_db):
+    from fastapi.testclient import TestClient
+    from engine.api import create_app
+    from engine.config import Settings
+    from test_engine import login
+    settings = Settings(db=fresh_db, password="ranch-password", agent_token="agent-token-123", tick_s=3600)
+    with TestClient(create_app(settings)) as client:
+        headers = login(client)
+        payload = dict(name="East", line=[OUTLINE[0], OUTLINE[2]])
+        response = client.post("/api/barriers", json=payload, headers=headers)
+        assert response.status_code == 201
+        assert client.get("/api/state", headers=headers).json()["barriers"] == response.json()
+        bid = response.json()[0]["id"]
+        assert client.delete("/api/barriers/" + bid, headers=headers).json() == []
