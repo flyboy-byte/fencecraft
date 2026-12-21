@@ -2,7 +2,7 @@
 # The whole release, in one command, from any session:
 #   tools/release.sh "what changed"        # check HEAD in a clean worktree, then deploy it (ssh flyboybyte)
 #   tools/release.sh --check-only          # the same check, no deploy
-# Needs: a clean main level with origin, .venv, Docker, runs/zephyr and runs/opencollar-de11033, ~11 minutes.
+# Needs: a clean main level with origin, .venv, Docker, runs/zephyr and runs/opencollar-de11033, ~6-13 minutes.
 set -euo pipefail
 note=${1:?usage: tools/release.sh \"what changed\" | --check-only}
 repo=$(cd "$(dirname "$0")/.." && pwd)
