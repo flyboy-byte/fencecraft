@@ -218,12 +218,13 @@ void Collar::handle_gnss(uint64_t now) {
   GnssFix f;
   bool fresh = hal_->gnss_poll(f);
   if (fresh && f.valid) {
+    now = hal_->now_ms();  // sample time can be newer than the wake timestamp
     fix_ = f;
     const bool first = !have_time_;
     have_time_ = true;
     if (first) date_untimed();
     if (f.hdop < 5.0f) {
-      last_good_fix_ms_ = now;
+      last_good_fix_ms_ = f.at_ms;
       gps_lost_sent_ = false;
     }
     if (fence_.valid) {
@@ -686,6 +687,7 @@ uint64_t Collar::wake() {
   uint64_t now = hal_->now_ms();
   if (hal_->imu_moved()) last_motion_ms_ = now;
   handle_gnss(now);
+  now = hal_->now_ms();  // a fix may have arrived during this wake
   maybe_switch_fence(now);
   if (cfg_until_ && now >= cfg_until_) {
     load_config();

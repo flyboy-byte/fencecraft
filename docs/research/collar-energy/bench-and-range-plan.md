@@ -74,7 +74,7 @@ phase-1 bench plan already allows stock Meshtastic for checks like this; it neve
 Our own firmware then repeats the key numbers on the Wio (and on the T096, which our firmware now builds for).
 
 ## Software before the boards arrive
-1. **Time to first fix on the Wio** (PR #147): `gps on`, then `gps` alone says how many seconds the first fix took,
+1. **Time to first fix on the Wio** (PR #147): `gps on`, then `gps` alone reports milliseconds until the first valid driver callback,
    with satellites and HDOP (collar README, step 5).
 2. **`tools/ina219_log.py`** (done): CSV of mA, battery volts and running mAh, a summary line a minute.
 3. **`options.py` takes measured inputs** for each board (after the bench): tracking mA, asleep mA, the A3 curve.

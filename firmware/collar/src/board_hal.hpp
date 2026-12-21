@@ -11,6 +11,7 @@
 //   the GPS track instead (identity motion_mode 1, #54).
 // - no solar voltage sense: solar_mv() reports 5000 while the charger says it is charging, as the simulator does.
 #pragma once
+#include "fix_window.hpp"
 #include <zephyr/device.h>
 #include <zephyr/drivers/lora.h>
 #include <zephyr/drivers/pwm.h>
@@ -70,7 +71,7 @@ class BoardHal final : public op::CollarHal, public op::RadioHal, public op::Sti
 
   // Called from driver callbacks (other contexts)
   void on_rx(const uint8_t* data, uint16_t size, int16_t rssi, int8_t snr);
-  void on_fix();
+  FixWindow fix_window() const;
 
   // Bits of failed_
   enum Part : uint32_t { P_LORA = 1, P_GNSS = 2, P_GNSS_PM = 4, P_BUZZER = 8, P_VBATT = 16, P_CHARGER = 32,
@@ -83,7 +84,6 @@ class BoardHal final : public op::CollarHal, public op::RadioHal, public op::Sti
 
   struct nvs_fs nvs_ {};
   uint32_t failed_ = 0;
-  bool gnss_on_ = false;
   bool rx_running_ = false;
   bool radio_tx_mode_ = false;
   uint64_t tx_end_ = 0, rx_from_ = 0, rx_until_ = 0;
@@ -99,7 +99,6 @@ class BoardHal final : public op::CollarHal, public op::RadioHal, public op::Sti
   uint32_t arm_period_ns_ = 0;     // ARM period now set, 0 = held low
   bool arm_on_ = false;
   void arm_wave(uint32_t store_mv);
-  uint32_t delivered_fix_ = 0;
 };
 
 }  // namespace fc
