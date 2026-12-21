@@ -84,10 +84,12 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
 8. **App polish, screen by screen** (390 and 412 px): cow sheet, Move herd, private-ranch start and 412 px still to walk.
 ## Open, smaller
 - `tests/test_e2e.py::test_sim_agent_engine` failed once in the full check (2026-12-21, machine busy with another build), passed alone and on the rerun. Watch for it.
-- **Board prep left from Codex's handoff (#181, merged 2026-12-21 with PRs #158-#179):** `docs/audits/codex-claude-board-handoff-2026-12-20.md`.
-  F1 part done: a collar takes `provision` only when blank and waiting at boot. F2 done: each build variant has its own folder and
-  a labelled image in `runs/images/` (`tools/bench-pair.md`). Open: F1's refusal tests and a read-only build summary; F3, the database test for a
-  fix taken before the final fence switches on; F4, base recovery on hardware. #180 (pulse-board copyleft) is a draft for the owner, not merged.
+- **Board prep from Codex's handoff (#181, 2026-12-21):** `docs/audits/codex-claude-board-handoff-2026-12-20.md`. Done in software:
+  a collar takes `provision` only when blank and waiting at boot, with refusal tests for the pairing tool (F1); each build variant has
+  its own folder and a labelled image in `runs/images/` (F2, `tools/bench-pair.md`); a position sent inside after the final fence
+  but before it switches on counts toward finishing a guided move, an older one or one without GPS doesn't (F3, test only). Left
+  for the boards: the firmware's own refusals on a Wio and T096, five real collars through the Check collars screen, and base recovery
+  over LTE (F4). #180 (pulse-board copyleft) stays a draft (owner, 2026-12-21).
 - **Ranch planner (LEANING, owner 2026-12-16: "we need to just work toward that"):** give it the map, the real fences and how you graze; it drafts the
   paddocks and schedule to adjust and approve. First slice: preview equal-area strips from one saved pasture and review an editable rotation. Remaining scope: [`server/docs/ranch-planner.md`](server/docs/ranch-planner.md).
 - **Ranch data for tuning moves (2026-12-16):** `tools/vps-pull.sh`, then `tools/ranch_moves.py`. First pull: 13 moves, 7 guided to the end, on

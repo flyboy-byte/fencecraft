@@ -55,3 +55,41 @@ def test_failed_readback_is_not_success(tmp_path):
     with pytest.raises(ValueError):
         provision(port, dict(role="collar", target="wio_tracker_l1", failed=0, state="ready"), args, lambda _: KEY)
     assert json.loads(args.record.read_text())["outcome"] == "attempt"
+
+
+READY = dict(role="collar", target="wio_tracker_l1", failed=0, state="ready")
+
+
+def test_a_running_collar_refusing_is_not_success(tmp_path):
+    """The firmware refuses `provision` unless blank and waiting at boot (Codex #181 F1): that is a failure, never a pair."""
+    args = setup_pair(tmp_path)
+    port = Mock(serial_number=None)
+    port.readline.return_value = b"error: not waiting to be paired (already provisioned or still starting)"
+    with pytest.raises(ValueError, match="refused"):
+        provision(port, READY, args, lambda _: KEY)
+    assert [json.loads(r)["outcome"] for r in args.record.read_text().splitlines()] == ["attempt"]
+
+
+def test_no_reply_is_unknown_not_success(tmp_path, monkeypatch):
+    clock = iter(range(0, 100, 2))
+    monkeypatch.setattr("tools.bench_pair.time.monotonic", lambda: next(clock))
+    args = setup_pair(tmp_path)
+    port = Mock(serial_number=None)
+    port.readline.return_value = b""
+    with pytest.raises(ValueError, match="no confirmation"):
+        provision(port, READY, args, lambda _: KEY)
+    assert [json.loads(r)["outcome"] for r in args.record.read_text().splitlines()] == ["attempt"]
+
+
+@pytest.mark.parametrize("change, key", [(dict(collar=1), KEY), (dict(net=0), KEY), (dict(gps_done=False), KEY),
+                                         ({}, "not-a-key"), ({}, KEY[:-2])])
+def test_bad_input_writes_nothing(tmp_path, change, key):
+    args = setup_pair(tmp_path)
+    args.base = 1
+    for k, v in change.items():
+        setattr(args, k, v)
+    port = Mock()
+    with pytest.raises(ValueError):
+        provision(port, READY, args, lambda _: key)
+    port.write.assert_not_called()
+    assert not args.record.exists()

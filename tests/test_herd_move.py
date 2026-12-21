@@ -519,3 +519,30 @@ def test_guided_destination_needs_current_herd_evidence(monkeypatch, total, outs
     end.assert_called_once()
     rows.clear()
     assert not moves._guide(conn, plan, now)
+
+
+def test_an_inside_fix_before_the_switch_counts_once_the_new_fence_runs(monkeypatch):
+    """Codex #181 F3: a collar reports inside after the final fence was sent, then switches to it with no new position.
+    That position was taken after the send, inside the new paddock, so it counts: the move completes. A fix from before
+    the send never counts, and neither does one whose report lost GPS (last_status newer than last_fix)."""
+    now = T0 + HOUR
+    sent = now - 600
+    plan = dict(dest=11, begin=T0, destination=[NEW], close_at=.9, zone_width_m=15,
+                mode="guide", final_sent_at=sent, steps=3)
+    row = dict(id=1, name="Cow1", lat=LAT + IN_NEW[1], lon=LON + AT_THE_GATE[0], last_fix=sent + 30, last_rx=now,
+               last_status=sent + 30, own=None, since=None, fence_running=10)
+    conn = Mock()
+    conn.execute.side_effect = lambda sql, *args: Mock(**{"fetchall.return_value": [] if "FROM report" in sql else [row]})
+    monkeypatch.setattr(moves, "_interval", lambda _: 600)
+    end = Mock()
+    monkeypatch.setattr(moves, "_end", end)
+    assert not moves._guide(conn, plan, now)  # still on the old fence
+    assert "waiting for 1 collar" in plan["reason"]
+    row["fence_running"] = 11  # the switch event: no new position with it
+    for fix, status in ((sent - 30, sent - 30), (sent + 30, sent + 200)):
+        row.update(last_fix=fix, last_status=status)
+        assert not moves._guide(conn, plan, now)
+        assert "without a current position" in plan["reason"]
+    row.update(last_fix=sent + 30, last_status=sent + 30)
+    assert moves._guide(conn, plan, now)
+    end.assert_called_once()
