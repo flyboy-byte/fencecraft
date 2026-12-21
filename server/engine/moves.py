@@ -418,6 +418,24 @@ HERD_CONFIRM = 2 / 3  # share of the move's collars running a guided step before
 # (owner chose waiting for the herd, 2026-12-11; two thirds PROPOSED, Claude: one lost radio in three doesn't stall it)
 
 
+def _arrival_note(conn, plan, cows, reports):
+    """After confirmation only, say which destination fixes were also in the previous fence."""
+    if plan.get("previous") is None:
+        return ""
+    # The guide and tally take separate snapshots. Don't describe a different set of fixes.
+    if {c["id"]: c["last_fix"] for c in cows} != {r["id"]: r["last_fix"] for r in reports}:
+        return ""
+    old = conn.execute("SELECT rings FROM fence WHERE version=%s", (plan["previous"],)).fetchone()
+    if not old:
+        return ""
+    spec, area = _shape(old["rings"])
+    shared = sum(_inside(spec, area, c) for c in cows)
+    if not shared:
+        return ""
+    return (f" {shared} of {len(cows)} reported positions fell on ground shared with the previous paddock."
+            " Check whether the herd reached fresh grass.")
+
+
 def _guide(conn, plan: dict, now: int) -> bool:
     """One look at a guided move (guide.py). True when it finished."""
     # ORDER BY id: the push fence's choices must not depend on where rows sit on disk (2026-12-12: a new collar column
@@ -439,7 +457,10 @@ def _guide(conn, plan: dict, now: int) -> bool:
             if missing:
                 plan["reason"] = "Final fence running. Waiting for the herd: " + "; ".join(missing) + "."
                 return False
-            _end(conn, plan, "complete", f"Guided in: every collar runs the new fence and reported inside after {plan['steps'] + 1} steps.")
+            steps = plan["steps"] + 1
+            reason = (f"Guided in after {steps} {'step' if steps == 1 else 'steps'}. "
+                      "Every collar runs the new fence and reported inside.")
+            _end(conn, plan, "complete", reason + _arrival_note(conn, plan, cows, t["cows"]))
             return True
         plan["reason"] = (f"Final fence sent: waiting for {left} collar{'s' if left != 1 else ''} to run it."
                           if left else "Waiting for the remaining cattle to catch up.")

@@ -546,3 +546,35 @@ def test_an_inside_fix_before_the_switch_counts_once_the_new_fence_runs(monkeypa
     row.update(last_fix=sent + 30, last_status=sent + 30)
     assert moves._guide(conn, plan, now)
     end.assert_called_once()
+
+
+def test_guide_reports_shared_ground_only_after_confirmation(monkeypatch):
+    now = T0 + HOUR
+    plan = dict(dest=11, previous=8, begin=T0, destination=[NEW], close_at=.9, zone_width_m=15,
+                mode="guide", final_sent_at=now - 60, steps=2)
+    rows = [dict(id=i, name=f"Cow{i}", lat=LAT + .0015, lon=LON + x, last_fix=now, last_rx=now,
+                 last_status=now, own=None, since=None, fence_running=11)
+            for i, x in enumerate((.0035, .0045, .0055))]
+    # First two points are within the old boundary. Its keep-out excludes the second.
+    source = [box(0, .005), box(.0042, .0048, .001, .002)]
+    conn = Mock()
+
+    def query(sql, args=None):
+        if "SELECT rings FROM fence" in sql:
+            assert args == (8,)
+            return Mock(**{"fetchone.return_value": {"rings": source}})
+        return Mock(**{"fetchall.return_value": [] if "FROM report" in sql else rows})
+
+    conn.execute.side_effect = query
+    monkeypatch.setattr(moves, "_interval", lambda _: 600)
+    end = Mock()
+    monkeypatch.setattr(moves, "_end", end)
+    rows[0]["last_fix"] = now - 150
+    assert not moves._guide(conn, plan, now)
+    end.assert_not_called()
+    rows[0]["last_fix"] = now
+    assert moves._guide(conn, plan, now)
+    assert "1 of 3 reported positions" in end.call_args.args[-1]
+    assert not moves._arrival_note(conn, plan, rows, rows[1:])
+    source[:] = [OLD]
+    assert not moves._arrival_note(conn, plan, rows, rows)
