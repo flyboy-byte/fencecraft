@@ -5,8 +5,12 @@
 //
 // Provision once on the console (kept in settings):  fc provision http://HOST:PORT TOKEN
 // With CONFIG_FC_RADIO_TCP (native_sim):            fc radio HOST:PORT
+// With a cellular modem, the SIM's network name:    fc apn NAME
 // fc status prints the state.
 #include <zephyr/device.h>
+#if defined(CONFIG_MODEM_CELLULAR)
+#include <zephyr/drivers/cellular.h>
+#endif
 #include <zephyr/drivers/flash.h>
 #include <zephyr/drivers/uart.h>
 #include <zephyr/kernel.h>
@@ -35,14 +39,14 @@ namespace {
 
 // ---------------------------------------------------------------- provisioning
 
-char g_url[128], g_token[128], g_radio[64];
+char g_url[128], g_token[128], g_radio[64], g_apn[64];
 K_SEM_DEFINE(g_provisioned, 0, 1);
 
 int fc_set(const char* key, size_t len, settings_read_cb read_cb, void* cb_arg) {
   char* dst = !std::strcmp(key, "url") ? g_url : !std::strcmp(key, "token") ? g_token
-              : !std::strcmp(key, "radio") ? g_radio : nullptr;
+              : !std::strcmp(key, "radio") ? g_radio : !std::strcmp(key, "apn") ? g_apn : nullptr;
   if (!dst) return -ENOENT;
-  if (len >= 64 && dst == g_radio) return -EINVAL;
+  if (len >= 64 && (dst == g_radio || dst == g_apn)) return -EINVAL;
   if (len >= 128) return -EINVAL;
   const ssize_t n = read_cb(cb_arg, dst, len);
   if (n < 0) return int(n);
@@ -80,6 +84,27 @@ int cmd_radio(const struct shell* sh, size_t, char** argv) {
   std::snprintf(g_radio, sizeof g_radio, "%s", argv[1]);
   shell_print(sh, "ok: radio %s", g_radio);
   if (g_url[0]) k_sem_give(&g_provisioned);
+  return 0;
+}
+
+// Goes into a modem command between quotes, so only what an APN may hold: letters, digits, dot, hyphen, underscore.
+int cmd_apn(const struct shell* sh, size_t, char** argv) {
+  const size_t n = std::strlen(argv[1]);
+  bool ok = n > 0 && n < sizeof g_apn;
+  for (size_t i = 0; ok && i < n; ++i) {
+    const char c = argv[1][i];
+    ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '-' || c == '_';
+  }
+  if (!ok) {
+    shell_error(sh, "usage: fc apn NAME (from the SIM's provider)");
+    return -EINVAL;
+  }
+  if (settings_save_one("fc/apn", argv[1], n)) {
+    shell_error(sh, "couldn't save");
+    return -EIO;
+  }
+  std::snprintf(g_apn, sizeof g_apn, "%s", argv[1]);
+  shell_print(sh, "ok: apn %s, used from the next restart", g_apn);
   return 0;
 }
 
@@ -330,6 +355,7 @@ int cmd_status(const struct shell* sh, size_t, char**) {
   shell_print(sh, "engine %s, radio %s, clock %s", g_url[0] ? g_url : "(not set)",
               IS_ENABLED(CONFIG_FC_RADIO_TCP) ? (g_radio[0] ? g_radio : "(not set)") : "uart",
               utc_now() ? "from the engine" : "not yet");
+  if (g_apn[0]) shell_print(sh, "apn %s", g_apn);
   if (!g_store_ptr || !g_sync) return 0;
   const auto& st = g_sync->stats();
   const opb::Store::Usage u = g_store_ptr->usage();
@@ -343,6 +369,7 @@ int cmd_status(const struct shell* sh, size_t, char**) {
 
 SHELL_STATIC_SUBCMD_SET_CREATE(fc_cmds,
                                SHELL_CMD_ARG(provision, NULL, "http://HOST:PORT TOKEN", cmd_provision, 3, 0),
+                               SHELL_CMD_ARG(apn, NULL, "NAME: the SIM's network name", cmd_apn, 2, 0),
                                SHELL_CMD_ARG(radio, NULL, "HOST:PORT (radio over TCP)", cmd_radio, 2, 0),
                                SHELL_COND_CMD(CONFIG_FC_RADIO_TCP, hang, NULL, "stop the main loop (watchdog test)", cmd_hang),
                                SHELL_CMD(status, NULL, "state of the base", cmd_status), SHELL_SUBCMD_SET_END);
@@ -377,6 +404,13 @@ int main() {
     return 0;
   }
 #if defined(CONFIG_NET_L2_PPP)
+#if defined(CONFIG_MODEM_CELLULAR)
+  // The driver takes an APN only before it dials. None saved: the build's own (CONFIG_MODEM_CELLULAR_APN).
+  if (g_apn[0]) {
+    const int err = cellular_set_apn(DEVICE_DT_GET(DT_ALIAS(modem)), g_apn);
+    if (err && err != -EALREADY) printk("fencecraft base: the modem refused apn %s (%d)\n", g_apn, err);
+  }
+#endif
   // A cellular modem: bring its PPP link up; requests fail and back off until it is connected.
   if (struct net_if* ppp = net_if_get_first_by_type(&NET_L2_GET_NAME(PPP))) net_if_up(ppp);
 #endif

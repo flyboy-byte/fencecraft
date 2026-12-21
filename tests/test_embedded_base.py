@@ -328,6 +328,10 @@ def test_a_hung_base_restarts_itself(tmp_path):
         wait_for(lambda: "fencecraft base: store" in log(), what="the main loop")
         time.sleep(7)  # longer than the watchdog: fed, it leaves a healthy base alone, engine and radio both down
         assert "hung" not in log() and base.proc.poll() is None
+        base.proc.stdin.write(b"fc apn bad;name\nfc apn iot.1nce.net\nfc status\n")
+        base.proc.stdin.flush()
+        wait_for(lambda: "\napn iot.1nce.net" in log(), what="the saved APN")
+        assert "usage: fc apn" in log()
         base.proc.stdin.write(b"fc hang\n")
         base.proc.stdin.flush()
         wait_for(lambda: "fencecraft base: hung, restarting" in log(), what="the watchdog")

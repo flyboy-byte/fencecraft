@@ -21,8 +21,8 @@ tools/build_base_host.sh rak5010             # this app for an nRF52840 + BG95 L
 ```
 On native_sim, `runs/zephyr/build-base_host-ns/zephyr/zephyr.exe --flash=base.bin` starts it. The console is on
 stdin/stdout. Provision it once there:
-`fc provision http://HOST:PORT TOKEN` and `fc radio HOST:PORT` (for the simulator's `--base-port`). `fc status`
-shows its state. On a board the same commands go over the USB console. Periodic status also logs cumulative HTTP
+`fc provision http://HOST:PORT TOKEN` and `fc radio HOST:PORT` (for the simulator's `--base-port`). `fc apn NAME` sets the SIM's
+network name (saved, used from the next restart). `fc status` shows its state. On a board the same commands go over the USB console. Periodic status also logs cumulative HTTP
 request and response bytes since boot. Partial exchanges count. Compare those deltas with IP interface and SIM usage
 before choosing a data plan. The host harness emits the same counters with `--status-every 60`.
 
@@ -42,7 +42,7 @@ before choosing a data plan. The host harness emits the same counters with `--st
   buffers it overflows RAM (by 29,652 B, measured with the distro GCC and newlib). A build check only: it is not a chosen board, and nothing here has run on hardware.
 - **Restarts itself on a hang** (2026-12-21): 60 s without the main loop, or one engine request over 5 min. The RAK5010's own watchdog chip
   backs it for a frozen kernel (built, never run on a board). No engine or radio contact alone never restarts it. Test: `test_a_hung_base_restarts_itself`.
-- **Not done:** HTTPS (Zephyr's TLS sockets), the APN set at run time, power saving, a pin-checked
+- **Not done:** HTTPS (Zephyr's TLS sockets), power saving, a pin-checked
   UART between the boards.
 - **Board-specific checks:** the outbox writes each 4-byte word once between erases (records and checkpoint chunks
   are word-aligned). Flash timing and wear on a real chip are still unmeasured. native_sim's entropy is fixed unless
