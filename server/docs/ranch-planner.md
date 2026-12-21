@@ -83,9 +83,24 @@ From `tools/ranch_moves.py` on the 2026-12-16 pull. Simulated cows, collar-repor
    walked back out in the 15-20 min before every collar ran it: 14 of 30 in one, 4 of 50 in the other. The move still closed as complete.
    All were back in within 1 h and 6 h. Fix: at the end, count who is inside and keep the move open, saying who is out, until they are in.
    Test: replay both moves.
-2. **Don't hold a tight fence for hours.** 5 of 68 shrink steps gave 56 % of the warnings; 3 of those were held 9 h or more. Try a step back
-   out after a long stall, against today's rule, on the same seeds.
-3. **Live batteries:** median 85 % on 12-03, 38 % on 12-16. Find the cause before tuning on the live ranch: flat collars would spoil the data.
+2. ~~Don't hold a tight fence for hours~~ **Dropped 2026-12-21, the numbers don't support it.** The long holds had many warnings because they were
+   long: against each ranch's own rate before the move, the 9.2, 10.9 and 61 h holds cost -52, -69 and 0 extra warnings. The real extra cost sat in a few
+   short steps (live move 5 step 1: +352 in 5.0 h; move 4 step 7: +214 in 1.9 h; one sandbox step: +166 in 5.1 h). Look at those three before changing any rule.
+3. **Live batteries:** cause found 2026-12-21, see "Battery cost of a layout" below and PLAN.
+
+## Next for Codex (PROPOSED, Claude, 2026-12-21)
+The planner is Codex's (owner, 2026-12-21). In order of what a rancher gets from it; each stands alone.
+
+1. **Battery cost of a layout.** GPS is about 99 % of a simulated collar's energy, and it stays on whenever a cow is within 2 warning zones of a line
+   (`need_continuous_gnss`, `gnss_mode` 1). So narrow strips and wedges drain collars, and the planner can say so before anyone saves one. Per
+   paddock: the share of its area within 2 zones of an edge (`area.buffer(-2 * zone)`), shown as a plain label such as "hard on batteries"; rank on it after
+   dry stays. `docs/research/collar-energy/geometry.py` has the arithmetic. Show a comparison between drafts, not days of battery: the currents aren't measured (#139).
+2. **Any outline in the offline trial.** `planner_trial.py` takes only north-aligned rectangles; real pastures are not. Take the saved outline and its holes.
+3. **Every step of a rotation, guided.** `tools/planner_move_trial.py` runs one move on one synthetic layout. Run a whole draft paddock by paddock,
+   including the return to the first, and report the step that was slowest or fell back.
+4. **"Finished" but on the lane.** #190 found 4, 6 and 4 of 6 cows still on shared ground when a move finished. Measure how long until they graze ground
+   that is only the new paddock's, with and without a water lane, before proposing any rule.
+5. **Gates and real fences in the route:** when the next paddock lies across a physical fence, name the gate to open, or say there is none.
 
 ## Compare layouts offline
 
