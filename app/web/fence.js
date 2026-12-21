@@ -2,7 +2,7 @@
 // tucked away, sending a fence straight to the collars. Drawing is shared: a paddock is checked by the same rules.
 import { ago, api, choose, fenceReadiness, h, icon, paddockSize, toast, viewOnly, when, whenDate } from "./ui.js";
 import { Marks } from "./marks.js";
-import { planPasture } from "./planner.js";
+import { planPasture, reviewPanel, rotationReview } from "./planner.js";
 import { MoveHerd } from "./move.js";
 import { importPaddocks, paddockChip } from "./paddock.js";
 
@@ -280,14 +280,28 @@ export class FenceTab {
     const st = this.app.state.rotation, d = this.rotationDraft, saved = this.app.state.paddocks ?? [], self = this;
     const day = (t) => t ? when(t).replace(/,? \d+:\d+.*$/, "") : "–";
     if (d) {
+      const review = h("div", { "aria-live": "polite" }, reviewPanel(d, saved));
+      const resetWarnings = () => {
+        d.needsLane = d.warnings = null;
+        rows.parentElement?.querySelector(".lanes-needed")?.remove();
+      };
+      const changed = () => {
+        resetWarnings();
+        review.replaceChildren(reviewPanel(d, saved));
+        start.disabled = Boolean(rotationReview(d, saved).error);
+      };
       const rows = h("ol", { class: "steps" }, d.steps.map((step, i) => h("li", {},
         h("span", { class: "n" }, String(i + 1)),
-        h("select", { "aria-label": `Paddock ${i + 1}`, onchange: (e) => { step.paddock_id = +e.target.value; } },
+        h("select", { "aria-label": `Paddock ${i + 1}`, onchange: (e) => { step.paddock_id = +e.target.value; changed(); } },
+          !saved.some(p => p.id === step.paddock_id) && h("option", {disabled: true, selected: true}, "Unavailable"),
           saved.map((p) => h("option", { value: p.id, selected: p.id === step.paddock_id }, p.name))),
-        h("label", { class: "days" }, h("input", { type: "number", min: 0.25, max: 365, step: 0.5, value: step.days,
-          "aria-label": `Days in paddock ${i + 1}`, onchange: (e) => { step.days = +e.target.value; } }), "d"),
-        h("button", { class: "ghost x", "aria-label": "Remove", onclick: () => { d.steps.splice(i, 1); this.render(); } }, "✕"))));
+        h("label", { class: "days" }, h("input", { type: "number", min: 0.25, max: 365, step: 0.25, value: step.days,
+          "aria-label": `Days in paddock ${i + 1}`, oninput: (e) => { step.days = +e.target.value; changed(); } }), "d"),
+        h("button", { class: "ghost x", "aria-label": "Remove", onclick: () => { resetWarnings(); d.steps.splice(i, 1); this.render(); } }, "✕"))));
+      const start = h("button", {class: "primary grow", disabled: Boolean(rotationReview(d, saved).error),
+        onclick: () => go()}, "Start rotation");
       const go = async (accept = false) => {
+        if (rotationReview(d, saved).error) return;
         try {
           await api("rotation", { steps: d.steps.map((x) => ({ paddock_id: x.paddock_id, days: x.days })), loop: d.loop,
             accept_warnings: accept === true });
@@ -308,7 +322,7 @@ export class FenceTab {
         h("div", { class: "muted small" }, "The herd spends these days in each paddock, in order; when they're up, Move herd "
           + "starts to the next. Days count from when the herd is in. Paddocks that don't touch need a lane: one you "
           + "draw here when you start the plan, or the one you last used between them."),
-        rows,
+        review, rows,
         d.needsLane?.length > 0 && h("div", { class: "lanes-needed" },
           h("p", { class: "warn small" }, "These paddocks don't touch, so the plan needs a lane between them:"),
           d.needsLane.map(([a, b]) => {
@@ -321,12 +335,12 @@ export class FenceTab {
             if (confirm(`${(d.warnings ?? []).join("\n")}\n\nStart anyway? The plan stops at a missing lane until you draw it.`)) go(true);
           } }, "Start without them")),
         h("div", { class: "row" },
-          h("button", { class: "ghost add", onclick: () => { d.steps.push({ paddock_id: saved[0]?.id, days: 7 }); this.render(); } }, "+ Add paddock"),
+          h("button", { class: "ghost add", onclick: () => { resetWarnings(); d.steps.push({ paddock_id: saved[0]?.id, days: 7 }); this.render(); } }, "+ Add paddock"),
           h("label", { class: "switch grow" }, "Start again at the top",
             h("button", { class: "toggle", role: "switch", "aria-checked": String(Boolean(d.loop)), "aria-label": "Start again at the top",
-              onclick: () => { d.loop = !d.loop; this.render(); } }))),
+              onclick: () => { resetWarnings(); d.loop = !d.loop; this.render(); } }))),
         h("div", { class: "row" },
-          h("button", { class: "primary grow", disabled: !d.steps.length, onclick: () => go() }, "Start rotation"),
+          start,
           h("button", { onclick: () => { this.rotationDraft = null; this.render(); } }, "Cancel")));
     }
     const edit = () => {
