@@ -89,7 +89,7 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
   simulated cows. To act on, in order (PROPOSED, Claude):
   1. **Live demo batteries are running down:** median 85 % on 12-03, 38 % on 12-16, lowest 11 %. The collars could start going flat within days.
   2. **"Guided in" doesn't look again at the herd:** every cow was in when the final fence was sent, but in 2 of 7 moves some walked back out (14 of
-     30; 4 of 50) before all collars ran it, and the move still closed as complete. Fix: `server/docs/ranch-planner.md`.
+     30; 4 of 50) before all collars ran it, and the move still closed as complete. Guided completion now waits for each collar to run the fence and report inside after the final send. Replay on the original traces is still open.
   3. **Holding a shrunk fence costs more than shrinking it:** 5 of 68 shrink steps gave 56 % of the warnings; the rate doesn't follow the
      share of ground taken (rank correlation -0.08).
   4. Live warnings per cow-hour rose from ~0.6 to ~2.5 in the 4.3 ha north-east paddock. Cause not checked (grass, size, battery).
