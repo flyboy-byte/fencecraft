@@ -22,6 +22,7 @@ import tempfile
 import time
 import sys
 import uuid
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from functools import partial
 from pathlib import Path
@@ -53,6 +54,17 @@ def trial(db_url: str, work: Path, seed: int = 1, cows: int = 30, before_s: int 
           report_min: int | None = None, lag_report_min: int | None = None, water: str = "back") -> dict:
     """One run on an empty database. Returns what happened from the move's start for `after_s` seconds. The move is
     asked for at 7 in the morning, ranch time (cows lie down at night)."""
+    pasture = {"width": WIDTH, "height": HEIGHT, "water": [OLD_WATER_X[water], 200.0], "more_water": [[360.0, 200.0]]}
+    with trial_ranch(db_url, work, seed, cows, before_s, after_s, pasture) as (client, session):
+        extra = {"guide_version": guide_version, "report_min": report_min, "lag_report_min": lag_report_min}
+        return _run(client, session, before_s, after_s, grazed, close_at,
+                    {"seed": seed, "cows": cows, "grazed": grazed, "mode": mode, "water": water, **(extra if mode == "guide" else {})},
+                    mode, extra if mode == "guide" else {})
+
+
+@contextmanager
+def trial_ranch(db_url, work, seed, cows, before_s, after_s, pasture):
+    """Isolated simulator with the engine, base and host firmware on one clock."""
     first = datetime.fromtimestamp(MOVE_AT.timestamp() - before_s, MOVE_AT.tzinfo)
     settings = Settings(db=db_url, password="ranch-password", agent_token="agent-token", sandbox=True, public=True,
                         tick_s=3600)
@@ -60,7 +72,7 @@ def trial(db_url: str, work: Path, seed: int = 1, cows: int = 30, before_s: int 
         assert client.post("/api/sandbox", json={"preset": "nm-dry-cows"}).status_code == 201
         reset = client.post("/api/sandbox/reset", json={"overrides": {
             "run": {"cows": cows, "seed": seed, "days": (before_s + after_s) / 86400 + 1, "start": first.isoformat()},
-            "pasture": {"width": WIDTH, "height": HEIGHT, "water": [OLD_WATER_X[water], 200.0], "more_water": [[360.0, 200.0]]},
+            "pasture": pasture,
             "fence": {"plan": "static", "size": 1.0}}})
         assert reset.status_code == 200, reset.text
         budget = ResourceBudget(work, probe=lambda _: Capacity(2048, 1024, None, None))
@@ -68,10 +80,7 @@ def trial(db_url: str, work: Path, seed: int = 1, cows: int = 30, before_s: int 
         try:
             boss.tick()
             session = next(iter(boss.sessions.values()))
-            extra = {"guide_version": guide_version, "report_min": report_min, "lag_report_min": lag_report_min}
-            return _run(client, session, before_s, after_s, grazed, close_at,
-                        {"seed": seed, "cows": cows, "grazed": grazed, "mode": mode, "water": water, **(extra if mode == "guide" else {})},
-                        mode, extra if mode == "guide" else {})
+            yield client, session
         finally:
             boss.close()
 
