@@ -200,6 +200,16 @@ export function kind(c, now, interval) {
   if (c.state === 5) return "attention";
   return "ok";
 }
+// The firmware's own cut-offs (limits.hpp): no pulses under BATT_PULSE_MIN; after a low-battery stop, back at BATT_BACK.
+const BATT_PULSE_MIN = 15, BATT_BACK = 13;
+
+// Why a collar is marked "Check collar", in a few words; "" when it isn't.
+export function attentionReason(c, now, interval) {
+  if (kind(c, now, interval) !== "attention") return "";
+  if (c.flags & FLAG.stimFault) return "pulse circuit fault";
+  if (c.state === 5) return c.flags & FLAG.lowBatt ? "battery too low to fence her" : "safe mode, not fencing her";
+  return c.batt !== null && c.batt < BATT_PULSE_MIN ? "low battery, sound only" : "low battery";
+}
 // Whether her collar could pulse right now, from what it last reported (F11). Returns [state, why, what to do].
 export function pulseAvailability(c, now, interval) {
   if (!c.last_status || now - c.last_status > Math.max(35, 3 * interval + 5) * 60)
@@ -214,7 +224,10 @@ export function pulseAvailability(c, now, interval) {
   if (c.flags & FLAG.training) return ["Paused", "training mode: sound only", "Turn training off when she has learned."];
   if (!c.fence_running) return ["Paused", "no fence on her collar", "Send the herd a fence."];
   if (!(c.flags & FLAG.gps)) return ["Paused", "no good GPS fix", "Wait; if it lasts, check the collar."];
-  if (c.state === 5) return ["Paused", "safe mode", "Check her collar."];
+  if (c.state === 5 && c.flags & FLAG.lowBatt) return ["Paused", "battery too low: no sound or pulse, so the fence isn't holding her",
+    `Charge or swap the collar. It starts again at ${BATT_BACK} %.`];
+  if (c.state === 5) return ["Paused", "safe mode: no sound or pulse", "Check her collar."];
+  if (c.batt !== null && c.batt < BATT_PULSE_MIN) return ["Paused", `battery under ${BATT_PULSE_MIN} %: sound only`, "Charge or swap soon."];
   if (c.flags & FLAG.lowBatt) return ["Limited", c.batt === null
     ? "last known battery was low; current reading unavailable" : "battery low", "Charge or swap soon."];
   if (c.flags & FLAG.pulseSpent) return ["Limited", "daily pulse limit used up: sound only", "It frees over 24 h. See why she pushes the line."];

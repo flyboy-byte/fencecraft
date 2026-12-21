@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 globalThis.location = { pathname: "/" };
-const { kind, offFenceStatus, fenceModeLabel, pulseAvailability, setDayOne, when } = await import("../../app/web/ui.js");
+const { attentionReason, kind, offFenceStatus, fenceModeLabel, pulseAvailability, setDayOne, when } = await import("../../app/web/ui.js");
 
 const T = 1_780_000_800;  // 2026-05-28 20:40 UTC = 2:40 PM Mountain
 const now = T + 60, heard = { last_rx: T, state: 0, flags: 1, fence_running: 5 };
@@ -61,4 +61,16 @@ test("Off fence summaries wait for a durable report after the request", () => {
   // Requesting Off must never conceal a warning or pulse the collar still reports.
   assert.equal(fenceModeLabel({ ...pending, state: 1 }), "Hearing a warning");
   assert.equal(fenceModeLabel({ ...pending, state: 2 }), "Pulse");
+});
+
+test("a low battery says what the collar has stopped doing", () => {
+  const T = 1_800_000_000, now = T + 60;
+  const cow = (over) => ({ last_rx: T, last_status: T, last_fix: T, state: 0, flags: 1 | 2 | 64, fence_running: 3, batt: 18, ...over });
+  assert.equal(pulseAvailability(cow({}), now, 10)[0], "Limited");
+  assert.equal(attentionReason(cow({}), now, 10), "low battery");
+  assert.match(pulseAvailability(cow({ batt: 12 }), now, 10).join(" "), /Paused.*sound only/); // firmware: no pulses under 15 %
+  assert.match(attentionReason(cow({ batt: 12 }), now, 10), /sound only/);
+  assert.match(pulseAvailability(cow({ batt: 9, state: 5 }), now, 10).join(" "), /isn't holding her.*13 %/);
+  assert.match(attentionReason(cow({ batt: 9, state: 5 }), now, 10), /too low to fence/);
+  assert.equal(attentionReason(cow({ flags: 1 | 2, batt: 80 }), now, 10), "");
 });

@@ -14,6 +14,13 @@ const PRESETS = {
   demo: "Demo ranch", "nm-dry-cows": "New Mexico dry cows", "cper-yearlings": "Colorado yearlings",
   "big-rangeland": "Big rangeland", empty: "Empty ranch",
 };
+const PRESET_ABOUT = { // one line under the picker; cows and plan from sim/ranches/*.toml
+  demo: "30 cattle on eastern New Mexico range: dry cows, pairs and yearlings. The fence moves forward once a day.",
+  "nm-dry-cows": "40 dry cows in one 600 × 400 m pasture with a single trough.",
+  "cper-yearlings": "40 yearling steers on 135 ha (about 330 acres) of Colorado shortgrass.",
+  "big-rangeland": "80 mixed cattle on 300 ha (about 740 acres) with three troughs.",
+  empty: "A bare map and no cattle. Draw your own pasture and plan the grazing.",
+};
 const SANDBOX_STATUS = {
   awaiting_runner: "Waiting for the simulator", running: "Running", paused: "Paused",
   sleeping: "Waking ranch", resting: "Resting · waking ranch", empty: "No cattle", fast_forwarding: "Fast-forwarding",
@@ -595,6 +602,9 @@ $("sandbox-restart").addEventListener("click", async () => {
   } catch (e) { toast(e.message); }
 });
 $("sandbox-preset").replaceChildren(...presetOptions("demo"));
+const aboutPreset = () => { $("sandbox-about").textContent = PRESET_ABOUT[$("sandbox-preset").value]; };
+$("sandbox-preset").addEventListener("change", aboutPreset);
+aboutPreset();
 $("sandbox-start").addEventListener("submit", async (event) => {
   event.preventDefault();
   const button = event.currentTarget.querySelector("button");

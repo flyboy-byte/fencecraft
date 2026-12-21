@@ -120,7 +120,7 @@ export class MoveHerd {
             this.listChanged = true;
           }
         } },
-      h("summary", { "data-move-control": "collars" }, `Collars to check (${ordered.length})`),
+      h("summary", { "data-move-control": "collars" }, `Cows to check (${ordered.length})`),
       h("ul", { class: "plain move-collars" }, (this.allCollars ? ordered : ordered.slice(0, 6)).map((cow) => h("li", {},
         h("div", {}, h("b", {}, cow.name),
           h("div", { class: cow.report_fresh ? "muted" : "warn" }, cow.last_rx != null

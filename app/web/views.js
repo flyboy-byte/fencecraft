@@ -1,5 +1,5 @@
 // The alerts, herd and "more" tabs, and the animal sheet over the map.
-import { ALERT_TITLES, FLAG, KINDS, LEARNED_HELP, ago, api, choose, downloadRanchFile, h, icon, kind, fenceModeLabel, offFenceStatus, pulseAvailability, sandboxPage, toast, viewOnly, when, whenExact } from "./ui.js";
+import { ALERT_TITLES, FLAG, KINDS, LEARNED_HELP, ago, api, attentionReason, choose, downloadRanchFile, h, icon, kind, fenceModeLabel, offFenceStatus, pulseAvailability, sandboxPage, toast, viewOnly, when, whenExact } from "./ui.js";
 import { bars } from "./chart.js";
 import { weeklyReport } from "./report.js";
 import { moveFenceLabel, movePositionLabel, moveSummary, needsMoveCheck } from "./move.js";
@@ -228,7 +228,7 @@ function herdMoveCard(app, plan, count, showChecks) {
         app.moveFilter = !showChecks;
         app.herdFilter = app.learnFilter = app.filter = "";
         app.refresh(true);
-      }}, showChecks ? "Show all cattle" : `Collars to check (${count})`)));
+      }}, showChecks ? "Show all cattle" : `Cows to check (${count})`)));
 }
 
 function cowMoveCard(app, c) {
@@ -485,7 +485,7 @@ export function herdView(app, simulationCard = null) {
     });
     list.hidden = shown === 0;
     empty.hidden = shown > 0;
-    empty.textContent = showChecks && !moveChecks.size ? "No collars need a move check."
+    empty.textContent = showChecks && !moveChecks.size ? "No cows need a move check."
       : showChecks || app.herdFilter || app.filter || app.learnFilter ? "No animals match." : "No collars heard yet.";
   }
   filterRows();
@@ -752,13 +752,15 @@ export async function animalSheet(app, id) {
   shockMarks(app);
   const span = app.trackDay ? `on ${dayName(app.trackDay)}` : `last ${TRACKS.find(([v]) => v === hours)?.[1] ?? `${hours} h`}`;
   const k = kind(c, c.ranch_time, app.state.report_interval_min);
+  const attention = attentionReason(c, c.ranch_time, app.state.report_interval_min);
   const tile = (v, label) => h("div", { class: "tile" }, h("b", {}, String(v)), h("span", {}, label));
   app.sheet.replaceChildren(...[
     h("div", { class: "sheet-head" },
       h("span", { class: "lead status", style: `--c:${KINDS[k].color}` }),
       h("div", { class: "who" }, h("h2", {}, c.name),
         h("div", { class: "muted" }, `${k === "quiet" ? "Last known: " : ""}${fenceModeLabel(c)} · heard ${
-          ago(c.last_rx, c.ranch_time)}`)),
+          ago(c.last_rx, c.ranch_time)}`),
+        attention && h("div", { class: "warn" }, `Check collar: ${attention}`)),
       !viewOnly() && h("button", { class: "ghost", onclick: async () => {
         const name = prompt("Name for this animal", c.name);
         if (name?.trim()) { await api(`collars/${id}`, { name: name.trim().slice(0, 40) }); app.refresh(true); }

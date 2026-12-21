@@ -131,7 +131,7 @@ def walk(expect, page, url, ranch, ids, width):
     silent_name = next(c["name"] for c in snapshots if c["id"] == COWS[9])
     page.get_by_role("button", name="Herd", exact=True).click()
     expect(panel.get_by_role("heading", name="Move to East")).to_be_visible()
-    panel.get_by_role("button", name="Collars to check", exact=False).click()
+    panel.get_by_role("button", name="Cows to check", exact=False).click()
     expect(panel.get_by_role("button", name="Show all cattle")).to_be_visible()
     panel.locator(".list .item").filter(has_text=silent_name).click()
     sheet = page.locator("#sheet")
