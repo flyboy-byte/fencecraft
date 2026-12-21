@@ -15,7 +15,7 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
   Trimmed for ranchers the same night (owner): network diagram and feedback first, no pricing, fee or failure-mode wording, collar picture viewer. Owner keeps wording: change it only on his word. The demo's nginx sends the app shell `no-cache`; the two latest demo deploys (ranch-start screen CSS) went through `ship.sh` with no test receipt.
 - **System map** (2026-12-12): interactive flow chart, system → collar → pulse board, at https://fencecraft.flyboybyte.com/system.html (builders menu).
   Source `tools/system_map/`; the public copy drops dose counts and owner decisions; the owner's copy builds with `--owner`.
-- **Live demo:** `e3d8cb3` (2026-12-12, full check passed), https://demo.fencecraft.flyboybyte.com, private ranches at `/mine`.
+- **Live demo:** updated 2026-12-21, full check passed (the commit: `/opt/open-pasture/DEPLOYED_COMMIT` on the server), https://demo.fencecraft.flyboybyte.com, private ranches at `/mine`.
   Has the firmware from #124 and #131/#132, spare collars, grazing records from sent fences, unknown sensor readings.
   Live vhost: the app's files have their own rate limit (owner OK, 2026-12-12; backup in `/var/backups/open-pasture/`), so a
   fresh visit's first `/api/state` is no longer 429.
@@ -91,7 +91,7 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
   for the boards: the firmware's own refusals on a Wio and T096, five real collars through the Check collars screen, and base recovery
   over LTE (F4). #180 (pulse-board copyleft) stays a draft (owner, 2026-12-21).
 - **Ranch planner (LEANING, owner 2026-12-16: "we need to just work toward that"):** give it the map, the real fences and how you graze; it drafts the
-  paddocks and schedule to adjust and approve. Built: equal-area strips on two axes and wedges round one trough (every wedge reaches the water), then an editable rotation. Merged 2026-12-21 (Codex #182-#187): trough clearance, shared water lanes, physical fence lines that block a crossing plan, offline trials (`sim/opsim/planner_trial.py`), a setup guide from an empty map, name and capacity checks before saving. Remaining scope: [`server/docs/ranch-planner.md`](server/docs/ranch-planner.md).
+  paddocks and schedule to adjust and approve. Built: equal-area strips on two axes and wedges round one trough (every wedge reaches the water), then an editable rotation. Merged 2026-12-21 (Codex #182-#187): trough clearance, shared water lanes, physical fence lines that block a crossing plan, offline trials (`sim/opsim/planner_trial.py`), a setup guide from an empty map, name and capacity checks before saving. Then #188-#191: layouts too narrow for a herd move to confirm are dropped, a finished guided move says how many cows are on ground shared with the old paddock, and two trial tools (`--each-start`; `tools/planner_move_trial.py`). Remaining scope: [`server/docs/ranch-planner.md`](server/docs/ranch-planner.md).
 - **Ranch data for tuning moves (2026-12-16):** `tools/vps-pull.sh`, then `tools/ranch_moves.py`. First pull: 13 moves, 7 guided to the end, on
   simulated cows. To act on, in order (PROPOSED, Claude):
   1. **Live demo batteries ran flat (2026-12-21):** continuous GPS (#122) used more than the panel puts back. Rechecked: battery-saving GPS
