@@ -2,6 +2,7 @@
 // tucked away, sending a fence straight to the collars. Drawing is shared: a paddock is checked by the same rules.
 import { ago, api, choose, fenceReadiness, h, icon, paddockSize, toast, viewOnly, when, whenDate } from "./ui.js";
 import { Marks } from "./marks.js";
+import { planPasture } from "./planner.js";
 import { MoveHerd } from "./move.js";
 import { importPaddocks, paddockChip } from "./paddock.js";
 
@@ -465,6 +466,9 @@ export class FenceTab {
     }
     out.push(this.stripCard());
     out.push(this.rotationCard());
+    if (saved.length && !viewOnly() && !this.rotationDraft && this.app.state.rotation?.state !== "running") {
+      out.push(h("button", {disabled: this.app.snapshotStale, onclick: () => planPasture(this, saved)}, "Plan grazing from a pasture"));
+    }
     out.push(h("h2", {}, "Paddocks"));
     if (saved.length) {
       const rest = saved[0].rest_ready_d;
