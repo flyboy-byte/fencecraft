@@ -74,9 +74,13 @@ def _interval(conn) -> int:
 def _shape(rings: list) -> tuple[FenceSpec, Polygon]:
     """A fence's usable area in the collar's own metre frame (keep-outs cut out)."""
     spec = FenceSpec(1, rings[0], rings[1:])
+    return spec, rounded_area(spec)
+
+
+def rounded_area(spec: FenceSpec):
     outer, *holes = [[(x / 10, y / 10) for x, y in r] for r in spec.rings_dm()]
     area = Polygon(outer)
-    return spec, area.difference(unary_union([Polygon(h) for h in holes])) if holes else area
+    return area.difference(unary_union([Polygon(h) for h in holes])) if holes else area
 
 
 def _inside(spec: FenceSpec, area, collar: dict) -> bool:
@@ -171,6 +175,13 @@ def delete_lane(conn, a: int, b: int):
     set_meta(conn, LANES_KEY, {k: v for k, v in lanes.items() if k not in (f"{a}>{b}", f"{b}>{a}")})
 
 
+def check_arrival_area(area, zone):
+    """Planner and Move herd must agree on room to confirm arrival in the rounded fence."""
+    if area.buffer(-(zone + ACROSS_PAD_M)).area < 100:
+        raise fences.Invalid([f"new paddock: too narrow to tell who has arrived: it needs to be at least "
+                              f"{2 * (zone + ACROSS_PAD_M):g} m wide with 100 m² left inside the arrival margin"])
+
+
 def prepare(conn, body: MoveIn) -> dict:
     """Check a move without storing anything. Returns the shapes to send and what to warn about, or raises."""
     now = ranch_now(conn)
@@ -198,9 +209,7 @@ def prepare(conn, body: MoveIn) -> dict:
         raise fences.Invalid([f"new paddock: {text}" for text in e.errors]) from None
     destination = [[list(p) for p in r] for r in [spec.inclusion] + spec.exclusions]
     local, area = _shape(destination)
-    if area.buffer(-(zone + ACROSS_PAD_M)).area < 100:
-        raise fences.Invalid([f"new paddock: too narrow to tell who has arrived: it needs to be at least "
-                              f"{2 * (zone + ACROSS_PAD_M):g} m wide"])
+    check_arrival_area(area, zone)
     opened = join(current["rings"], destination, body.lane)
     try:
         _, warnings = fences.check(opened[0], opened[1:], zone, scale, positions=collars, land=marks.land(conn))

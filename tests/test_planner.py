@@ -234,3 +234,16 @@ def test_barriers_are_owner_only_and_local_to_each_sandbox(fresh_db):
         assert c.post("/api/sandbox", json={"preset": "empty"}).status_code == 201
         assert c.get("/api/state", headers=mine).json()["barriers"] == []
         assert c.delete(path, headers=mine).status_code == 404
+
+
+@pytest.mark.parametrize("width, eligible", [(38, False), (45, True)])
+def test_water_clearance_alone_does_not_guarantee_room_for_arrival(width, eligible):
+    # With a 15 m zone a 38 m strip has water clearance but no arrival core.
+    dx = width / 92200  # approximate longitude degrees at latitude 34
+    east = -107 + 2 * dx
+    ring = [[-107, 34], [east, 34], [east, 34.003], [-107, 34.003]]
+    water = [dict(lon=-107 + dx * i, lat=34.0015) for i in (0.5, 1.5)]
+    result = planner.preview(ROW | dict(rings=[ring]), planner.PlanIn(days=1, rest=1), water, 10, None)
+    assert any(d["label"] == "West to east" and not d["dry"] for d in result["drafts"]) == eligible
+    if not eligible:
+        assert any("too narrow to tell who has arrived" in msg for msg in result["problems"])
