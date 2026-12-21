@@ -49,7 +49,7 @@ Ordered by #142 (depth in the physical product; GNSS/power and packaging first).
 Outside check (ChatGPT, 2026-12-12; owner: "these seem pretty accurate"): critical = pulse stage validation, GNSS power, T2 sourcing;
 high = enclosure, LoRa range, manufacturing cost; low = more app features. Same order as #142. Claude adds the 25 kV insulation
 inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not part of the enclosure.
-1. **Pulse board v1: ORDERED 2026-12-15; on arrival, bring-up (`hardware/stimulus/docs/bringup-v1.md`).** First approve JLC's placement check when it comes (production waits for it). History of the call: Re-released at d5a124e (logo, silk only) after sidewinderzz PR #117 (GND pour 0.2 mm from
+1. **Pulse board v1: ORDERED 2026-12-15; on arrival, bring-up (`hardware/stimulus/docs/bringup-v1.md`).** JLC's placement check approved 2026-12-21 (all 25 polarised parts matched the board file); in production. History of the call: Re-released at d5a124e (logo, silk only) after sidewinderzz PR #117 (GND pour 0.2 mm from
    HV pads, DANGER label off the edge, a stray track; AUDIT round 8). The outside assessment is done: Codex ran it twice (PRs #115, #116),
    both "yes-after", every condition fixed or triaged; Claude's self-review found no order-killer. Order steps:
    `hardware/stimulus/ORDERS.md` (money: his call). Buy a Wio Tracker L1 with
