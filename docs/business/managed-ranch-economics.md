@@ -9,6 +9,8 @@ ownership, data export and the free self-host path preserve the customer's choic
 what remote support, spare replacement and planned site visits the agreement includes. [Owner decision #8](../decisions.md)
 
 ## Model a quote
+Check [five-unit costs and break-even limits](five-unit-decision.md) before substituting a finished collar cost.
+
 
 Run `python tools/ranch_quote.py --head 30 100 --site bridge`. It ends with competitors' published prices for the same herd. The direct, bridge and LTE examples cover powered sites.
 Change inputs with `--equipment`, `--install-hours`, `--travel`, `--base-price` and `--support-min`. Use
