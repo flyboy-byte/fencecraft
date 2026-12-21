@@ -52,8 +52,8 @@ def pieces(area, count, axis):
 HUB_PAD_M = 20.0
 
 
-def wedges(area, count, centre, hub_m):
-    """Equal-area wedges of `area` round `centre`, each with the hub circle added. Cuts are rays from the centre."""
+def _sectors(area, count, centre):
+    """Equal-area wedges of `area` round `centre`, before adding a shared hub. Cuts are rays from the centre."""
     cx, cy = centre
     far = 4 * max(area.bounds[2] - area.bounds[0], area.bounds[3] - area.bounds[1]) + 1
 
@@ -62,7 +62,6 @@ def wedges(area, count, centre, hub_m):
         return Polygon([(cx, cy)] + [(cx + far * math.cos(a + (b - a) * k / steps),
                                        cy + far * math.sin(a + (b - a) * k / steps)) for k in range(steps + 1)])
 
-    hub = Point(cx, cy).buffer(hub_m, 8).intersection(area)
     start = math.atan2(area.centroid.y - cy, area.centroid.x - cx) + math.pi  # first cut away from the bulk
     a0 = start
     for i in range(1, count + 1):
@@ -76,29 +75,44 @@ def wedges(area, count, centre, hub_m):
                 else:
                     hi = mid
             stop = (lo + hi) / 2
-        part = area.intersection(sector(a0, stop)).union(hub)
-        if not isinstance(part, Polygon) or part.is_empty:
-            raise fences.Invalid(["a wedge would be in pieces round the water. Split the pasture first"])
-        yield orient(part.simplify(0.05))
+        yield area.intersection(sector(a0, stop))
         a0 = stop
 
 
-def _cells(row, parts, label, points, to, back, audio, land, body, count):
+def _wedges(sectors, hub):
+    for sector in sectors:
+        part = sector.union(hub)
+        if not isinstance(part, Polygon) or part.is_empty:
+            raise fences.Invalid(["a wedge would be in pieces round the water. Split the pasture first"])
+        yield orient(part.simplify(0.05))
+
+
+def _water_inside(spec, points):
+    # Use the collar's rounded geometry, including holes. Match the width margin in fences.check.
+    rings = [[(x / 10, y / 10) for x, y in r] for r in spec.rings_dm()]
+    interior = Polygon(rings[0], rings[1:]).buffer(-(spec.zone_width_m + 2.5))
+    frame = spec.frame()
+    return any(interior.contains(Point(frame.to_local(lat * 1e7, lon * 1e7))) for lon, lat in points)
+
+
+def _cells(row, parts, label, points, back, audio, land, body, count, *, hub=None):
     cells, warnings, dry = [], [], []
     for i, part in enumerate(parts, 1):
         rings = [[back(p) for p in list(r.coords)[:-1]] for r in [part.exterior, *part.interiors]]
         if len(rings) > paddocks.MAX_EXCL + 1:
             raise fences.Invalid(["too many keep-outs"])
-        _, notes = fences.check(rings[0], rings[1:], row["zone_width_m"], audio, land=land)
+        spec, notes = fences.check(rings[0], rings[1:], row["zone_width_m"], audio, land=land)
         if cells:
             moves.join(cells[-1]["rings"], rings, None)
-        if not any(part.buffer(-0.15).contains(Point(to(p))) for p in points):
+        if not _water_inside(spec, points):
             dry.append(i)
         cells.append(dict(name=f"{row['name'][:50]} {i}", rings=rings, label_at=back(part.representative_point().coords[0]),
                           acres=round(part.area / 4046.86, 2)))
         warnings.extend(f"{i}. {note}" for note in notes)
     draft = dict(label=label, cells=cells, warnings=warnings, dry=dry, water=points,
                  days=body.days, rest=(count - 1) * body.days, zone=row["zone_width_m"], source=row["id"])
+    if hub:
+        draft["hub"] = hub
     draft["key"] = hashlib.sha256(json.dumps(draft, sort_keys=True).encode()).hexdigest()
     return draft
 
@@ -114,14 +128,42 @@ def preview(row, body, water, audio, land):
     drafts, problems = [], []
     layouts = [(label, lambda axis=axis: pieces(area, count, axis))
                for axis, label in enumerate(["West to east", "South to north"])]
-    if points:  # wedges round the trough nearest the middle of the pasture
-        hub_at = min(points, key=lambda p: Point(to(p)).distance(area.centroid))
-        layouts.append(("Around the water", lambda: wedges(area, count, to(hub_at), row["zone_width_m"] + HUB_PAD_M)))
     for label, parts in layouts:
         try:
-            drafts.append(_cells(row, parts(), label, points, to, back, audio, land, body, count))
+            drafts.append(_cells(row, parts(), label, points, back, audio, land, body, count))
         except fences.Invalid as err:
             problems.append(f"{label}: {err}")
+    if points:
+        # Bound the search on small hosts. Reuse each trough's equal-area cuts across radii.
+        zone = row["zone_width_m"]
+        centres = sorted({tuple(p) for p in points}, key=lambda p: (Point(to(p)).distance(area.centroid), p))
+        eligible = [p for p in centres if Point(to(p)).distance(area.boundary) > zone + 2.5]
+        best = None
+        reason = "no trough has room for a shared hub clear of the boundary and keep-outs"
+        for point in eligible[:3]:
+            centre = Point(to(point))
+            limit = min(centre.distance(area.boundary), math.sqrt(area.area * 0.10 / math.pi))
+            sectors = None
+            for factor in (1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4):
+                radius = (zone + HUB_PAD_M) * factor
+                if radius > limit or (best and radius >= best["hub"]["radius_m"]):
+                    break
+                if sectors is None:
+                    sectors = list(_sectors(area, count, to(point)))
+                try:
+                    candidate = _cells(row, _wedges(sectors, centre.buffer(radius, 8)), "Around the water",
+                                       points, back, audio, land, body, count,
+                                       hub=dict(point=list(point), radius_m=radius))
+                except fences.Invalid as err:
+                    reason = str(err)
+                    continue
+                if not candidate["dry"]:
+                    best = candidate
+                    break
+        if best:
+            drafts.append(best)
+        else:
+            problems.append(f"Around the water: {reason}")
     return dict(drafts=sorted(drafts, key=lambda d: (len(d["dry"]), len(d["warnings"]))), problems=problems)
 
 
@@ -137,7 +179,7 @@ def plan(conn, pid, body):
     if not draft:
         raise HTTPException(409, "The draft changed. Preview it again before saving.")
     if draft["dry"]:
-        raise fences.Invalid(["Every proposed paddock needs water inside. Check the marked water points."])
+        raise fences.Invalid(["Every paddock needs water clear of its warning zone plus 2.5 m. Check the water marks."])
     steps = []
     for cell in draft["cells"]:
         rings = cell["rings"]

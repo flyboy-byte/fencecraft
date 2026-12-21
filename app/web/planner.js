@@ -84,9 +84,11 @@ export function planPasture(tab, saved) {
         results.append(h("h3", {}, draft.label), diagram(draft),
           h("p", {}, draft.cells.length + " stays × " + draft.days + " days · " + draft.rest + " days off if repeated"),
           h("p", {class: "muted"}, "About " + draft.cells[0].acres + " acres each. Check forage before setting herd size."));
+        if (draft.hub) results.append(h("p", {}, "Shared water area · " + draft.hub.radius_m
+          + " m radius. This ground stays open every day."));
         for (const note of draft.warnings) results.append(h("p", {class: "warn"}, note));
         results.append(draft.dry.length
-          ? h("p", {class: "warn"}, "No marked water inside " + draft.dry.join(", ") + ". Check water marks, or try the layout around the water.")
+          ? h("p", {class: "warn"}, "No water clear of the warning zone plus 2.5 m in paddocks " + draft.dry.join(", ") + ". Check water marks, or try the layout around the water.")
           : h("button", {class: "primary", onclick: () => save(draft)}, "Save paddocks and review rotation"));
       }
       for (const problem of response.problems) results.append(h("p", {class: "warn"}, problem));

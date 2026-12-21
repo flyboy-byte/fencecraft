@@ -16,8 +16,8 @@ BODY = planner.PlanIn(days=3, rest=8)
 def test_equal_area_complete_and_repeatable():
     result = planner.preview(ROW, BODY, WATER, 10, None)
     assert result == planner.preview(ROW, BODY, WATER, 10, None)
-    assert len(result["drafts"]) == 2, result
-    for draft in result["drafts"]:
+    assert [d["label"] for d in result["drafts"]] == ["West to east", "South to north", "Around the water"]
+    for draft in result["drafts"][:2]:  # only strips are disjoint, wedges share a hub
         assert not draft["dry"] and draft["rest"] == 9
         shapes = [Polygon(c["rings"][0]) for c in draft["cells"]]
         assert len(shapes) == 4
@@ -108,3 +108,23 @@ def test_wedges_round_one_trough_all_reach_the_water():
     assert sizes[-1] / sizes[0] < 1.05  # equal grazing, the shared hub counted in each
     assert all(d["dry"] for d in result["drafts"][1:])
     assert result == planner.preview(ROW, BODY, trough, 10, None)  # the approval key repeats
+
+
+def test_default_eight_stays_expand_hub_and_reject_edge_water():
+    body = planner.PlanIn(days=4, rest=28)
+    central = dict(lon=-106.996, lat=34.004)
+    edge = dict(lon=-106.99999, lat=34.004)
+    draft = planner.preview(ROW, body, [central], 10, None)["drafts"][0]
+    assert len(draft["cells"]) == 8 and not draft["dry"]
+    assert draft["hub"]["radius_m"] > 35
+    assert all(d["dry"] for d in planner.preview(ROW, BODY, [edge], 10, None)["drafts"])
+    near = [dict(lon=-106.99999, lat=w["lat"]) for w in WATER]
+    assert all(len(d["dry"]) == 4 for d in planner.preview(ROW, BODY, near, 10, None)["drafts"])
+    assert planner.preview(ROW, body, [edge, central], 10, None) == planner.preview(ROW, body, [central, edge], 10, None)
+
+
+def test_water_inside_warning_zone_of_keepout_does_not_count():
+    hole = [[-106.997, 34.003], [-106.995, 34.003], [-106.995, 34.005], [-106.997, 34.005]]
+    spec, _ = fences.check(OUTLINE, [hole], 15, 10)
+    assert not planner._water_inside(spec, [[-106.9971, 34.004]])
+    assert planner._water_inside(spec, [[-106.998, 34.004]])

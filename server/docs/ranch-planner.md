@@ -2,10 +2,12 @@
 
 2026-12-18. First working slice in the Fence tab, under "Plan grazing from a pasture".
 Save or import an outline first. Use Split along any real fences before planning.
-Choose days per stay and rest to preview up to 24 equal-area strips on two axes, and wedges round the trough nearest the
-middle (2026-12-21): each wedge takes in a shared circle round the water (warning zone + 20 m), so every paddock reaches it.
+Choose days per stay and rest to preview up to 24 equal-area strips on two axes, and wedges round a trough. Try up to three eligible troughs nearest the middle.
+Start at the warning zone plus 20 m and try larger shared hubs when wedges pinch. Prefer the smallest
+valid trial radius. Limit hubs to 10% of the pasture and keep the full circle inside (Codex proposal).
 With the trough near a corner the wedges get too narrow and the preview says so.
-Orange indicates no marked water in the interior (a 15 cm margin avoids ambiguous edges).
+Orange means no marked water beyond the warning zone plus 2.5 m on the rounded collar shape.
+This planner check does not change manually drawn fences or rotation policy.
 Review all warnings and confirm actual access yourself. The server checks the preview again on approval.
 Saving retains the source, adds ordinary paddocks in one transaction and opens an unsaved, one-pass
 rotation in the editor. Start separately after reviewing the route. Cancelling the rotation does
