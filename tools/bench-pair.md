@@ -1,0 +1,28 @@
+# Pair the first two radios
+
+On Linux install the project and `python -m pip install pyserial`. Build from this checkout with
+`tools/build_collar.sh` for the Wio collar and `FC_BOARD=heltec_mesh_node_t096 tools/build_collar.sh base`
+for the USB T096. Flash each printed UF2 manually to the matching boot drive.
+Use one trusted device at a time. The reported target identifies firmware, not the physical board.
+
+Use a private terminal without serial logging. The USB console may echo keys. Keep the same random
+16-byte ranch key in a password manager for both operations. The tool prompts for hex, sends only
+the derived key to the collar and never saves either key. Use a new key for a new bench network.
+
+```sh
+mkdir -p runs/bench
+python tools/bench_pair.py /dev/ttyACM0
+# With the T096 connected
+python tools/bench_pair.py /dev/ttyACM0 --role base --record runs/bench/base1.jsonl
+# Switch to the Wio. Finish GPS current and restart tests first.
+python tools/bench_pair.py /dev/ttyACM0 --role collar --collar 1001 --gps-done --record runs/bench/1001.jsonl
+```
+
+Defaults are net 4f50 and base 1. Record the build revision alongside the logs. A nonzero failed mask
+needs inspection against BoardHal::Part. The tool blocks radio and flash faults on both boards, plus
+GNSS and GNSS power faults on the collar. Provisioning ends access to the manual GPS bench commands.
+
+An attempt alone means the result is unknown. Check the collar's `status` or the base's binary agent
+connection after reboot before retrying. A readback verifies storage only. Confirm a report from the
+expected collar in the engine and check the time of last contact before marking the pair operational.
+A paired base speaks binary. Stop using this tool on it. Never reset counters to reuse an identity.
