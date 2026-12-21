@@ -875,6 +875,50 @@ function healthTable(app, hl) {
       + "included); the tag is days until empty at that rate. Needs a full day of reports."));
 }
 
+// Build from a short list of typed fields. Never copy a raw snapshot, station ID or error message.
+export function supportSummary(app) {
+  const { state: s, snapshotAt: at } = app;
+  const count = n => Number.isSafeInteger(n) && n >= 0 ? n : "?";
+  const flag = v => v === true ? "yes" : v === false ? "no" : "unknown";
+  const date = new Date(at);
+  const lines = [
+    "Fencecraft · " + (app.sandbox ? "simulation" : "ranch") + (app.snapshotStale ? " · saved snapshot" : ""),
+    "Phone received data: " + (at && Number.isFinite(date.valueOf()) ? date.toISOString() : "unknown"),
+    `Open alerts: ${count(s.alerts_open)} · Report interval: ${count(s.report_interval_min)} min`,
+  ];
+  for (const [i, b] of (s.bases || (s.base ? [s.base] : [])).entries()) {
+    lines.push(`Base ${i + 1} · online: ${flag(b.online)} · last heard: ${count(b.seen_s_ago)} s ago`,
+      `Radio at last contact: ${flag(b.radio_connected)} · fence sync: ${flag(b.downlink_ok)}`,
+      `Queued: ${count(b.backlog)} · dropped: ${count(b.dropped)}`);
+  }
+  const d = s.fence?.delivery;
+  if (d) lines.push(`Latest herd fence · running: ${count(d.running)} · stored: ${count(d.stored)} · waiting: ${count(d.waiting)}`);
+  lines.push("Move in progress: " + (s.move?.state === "running" ? "yes" : "no"));
+  return lines.join("\n");
+}
+
+export function showSupport(app) {
+  const dialog = h("dialog", { class: "choose", "aria-label": "Support summary" });
+  const summary = h("textarea", { readOnly: true, rows: 10, style: { width: "100%", boxSizing: "border-box" },
+    "aria-label": "Summary text", value: supportSummary(app) });
+  const status = h("p", { role: "status" });
+  dialog.append(h("h2", {}, "Support summary"),
+    h("p", {}, "Review before sharing. This snapshot includes counts and time. Names and locations are left out. Nothing is sent."),
+    summary, status, h("button", { onclick: async () => {
+      try {
+        await navigator.clipboard.writeText(summary.value);
+        status.textContent = "Copied to clipboard.";
+      } catch {
+        summary.focus();
+        summary.select();
+        status.textContent = "Text selected. Use your phone’s Copy command.";
+      }
+    } }, "Copy summary"), h("button", { onclick: () => dialog.close() }, "Close"));
+  dialog.onclose = () => dialog.remove();
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
 export async function moreView(app) {
   const hours = app.historyHours;
   const [hourly, animals, cfg, pushes, health] = await Promise.all([
@@ -973,6 +1017,7 @@ export async function moreView(app) {
     !viewOnly() && h("h2", {}, "Collar settings"), !viewOnly() && form,
     h("h2", {}, "Phone alerts"), phonePushCard(app), alertForm,
     h("h2", {}, "Take your data"),
+    h("div", { class: "row" }, h("button", { onclick: () => showSupport(app) }, "Review support summary")),
     h("div", { class: "row" }, h("button", { onclick: () => weeklyReport(app).catch((e) => toast(e.message)) },
       "Weekly report (print or PDF)")),
     h("div", { class: "row" }, h("button", { onclick: async (event) => {
