@@ -52,6 +52,24 @@ def phone_page(fresh_db, tmp_path):
                 engine.wait(timeout=10)
 
 
+def test_plain_map_never_requests_external_tiles_on_start(phone_page):
+    playwright, page, url = phone_page
+    tiles = []
+
+    def record(route):
+        tiles.append(route.request.url)
+        route.abort()
+
+    page.route("https://basemap.nationalmap.gov/**", record)
+    page.route("https://tile.openstreetmap.org/**", record)
+    page.goto(url)
+    playwright.expect(page.locator("#summary")).to_have_text("0 head")
+    assert not tiles
+    # Selecting imagery later should still work. Never contact the actual provider in this test.
+    page.evaluate("window.openPasture.map.basemap('aerial')")
+    page.wait_for_function("window.openPasture.map.map.getLayoutProperty('aerial','visibility') === 'visible'")
+
+
 def test_phone_pwa_reconnects_after_offline_launch(phone_page):
     playwright, page, url = phone_page
     page.goto(url)
@@ -66,6 +84,9 @@ def test_phone_pwa_reconnects_after_offline_launch(phone_page):
         });
     }""")
 
+    # Exercise a phone with the shell installed but no saved ranch, independent of how fast the
+    # first online refresh finished relative to service worker activation.
+    page.add_init_script("localStorage.removeItem('fencecraft-last-ranch'); localStorage.removeItem('fencecraft-last-mine')")
     page.context.set_offline(True)
     for path in ("/mine", "/"):
         page.goto(url + path, wait_until="domcontentloaded")
