@@ -89,10 +89,10 @@ def _wedges(sectors, hub):
         yield orient(part.simplify(0.05))
 
 
-def _water_inside(spec, points):
+def _water_inside(spec, points, area=None):
     # Use the collar's rounded geometry, including holes. Match the width margin in fences.check.
-    rings = [[(x / 10, y / 10) for x, y in r] for r in spec.rings_dm()]
-    interior = Polygon(rings[0], rings[1:]).buffer(-(spec.zone_width_m + 2.5))
+    area = moves.rounded_area(spec) if area is None else area
+    interior = area.buffer(-(spec.zone_width_m + 2.5))
     frame = spec.frame()
     return any(interior.contains(Point(frame.to_local(lat * 1e7, lon * 1e7))) for lon, lat in points)
 
@@ -125,7 +125,9 @@ def _cells(row, parts, label, points, back, audio, land, body, count, *, hub=Non
         if cells:
             opened = moves.join(cells[-1]["rings"], rings, None)
             fences.check(opened[0], opened[1:], row["zone_width_m"], audio, land=land)
-        if not _water_inside(spec, points):
+        area = moves.rounded_area(spec)
+        moves.check_arrival_area(area, spec.zone_width_m)
+        if not _water_inside(spec, points, area):
             dry.append(i)
         exclusive = part if shared is None else part.difference(shared)
         if exclusive.is_empty:
