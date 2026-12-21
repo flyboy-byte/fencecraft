@@ -283,6 +283,12 @@ void console_thread(void*, void*, void*) {
         std::printf("gps %s\n", arg);
       }
     } else if (!std::strcmp(cmd, "provision")) {
+      // Only a blank collar waiting at boot takes an identity: never one starting up or already running, so a stray
+      // line on the console can't re-pair a collar on a cow (Codex #181 F1).
+      if (!g_pair_ready) {
+        std::printf("error: not waiting to be paired (already provisioned or still starting)\n");
+        continue;
+      }
       StoredIdentity s{};
       if (std::sscanf(line, "provision %lu %x %lu %39s", &id, &net, &base, keyhex) != 4 || !id || net > 0xFFFF ||
           !hex_bytes(keyhex, s.key, sizeof(s.key))) {
@@ -300,6 +306,7 @@ void console_thread(void*, void*, void*) {
         std::printf("error: identity readback failed\n");
         continue;
       }
+      g_pair_ready = false;  // a repeated line before the restart is refused, not written again
       std::printf("ok %lu: restarting\n", id);
       k_msleep(200);
       sys_reboot(SYS_REBOOT_COLD);
