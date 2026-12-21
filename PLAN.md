@@ -91,7 +91,7 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
   for the boards: the firmware's own refusals on a Wio and T096, five real collars through the Check collars screen, and base recovery
   over LTE (F4). #180 (pulse-board copyleft) stays a draft (owner, 2026-12-21).
 - **Ranch planner (LEANING, owner 2026-12-16: "we need to just work toward that"):** give it the map, the real fences and how you graze; it drafts the
-  paddocks and schedule to adjust and approve. First slice: preview equal-area strips from one saved pasture and review an editable rotation. Remaining scope: [`server/docs/ranch-planner.md`](server/docs/ranch-planner.md).
+  paddocks and schedule to adjust and approve. Built: equal-area strips on two axes and wedges round one trough (every wedge reaches the water), then an editable rotation. Remaining scope: [`server/docs/ranch-planner.md`](server/docs/ranch-planner.md).
 - **Ranch data for tuning moves (2026-12-16):** `tools/vps-pull.sh`, then `tools/ranch_moves.py`. First pull: 13 moves, 7 guided to the end, on
   simulated cows. To act on, in order (PROPOSED, Claude):
   1. **Live demo batteries are running down:** median 85 % on 12-03, 38 % on 12-16, lowest 11 %. The collars could start going flat within days.

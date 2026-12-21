@@ -2,7 +2,7 @@ import { api, h, toast } from "./ui.js";
 
 function diagram(draft) {
   const canvas = h("canvas", {width: 680, height: 390, style: "width:100%;height:auto",
-    role: "img", "aria-label": draft.label + " grazing strips and marked water"});
+    role: "img", "aria-label": draft.label + " grazing paddocks and marked water"});
   const g = canvas.getContext("2d");
   const pts = draft.cells.flatMap(c => c.rings[0]);
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
@@ -50,7 +50,7 @@ export function planPasture(tab, saved) {
     h("p", {}, "Choose one saved pasture. Split along real fences first. Check gates and water access yourself."),
     h("label", {}, "Pasture ", pasture), h("label", {class: "row"}, "Days per stay ", days),
     h("label", {class: "row"}, "Minimum rest days ", rest),
-    h("div", {class: "row"}, h("button", {class: "primary", type: "submit"}, "Preview strips"), close));
+    h("div", {class: "row"}, h("button", {class: "primary", type: "submit"}, "Preview layouts"), close));
   let busy = false;
   function lock(value) {
     busy = value;
@@ -86,7 +86,7 @@ export function planPasture(tab, saved) {
           h("p", {class: "muted"}, "About " + draft.cells[0].acres + " acres each. Check forage before setting herd size."));
         for (const note of draft.warnings) results.append(h("p", {class: "warn"}, note));
         results.append(draft.dry.length
-          ? h("p", {class: "warn"}, "No marked water inside " + draft.dry.join(", ") + ". Check water marks or try fewer strips.")
+          ? h("p", {class: "warn"}, "No marked water inside " + draft.dry.join(", ") + ". Check water marks, or try the layout around the water.")
           : h("button", {class: "primary", onclick: () => save(draft)}, "Save paddocks and review rotation"));
       }
       for (const problem of response.problems) results.append(h("p", {class: "warn"}, problem));

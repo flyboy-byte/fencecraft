@@ -93,3 +93,18 @@ def test_preview_and_approval_in_one_transaction(fresh_db):
         ranch = client.get("/api/state", headers=headers).json()
         assert len(ranch["paddocks"]) == 5
         assert not ranch["rotation"] and not ranch["fence"]
+
+
+def test_wedges_round_one_trough_all_reach_the_water():
+    """With one trough in the middle, strips leave most paddocks dry; wedges round it give every paddock the water."""
+    trough = [dict(lon=-106.996, lat=34.004)]
+    result = planner.preview(ROW, BODY, trough, 10, None)
+    wedge = result["drafts"][0]
+    assert wedge["label"] == "Around the water" and not wedge["dry"] and not wedge["warnings"], result
+    shapes = [Polygon(c["rings"][0]) for c in wedge["cells"]]
+    assert len(shapes) == 4
+    assert unary_union(shapes).symmetric_difference(Polygon(OUTLINE)).area / Polygon(OUTLINE).area < 1e-3
+    sizes = sorted(p.area for p in shapes)
+    assert sizes[-1] / sizes[0] < 1.05  # equal grazing, the shared hub counted in each
+    assert all(d["dry"] for d in result["drafts"][1:])
+    assert result == planner.preview(ROW, BODY, trough, 10, None)  # the approval key repeats
