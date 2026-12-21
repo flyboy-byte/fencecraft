@@ -94,8 +94,10 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
   paddocks and schedule to adjust and approve. Built: equal-area strips on two axes and wedges round one trough (every wedge reaches the water), then an editable rotation. Merged 2026-12-21 (Codex #182-#187): trough clearance, shared water lanes, physical fence lines that block a crossing plan, offline trials (`sim/opsim/planner_trial.py`), a setup guide from an empty map, name and capacity checks before saving. Then #188-#191: layouts too narrow for a herd move to confirm are dropped, a finished guided move says how many cows are on ground shared with the old paddock, and two trial tools (`--each-start`; `tools/planner_move_trial.py`). Remaining scope: [`server/docs/ranch-planner.md`](server/docs/ranch-planner.md).
 - **Ranch data for tuning moves (2026-12-16):** `tools/vps-pull.sh`, then `tools/ranch_moves.py`. First pull: 13 moves, 7 guided to the end, on
   simulated cows. To act on, in order (PROPOSED, Claude):
-  1. **Live demo batteries ran flat (2026-12-21):** continuous GPS (#122) used more than the panel puts back. Rechecked: battery-saving GPS
-     is no worse on today's code (3 seeds: 5 escapes vs 9), so the presets went back to it (#145). Batteries recharge over the coming days.
+  1. **Live demo batteries are nearly flat, cause not settled (2026-12-21 12:30):** daily average 85 % until 12-03, then about 1.7 points a day down
+     to 73 % on 12-10 while the presets were on battery-saving GPS, about 5 a day under continuous GPS (#122), 17 % now. The presets went back to
+     battery-saving (#145), which was no worse for escapes (3 seeds: 5 vs 9), but that mode was already losing ground, so expect a slower
+     drain, not a recovery. Next: a mAh budget per collar (GPS, radio, sound, sleep against the 45 mA panel in `sim/opsim/run.py`), and what changed on 12-04.
   2. **"Guided in" doesn't look again at the herd:** every cow was in when the final fence was sent, but in 2 of 7 moves some walked back out (14 of
      30; 4 of 50) before all collars ran it, and the move still closed as complete. Guided completion now waits for each collar to run the fence and report inside after the final send. Replay on the original traces is still open.
   3. **Holding a shrunk fence costs more than shrinking it:** 5 of 68 shrink steps gave 56 % of the warnings; the rate doesn't follow the
