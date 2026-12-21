@@ -141,3 +141,24 @@ def test_a_cancelled_move_replaces_what_the_collars_have_stored(fresh_db, tmp_pa
         ranch.step_until(lambda: ranch.runner.now() > later["begin"] + 900)
         assert ranch.running() == [copy] * COWS             # the stored one never switched on
         assert not ranch.runner.metrics.violations
+
+
+def test_planner_transfer_tracks_shared_ground_without_placing_cows(fresh_db, tmp_path):
+    from tools.planner_move_trial import trial
+
+    try:
+        find_lib()
+    except FileNotFoundError:
+        pytest.skip("build the firmware simulator first")
+    result = trial(fresh_db, tmp_path, seed=1, cows=6, before_s=1800, after_s=3600)
+    assert result["source_active"] == result["cows"]
+    assert result["start"]["target_only"] == result["start"]["neither"] == 0
+    assert result["mode_at_end"] == "guide"
+    checks = result["checkpoints"]
+    assert "all_open" in checks and "final_sent" in checks
+    assert checks["all_final"]["elapsed_s"] >= checks["final_sent"]["elapsed_s"]
+    assert checks["engine_complete"]["final_active"] == result["cows"]
+    assert checks["engine_complete"]["elapsed_s"] >= checks["all_final"]["elapsed_s"]
+    for sample in (result["start"], *checks.values(), result["end"]):
+        assert sum(sample[k] for k in ("source_only", "shared", "target_only", "neither")) == result["cows"]
+        assert sample["target_only"] <= result["observed_on_target_only"] <= result["cows"]
