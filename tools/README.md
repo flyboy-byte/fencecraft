@@ -10,6 +10,8 @@
 - `overnight_night.sh`: the whole night in one command (bench, stepcheck, ablation 12 seeds, sensitivity 4 seeds), laptop kept awake, resumable by date.
 - `soak.py`: leaves a whole simulated ranch running, injects restarts and outages if asked, then reports crashes,
   lost events, memory and disk growth, and every alert checked against where the cows really were.
+- `build_collar.sh` + `image_label.py`: board builds; each variant (pulse board, UART base, other LoRa settings) in its own
+  folder, and a labelled image in `runs/images/` whose settings are read back from the build (a mismatch is refused).
 - `vps-pull.sh`: copies the live demo's and every sandbox ranch's data from the VPS into `runs/vps/<stamp>/` and reports on the live one
   (sim/README.md). Visitor addresses stay on the box. A sandbox is deleted about two weeks after it was last opened: pull before then.
 - `ranch_moves.py runs/vps/<stamp>`: every herd move in a pull as tuning data: `moves.csv` (time, cows in, warnings, pulses, escapes),

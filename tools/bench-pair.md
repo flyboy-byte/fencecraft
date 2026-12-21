@@ -1,8 +1,17 @@
 # Pair the first two radios
 
-On Linux install the project and `python -m pip install pyserial`. Build from this checkout with
-`tools/build_collar.sh` for the Wio collar and `FC_BOARD=heltec_mesh_node_t096 tools/build_collar.sh base`
-for the USB T096. Flash each printed UF2 manually to the matching boot drive.
+On Linux install the project and `python -m pip install pyserial`. Build from a clean checkout (no uncommitted changes):
+
+```sh
+tools/build_collar.sh                                          # Wio collar, no pulse board
+FC_BOARD=heltec_mesh_node_t096 tools/build_collar.sh base      # T096 base radio on USB
+```
+
+Each build puts a labelled copy in `runs/images/` (`fencecraft-collar-wio_tracker_l1-<commit>.uf2`,
+`fencecraft-base-heltec_mesh_node_t096-<commit>.uf2`) with a `.json` beside it: radio settings and base link read
+back from the build, flash and RAM use, SHA-256. A name ending `-dirty` was built with uncommitted changes: rebuild
+before it goes on a board. Write the SHA-256's first 8 characters on tape on each board. Flash each UF2 manually
+to the matching boot drive.
 Use one trusted device at a time. The reported target identifies firmware, not the physical board.
 
 Use a private terminal without serial logging. The USB console may echo keys. Keep the same random

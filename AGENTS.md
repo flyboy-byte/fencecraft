@@ -40,6 +40,8 @@ Changing one needs the owner and a dated row in `docs/decisions.md`.
   or openpasture without his OK.
 - **Claude commits straight to `main`; Codex sends one PR per task** (`codex/<topic>`, rebased to fast-forward).
   The checkout is shared: `git status` and `gh pr list` before starting; never overwrite another agent's work.
+- **Open Codex PRs (owner, 2026-12-21):** Claude reads each one, fixes small gaps, merges in stack order, runs the full check
+  and ships with `tools/release.sh`, then reports. Licence, money and outreach PRs go to the owner as questions.
 - **Nothing staged:** no scripted herd, hand-placed cow or picked seed shown as typical.
 - **Provenance:** owner choices are CHOSEN, his ideas LEANING, an agent's suggestions PROPOSED (agent name). Every
   decision row has a why: his words, *(inferred)* or *not recorded*. Never invent his reason.

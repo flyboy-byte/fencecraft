@@ -8,7 +8,7 @@ not yet run in Renode.
 ```sh
 tools/build_collar.sh     # first time: Zephyr v4.5.0 + modules into runs/zephyr (~2 GB, git-ignored); then builds
 ```
-Output: `runs/zephyr/build-collar/zephyr/zephyr.uf2`. To flash: double-tap reset on the board, copy the `.uf2` onto
+Output: `runs/zephyr/build-collar/zephyr/zephyr.uf2`, and a labelled copy with its build facts in `runs/images/` (`tools/bench-pair.md`). To flash: double-tap reset on the board, copy the `.uf2` onto
 the USB drive it shows. `tools/check.sh` rebuilds it on any machine where Zephyr is set up and fails on a build error
 or a warning in our code.
 
