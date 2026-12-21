@@ -16,8 +16,8 @@ BODY = planner.PlanIn(days=3, rest=8)
 def test_equal_area_complete_and_repeatable():
     result = planner.preview(ROW, BODY, WATER, 10, None)
     assert result == planner.preview(ROW, BODY, WATER, 10, None)
-    assert [d["label"] for d in result["drafts"]] == ["West to east", "South to north", "Around the water"]
-    for draft in result["drafts"][:2]:  # only strips are disjoint, wedges share a hub
+    assert {d["label"] for d in result["drafts"]} == {"West to east", "South to north", "Around the water"}
+    for draft in (d for d in result["drafts"] if "hub" not in d):  # only strips are disjoint, wedges share a hub
         assert not draft["dry"] and draft["rest"] == 9
         shapes = [Polygon(c["rings"][0]) for c in draft["cells"]]
         assert len(shapes) == 4
@@ -247,3 +247,23 @@ def test_water_clearance_alone_does_not_guarantee_room_for_arrival(width, eligib
     assert any(d["label"] == "West to east" and not d["dry"] for d in result["drafts"]) == eligible
     if not eligible:
         assert any("too narrow to tell who has arrived" in msg for msg in result["problems"])
+
+def test_edge_share_uses_usable_ground_and_counts_inside_boundaries():
+    from shapely.geometry import box
+
+    square = box(0, 0, 200, 200)
+    assert planner._edge_pct(square, 10) == 36  # 160 x 160 remains
+    assert planner._edge_pct(box(0, 0, 39, 200), 10) == 100
+    hole = box(80, 80, 120, 120)
+    assert planner._edge_pct(square.difference(hole), 10) == 49.1
+
+
+def test_compare_edge_share_only_after_water_access():
+    water = [dict(lon=-106.996, lat=34.004)]
+    drafts = planner.preview(ROW, planner.PlanIn(days=4, rest=28, lanes=True), water, 10, None)["drafts"]
+    ready = [d for d in drafts if not d["dry"]]
+    assert ready == drafts[:3]
+    assert [d["edge_pct"] for d in ready] == pytest.approx([45.5, 69.2, 75], abs=.2)
+    assert min(d["edge_pct"] for d in drafts[3:]) < ready[-1]["edge_pct"]
+    for draft in drafts:
+        assert draft["edge_pct"] == round(sum(c["edge_pct"] for c in draft["cells"]) / 8, 1)

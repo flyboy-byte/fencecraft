@@ -24,7 +24,15 @@ saved paddock, not a temporary move lane. Try a half-width of the zone plus 5 m 
 pasture (proposed defaults). Reject disconnected lanes, holes in the lane and invalid transitions.
 Blue ground stays open. Exclusive acres and optional head-days per acre omit this shared ground.
 These are geometry and grazing load figures, not a forage estimate. Ranking prefers fewer dry stays,
-then fewer warnings, then fewer shared acres. The editor still checks any return trip if you enable looping.
+then less ground near boundaries, fewer warnings and fewer shared acres.
+
+For each stay, inset the rounded collar polygon by twice the warning width. The percentage
+lost includes the edges of keep-outs. Shared water access counts every day. Average the percentages
+across equal-length stays. In battery-saving GPS mode a collar near a line can need continuous
+fixes. Movement toward a line can also keep GPS on farther away. This comparison assumes uniform
+use of the ground. It predicts neither time near a line nor battery life.
+
+The editor still checks any return trip if you enable looping.
 Review all warnings and confirm actual access yourself. The server checks the preview again on approval.
 Saving retains the source, adds ordinary paddocks in one transaction and opens an unsaved, one-pass
 rotation in the editor. Start separately after reviewing the route. Cancelling the rotation does

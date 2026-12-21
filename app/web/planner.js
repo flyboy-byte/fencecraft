@@ -58,6 +58,23 @@ function diagram(draft) {
   return canvas;
 }
 
+function edgeComparison(drafts) {
+  const section = h("section", {"aria-label": "Compare GPS demand"},
+    h("h3", {}, "GPS and battery use"),
+    h("p", {}, "More ground near a fence can keep GPS on longer. Bars show the share of paddock area within "
+      + (2 * drafts[0].zone) + " m of a fence or keep-out, averaged across stays. Actual use depends on where cattle spend time."));
+  for (const draft of drafts) {
+    const label = draft.label + (draft.dry.length ? " · missing water" : "");
+    section.append(h("div", {style: "margin-bottom:12px"},
+      h("div", {style: "display:flex;gap:8px;justify-content:space-between"},
+        h("span", {}, label), h("strong", {}, draft.edge_pct + "%")),
+      h("div", {"aria-hidden": "true", style: "background:#e0e8e4;border-radius:4px;margin-top:4px"},
+        h("div", {style: "height:7px;border-radius:4px;background:"
+          + (draft.dry.length ? "#a25918" : "#39674e") + ";width:" + draft.edge_pct + "%"}))));
+  }
+  return section;
+}
+
 export function planPasture(tab, saved) {
   const dialog = h("dialog", {class: "choose", "aria-label": "Plan grazing"});
   const leave = fn => () => { dialog.close(); fn(); };
@@ -164,7 +181,10 @@ export function planPasture(tab, saved) {
         results.append(h("p", {}, "New paddocks · " + cells[0].name + " through " + cells.at(-1).name));
       }
       if (response.drafts.length) results.append(h("p", {class: "muted"}, "North is up. Blue dots show water. Saving adds paddocks and keeps the original. No fence is sent."));
-      if (response.drafts.some(d => !d.dry.length)) {
+      if (response.drafts.length && response.drafts.every(d => Number.isFinite(d.edge_pct))) {
+        results.append(edgeComparison(response.drafts));
+      }
+      if (ready) {
         results.append(h("details", {}, h("summary", {}, "Offline simulator"),
           h("p", {}, "Includes private pasture coordinates, water and paddock names. Keep this file private. The trial currently requires a rectangular pasture aligned north and east."),
           h("button", {type: "button", onclick: () => {
@@ -188,6 +208,13 @@ export function planPasture(tab, saved) {
         results.append(h("h3", {}, draft.label), diagram(draft),
           h("p", {}, draft.cells.length + " stays × " + draft.days + " days · " + draft.rest + " days off if repeated"),
           h("p", {}, grazingArea(draft, +head.value)));
+        if (Number.isFinite(draft.edge_pct)) {
+          results.append(h("details", {},
+            h("summary", {}, draft.edge_pct + "% near a fence · View by paddock"),
+            draft.cells.map((cell, i) => h("div", {class: "row"},
+              h("span", {class: "grow", style: "overflow-wrap:anywhere"}, cell.name),
+              h("span", {}, cell.edge_pct + "%" + (draft.dry.includes(i + 1) ? " · missing water" : ""))))));
+        }
         if (draft.shared) {
           const shape = draft.hub ? draft.hub.radius_m + " m radius hub" : draft.lane_width_m + " m wide lane";
           results.append(h("p", {class: "muted"}, "Blue area · " + shape + " · " + draft.shared_acres

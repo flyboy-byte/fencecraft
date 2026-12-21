@@ -114,6 +114,12 @@ def _lane_layout(area, strips_in, axis, point, half):
     return parts, lane
 
 
+def _edge_pct(area, zone):
+    """Share of usable ground within two warning widths of a boundary, including keep-outs."""
+    core = area.buffer(-2 * zone)
+    return round(100 * (1 - core.area / area.area), 1)
+
+
 def _cells(row, parts, label, points, back, audio, land, body, count, *, hub=None, shared=None, lane_width=None):
     cells, warnings, dry = [], [], []
     prefix = body.prefix.strip() or row["name"][:50]
@@ -133,10 +139,13 @@ def _cells(row, parts, label, points, back, audio, land, body, count, *, hub=Non
         if exclusive.is_empty:
             raise fences.Invalid(["no exclusive grazing area remains"])
         cells.append(dict(name=f"{prefix} {i}", rings=rings, label_at=back(exclusive.representative_point().coords[0]),
+                          edge_pct=_edge_pct(area, spec.zone_width_m),
                           acres=round(part.area / 4046.86, 2), exclusive_acres=round(exclusive.area / 4046.86, 2)))
         warnings.extend(f"{i}. {note}" for note in notes)
     draft = dict(label=label, cells=cells, warnings=warnings, dry=dry, water=points,
                  days=body.days, rest=(count - 1) * body.days, zone=row["zone_width_m"], source=row["id"])
+    # Each stay lasts the same number of days, regardless of acreage.
+    draft["edge_pct"] = round(sum(c["edge_pct"] for c in cells) / len(cells), 1)
     if shared is not None:
         draft["shared"] = [back(p) for p in list(shared.exterior.coords)[:-1]]
         draft["shared_acres"] = round(shared.area / 4046.86, 2)
@@ -223,7 +232,7 @@ def preview(row, body, water, audio, land):
 
 
 def _rank(draft):
-    return len(draft["dry"]), len(draft["warnings"]), draft.get("shared_acres", 0)
+    return len(draft["dry"]), draft["edge_pct"], len(draft["warnings"]), draft.get("shared_acres", 0)
 
 
 
