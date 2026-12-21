@@ -254,3 +254,39 @@ def test_phone_archived_paddock_records_open_from_more(phone_page, width):
     sheet.get_by_role("button", name="Close", exact=True).click()
     assert page.evaluate("() => window.openPasture.map.map.getSource('archive').serialize().data.features") == []
     assert not errors
+
+
+@pytest.mark.parametrize("width", [390, 412])
+def test_saved_herd_is_searchable_offline_and_recovers(phone_page, width):
+    playwright, page, url = phone_page
+    page.set_viewport_size({"width": width, "height": 850})
+    page.goto(url)
+    playwright.expect(page.locator("#summary")).to_have_text("0 head")
+    page.evaluate("""async () => {
+        const app = window.openPasture;
+        clearInterval(app.timer);
+        await app.refreshing;
+        app.state.collars = [
+          {id: 1, name: 'Daisy', tag: '207', batt: 80, last_fix: app.state.ranch_time, lat: 34.05, lon: -106.9},
+          {id: 2, name: 'Clover', tag: '315', batt: null},
+          {id: 3, name: 'Retired', retired: true},
+          {id: 4, name: 'Shelf', spare: true}
+        ];
+    }""")
+    page.context.set_offline(True)
+    page.locator('[data-tab="herd"]').click()
+    saved = page.locator("#saved-herd")
+    playwright.expect(saved.locator(".card")).to_have_count(2)
+    playwright.expect(saved).to_contain_text("34.05000, -106.90000")
+    playwright.expect(saved.locator("button")).to_have_count(0)
+    search = saved.get_by_role("searchbox")
+    search.fill("315")
+    playwright.expect(saved).to_contain_text("Battery unknown")
+    playwright.expect(saved).not_to_contain_text("Daisy")
+    page.evaluate("() => window.openPasture.refresh(true)")
+    playwright.expect(search).to_have_value("315")
+    assert not page.evaluate("document.documentElement.scrollWidth > innerWidth")
+    page.context.set_offline(False)
+    page.evaluate("() => window.openPasture.refresh()")
+    playwright.expect(saved).to_have_count(0)
+    playwright.expect(page.locator("#ranch-connection")).to_be_hidden()

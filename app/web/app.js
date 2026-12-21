@@ -5,7 +5,7 @@ import { FenceTab } from "./fence.js";
 import { moveSummary } from "./move.js";
 import { markTitle } from "./marks.js";
 import { Playback } from "./playback.js";
-import { alertsView, animalSheet, herdView, moreView, showShock } from "./views.js";
+import { alertsView, animalSheet, herdView, savedHerd, moreView, showShock } from "./views.js";
 import { paddockChip, paddockSheet } from "./paddock.js";
 
 const $ = (id) => document.getElementById(id);
@@ -141,6 +141,9 @@ const app = {
     if (tab !== "map") this.map.archive(null);
     if (tab !== "map") { this.selected = null; this.paddock = null; this.clearAnimal(); }
     this.panel.replaceChildren();
+    if (tab === "herd" && this.snapshotStale && this.state) {
+      this.panel.append(savedHerd(this.state, this.snapshotAt, this.filter));
+    }
     this.panel.scrollTop = 0;
     this.map.map.resize();
     this.refresh(true);
@@ -381,6 +384,8 @@ const app = {
       this.state = await api("state");
       this.snapshotAt = Date.now();
       saveLast(this.state, this.snapshotAt);
+      const recoveredHerd = this.snapshotStale && this.tab === "herd" && this.panel.querySelector("#saved-herd");
+      if (recoveredHerd) this.filter = recoveredHerd.querySelector("input").value;
       this.snapshotStale = false;
       $("ranch-connection").hidden = true;
       this.header();
@@ -396,7 +401,7 @@ const app = {
         this.fence.render();
         this.fence.refreshDelivery();
       }
-      else if (this.tab === "herd") { if (redraw || !this.busy()) this.panel.replaceChildren(...herdView(this, sandboxPage && movementCard(this.movement)).filter(Boolean)); }
+      else if (this.tab === "herd") { if (recoveredHerd || redraw || !this.busy()) this.panel.replaceChildren(...herdView(this, sandboxPage && movementCard(this.movement)).filter(Boolean)); }
       else if (this.tab === "alerts" || (this.tab === "more" && redraw)) {
         // "More" holds a form and charts: only rebuild it when asked.
         const tab = this.tab;
@@ -420,6 +425,9 @@ const app = {
       }
       if (!snapshotUpdated) {
         this.snapshotStale = true;
+        if (this.tab === "herd" && this.state && !this.panel.querySelector("#saved-herd") && !this.groupEdit) {
+          this.panel.replaceChildren(savedHerd(this.state, this.snapshotAt, this.filter));
+        }
         if (this.tab === "fence" && (this.fence.herdMove.running || this.fence.herdMove.draft)) this.fence.render();
         $("base").textContent = "No connection";
         $("base").className = "pill bad";
