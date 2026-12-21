@@ -235,6 +235,40 @@ TEST(collar_gnss_by_time_to_the_line) {
   CHECK_EQ(standing.c.safe_reason(), SAFE_NONE);  // fixes often enough that the GPS isn't "lost"
 }
 
+// gnss_mode 2 (2026-12-21): lying 25 m inside a line (mode 1 tracks her the whole time) rests the receiver; it is back on
+// within seconds of her getting up, and never rests inside the warning zone.
+TEST(collar_gnss_rests_while_she_is_still) {
+  static Run mode1, lying, in_zone;
+  for (Run* r : {&mode1, &lying, &in_zone}) {
+    r->h.store_fence(NV_FENCE, 100, 1, 0);
+    r->h.x_m = 75;  // zone 15 m
+    r->gnss_mode = 2;
+  }
+  mode1.gnss_mode = 1;
+  in_zone.h.x_m = 90;
+  for (Run* r : {&mode1, &lying, &in_zone}) {
+    r->boot();
+    r->go(60);
+    r->h.moving = false;
+    r->go(120);  // activity settles
+    r->gnss_on_ms = 0;
+    r->go(1200);
+  }
+  CHECK(mode1.gnss_on_ms > 1190000);
+  CHECK(lying.gnss_on_ms < 120000);
+  CHECK(in_zone.gnss_on_ms > 1190000);
+  CHECK_EQ(lying.c.safe_reason(), SAFE_NONE);
+  while (lying.h.gnss) lying.go(1);
+  lying.h.moving = true;
+  lying.go(8);
+  CHECK(lying.h.gnss);
+  lying.gnss_on_ms = 0;
+  lying.go(300);
+  CHECK(lying.gnss_on_ms > 295000);
+  CHECK_EQ(lying.c.safe_reason(), SAFE_NONE);
+  CHECK_EQ(lying.gps_safe_entries, mode1.gps_safe_entries);
+}
+
 // Found 2026-12-07 with the firmware on a phone's GPS (firmware/web): the fix that ends SAFE (every boot, every bad-GPS
 // spell) was judged for GPS power before the cues ran, while the state still said SAFE, so the receiver went off for
 // SAFE's 30 s instead of the fix rule's ~10 s (fix_interval_ms: a 1.5 m/s walker must not reach the near zone between

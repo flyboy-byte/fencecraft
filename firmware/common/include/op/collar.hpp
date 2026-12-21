@@ -30,6 +30,9 @@ struct CollarIdentity {
   // the owner's call): within 2 zones, or when she is heading into the warning zone within GNSS_TTL_S at her speed;
   // elsewhere in the band a fix every 10 s or more. The ranch-year report found the 3-zone band keeps the GPS on about
   // a third of the day in a 600 x 400 m paddock (PLAN §4b).
+  // 2 (PROPOSED Claude 2026-12-21, a trial for the simulator): mode 1, and the receiver rests while the accelerometer says
+  // she is lying or standing still outside the warning zone: a fix every STILL_FIX_MS, and at once when she moves. Trusts
+  // the accelerometer: before a cow wears it, a sensor stuck on "still" must be caught.
   uint8_t gnss_mode = 0;
 };
 
@@ -145,6 +148,13 @@ class Collar {
   bool gnss_on_ = false;
   bool fix_taken_ = false;  // a fix was taken this wake; rest_gnss_after_fix decides about the receiver
   uint64_t gnss_on_since_ = 0, next_fix_at_ = 0, last_good_fix_ms_ = 0, last_motion_ms_ = 0;
+  // gnss_mode 2: share of recent seconds with movement (about the last 30 s), and the second being counted.
+  float activity_ = 1.0f;
+  bool moved_this_s_ = false;
+  uint8_t moving_run_ = 0;  // seconds in a row with movement
+  uint64_t activity_at_ = 0;
+  void track_activity(uint64_t now, bool moved);
+  bool still() const;
   bool gps_lost_sent_ = false;
   bool gps_bad_ = true;
   bool batt_crit_ = false;

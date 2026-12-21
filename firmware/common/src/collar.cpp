@@ -187,7 +187,8 @@ bool Collar::need_continuous_gnss() const {
   if (s == CueState::ESCAPED || s == CueState::OUTSIDE_ON_ACTIVATION || s == CueState::SAFE) return false;
   if (!fe_.ok) return true;
   const float zone = fence_.zone_width_m();
-  if (id_.gnss_mode == 1) {  // by time to the line (CollarIdentity::gnss_mode)
+  if (still()) return false;
+  if (id_.gnss_mode >= 1) {  // by time to the line (CollarIdentity::gnss_mode)
     if (fe_.margin_m < 2.0f * zone) return true;
     const float toward = heading().out_component;  // m/s toward the nearest edge
     return toward > 0.05f && (fe_.margin_m - zone) / toward < kGnssTtlS;
@@ -202,16 +203,36 @@ uint32_t Collar::fix_interval_ms() const {
   if (s == CueState::SAFE && fence_.valid) return 30000;
   uint64_t now = hal_->now_ms();
   if (now - last_motion_ms_ > 30u * 60000u || hal_->battery_pct() < limits::BATT_LOW_PCT) base = limits::GPS_IDLE_INTERVAL_MS;
+  if (still()) return base < limits::STILL_FIX_MS ? base : limits::STILL_FIX_MS;
   if (fence_.valid && fe_.ok) {
     // Never let a walking animal (1.5 m/s) cross into the near zone between fixes (PROPOSED), nor a faster one: her
     // own speed from the fix when it is higher (owner 2026-12-07; a trotting cow is ~3 m/s).
-    float room = fe_.margin_m - (id_.gnss_mode == 1 ? 2.0f : 3.0f) * fence_.zone_width_m();
+    float room = fe_.margin_m - (id_.gnss_mode >= 1 ? 2.0f : 3.0f) * fence_.zone_width_m();
     const float pace = fix_.valid && fix_.speed_mps > 1.5f ? fix_.speed_mps : 1.5f;
     uint32_t t = room > 0 ? uint32_t(room / pace * 1000.0f) : 0;
     if (t < 10000) t = 10000;
     if (t < base) base = t;
   }
   return base;
+}
+
+// A lying cow twitches and a grazing one pauses, so one quiet or one busy second decides nothing (gnss_mode 2).
+void Collar::track_activity(uint64_t now, bool moved) {
+  if (id_.gnss_mode != 2) return;
+  moved_this_s_ |= moved;
+  if (now - activity_at_ < 1000) return;
+  activity_at_ = now;
+  const bool was = still();
+  activity_ += ((moved_this_s_ ? 1.0f : 0.0f) - activity_) / 30.0f;
+  moving_run_ = moved_this_s_ ? uint8_t(moving_run_ < 255 ? moving_run_ + 1 : 255) : 0;
+  if (moving_run_ >= limits::STILL_WAKE_S) activity_ = 1.0f;  // steadily moving: don't wait for the average
+  moved_this_s_ = false;
+  if (was && !still()) next_fix_at_ = now;  // she is up: look now
+}
+
+bool Collar::still() const {
+  return id_.gnss_mode == 2 && activity_ < limits::STILL_ACTIVITY && cue_.state() == CueState::IDLE && fence_.valid &&
+         fe_.ok && fe_.margin_m > fence_.zone_width_m();
 }
 
 void Collar::handle_gnss(uint64_t now) {
@@ -685,7 +706,9 @@ void Collar::rest_gnss_after_fix(uint64_t now) {
 
 uint64_t Collar::wake() {
   uint64_t now = hal_->now_ms();
-  if (hal_->imu_moved()) last_motion_ms_ = now;
+  const bool moved = hal_->imu_moved();
+  if (moved) last_motion_ms_ = now;
+  track_activity(now, moved);
   handle_gnss(now);
   now = hal_->now_ms();  // a fix may have arrived during this wake
   maybe_switch_fence(now);
@@ -713,6 +736,7 @@ uint64_t Collar::wake() {
   if (evq_.n && next_event_try_ < next) next = next_event_try_;
   if (gnss_on_) next = next < now + 1000 ? next : now + 1000;
   else if (next_fix_at_ < next) next = next_fix_at_;
+  if (id_.gnss_mode == 2 && now + 1000 < next) next = now + 1000;  // the accelerometer, once a second
   if (pending_.valid && have_time_) {
     uint64_t at = now + (uint64_t(pending_.active_from > now_time_s(now) ? pending_.active_from - now_time_s(now) : 0)) * 1000u;
     if (at < next) next = at;

@@ -55,6 +55,11 @@ so it is not proposed. The 40 % still fraction is an assumption (cattle lie down
 measured on this herd). The first bench Wio settles the biggest unknown in an afternoon: its real receiver current
 tracking and asleep, with the Fluke on mA in the battery lead.
 
+**The still-gate in the simulator (2026-12-21, Claude).** Built as `gnss_mode` 2, off by default. Three herds of 50, two days each, `tools/ranch_diag.py`,
+25 mA receiver: battery-saving GPS 125 mAh/day, 2 escapes; resting while she lies quietly 106, 2 escapes; resting while she stands or chews too
+75, 4 escapes and one cow 48 m out. So the safe gain is about 15 %, well under the ~40 % assumed in the table above: most still time
+near a line is standing or chewing. Simulated accelerometer and cows; a real one may tell chewing from walking better.
+
 ## How to build and support the first batch
 
 | Route | What to buy or build | Evidence that would justify moving on |

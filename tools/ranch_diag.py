@@ -74,6 +74,8 @@ def watch(client, session, days, script):
     log, spans = [], []
     t0 = runner.now()
     margin_truth = np.zeros(n)
+    mah0 = sim.out["mah_used"].copy()
+    safe_s = seen_s = 0
 
     def refresh():
         nonlocal poly, version
@@ -94,7 +96,9 @@ def watch(client, session, days, script):
     prev_in = None
 
     def tick():
-        nonlocal prev_in, poly
+        nonlocal prev_in, poly, safe_s, seen_s
+        safe_s += int((sim.out["safe"] != 0).sum())
+        seen_s += n
         if poly is None:
             return
         pts = [Point(x, y) for x, y in zip(runner.herd.x, runner.herd.y)]
@@ -145,6 +149,9 @@ def watch(client, session, days, script):
     summary["still_out_min"] = {int(i): round((runner.now() - out_since[i]) / 60, 1) for i in range(n) if out_since[i] >= 0}
     summary["spans"] = sorted(spans, key=lambda s: s["deepest_m"])[:15]
     summary["deepest_overall_m"] = min([s["deepest_m"] for s in spans] + [float(deepest.min())])
+    summary["mah_per_cow_day"] = round(float((sim.out["mah_used"] - mah0).mean()) / ((runner.now() - t0) / 86400), 1)
+    summary["safe_cow_share"] = round(safe_s / max(1, seen_s), 4)
+    summary["audio"] = int(sim.out["audio_cues"].sum())
     summary["pulses"] = int(runner.metrics.pulses)
     summary["escapes"] = int(runner.metrics.escapes)
     summary["moves"] = moves

@@ -64,6 +64,9 @@ constexpr uint16_t LEVEL_ENERGY_MJ[LEVEL_MAX + 1] = {0, 250, 500, 1000};  // own
 
 // Pulse sequencing (stimulus-scope §8, hardware/stimulus/archive/DESIGN-2026-12-08.md §4).
 constexpr uint32_t GPS_STALE_CONT_MS = 30000;        // no good fix this long while the fence needs 1 Hz
+constexpr uint32_t STILL_FIX_MS = 120000;  // gnss_mode 2: fix interval while she is still
+constexpr float STILL_ACTIVITY = 0.10f;    // and still means movement in under this share of recent seconds
+constexpr uint8_t STILL_WAKE_S = 6;         // this many moving seconds in a row end it at once
 constexpr uint32_t GPS_IDLE_INTERVAL_MS = 15u * 60000u;  // fix interval when still or low on battery
 constexpr uint32_t GPS_STALE_MARGIN_MS = 120000;     // grace past the longest scheduled gap
 constexpr uint32_t ARM_LEAD_MS = 2000;         // ARM starts this long before the audio scale ends
