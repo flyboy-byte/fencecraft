@@ -29,6 +29,14 @@ config FC_BLOB_ARENA_KB
 	int "Room for the distinct fence and config frames (KB, kept twice)"
 	default 24
 
+config FC_WATCHDOG_S
+	int "Restart after this many seconds without the main loop running"
+	default 60
+
+config FC_HTTP_STUCK_S
+	int "Restart when one engine request has taken this long"
+	default 300
+
 config FC_STATUS_S
 	int "Seconds between status lines on the console (0 = none)"
 	default 60

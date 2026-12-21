@@ -316,3 +316,21 @@ def test_standalone_base_keeps_every_record_through_a_lost_reply_a_kill_and_an_o
         base.kill()
         base.log.close()
         engine.stop()
+
+
+@pytest.mark.skipif(not ZEPHYR_BASE_HOST.exists(), reason="Zephyr base host not built (tools/build_base_host.sh)")
+def test_a_hung_base_restarts_itself(tmp_path):
+    """The main loop feeds the watchdog; stopped (fc hang), the base restarts within CONFIG_FC_WATCHDOG_S (5 s here)."""
+    base = Base("zephyr", tmp_path, free_port(), free_port())
+    log = lambda: (tmp_path / "zephyr.log").read_text(errors="replace")  # noqa: E731
+    try:
+        base.start()
+        wait_for(lambda: "fencecraft base: store" in log(), what="the main loop")
+        time.sleep(7)  # longer than the watchdog: fed, it leaves a healthy base alone, engine and radio both down
+        assert "hung" not in log() and base.proc.poll() is None
+        base.proc.stdin.write(b"fc hang\n")
+        base.proc.stdin.flush()
+        wait_for(lambda: "fencecraft base: hung, restarting" in log(), what="the watchdog")
+        wait_for(lambda: base.proc.poll() is not None or log().count("fencecraft base: store") == 2, what="a restart")
+    finally:
+        base.kill()

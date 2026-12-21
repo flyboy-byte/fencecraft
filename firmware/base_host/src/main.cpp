@@ -19,7 +19,9 @@
 #include <zephyr/storage/flash_map.h>
 #include <zephyr/sys/atomic.h>
 #include <zephyr/sys/printk.h>
+#include <zephyr/sys/reboot.h>
 #include <zephyr/sys/ring_buffer.h>
+#include <zephyr/task_wdt/task_wdt.h>
 
 #include <cstdio>
 #include <cstring>
@@ -250,6 +252,7 @@ class ZephyrHttp : public opb::Transport {
     n_ = n;
     resp_ = resp;
     max_ = max;
+    busy_since_ = k_uptime_get();
     atomic_set(&state_, BUSY);
     k_sem_give(&go_);
     return true;
@@ -259,6 +262,10 @@ class ZephyrHttp : public opb::Transport {
     if (s == BUSY) return BUSY;
     out = result_;
     return Poll(s);
+  }
+  // Each socket step times out on its own (20 s), so a request this old is a hung modem or network stack.
+  bool stuck(int64_t now) {
+    return atomic_get(&state_) == BUSY && now - busy_since_ > CONFIG_FC_HTTP_STUCK_S * 1000LL;
   }
 
  private:
@@ -279,12 +286,41 @@ class ZephyrHttp : public opb::Transport {
   struct k_thread th_;
   struct k_sem go_;
   atomic_t state_ = ATOMIC_INIT(DONE);
+  int64_t busy_since_ = 0;  // main thread only
   char method_[8] = {0}, path_[64] = {0}, inm_[80] = {0};
   const char* body_ = nullptr;
   size_t n_ = 0, max_ = 0;
   char* resp_ = nullptr;
   Response result_;
 };
+
+// ---------------------------------------------------------------- restart on a hang
+// The main loop feeds it, and stops feeding when an engine request is stuck. The outbox is in flash, so a restart loses
+// nothing. Where the board has a watchdog chip (alias watchdog0) that one also covers a frozen kernel.
+
+int g_wdt = -1;
+atomic_t g_hang = ATOMIC_INIT(0);  // fc hang (native_sim, the test): stop the main loop
+
+void hung(int, void*) {
+  printk("fencecraft base: hung, restarting\n");
+  sys_reboot(SYS_REBOOT_COLD);
+}
+
+void watchdog_start() {
+#if DT_NODE_HAS_STATUS(DT_ALIAS(watchdog0), okay)
+  const struct device* hw = DEVICE_DT_GET(DT_ALIAS(watchdog0));
+  if (!device_is_ready(hw)) hw = nullptr;
+#else
+  const struct device* hw = nullptr;
+#endif
+  if (task_wdt_init(hw) == 0) g_wdt = task_wdt_add(CONFIG_FC_WATCHDOG_S * 1000, hung, nullptr);
+  if (g_wdt < 0) printk("fencecraft base: NO WATCHDOG\n");
+}
+
+[[maybe_unused]] int cmd_hang(const struct shell*, size_t, char**) {
+  atomic_set(&g_hang, 1);
+  return 0;
+}
 
 opb::Store g_store;
 opb::Store* g_store_ptr = nullptr;
@@ -308,6 +344,7 @@ int cmd_status(const struct shell* sh, size_t, char**) {
 SHELL_STATIC_SUBCMD_SET_CREATE(fc_cmds,
                                SHELL_CMD_ARG(provision, NULL, "http://HOST:PORT TOKEN", cmd_provision, 3, 0),
                                SHELL_CMD_ARG(radio, NULL, "HOST:PORT (radio over TCP)", cmd_radio, 2, 0),
+                               SHELL_COND_CMD(CONFIG_FC_RADIO_TCP, hang, NULL, "stop the main loop (watchdog test)", cmd_hang),
                                SHELL_CMD(status, NULL, "state of the base", cmd_status), SHELL_SUBCMD_SET_END);
 SHELL_CMD_REGISTER(fc, &fc_cmds, "Fencecraft base", NULL);
 
@@ -363,8 +400,11 @@ int main() {
   }
 
   int64_t last_status = k_uptime_get();
+  watchdog_start();
   for (;;) {
+    while (atomic_get(&g_hang)) k_msleep(100);
     const int64_t now = k_uptime_get();
+    if (g_wdt >= 0 && !http.stuck(now)) task_wdt_feed(g_wdt);
     if (radio.connect(now)) {
       printk("fencecraft base: radio connected\n");
       agent.radio_connected(utc_now());

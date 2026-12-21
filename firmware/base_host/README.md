@@ -34,13 +34,15 @@ before choosing a data plan. The host harness emits the same counters with `--st
 | `boards/rak5010_nrf52840.*` | modem over PPP (Zephyr's `modem_cellular`), radio on UARTE1, console on USB, sized for 128 collars |
 | `Kconfig` | buffer and table sizes (`FC_MAX_COLLARS` sets most of the RAM) |
 
-## State (2026-12-13)
+## State (2026-12-21)
 - **Runs on native_sim** against the real engine: lost reply, kill -9 and restart from its flash file, outage,
   fence down and delivery back, clock from the engine (`tests/test_embedded_base.py`).
-- **Builds for the RAK5010** (nRF52840, 256 KB RAM, BG95 modem): RAM 184,212 B (70%), flash 228,732 B (Zephyr SDK GCC + picolibc). Linker numbers,
+- **Builds for the RAK5010** (nRF52840, 256 KB RAM, BG95 modem): RAM 184,404 B (70%), flash 230,376 B (Zephyr SDK GCC + picolibc). Linker numbers,
   with the cellular stack, USB console and shell. Sized for up to 128 collars; with the default 512-collar tables and
   buffers it overflows RAM (by 29,652 B, measured with the distro GCC and newlib). A build check only: it is not a chosen board, and nothing here has run on hardware.
-- **Not done:** HTTPS (Zephyr's TLS sockets), the APN set at run time, the watchdog fed, power saving, a pin-checked
+- **Restarts itself on a hang** (2026-12-21): 60 s without the main loop, or one engine request over 5 min. The RAK5010's own watchdog chip
+  backs it for a frozen kernel (built, never run on a board). No engine or radio contact alone never restarts it. Test: `test_a_hung_base_restarts_itself`.
+- **Not done:** HTTPS (Zephyr's TLS sockets), the APN set at run time, power saving, a pin-checked
   UART between the boards.
 - **Board-specific checks:** the outbox writes each 4-byte word once between erases (records and checkpoint chunks
   are word-aligned). Flash timing and wear on a real chip are still unmeasured. native_sim's entropy is fixed unless
