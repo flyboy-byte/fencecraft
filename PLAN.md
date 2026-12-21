@@ -83,6 +83,7 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
    service; what they would not give up; time to a working replacement; who fixes it). Write-ups in `docs/interviews/`.
 8. **App polish, screen by screen** (390 and 412 px): cow sheet, Move herd, private-ranch start and 412 px still to walk.
 ## Open, smaller
+- `tests/test_e2e.py::test_sim_agent_engine` failed once in the full check (2026-12-21, machine busy with another build), passed alone and on the rerun. Watch for it.
 - **Board prep left from Codex's handoff (#181, merged 2026-12-21 with PRs #158-#179):** `docs/audits/codex-claude-board-handoff-2026-12-20.md`.
   F1 part done: a collar takes `provision` only when blank and waiting at boot. Open: F1's refusal tests and a read-only build summary;
   F2, two labelled first-day images (Wio collar, T096 USB base) from separate build folders with their hashes; F3, the database test for a
