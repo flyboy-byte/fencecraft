@@ -19,4 +19,5 @@ move_days = 1.0
 edits_per_week = 0.0          # no random edits on the public demo: one leaves cows outside (#94)
 
 [firmware]
+batt_mah = 6000.0              # two 18650 cells, the chosen top unit (#138)
 gnss_mode = 1.0                # battery-saving GPS (owner, 2026-12-21, #145): continuous ran the live demo flat; 3 seeds x 4 days, 50 head: 5 escapes vs 9

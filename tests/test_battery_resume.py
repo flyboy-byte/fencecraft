@@ -19,3 +19,5 @@ def test_batteries_carry_over_two_wakes(tmp_path):
         assert np.array([runner.sim.battery_export(i) for i in range(2)]) == pytest.approx(kept)
         for k in range(120):
             runner.step(k)
+        # The daily log counts this run's use, not the collar's whole life again (2026-12-21: a restart logged 3,595 mAh a day).
+        assert runner.day_line(1, 120)["mah_used_per_cow_day"] < 25 * 24 * 1.1  # at most the GPS on throughout

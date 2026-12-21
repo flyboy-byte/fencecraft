@@ -41,8 +41,9 @@ from .world import GpsModel
 DT = 1.0  # world step, seconds
 WARMUP_S = 180  # after a resume: base off (at most this long) until the restarted collars have a fix (F3)
 SAVE_EVERY_S = 60  # sim seconds between saves of state.npz
-# 0.5 W panel, ~340 mAh/day in a clear summer day (electrical-architecture.md, INF).
-PANEL_PEAK_MA = 45.0
+# Charge current with the sun straight overhead: the chosen 0.6 W panel (Voltaic P123, #138), at the ~1/3 of its rating
+# assumed since the 0.5 W panel (45 mA; electrical-architecture.md, INF). Flat on the collar, so winter sun gives far less.
+PANEL_PEAK_MA = 54.0
 
 
 
@@ -321,7 +322,7 @@ class Runner:
                 graze_inside(self.pasture, self.owner.rings(), a.grazed_inside)
         self.metrics = Metrics(n, self.species, a.audio_scale, str(self.out / "metrics.jsonl"), not a.keep_going)
         self.stop = False
-        self.mark = self._totals()
+        self.mark = None  # the day's starting totals, read after the first step: a resumed run's collars start with a past
 
     def now(self) -> int:
         """The world's clock. The collars' own clock (`self.sim.now_ms()`) is stepped alongside it, second for second."""
@@ -504,6 +505,8 @@ class Runner:
             self.base_down = down
             self.sim.set_param("base_down", down)
         self.sim.step(int(DT * 1000))
+        if self.mark is None:
+            self.mark = self._totals()
         self.backend.poll()
         self.use_map_water()
         o = self.sim.out
@@ -598,7 +601,7 @@ class Runner:
     def day_line(self, day: int, sim_s: float) -> dict:
         m, n = self.metrics, self.a.cows
         now = self._totals()
-        d = {k: now[k] - self.mark[k] for k in now}
+        d = {k: now[k] - (self.mark or now)[k] for k in now}  # no mark: stopped before the first step
         self.mark = now
         frac = sim_s / 86400 - (day - 1)  # the last day may be partial
         per = n * frac
