@@ -53,6 +53,11 @@ No direct quote or order recorded.
 shorted, maximum pulse energy and capacitor voltage, secondary-to-primary impulse rating and test method,
 a smaller equivalent, prices at 5/50/100 and US shipping for five samples.
 
+**Reply 2026-12-21 (read from the owner's mail):** one line: "The other mold we only have 3D samples, $10 per unit,
+350g/pcs. Shipping cost is $70". Most likely the answer to "a smaller version" (INFERRED): a second mould exists only as
+3D-printed samples. It does not say whether 350 g is that part or the EE57, and leaves leakage, pulse energy, impulse
+rating, prices at 50/100 and model identity unanswered. 350 g is 3.5× the 100 g target. $70 is sample shipping to Texas.
+
 Still open beyond that message: confirm model identity, winding polarity (P1 and S2), and explicit
 30 kV impulse compliance including the core. No qualification for animal use.
 
