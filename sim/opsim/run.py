@@ -170,7 +170,7 @@ class Runner:
     """Collars, radio, base and the fake owner around one world (`self.world`, an `opsim.simulation.Simulation`:
     land, grass, weather, cows and the clock). `self.pasture`, `self.herd` and `self.weather` are the world's own."""
 
-    def __init__(self, a, *, backend_factory=None):
+    def __init__(self, a, *, backend_factory=None, owner_factory=None):
         self.a = a
         n = a.cows
         self.t0 = int(datetime.fromisoformat(a.start).replace(tzinfo=timezone.utc).timestamp())
@@ -293,7 +293,7 @@ class Runner:
             sys.exit("; ".join(errs))
         if cfg != Config(1) and not self.resumed:
             self.backend.send_config(cfg)
-        self.owner = PLANS[a.plan](self.pasture, owner_rng, move_days=a.move_days, edits_per_week=a.edits_per_week,
+        self.owner = (owner_factory or PLANS[a.plan])(self.pasture, owner_rng, move_days=a.move_days, edits_per_week=a.edits_per_week,
                                    size=a.size, zone_w=a.zone_w, shift_m=a.shift_m, fence_y=a.fence_y)
         self.hourly_warnings: list[int] = []
         self.last_audio = 0

@@ -94,6 +94,16 @@ export function planPasture(tab, saved) {
     try {
       const response = await api(url, args);
       results.append(h("p", {class: "muted"}, "North is up. Blue dots show water. Saving adds paddocks and keeps the original. No fence is sent."));
+      if (response.drafts.some(d => !d.dry.length)) {
+        results.append(h("details", {}, h("summary", {}, "Offline simulator"),
+          h("p", {}, "Includes private pasture coordinates, water and paddock names. Keep this file private. The trial currently requires a rectangular pasture aligned north and east."),
+          h("button", {type: "button", onclick: () => {
+            const blob = new Blob([JSON.stringify(response)], {type: "application/json"});
+            const href = URL.createObjectURL(blob);
+            h("a", {href, download: "grazing-preview.json"}).click();
+            setTimeout(() => URL.revokeObjectURL(href), 60000);
+          }}, "Download preview for simulation")));
+      }
       for (const b of response.barriers ?? []) {
         results.append(h("button", {onclick: () => {
           const source = saved.find(p => p.id === Number(pasture.value));

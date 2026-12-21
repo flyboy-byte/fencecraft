@@ -81,6 +81,26 @@ From `tools/ranch_moves.py` on the 2026-12-16 pull. Simulated cows, collar-repor
    out after a long stall, against today's rule, on the same seeds.
 3. **Live batteries:** median 85 % on 12-03, 38 % on 12-16. Find the cause before tuning on the live ranch: flat collars would spoil the data.
 
+## Compare layouts offline
+
+In Preview layouts open Offline simulator and download the JSON. It includes private ranch locations and names.
+In the simulator environment with libopsim built, try a compressed diagnostic first.
+
+```sh
+python -m opsim.planner_trial grazing-preview.json --cows 10 --seeds 3 --seconds 1800 > comparison.json
+```
+
+Omit --seconds to run the full planned duration per stay, which can take hours. Each seed uses the same
+initial herd in the west, summer weather model, water and synthetic grass across drafts. Only rectangular
+north-aligned outlines without holes are supported. Dry drafts are skipped. There is no connection to a ranch.
+Each stay switches directly to its fence through the simulated base. This tests delivery and response to a
+sudden change. It cannot measure guided moves. Starting in the west can favor west-first layouts.
+
+Time on an old or missing version is separate from time outside while running the requested fence.
+first_all_inside_s is the first instant all collars run it and all cows are inside. Check the end count too.
+An incomplete run stopped on a violation or missing activation at the end of a stay. Never compare its raw
+cue totals to a full run. Completion alone says nothing about containment. No automatic winner or dispatch.
+
 ## What the simulator can and can't say
 It can compare two layouts on the same model and find engine bugs. The cow model was never fitted to paddock moves, so it can't say how long real
 cattle will take. Don't tune the cow model on its own output.
