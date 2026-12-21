@@ -1157,3 +1157,21 @@ def test_a_collar_with_no_battery_reading_does_not_clear_its_low_battery_alert(a
     assert {c["id"]: c["batt"] for c in app.get("/api/state", headers=h).json()["collars"]}[1000] is None
     feed.send(feed.status(1000, T0 + 1200, batt=60))
     assert "low_battery" not in {a["type"] for a in app.get("/api/alerts", headers=h).json() if a["collar_id"] == 1000 and not a["cleared"]}
+
+
+def test_preview_uses_metres_for_both_boundary_and_fix(app):
+    h, feed = login(app), Feed(app)
+    feed.send(feed.status(1000, T0), feed.status(1001, T0, lat=34.06),
+              feed.status(1002, T0, valid=False), feed.status(1003, T0, lat=34.0505))
+    body = {"inclusion": square()}
+    def counts():
+        result = app.post("/api/fences/validate", json=body, headers=h).json()
+        assert result["ok"], result
+        p = result["preview"]
+        return p["inside"], p["outside"], p["uncertain"]
+    # The northern fix is outside even though a tenfold enlargement would cover it.
+    assert counts() == (2, 1, 1)
+    # Exclude the centre, keeping the southern animal inside the grazable area.
+    body["exclusions"] = [square(-106.899, 34.051, 0.001)]
+    assert counts() == (1, 2, 1)
+    assert not app.get("/api/fences", headers=h).json()

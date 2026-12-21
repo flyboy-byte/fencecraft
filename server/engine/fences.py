@@ -165,7 +165,7 @@ def move_preview(conn, spec: FenceSpec, now: int, activate: int) -> dict:
     """Summarize the target fence against recent collar fixes in the collar's coordinate frame."""
     cfg = current_config(conn)
     interval = cfg["settings"]["report_interval_min"] if cfg else Config(1).report_interval_min
-    rings = spec.rings_dm()
+    rings = [[(x / 10, y / 10) for x, y in ring] for ring in spec.rings_dm()]
     target = Polygon(rings[0], rings[1:])
     frame = spec.frame()
     inside = outside = uncertain = 0
