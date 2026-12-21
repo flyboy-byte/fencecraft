@@ -96,11 +96,19 @@ In the simulator environment with libopsim built, try a compressed diagnostic fi
 python -m opsim.planner_trial grazing-preview.json --cows 10 --seeds 3 --seconds 1800 > comparison.json
 ```
 
-Omit --seconds to run the full planned duration per stay, which can take hours. Each seed uses the same
+Use --full instead of --seconds to run the planned duration per stay, which can take hours. Each seed uses the same
 initial herd in the west, summer weather model, water and synthetic grass across drafts. Only rectangular
 north-aligned outlines without holes are supported. Dry drafts are skipped. There is no connection to a ranch.
 Each stay switches directly to its fence through the simulated base. This tests delivery and response to a
 sudden change. It cannot measure guided moves. Starting in the west can favor west-first layouts.
+
+To check whether the first paddock drives the result, add --each-start to the example above.
+This runs every cell once as the only stay, resetting the herd, grass, weather and firmware each time.
+Compare the same seed across all starting cells. The stay number is the original cell number.
+outside_before_send and outside_at_end count the entire herd against the requested cell, even if
+a collar has not yet switched. started_out_ended_in and started_in_ended_out track the same animals
+at both endpoints. Equal totals can hide an exchange. These counts cannot show intermediate crossings.
+These independent trials say nothing about the route between cells or the effects of previous stays.
 
 Time on an old or missing version is separate from time outside while running the requested fence.
 first_all_inside_s is the first instant all collars run it and all cows are inside. Check the end count too.

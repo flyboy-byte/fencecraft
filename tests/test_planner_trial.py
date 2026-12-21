@@ -1,7 +1,8 @@
+import numpy as np
 import pytest
 
 from engine import planner
-from opsim.planner_trial import layouts, trial
+from opsim.planner_trial import endpoints, layouts, trial
 
 
 def preview():
@@ -34,3 +35,28 @@ def test_late_activation_cannot_score_as_contained():
     assert not run["complete"] and len(run["stays"]) == 1
     assert run["stays"][0]["wrong_version_cow_s"] == 3
     assert run["stays"][0]["first_all_inside_s"] is None
+
+
+def test_each_start_resets_herd_and_reports_original_cell_number():
+    from opsim.native import find_lib
+
+    try:
+        find_lib()
+    except FileNotFoundError:
+        pytest.skip("requires host firmware")
+    drafts, pasture = layouts(preview())
+    lane = next(d for d in drafts if d["label"].startswith("West to east"))
+    first = trial(lane, pasture, 1, 6, 30, start_only=0)
+    last = trial(lane, pasture, 1, 6, 30, start_only=7)
+    assert first["stays"][0] == trial(lane, pasture, 1, 6, 30)["stays"][0]
+    assert len(last["stays"]) == 1
+    assert last["stays"][0]["stay"] == 8
+    assert first["stays"][0]["outside_before_send"] < last["stays"][0]["outside_before_send"]
+    assert last == trial(lane, pasture, 1, 6, 30, start_only=7)
+
+
+def test_equal_outside_totals_can_hide_different_animals():
+    before = np.array([True, True, False, False])
+    after = np.array([True, False, True, False])
+    assert endpoints(before, after) == dict(outside_before_send=2, outside_at_end=2,
+                                             started_out_ended_in=1, started_in_ended_out=1)
