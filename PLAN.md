@@ -81,7 +81,7 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
    stays out of the repo (it holds real locations).
 7. **Ranchers see the demo:** 3-5 walked through `docs/business/rancher-walkthrough.md` (add: buy outright or pay for
    service; what they would not give up; time to a working replacement; who fixes it). Write-ups in `docs/interviews/`.
-8. **App polish, screen by screen** (390 and 412 px): cow sheet, Move herd, private-ranch start and 412 px still to walk.
+8. **App polish, screen by screen** (390 and 412 px): cow sheet, Move herd and private-ranch start walked 2026-12-21. Still to walk: Alerts, More, Ranch, the planner.
 ## Open, smaller
 - `tests/test_e2e.py::test_sim_agent_engine` failed once in the full check (2026-12-21, machine busy with another build), passed alone and on the rerun. Watch for it.
 - **Board prep from Codex's handoff (#181, 2026-12-21):** `docs/audits/codex-claude-board-handoff-2026-12-20.md`. Done in software:
@@ -90,22 +90,25 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
   but before it switches on counts toward finishing a guided move, an older one or one without GPS doesn't (F3, test only). Left
   for the boards: the firmware's own refusals on a Wio and T096, five real collars through the Check collars screen, and base recovery
   over LTE (F4). #180 (pulse-board copyleft) stays a draft (owner, 2026-12-21).
+- **Codex: planner work is yours (owner, 2026-12-21).** The next five pieces, in order: `server/docs/ranch-planner.md`, "Next for Codex".
 - **Ranch planner (LEANING, owner 2026-12-16: "we need to just work toward that"):** give it the map, the real fences and how you graze; it drafts the
   paddocks and schedule to adjust and approve. Built: equal-area strips on two axes and wedges round one trough (every wedge reaches the water), then an editable rotation. Merged 2026-12-21 (Codex #182-#187): trough clearance, shared water lanes, physical fence lines that block a crossing plan, offline trials (`sim/opsim/planner_trial.py`), a setup guide from an empty map, name and capacity checks before saving. Then #188-#191: layouts too narrow for a herd move to confirm are dropped, a finished guided move says how many cows are on ground shared with the old paddock, and two trial tools (`--each-start`; `tools/planner_move_trial.py`). Remaining scope: [`server/docs/ranch-planner.md`](server/docs/ranch-planner.md).
 - **Ranch data for tuning moves (2026-12-16):** `tools/vps-pull.sh`, then `tools/ranch_moves.py`. First pull: 13 moves, 7 guided to the end, on
   simulated cows. To act on, in order (PROPOSED, Claude):
-  1. **Live demo batteries are nearly flat, cause not settled (2026-12-21 12:30):** daily average 85 % until 12-03, then about 1.7 points a day down
-     to 73 % on 12-10 while the presets were on battery-saving GPS, about 5 a day under continuous GPS (#122), 17 % now. The presets went back to
-     battery-saving (#145), which was no worse for escapes (3 seeds: 5 vs 9), but that mode was already losing ground, so expect a slower
-     drain, not a recovery. Next: a mAh budget per collar (GPS, radio, sound, sleep against the 45 mA panel in `sim/opsim/run.py`), and what changed on 12-04.
-  2. **"Guided in" doesn't look again at the herd:** every cow was in when the final fence was sent, but in 2 of 7 moves some walked back out (14 of
-     30; 4 of 50) before all collars ran it, and the move still closed as complete. Guided completion now waits for each collar to run the fence and report inside after the final send. Replay on the original traces is still open.
-  3. **Holding a shrunk fence costs more than shrinking it:** 5 of 68 shrink steps gave 56 % of the warnings; the rate doesn't follow the
-     share of ground taken (rank correlation -0.08).
+  1. **Live demo batteries (2026-12-21): cause found.** GPS is ~99 % of a simulated collar's use; sound, radio and sleep are 1-4 mAh a day together.
+     Use was 110-160 mAh/day on battery-saving GPS in most runs and 230-320 on continuous, against 70-130 from the panel in December sun. The simulator also
+     carried one cell and a 0.5 W panel; it now has the chosen two cells and 0.6 W P123 (#138). Expect about break-even in winter, not a quick recovery. When this is
+     deployed the shown percentages jump (~17 % to ~50 %): the same mAh used, out of twice the battery. The model's 25 mA receiver may be 41 on a real Wio (#139: measure).
+     Trial `gnss_mode` 2 (off by default): GPS rests while the accelerometer says she lies still. 3 herds x 2 days, 50 head: 106 vs 125 mAh/day, 2 escapes each.
+     Resting while she stands or chews too gave 75, but 4 escapes and cows up to 48 m out: rejected. Before a cow wears it: catch an accelerometer stuck on "still".
+  2. **"Guided in" doesn't look again at the herd:** guided completion now waits for each collar to run the fence and report inside after the final send. Replay on
+     the original traces (14 of 30 and 4 of 50 cows walked back out) is still open.
+  3. ~~Holding a shrunk fence costs more than shrinking it~~ Dropped 2026-12-21: long holds had no more warnings than each ranch's normal rate. Three short
+     steps carry the extra cost (`server/docs/ranch-planner.md`, "Guide fixes"): look at those first.
   4. Live warnings per cow-hour rose from ~0.6 to ~2.5 in the 4.3 ha north-east paddock. Cause not checked (grass, size, battery).
 - Base, before one is trusted at a remote site: the Pi needs a hardware watchdog. The ESP32 base now recovers from hours
   with no engine contact and notices a quiet radio (2026-12-16, host tests only, never on a board). Full list: `base/docs/base-options.md`. The Zephyr host (`firmware/base_host/`)
-  still lacks HTTPS, an APN at run time and a fed watchdog.
+  still lacks HTTPS; it now restarts itself on a hang and takes its APN on the console (2026-12-21, native_sim only).
 - Solar vs GPS (#122, `docs/research/collar-energy/`, calculated, not measured): within 3 zones of a fence the receiver runs
   continuously, so a 200 × 200 m paddock is ~380 mAh/day of GPS alone vs ~203 mAh/day from the P123 at 2.5 sun-hours
   (`tools/battery_budget.py` assumes 46). Measure useful-fix energy on the first build before trusting #138.
