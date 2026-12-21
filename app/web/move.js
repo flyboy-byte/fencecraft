@@ -59,6 +59,23 @@ export class MoveHerd {
 
   get running() { return this.app.state?.move?.state === "running" ? this.app.state.move : null; }
 
+  // A server response says nothing about which collar has received a change.
+  linkWarning() {
+    if (this.app.snapshotStale || this.app.sandboxWaiting()) return "";
+    const {base, bases} = this.app.state;
+    const issues = (bases || (base ? [base] : [])).map((b) => {
+      const issue = b.online === false ? "offline" : b.radio_connected === false ? "radio disconnected"
+        : b.downlink_ok === false ? "fence updates unconfirmed" : "";
+      return issue && (b.id || "Base") + " · " + issue;
+    }).filter(Boolean);
+    return issues.length ? issues.join(". ") + ". Changes may be delayed. Stored fences can still activate. Check each collar before relying on a change." : "";
+  }
+
+  linkNotice() {
+    const message = this.linkWarning();
+    return message && h("p", { class: "warn", role: "alert" }, message);
+  }
+
   // ---- watching ----
   card() {
     const plan = this.app.state?.move;
@@ -67,6 +84,7 @@ export class MoveHerd {
     return h("section", { class: "card move" },
       h("p", {}, h("b", {}, `${ENDED[plan.state]}: move to ${plan.name}`),
         h("span", { class: "muted" }, ` · ${ago(plan.ended, this.app.state.ranch_time)}`)),
+      this.linkNotice(),
       plan.reason && h("p", { class: "muted" }, plan.reason));
   }
 
@@ -86,9 +104,10 @@ export class MoveHerd {
       h("h2", {}, `${plan.mode === "guide" ? "Guiding" : "Moving"} to ${plan.name}`),
       h("p", { class: "move-status", role: "status" }, offline ? "Updates paused · last known status" : moveSummary(plan)),
       offline && h("p", { class: "warn" }, "Check the connection and wait for fresh ranch data before changing the move."),
+      this.linkNotice(),
       opening && h("p", { class: "muted" }, openingDelivery
-        ? `${openingDelivery.running + openingDelivery.stored} of ${openingDelivery.target} collars have the opening fence. It is set to open at the scheduled time.`
-        : "The opening fence is sent ahead of the scheduled time."),
+        ? `${openingDelivery.running + openingDelivery.stored} of ${openingDelivery.target} collars have the opening fence. Collars that have it can switch at the scheduled time.`
+        : "Check which collars have received the scheduled opening fence."),
       !opening && closing && h("p", { class: "muted" }, plan.cows.length
         ? `${plan.cows.filter((cow) => cow.position === "across").length} of ${plan.total} observed across from recent positions.`
         : "Waiting for collar reports."),
@@ -130,15 +149,16 @@ export class MoveHerd {
   async closeNow(plan) {
     const loose = plan.loose_if_closed;
     if (!confirm("Give everyone the new paddock now?" + (loose
-      ? ` ${loose} ${loose === 1 ? "cow may" : "cows may"} be outside or have no recent position. Cows outside get no cues until they walk in.` : ""))) return;
+      ? ` ${loose} ${loose === 1 ? "cow may" : "cows may"} be outside or have no recent position. Cows outside get no cues until they walk in.` : "") + " " + this.linkWarning())) return;
     await this.act("move/close");
   }
 
   async cancel(plan) {
     const early = this.app.state.ranch_time < plan.begin - this.app.state.report_interval_min * 60;
     const fence = plan.mode === "guide" ? "the fence reached by the guided move" : "the opened fence";
-    if (!confirm(early ? "Cancel the move? The old fence stays." :
-      `Cancel the move? The ranch will send ${fence} again. Check collar delivery before relying on it.`)) return;
+    const target = early ? "the old fence" : fence;
+    if (!confirm(`Cancel the move? The ranch will send ${target} again. Check collar delivery before relying on it. `
+      + this.linkWarning())) return;
     await this.act("move/cancel");
   }
 
@@ -271,7 +291,7 @@ export class MoveHerd {
     this.sending = true;
     try {
       await api("move", { ...body, accept_warnings: accept });
-      toast(`Moving to ${d.paddock.name}: the opened fence is on its way`);
+      toast(`Move to ${d.paddock.name} saved. Check collar delivery.`);
       this.stop();
       this.app.panel.scrollTop = 0;
       this.app.refresh(true);
@@ -302,6 +322,7 @@ export class MoveHerd {
       h("p", { class: "muted" }, "The herd's fence opens to take in both paddocks (purple: where they're going), "
         + "and the lane if there is one. Once most cows are across, each one's fence closes behind her. "
         + "Cows in a group stay on their group's fence."),
+      this.linkNotice(),
       h("p", {}, step),
       (lane.length > 0 || d.history.length > 0) && h("div", { class: "row" },
         h("button", { disabled: !d.history.length, onclick: () => {

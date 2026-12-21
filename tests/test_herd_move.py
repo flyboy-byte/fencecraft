@@ -328,7 +328,7 @@ def test_cancel_before_the_switch_sends_the_old_fence_again(ranch):
     move = ranch.start(delay_s=HOUR)
     ranch.turn()
     got = ranch.post("move/cancel")
-    assert got["state"] == "cancelled" and "old fence stays" in got["reason"]
+    assert got["state"] == "cancelled" and "old fence was requested again" in got["reason"]
     herd = ranch.herd_version()
     assert herd not in (1, move["open"]) and set(ranch.sent().values()) == {herd}
     current = ranch.c.get("/api/state", headers=ranch.h).json()["fence"]
