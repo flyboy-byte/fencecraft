@@ -18,6 +18,7 @@ class PlanIn(BaseModel):
     days: int = Field(ge=1, le=365)
     rest: int = Field(ge=1, le=365)
     lanes: bool = False
+    prefix: str = Field(default="", max_length=50)
     approve: str | None = Field(default=None, pattern="^[a-f0-9]{64}$")
 
 
@@ -115,6 +116,7 @@ def _lane_layout(area, strips_in, axis, point, half):
 
 def _cells(row, parts, label, points, back, audio, land, body, count, *, hub=None, shared=None, lane_width=None):
     cells, warnings, dry = [], [], []
+    prefix = body.prefix.strip() or row["name"][:50]
     for i, part in enumerate(parts, 1):
         rings = [[back(p) for p in list(r.coords)[:-1]] for r in [part.exterior, *part.interiors]]
         if len(rings) > paddocks.MAX_EXCL + 1:
@@ -128,7 +130,7 @@ def _cells(row, parts, label, points, back, audio, land, body, count, *, hub=Non
         exclusive = part if shared is None else part.difference(shared)
         if exclusive.is_empty:
             raise fences.Invalid(["no exclusive grazing area remains"])
-        cells.append(dict(name=f"{row['name'][:50]} {i}", rings=rings, label_at=back(exclusive.representative_point().coords[0]),
+        cells.append(dict(name=f"{prefix} {i}", rings=rings, label_at=back(exclusive.representative_point().coords[0]),
                           acres=round(part.area / 4046.86, 2), exclusive_acres=round(exclusive.area / 4046.86, 2)))
         warnings.extend(f"{i}. {note}" for note in notes)
     draft = dict(label=label, cells=cells, warnings=warnings, dry=dry, water=points,
@@ -243,6 +245,18 @@ def plan(conn, pid, body):
         return dict(drafts=[], barriers=blocked, problems=[
             "Physical fencing crosses this pasture. Check the map and split it first. A gate mark does not open a route."])
     result = preview(row, body, marks.waters(conn), fences.audio_scale(conn), marks.land(conn))
+    if result["drafts"]:
+        # Every option has the same names. Check them again under the paddock lock on approval.
+        names = [c["name"] for c in result["drafts"][0]["cells"]]
+        active = conn.execute(
+            "SELECT name, lower(name) IN (SELECT lower(x) FROM unnest(%s::text[]) AS x) AS taken "
+            "FROM paddock WHERE NOT archived ORDER BY id", (names,)).fetchall()
+        free = paddocks.MAX_PADDOCKS - len(active)
+        conflict = next((r["name"] for r in active if r["taken"]), None)
+        if free < len(names):
+            result["save_problem"] = f"This plan needs {len(names)} new paddocks. Only {free} spaces remain."
+        elif conflict:
+            result["save_problem"] = f"Already saved a paddock called {conflict}. Choose a different prefix."
     if not body.approve:
         return result
     draft = next((d for d in result["drafts"] if d["key"] == body.approve), None)
@@ -250,6 +264,8 @@ def plan(conn, pid, body):
         raise HTTPException(409, "The draft changed. Preview it again before saving.")
     if draft["dry"]:
         raise fences.Invalid(["Every paddock needs water clear of its warning zone plus 2.5 m. Check the water marks."])
+    if result.get("save_problem"):
+        raise fences.Invalid([result["save_problem"]])
     steps = []
     for cell in draft["cells"]:
         rings = cell["rings"]

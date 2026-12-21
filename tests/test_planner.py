@@ -38,6 +38,7 @@ def test_l_shape_and_hole():
 
 def test_no_implicit_write_and_recheck(monkeypatch):
     conn = Mock()
+    conn.execute.return_value.fetchall.return_value = []
     water = list(WATER)
     monkeypatch.setattr(planner.marks, "waters", lambda _: water)
     monkeypatch.setattr(planner.marks, "barriers", lambda _: [])
@@ -68,7 +69,7 @@ def test_too_many_or_too_narrow():
     assert not result["drafts"] and len(result["problems"]) == 2
 
 
-def test_preview_and_approval_in_one_transaction(fresh_db):
+def test_preview_and_approval_in_one_transaction(fresh_db, monkeypatch):
     from fastapi.testclient import TestClient
     from engine.api import create_app
     from engine.config import Settings
@@ -91,6 +92,16 @@ def test_preview_and_approval_in_one_transaction(fresh_db):
         steps = post(url, args).json()["steps"]
         assert len(steps) == 4
         assert post(url, args).status_code == 422
+        again = post(url, dict(days=3, rest=8)).json()
+        assert "South 1" in again["save_problem"]
+        assert post(url, args | dict(prefix="Spring")).status_code == 409
+        spare = post(url, dict(days=3, rest=8, prefix="Spring")).json()
+        assert "save_problem" not in spare
+        assert spare["drafts"][0]["cells"][0]["name"] == "Spring 1"
+        monkeypatch.setattr(planner.paddocks, "MAX_PADDOCKS", 8)
+        full = post(url, dict(days=3, rest=8, prefix="Spring")).json()
+        assert "Only 3 spaces" in full["save_problem"]
+        assert post(url, dict(days=3, rest=8, prefix="Spring", approve=spare["drafts"][0]["key"])).status_code == 422
         ranch = client.get("/api/state", headers=headers).json()
         assert len(ranch["paddocks"]) == 5
         assert not ranch["rotation"] and not ranch["fence"]
@@ -157,6 +168,7 @@ def test_water_lane_never_bridges_a_keepout():
 def test_physical_fence_blocks_stale_approval_and_allows_split_edge(monkeypatch):
     from engine import marks
     conn = Mock()
+    conn.execute.return_value.fetchall.return_value = []
     meta = {}
     monkeypatch.setattr(marks, "get_meta", lambda _, k, default=None: meta.get(k, default))
     monkeypatch.setattr(marks, "set_meta", lambda _, k, v: meta.update({k: v}))
@@ -199,3 +211,26 @@ def test_physical_fence_roundtrip(fresh_db):
         assert client.get("/api/state", headers=headers).json()["barriers"] == response.json()
         bid = response.json()[0]["id"]
         assert client.delete("/api/barriers/" + bid, headers=headers).json() == []
+
+def test_barriers_are_owner_only_and_local_to_each_sandbox(fresh_db):
+    from fastapi.testclient import TestClient
+    from engine.api import create_app
+    from engine.config import Settings
+
+    settings = Settings(db=fresh_db, password="ranch-password", agent_token="agent-token",
+                        public=True, sandbox=True, tick_s=3600)
+    mine = {"X-Ranch": "mine"}
+    with TestClient(create_app(settings), base_url="https://testserver") as c:
+        payload = dict(name="East", line=[OUTLINE[0], OUTLINE[2]])
+        assert c.post("/api/barriers", json=payload).status_code == 401
+        assert c.post("/api/sandbox", json={"preset": "empty"}).status_code == 201
+        rows = c.post("/api/barriers", headers=mine, json=payload).json()
+        assert rows[0]["name"] == "East"
+        assert c.get("/api/state", headers=mine).json()["barriers"] == rows
+        assert c.get("/api/state").json()["barriers"] == []
+        path = "/api/barriers/" + rows[0]["id"]
+        assert c.delete(path).status_code == 401
+        c.cookies.clear()
+        assert c.post("/api/sandbox", json={"preset": "empty"}).status_code == 201
+        assert c.get("/api/state", headers=mine).json()["barriers"] == []
+        assert c.delete(path, headers=mine).status_code == 404

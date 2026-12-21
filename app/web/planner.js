@@ -78,16 +78,18 @@ export function planPasture(tab, saved) {
   const days = input(4), rest = input(28);
   const lanes = h("input", {type: "checkbox", checked: true});
   const head = h("input", {type: "number", min: 1, max: 100000, placeholder: "Optional", style: "width:7em"});
+  const prefix = h("input", {type: "text", maxLength: 50, placeholder: "Pasture name", style: "width:10em"});
   const setup = tab.grazingSetup;
   if (setup && saved.some(p => String(p.id) === setup.id)) {
     pasture.value = setup.id;
     days.value = setup.days;
     rest.value = setup.rest;
     head.value = setup.head;
+    prefix.value = setup.prefix;
     lanes.checked = setup.lanes;
   }
   const mark = kind => leave(() => {
-    tab.grazingSetup = {id: pasture.value, days: days.value, rest: rest.value, head: head.value, lanes: lanes.checked};
+    tab.grazingSetup = {id: pasture.value, days: days.value, rest: rest.value, head: head.value, prefix: prefix.value, lanes: lanes.checked};
     tab.marks.start(kind);
   });
   const state = tab.app.state ?? {};
@@ -118,6 +120,7 @@ export function planPasture(tab, saved) {
     h("label", {class: "row"}, "Days per stay ", days),
     h("label", {class: "row"}, "Minimum rest days ", rest),
     h("label", {class: "row"}, "Head grazing together ", head),
+    h("label", {class: "row"}, "Paddock name prefix ", prefix),
     h("label", {class: "row"}, lanes, " Try a shared lane to water"),
     summary, h("div", {class: "row"}, h("button", {class: "primary", type: "submit"}, "Preview layouts"), close));
   let busy = false;
@@ -134,6 +137,7 @@ export function planPasture(tab, saved) {
     error.textContent = "";
     if (+rest.value > 23 * +days.value) return;
     const url = "paddocks/" + pasture.value + "/plan", args = {days: +days.value, rest: +rest.value, lanes: lanes.checked};
+    if (prefix.value.trim()) args.prefix = prefix.value.trim();
     const save = async draft => {
       if (busy) return;
       lock(true);
@@ -154,6 +158,11 @@ export function planPasture(tab, saved) {
       const review = h("h3", {tabIndex: -1}, "3 · Review layouts");
       results.append(review, h("p", {}, ready + " of " + response.drafts.length
         + " layouts have water in every stay. Check warnings, gates and shared ground before saving."));
+      if (response.save_problem) results.append(h("p", {class: "warn", role: "alert"}, response.save_problem));
+      if (response.drafts.length) {
+        const cells = response.drafts[0].cells;
+        results.append(h("p", {}, "New paddocks · " + cells[0].name + " through " + cells.at(-1).name));
+      }
       if (response.drafts.length) results.append(h("p", {class: "muted"}, "North is up. Blue dots show water. Saving adds paddocks and keeps the original. No fence is sent."));
       if (response.drafts.some(d => !d.dry.length)) {
         results.append(h("details", {}, h("summary", {}, "Offline simulator"),
@@ -185,6 +194,7 @@ export function planPasture(tab, saved) {
             + " shared acres stay open every day. Check fences and gates before saving."));
         }
         for (const note of draft.warnings) results.append(h("p", {class: "warn"}, note));
+        if (response.save_problem && !draft.dry.length) continue;
         results.append(draft.dry.length
           ? h("p", {class: "warn"}, "No water clear of the warning zone plus 2.5 m in paddocks " + draft.dry.join(", ") + ". Check water marks, or try the layout around the water.")
           : h("button", {class: "primary", onclick: () => save(draft)}, "Save paddocks and review rotation"));
