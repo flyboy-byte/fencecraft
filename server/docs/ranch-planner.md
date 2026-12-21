@@ -1,7 +1,13 @@
 # Ranch planner: scope
 
 2026-12-18. First working slice in the Fence tab, under "Plan grazing from a pasture".
-Save or import an outline first. Under Water, gates and marks, choose + Physical fence. Tap both ends of a straight
+With an empty ranch choose Draw pasture or Import outline, save, then reopen the planner.
+On a saved pasture, Add to the map opens the water, gate or physical fence tool. Reopen the planner
+after saving a mark. The current tab remembers the stay settings during this detour. Counts cover
+the whole ranch. The preview checks the selected pasture. The number of stays rounds minimum rest
+up to whole stays and includes the current one. At most 24 paddocks can be created in one plan.
+
+Under Water, gates and marks, choose + Physical fence. Tap both ends of a straight
 segment and name it. Dashed brown lines are shared ranch planning records. Mark bends as separate
 segments. A line crossing the interior blocks preview and saving, even if it has a gate mark.
 Split along a listed line only if the full straight cut makes sense. It extends past both posts

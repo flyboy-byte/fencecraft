@@ -1,5 +1,15 @@
 import { api, h, toast } from "./ui.js";
 
+import { canMark } from "./marks.js";
+import { importPaddocks } from "./paddock.js";
+
+export function staySummary(days, rest) {
+  if (![days, rest].every(n => Number.isInteger(n) && n >= 1 && n <= 365)) return "";
+  const count = Math.ceil(rest / days) + 1;
+  return count > 24 ? count + " paddocks needed. Limit 24. Increase the stay or reduce rest."
+    : count + " paddocks · " + count * days + " days per loop · " + (count - 1) * days + " days off if repeated";
+}
+
 function diagram(draft) {
   const canvas = h("canvas", {width: 680, height: 390, style: "width:100%;height:auto",
     role: "img", "aria-label": draft.label + " grazing paddocks and marked water"});
@@ -50,50 +60,101 @@ function diagram(draft) {
 
 export function planPasture(tab, saved) {
   const dialog = h("dialog", {class: "choose", "aria-label": "Plan grazing"});
+  const leave = fn => () => { dialog.close(); fn(); };
+  if (!saved.length) {
+    dialog.append(h("h2", {}, "1 · Save the pasture boundary"),
+      h("p", {}, "Draw one outline or import a KML, KMZ or GeoJSON file. Save it, then reopen Plan grazing to mark water and split at physical fences."),
+      h("div", {class: "row"},
+        h("button", {class: "primary", onclick: leave(() => tab.start([[]], null, {mode: "paddock"}))}, "Draw pasture"),
+        h("button", {onclick: leave(() => importPaddocks(tab.app))}, "Import outline"),
+        h("button", {onclick: () => dialog.close()}, "Close")));
+    dialog.onclose = () => dialog.remove();
+    document.body.append(dialog);
+    dialog.showModal();
+    return;
+  }
   const pasture = h("select", {style: "max-width:100%"}, saved.map(p => h("option", {value: p.id}, p.name)));
   const input = value => h("input", {type: "number", value, min: 1, max: 365, required: true, style: "width:5em"});
   const days = input(4), rest = input(28);
   const lanes = h("input", {type: "checkbox", checked: true});
   const head = h("input", {type: "number", min: 1, max: 100000, placeholder: "Optional", style: "width:7em"});
+  const setup = tab.grazingSetup;
+  if (setup && saved.some(p => String(p.id) === setup.id)) {
+    pasture.value = setup.id;
+    days.value = setup.days;
+    rest.value = setup.rest;
+    head.value = setup.head;
+    lanes.checked = setup.lanes;
+  }
+  const mark = kind => leave(() => {
+    tab.grazingSetup = {id: pasture.value, days: days.value, rest: rest.value, head: head.value, lanes: lanes.checked};
+    tab.marks.start(kind);
+  });
+  const state = tab.app.state ?? {};
+  const water = (state.marks ?? []).filter(m => m.kind === "water").length;
+  const summary = h("p", {"aria-live": "polite"});
+  const update = () => {
+    summary.textContent = staySummary(+days.value, +rest.value);
+    summary.className = +rest.value > 23 * +days.value ? "warn" : "muted";
+  };
+  update();
   const results = h("div", {"aria-live": "polite"});
   const error = h("p", {class: "warn", role: "alert"});
   const close = h("button", {type: "button", onclick: () => dialog.close()}, "Close");
   const form = h("form", {}, h("h2", {}, "Plan grazing"),
-    h("p", {}, "Choose one saved pasture. Split along real fences first. Check gates and water access yourself."),
-    h("label", {}, "Pasture ", pasture), h("label", {class: "row"}, "Days per stay ", days),
+    h("h3", {}, "1 · Check the map"),
+    h("label", {}, "Pasture ", pasture),
+    h("p", {}, "Across this ranch · " + water + " water marks · " + (state.barriers ?? []).length + " physical fence lines"),
+    h("p", {class: water ? "muted" : "warn"}, water
+      ? "Preview checks water inside this pasture. Check gates and the route to each trough yourself."
+      : "Mark a trough before saving a layout. You can still preview dry areas."),
+    canMark() && h("details", {}, h("summary", {}, "Add to the map"),
+      h("p", {}, "Save the mark, then reopen Plan grazing to continue."),
+      h("div", {class: "row"},
+        h("button", {type: "button", onclick: mark("water")}, "Mark water"),
+        h("button", {type: "button", onclick: mark("barrier")}, "Mark physical fence"),
+        h("button", {type: "button", onclick: mark("gate")}, "Mark gate"))),
+    h("h3", {}, "2 · Plan the stays"),
+    h("label", {class: "row"}, "Days per stay ", days),
     h("label", {class: "row"}, "Minimum rest days ", rest),
     h("label", {class: "row"}, "Head grazing together ", head),
     h("label", {class: "row"}, lanes, " Try a shared lane to water"),
-    h("div", {class: "row"}, h("button", {class: "primary", type: "submit"}, "Preview layouts"), close));
+    summary, h("div", {class: "row"}, h("button", {class: "primary", type: "submit"}, "Preview layouts"), close));
   let busy = false;
   function lock(value) {
     busy = value;
     for (const el of dialog.querySelectorAll("button, input, select")) el.disabled = value;
   }
   dialog.oncancel = e => { if (busy) e.preventDefault(); };
-  form.oninput = () => { results.replaceChildren(); error.textContent = ""; };
+  form.oninput = () => { update(); results.replaceChildren(); error.textContent = ""; };
   form.onsubmit = async e => {
     e.preventDefault();
     if (busy) return;
     results.replaceChildren();
     error.textContent = "";
+    if (+rest.value > 23 * +days.value) return;
     const url = "paddocks/" + pasture.value + "/plan", args = {days: +days.value, rest: +rest.value, lanes: lanes.checked};
     const save = async draft => {
       if (busy) return;
       lock(true);
       try {
         tab.rotationDraft = await api(url, {...args, approve: draft.key});
+        delete tab.grazingSetup;
         dialog.close();
         await tab.app.refresh(true);
         tab.render();
         toast("Paddocks saved. Review the rotation before starting.");
-      } catch (err) { error.textContent = err.message; }
+      } catch (err) { error.textContent = err.message; error.scrollIntoView(); }
       finally { lock(false); }
     };
     lock(true);
     try {
       const response = await api(url, args);
-      results.append(h("p", {class: "muted"}, "North is up. Blue dots show water. Saving adds paddocks and keeps the original. No fence is sent."));
+      const ready = response.drafts.filter(d => !d.dry.length).length;
+      const review = h("h3", {tabIndex: -1}, "3 · Review layouts");
+      results.append(review, h("p", {}, ready + " of " + response.drafts.length
+        + " layouts have water in every stay. Check warnings, gates and shared ground before saving."));
+      if (response.drafts.length) results.append(h("p", {class: "muted"}, "North is up. Blue dots show water. Saving adds paddocks and keeps the original. No fence is sent."));
       if (response.drafts.some(d => !d.dry.length)) {
         results.append(h("details", {}, h("summary", {}, "Offline simulator"),
           h("p", {}, "Includes private pasture coordinates, water and paddock names. Keep this file private. The trial currently requires a rectangular pasture aligned north and east."),
@@ -129,6 +190,8 @@ export function planPasture(tab, saved) {
           : h("button", {class: "primary", onclick: () => save(draft)}, "Save paddocks and review rotation"));
       }
       for (const problem of response.problems) results.append(h("p", {class: "warn"}, problem));
+      review.focus();
+      review.scrollIntoView({block: "start"});
     } catch (err) { error.textContent = err.message; }
     finally { lock(false); }
   };
