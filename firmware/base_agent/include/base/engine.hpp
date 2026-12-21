@@ -76,6 +76,14 @@ class EngineSync {
   struct Stats {
     uint32_t uploads = 0, upload_failures = 0, items_sent = 0, polls = 0, poll_failures = 0, downlink_updates = 0,
              rejected_states = 0;
+    uint64_t last_downlink_ms = 0;
+    bool upload_ok = false, downlink_ok = false;
+    int upload_http = 0, downlink_http = 0;
+    // A successful heartbeat alone cannot validate firmware that cannot receive fences.
+    bool ready_for_update(uint64_t now, bool radio_live) const {
+      return radio_live && upload_ok && downlink_ok && now - last_upload_ms <= 2 * kHeartbeatMs &&
+             now - last_downlink_ms <= 2 * kDownlinkPollMs;
+    }
     uint64_t last_upload_ms = 0, last_answer_ms = 0;  // any HTTP answer, even an error, proves the link works
     uint64_t http_tx_bytes = 0, http_rx_bytes = 0;
   };
