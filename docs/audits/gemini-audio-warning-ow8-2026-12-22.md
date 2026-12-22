@@ -141,8 +141,8 @@
 ## Triage (filled in by the owner or his agent)
 | Finding | Status | Where it went / why |
 |---|---|---|
-| F1 | open | |
-| F2 | open | |
-| F3 | open | |
-| F4 | open | |
-| F5 | open | |
+| F1 | open | for the v2 board: a louder sounder needs an amplifier or a boost stage |
+| F2 | done | 2-4 kHz is in `firmware/common/src/cue.cpp`; the ear target waits for a measurement |
+| F3 | open | measure the Wio's buzzer on arrival |
+| F4 | taken | that part is out |
+| F5 | open | volume should be adjustable; cue behaviour is parked until hardware (#135) |

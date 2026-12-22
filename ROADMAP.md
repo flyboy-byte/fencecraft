@@ -1,6 +1,6 @@
 # ROADMAP: the road, in order
 
-Updated 2026-12-11 (#133: hardware is active). This file gives the order of phases; [PLAN.md](PLAN.md) gives what is
+Updated 2026-12-22 (#133: hardware is active; pulse board v1 in production). This file gives the order of phases; [PLAN.md](PLAN.md) gives what is
 next inside them. Older roadmaps: [docs/history/](docs/history/).
 
 ## The idea

@@ -36,12 +36,13 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
   for an LTE base; the final remote board stays open. **Next: the owner checks the LTE band at the pasture, then buys one**
   ([bench plan](base/docs/lilygo-bench.md)). The work to carry on while the boards ship
   (owner: "the board ideas and research are valid and very important"). An ESP32 base with LTE is in `firmware/base_esp32/`.
-- **Hardware is active (#133).** Pulse board v1 **ordered 2026-12-15** (JLCPCB, 5 assembled, $228.38 paid; LCSC loose parts WM2612150302, $31.09). Files approved; on 2026-12-15 JLC was still preparing data, with nothing to confirm yet. Its placement check comes back for the owner's OK before production.
+- **Hardware is active (#133).** Pulse board v1 **ordered 2026-12-15** (JLCPCB, 5 assembled, $228.38 paid; LCSC loose parts WM2612150302, $31.09). Placement approved 2026-12-21, in production. LCSC parts shipped 2026-12-16; no shipping notice for the boards, the Wio or the T096 as of 2026-12-22.
 - **Pulse board v1** (collar size, file letter B): released to `hardware/stimulus/fab/B/` at `d5a124e` (PR #117's fixes, then the logo on the back silkscreen), **ordered 2026-12-15**.
   Manufacturing data checked; an experimental bench build; full voltage unproven until T1's winding capacitance is
   measured on a real board. Readiness table: `hardware/stimulus/docs/readiness-v1.md`. Room state: `hardware/stimulus/STATE.md`.
 - **Phone collar app** (`app/android/`): 0.3.0 released on GitHub (`phone-collar-v0.3.0`, not latest), two modes
   (collar firmware; GPS logger). Not yet installed on a phone.
+- **No promotion before something physical exists** (owner, 2026-12-13): docs get small accurate fixes only.
 - **No rancher has used it.** openpasture issue #35 posted 2026-12-07, no reply as of the last check.
 
 ## Next, in order
@@ -49,13 +50,9 @@ Ordered by #142 (depth in the physical product; GNSS/power and packaging first).
 Outside check (ChatGPT, 2026-12-12; owner: "these seem pretty accurate"): critical = pulse stage validation, GNSS power, T2 sourcing;
 high = enclosure, LoRa range, manufacturing cost; low = more app features. Same order as #142. Claude adds the 25 kV insulation
 inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not part of the enclosure.
-1. **Pulse board v1: ORDERED 2026-12-15; on arrival, bring-up (`hardware/stimulus/docs/bringup-v1.md`).** JLC's placement check approved 2026-12-21 (all 25 polarised parts matched the board file); in production. History of the call: Re-released at d5a124e (logo, silk only) after sidewinderzz PR #117 (GND pour 0.2 mm from
-   HV pads, DANGER label off the edge, a stray track; AUDIT round 8). The outside assessment is done: Codex ran it twice (PRs #115, #116),
-   both "yes-after", every condition fixed or triaged; Claude's self-review found no order-killer. Order steps:
-   `hardware/stimulus/ORDERS.md` (money: his call). Buy a Wio Tracker L1 with
-   it: bring-up runs on a Wio with the collar firmware (console `vcap`, `charge`, `pulse`, `ilock`, `hold`, `run`, `fire`, `stop`). The bench commands (PR #118) build
-   for the Wio (`FC_PULSE_BOARD=y tools/build_collar.sh`, no warnings, 2026-12-12); never run on a board. Stock re-checked 2026-12-12: all in
-   stock (`ORDERS.md`); repeat the day he pays.
+1. **Pulse board v1: in production; on arrival, bring-up** (`hardware/stimulus/docs/bringup-v1.md`), driven by a Wio running the collar firmware built with
+   `FC_PULSE_BOARD=y` (console `vcap`, `charge`, `pulse`, `ilock`, `hold`, `run`, `fire`, `stop`; never run on a board). Read `hardware/stimulus/docs/handling-v1.md`
+   first. How it got here: `hardware/stimulus/STATE.md`, `ORDERS.md`.
 2. **Wio tracker, no pulse (settles comms, #136):** ordered 2026-12-15 (owner): one Wio L1 (collar) and one Heltec T096
    (base radio on USB, `FC_BOARD=heltec_mesh_node_t096 tools/build_collar.sh base`; or a second Wio) for GPS,
    current and range (SF9 vs SF8). Order list: `hardware/collar/bom.py`. Check the Wio pads (HIT, VCAP, ARM, FIRE)
@@ -93,7 +90,7 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
 - **A dropped collar goes unnoticed:** the engine and app can show "collar off or strap broken", but no firmware sends it (`EV_COLLAR_OFF`; #197, rechecked
   2026-12-22). A collar lying still inside the fence looks like a resting cow. Needs the accelerometer and a rule: `firmware/docs/collar-fit-scope.md`.
 - **Outside work:** jobs other models, people and paid help can take: `docs/outside-work.md` (2026-12-22).
-- **Codex: planner work is yours (owner, 2026-12-21).** Pieces 1 and 2 are PRs #192, #193. The five pieces, in order: `server/docs/ranch-planner.md`, "Next for Codex".
+- **Codex: planner work is yours (owner, 2026-12-21).** Pieces 1-3 are merged. The rest, in order: `server/docs/ranch-planner.md`, "Next for Codex".
 - **Ranch planner (LEANING, owner 2026-12-16: "we need to just work toward that"):** give it the map, the real fences and how you graze; it drafts the
   paddocks and schedule to adjust and approve. Built: equal-area strips on two axes and wedges round one trough (every wedge reaches the water), then an editable rotation. Merged 2026-12-21 (Codex #182-#187): trough clearance, shared water lanes, physical fence lines that block a crossing plan, offline trials (`sim/opsim/planner_trial.py`), a setup guide from an empty map, name and capacity checks before saving. Then #188-#191: layouts too narrow for a herd move to confirm are dropped, a finished guided move says how many cows are on ground shared with the old paddock, and two trial tools (`--each-start`; `tools/planner_move_trial.py`). Remaining scope: [`server/docs/ranch-planner.md`](server/docs/ranch-planner.md).
 - **Ranch data for tuning moves (2026-12-16):** `tools/vps-pull.sh`, then `tools/ranch_moves.py`. First pull: 13 moves, 7 guided to the end, on
@@ -109,9 +106,9 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
      the original traces (14 of 30 and 4 of 50 cows walked back out) is still open.
   3. ~~Holding a shrunk fence costs more than shrinking it~~ Dropped 2026-12-21: long holds had no more warnings than each ranch's normal rate. Three short
      steps carry the extra cost (`server/docs/ranch-planner.md`, "Guide fixes"): look at those first.
-  0. **The demo's move is stuck (2026-12-22):** South-east to South-west began 2026-12-20 15:48, guiding gave up on one escape 2026-12-21 10:14, and the ordinary
-     move has waited for 27 of 30 across ever since, holding up the whole rotation. After a give-up nothing draws the herd on and nothing tries again. Found with it (Codex
-     #195): with a shared water lane the guide has zero distance to push, because the new paddock includes the lane reaching back to the start; 3 of 3 second moves stalled.
+  0. **Two stalled moves fixed (2026-12-22).** The demo waited from 2026-12-20 15:48 behind one escape: after giving up nothing guided again. Now it does once the herd has been
+     settled for 2 h, doubling each time to 24 h (PROPOSED, Claude). And with a shared water lane the guide had nothing to close (Codex #195): 3 of 3 simulated rotations complete, 1 of
+     3 before. Still open: cows then crowd the lane and get far too many warnings and pulses (`server/docs/ranch-planner.md`, "Next for Codex", 0).
   4. Live warnings per cow-hour rose from ~0.6 to ~2.5 in the 4.3 ha north-east paddock. Cause not checked (grass, size, battery).
 - Base, before one is trusted at a remote site: the Pi needs a hardware watchdog. The ESP32 base now recovers from hours
   with no engine contact and notices a quiet radio (2026-12-16, host tests only, never on a board). Full list: `base/docs/base-options.md`. The Zephyr host (`firmware/base_host/`)
@@ -151,10 +148,6 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
 - Outside boundary, panic vs push, welfare shut-off: parked with cue behaviour (#135); researchers recommend a physical
   outer boundary (see the cue-behaviour doc).
 
-## Week of 2026-12-14
-A slower week (owner, 2026-12-13: no midweek credit reset). Hardware first; no promotion before something physical
-exists: docs get small accurate fixes only.
-
 ## Research, separate from the product path
 - **Hybrid pulse board (#143), `hardware/hybrid/`:** no output transformer; 0.594 J stored delivers ~0.55 J into 400 Ω
   (sim). Two boards laid out from code: main (≤ 442 V) and a potted trigger head (two 12 kV diodes, the coil). ~$6.97
@@ -166,9 +159,3 @@ Wrapping fence v8, road sides, urgent alerts, more cow-model work (all wait for 
 packaging · shared ranch logins · offline herd data · backup restore practice · collar event queue rewrites ~1 KB of
 flash twice per event (`firmware/common/src/collar.cpp`, append records instead) · **delete old database dumps holding
 visitor IPs by 2026-12-30.**
-
-## Last session (2026-12-15)
-v1, the Wio and the T096 ordered. PRs #148-#157 reviewed, fixed and merged in order: bench plan and current logger, relay timing,
-two-mile link, managed pricing, LTE base, Pi data use, ESP32 base. Their findings are in `base/docs/base-options.md`; how outside
-agents should write research PRs is in `docs/audits/README.md` §7. Next: approve JLC's placement check; keep working the base
-questions; when the boards arrive, the Wio's GPS current (item 2).

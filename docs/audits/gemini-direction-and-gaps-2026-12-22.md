@@ -84,9 +84,9 @@
 ## Triage (filled in by the owner or his agent)
 | Finding | Status | Where it went / why |
 |---|---|---|
-| F1 | open | |
-| F2 | open | |
-| F3 | open | |
-| F4 | open | |
-| F5 | open | |
-| F6 | open | |
+| F1 | taken | true, and a reason not to switch mode 2 on. Job OW-19 |
+| F2 | taken | known gap, now a job: OW-19 |
+| F3 | taken | the queue stays in RAM and the next event saves it again, so it is lost only if power goes first. Part of OW-7 |
+| F4 | taken | cost: OW-11 (#199). Missing parts: PLAN "Collar power" and the T2 / electrode items |
+| F5 | open | the three missing rows and a Pi-free-base column: what is left of OW-2 |
+| F6 | open | needs the FCC IDs off the boards in hand: what is left of OW-12 |

@@ -13,6 +13,7 @@
 | Misses the question nobody asked | v1 was ordered before anyone asked whether the sounder's driver belonged on it | a reviewer asked only "what is missing?" |
 | Has no hands, ears or herd | Currents, range, loudness and pulse output are all calculated | the owner's bench; people with cattle |
 | Tests its cows on its own cow model | Simulated escapes say nothing certain about real cattle | field data, vets, ranchers |
+| Says the hopeful thing | Told the owner the demo's batteries were recharging, from one reading after a restart; they were level | hourly data before a trend; a second reader |
 | Isn't licensed or liable | Law, patents, radio approval, animal welfare | professionals |
 
 ## 1. AI jobs, ready to start
@@ -23,32 +24,32 @@ For a small job, send the row and its starting files. Stop at the requested evid
 **Check Claude's work (a different model, please)**
 | Job | Start at | Done when |
 |---|---|---|
-| **OW-1** Audit `gnss_mode` 2, the GPS rest built 2026-12-21. Can a cow reach the line unwarned? How would the collar notice an accelerometer stuck on "still"? | `firmware/common/src/collar.cpp` (`still`, `track_activity`), `firmware/common/tests/test_collar.cpp` | a failing test, or a list of the attacks that didn't work; a stuck-sensor check proposed |
-| **OW-2** Attack the base failure table: which "built" claims are wrong, what is missing? Include the 2026-12-21 watchdog | `base/docs/base-options.md`, `firmware/base_host/`, `firmware/base_esp32/` | each row confirmed or refuted by a run or `file:line` |
+| **OW-20** Attack the 2026-12-22 guided-move changes: closing toward a paddock that shares a water lane, and guiding again after giving up. Can either leave a cow outside, press a tired herd over and over, or stall another way? | `server/engine/guide.py` (`setup`, `step`, `quiet_again`), `server/engine/moves.py` (`_guide_again`), `tools/planner_move_trial.py --loop` | a failing test or trial, or the attacks that didn't work; more than 6 cows and more than one layout |
+| **OW-2** What is left of the base failure table: outbox full or corrupt, SIM cap or throttling, clock lost after a reboot with no internet, and a column for the Pi-free base | `docs/audits/gemini-direction-and-gaps-2026-12-22.md` F5, `base/docs/base-options.md` | each new cell backed by a run or `file:line` |
+| **OW-21** Open the primary sources behind OW-8: the 1983 cattle hearing curve, the noise studies, both speaker datasheets. The first pass used summaries | `docs/audits/gemini-audio-warning-ow8-2026-12-22.md` | each number confirmed, corrected or marked not findable |
 | **OW-3** Security: can anyone on the radio, the web or a stolen collar change a fence or a limit? | `SECURITY.md`, `SPEC.md`, `firmware/common/` | findings sent **privately** the way `SECURITY.md` says, never in a public PR |
-| **OW-4** "What is missing?" on the whole collar: list what a finished collar needs that no doc or parts list mentions | `hardware/collar/`, `docs/system-integration.md` | a ranked list, each with where it should have been |
 
 **Build (fit: Codex, or an embedded contributor)**
 | Job | Start at | Done when |
 |---|---|---|
-| **OW-5** Planner: the five pieces | `server/docs/ranch-planner.md`, "Next for Codex" | one piece per PR. See #192, #193 and #195 for pieces 1–3. Check the return-trip evidence in #195 before claiming a full loop works |
+| **OW-19** Make `gnss_mode` 2 safe to consider: notice an accelerometer stuck on "still" when fixes show her moving, and don't let a trotting cow reach the line before the GPS wakes. Stays off by default | `firmware/common/src/collar.cpp` (`still`, `handle_gnss`), the same report's F1 and F2 | tests for a dead sensor and a 3 m/s wake at a 10 m and a 15 m zone; what the saving is afterwards (`tools/ranch_diag.py`) |
+| **OW-5** Planner: piece 0 first (cows stuck on the water lane), then 4 and 5, one per PR (1-3 merged as #192, #193, #195) | `server/docs/ranch-planner.md`, "Next for Codex" | that list |
 | **OW-6** HTTPS for the Pi-free base | `firmware/base_host/README.md` | a wrong certificate is refused on native_sim, and the RAK5010 build still fits (RAM is at 70 % before TLS) |
-| **OW-7** Collar events rewrite about 1 KB of flash twice each: append instead | `firmware/common/src/collar.cpp` (`save_events`) | no event lost across a cut at any write; flash written per event, before and after |
+| **OW-7** Collar events rewrite about 1 KB of flash twice each: append instead, and notice a failed write (`save_events` ignores one today) | `firmware/common/src/collar.cpp` (`save_events`) | no event lost across a cut at any write; flash written per event, before and after |
 
-**Research and arithmetic (fit: ChatGPT or another model with good web search)**
+**Research and arithmetic (fit: ChatGPT, Gemini or another model with good web search)**
 | Job | Start at | Done when |
 |---|---|---|
-| **OW-8** How loud must the warning be at a cow's ear, in wind, and at what pitch? Our tone is 2-4 kHz | `hardware/collar/README.md`, `firmware/docs/hardware-architecture.md` | a target in dB at the ear with sources, and 2-3 sounders that could meet it |
-| **OW-9** Can a neck accelerometer tell lying, chewing, standing and walking apart? Any open cattle data? | `docs/research/collar-energy/README.md` | sources, licences, and error rates a collar could really get |
-| **OW-10** January power for an ESP32 + T096 base that listens all day | `base/docs/remote-base-solar-recovery.md`, `base/docs/base-options.md` | watt-hours a day, panel and battery size, with each input tagged |
-| **OW-11** First-100 cost with the pulse stage in it (Codex #89 F3) | `hardware/collar/bom.py`, `hardware/stimulus/docs/cost-v1-2026-12-11.md` | one total, what is quoted and what is guessed |
-| **OW-12** Do today's FCC import and test-lab rules touch our Seeed and Heltec boards? | `docs/business/business-and-regulation-scope.md` §1 | dated official sources, and a one-page question list for a test lab |
+| **OW-9** Open the Edinburgh neck-accelerometer data (Zenodo `10.5281/zenodo.4064802`, named by Gemini, not opened): licence, sample rate, and how well a simple rule tells lying, chewing, standing and walking apart | `docs/research/collar-energy/README.md` | the licence quoted, and error rates from the data itself, not from papers |
+| **OW-10** Second look at January power for an ESP32 + T096 base. First answer: 0.6-1.0 W, a 20 W panel and a 100 Wh battery | the same report's OW-10 note, `base/docs/remote-base-solar-recovery.md` | the load rebuilt from datasheets part by part, or the first answer shown wrong |
+| **OW-12** FCC import and test-lab rules for our Seeed and Heltec boards, and what swapping the antenna does to their approval. The exact FCC IDs come when the boards arrive | `docs/business/business-and-regulation-scope.md` §1, the same report's F6 | dated official sources, and a one-page question list for a test lab |
 
 **Look at it (fit: a model that can drive a browser)**
 | Job | Start at | Done when |
 |---|---|---|
 | **OW-13** Walk Alerts, More, Ranch and the planner at 390 and 412 px, as a rancher who has read nothing | your own simulated ranch: `tools/local-ranch.sh up 10` | screenshots, and the first five things that confuse, worst first |
-| **OW-14** Cold read: say what this project is and what is unclear, from the repo alone | `README.md`, then wherever it sends you | a page; no outside hints |
+
+"The same report" is `docs/audits/gemini-direction-and-gaps-2026-12-22.md`.
 
 ### Small jobs that unblock a person (PROPOSED, Codex, 2026-12-22)
 
@@ -105,6 +106,18 @@ Tag every finding RAN / READ / INFERRED / UNCHECKED. Don't contact anyone, spend
 Finish what "Done when" asks and nothing wider. For OW-3 follow SECURITY.md privately, never a PR.
 Otherwise deliver one pull request, or the finished text if you can't open one.
 ```
+
+## Finished
+| Job | Answer | Where |
+|---|---|---|
+| OW-1 GPS rest audit (Gemini) | Two holes: rests too near the line, can't notice a dead sensor. Now OW-19 | #198 |
+| OW-4 What is missing (Gemini) | Electrodes and seals, on/off switch, cell-temperature cut-off, backup protection, solar current sensing: none in the parts list | #198 |
+| OW-8 How loud (Gemini) | PROPOSED: 90-96 dB at the ear; a small sealed speaker rather than a piezo. Sources still to be opened: OW-21 | #196 |
+| OW-11 First-100 cost (Gemini) | ~$128-154 a collar, over 90 % of it guessed; T2 $8-20 is the widest single guess | #199 |
+| OW-14 Cold read (Gemini) | Right picture; the docs disagreed on whether v1 was ordered. Fixed | #200 |
+
+**How it went, first day (2026-12-22):** Gemini finished five jobs in about three hours, Codex three planner pieces and OW-15 to OW-18 as new jobs. What Claude had to correct: one cost
+headline that skipped its own yield, and first answers resting on web summaries. So research jobs now say what must be opened, and large batches come as one PR per job.
 
 ## Keeping this page honest
 A finished job leaves the table when its PR merges. A job nobody has taken after a month is either rewritten smaller or dropped.

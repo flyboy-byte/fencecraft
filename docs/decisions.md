@@ -53,7 +53,7 @@ an agent's suggestion, never cited as his. OPEN = not decided. **Why:** his word
 | 22 | Own firmware and radio protocol, not Meshtastic | CHOSEN 2026-11-26 | *(inferred)* airtime and flooding don't scale |
 | 51 | Zephyr | CHOSEN 2026-12-04 | "Pick it for testing etc" |
 | 101 | Board: Seeed Wio Tracker L1 | CHOSEN 2026-12-01 | "we decided on this" |
-| 2, 18 | LoRa to a Raspberry Pi base | CHOSEN 2026-11-26 | has a Pi 4 |
+| 2, 18 | LoRa to a Raspberry Pi base: the house base. A remote base is still open; the LTE bench board is #144 | CHOSEN 2026-11-26 | has a Pi 4 |
 | 136 | Comms: LoRa collars, the base is the one cellular-connected device; settled by measuring LoRa range and LTE signal at collar height on his own pastures. Cellular-in-every-collar stays the named alternative, not built | CHOSEN 2026-12-11 (question tool) | not recorded beyond the pick; Claude's reasons: no per-head SIM fees, fits buy-once, sunk Wio/LoRa work, fence runs on the collar so comms never carries the cue |
 | 145 | Simulated ranches (live demo, sandboxes, presets) run **battery-saving GPS** (`gnss_mode = 1`) again; replaces #122 | CHOSEN 2026-12-21 (question tool: "Fix battery-saving GPS") | Continuous GPS ran the live demo flat (median 13 %, 15 of 30 in safe mode). Rechecked on 2026-12-21 code with `tools/ranch_diag.py`, seeds 1-3, 4 days, 50 head: battery-saving 5 escapes, 60 crossings; continuous 9 and 72. #122's 4-vs-0 no longer holds |
 | 144 | LILYGO T-SIM7670G S3 is the **bench board** for an LTE base: one board, bought after an LTE band check at the pasture. The final remote-base board stays open. Plan: `base/docs/lilygo-bench.md` | CHOSEN 2026-12-16 (question tool) | not recorded beyond the pick |

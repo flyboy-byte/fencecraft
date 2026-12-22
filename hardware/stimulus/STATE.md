@@ -1,12 +1,12 @@
 # STATE: Fencecraft pulse board
 
-Status (2026-12-15): **v1 (file letter B) ORDERED from JLCPCB 2026-12-15, 5 boards all assembled, $228.38 paid (`ORDERS.md`). Letter B is now used for good. JLC's placement check approved 2026-12-21 (Claude, owner's OK): 85/85 parts, only U2 revised by JLC (pin 1 bottom-left, matches the board), pin 1 of all 25 polarised parts matches `board/stimulus_b.kicad_pcb`. In production. Next:, then bring-up (`docs/bringup-v1.md`).**
+Status (2026-12-22): **v1 (file letter B) ORDERED from JLCPCB 2026-12-15, 5 boards all assembled, $228.38 paid (`ORDERS.md`). Letter B is now used for good. JLC's placement check approved 2026-12-21 (Claude, owner's OK): 85/85 parts, only U2 revised by JLC (pin 1 bottom-left, matches the board), pin 1 of all 25 polarised parts matches `board/stimulus_b.kicad_pcb`. In production, no shipping notice yet. Next: bring-up when they arrive (`docs/bringup-v1.md`).**
 Earlier status (2026-12-11): v1 in stage 3, released to `fab/B/` at d5a124e.
 **Re-released at d5a124e (2026-12-11): the Fencecraft logo and project text added to the back silkscreen, silk only (`gen/patch_b_logo.py`, AUDIT round 9).** Before that, at 83bd3d4, after sidewinderzz PR #117 (AUDIT round 8): GND pour back to 2.5 mm from D4/Q4's 345 V pads (was 0.20), front DANGER label moved onto the board, a 17 mm dangling track deleted (`gen/patch_b_2026_12_11b.py`). DRC 0 / 0, 132 warnings.
 Manufacturing data checked; an experimental bench build; full voltage unproven until T1's winding capacitance is measured
 (readiness: `docs/readiness-v1.md`). Codex PRs #111-#116 merged and triaged, every BUG/BLOCKER fixed, no new copper
 needed. Rebuild: dcd34dc board + `gen/patch_b_2026_12_11.py` (`checks/board_b_recipe.py`). Bring-up drive: a Wio running
-the collar firmware (`docs/bringup-v1.md`). **Next:** the owner's order call (`ORDERS.md`). The outside
+the collar firmware (`docs/bringup-v1.md`). The outside
 assessment (`review/PROMPT-assess-v1-2026-12-11.md`) is done: Codex PRs #115 and #116, both yes-after, conditions triaged.
 
 Everything before 2026-12-11 (parts findings P1-P17 with their evidence, layout runs L1-L9 and H1-H13, the dropped rev A
@@ -15,13 +15,13 @@ verbatim. A citation like "STATE.md P13" in code or docs means that file's "Part
 [archive/STATE-history.md](archive/STATE-history.md).
 
 Talking to the owner: call this board **v1** (owner, 2026-12-10). "B" is only the file letter; never say "rev B" to him.
-Revision in progress: B (collar-size, #120)   Revisions used (never reused): A (bench 95 × 83, designed 2026-12-09, never ordered)
-Released, not ordered (re-releasable until ordered, owner 2026-12-10): B = v1 (collar 68 × 60, fab/B/ at d5a124e, 2026-12-11)
+Revision in progress: none   Revisions used (never reused): A (bench 95 × 83, designed 2026-12-09, never ordered), B = v1 (collar 68 × 60,
+fab/B/ at d5a124e, ordered 2026-12-15). Any change to the board is a new letter.
 Pictures of v1 as released (d5a124e): `renders/B/README.md`, from the board file and from the released Gerbers. Older fit-check page (before fab files): https://claude.ai/artifact/7A2Fz4iuQvjQhPrMqwPymR (2026-12-10, source `renders/B/index.html`)
 
-## v1 prep: three stages (owner, 2026-12-10, CHOSEN, #129)
+## v1 prep: three stages (owner, 2026-12-10, CHOSEN, #129): finished with the order on 2026-12-15
 1 Design (done 2026-12-10) → 2 Audits, engineering, math (done 2026-12-10, hardware-only weak points E1/E4/E7/E8/E9/E14
-and F-B7 go to bring-up) → **3 Ready to order? (here)**. Any stage can send it back to the previous one; record each step
+and F-B7 go to bring-up) → 3 Ready to order? (ordered). Any stage can send it back to the previous one; record each step
 back here with the date and why. Exit conditions PROPOSED (Claude): stage 3 = fab files built and checked,
 `checks/release.py` passes, owner says order.
 

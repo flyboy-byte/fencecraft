@@ -3,7 +3,7 @@
 **An open-source virtual-fence GPS collar for cattle that you buy once and own.** Draw a fence on a map. The collar
 keeps the cow inside it with a rising tone, and only if she keeps walking out, a small capped pulse.
 
-![stage](https://img.shields.io/badge/stage-pre--hardware%2C%20pulse%20board%20v1%20released-orange)
+![stage](https://img.shields.io/badge/stage-pre--hardware%2C%20pulse%20board%20v1%20in%20production-orange)
 ![species](https://img.shields.io/badge/species-cattle-6a994e)
 ![radio](https://img.shields.io/badge/radio-LoRa%20915%20MHz-blue)
 ![license](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)
@@ -56,7 +56,7 @@ What actually runs, versus what is only designed. Feature by feature: [app/docs/
 | 🚧 | **Hybrid pulse stage** | A research prototype, separate from v1: a kV trigger coil breaks the hair and the store delivers, no output transformer. Both boards routed clean; not ordered ([hardware/hybrid](hardware/hybrid/README.md)) |
 | 🚧 | **Whole-collar design** | Drawn in CAD and rendered (picture below): top unit with a solar lid and two cells, strap loop, electrodes, counterweight. Sizes are estimates; **nothing is built** |
 | 🚧 | **Phone collar app** | An Android app that runs the collar firmware or logs GPS on a phone ([app/android](app/android/)); released, not yet installed on a phone |
-| ❌ | **Collar hardware** | Board chosen (Seeed Wio Tracker L1). A Wio and a Heltec T096 are being bought to measure GPS current and radio range; the firmware builds for both |
+| ❌ | **Collar hardware** | Board chosen (Seeed Wio Tracker L1). A Wio and a Heltec T096 were ordered 2026-12-15 to measure GPS current and radio range; the firmware builds for both |
 | ❌ | **Bench, field or animal tests** | None |
 
 <p align="center">
@@ -97,7 +97,7 @@ suggestions PROPOSED.
 | Cattle; own firmware and radio protocol, not Meshtastic | Radio spreading factor (SF9 or SF8, at a range test) |
 | Collar board: Seeed Wio Tracker L1; Zephyr | Base power at the antenna site |
 | LoRa, US 915 MHz, 500 kHz channel | Enclosure, strap and electrodes (wait for real hardware) |
-| Pulse: ~300 V store into an output transformer, 1 J stored | Whether LoRa range and LTE signal hold at collar height on real pastures (decides the comms design) |
+| Pulse: ~300 V store into an output transformer, ~0.73 J stored (1 J is the ceiling) | Whether LoRa range and LTE signal hold at collar height on real pastures (decides the comms design) |
 | The hybrid pulse stage stays separate research | How the collar cues beyond the basic boundary rule, and how many pulses: open until hardware |
 | Comms: LoRa collars, one cellular-connected base per ranch | |
 | Top unit: one 0.6 W solar panel and two cells, no bigger | |
@@ -140,7 +140,7 @@ Welcome, from people and from AI agents.
 
 > [!WARNING]
 > The pulse stage stores lethal-adjacent energy (~300 V). Don't build the pulse board from these files: it is released
-> as an experimental bench design, but it hasn't been ordered, built or tested, and its full voltage is unproven.
+> as an experimental bench design. The first five are in production; none has been powered or tested, and its full voltage is unproven.
 
 ---
 

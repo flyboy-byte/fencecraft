@@ -58,8 +58,8 @@ Keep **one** "Where this stands today" box at the top of `README.md` (4 lines: *
 ## Triage (filled in by the owner or his agent)
 | Item | Status | Where it went / why |
 |---|---|---|
-| 1. Contradictory v1 order status | open | |
-| 2. Contradictory Wio/T096 order status | open | |
-| 3. Energy (0.73 J vs 1 J) & pinmap drift | open | |
-| 4. Unclear canonical base architecture | open | |
-| 5. Public ops note (`PLAN.md:128`) & stale headers | open | |
+| 1. Contradictory v1 order status | done | README, stimulus README, STATE and PLAN say ordered and in production |
+| 2. Contradictory Wio/T096 order status | done | same pass |
+| 3. Energy (0.73 J vs 1 J) & pinmap drift | done | ~0.73 J stored, 1 J ceiling; pinmap line fixed |
+| 4. Unclear canonical base architecture | done | decision row 2 says the Pi is the house base and the remote base is open |
+| 5. Public ops note (`PLAN.md:128`) & stale headers | done | server note removed from PLAN; old "last session" and "week of" sections removed; ROADMAP dated |

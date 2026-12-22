@@ -2,8 +2,8 @@
 
 The collar's pulse stage (#116). It charges a 15 µF film store (10 + 5 µF, #121) to ~312 V from one Li-ion cell
 (3.0-4.2 V) and fires it through an SCR into an off-board output transformer (T2) driving two electrodes: ~0.73 J
-stored. **v1** (file letter B, 68 × 60 mm, for the collar's top unit) is released to `fab/B/`, **not ordered, never
-built, nothing measured.** It is driven by the collar firmware on a Wio Tracker L1 (`../../firmware/common/src/stim.cpp`).
+stored. **v1** (file letter B, 68 × 60 mm, for the collar's top unit) was **ordered 2026-12-15 and is in
+production (five boards); nothing measured yet.** It is driven by the collar firmware on a Wio Tracker L1 (`../../firmware/common/src/stim.cpp`).
 Rev A (95 × 83 mm bench layout of the same circuit) was never ordered; its letter is burned.
 
 > [!WARNING]
@@ -38,7 +38,7 @@ Rev A (95 × 83 mm bench layout of the same circuit) was never ordered; its lett
 | `docs/` | v1 documents: readiness, bring-up, handling, layout brief, T2 core, cost, [flow chart](docs/flow/index.html) of how the board works; method docs (review framework, math workbook, parts method; PROPOSED) |
 | `review/`, `audit/`, `AUDIT.md` | review method, engineering audit, prompts; findings files and audit rounds (dated records) |
 | `fab/B/` | v1 as released; reaches `fab/` only through `checks/release.py` |
-| `REQUIREMENTS.md`, `parts_research.md`, `LESSONS.md`, `ORDERS.md` | what v1 must do (one table, sourced); per-part facts; mistakes caught; orders (none) |
+| `REQUIREMENTS.md`, `parts_research.md`, `LESSONS.md`, `ORDERS.md` | what v1 must do (one table, sourced); per-part facts; mistakes caught; orders |
 | `BLOCKS.md`, `CANDIDATE.md` | the block-by-block reasoning and the open physical blockers (background) |
 | `options/`, `archive/` | the six output options (transformer chosen); history: original scope, the 2026-12-08 design, rev A, the PR #80 collar layout, older state |
 | `datasheets/` | local PDFs, git-ignored |
@@ -52,6 +52,6 @@ Rev A (95 × 83 mm bench layout of the same circuit) was never ordered; its lett
 
 ## Talks to
 - **Collar firmware:** ARM (charge PWM), FIRE (one edge), VCAP (store / 133.8), HIT (delivery peak); pins in
-  [pinmap.csv](pinmap.csv) (HIT and the Wio pads still to add), logic in `../../firmware/common/src/stim.cpp`, limits in
+  [pinmap.csv](pinmap.csv) (Wio pads INFERRED until checked on a Wio), logic in `../../firmware/common/src/stim.cpp`, limits in
   `../../firmware/common/include/op/limits.hpp`.
 - **Output transformer T2:** off board, on wire pads P1/P2/S2; not chosen (core open; must give ≥ 7 µH series L).
