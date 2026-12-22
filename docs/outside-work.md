@@ -16,7 +16,8 @@
 | Isn't licensed or liable | Law, patents, radio approval, animal welfare | professionals |
 
 ## 1. AI jobs, ready to start
-Free to start, no owner input needed. One job per pull request, titled with its number (`OW-3: ...`); an open PR claims the job. Follow
+Check open PRs by number **and subject** before starting. One job per pull request, titled with its number (e.g. `OW-15: ...`). An open PR claims that piece. OW-3 stays private, including the claim.
+For a small job, send the row and its starting files. Stop at the requested evidence or name the one missing input. Leave integration to Claude. Follow
 [audits/README.md](audits/README.md) §3-4 for a review, §7 for research. "Fit" is a suggestion; anyone may take any job.
 
 **Check Claude's work (a different model, please)**
@@ -30,7 +31,7 @@ Free to start, no owner input needed. One job per pull request, titled with its 
 **Build (fit: Codex, or an embedded contributor)**
 | Job | Start at | Done when |
 |---|---|---|
-| **OW-5** Planner: the five pieces | `server/docs/ranch-planner.md`, "Next for Codex" | that list; 1 and 2 are PRs #192 and #193 |
+| **OW-5** Planner: the five pieces | `server/docs/ranch-planner.md`, "Next for Codex" | one piece per PR. See #192, #193 and #195 for pieces 1–3. Check the return-trip evidence in #195 before claiming a full loop works |
 | **OW-6** HTTPS for the Pi-free base | `firmware/base_host/README.md` | a wrong certificate is refused on native_sim, and the RAK5010 build still fits (RAM is at 70 % before TLS) |
 | **OW-7** Collar events rewrite about 1 KB of flash twice each: append instead | `firmware/common/src/collar.cpp` (`save_events`) | no event lost across a cut at any write; flash written per event, before and after |
 
@@ -49,14 +50,31 @@ Free to start, no owner input needed. One job per pull request, titled with its 
 | **OW-13** Walk Alerts, More, Ranch and the planner at 390 and 412 px, as a rancher who has read nothing | your own simulated ranch: `tools/local-ranch.sh up 10` | screenshots, and the first five things that confuse, worst first |
 | **OW-14** Cold read: say what this project is and what is unclear, from the repo alone | `README.md`, then wherever it sends you | a page; no outside hints |
 
+### Small jobs that unblock a person (PROPOSED, Codex, 2026-12-22)
+
+| Job | Start at | Done when |
+|---|---|---|
+| **OW-15** Prepare the solar input question for the telemetry reviewer. Research only. | `docs/audits/codex-physical-collar-design-2026-12-11.md` F1, `hardware/collar/bom.py` | Half a page comparing the exact P123 variant and Wio L1 input. Link manufacturer limits, distinguish open circuit from loaded voltage and operating from absolute limits. Flag any unknown board revision or missing cold-weather limit. End with what to check on arrival. No wiring recommendation. |
+| **OW-16** Reconcile collar power estimates before the first current readings. Independent arithmetic check. | `tools/battery_budget.py` Parts and SIM, `sim/opsim/run.py` PANEL_PEAK_MA, `docs/research/collar-energy/README.md` | Reproduce one matched day in both models. Show pack capacity, sun profile, losses, GPS on-time and net mAh at both 25 and 41 mA. Explain residual differences and name the measurement most likely to change the result. Keep legacy estimates labelled. No tuning. |
+| **OW-17** Prepare the vet's one-page fit review. Technical writer. | `SPEC.md` §7, `firmware/docs/collar-fit-scope.md`, `docs/research/collar-fit/README.md` | One printable page separating proposed hardware from tested features. Trace the strap-off alert from sensor to display and mark any missing link. Ask about fit, snagging, skin checks and stop criteria. Leave answers to the specialist. No animal trial instructions. |
+| **OW-18** Check what a rancher sees after the base reconnects. Test contributor. | `tests/test_base_upload_recovery.py`, `tests/test_ingest_freshness.py`, `server/engine/alerts.py` | One local regression case with synthetic times. Queue an escape and return during an outage, restart the base, replay after a newer status and retry a lost reply. Show event order, duplicates, current alert and last contact. Report any mismatch with expected behaviour. No private logs, live modem or new alert policy. |
+
 ## 2. People: free, but the owner asks them
 | Who | What only they can tell us | Ready to hand over |
 |---|---|---|
 | 3-5 ranchers | Would they use it, what would they refuse, who fixes it | `docs/business/rancher-walkthrough.md` |
-| A large-animal vet or extension livestock specialist | Collar fit and sores, pulse and warning welfare, what to watch for in a trial | `SPEC.md` §7, `docs/research/collar-fit/`; needs a one-page summary first |
-| Someone who builds outdoor telemetry boards | A second look at power, battery protection and on/off before the collar board is drawn | PLAN, "Collar power" |
+| A large-animal vet or extension livestock specialist | Collar fit and sores, pulse and warning welfare, what to watch for in a trial | `SPEC.md` §7, `docs/research/collar-fit/`; one-page summary from OW-17 first |
+| Outdoor telemetry builder | Review the low-voltage power path before the lid or board is frozen | Short brief below, OW-15 for input limits |
 | Ham radio friends | Antenna on a wet neck, range over real ground, a second pair of hands on range day | `docs/research/collar-energy/bench-and-range-plan.md` |
 | Open-source contributors | OW-5 to OW-7 and OW-13 | `CONTRIBUTING.md`; would need GitHub issues, which are public posts |
+
+### Short brief for the telemetry builder
+
+Start with PLAN’s “Collar power” paragraph. Attach the OW-15 sheet when ready. The owner can relay a reply privately. No GitHub setup, schematic or parts order needed.
+
+> We’re keeping the Wio L1 and LoRa for the first build. Looking at the panel, charger, protected pack and tracker, where would you expect the first field failure? What protection would you verify on the Wio before adding anything? Which one measurement or board marking would settle it? A marked-up photo or three lines is enough. If the input path is unresolved, say what blocks the decision.
+
+Optional second review after the owner identifies the board revision: sketch what stays powered when switched off, what recovers after a flat pack, and where cell temperature is sensed. Mark unknowns. Keep the pulse board out of both reviews.
 
 ## 3. Paid: the owner decides, and when
 | Who | For | Not before |
@@ -84,7 +102,8 @@ You are doing one outside job for Fencecraft, an open-source GPS virtual-fence c
 Read AGENTS.md, then docs/audits/README.md, then only the files the job starts at. Pin the commit you read.
 The project was built largely by an AI: treat its claims as claims to test, and say plainly where it is wrong.
 Tag every finding RAN / READ / INFERRED / UNCHECKED. Don't contact anyone, spend anything or post outside this repo.
-Finish what "Done when" asks and nothing wider. Deliver one pull request, or the finished text if you can't open one.
+Finish what "Done when" asks and nothing wider. For OW-3 follow SECURITY.md privately, never a PR.
+Otherwise deliver one pull request, or the finished text if you can't open one.
 ```
 
 ## Keeping this page honest
