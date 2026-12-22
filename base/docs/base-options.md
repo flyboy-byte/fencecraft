@@ -76,6 +76,7 @@ support a month turns a 30-head ranch's service from +$27 to -$3. All inputs are
 [Managed ranch economics](../../docs/business/managed-ranch-economics.md), `tools/ranch_quote.py`
 
 ## Questions worth an outside agent
+The first and last are jobs OW-2 and OW-10 in [docs/outside-work.md](../../docs/outside-work.md).
 - Attack the failure table: what is missing, and which "built" claims are wrong?
 - Walter vs LILYGO vs another LTE board on certification, supply life, bands and recovery in the field.
 - The SX1262 shield on an ESP32 under TLS and flash writes: can it hold the 1 s reply window?

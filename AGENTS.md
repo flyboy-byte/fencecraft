@@ -53,6 +53,8 @@ Changing one needs the owner and a dated row in `docs/decisions.md`.
 - **State changes go in PLAN.md; decisions in `docs/decisions.md`** (and `SPEC.md` if the system changes). Done work
   leaves PLAN; git and `docs/history/` keep it. A superseded doc moves to `docs/history/` whole.
 - **Don't quote test counts in docs**; name the command that checks. Numbers and dates you do write must match the code.
+- **Hand work off** (owner, 2026-12-22: "not just codex"): jobs for other models, people and paid help are in `docs/outside-work.md`.
+  New work that someone else could do better goes there, with a start file and a "done when".
 - **Outside reviews:** `docs/audits/README.md`. Findings are proposals; the owner picks.
 - Commits: short imperative subject. Keep answers short; the owner often reads on a phone.
 

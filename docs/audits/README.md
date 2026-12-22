@@ -11,6 +11,8 @@ question anything, this page and past decisions included. Rewritten 2026-12-09 (
 | **Cold read** | Do the docs give a newcomer the right picture? | A fresh agent with no context (`.claude/skills/cold-read`) |
 | **Pulse board engineering** | Circuit theory, ratings, the board files | Claude, in session, with datasheets (decision #118). Outside packs for it: `hardware/stimulus/review/` |
 
+Need a topic? [../outside-work.md](../outside-work.md) lists the open jobs.
+
 ## 2. Before you start
 1. **Pin a commit:** `git rev-parse --short HEAD`. Every finding is about that commit.
 2. **Read** `AGENTS.md` (read order and core design rules), then only the room you're reviewing.

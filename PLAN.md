@@ -1,6 +1,6 @@
 # PLAN: where Fencecraft stands
 
-**Updated 2026-12-21.** The one state file (#114): what is true now and what is next. Done work leaves this file; it is
+**Updated 2026-12-22.** The one state file (#114): what is true now and what is next. Done work leaves this file; it is
 in git and [docs/history/](docs/history/) (the full plan up to today: [plan-to-2026-12-11.md](docs/history/plan-to-2026-12-11.md)).
 Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP.md](ROADMAP.md).
 
@@ -90,15 +90,16 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
   but before it switches on counts toward finishing a guided move, an older one or one without GPS doesn't (F3, test only). Left
   for the boards: the firmware's own refusals on a Wio and T096, five real collars through the Check collars screen, and base recovery
   over LTE (F4). #180 (pulse-board copyleft) stays a draft (owner, 2026-12-21).
-- **Codex: planner work is yours (owner, 2026-12-21).** The next five pieces, in order: `server/docs/ranch-planner.md`, "Next for Codex".
+- **Outside work:** jobs other models, people and paid help can take: `docs/outside-work.md` (2026-12-22).
+- **Codex: planner work is yours (owner, 2026-12-21).** Pieces 1 and 2 are PRs #192, #193. The five pieces, in order: `server/docs/ranch-planner.md`, "Next for Codex".
 - **Ranch planner (LEANING, owner 2026-12-16: "we need to just work toward that"):** give it the map, the real fences and how you graze; it drafts the
   paddocks and schedule to adjust and approve. Built: equal-area strips on two axes and wedges round one trough (every wedge reaches the water), then an editable rotation. Merged 2026-12-21 (Codex #182-#187): trough clearance, shared water lanes, physical fence lines that block a crossing plan, offline trials (`sim/opsim/planner_trial.py`), a setup guide from an empty map, name and capacity checks before saving. Then #188-#191: layouts too narrow for a herd move to confirm are dropped, a finished guided move says how many cows are on ground shared with the old paddock, and two trial tools (`--each-start`; `tools/planner_move_trial.py`). Remaining scope: [`server/docs/ranch-planner.md`](server/docs/ranch-planner.md).
 - **Ranch data for tuning moves (2026-12-16):** `tools/vps-pull.sh`, then `tools/ranch_moves.py`. First pull: 13 moves, 7 guided to the end, on
   simulated cows. To act on, in order (PROPOSED, Claude):
   1. **Live demo batteries (2026-12-21): cause found.** GPS is ~99 % of a simulated collar's use; sound, radio and sleep are 1-4 mAh a day together.
      Use was 110-160 mAh/day on battery-saving GPS in most runs and 230-320 on continuous, against 70-130 from the panel in December sun. The simulator also
-     carried one cell and a 0.5 W panel; it now has the chosen two cells and 0.6 W P123 (#138). Expect about break-even in winter, not a quick recovery. When this is
-     deployed the shown percentages jump (~17 % to ~50 %): the same mAh used, out of twice the battery. The model's 25 mA receiver may be 41 on a real Wio (#139: measure).
+     carried one cell and a 0.5 W panel; it now has the chosen two cells and 0.6 W P123 (#138). Live since
+     2026-12-21: 17 % to 44 % average at once (the same mAh used, out of twice the battery), then 51 % by 2026-12-22 08:00, none under 20 %. The model's 25 mA receiver may be 41 on a real Wio (#139: measure).
      Trial `gnss_mode` 2 (off by default): GPS rests while the accelerometer says she lies still. 3 herds x 2 days, 50 head: 106 vs 125 mAh/day, 2 escapes each.
      Resting while she stands or chews too gave 75, but 4 escapes and cows up to 48 m out: rejected. Before a cow wears it: catch an accelerometer stuck on "still".
   2. **"Guided in" doesn't look again at the herd:** guided completion now waits for each collar to run the fence and report inside after the final send. Replay on

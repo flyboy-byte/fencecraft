@@ -4,6 +4,7 @@ For people and AI agents. The repo is public and GPL-3.0-or-later: what you push
 Reviewing rather than changing code? See [docs/audits/README.md](docs/audits/README.md).
 
 ## How work arrives
+- **Looking for something to do?** [docs/outside-work.md](docs/outside-work.md) lists jobs with a starting file and what "done" means.
 - **Anyone:** fork and open a pull request (the template asks the questions). For anything bigger than a fix, open an
   issue first.
 - **The owner's own agents:** see [AGENTS.md](AGENTS.md) "How to work" (Claude to `main`, Codex a PR per task).

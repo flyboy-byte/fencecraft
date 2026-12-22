@@ -18,6 +18,7 @@ README (what it is · run it · pieces · talks to · state · docs).
 
 ## This folder
 - [decisions.md](decisions.md): the owner's active decisions; its top says what counts as one and how the list is audited.
+- [outside-work.md](outside-work.md): jobs for other AI models, contributors, ranchers and paid help, and what is never handed off.
 - [manual.md](manual.md): how it works, in tables (collar states, pulse rules, fences, moves, alerts); built into the website.
 - [test-results.md](test-results.md): what was tested, what it found, what it changes.
 - [design-review-2026-12-08.md](design-review-2026-12-08.md): the owner's walk through each subsystem (leanings, not rulings).
