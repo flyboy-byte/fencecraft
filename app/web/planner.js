@@ -215,6 +215,10 @@ export function planPasture(tab, saved) {
               h("span", {class: "grow", style: "overflow-wrap:anywhere"}, cell.name),
               h("span", {}, cell.edge_pct + "%" + (draft.dry.includes(i + 1) ? " · missing water" : ""))))));
         }
+        if (draft.lane_width_m) {
+          results.append(h("p", {class: "warn"}, "Narrow water lane: in our simulator cows lingered on it and got many warnings and pulses. "
+            + "Pick a layout without a lane if one fits."));
+        }
         if (draft.shared) {
           const shape = draft.hub ? draft.hub.radius_m + " m radius hub" : draft.lane_width_m + " m wide lane";
           results.append(h("p", {class: "muted"}, "Blue area · " + shape + " · " + draft.shared_acres
