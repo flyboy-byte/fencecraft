@@ -14,6 +14,8 @@
 | Audio cue loudness & pitch (OW-8) | yes (research) | web search |
 | Neck accelerometer datasets (OW-9) | yes (research) | web search |
 | FCC import & test-lab rules (OW-12) | yes (research) | web search |
+| ESP32 + T096 January power (OW-10) | yes (model) | arithmetic from `base/docs/remote-base-solar-recovery.md` NASA POWER inputs |
+| `NV_PULSES` / `NV_FC` durability | yes (spot-check) | read `firmware/common/src/collar.cpp:400-475` — confirmed clean (NV-before-FIRE checked; `fc_` check safe) |
 | Security (OW-3) | no | skipped (private disclosure only per `SECURITY.md`) |
 
 ## Findings (most severe first)
@@ -75,6 +77,9 @@
 ## Ideas beyond the brief (optional)
 - **OW-8 (audio cue target, web research, `UNCHECKED` on hardware):** Cattle hearing spans ~23 Hz–35 kHz, peaking around **7–8 kHz** (strong 1–8 kHz). Commercial virtual-fence collars (Vence, Nofence, Halter) typically use **2.7–4 kHz** tones at **75–84 dB at ~1 m** (~95–104 dB at 10 cm by inverse-square law). Wind noise is mostly ≤ 500 Hz, so 3–4 kHz cuts through well, but collar twist/orientation under the neck drops ear-level volume. Next: pick 2–3 piezo/transducer parts rated ≥ 95 dB @ 10 cm around 3–4 kHz and test outdoors.
 - **OW-9 (neck accelerometer, web research, `UNCHECKED` on our collar):** Literature reports **95–99%** accuracy for lying vs standing (static gravity tilt), **85–99%** for grazing, and **80–92%** for ruminating at 10–12 Hz. Open dataset to evaluate: **Zenodo `10.5281/zenodo.4064802`** (University of Edinburgh / Hamilton et al., neck-mounted tri-axial accelerometer on cattle).
+- **OW-10 (ESP32 + T096 + LTE January power, `INFERRED` / `UNCHECKED`):** Using the NASA POWER figures already in `base/docs/remote-base-solar-recovery.md` (Amarillo Dec–Feb mean 3.30 PSH/day, worst 3-day window 2.20 PSH total, 65% net factor, 80% usable battery):
+  - Estimated continuous box load (unmeasured): ESP32-S3 active ~0.3–0.4 W + T096 continuous LoRa RX ~0.03–0.05 W + SIM7670G Cat-1 idle/burst ~0.1–0.25 W + buck losses (~85%) ≈ **0.6–1.0 W** (**14.4–24 Wh/day**), vs 5–8 W (120–192 Wh/day) for a Pi + LTE router.
+  - At **1.0 W (24 Wh/day)**: a **20 W panel** yields `42.9 Wh/day` mean (1.8× load) and hits a **43.4 Wh deficit** over the worst 3-day window; a **100 Wh nominal LiFePO₄ battery** (80 Wh usable) clears that with ~36 Wh margin. A **30 W panel** yields `64.4 Wh/day` mean (cuts recovery time roughly in half). Measure real box current on the LILYGO + T096 bench setup before ordering solar parts.
 
 ## Triage (filled in by the owner or his agent)
 | Finding | Status | Where it went / why |
