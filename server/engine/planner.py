@@ -228,7 +228,7 @@ def preview(row, body, water, audio, land):
                     drafts.append(min(options, key=_rank))
                 else:
                     problems.append(f"{label}: no straight water lane passed the fence and 10% shared area limits.")
-    return dict(drafts=sorted(drafts, key=_rank), problems=problems)
+    return dict(drafts=sorted(drafts, key=_rank), problems=problems, outline=row["rings"])
 
 
 def _rank(draft):

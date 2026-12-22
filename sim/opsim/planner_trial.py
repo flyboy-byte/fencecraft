@@ -6,7 +6,8 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from shapely import contains_xy
+from shapely import Point, Polygon, contains_xy, prepare
+from shapely.ops import polylabel, unary_union
 
 from .backend import SimBackend
 from .run import Runner, parse_args
@@ -19,30 +20,62 @@ def layouts(data):
     if not drafts:
         raise ValueError("No water-ready layouts")
     first = drafts[0]
-    # All candidates get the same rectangular physical enclosure and water.
-    # Reject irregular pastures instead of filling holes or grazing over the boundary.
-    from shapely.geometry import Polygon
-    from shapely.ops import unary_union
-
-    def outline(d):
-        return unary_union([Polygon(c["rings"][0], c["rings"][1:]) for c in d["cells"]])
-
-    area = outline(first)
-    if not area.equals(area.envelope):
-        raise ValueError("Trials currently require an axis-aligned rectangular pasture without holes")
-    west, south, east, north = area.bounds
+    rings = data.get("outline")
+    if "outline" not in data:  # Earlier exports only supported plain rectangles.
+        old = unary_union([Polygon(c["rings"][0], c["rings"][1:]) for c in first["cells"]])
+        if not old.equals(old.envelope):
+            raise ValueError("Download a new preview with the original pasture outline")
+        rings = [list(old.exterior.coords)]
+    if not rings:
+        raise ValueError("Missing pasture outline")
+    west, south, east, north = Polygon(rings[0]).bounds
     p = Pasture(origin_lat=south, origin_lon=west)
+
+    def local_polygon(coords):
+        lines = [[p.to_local(lat, lon) for lon, lat in ring] for ring in coords]
+        poly = Polygon(lines[0], lines[1:])
+        if not poly.is_valid or poly.is_empty:
+            raise ValueError("Invalid pasture or paddock geometry")
+        return poly
+
+    area = local_polygon(rings)
     width, height = p.to_local(north, east)
     water = [p.to_local(lat, lon) for lon, lat in first["water"]]
-    if not water:
-        raise ValueError("Missing water")
+    if not water or any(not area.covers(Point(pt)) for pt in water):
+        raise ValueError("Missing water or water outside the usable pasture")
+    # Cuts are rounded to seven decimals. Allow centimetre-scale edge differences only.
+    inside, outside = area.buffer(-0.02), area.buffer(0.02)
     for d in drafts:
+        coverage = unary_union([local_polygon(c["rings"]) for c in d["cells"]])
         if (any(d[k] != first[k] for k in ("water", "zone", "source", "days"))
                 or len(d["cells"]) != len(first["cells"])
-                or area.symmetric_difference(outline(d)).area > area.area * 1e-8):
+                or not outside.covers(coverage) or not coverage.covers(inside)):
             raise ValueError("Use layouts from one preview of the same pasture")
-    return drafts, dict(origin_lat=south, origin_lon=west, width=width, height=height,
-                        shade=[], water=water[0], more_water=water[1:])
+    pasture = dict(origin_lat=south, origin_lon=west, width=width, height=height,
+                   shade=[], water=water[0], more_water=water[1:])
+    if not area.equals(area.envelope):
+        # Keep the simulator's rectangular clipping boundary beyond every segment.
+        walls = []
+        for ring in [area.exterior, *area.interiors]:
+            points = list(ring.coords)
+            walls.extend((*a, *b, 0) for a, b in zip(points, points[1:]) if a != b)
+        pasture.update(outline=area, fences=walls, margin=10)
+    return drafts, pasture
+
+
+def start_box(area):
+    """Inscribed square around a pole of inaccessibility, independent of layout and seed."""
+    centre = polylabel(area, tolerance=0.5)
+    half = min(100, centre.distance(area.boundary) / 2**0.5)
+    if half <= 10:
+        raise ValueError("No room for a herd starting box inside this pasture")
+    return [centre.x - half, centre.y - half, centre.x + half, centre.y + half]
+
+
+def check_herd(run):
+    for group in (run.herd, run.herd.calves):
+        if not run.pasture.on_land(group.x, group.y).all():
+            raise ValueError("An animal is outside the pasture or inside a keep-out. Trial stopped.")
 
 
 def endpoints(initial, final):
@@ -68,10 +101,17 @@ def trial(draft, pasture, seed, cows, seconds, *, start_only=None):
     with TemporaryDirectory() as out:
         args = parse_args(["--out", out, "--plan", "static", "--seed", str(seed),
                            "--cows", str(cows), "--zone-w", str(draft["zone"])])
-        args.pasture_kw = pasture
+        args.pasture_kw = pasture.copy()
+        area = args.pasture_kw.pop("outline", None)
+        if area is not None:
+            args.start_box = start_box(area)
         run = Runner(args, backend_factory=SimBackend, owner_factory=Layout)
         stays = []
         try:
+            if area is not None:
+                prepare(area)
+                run.pasture.land_mask = lambda x, y: contains_xy(area, x, y)
+                check_herd(run)
             for i, cell in enumerate(order):
                 if i:
                     run.owner.k = i
@@ -83,6 +123,8 @@ def trial(draft, pasture, seed, cows, seconds, *, start_only=None):
                 missing = outside = 0
                 for t in range(1, seconds + 1):
                     run.step(i * seconds + t - 1)
+                    if area is not None:
+                        check_herd(run)
                     versions = run.sim.out["fence_version"]
                     active = versions == version
                     missing += int((~active).sum())
@@ -129,8 +171,11 @@ def main():
         cli.error(str(e))
     seconds = args.seconds or drafts[0]["days"] * 86400
     starts = range(len(drafts[0]["cells"])) if args.each_start else [None]
-    rows = [trial(d, pasture, seed, args.cows, seconds, start_only=index)
-            for seed in range(1, args.seeds + 1) for d in drafts for index in starts]
+    try:
+        rows = [trial(d, pasture, seed, args.cows, seconds, start_only=index)
+                for seed in range(1, args.seeds + 1) for d in drafts for index in starts]
+    except ValueError as e:
+        cli.error(str(e))
     print(json.dumps(dict(model="direct fence changes, no guided moves", cows=args.cows,
                           mode="independent starts" if args.each_start else "one pass",
                           planned_days=drafts[0]["days"], seconds_per_stay=seconds,

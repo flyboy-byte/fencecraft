@@ -137,7 +137,12 @@ class Pasture:
             step = prev[step]
         return nodes[step]
 
+    # Optional point test for offline trials. Keep the standalone cow model NumPy-only.
+    land_mask = None
+
     def on_land(self, x, y) -> np.ndarray:
+        if self.land_mask is not None:
+            return self.land_mask(x, y)
         return (x >= self.x_min) & (x < self.x_max) & (y >= self.y_min) & (y < self.y_max)
 
     def grass_at(self, x: np.ndarray, y: np.ndarray) -> np.ndarray:

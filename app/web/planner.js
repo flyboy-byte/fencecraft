@@ -186,7 +186,7 @@ export function planPasture(tab, saved) {
       }
       if (ready) {
         results.append(h("details", {}, h("summary", {}, "Offline simulator"),
-          h("p", {}, "Includes private pasture coordinates, water and paddock names. Keep this file private. The trial currently requires a rectangular pasture aligned north and east."),
+          h("p", {}, "Includes private pasture coordinates, water and paddock names. Keep this file private. The trial treats the pasture boundary and keep-outs as physical fences."),
           h("button", {type: "button", onclick: () => {
             const blob = new Blob([JSON.stringify(response)], {type: "application/json"});
             const href = URL.createObjectURL(blob);
