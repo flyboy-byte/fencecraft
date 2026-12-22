@@ -162,3 +162,35 @@ def test_planner_transfer_tracks_shared_ground_without_placing_cows(fresh_db, tm
     for sample in (result["start"], *checks.values(), result["end"]):
         assert sum(sample[k] for k in ("source_only", "shared", "target_only", "neither")) == result["cows"]
         assert sample["target_only"] <= result["observed_on_target_only"] <= result["cows"]
+
+
+def test_planner_loop_carries_versions_and_times_the_return():
+    from tools.planner_move_trial import _loop
+
+    requests = []
+
+    def leg(i, j, version):
+        requests.append((i, j, version))
+        return dict(outcome="complete", final_active=6, dest_version=version + 3,
+                    mode_at_end="open" if i == 1 else "guide",
+                    checkpoints={"engine_complete": {"elapsed_s": [120, 60, 180][i]}})
+
+    result = _loop(3, 7, 6, leg)
+    assert requests == [(0, 1, 7), (1, 2, 10), (2, 0, 13)]
+    assert result["outcome"] == "complete" and result["stopped_step"] is None
+    assert result["slowest_completed_step"] == 3
+    assert result["fallback_steps"] == [2]
+
+
+@pytest.mark.parametrize("failure", [
+    dict(outcome="source not ready"),
+    dict(outcome="running", mode_at_end="open", final_active=0),
+    dict(outcome="complete", final_active=5, checkpoints={"engine_complete": {"elapsed_s": 60}}),
+])
+def test_planner_loop_stops_at_unfinished_transfer(failure):
+    from tools.planner_move_trial import _loop
+
+    result = _loop(3, 7, 6, lambda *_: failure)
+    assert result["outcome"] == "incomplete" and result["stopped_step"] == 1
+    assert len(result["legs"]) == 1
+    assert result["fallback_steps"] == ([1] if failure.get("mode_at_end") == "open" else [])
