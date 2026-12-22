@@ -90,6 +90,8 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
   but before it switches on counts toward finishing a guided move, an older one or one without GPS doesn't (F3, test only). Left
   for the boards: the firmware's own refusals on a Wio and T096, five real collars through the Check collars screen, and base recovery
   over LTE (F4). #180 (pulse-board copyleft) stays a draft (owner, 2026-12-21).
+- **A dropped collar goes unnoticed:** the engine and app can show "collar off or strap broken", but no firmware sends it (`EV_COLLAR_OFF`; #197, rechecked
+  2026-12-22). A collar lying still inside the fence looks like a resting cow. Needs the accelerometer and a rule: `firmware/docs/collar-fit-scope.md`.
 - **Outside work:** jobs other models, people and paid help can take: `docs/outside-work.md` (2026-12-22).
 - **Codex: planner work is yours (owner, 2026-12-21).** Pieces 1 and 2 are PRs #192, #193. The five pieces, in order: `server/docs/ranch-planner.md`, "Next for Codex".
 - **Ranch planner (LEANING, owner 2026-12-16: "we need to just work toward that"):** give it the map, the real fences and how you graze; it drafts the
