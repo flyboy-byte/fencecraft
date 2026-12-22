@@ -16,6 +16,14 @@ T0 = 1_780_000_800  # ranch time, 2026-05-28
 AGENT = {"Authorization": "Bearer agent-token-123"}
 
 
+def _finish(ws):
+    """Let the engine close its side before the test client cancels it: otherwise about 1 exit in 10 raised CancelledError
+    after every check had passed (2026-12-22)."""
+    ws.send_text("done")
+    while ws.receive()["type"] != "websocket.close":
+        pass
+
+
 def square(lon=-106.9, lat=34.05, d=0.003):
     return [[lon, lat], [lon + d, lat], [lon + d, lat + d], [lon, lat + d]]
 
@@ -228,6 +236,7 @@ def test_fence_delivery_pipeline(app):
         feed.send({"kind": "downlink_acked", "collar": 1002, "group": DG_FENCE, "tag": 1, "status": 0})
         while ({i["collar"]: i["tag"] for i in ws.receive_json()["items"]}) != {1000: 2, 1001: 1, 1002: 2}:
             pass
+        _finish(ws)
     feed.send(feed.event(1002, T0 + 900, 13, 40, 1))  # FENCE_ACTIVE shows without waiting for the next report
     assert {c["id"]: c["fence_running"] for c in app.get("/api/state", headers=h).json()["collars"]}[1002] == 1
     detail = app.get("/api/fences/1", headers=h).json()
@@ -249,6 +258,7 @@ def test_polled_downlinks_match_the_websocket(app):
     assert r.status_code == 200 and r.headers["etag"]
     with app.websocket_connect("/api/agent/ws", headers=AGENT) as ws:
         assert ws.receive_text() == r.text
+        _finish(ws)
     assert [(i["collar"], i["tag"]) for i in r.json()["items"]] == [(1000, 1)]
     same = app.get("/api/agent/downlinks", headers={**AGENT, "If-None-Match": r.headers["etag"]})
     assert same.status_code == 304 and same.content == b""
