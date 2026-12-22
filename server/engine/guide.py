@@ -28,7 +28,7 @@ audio escalation and only while heading out):
   paddock has no water marked. The hold it replaces waited for 9 in 10 across, a head count real GPS can't give, and
   it stranded a sandbox move for days (it re-armed after the back had already passed the trough).
 - Giving up isn't the end (2026-12-22: the demo's herd sat 25 h behind one escape). After RETRY_S with every cow heard inside
-  the opened fence and no escape or run of pulses, it guides again from the whole opened ground; each further give-up
+  the opened fence, no escape in that time and no run of pulses in the last report, it guides again from the whole opened ground; each further give-up
   doubles the wait, up to RETRY_MAX_S. (PROPOSED, Claude)
 - Paddocks can share ground (a water lane). The back line then closes up to the new paddock's own ground, not to the
   shared part, which reaches back to the start and left nothing to close (Codex #195). A cow on the shared part is
@@ -469,8 +469,12 @@ def quiet_again(conn, plan: dict, now: int, cows: list[dict], interval: int) -> 
     if not all(area.covers(Point(to((c["lon"], c["lat"])))) for c in cows):
         return False
     ids = [c["id"] for c in cows]
-    n = conn.execute("SELECT count(*) FILTER (WHERE name='ESCAPE') AS out, count(*) FILTER (WHERE name='PULSE') AS pulses "
-                     "FROM event WHERE time>%s AND collar_id = ANY(%s)", (when(now - RETRY_S), ids)).fetchone()
+    # Pulses by the guide's own hold rule, over one report: 30 cows inside a fence have a few in any two hours, and
+    # counting those over RETRY_S kept the live demo waiting (2026-12-22).
+    n = conn.execute("SELECT count(*) FILTER (WHERE name='ESCAPE') AS out, "
+                     "count(*) FILTER (WHERE name='PULSE' AND time>%s) AS pulses "
+                     "FROM event WHERE time>%s AND collar_id = ANY(%s)",
+                     (when(now - interval), when(now - RETRY_S), ids)).fetchone()
     return not n["out"] and n["pulses"] <= PULSE_HOLD
 
 

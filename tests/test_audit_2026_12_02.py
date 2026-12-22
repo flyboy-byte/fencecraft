@@ -112,11 +112,13 @@ def test_a_guided_move_that_gave_up_tries_again_once_the_herd_settles(app):
     gave_up = plan["gave_up_at"]
     assert look(gave_up + 3600)["mode"] == "open"  # too soon
     assert look(gave_up + 7300, lat=34.2)["mode"] == "open"  # cows outside the opened fence
-    plan = look(gave_up + 7900)
+    burst = [feed.event(1000 + k % 3, gave_up + 7500 + k, 3, 20 + k) for k in range(4)]
+    assert look(gave_up + 7600, burst)["mode"] == "open"  # four pulses in one report: let them settle
+    plan = look(gave_up + 8200)  # the same four, over a report ago: an ordinary day inside a fence
     assert plan["mode"] == "guide" and plan["stage"] == "guiding"
-    plan = look(gave_up + 8600)
+    plan = look(gave_up + 8900)
     assert plan["mode"] == "guide"  # the old escape doesn't end it again
-    plan = look(gave_up + 10000, [feed.event(1001, gave_up + 9900, 1, 8)])  # over two reports since any step
+    plan = look(gave_up + 10300, [feed.event(1001, gave_up + 10200, 1, 40)])  # over two reports since any step
     assert plan["mode"] == "open" and plan["give_ups"] == 2
     assert look(plan["gave_up_at"] + 3 * 3600)["mode"] == "open"  # the second wait is twice as long
 
