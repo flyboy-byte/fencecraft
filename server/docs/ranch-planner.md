@@ -24,7 +24,15 @@ saved paddock, not a temporary move lane. Try a half-width of the zone plus 5 m 
 pasture (proposed defaults). Reject disconnected lanes, holes in the lane and invalid transitions.
 Blue ground stays open. Exclusive acres and optional head-days per acre omit this shared ground.
 These are geometry and grazing load figures, not a forage estimate. Ranking prefers fewer dry stays,
-then fewer warnings, then fewer shared acres. The editor still checks any return trip if you enable looping.
+then less ground near boundaries, fewer warnings and fewer shared acres.
+
+For each stay, inset the rounded collar polygon by twice the warning width. The percentage
+lost includes the edges of keep-outs. Shared water access counts every day. Average the percentages
+across equal-length stays. In battery-saving GPS mode a collar near a line can need continuous
+fixes. Movement toward a line can also keep GPS on farther away. This comparison assumes uniform
+use of the ground. It predicts neither time near a line nor battery life.
+
+The editor still checks any return trip if you enable looping.
 Review all warnings and confirm actual access yourself. The server checks the preview again on approval.
 Saving retains the source, adds ordinary paddocks in one transaction and opens an unsaved, one-pass
 rotation in the editor. Start separately after reviewing the route. Cancelling the rotation does
@@ -95,7 +103,7 @@ The planner is Codex's (owner, 2026-12-21). In order of what a rancher gets from
    (`need_continuous_gnss`, `gnss_mode` 1). So narrow strips and wedges drain collars, and the planner can say so before anyone saves one. Per
    paddock: the share of its area within 2 zones of an edge (`area.buffer(-2 * zone)`), shown as a plain label such as "hard on batteries"; rank on it after
    dry stays. `docs/research/collar-energy/geometry.py` has the arithmetic. Show a comparison between drafts, not days of battery: the currents aren't measured (#139).
-2. **Any outline in the offline trial.** `planner_trial.py` takes only north-aligned rectangles; real pastures are not. Take the saved outline and its holes.
+2. **Any outline in the offline trial.** The preview exports the saved perimeter and holes for the offline comparison below.
 3. **Every step of a rotation, guided.** `tools/planner_move_trial.py` runs one move on one synthetic layout. Run a whole draft paddock by paddock,
    including the return to the first, and report the step that was slowest or fell back.
 4. **"Finished" but on the lane.** #190 found 4, 6 and 4 of 6 cows still on shared ground when a move finished. Measure how long until they graze ground
@@ -112,10 +120,21 @@ python -m opsim.planner_trial grazing-preview.json --cows 10 --seeds 3 --seconds
 ```
 
 Use --full instead of --seconds to run the planned duration per stay, which can take hours. Each seed uses the same
-initial herd in the west, summer weather model, water and synthetic grass across drafts. Only rectangular
-north-aligned outlines without holes are supported. Dry drafts are skipped. There is no connection to a ranch.
+initial herd, summer weather model, water and synthetic grass across drafts. Dry drafts are skipped.
+There is no connection to a ranch.
+
+New downloads include the original perimeter and keep-outs. Older rectangular exports still work.
+For other old exports, download a fresh preview. The trial checks every layout against the source
+outline. It treats the perimeter and keep-outs as physical wire, with no forage outside. This cannot
+test containment by a virtual exclusion or show that cattle can find a route around an obstacle.
+Internal paddock cuts remain virtual. A cow or calf outside the usable ground stops the trial.
+
+North-aligned rectangles without holes retain the western start. Other outlines use the same
+interior starting square across layouts, centred near the point farthest from an edge or keep-out.
+The usual simulator herd distribution is sampled inside it. Very narrow ground can lack room to start.
+
 Each stay switches directly to its fence through the simulated base. This tests delivery and response to a
-sudden change. It cannot measure guided moves. Starting in the west can favor west-first layouts.
+sudden change. It cannot measure guided moves. Starting position can favor the first stay that covers it.
 
 To check whether the first paddock drives the result, add --each-start to the example above.
 This runs every cell once as the only stay, resetting the herd, grass, weather and firmware each time.

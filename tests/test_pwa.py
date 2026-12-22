@@ -292,9 +292,11 @@ def test_saved_herd_is_searchable_offline_and_recovers(phone_page, width):
     playwright.expect(page.locator("#ranch-connection")).to_be_hidden()
 
 
-def test_planner_recovers_from_name_collision_without_starting_rotation(phone_page):
+@pytest.mark.parametrize("width", [390, 412])
+def test_planner_recovers_from_name_collision_without_starting_rotation(phone_page, width):
     playwright, page, url = phone_page
     from test_planner import OUTLINE
+    page.set_viewport_size({"width": width, "height": 850})
 
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -316,6 +318,12 @@ def test_planner_recovers_from_name_collision_without_starting_rotation(phone_pa
     dialog.get_by_label("Paddock name prefix").fill("Spring")
     dialog.get_by_text("Preview layouts").click()
     playwright.expect(dialog.get_by_text("New paddocks · Spring 1 through Spring 8")).to_be_visible()
+    assert dialog.evaluate("el => el.scrollWidth <= el.clientWidth")
+    comparison = dialog.get_by_role("region", name="Compare GPS demand")
+    playwright.expect(comparison.get_by_text("Around the water", exact=True)).to_be_visible()
+    playwright.expect(comparison.locator("strong")).to_have_count(5)
+    dialog.get_by_text("View by paddock", exact=False).first.click()
+    playwright.expect(dialog.get_by_text("Spring 8", exact=True).first).to_be_visible()
     assert dialog.evaluate("el => el.scrollWidth <= el.clientWidth")
     save.first.click()
     playwright.expect(page.get_by_role("button", name="Start rotation")).to_be_visible()
