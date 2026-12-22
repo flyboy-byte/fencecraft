@@ -101,13 +101,17 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
   1. **Live demo batteries (2026-12-21): cause found.** GPS is ~99 % of a simulated collar's use; sound, radio and sleep are 1-4 mAh a day together.
      Use was 110-160 mAh/day on battery-saving GPS in most runs and 230-320 on continuous, against 70-130 from the panel in December sun. The simulator also
      carried one cell and a 0.5 W panel; it now has the chosen two cells and 0.6 W P123 (#138). Live since
-     2026-12-21: 17 % to 44 % average at once (the same mAh used, out of twice the battery), then 51 % by 2026-12-22 08:00, none under 20 %. The model's 25 mA receiver may be 41 on a real Wio (#139: measure).
+     2026-12-21: 17 % to 44 % average at once (the same mAh used, out of twice the battery), then 51.5 % once every
+     collar had reported, and flat to slightly down since (51.3 % on 2026-12-22 11:00). Break-even as expected, not recharging. The model's 25 mA receiver may be 41 on a real Wio (#139: measure).
      Trial `gnss_mode` 2 (off by default): GPS rests while the accelerometer says she lies still. 3 herds x 2 days, 50 head: 106 vs 125 mAh/day, 2 escapes each.
      Resting while she stands or chews too gave 75, but 4 escapes and cows up to 48 m out: rejected. Before a cow wears it: catch an accelerometer stuck on "still".
   2. **"Guided in" doesn't look again at the herd:** guided completion now waits for each collar to run the fence and report inside after the final send. Replay on
      the original traces (14 of 30 and 4 of 50 cows walked back out) is still open.
   3. ~~Holding a shrunk fence costs more than shrinking it~~ Dropped 2026-12-21: long holds had no more warnings than each ranch's normal rate. Three short
      steps carry the extra cost (`server/docs/ranch-planner.md`, "Guide fixes"): look at those first.
+  0. **The demo's move is stuck (2026-12-22):** South-east to South-west began 2026-12-20 15:48, guiding gave up on one escape 2026-12-21 10:14, and the ordinary
+     move has waited for 27 of 30 across ever since, holding up the whole rotation. After a give-up nothing draws the herd on and nothing tries again. Found with it (Codex
+     #195): with a shared water lane the guide has zero distance to push, because the new paddock includes the lane reaching back to the start; 3 of 3 second moves stalled.
   4. Live warnings per cow-hour rose from ~0.6 to ~2.5 in the 4.3 ha north-east paddock. Cause not checked (grass, size, battery).
 - Base, before one is trusted at a remote site: the Pi needs a hardware watchdog. The ESP32 base now recovers from hours
   with no engine contact and notices a quiet radio (2026-12-16, host tests only, never on a board). Full list: `base/docs/base-options.md`. The Zephyr host (`firmware/base_host/`)
@@ -125,7 +129,7 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
   freshness target, real modem trial), #98 (log landed cost, yield, rework on the first order).
 - Demo privacy (peer audit 2026-12-11, owner: not now): the visitor table keeps IP + browser for 30 days (`OP_VISITOR_DAYS`, PROPOSED), nginx logs 14 days,
   and 3 pre-deploy DB dumps (147 MB, root-only, VPS) hold visitor rows. The demo shows no notice of this. Also open: an egress limit for the `pasture` user
-  (confirm nothing needs the internet first); the old Spaceship key in `/root/dns-filter-retired-20261124.tgz` is unrevoked (owner).
+  (confirm nothing needs the internet first).
 - PR #120 (merged locally, 2026-12-11): OpenPasture parity audit. F1: a README fix for their `collar-sim farm` command is
   prepared, **not sent** (needs the owner's OK); F2: shared move fixture waits on their simulator marker.
 - Overnight lab (`runs/lab-2026-12-08`) energy and charge figures predate v1 (15 µF, 312 V); re-run only when a decision
