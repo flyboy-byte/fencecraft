@@ -99,12 +99,15 @@ From `tools/ranch_moves.py` on the 2026-12-16 pull. Simulated cows, collar-repor
 ## Next for Codex (PROPOSED, Claude, 2026-12-21)
 The planner is Codex's (owner, 2026-12-21). In order of what a rancher gets from it; each stands alone.
 
-1. **Battery cost of a layout.** GPS is about 99 % of a simulated collar's energy, and it stays on whenever a cow is within 2 warning zones of a line
+0. **First: cows stuck on the water lane (2026-12-22).** `tools/planner_move_trial.py --loop --after-min 600`, 6 cows, seeds 1-3: in the last two moves of each rotation
+   nearly every cow ended on the lane and took 690-1,390 warnings and 23-38 pulses in 10 h (the whole herd). Same with the guide as it was before that day, so it is the lane: half-width
+   is the zone plus 5 m, so almost all of it is warning zone. Find the width, or the layout, where they don't; until then the app warns on lane drafts. This takes in piece 4.
+1. ~~Battery cost of a layout~~ Merged (#192). GPS is about 99 % of a simulated collar's energy, and it stays on whenever a cow is within 2 warning zones of a line
    (`need_continuous_gnss`, `gnss_mode` 1). So narrow strips and wedges drain collars, and the planner can say so before anyone saves one. Per
    paddock: the share of its area within 2 zones of an edge (`area.buffer(-2 * zone)`), shown as a plain label such as "hard on batteries"; rank on it after
    dry stays. `docs/research/collar-energy/geometry.py` has the arithmetic. Show a comparison between drafts, not days of battery: the currents aren't measured (#139).
-2. **Any outline in the offline trial.** The preview exports the saved perimeter and holes for the offline comparison below.
-3. **Every step of a rotation, guided.** `tools/planner_move_trial.py` runs one move on one synthetic layout. Run a whole draft paddock by paddock,
+2. ~~Any outline in the offline trial~~ Merged (#193). The preview exports the saved perimeter and holes for the offline comparison below.
+3. ~~Every step of a rotation, guided~~ Merged (#195); it found the guide had nothing to close on a shared lane. Fixed 2026-12-22: 3 of 3 rotations complete, 1 of 3 before. Was: `tools/planner_move_trial.py` runs one move on one synthetic layout. Run a whole draft paddock by paddock,
    including the return to the first, and report the step that was slowest or fell back.
 4. **"Finished" but on the lane.** #190 found 4, 6 and 4 of 6 cows still on shared ground when a move finished. Measure how long until they graze ground
    that is only the new paddock's, with and without a water lane, before proposing any rule.

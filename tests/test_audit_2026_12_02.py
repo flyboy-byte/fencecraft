@@ -91,6 +91,36 @@ def test_guided_give_up_alert_stays_open(app):
     assert [r["cleared"] for r in rows] == [False] and "Guiding stopped" in rows[0]["message"]
 
 
+def test_a_guided_move_that_gave_up_tries_again_once_the_herd_settles(app):
+    """2026-12-22: the live demo waited 25 h behind one escape because nothing tried again."""
+    cows = (1000, 1001, 1002)
+    h, feed = _guided_setup(app, cows)
+    t = T0 + 3600
+
+    def look(at, extra=(), lat=34.0515):
+        with app.app.state.db.connection() as conn:
+            fence = get_meta(conn, "herd_move")["open"]
+        feed.send(*[feed.status(cid, at, lat=lat, lon=-106.8985 + 0.0002 * (cid - 1000), fence=fence) for cid in cows], *extra)
+        with app.app.state.db.connection() as conn:
+            moves.advance(conn)
+            return get_meta(conn, "herd_move")
+
+    plan = look(t, [feed.event(1001, t + 5, 1, 7)])
+    if plan["mode"] == "guide":
+        plan = look(t + 60)
+    assert plan["mode"] == "open" and plan["give_ups"] == 1
+    gave_up = plan["gave_up_at"]
+    assert look(gave_up + 3600)["mode"] == "open"  # too soon
+    assert look(gave_up + 7300, lat=34.2)["mode"] == "open"  # cows outside the opened fence
+    plan = look(gave_up + 7900)
+    assert plan["mode"] == "guide" and plan["stage"] == "guiding"
+    plan = look(gave_up + 8600)
+    assert plan["mode"] == "guide"  # the old escape doesn't end it again
+    plan = look(gave_up + 10000, [feed.event(1001, gave_up + 9900, 1, 8)])  # over two reports since any step
+    assert plan["mode"] == "open" and plan["give_ups"] == 2
+    assert look(plan["gave_up_at"] + 3 * 3600)["mode"] == "open"  # the second wait is twice as long
+
+
 def test_guided_stall_alert_is_one_open_row(app):
     cows = (1000, 1001, 1002)
     h, feed = _guided_setup(app, cows)

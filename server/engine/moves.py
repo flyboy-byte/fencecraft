@@ -326,7 +326,7 @@ def start(conn, body: MoveIn) -> dict:
     if body.mode == "guide":
         grouped = {r["id"] for r in conn.execute("SELECT id FROM collar WHERE group_id IS NOT NULL")}
         herd = [c for c in fences.positions(conn) if c["id"] not in grouped]
-        plan.update(guide.setup(p["open"], p["destination"], herd, marks.waters(conn)), opened_rings=p["open"],
+        plan.update(guide.setup(p["open"], p["destination"], herd, marks.waters(conn), p["current"]["rings"]), opened_rings=p["open"],
                     v=body.guide_version, lag_report_min=body.lag_report_min)
     cfg = fences.current_config(conn)
     if body.report_min:  # move mode: faster reports for this move only, restored by _end
@@ -487,8 +487,8 @@ def _guide(conn, plan: dict, now: int) -> bool:
                              f"Opened for {plan['name']}", True)
         plan.pop("lagging", None)
         conn.execute("DELETE FROM collar_config")
-        plan.update(mode="open", open=sent["version"], reason=f"Guiding stopped ({out['give_up']}): the way is open "
-                    "again and the move carries on as an ordinary one.")
+        plan.update(mode="open", open=sent["version"], gave_up_at=now, give_ups=plan.get("give_ups", 0) + 1, reason=f"Guiding stopped ({out['give_up']}): the way is open "
+                    "again. It tries again once the herd has settled.")
         alerts.clear(conn, "move_waiting")  # this news replaces any older wait
         alerts.raise_alert(conn, "move_waiting", f"Move to {plan['name']}: {plan['reason']}", t=now)
         plan["guide_alert"] = True  # stays open until the move ends; the late/silent check below must not clear it
@@ -512,6 +512,24 @@ def _guide(conn, plan: dict, now: int) -> bool:
     if plan.pop("guide_alert", False):  # walking on again: the stall is over
         alerts.clear(conn, "move_waiting")
     return False
+
+
+def _guide_again(conn, plan: dict, now: int) -> bool:
+    """A guided move that gave up (v6 only) starts guiding again once the herd has settled. True when it does."""
+    if plan.get("v") != 6 or not plan.get("opened_rings") or plan["dest"] is not None:
+        return False
+    if plan.get("gave_up_at") is None:  # gave up before 2026-12-22, when nothing tried again
+        plan["gave_up_at"] = plan["last_step"] or plan["begin"]
+    cows = conn.execute("SELECT id, lat, lon, last_fix FROM collar WHERE NOT retired AND group_id IS NULL "
+                        "AND fence_off_at IS NULL ORDER BY id").fetchall()
+    if not guide.quiet_again(conn, plan, now, cows, _interval(conn)):
+        return False
+    old = conn.execute("SELECT rings FROM fence WHERE version=%s", (plan["previous"],)).fetchone()
+    steps = plan["steps"]
+    plan.update(guide.setup(plan["opened_rings"], plan["destination"], cows, marks.waters(conn), old and old["rings"]))
+    plan.update(steps=steps, moved_at=now, guide_since=now, stage="guiding",
+                reason="The herd has settled: guiding again.")
+    return True
 
 
 def _push(conn, plan: dict, now: int, out: dict) -> bool:
@@ -591,6 +609,8 @@ def advance(conn):
             plan["stage"] = "closing" if plan["dest"] is not None else "guiding"
             if _guide(conn, plan, now):
                 return
+        elif plan["dest"] is None and _guide_again(conn, plan, now):
+            pass
         elif plan["dest"] is None:
             plan["stage"] = "waiting"
             # With most of the herd unheard (the base or radio down, say) "9 in 10" of the rest says nothing.

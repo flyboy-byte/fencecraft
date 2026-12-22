@@ -246,3 +246,25 @@ def test_a_bent_way_draws_at_its_start():
     assert guide._across(plan, start) is None
     trend = {c["id"]: (0.0, 0.0, 0.0, 0.0) for c in cows}
     assert guide._view(plan, cows, trend, 10000, 600, set())["arrows"]
+
+
+def test_shared_lane_leaves_the_back_line_something_to_close():
+    """Codex #195: both paddocks hold a water lane running the whole way, so the new one 'started' where the herd was."""
+    def ring(*pts):
+        return [[-107 + x / 92200, 34 + y / 111320] for x, y in pts]
+
+    old = [ring((0, 0), (200, 0), (200, 180), (600, 180), (600, 220), (200, 220), (200, 400), (0, 400))]
+    new = [ring((0, 180), (200, 180), (200, 0), (400, 0), (400, 180), (600, 180), (600, 220), (400, 220), (400, 400),
+                (200, 400), (200, 220), (0, 220))]
+    opened = [ring((0, 0), (400, 0), (400, 180), (600, 180), (600, 220), (400, 220), (400, 400), (0, 400))]
+    cows = [dict(id=i, lon=-107 + 60 / 92200, lat=34 + (100 + 40 * i) / 111320) for i in range(3)]
+    assert not guide.setup(opened, new, cows)["shared"]
+    blind = guide.setup(opened, new, cows)
+    plan = guide.setup(opened, new, cows, None, old)
+    span = lambda p: p["dest_m"] - p["start_m"]  # noqa: E731
+    assert plan["shared"] and 150 < span(plan) < 260
+    assert span(blind) < span(plan) / 3  # the stall: next to nothing to close
+    # Neighbours that only touch share nothing: unchanged.
+    a, b = [ring((0, 0), (200, 0), (200, 400), (0, 400))], [ring((200, 0), (400, 0), (400, 400), (200, 400))]
+    both = [ring((0, 0), (400, 0), (400, 400), (0, 400))]
+    assert guide.setup(both, b, cows, None, a) == guide.setup(both, b, cows)

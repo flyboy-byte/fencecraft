@@ -21,12 +21,18 @@ audio escalation and only while heading out):
 - A step must gain at least MIN_STEP_M, or it waits (no fence churn for a few metres).
 - If the herd had more than PULSE_HOLD pulses, or WARN_HOLD_PER_COW warnings a cow, in the last report interval, it
   waits to let them settle (the close rate follows the herd); more than
-  PULSE_GIVE_UP, or any escape since the move began, and it gives up: the opened fence goes back and the move carries
+  PULSE_GIVE_UP, or any escape since it began guiding, and it gives up: the opened fence goes back and the move carries
   on as an ordinary one.
 - No water hold (owner LEANING, 2026-12-09): the back closes past the old water like any other ground. A rancher
   doesn't move cattle to a paddock without water, and cows follow each other; the move screen warns when the new
   paddock has no water marked. The hold it replaces waited for 9 in 10 across, a head count real GPS can't give, and
   it stranded a sandbox move for days (it re-armed after the back had already passed the trough).
+- Giving up isn't the end (2026-12-22: the demo's herd sat 25 h behind one escape). After RETRY_S with every cow heard inside
+  the opened fence and no escape or run of pulses, it guides again from the whole opened ground; each further give-up
+  doubles the wait, up to RETRY_MAX_S. (PROPOSED, Claude)
+- Paddocks can share ground (a water lane). The back line then closes up to the new paddock's own ground, not to the
+  shared part, which reaches back to the start and left nothing to close (Codex #195). A cow on the shared part is
+  already in the new paddock, so she doesn't hold the line back; the fence sent always keeps the whole new paddock.
 - If nothing moves for STALL_S, an alert asks for a look.
 Cows still choose their own way (#97): this changes the enclosure, never where a cow wants to go.
 
@@ -53,6 +59,8 @@ from .ingest import when
 BACK_MARGIN_M = 15.0  # plus the warning zone: a report is up to an interval old and the fence lands a report later
 MIN_STEP_M = 10.0
 STALL_S = 6 * 3600
+RETRY_S, RETRY_MAX_S = 2 * 3600, 24 * 3600  # settle this long after giving up before guiding again (PROPOSED, Claude)
+SHARED_MIN_M2 = 100.0  # overlap of the old and new paddock that counts as shared ground, not a drawn edge
 PULSE_HOLD = 3
 PULSE_GIVE_UP = 8  # this many in one report, or any escape: open the way again and finish as an ordinary move
 # v6, trends (PROPOSED, Claude, from the owner's idea; INF values, set by the 3-seed trial):
@@ -174,8 +182,10 @@ def _densify(poly: Polygon) -> list[tuple]:
     return [c for r in [poly.exterior, *poly.interiors] for c in r.segmentize(2.0).coords]
 
 
-def setup(opened: list, destination: list, herd: list[dict], waters: list[dict] | None = None) -> dict:
-    """What a guided move needs on top of a plain one: the axis and where the back line starts and ends."""
+def setup(opened: list, destination: list, herd: list[dict], waters: list[dict] | None = None,
+          current: list | None = None) -> dict:
+    """What a guided move needs on top of a plain one: the axis and where the back line starts and ends. `current` is
+    the paddock being left."""
     lon0, lat0 = destination[0][0]
     to, _ = _frame(lon0, lat0)
     dest = _poly(destination, to)
@@ -188,7 +198,12 @@ def setup(opened: list, destination: list, herd: list[dict], waters: list[dict] 
     area = _poly(opened, to)
     if not area.covers(Point(hx, hy)):
         hx, hy = nearest_points(area, Point(hx, hy))[0].coords[0]
-    goal = dest.centroid if dest.covers(dest.centroid) else dest.representative_point()
+    fresh = dest  # the ground to reach: the new paddock without what it shares with the old one
+    if current:
+        own = dest.difference(_poly(current, to))
+        if dest.area - own.area > SHARED_MIN_M2 and own.area > SHARED_MIN_M2:
+            fresh = own
+    goal = fresh.centroid if fresh.covers(fresh.centroid) else fresh.representative_point()
     pts = _walk(area, (hx, hy), (goal.x, goal.y))
     w = Way(pts)
     proj = lambda pts: [w.along(x, y) for x, y in pts]  # noqa: E731
@@ -203,7 +218,8 @@ def setup(opened: list, destination: list, herd: list[dict], waters: list[dict] 
     return {"mode": "guide", "origin": [lon0, lat0], "axis": list(w.u0), "way": [list(p) for p in pts], "start_m": back,
             "water_m": max(old_water) if old_water else None,
             "waters_xy": [list(to((w["lon"], w["lat"]))) for w in waters or []],  # v7 (push.py): the forecast, thirst
-            "back_m": back, "dest_m": min(proj(_densify(dest))),
+            "back_m": back, "dest_m": min(p for part in getattr(fresh, "geoms", [fresh]) for p in proj(_densify(part))),
+            "shared": fresh is not dest,
             "last_step": None, "steps": 0, "moved_at": None}
 
 
@@ -371,7 +387,7 @@ def step(conn, plan: dict, now: int, cows: list[dict], interval: int) -> dict | 
     pulses = conn.execute("SELECT count(*) AS n FROM event WHERE name='PULSE' AND time>%s AND collar_id = ANY(%s)",
                           (when(now - interval), ids)).fetchone()["n"]
     escapes = conn.execute("SELECT count(*) AS n FROM event WHERE name='ESCAPE' AND time>%s AND collar_id = ANY(%s)",
-                           (when(plan["begin"]), ids)).fetchone()["n"]
+                           (when(plan.get("guide_since") or plan["begin"]), ids)).fetchone()["n"]
     if escapes or pulses > PULSE_GIVE_UP:
         return {"give_up": f"{escapes} escape{'s' if escapes != 1 else ''}" if escapes else f"{pulses} pulses in one report"}
     if pulses > PULSE_HOLD:
@@ -402,8 +418,12 @@ def step(conn, plan: dict, now: int, cows: list[dict], interval: int) -> dict | 
         x, v = trend[c["id"]][:2]
         age = now - c["last_fix"]
         return x + min(v, 0.0) * (age + interval) - SPREAD_MPS * max(0, age - fresh)
-    rear = min((worst(c) for c in cows), default=math.inf)
-    if back_ids:  # someone at the back of the herd is walking back at the line: warn earlier on the next fence
+    arrived = _poly(plan["destination"], to) if plan.get("shared") else None
+    rear = min((worst(c) for c in cows if arrived is None or not arrived.covers(Point(to((c["lon"], c["lat"]))))),
+               default=math.inf)
+    if back_ids and arrived is None:
+        # someone at the back of the herd is walking back at the line: warn earlier on the next fence (never with a
+        # shared lane: it is too narrow for a wider warning zone)
         zone = min(zone + ZONE_EXTRA_M, 50.0)
     plan["view"]["zone_m"] = zone
     target = min(rear - BACK_MARGIN_M - zone, plan["dest_m"])
@@ -434,6 +454,24 @@ def step(conn, plan: dict, now: int, cows: list[dict], interval: int) -> dict | 
         plan["reason"] = "Waiting: the next fence would leave a cow or her predicted position outside."
         return None
     return {"rings": rings, "back_m": target, "zone_width_m": zone}  # moves._guide records them once sent
+
+
+def quiet_again(conn, plan: dict, now: int, cows: list[dict], interval: int) -> bool:
+    """After giving up: has the herd settled inside the opened fence for long enough to guide it again?"""
+    since = plan["gave_up_at"]
+    wait = min(RETRY_S * 2 ** (plan.get("give_ups", 1) - 1), RETRY_MAX_S)
+    if now - since < wait or not cows:
+        return False
+    if any(c["lat"] is None or c["last_fix"] is None or now - c["last_fix"] > LOST_REPORTS * interval for c in cows):
+        return False
+    to, _ = _frame(*plan["origin"])
+    area = _poly(plan["opened_rings"], to)
+    if not all(area.covers(Point(to((c["lon"], c["lat"])))) for c in cows):
+        return False
+    ids = [c["id"] for c in cows]
+    n = conn.execute("SELECT count(*) FILTER (WHERE name='ESCAPE') AS out, count(*) FILTER (WHERE name='PULSE') AS pulses "
+                     "FROM event WHERE time>%s AND collar_id = ANY(%s)", (when(now - RETRY_S), ids)).fetchone()
+    return not n["out"] and n["pulses"] <= PULSE_HOLD
 
 
 def fence_name(plan: dict) -> str:
