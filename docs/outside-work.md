@@ -21,6 +21,16 @@ Check open PRs by number **and subject** before starting. One job per pull reque
 For a small job, send the row and its starting files. Stop at the requested evidence or name the one missing input. Leave integration to Claude. Follow
 [audits/README.md](audits/README.md) §3-4 for a review, §7 for research. "Fit" is a suggestion; anyone may take any job.
 
+### Start here
+The five that matter most now. Take the first one no open PR has claimed.
+| Order | Job | Why it is first | Fit |
+|---|---|---|---|
+| 1 | **OW-20** attack the new guide rules | live on the demo since 2026-12-22, checked only by the model that wrote them | Gemini or ChatGPT |
+| 2 | **OW-5**, piece 0: cows stuck on the water lane | 23-38 pulses for 6 cows in 10 h; the planner offers these layouts today | Codex |
+| 3 | **OW-22** notice a dropped collar | the app shows an alert no collar can send | Codex |
+| 4 | **OW-15** solar input limits | the collar lid and the telemetry review both wait on it | ChatGPT or Gemini |
+| 5 | **OW-27** the parts missing from the collar's list | the cost and the design both leave them out | Gemini or ChatGPT |
+
 **Check Claude's work (a different model, please)**
 | Job | Start at | Done when |
 |---|---|---|
@@ -34,7 +44,12 @@ For a small job, send the row and its starting files. Stop at the requested evid
 |---|---|---|
 | **OW-19** Make `gnss_mode` 2 safe to consider: notice an accelerometer stuck on "still" when fixes show her moving, and don't let a trotting cow reach the line before the GPS wakes. Stays off by default | `firmware/common/src/collar.cpp` (`still`, `handle_gnss`), the same report's F1 and F2 | tests for a dead sensor and a 3 m/s wake at a 10 m and a 15 m zone; what the saving is afterwards (`tools/ranch_diag.py`) |
 | **OW-5** Planner: piece 0 first (cows stuck on the water lane), then 4 and 5, one per PR (1-3 merged as #192, #193, #195) | `server/docs/ranch-planner.md`, "Next for Codex" | that list |
+| **OW-22** Notice a dropped collar. The engine and app can show "collar off or strap broken", but no firmware sends it, and a collar lying in the grass looks like a resting cow | `firmware/docs/collar-fit-scope.md`, `EV_COLLAR_OFF` in `firmware/common/include/op/proto.hpp`, the simulator's `collar_off` drill in `sim/opsim/run.py` | the drill raises the alert; how long it takes, and how many false alarms resting cows cause over several simulated days. Off by default if it needs an accelerometer the board lacks |
+| **OW-23** A hang on the Pi base restarts it. Docker restarts a crash, not a hang | `base/docs/base-options.md` (failure table), `base/README.md`, `deploy/` | a hung agent recovers in a test on a computer, a healthy one with no internet is left alone, and the Pi's own watchdog setup is written down |
+| **OW-24** First proof for a collar with no base: a cellular client on a computer, against a throwaway ranch | `base/docs/direct-lte.md`, "First proof before a board redesign", step 1 | that step's checks pass: lost reply, reboot mid-download, no duplicate events, no access to another collar. No modem, no change to the live service |
 | **OW-6** HTTPS for the Pi-free base | `firmware/base_host/README.md` | a wrong certificate is refused on native_sim, and the RAK5010 build still fits (RAM is at 70 % before TLS) |
+| **OW-25** Why do warnings climb in a small paddock? The demo went from ~0.6 to ~2.5 an hour per cow in 4.3 ha. Work from a simulated copy, not the live data | `tools/ranch_diag.py`, `sim/ranches/live.toml` | paddock size, grass and battery varied one at a time on the same seeds, and which one does it |
+| **OW-26** `tests/test_e2e.py::test_sim_agent_engine` failed once on a busy machine. Find the cause; a rerun that passes is not an answer | `tests/test_e2e.py` | the failure reproduced and fixed, or how many runs under load without one |
 | **OW-7** Collar events rewrite about 1 KB of flash twice each: append instead, and notice a failed write (`save_events` ignores one today) | `firmware/common/src/collar.cpp` (`save_events`) | no event lost across a cut at any write; flash written per event, before and after |
 
 **Research and arithmetic (fit: ChatGPT, Gemini or another model with good web search)**
@@ -42,6 +57,8 @@ For a small job, send the row and its starting files. Stop at the requested evid
 |---|---|---|
 | **OW-9** Open the Edinburgh neck-accelerometer data (Zenodo `10.5281/zenodo.4064802`, named by Gemini, not opened): licence, sample rate, and how well a simple rule tells lying, chewing, standing and walking apart | `docs/research/collar-energy/README.md` | the licence quoted, and error rates from the data itself, not from papers |
 | **OW-10** Second look at January power for an ESP32 + T096 base. First answer: 0.6-1.0 W, a 20 W panel and a 100 Wh battery | the same report's OW-10 note, `base/docs/remote-base-solar-recovery.md` | the load rebuilt from datasheets part by part, or the first answer shown wrong |
+| **OW-27** Parts the collar needs and its list leaves out: electrodes and their sealed feed-through, on/off switch, cell-temperature sensor, backup cell protection, solar current sensing | `docs/audits/gemini-direction-and-gaps-2026-12-22.md` F4, `hardware/collar/bom.py`, PLAN "Collar power" | one or two real parts for each, with datasheet, price, mass and what it connects to. Candidates only; nothing chosen |
+| **OW-28** Who could wind T2, and for how much? Public listings and datasheets only, **no contact** | `hardware/stimulus/docs/t2-spec.md`, `hardware/stimulus/docs/t2-core-2026-12-10.md` | 3-5 makers or stock parts against the spec, each with what it meets, what it doesn't say, and a sourced price range |
 | **OW-12** FCC import and test-lab rules for our Seeed and Heltec boards, and what swapping the antenna does to their approval. The exact FCC IDs come when the boards arrive | `docs/business/business-and-regulation-scope.md` §1, the same report's F6 | dated official sources, and a one-page question list for a test lab |
 
 **Look at it (fit: a model that can drive a browser)**
@@ -94,6 +111,7 @@ Nobody else can do these: bench measurements, the LTE band at the pasture, money
 - **Pulse limits and cue behaviour.** Outsiders may challenge them; only the owner changes them (`SPEC.md` §7).
 - **Merging, releases, the server and its secrets.** Claude merges and ships on the owner's word.
 - **Work that needs private data:** ranch pulls and GPS logs stay on the owner's machine. So replaying the two guided moves and the three costly fence steps stays with Claude.
+- **Demo privacy and the owner's parked questions.** He said not now; they stay in PLAN.
 - **Another general audit of the v1 board.** It is in production; passes were giving less and less (#142). New evidence is still welcome.
 
 ## Paste-ready prompt
@@ -120,4 +138,5 @@ Otherwise deliver one pull request, or the finished text if you can't open one.
 headline that skipped its own yield, and first answers resting on web summaries. So research jobs now say what must be opened, and large batches come as one PR per job.
 
 ## Keeping this page honest
+Every open item in PLAN is either a job here, the owner's, or listed under "Not handed off". Claude checks that when a batch merges, and refreshes "Start here".
 A finished job leaves the table when its PR merges. A job nobody has taken after a month is either rewritten smaller or dropped.

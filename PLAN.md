@@ -80,7 +80,7 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
    service; what they would not give up; time to a working replacement; who fixes it). Write-ups in `docs/interviews/`.
 8. **App polish, screen by screen** (390 and 412 px): cow sheet, Move herd and private-ranch start walked 2026-12-21. Still to walk: Alerts, More, Ranch, the planner.
 ## Open, smaller
-- `tests/test_e2e.py::test_sim_agent_engine` failed once in the full check (2026-12-21, machine busy with another build), passed alone and on the rerun. Watch for it.
+- `tests/test_e2e.py::test_sim_agent_engine` failed once in the full check (2026-12-21, machine busy with another build), passed alone and on the rerun. Job OW-26.
 - **Board prep from Codex's handoff (#181, 2026-12-21):** `docs/audits/codex-claude-board-handoff-2026-12-20.md`. Done in software:
   a collar takes `provision` only when blank and waiting at boot, with refusal tests for the pairing tool (F1); each build variant has
   its own folder and a labelled image in `runs/images/` (F2, `tools/bench-pair.md`); a position sent inside after the final fence
@@ -88,8 +88,8 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
   for the boards: the firmware's own refusals on a Wio and T096, five real collars through the Check collars screen, and base recovery
   over LTE (F4). #180 (pulse-board copyleft) stays a draft (owner, 2026-12-21).
 - **A dropped collar goes unnoticed:** the engine and app can show "collar off or strap broken", but no firmware sends it (`EV_COLLAR_OFF`; #197, rechecked
-  2026-12-22). A collar lying still inside the fence looks like a resting cow. Needs the accelerometer and a rule: `firmware/docs/collar-fit-scope.md`.
-- **Outside work:** jobs other models, people and paid help can take: `docs/outside-work.md` (2026-12-22).
+  2026-12-22). A collar lying still inside the fence looks like a resting cow. Needs the accelerometer and a rule: `firmware/docs/collar-fit-scope.md`. Job OW-22.
+- **Outside work:** jobs other models, people and paid help can take: `docs/outside-work.md` ("Start here" lists the first five).
 - **Codex: planner work is yours (owner, 2026-12-21).** Pieces 1-3 are merged. The rest, in order: `server/docs/ranch-planner.md`, "Next for Codex".
 - **Ranch planner (LEANING, owner 2026-12-16: "we need to just work toward that"):** give it the map, the real fences and how you graze; it drafts the
   paddocks and schedule to adjust and approve. Built: equal-area strips on two axes and wedges round one trough (every wedge reaches the water), then an editable rotation. Merged 2026-12-21 (Codex #182-#187): trough clearance, shared water lanes, physical fence lines that block a crossing plan, offline trials (`sim/opsim/planner_trial.py`), a setup guide from an empty map, name and capacity checks before saving. Then #188-#191: layouts too narrow for a herd move to confirm are dropped, a finished guided move says how many cows are on ground shared with the old paddock, and two trial tools (`--each-start`; `tools/planner_move_trial.py`). Remaining scope: [`server/docs/ranch-planner.md`](server/docs/ranch-planner.md).
@@ -109,8 +109,8 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
   0. **Two stalled moves fixed (2026-12-22).** The demo waited from 2026-12-20 15:48 behind one escape: after giving up nothing guided again. Now it does once the herd has been
      settled for 2 h, doubling each time to 24 h (PROPOSED, Claude). And with a shared water lane the guide had nothing to close (Codex #195): 3 of 3 simulated rotations complete, 1 of
      3 before. Still open: cows then crowd the lane and get far too many warnings and pulses (`server/docs/ranch-planner.md`, "Next for Codex", 0).
-  4. Live warnings per cow-hour rose from ~0.6 to ~2.5 in the 4.3 ha north-east paddock. Cause not checked (grass, size, battery).
-- Base, before one is trusted at a remote site: the Pi needs a hardware watchdog. The ESP32 base now recovers from hours
+  4. Live warnings per cow-hour rose from ~0.6 to ~2.5 in the 4.3 ha north-east paddock. Cause not checked (grass, size, battery). Job OW-25.
+- Base, before one is trusted at a remote site: the Pi needs a hardware watchdog (job OW-23). The ESP32 base now recovers from hours
   with no engine contact and notices a quiet radio (2026-12-16, host tests only, never on a board). Full list: `base/docs/base-options.md`. The Zephyr host (`firmware/base_host/`)
   still lacks HTTPS; it now restarts itself on a hang and takes its APN on the console (2026-12-21, native_sim only).
 - Solar vs GPS (#122, `docs/research/collar-energy/`, calculated, not measured): within 3 zones of a fence the receiver runs
@@ -121,8 +121,7 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
   #139: decide only on measurements.
 - v1: T1 winding capacitance (40 pF stalls below 312 V in sim; only a board shows it); CP2 HIT sim still 0.5 Ω;
   release manifest needs the all-severity DRC record and source hashes at the next release (B-R1).
-- Codex findings not yet acted on: #89 F3 (first-100
-  cost leaves out the pulse stage), #108 F5 (v8 smoothing reopens ground; v8 experimental), #94 (escape-alert
+- Codex findings not yet acted on: #108 F5 (v8 smoothing reopens ground; v8 experimental), #94 (escape-alert
   freshness target, real modem trial), #98 (log landed cost, yield, rework on the first order).
 - Demo privacy (peer audit 2026-12-11, owner: not now): the visitor table keeps IP + browser for 30 days (`OP_VISITOR_DAYS`, PROPOSED), nginx logs 14 days,
   and 3 pre-deploy DB dumps (147 MB, root-only, VPS) hold visitor rows. The demo shows no notice of this. Also open: an egress limit for the `pasture` user
