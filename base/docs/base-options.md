@@ -11,6 +11,8 @@ it, then its a joke."
 **What a dead base costs:** the collar keeps fencing with the last fence it holds (#4). The rancher loses locations,
 alerts and fence moves until the base is back.
 
+For the alternative with no ranch base, see [direct LTE collar migration and comparison](direct-lte.md).
+
 ## Sites
 | Site | Internet | Fits best so far |
 |---|---|---|
