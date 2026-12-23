@@ -71,7 +71,7 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
    Quotes, if the owner says go: maker spec `hardware/stimulus/docs/t2-spec.md`, Alibaba step by step and one message per kind of maker `hardware/stimulus/docs/t2-rfq.md` ([Tianwang](hardware/stimulus/audit/t2-quotes/tianwang-ee57.md) supplied TW-G-EE57 data, owner sent follow-up 2026-12-19, ratings and quote pending).
 4. **Radio box, then dummy collar box: drawn 2026-12-23, ready to print on the owner's Ender 3 S1 Pro in HT-PLA Pro** ([hardware/collar/mockup](hardware/collar/mockup/README.md), PROPOSED Claude). Plug lid with a 3 mm cord, six side screws, vent, wire exits, strap clamps, stand-in
    parts, same 75 × 141 × 58 mm. The radio box comes first (owner's idea): same seal, less cord, and it houses the Wio or T096 for GPS and range day. Tests in its README. Drawing it found that the restyled case with 14 mm corners can't hold its parts, and
-   that the pulse board's J1 opens into the transformer (use J2 on v1). Still open before the lid is final: the solar input. The panel gives 7.3 V open, ~8.2 V in the cold, and the Wio takes 5 V
+   that the pulse board's J1 opens into the transformer (use J2 on v1). First units charge over USB with the box open, no solar until a cow (#146). Still open before the collar's own lid is final: the solar input. The panel gives 7.3 V open, ~8.2 V in the cold, and the Wio takes 5 V
    (OW-15): never connect them directly; ways to join them are job OW-48.
 
 5. **Safety rules: cue behaviour is parked until hardware** (#135, 2026-12-11). Evidence, models and the tests that

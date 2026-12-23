@@ -139,26 +139,32 @@ def full():
     return b
 
 
+RADIO_HX, RADIO_HY, RADIO_FLOOR = 36.5, 42.5, 12.0
+
+
 def radio():
     """The first print (owner, 2026-12-23): a small box with the same seal, for the Wio or the T096 on a bench or a fence post.
-    Battery on the floor, board on a tray above it, LoRa antenna out of the end, GPS antenna under the lid."""
+    Kept simple on his word: one 18650 in a holder, no solar, no charging port, no vent. Open it and lift the tray out to charge
+    over USB. The holder lies on the floor, the board on a tray above it, the LoRa antenna goes out of the end."""
     b = Build()
-    closure(b, 36.5, 38.5, (-18, 18), 14.0, " R", z_bottom=11.0)
+    ix, iy, top = RADIO_HX - WALL, RADIO_HY - WALL, RADIO_FLOOR + 22
+    closure(b, RADIO_HX, RADIO_HY, (-20, 20), RADIO_FLOOR, " R", z_bottom=RADIO_FLOOR - 3)
     for sx in (1, -1):
         for sy in (1, -1):
-            b.box(f"Tray post {sx:+d}{sy:+d}", sorted((sx * 34.1, sx * 27)), sorted((sy * 36.1, sy * 29)), (13, 33), "join", "Base R")
-        b.box(f"Ear {sx:+d}", sorted((sx * 35, sx * 49)), (-11, 11), (11, 15), "join", "Base R")
+            b.box(f"Tray post {sx:+d}{sy:+d}", sorted((sx * (ix + 0.1), sx * (ix - 6))), sorted((sy * (iy + 0.1), sy * (iy - 7))),
+                  (RADIO_FLOOR - 1, top), "join", "Base R")
+        b.box(f"Ear {sx:+d}", sorted((sx * 35, sx * 49)), (-11, 11), (RADIO_FLOOR - 3, RADIO_FLOOR + 1), "join", "Base R")
         for y in (-6, 6):
-            b.cyl(f"Ear hole {sx:+d} {y}", [sx * 43, y, 10], [0, 0, 1], 5, 6, "cut", "Base R")
-    b.cyl("Antenna hole (RP-SMA bulkhead)", [-13, 40, 25], [0, -1, 0], 6.6, 6, "cut", "Base R")
-    b.cyl("Vent hole M6 R", [13, 40, 25], [0, -1, 0], 6.4, 6, "cut", "Base R")
-    b.slab("Tray", 33, 35, 12, 33, 35)
-    b.box("Cable slot", (-14, 14), (27, 36), (32, 36), "cut", "Tray")
-    for x in (-29, -15, 11, 25):  # cable ties: outside a board 52 mm wide, or outside one 25 mm wide
-        for y in (-20, -2, 16):
-            b.box(f"Tie slot {x} {y}", (x, x + 4), (y, y + 2), (32, 36), "cut", "Tray")
-    b.box("WioRadio", (-25.4, 25.4), (-31, 21), (36, 51), "new")          # 50.8 x 52 from Seeed's drawing; 15 tall is a guess
-    b.cyl("CellRadio", [-32.5, -17, 23.5], [1, 0, 0], 18.4, 65, "new")   # a bare 18650, or a pouch up to 65 x 40 x 18
+            b.cyl(f"Ear hole {sx:+d} {y}", [sx * 43, y, RADIO_FLOOR - 4], [0, 0, 1], 5, 6, "cut", "Base R")
+    b.cyl("Antenna hole (RP-SMA bulkhead)", [14, RADIO_HY + 1.5, RADIO_FLOOR + 11], [0, -1, 0], 6.6, 6, "cut", "Base R")
+    b.slab("Tray", ix - 1, iy - 1, 12, top, top + 2)
+    b.box("Cable slot", (0, 26), (iy - 9, iy), (top - 1, top + 3), "cut", "Tray")
+    b.box("Finger slot", (-10, 10), (-iy, -iy + 6), (top - 1, top + 3), "cut", "Tray")  # to lift it out
+    for x in (-31, -17, 13, 27):  # cable ties: outside a board 52 mm wide, or outside one 25 mm wide
+        for y in (-22, -3, 16):
+            b.box(f"Tie slot {x} {y}", (x, x + 4), (y, y + 2), (top - 1, top + 3), "cut", "Tray")
+    b.box("WioRadio", (-25.4, 25.4), (-32, 20), (top + 3, top + 18), "new")   # 50.8 x 52 from Seeed's drawing; 15 tall is a guess
+    b.box("Holder", (-26.5, -4.5), (-39, 39), (RADIO_FLOOR + 0.5, RADIO_FLOOR + 21.5), "new")  # one-cell holder with leads: up to 78 x 22 x 21
     return b
 
 
@@ -198,8 +204,8 @@ def build(name):
     if name == "radio-box":  # nothing may show outside the rounded corners (the tray posts did, 2026-12-23)
         raw = (HERE / "print" / "radio-base.stl").read_bytes()
         v = np.frombuffer(raw[84:], dtype=np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]))["v"].reshape(-1, 3)
-        above = v[v[:, 2] > 15.01]
-        out_by = np.hypot(np.maximum(np.abs(above[:, 0]) - 28.5, 0), np.maximum(np.abs(above[:, 1]) - 30.5, 0)).max() - RC
+        above = v[v[:, 2] > RADIO_FLOOR + 1.01]
+        out_by = np.hypot(np.maximum(np.abs(above[:, 0]) - RADIO_HX + RC, 0), np.maximum(np.abs(above[:, 1]) - RADIO_HY + RC, 0)).max() - RC
         assert out_by < 0.05, f"something sticks {out_by:.2f} mm out of the radio box"
     for part in PRINT[name]:
         lay_on_bed(HERE / "print" / f"{part}.stl", part in FLIP)

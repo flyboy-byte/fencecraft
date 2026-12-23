@@ -5,7 +5,7 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": 11.0,
+    "offset": 9.0,
     "name": "S1 Base R"
    }
   },
@@ -14,11 +14,11 @@
    "params": {
     "p0": [
      -36.5,
-     -38.5
+     -42.5
     ],
     "p1": [
      36.5,
-     38.5
+     42.5
     ],
     "radius": 8.0
    }
@@ -30,7 +30,7 @@
   {
    "command": "solid.extrude",
    "params": {
-    "distance": 43.0,
+    "distance": 45.0,
     "operation": "new",
     "name": "Base R block",
     "body_name": "Base R"
@@ -40,7 +40,7 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": 14.0,
+    "offset": 12.0,
     "name": "S2 Cavity R"
    }
   },
@@ -49,11 +49,11 @@
    "params": {
     "p0": [
      -34.0,
-     -36.0
+     -40.0
     ],
     "p1": [
      34.0,
-     36.0
+     40.0
     ],
     "radius": 5.5
    }
@@ -65,7 +65,7 @@
   {
    "command": "solid.extrude",
    "params": {
-    "distance": 24.5,
+    "distance": 26.5,
     "operation": "cut",
     "name": "Cavity R",
     "targets": [
@@ -86,11 +86,11 @@
    "params": {
     "p0": [
      -34.0,
-     -36.0
+     -40.0
     ],
     "p1": [
      34.0,
-     36.0
+     40.0
     ],
     "radius": 6.5
    }
@@ -123,11 +123,11 @@
    "params": {
     "p0": [
      -34.0,
-     -36.0
+     -40.0
     ],
     "p1": [
      34.0,
-     36.0
+     40.0
     ],
     "radius": 7.5
    }
@@ -160,11 +160,11 @@
    "params": {
     "p0": [
      -34.0,
-     -36.0
+     -40.0
     ],
     "p1": [
      34.0,
-     36.0
+     40.0
     ],
     "radius": 8.5
    }
@@ -197,11 +197,11 @@
    "params": {
     "p0": [
      -34.0,
-     -36.0
+     -40.0
     ],
     "p1": [
      34.0,
-     36.0
+     40.0
     ],
     "radius": 9.5
    }
@@ -234,11 +234,11 @@
    "params": {
     "p0": [
      -34.0,
-     -36.0
+     -40.0
     ],
     "p1": [
      34.0,
-     36.0
+     40.0
     ],
     "radius": 10.5
    }
@@ -271,11 +271,11 @@
    "params": {
     "p0": [
      -34.0,
-     -36.0
+     -40.0
     ],
     "p1": [
      34.0,
-     36.0
+     40.0
     ],
     "radius": 11.5
    }
@@ -308,11 +308,11 @@
    "params": {
     "p0": [
      -34.0,
-     -36.0
+     -40.0
     ],
     "p1": [
      34.0,
-     36.0
+     40.0
     ],
     "radius": 11.5
    }
@@ -345,11 +345,11 @@
    "params": {
     "p0": [
      -34.3,
-     -36.3
+     -40.3
     ],
     "p1": [
      34.3,
-     36.3
+     40.3
     ],
     "radius": 11.8
    }
@@ -382,11 +382,11 @@
    "params": {
     "p0": [
      -36.5,
-     -38.5
+     -42.5
     ],
     "p1": [
      36.5,
-     38.5
+     42.5
     ],
     "radius": 8.0
    }
@@ -417,11 +417,11 @@
    "params": {
     "p0": [
      -33.8,
-     -35.8
+     -39.8
     ],
     "p1": [
      33.8,
-     35.8
+     39.8
     ],
     "radius": 11.3
    }
@@ -431,11 +431,11 @@
    "params": {
     "p0": [
      -30.249999999999996,
-     -32.25
+     -36.25
     ],
     "p1": [
      30.249999999999996,
-     32.25
+     36.25
     ],
     "radius": 7.75
    }
@@ -468,11 +468,11 @@
    "params": {
     "p0": [
      -31.749999999999996,
-     -33.75
+     -37.75
     ],
     "p1": [
      31.749999999999996,
-     33.75
+     37.75
     ],
     "radius": 9.25
    }
@@ -482,11 +482,11 @@
    "params": {
     "p0": [
      -30.249999999999996,
-     -32.25
+     -36.25
     ],
     "p1": [
      30.249999999999996,
-     32.25
+     36.25
     ],
     "radius": 7.75
    }
@@ -519,11 +519,11 @@
    "params": {
     "p0": [
      -33.8,
-     -35.8
+     -39.8
     ],
     "p1": [
      33.8,
-     35.8
+     39.8
     ],
     "radius": 11.3
    }
@@ -533,11 +533,11 @@
    "params": {
     "p0": [
      -30.249999999999996,
-     -32.25
+     -36.25
     ],
     "p1": [
      30.249999999999996,
-     32.25
+     36.25
     ],
     "radius": 7.75
    }
@@ -562,14 +562,14 @@
    "params": {
     "center": [
      28.824999999999996,
-     -18.0,
+     -20.0,
      50.0
     ],
     "length": 3.849999999999998,
     "width": 11.0,
     "height": 8.0,
     "operation": "join",
-    "name": "Insert pad R +x y-18",
+    "name": "Insert pad R +x y-20",
     "targets": [
      "Lid R"
     ]
@@ -580,7 +580,7 @@
    "params": {
     "base": [
      34.8,
-     -18,
+     -20,
      50.0
     ],
     "axis": [
@@ -591,7 +591,7 @@
     "diameter": 4.0,
     "height": 7.0,
     "operation": "cut",
-    "name": "Insert hole R +x y-18",
+    "name": "Insert hole R +x y-20",
     "targets": [
      "Lid R"
     ]
@@ -602,7 +602,7 @@
    "params": {
     "base": [
      37.5,
-     -18,
+     -20,
      50.0
     ],
     "axis": [
@@ -613,7 +613,7 @@
     "diameter": 3.4,
     "height": 4.5,
     "operation": "cut",
-    "name": "Screw hole R +x y-18",
+    "name": "Screw hole R +x y-20",
     "targets": [
      "Base R"
     ]
@@ -624,14 +624,14 @@
    "params": {
     "center": [
      28.824999999999996,
-     18.0,
+     20.0,
      50.0
     ],
     "length": 3.849999999999998,
     "width": 11.0,
     "height": 8.0,
     "operation": "join",
-    "name": "Insert pad R +x y18",
+    "name": "Insert pad R +x y20",
     "targets": [
      "Lid R"
     ]
@@ -642,7 +642,7 @@
    "params": {
     "base": [
      34.8,
-     18,
+     20,
      50.0
     ],
     "axis": [
@@ -653,7 +653,7 @@
     "diameter": 4.0,
     "height": 7.0,
     "operation": "cut",
-    "name": "Insert hole R +x y18",
+    "name": "Insert hole R +x y20",
     "targets": [
      "Lid R"
     ]
@@ -664,7 +664,7 @@
    "params": {
     "base": [
      37.5,
-     18,
+     20,
      50.0
     ],
     "axis": [
@@ -675,7 +675,7 @@
     "diameter": 3.4,
     "height": 4.5,
     "operation": "cut",
-    "name": "Screw hole R +x y18",
+    "name": "Screw hole R +x y20",
     "targets": [
      "Base R"
     ]
@@ -686,14 +686,14 @@
    "params": {
     "center": [
      -28.824999999999996,
-     -18.0,
+     -20.0,
      50.0
     ],
     "length": 3.849999999999998,
     "width": 11.0,
     "height": 8.0,
     "operation": "join",
-    "name": "Insert pad R -x y-18",
+    "name": "Insert pad R -x y-20",
     "targets": [
      "Lid R"
     ]
@@ -704,7 +704,7 @@
    "params": {
     "base": [
      -34.8,
-     -18,
+     -20,
      50.0
     ],
     "axis": [
@@ -715,7 +715,7 @@
     "diameter": 4.0,
     "height": 7.0,
     "operation": "cut",
-    "name": "Insert hole R -x y-18",
+    "name": "Insert hole R -x y-20",
     "targets": [
      "Lid R"
     ]
@@ -726,7 +726,7 @@
    "params": {
     "base": [
      -37.5,
-     -18,
+     -20,
      50.0
     ],
     "axis": [
@@ -737,7 +737,7 @@
     "diameter": 3.4,
     "height": 4.5,
     "operation": "cut",
-    "name": "Screw hole R -x y-18",
+    "name": "Screw hole R -x y-20",
     "targets": [
      "Base R"
     ]
@@ -748,14 +748,14 @@
    "params": {
     "center": [
      -28.824999999999996,
-     18.0,
+     20.0,
      50.0
     ],
     "length": 3.849999999999998,
     "width": 11.0,
     "height": 8.0,
     "operation": "join",
-    "name": "Insert pad R -x y18",
+    "name": "Insert pad R -x y20",
     "targets": [
      "Lid R"
     ]
@@ -766,7 +766,7 @@
    "params": {
     "base": [
      -34.8,
-     18,
+     20,
      50.0
     ],
     "axis": [
@@ -777,7 +777,7 @@
     "diameter": 4.0,
     "height": 7.0,
     "operation": "cut",
-    "name": "Insert hole R -x y18",
+    "name": "Insert hole R -x y20",
     "targets": [
      "Lid R"
     ]
@@ -788,7 +788,7 @@
    "params": {
     "base": [
      -37.5,
-     18,
+     20,
      50.0
     ],
     "axis": [
@@ -799,7 +799,7 @@
     "diameter": 3.4,
     "height": 4.5,
     "operation": "cut",
-    "name": "Screw hole R -x y18",
+    "name": "Screw hole R -x y20",
     "targets": [
      "Base R"
     ]
@@ -809,13 +809,13 @@
    "command": "solid.box",
    "params": {
     "center": [
-     30.55,
-     32.55,
-     23.0
+     31.05,
+     36.55,
+     22.5
     ],
-    "length": 7.100000000000001,
+    "length": 6.100000000000001,
     "width": 7.100000000000001,
-    "height": 20,
+    "height": 23.0,
     "operation": "join",
     "name": "Tray post +1+1",
     "targets": [
@@ -827,13 +827,13 @@
    "command": "solid.box",
    "params": {
     "center": [
-     30.55,
-     -32.55,
-     23.0
+     31.05,
+     -36.55,
+     22.5
     ],
-    "length": 7.100000000000001,
+    "length": 6.100000000000001,
     "width": 7.100000000000001,
-    "height": 20,
+    "height": 23.0,
     "operation": "join",
     "name": "Tray post +1-1",
     "targets": [
@@ -847,11 +847,11 @@
     "center": [
      42.0,
      0.0,
-     13.0
+     11.0
     ],
     "length": 14,
     "width": 22,
-    "height": 4,
+    "height": 4.0,
     "operation": "join",
     "name": "Ear +1",
     "targets": [
@@ -865,7 +865,7 @@
     "base": [
      43,
      -6,
-     10
+     8.0
     ],
     "axis": [
      0,
@@ -887,7 +887,7 @@
     "base": [
      43,
      6,
-     10
+     8.0
     ],
     "axis": [
      0,
@@ -907,13 +907,13 @@
    "command": "solid.box",
    "params": {
     "center": [
-     -30.55,
-     32.55,
-     23.0
+     -31.05,
+     36.55,
+     22.5
     ],
-    "length": 7.100000000000001,
+    "length": 6.100000000000001,
     "width": 7.100000000000001,
-    "height": 20,
+    "height": 23.0,
     "operation": "join",
     "name": "Tray post -1+1",
     "targets": [
@@ -925,13 +925,13 @@
    "command": "solid.box",
    "params": {
     "center": [
-     -30.55,
-     -32.55,
-     23.0
+     -31.05,
+     -36.55,
+     22.5
     ],
-    "length": 7.100000000000001,
+    "length": 6.100000000000001,
     "width": 7.100000000000001,
-    "height": 20,
+    "height": 23.0,
     "operation": "join",
     "name": "Tray post -1-1",
     "targets": [
@@ -945,11 +945,11 @@
     "center": [
      -42.0,
      0.0,
-     13.0
+     11.0
     ],
     "length": 14,
     "width": 22,
-    "height": 4,
+    "height": 4.0,
     "operation": "join",
     "name": "Ear -1",
     "targets": [
@@ -963,7 +963,7 @@
     "base": [
      -43,
      -6,
-     10
+     8.0
     ],
     "axis": [
      0,
@@ -985,7 +985,7 @@
     "base": [
      -43,
      6,
-     10
+     8.0
     ],
     "axis": [
      0,
@@ -1005,9 +1005,9 @@
    "command": "solid.cylinder",
    "params": {
     "base": [
-     -13,
-     40,
-     25
+     14,
+     44.0,
+     23.0
     ],
     "axis": [
      0,
@@ -1024,32 +1024,10 @@
    }
   },
   {
-   "command": "solid.cylinder",
-   "params": {
-    "base": [
-     13,
-     40,
-     25
-    ],
-    "axis": [
-     0,
-     -1,
-     0
-    ],
-    "diameter": 6.4,
-    "height": 6,
-    "operation": "cut",
-    "name": "Vent hole M6 R",
-    "targets": [
-     "Base R"
-    ]
-   }
-  },
-  {
    "command": "sketch.create",
    "params": {
     "plane": "XY",
-    "offset": 33,
+    "offset": 34.0,
     "name": "S15 Tray"
    }
   },
@@ -1057,12 +1035,12 @@
    "command": "sketch.rectangle.rounded",
    "params": {
     "p0": [
-     -33,
-     -35
+     -33.0,
+     -39.0
     ],
     "p1": [
-     33,
-     35
+     33.0,
+     39.0
     ],
     "radius": 12
    }
@@ -1074,7 +1052,7 @@
   {
    "command": "solid.extrude",
    "params": {
-    "distance": 2,
+    "distance": 2.0,
     "operation": "new",
     "name": "Tray block",
     "body_name": "Tray"
@@ -1084,13 +1062,13 @@
    "command": "solid.box",
    "params": {
     "center": [
-     0.0,
-     31.5,
-     34.0
+     13.0,
+     35.5,
+     35.0
     ],
-    "length": 28,
-    "width": 9,
-    "height": 4,
+    "length": 26,
+    "width": 9.0,
+    "height": 4.0,
     "operation": "cut",
     "name": "Cable slot",
     "targets": [
@@ -1102,15 +1080,15 @@
    "command": "solid.box",
    "params": {
     "center": [
-     -27.0,
-     -19.0,
-     34.0
+     0.0,
+     -37.0,
+     35.0
     ],
-    "length": 4,
-    "width": 2,
-    "height": 4,
+    "length": 20,
+    "width": 6.0,
+    "height": 4.0,
     "operation": "cut",
-    "name": "Tie slot -29 -20",
+    "name": "Finger slot",
     "targets": [
      "Tray"
     ]
@@ -1120,15 +1098,15 @@
    "command": "solid.box",
    "params": {
     "center": [
-     -27.0,
-     -1.0,
-     34.0
+     -29.0,
+     -21.0,
+     35.0
     ],
     "length": 4,
     "width": 2,
-    "height": 4,
+    "height": 4.0,
     "operation": "cut",
-    "name": "Tie slot -29 -2",
+    "name": "Tie slot -31 -22",
     "targets": [
      "Tray"
     ]
@@ -1138,15 +1116,33 @@
    "command": "solid.box",
    "params": {
     "center": [
-     -27.0,
+     -29.0,
+     -2.0,
+     35.0
+    ],
+    "length": 4,
+    "width": 2,
+    "height": 4.0,
+    "operation": "cut",
+    "name": "Tie slot -31 -3",
+    "targets": [
+     "Tray"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "center": [
+     -29.0,
      17.0,
-     34.0
+     35.0
     ],
     "length": 4,
     "width": 2,
-    "height": 4,
+    "height": 4.0,
     "operation": "cut",
-    "name": "Tie slot -29 16",
+    "name": "Tie slot -31 16",
     "targets": [
      "Tray"
     ]
@@ -1156,15 +1152,15 @@
    "command": "solid.box",
    "params": {
     "center": [
-     -13.0,
-     -19.0,
-     34.0
+     -15.0,
+     -21.0,
+     35.0
     ],
     "length": 4,
     "width": 2,
-    "height": 4,
+    "height": 4.0,
     "operation": "cut",
-    "name": "Tie slot -15 -20",
+    "name": "Tie slot -17 -22",
     "targets": [
      "Tray"
     ]
@@ -1174,15 +1170,15 @@
    "command": "solid.box",
    "params": {
     "center": [
-     -13.0,
-     -1.0,
-     34.0
+     -15.0,
+     -2.0,
+     35.0
     ],
     "length": 4,
     "width": 2,
-    "height": 4,
+    "height": 4.0,
     "operation": "cut",
-    "name": "Tie slot -15 -2",
+    "name": "Tie slot -17 -3",
     "targets": [
      "Tray"
     ]
@@ -1192,15 +1188,15 @@
    "command": "solid.box",
    "params": {
     "center": [
-     -13.0,
+     -15.0,
      17.0,
-     34.0
+     35.0
     ],
     "length": 4,
     "width": 2,
-    "height": 4,
+    "height": 4.0,
     "operation": "cut",
-    "name": "Tie slot -15 16",
+    "name": "Tie slot -17 16",
     "targets": [
      "Tray"
     ]
@@ -1210,15 +1206,15 @@
    "command": "solid.box",
    "params": {
     "center": [
-     13.0,
-     -19.0,
-     34.0
+     15.0,
+     -21.0,
+     35.0
     ],
     "length": 4,
     "width": 2,
-    "height": 4,
+    "height": 4.0,
     "operation": "cut",
-    "name": "Tie slot 11 -20",
+    "name": "Tie slot 13 -22",
     "targets": [
      "Tray"
     ]
@@ -1228,15 +1224,15 @@
    "command": "solid.box",
    "params": {
     "center": [
-     13.0,
-     -1.0,
-     34.0
+     15.0,
+     -2.0,
+     35.0
     ],
     "length": 4,
     "width": 2,
-    "height": 4,
+    "height": 4.0,
     "operation": "cut",
-    "name": "Tie slot 11 -2",
+    "name": "Tie slot 13 -3",
     "targets": [
      "Tray"
     ]
@@ -1246,15 +1242,15 @@
    "command": "solid.box",
    "params": {
     "center": [
-     13.0,
+     15.0,
      17.0,
-     34.0
+     35.0
     ],
     "length": 4,
     "width": 2,
-    "height": 4,
+    "height": 4.0,
     "operation": "cut",
-    "name": "Tie slot 11 16",
+    "name": "Tie slot 13 16",
     "targets": [
      "Tray"
     ]
@@ -1264,15 +1260,15 @@
    "command": "solid.box",
    "params": {
     "center": [
-     27.0,
-     -19.0,
-     34.0
+     29.0,
+     -21.0,
+     35.0
     ],
     "length": 4,
     "width": 2,
-    "height": 4,
+    "height": 4.0,
     "operation": "cut",
-    "name": "Tie slot 25 -20",
+    "name": "Tie slot 27 -22",
     "targets": [
      "Tray"
     ]
@@ -1282,15 +1278,15 @@
    "command": "solid.box",
    "params": {
     "center": [
-     27.0,
-     -1.0,
-     34.0
+     29.0,
+     -2.0,
+     35.0
     ],
     "length": 4,
     "width": 2,
-    "height": 4,
+    "height": 4.0,
     "operation": "cut",
-    "name": "Tie slot 25 -2",
+    "name": "Tie slot 27 -3",
     "targets": [
      "Tray"
     ]
@@ -1300,15 +1296,15 @@
    "command": "solid.box",
    "params": {
     "center": [
-     27.0,
+     29.0,
      17.0,
-     34.0
+     35.0
     ],
     "length": 4,
     "width": 2,
-    "height": 4,
+    "height": 4.0,
     "operation": "cut",
-    "name": "Tie slot 25 16",
+    "name": "Tie slot 27 16",
     "targets": [
      "Tray"
     ]
@@ -1319,35 +1315,31 @@
    "params": {
     "center": [
      0.0,
-     -5.0,
-     43.5
+     -6.0,
+     44.5
     ],
     "length": 50.8,
     "width": 52,
-    "height": 15,
+    "height": 15.0,
     "operation": "new",
     "name": "WioRadio block",
     "body_name": "WioRadio"
    }
   },
   {
-   "command": "solid.cylinder",
+   "command": "solid.box",
    "params": {
-    "base": [
-     -32.5,
-     -17,
-     23.5
+    "center": [
+     -15.5,
+     0.0,
+     23.0
     ],
-    "axis": [
-     1,
-     0,
-     0
-    ],
-    "diameter": 18.4,
-    "height": 65,
+    "length": 22.0,
+    "width": 78,
+    "height": 21.0,
     "operation": "new",
-    "name": "CellRadio block",
-    "body_name": "CellRadio"
+    "name": "Holder block",
+    "body_name": "Holder"
    }
   }
  ]

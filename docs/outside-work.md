@@ -23,7 +23,7 @@ firmware built on your machine (`CONTRIBUTING.md`).
 | 2 | **OW-29** | every commercial app has logins; ours has one password | Codex, a second task |
 | 3 | **OW-33** | a stranger following the guide is the best test of "it just works" | Gemini or Claude, with Docker |
 | 4 | **OW-35** | the boards could arrive any day | any model with the repo |
-| 5 | **OW-48** | the lid can't be finished until the panel has a safe way in | ChatGPT |
+| 5 | **OW-27** | the cost and the design both leave these parts out | ChatGPT or Gemini |
 
 ## A · Alerts and the herd (server)
 Touches: `server/engine/alerts.py`, `api.py`, `schema.sql`. Fit: Codex, or any agent that can run Docker.
