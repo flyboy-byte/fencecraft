@@ -38,9 +38,9 @@ Changing one needs the owner and a dated row in `docs/decisions.md`.
   changed"`. A failure in code you didn't touch: one line in PLAN "Open, smaller", move on.
 - **Deploy, order, spend, or post outside the repo only on the owner's word.** No outreach to researchers, suppliers
   or openpasture without his OK.
-- **Claude commits straight to `main`; Codex sends one PR per task** (`codex/<topic>`, rebased to fast-forward).
+- **Claude commits straight to `main`; every other agent sends one PR per job** (`codex/<topic>`, `gemini/<topic>`, rebased on main).
   The checkout is shared: `git status` and `gh pr list` before starting; never overwrite another agent's work.
-- **Open Codex PRs (owner, 2026-12-21):** Claude reads each one, fixes small gaps, merges in stack order, runs the full check
+- **Open PRs from outside agents (owner, 2026-12-21, 2026-12-23):** Claude reads each one, fixes small gaps, merges in stack order, runs the full check
   and ships with `tools/release.sh`, then reports. Licence, money and outreach PRs go to the owner as questions.
 - **Nothing staged:** no scripted herd, hand-placed cow or picked seed shown as typical.
 - **Provenance:** owner choices are CHOSEN, his ideas LEANING, an agent's suggestions PROPOSED (agent name). Every
@@ -53,8 +53,8 @@ Changing one needs the owner and a dated row in `docs/decisions.md`.
 - **State changes go in PLAN.md; decisions in `docs/decisions.md`** (and `SPEC.md` if the system changes). Done work
   leaves PLAN; git and `docs/history/` keep it. A superseded doc moves to `docs/history/` whole.
 - **Don't quote test counts in docs**; name the command that checks. Numbers and dates you do write must match the code.
-- **Hand work off** (owner, 2026-12-22: "not just codex"): jobs for other models, people and paid help are in `docs/outside-work.md`.
-  New work that someone else could do better goes there, with a start file and a "done when".
+- **Hand work off** (owner, 2026-12-22: "not just codex"): jobs for other models are in `docs/outside-work.md`,
+  people and paid help in `docs/outside-people.md`. New work that someone else could do better goes there, with a start file and a "done when".
 - **Outside reviews:** `docs/audits/README.md`. Findings are proposals; the owner picks.
 - Commits: short imperative subject. Keep answers short; the owner often reads on a phone.
 
