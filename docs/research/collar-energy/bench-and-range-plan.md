@@ -10,7 +10,7 @@
 | GNSS | Quectel L76K, L1 only | Unicore UC6580, **L1 + L5** |
 | GNSS current | ~41 mA tracking (Seeed) | 40 mA acquiring and tracking at 3 V, 5 µA backup; hot start 2 s, cold 26 s (Unicore datasheet) |
 | GNSS antenna | active patch, in the box | LDS antenna on the board; IPEX if a resistor is moved |
-| Battery / solar in | JST 1.25 mm / 5 V max | SH 1.25 mm / solar connector, input limit not published |
+| Battery / solar in | JST 1.0 mm (Seeed datasheet) / 5 V max | SH 1.25 mm / solar connector, input limit not published |
 | Screen | none on the Lite | 0.96" TFT: must be off for every power test |
 | Our firmware | builds (Zephyr), never run | builds as base radio and as a bench-only collar (no buzzer), never run |
 | Price | $28.90 (Seeed) | $30.90 (Heltec store) |
