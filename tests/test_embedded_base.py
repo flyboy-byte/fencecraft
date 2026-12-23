@@ -303,7 +303,9 @@ def test_standalone_base_keeps_every_record_through_a_lost_reply_a_kill_and_an_o
         time.sleep(3)
         assert engine_counts() == held
         proxy.down = False
-        wait_for(lambda: engine_counts() == (sent_events, sent_reports), timeout=10, what="catch-up after the outage")
+        # Usually within 2 s. But the base backs off up to 30 s between tries while the engine is away (engine.hpp
+        # kMaxBackoffMs), and on a busy machine the outage lasts long enough to get there (2026-12-23).
+        wait_for(lambda: engine_counts() == (sent_events, sent_reports), timeout=45, what="catch-up after the outage")
 
         # Every report and event once, nothing dropped, and the base's stats reached the engine.
         with engine.db() as c:
