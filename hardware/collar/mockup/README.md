@@ -34,7 +34,8 @@ most (4 + 10); M3 × 8 screws; an M6 breathable vent (collar only); for the radi
 ## Radio box: put it together
 Kept simple (owner, 2026-12-23): one 18650 in a holder, no solar, no charging port, no vent. To charge, open it, lift the tray out and plug in USB.
 1. Press the four inserts into the lid's side pads with a soldering iron. Practise on a scrap: this plastic takes heat better than PLA.
-2. Tape the battery holder to the floor, on the side away from the antenna hole. There is room for one up to 78 × 22 × 21 mm; measure yours.
+2. Tape the battery holder to the floor, on the side away from the antenna hole. There is room for one up to 78 × 22 × 21 mm. The owner's are listed as
+   75 × 20 × 20 mm, for **button-top** cells: tool-pack cells are usually flat-topped, so check with a meter that the plus end touches, and stays touching when wiggled.
 3. Board on the tray with foam tape and ties. Leave the battery lead long enough to lift the tray out.
 4. LoRa cable to the end hole, washer outside. GPS antenna flat under the lid, facing up. **Never power a radio without its antenna.**
 5. Wet the cord with silicone grease or dish soap, press the lid straight down, four screws. To open: screws out, pry at the seam a little at a time.
