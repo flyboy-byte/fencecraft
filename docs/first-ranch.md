@@ -6,22 +6,68 @@ One path, in order. Written 2026-12-23. **What has been tried:** part 1 runs fro
 > [!WARNING]
 > No collar has been on an animal. Part 5 is for later: read `SPEC.md` §7 first, and keep the herd inside a physical fence.
 
-You need: a computer or small server with Docker, a Raspberry Pi 4 (or any Linux box) at the ranch, one board for the base radio (Wio Tracker L1 or Heltec
-T096) and a Wio Tracker L1 for each collar.
+For part 1 alone, use a computer with Git, Docker with Compose v2 and curl. You can try the app without any boards.
+For the later steps you also need a Raspberry Pi 4 (or any Linux box) at the ranch, one board for the base radio
+(Wio Tracker L1 or Heltec T096) and a Wio Tracker L1 for each collar.
 
 ## 1. The server (about 30 minutes)
+
+On the server, run these commands in a terminal. Stay in `fencecraft/deploy` for the rest of part 1.
+
 ```sh
 git clone https://github.com/flyboy-byte/fencecraft && cd fencecraft/deploy
-./make-env.sh                        # makes the passwords, in deploy/.env
-docker compose up -d --build         # database and engine
-curl http://127.0.0.1:8790/healthz   # {"ok":true}
+./make-env.sh
 ```
-- **Give it an https address.** Phones need https for alerts and for "my location". With a domain name pointed at the machine: set `OP_DOMAIN` in `.env` and
-  add `--profile caddy` (not tried yet), or use the nginx example in [deploy/README.md](../deploy/README.md).
-- **Log in** with the `OP_PASSWORD` line of `.env`. The map card says **Set up your ranch** and lists what is left. You can draw the pasture and mark the water
-  now, before any hardware works.
-- **Practise first, if you like:** `docker compose --profile sim up -d --build` adds a simulated herd. Do it on a separate copy: its cows and fences stay in
-  the database.
+
+Keep `.env` private. It holds the app password and the credentials the base and database use.
+
+### Choose which ranch to start
+
+**For your own ranch**, run this and skip to the health check.
+
+```sh
+docker compose up -d --build
+```
+
+**To practise first**, run this instead, before you have a working ranch on this server.
+
+```sh
+docker compose -p practice --profile sim up -d --build
+```
+
+Keep `-p practice` every time you manage the simulator. A second copy of the files alone still uses the same
+database by default. Both ranches need port 8790, so run only one at a time.
+
+### Check the server and log in
+
+```sh
+curl -fsS http://127.0.0.1:8790/healthz
+```
+
+Wait for `{"ok":true}`. If the connection fails just after startup, give it a few seconds and repeat the check.
+If it keeps failing, run `docker compose ps` and `docker compose logs --tail=50 db engine`.
+For practice, replace `docker compose` in both commands with `docker compose -p practice --profile sim`.
+
+On the server itself, open **http://127.0.0.1:8790/** in a browser. The health check address only shows server status.
+On a phone or another computer, use the HTTPS address below. Enter just the value after `OP_PASSWORD=` in `.env`.
+
+- **Empty ranch.** Expect **Base offline** and **0 head**. **Set up your ranch** shows the next step. You can start
+  mapping now. Under **Fence → + Draw a paddock**, name it, tap the corners on the map and choose **Save paddock**.
+  Then choose **+ Water**, tap the water source, name it and choose **Save mark**.
+- **Practice.** Watch **Herd** as collars check in. Positions can arrive later. Check the individual positions and
+  **Fence → Which collars?** before relying on the map summary. When finished, close the practice app and run
+  `docker compose -p practice --profile sim down`. This keeps the practice data separate. Start your own ranch
+  with the first `up` command above, repeat the health check and reopen the app.
+
+### Connect a phone or another computer
+
+By default the app is only reachable from the server itself. On your phone, `127.0.0.1` means the phone itself.
+Use HTTPS for phone alerts and “my location”. For the Caddy option (untested), point a domain name at the server,
+make ports 80 and 443 reachable, and set `OP_DOMAIN` in `.env` to the hostname, such as `ranch.example.com`.
+For your own ranch run `docker compose --profile caddy up -d --build`, then open `https://ranch.example.com/`
+using your hostname. Alternatively, see the nginx example in [deploy/README.md](../deploy/README.md).
+
+When you finish part 1, run `cd ..` to return to the repository root for the radio commands.
 
 ## 2. The radios (about 10 minutes each, once)
 Build, flash and pair on a desk: [tools/bench-pair.md](../tools/bench-pair.md). In short:
