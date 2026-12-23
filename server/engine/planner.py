@@ -97,13 +97,20 @@ def _water_inside(spec, points, area=None):
     return any(interior.contains(Point(frame.to_local(lat * 1e7, lon * 1e7))) for lon, lat in points)
 
 
+# OW-5: leave 110 m between warning zones. Do not shrink the lane to fit a small pasture.
+LANE_PAD_M = 55.0
+
+
 def _lane_layout(area, strips_in, axis, point, half):
-    # A lane is part of every saved fence, not a temporary move between two paddocks.
-    x, y, right, top = area.bounds
-    cx, cy = point
-    band = box(x - 1, cy - half, right + 1, cy + half) if axis == 0 else box(cx - half, y - 1, cx + half, top + 1)
-    lane = area.intersection(band)
-    if not isinstance(lane, Polygon) or lane.interiors or lane.area > area.area * 0.1:
+    # Stop at the inner edges of the two end strips. Each already reaches its own
+    # end of the pasture. Extend only as needed to leave room around the trough.
+    along, across = point[axis], point[1 - axis]
+    start = min(strips_in[0].bounds[axis + 2], along - half)
+    end = max(strips_in[-1].bounds[axis], along + half)
+    low, high = across - half, across + half
+    lane = box(start, low, end, high) if axis == 0 else box(low, start, high, end)
+    # Clipping could pinch the corridor or strand the trough behind a keep-out.
+    if not area.covers(lane) or lane.area > area.area * 0.1:
         raise fences.Invalid(["no continuous lane within the shared area limit"])
     parts = []
     for strip in strips_in:
@@ -206,7 +213,7 @@ def preview(row, body, water, audio, land):
         else:
             problems.append(f"Around the water: {reason}")
         if body.lanes:
-            half = zone + 5
+            half = zone + LANE_PAD_M
             for axis, (label, parts) in enumerate(layouts):
                 if any(d["label"] == label and not d["dry"] for d in drafts):
                     continue
@@ -227,7 +234,8 @@ def preview(row, body, water, audio, land):
                 if options:
                     drafts.append(min(options, key=_rank))
                 else:
-                    problems.append(f"{label}: no straight water lane passed the fence and 10% shared area limits.")
+                    problems.append(f"{label}: no {2 * half:g} m wide lane to water passed the fence checks "
+                                    "within 10% of the pasture. Try fewer stays or mark another trough.")
     return dict(drafts=sorted(drafts, key=_rank), problems=problems, outline=row["rings"])
 
 

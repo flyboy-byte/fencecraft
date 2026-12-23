@@ -142,27 +142,51 @@ def test_water_inside_warning_zone_of_keepout_does_not_count():
     assert planner._water_inside(spec, [[-106.998, 34.004]])
 
 
-def test_water_lane_is_shared_not_counted_as_resting_land():
-    water = [dict(lon=-106.998, lat=34.002)]
-    body = planner.PlanIn(days=4, rest=28, lanes=True)
+def test_water_lane_stops_at_end_strips_and_excludes_shared_ground():
+    water = [dict(lon=-106.996, lat=34.004)]
+    body = planner.PlanIn(days=4, rest=8, lanes=True)
     result = planner.preview(ROW, body, water, 10, None)
     lanes = [d for d in result["drafts"] if "lane_width_m" in d]
     assert len(lanes) == 2, result["problems"]
-    for draft in lanes:
-        assert not draft["dry"] and draft["lane_width_m"] == 40
+    outline = Polygon(OUTLINE)
+    for axis, label in enumerate(("West to east", "South to north")):
+        draft = next(d for d in lanes if d["label"].startswith(label))
+        assert not draft["dry"] and draft["lane_width_m"] == 140
         polygons = [Polygon(c["rings"][0], c["rings"][1:]) for c in draft["cells"]]
         common = Polygon(draft["shared"])
+        assert outline.contains(common) and common.area <= 0.1 * outline.area
+        assert common.bounds[axis] == pytest.approx(outline.bounds[axis] + .008 / 3, abs=1e-7)
+        assert common.bounds[axis + 2] == pytest.approx(outline.bounds[axis + 2] - .008 / 3, abs=1e-7)
         assert all(p.buffer(1e-8).covers(common) for p in polygons)
-        assert unary_union(polygons).symmetric_difference(Polygon(OUTLINE)).area < 1e-12
+        assert unary_union(polygons).symmetric_difference(outline).area < 1e-12
         assert all(abs(c["exclusive_acres"] + draft["shared_acres"] - c["acres"]) < .02 for c in draft["cells"])
     assert all("lane_width_m" not in d for d in planner.preview(ROW, BODY, water, 10, None)["drafts"])
 
 
-def test_water_lane_never_bridges_a_keepout():
-    hole = [[-106.997, 34.003], [-106.995, 34.003], [-106.995, 34.005], [-106.997, 34.005]]
-    result = planner.preview(ROW | dict(rings=[OUTLINE, hole]), planner.PlanIn(days=4, rest=28, lanes=True),
-                             [dict(lon=-106.998, lat=34.004)], 10, None)
+def test_lane_reaches_off_centre_water_without_running_to_the_far_fence():
+    from shapely.geometry import box
+    area = box(0, 0, 900, 900)
+    strips = list(planner.pieces(area, 3, 0))
+    parts, lane = planner._lane_layout(area, strips, 0, (200, 400), 70)
+    assert lane.bounds == pytest.approx((130, 330, 600, 470))
+    assert all(part.covers(lane) for part in parts)
+    # The trough could pass the ordinary water clearance check but leave no room for the lane.
+    with pytest.raises(fences.Invalid):
+        planner._lane_layout(area, strips, 0, (450, 50), 70)
+
+
+def test_lanes_do_not_shrink_to_fit_or_clip_around_a_keepout():
+    water = [dict(lon=-106.996, lat=34.004)]
+    small = planner.preview(ROW, planner.PlanIn(days=4, rest=28, lanes=True), water, 10, None)
+    assert not any("lane_width_m" in d for d in small["drafts"])
+    assert any("140 m wide" in problem for problem in small["problems"])
+    assert any(d.get("hub") and not d["dry"] for d in small["drafts"])
+    # A keep-out in the lane, clear of the trough, disqualifies just that axis.
+    hole = [[-106.9972, 34.0038], [-106.9969, 34.0038], [-106.9969, 34.0042], [-106.9972, 34.0042]]
+    result = planner.preview(ROW | dict(rings=[OUTLINE, hole]), planner.PlanIn(days=4, rest=8, lanes=True),
+                             water, 10, None)
     assert not any(d["label"] == "West to east with water lane" for d in result["drafts"])
+    assert any(d["label"] == "South to north with water lane" for d in result["drafts"])
 
 
 def test_physical_fence_blocks_stale_approval_and_allows_split_edge(monkeypatch):
@@ -260,10 +284,10 @@ def test_edge_share_uses_usable_ground_and_counts_inside_boundaries():
 
 def test_compare_edge_share_only_after_water_access():
     water = [dict(lon=-106.996, lat=34.004)]
-    drafts = planner.preview(ROW, planner.PlanIn(days=4, rest=28, lanes=True), water, 10, None)["drafts"]
+    drafts = planner.preview(ROW, planner.PlanIn(days=4, rest=8, lanes=True), water, 10, None)["drafts"]
     ready = [d for d in drafts if not d["dry"]]
     assert ready == drafts[:3]
-    assert [d["edge_pct"] for d in ready] == pytest.approx([45.5, 69.2, 75], abs=.2)
+    assert [d["edge_pct"] for d in ready] == pytest.approx([26.7, 28.4, 30.6], abs=.2)
     assert min(d["edge_pct"] for d in drafts[3:]) < ready[-1]["edge_pct"]
     for draft in drafts:
-        assert draft["edge_pct"] == round(sum(c["edge_pct"] for c in draft["cells"]) / 8, 1)
+        assert draft["edge_pct"] == round(sum(c["edge_pct"] for c in draft["cells"]) / 3, 1)

@@ -6,10 +6,11 @@ from opsim.planner_trial import endpoints, layouts, trial
 
 
 def preview():
-    ring = [[-107, 34], [-106.992, 34], [-106.992, 34.008], [-107, 34.008]]
+    # Eight stays need enough room for a wide lane under the 10% cap.
+    ring = [[-107, 34], [-106.988, 34], [-106.988, 34.012], [-107, 34.012]]
     row = dict(id=1, name="South", rings=[ring], zone_width_m=15)
     return planner.preview(row, planner.PlanIn(days=4, rest=28, lanes=True),
-                           [dict(lon=-106.996, lat=34.004)], 10, None)
+                           [dict(lon=-106.994, lat=34.006)], 10, None)
 
 
 def test_common_enclosure_and_water():
