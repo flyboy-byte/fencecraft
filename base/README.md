@@ -3,7 +3,7 @@
 The ranch's base station: a Raspberry Pi with a base-radio board on USB. It keeps every collar report on disk before confirming it and syncs to the engine over outbound HTTPS and a WebSocket only, so it works behind Starlink, LTE or home internet.
 
 ## Run it
-`op-base-agent --radio /dev/ttyACM0 --engine https://…` with `OP_AGENT_TOKEN` set. On a Pi: [../deploy/compose.pi.yml](../deploy/compose.pi.yml). Tests: `pytest tests/test_agent.py tests/test_base_upload_recovery.py` (the latter exercises disk-backed retry and restart against the engine database, including a lost reply after commit).
+`op-base-agent --radio /dev/ttyACM0 --engine https://…` with `OP_AGENT_TOKEN` set. On a Pi: [docs/first-ranch.md](../docs/first-ranch.md) part 3. `op-base-agent --check` tests the radio and the way to the engine and says what to fix. Tests: `pytest tests/test_agent.py tests/test_base_upload_recovery.py` (the latter exercises disk-backed retry and restart against the engine database, including a lost reply after commit).
 
 ## Pieces
 | Piece | What |
@@ -20,7 +20,7 @@ The ranch's base station: a Raspberry Pi with a base-radio board on USB. It keep
 
 ## State (2026-12-05)
 Built; runs live on the demo against the simulated radio. Outbox capped at 200,000 rows, oldest routine reports dropped
-first, and the engine is told (O9). Never run with a real radio or on a Pi (arm64 never built).
+first, and the engine is told (O9). Never run with a real radio or on a Pi (arm64 image: built on GitHub, see `ci.yml`).
 
 ## Docs in this room
 | Doc | What |

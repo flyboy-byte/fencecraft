@@ -15,8 +15,8 @@ Live box: `tools/release.sh "what changed"` (full check of HEAD, then `vps/ship.
 ## Talks to
 Runs the engine, base agent, sim and sandbox worker.
 
-## State (2026-12-01)
-Live at demo.fencecraft.flyboybyte.com (VPS, native). Compose tried on a laptop only; never a Pi.
+## State (2026-12-23)
+Live at demo.fencecraft.flyboybyte.com (VPS, native). Compose checked on a laptop and on GitHub's machines; never on a Pi.
 
 ## Docs in this room
 | Doc | What |
@@ -27,9 +27,10 @@ Live at demo.fencecraft.flyboybyte.com (VPS, native). Compose tried on a laptop 
 
 # Deploy
 
+Setting up a real ranch: follow [docs/first-ranch.md](../docs/first-ranch.md). This page is the reference.
+
 One Compose file: database, engine, and optionally a TLS proxy, a push server and a simulated ranch.
-**Tried on a laptop only** (images build; the stack ran on the host network, survived a sim restart, and was backed up).
-Not tried: Docker's own container network (broken on that laptop at the time), the VPS, a Pi, arm64.
+**Checked 2026-12-23** from a clean copy on a laptop, on Docker's own network: `tools/install_check.sh`, also run on GitHub (server and ARM). Not tried: a real Pi, the caddy profile.
 
 ```sh
 cd deploy

@@ -47,7 +47,7 @@ What actually runs, versus what is only designed. Feature by feature: [app/docs/
 |---|---|---|
 | ✅ | **Live demo** | [demo.fencecraft.flyboybyte.com](https://demo.fencecraft.flyboybyte.com): 30 simulated cows on the real collar firmware, history playback, feedback form. Your own private ranch at [/mine](https://demo.fencecraft.flyboybyte.com/mine) |
 | ✅ | **Website** | [fencecraft.flyboybyte.com](https://fencecraft.flyboybyte.com): the pitch for ranchers, a builders page and the manual. Source in [site/](site/) |
-| ✅ | **Ranch app and engine** | Map, paddocks (import from KML/KMZ/GeoJSON), rotations with lanes, herd moves, strip grazing, groups, training week, spare-collar swap, herd and chute-day records, alerts (ntfy or web push), history, grazing heat map, exports |
+| ✅ | **Ranch app and engine** | Map, paddocks (import from KML/KMZ/GeoJSON), rotations with lanes, herd moves, strip grazing, groups, training week, spare-collar swap, herd and chute-day records, alerts (ntfy or web push), grazing planner, setup checklist, history, grazing heat map, exports |
 | 🚧 | **Collar firmware** | Geofence, warning state machine, hard limits, radio protocol: host-tested (`firmware/build/op_tests`), and it runs unchanged in the simulator. **Builds** for the Seeed Wio Tracker L1 (Zephyr); **never run on a board** |
 | 🚧 | **Base agent** | Tested against the simulator, including kills and restarts. Never met a real radio or a Pi. A Pi-free version for a small board with a cell modem runs in Zephyr's simulator against the real engine (`firmware/base_host/`), and an ESP32 version with LTE builds (`firmware/base_esp32/`). [Where a base can go and what can take it down](base/docs/base-options.md) |
 | 🚧 | **Herd simulator** | Cattle fitted to 17,553 days of real USDA collar data. Fence behaviour is still off target ([cow-model](sim/docs/cow-model.md)) |
@@ -120,6 +120,7 @@ tools/local-ranch.sh up 10          # whole ranch + app: http://127.0.0.1:8800
 ```
 
 > [!NOTE]
+> Setting up a real one, from boxes to a fenced herd: **[docs/first-ranch.md](docs/first-ranch.md)**.
 > The whole-ranch command needs Docker (for Postgres). Simulator modes and experiments:
 > [sim/README.md](sim/README.md). Containers only: [deploy/README.md](deploy/README.md).
 
@@ -131,6 +132,7 @@ Welcome, from people and from AI agents.
 
 | You want to | Start at |
 |---|---|
+| Pick a job someone has already scoped | [docs/outside-work.md](docs/outside-work.md): for people and for AI models |
 | Change code or docs | [CONTRIBUTING.md](CONTRIBUTING.md): set-up, the rules that don't bend, what "done" means |
 | Review or audit (any model, any person) | [docs/audits/README.md](docs/audits/README.md): what kind of review helps, the report template, a paste-ready prompt |
 | Report one problem | Open an issue with the **Finding** template |

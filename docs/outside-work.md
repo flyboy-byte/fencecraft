@@ -25,16 +25,15 @@ For a small job, send the row and its starting files. Stop at the requested evid
 The five that matter most now. Take the first one no open PR has claimed.
 | Order | Job | Why it is first | Fit |
 |---|---|---|---|
-| 1 | **OW-20** attack the new guide rules | live on the demo since 2026-12-22, checked only by the model that wrote them | Gemini or ChatGPT |
-| 2 | **OW-5**, piece 0: cows stuck on the water lane | 23-38 pulses for 6 cows in 10 h; the planner offers these layouts today | Codex |
+| 1 | **OW-5**, piece 0: cows stuck on the water lane | 24-46 pulses for 6 cows in 10 h; the planner offers these layouts today | Codex |
+| 2 | **OW-29** logins for a ranch's people | every commercial app has them; ours has one password | Codex |
 | 3 | **OW-22** notice a dropped collar | the app shows an alert no collar can send | Codex |
-| 4 | **OW-15** solar input limits | the collar lid and the telemetry review both wait on it | ChatGPT or Gemini |
+| 4 | **OW-30** who hasn't been to water | a rancher's first welfare question, and the data is already there | Codex or Gemini |
 | 5 | **OW-27** the parts missing from the collar's list | the cost and the design both leave them out | Gemini or ChatGPT |
 
 **Check Claude's work (a different model, please)**
 | Job | Start at | Done when |
 |---|---|---|
-| **OW-20** Attack the 2026-12-22 guided-move changes: closing toward a paddock that shares a water lane, and guiding again after giving up. Can either leave a cow outside, press a tired herd over and over, or stall another way? | `server/engine/guide.py` (`setup`, `step`, `quiet_again`), `server/engine/moves.py` (`_guide_again`), `tools/planner_move_trial.py --loop` | a failing test or trial, or the attacks that didn't work; more than 6 cows and more than one layout |
 | **OW-2** What is left of the base failure table: outbox full or corrupt, SIM cap or throttling, clock lost after a reboot with no internet, and a column for the Pi-free base | `docs/audits/gemini-direction-and-gaps-2026-12-22.md` F5, `base/docs/base-options.md` | each new cell backed by a run or `file:line` |
 | **OW-21** Open the primary sources behind OW-8: the 1983 cattle hearing curve, the noise studies, both speaker datasheets. The first pass used summaries | `docs/audits/gemini-audio-warning-ow8-2026-12-22.md` | each number confirmed, corrected or marked not findable |
 | **OW-3** Security: can anyone on the radio, the web or a stolen collar change a fence or a limit? | `SECURITY.md`, `SPEC.md`, `firmware/common/` | findings sent **privately** the way `SECURITY.md` says, never in a public PR |
@@ -44,6 +43,11 @@ The five that matter most now. Take the first one no open PR has claimed.
 |---|---|---|
 | **OW-19** Make `gnss_mode` 2 safe to consider: notice an accelerometer stuck on "still" when fixes show her moving, and don't let a trotting cow reach the line before the GPS wakes. Stays off by default | `firmware/common/src/collar.cpp` (`still`, `handle_gnss`), the same report's F1 and F2 | tests for a dead sensor and a 3 m/s wake at a 10 m and a 15 m zone; what the saving is afterwards (`tools/ranch_diag.py`) |
 | **OW-5** Planner: piece 0 first (cows stuck on the water lane), then 4 and 5, one per PR (1-3 merged as #192, #193, #195) | `server/docs/ranch-planner.md`, "Next for Codex" | that list |
+| **OW-29** More than one login: owner (everything), hand (move the herd, records, alerts), viewer (look only). Each person their own password, made and removed by the owner | `server/engine/api.py` (`login`, `owner`, `ranch_editor`), `server/engine/schema.sql`, `app/web/views.js` (More) | tests for what each role can't do; removing someone signs them out; a ranch with only `OP_PASSWORD` works as today. No email, no outside accounts |
+| **OW-30** Who hasn't been to water. Work it out from reports within reach of a water mark; show it on her page and alert after a time the owner sets | `server/engine/marks.py`, `server/engine/alerts.py`, `server/engine/api.py` (`collars/{cid}/days`) | right on a simulated ranch against where the cows truly were, with the miss rate at a 10-minute report; says "not known" across a gap |
+| **OW-31** Two welfare alerts: a cow pressed at a line again and again, and one far from the herd for hours | `server/engine/alerts.py`, `server/docs/engine.md` | caught in simulation, and false alarms a day for 30 cows over a week |
+| **OW-32** Hours grazing, resting and walking, from positions alone | `server/engine/api.py`, `sim/docs/cow-model.md` | error against the simulator's true activity, by class; shown as an estimate, or a clear "10-minute reports can't tell" |
+| **OW-33** Follow `docs/first-ranch.md` part 1 on a machine that has never seen this project, and use the app for an hour as the rancher | `docs/first-ranch.md` | every step that was unclear or wrong, fixed in the same PR |
 | **OW-22** Notice a dropped collar. The engine and app can show "collar off or strap broken", but no firmware sends it, and a collar lying in the grass looks like a resting cow | `firmware/docs/collar-fit-scope.md`, `EV_COLLAR_OFF` in `firmware/common/include/op/proto.hpp`, the simulator's `collar_off` drill in `sim/opsim/run.py` | the drill raises the alert; how long it takes, and how many false alarms resting cows cause over several simulated days. Off by default if it needs an accelerometer the board lacks |
 | **OW-23** A hang on the Pi base restarts it. Docker restarts a crash, not a hang | `base/docs/base-options.md` (failure table), `base/README.md`, `deploy/` | a hung agent recovers in a test on a computer, a healthy one with no internet is left alone, and the Pi's own watchdog setup is written down |
 | **OW-24** First proof for a collar with no base: a cellular client on a computer, against a throwaway ranch | `base/docs/direct-lte.md`, "First proof before a board redesign", step 1 | that step's checks pass: lost reply, reboot mid-download, no duplicate events, no access to another collar. No modem, no change to the live service |
@@ -72,7 +76,6 @@ The five that matter most now. Take the first one no open PR has claimed.
 
 | Job | Start at | Done when |
 |---|---|---|
-| **OW-15** Prepare the solar input question for the telemetry reviewer. Research only. | `docs/audits/codex-physical-collar-design-2026-12-11.md` F1, `hardware/collar/bom.py` | Half a page comparing the exact P123 variant and Wio L1 input. Link manufacturer limits, distinguish open circuit from loaded voltage and operating from absolute limits. Flag any unknown board revision or missing cold-weather limit. End with what to check on arrival. No wiring recommendation. |
 | **OW-16** Reconcile collar power estimates before the first current readings. Independent arithmetic check. | `tools/battery_budget.py` Parts and SIM, `sim/opsim/run.py` PANEL_PEAK_MA, `docs/research/collar-energy/README.md` | Reproduce one matched day in both models. Show pack capacity, sun profile, losses, GPS on-time and net mAh at both 25 and 41 mA. Explain residual differences and name the measurement most likely to change the result. Keep legacy estimates labelled. No tuning. |
 | **OW-17** Prepare the vet's one-page fit review. Technical writer. | `SPEC.md` §7, `firmware/docs/collar-fit-scope.md`, `docs/research/collar-fit/README.md` | One printable page separating proposed hardware from tested features. Trace the strap-off alert from sensor to display and mark any missing link. Ask about fit, snagging, skin checks and stop criteria. Leave answers to the specialist. No animal trial instructions. |
 | **OW-18** Check what a rancher sees after the base reconnects. Test contributor. | `tests/test_base_upload_recovery.py`, `tests/test_ingest_freshness.py`, `server/engine/alerts.py` | One local regression case with synthetic times. Queue an escape and return during an outage, restart the base, replay after a newer status and retry a lost reply. Show event order, duplicates, current alert and last contact. Report any mismatch with expected behaviour. No private logs, live modem or new alert policy. |
@@ -82,13 +85,13 @@ The five that matter most now. Take the first one no open PR has claimed.
 |---|---|---|
 | 3-5 ranchers | Would they use it, what would they refuse, who fixes it | `docs/business/rancher-walkthrough.md` |
 | A large-animal vet or extension livestock specialist | Collar fit and sores, pulse and warning welfare, what to watch for in a trial | `SPEC.md` §7, `docs/research/collar-fit/`; one-page summary from OW-17 first |
-| Outdoor telemetry builder | Review the low-voltage power path before the lid or board is frozen | Short brief below, OW-15 for input limits |
+| Outdoor telemetry builder | Review the low-voltage power path before the lid or board is frozen | Short brief below, and the OW-15 sheet |
 | Ham radio friends | Antenna on a wet neck, range over real ground, a second pair of hands on range day | `docs/research/collar-energy/bench-and-range-plan.md` |
 | Open-source contributors | OW-5 to OW-7 and OW-13 | `CONTRIBUTING.md`; would need GitHub issues, which are public posts |
 
 ### Short brief for the telemetry builder
 
-Start with PLAN’s “Collar power” paragraph. Attach the OW-15 sheet when ready. The owner can relay a reply privately. No GitHub setup, schematic or parts order needed.
+Start with PLAN’s “Collar power” paragraph. Attach the [OW-15 sheet](audits/gemini-ow15-solar-input-2026-12-22.md). The owner can relay a reply privately. No GitHub setup, schematic or parts order needed.
 
 > We’re keeping the Wio L1 and LoRa for the first build. Looking at the panel, charger, protected pack and tracker, where would you expect the first field failure? What protection would you verify on the Wio before adding anything? Which one measurement or board marking would settle it? A marked-up photo or three lines is enough. If the input path is unresolved, say what blocks the decision.
 
@@ -132,6 +135,8 @@ Otherwise deliver one pull request, or the finished text if you can't open one.
 | OW-4 What is missing (Gemini) | Electrodes and seals, on/off switch, cell-temperature cut-off, backup protection, solar current sensing: none in the parts list | #198 |
 | OW-8 How loud (Gemini) | PROPOSED: 90-96 dB at the ear; a small sealed speaker rather than a piezo. Sources still to be opened: OW-21 | #196 |
 | OW-11 First-100 cost (Gemini) | ~$128-154 a collar, over 90 % of it guessed; T2 $8-20 is the widest single guess | #199 |
+| OW-15 Solar input (Gemini) | The panel gives 7.3 V open and ~8.2 V in the cold; Seeed says 5 V at most. It can't go straight to the Wio | #202 |
+| OW-20 Guide attack (Gemini) | Five faults in rules written the day before, all real, all fixed 2026-12-23 | #201 |
 | OW-14 Cold read (Gemini) | Right picture; the docs disagreed on whether v1 was ordered. Fixed | #200 |
 
 **How it went, first day (2026-12-22):** Gemini finished five jobs in about three hours, Codex three planner pieces and OW-15 to OW-18 as new jobs. What Claude had to correct: one cost

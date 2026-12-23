@@ -71,7 +71,7 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
    Quotes, if the owner says go: maker spec `hardware/stimulus/docs/t2-spec.md`, Alibaba step by step and one message per kind of maker `hardware/stimulus/docs/t2-rfq.md` ([Tianwang](hardware/stimulus/audit/t2-quotes/tianwang-ee57.md) supplied TW-G-EE57 data, owner sent follow-up 2026-12-19, ratings and quote pending).
 4. **Inert collar mock-up print** (Codex #99, #103-#105): floor clearance, seal, antenna, strap balance, tones at the
    ear, wet and thermal; before any CAD change. Panel is chosen (#138: 1 × P123, 141 mm lid); still open: the Wio's 5 V solar input
-   limit (#103 F1), so pick the clamp/charger path before the lid is frozen.
+   limit (#103 F1). Confirmed too low for the panel: 7.3 V open, ~8.2 V in the cold (OW-15, 2026-12-22). Never connect them directly; pick the clamp/charger path before the lid is frozen.
 
 5. **Safety rules: cue behaviour is parked until hardware** (#135, 2026-12-11). Evidence, models and the tests that
    settle it: `firmware/docs/cue-behaviour-open.md`. Nothing to do now except keep hardware neutral to it. Still to
