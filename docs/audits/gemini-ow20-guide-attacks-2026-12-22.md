@@ -76,7 +76,7 @@
 ## Triage (filled in by the owner or his agent)
 | Finding | Status | Where it went / why |
 |---|---|---|
-| F1 | done 2026-12-23 | the way starts at the cows still to go. Its end stays a point in the new ground: aiming at the middle, on the lane, took twice as long |
+| F1 | done 2026-12-23 | the way starts at the cows still to go. Its end is the middle of the new ground, even on the lane: herds aimed at a point in one half stalled on the second move |
 | F2 | done 2026-12-23 | an escape counts for the whole wait. No cap on retries: the wait grows to 24 h and an alert is raised, while a cap would leave the herd stuck again |
 | F3 | done 2026-12-23 | the alert clears and late or silent cows show again |
 | F4 | done 2026-12-23 | 2 m of room kept on shared ground, for up to 20 min. 5 m kept herds from finishing |

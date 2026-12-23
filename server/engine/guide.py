@@ -210,10 +210,11 @@ def setup(opened: list, destination: list, herd: list[dict], waters: list[dict] 
         own = dest.difference(_poly(current, to))
         if dest.area - own.area > SHARED_MIN_M2 and own.area > SHARED_MIN_M2:
             fresh = own
-    # When a lane splits the new ground in two its middle is on the lane. Aiming there took twice as long as aiming at a
-    # point in the new ground (6 herds, 2026-12-23): cows linger on the lane.
+    # A lane can split the new ground in two. Its middle is then on the lane: still the better goal. Aiming at a point in one
+    # half was quicker on a first move and then stalled the second: 2 of 6 herds finished a rotation, 5 of 6 with the
+    # middle (2026-12-23, tools/planner_move_trial.py --loop --after-min 600).
     middle = fresh.centroid
-    goal = middle if fresh.covers(middle) else fresh.representative_point()
+    goal = middle if dest.covers(middle) else fresh.representative_point()
     pts = _walk(area, (hx, hy), (goal.x, goal.y))
     w = Way(pts)
     proj = lambda pts: [w.along(x, y) for x, y in pts]  # noqa: E731

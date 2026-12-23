@@ -112,7 +112,7 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
      steps carry the extra cost (`server/docs/ranch-planner.md`, "Guide fixes"): look at those first.
   0. **Two stalled moves fixed (2026-12-22).** The demo waited from 2026-12-20 15:48 behind one escape: after giving up nothing guided again. Now it does once the herd has been
      settled for 2 h, doubling each time to 24 h (PROPOSED, Claude). And with a shared water lane the guide had nothing to close (Codex #195). After Gemini's
-     attack (OW-20, five faults fixed 2026-12-23), 5 of 6 simulated herds finish a whole water-lane rotation in 10 h a move; the first version of the fix managed 3 of 6. Still open: cows then crowd the lane and get far too many warnings and pulses (`server/docs/ranch-planner.md`, "Next for Codex", 0).
+     attack (OW-20, five faults fixed 2026-12-23), 7 of 9 simulated herds finish a whole water-lane rotation, given 10 h a move; two stall on the second move. Still open: cows then crowd the lane and get far too many warnings and pulses (`server/docs/ranch-planner.md`, "Next for Codex", 0).
   4. Live warnings per cow-hour rose from ~0.6 to ~2.5 in the 4.3 ha north-east paddock. Cause not checked (grass, size, battery). Job OW-25.
 - Base, before one is trusted at a remote site: the Pi needs a hardware watchdog (job OW-23). The ESP32 base now recovers from hours
   with no engine contact and notices a quiet radio (2026-12-16, host tests only, never on a board). Full list: `base/docs/base-options.md`. The Zephyr host (`firmware/base_host/`)
