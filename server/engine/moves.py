@@ -520,7 +520,7 @@ def _guide_again(conn, plan: dict, now: int) -> bool:
         return False
     if plan.get("gave_up_at") is None:  # gave up before 2026-12-22, when nothing tried again
         plan["gave_up_at"] = plan["last_step"] or plan["begin"]
-    cows = conn.execute("SELECT id, lat, lon, last_fix FROM collar WHERE NOT retired AND group_id IS NULL "
+    cows = conn.execute("SELECT id, lat, lon, last_fix, fence_running FROM collar WHERE NOT retired AND group_id IS NULL "
                         "AND fence_off_at IS NULL ORDER BY id").fetchall()
     if not guide.quiet_again(conn, plan, now, cows, _interval(conn)):
         return False
@@ -529,6 +529,9 @@ def _guide_again(conn, plan: dict, now: int) -> bool:
     plan.update(guide.setup(plan["opened_rings"], plan["destination"], cows, marks.waters(conn), old and old["rings"]))
     plan.update(steps=steps, moved_at=now, guide_since=now, stage="guiding",
                 reason="The herd has settled: guiding again.")
+    # Its "guiding stopped" alert is no longer true, and it was hiding the late and silent ones (OW-20 F3).
+    plan.pop("guide_alert", None)
+    alerts.clear(conn, "move_waiting")
     return True
 
 

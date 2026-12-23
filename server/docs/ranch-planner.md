@@ -107,7 +107,7 @@ The planner is Codex's (owner, 2026-12-21). In order of what a rancher gets from
    paddock: the share of its area within 2 zones of an edge (`area.buffer(-2 * zone)`), shown as a plain label such as "hard on batteries"; rank on it after
    dry stays. `docs/research/collar-energy/geometry.py` has the arithmetic. Show a comparison between drafts, not days of battery: the currents aren't measured (#139).
 2. ~~Any outline in the offline trial~~ Merged (#193). The preview exports the saved perimeter and holes for the offline comparison below.
-3. ~~Every step of a rotation, guided~~ Merged (#195); it found the guide had nothing to close on a shared lane. Fixed 2026-12-22: 3 of 3 rotations complete, 1 of 3 before. Was: `tools/planner_move_trial.py` runs one move on one synthetic layout. Run a whole draft paddock by paddock,
+3. ~~Every step of a rotation, guided~~ Merged (#195); it found the guide had nothing to close on a shared lane. Fixed 2026-12-22 and 23: 5 of 6 herds complete the rotation. Was: `tools/planner_move_trial.py` runs one move on one synthetic layout. Run a whole draft paddock by paddock,
    including the return to the first, and report the step that was slowest or fell back.
 4. **"Finished" but on the lane.** #190 found 4, 6 and 4 of 6 cows still on shared ground when a move finished. Measure how long until they graze ground
    that is only the new paddock's, with and without a water lane, before proposing any rule.

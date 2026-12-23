@@ -268,3 +268,18 @@ def test_shared_lane_leaves_the_back_line_something_to_close():
     a, b = [ring((0, 0), (200, 0), (200, 400), (0, 400))], [ring((200, 0), (400, 0), (400, 400), (200, 400))]
     both = [ring((0, 0), (400, 0), (400, 400), (0, 400))]
     assert guide.setup(both, b, cows, None, a) == guide.setup(both, b, cows)
+
+
+def test_way_points_at_the_new_ground_when_most_of_the_herd_is_there():
+    """OW-20 F1: guiding again with 11 of 12 across aimed the way backwards and it waited for good."""
+    def ring(*pts):
+        return [[-107 + x / 92200, 34 + y / 111320] for x, y in pts]
+
+    old = [ring((0, 0), (200, 0), (200, 180), (400, 180), (400, 220), (200, 220), (200, 400), (0, 400))]
+    new = [ring((200, 0), (400, 0), (400, 400), (200, 400), (200, 220), (0, 220), (0, 180), (200, 180))]
+    opened = [ring((0, 0), (400, 0), (400, 400), (0, 400))]
+    at = [(320 + 4 * i, 100 + 10 * i) for i in range(11)] + [(100, 300)]
+    cows = [dict(id=i, lon=-107 + x / 92200, lat=34 + y / 111320) for i, (x, y) in enumerate(at)]
+    plan = guide.setup(opened, new, cows, None, old)
+    assert plan["shared"] and plan["axis"][0] > .5  # east, toward the new ground
+    assert plan["dest_m"] - plan["start_m"] > 100

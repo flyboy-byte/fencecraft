@@ -31,4 +31,4 @@
 ## Triage (filled in by the owner or his agent)
 | Item | Status | Where it went / why |
 |---|---|---|
-| P123 vs Wio L1 / CN3165 limit sheet | open | hand off with telemetry-builder brief |
+| P123 vs Wio L1 / CN3165 limit sheet | taken | PLAN item 4: the panel can't go straight to the Wio; arrival checks stand. Goes with the telemetry brief |

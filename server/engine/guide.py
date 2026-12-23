@@ -28,7 +28,7 @@ audio escalation and only while heading out):
   paddock has no water marked. The hold it replaces waited for 9 in 10 across, a head count real GPS can't give, and
   it stranded a sandbox move for days (it re-armed after the back had already passed the trough).
 - Giving up isn't the end (2026-12-22: the demo's herd sat 25 h behind one escape). After RETRY_S with every cow heard inside
-  the opened fence, no escape in that time and no run of pulses in the last report, it guides again from the whole opened ground; each further give-up
+  the opened fence, no escape in that time and no run of pulses in the last reports, it guides again from the whole opened ground; each further give-up
   doubles the wait, up to RETRY_MAX_S. (PROPOSED, Claude)
 - Paddocks can share ground (a water lane). The back line then closes up to the new paddock's own ground, not to the
   shared part, which reaches back to the start and left nothing to close (Codex #195). A cow on the shared part is
@@ -59,7 +59,10 @@ from .ingest import when
 BACK_MARGIN_M = 15.0  # plus the warning zone: a report is up to an interval old and the fence lands a report later
 MIN_STEP_M = 10.0
 STALL_S = 6 * 3600
+SETTLED_REPORTS = 3  # no more than PULSE_HOLD pulses in this many reports before guiding again
 RETRY_S, RETRY_MAX_S = 2 * 3600, 24 * 3600  # settle this long after giving up before guiding again (PROPOSED, Claude)
+SHARED_MARGIN_M = 5.0   # room between a cow on shared ground and the ground the final fence takes away (GPS error)
+SHARED_MARGIN_WAIT_S = 3600  # how long to hold out for that room
 SHARED_MIN_M2 = 100.0  # overlap of the old and new paddock that counts as shared ground, not a drawn edge
 PULSE_HOLD = 3
 PULSE_GIVE_UP = 8  # this many in one report, or any escape: open the way again and finish as an ordinary move
@@ -189,9 +192,12 @@ def setup(opened: list, destination: list, herd: list[dict], waters: list[dict] 
     lon0, lat0 = destination[0][0]
     to, _ = _frame(lon0, lat0)
     dest = _poly(destination, to)
-    if herd:
-        hx = sum(to((c["lon"], c["lat"]))[0] for c in herd) / len(herd)
-        hy = sum(to((c["lon"], c["lat"]))[1] for c in herd) / len(herd)
+    # The way starts at the cows still to go. Counting those already there can turn it round: with 11 of 12 across, the
+    # middle of the herd was past the goal and the way pointed back (OW-20 F1).
+    to_go = [c for c in herd if not dest.covers(Point(to((c["lon"], c["lat"]))))] or herd
+    if to_go:
+        hx = sum(to((c["lon"], c["lat"]))[0] for c in to_go) / len(to_go)
+        hy = sum(to((c["lon"], c["lat"]))[1] for c in to_go) / len(to_go)
     else:
         c = _poly(opened, to).centroid
         hx, hy = c.x, c.y
@@ -203,7 +209,9 @@ def setup(opened: list, destination: list, herd: list[dict], waters: list[dict] 
         own = dest.difference(_poly(current, to))
         if dest.area - own.area > SHARED_MIN_M2 and own.area > SHARED_MIN_M2:
             fresh = own
-    goal = fresh.centroid if fresh.covers(fresh.centroid) else fresh.representative_point()
+    # A lane can split the new ground in two. Its middle is then on the lane: a fair goal, unlike a point in one half.
+    middle = fresh.centroid
+    goal = middle if (dest if fresh is not dest else fresh).covers(middle) else fresh.representative_point()
     pts = _walk(area, (hx, hy), (goal.x, goal.y))
     w = Way(pts)
     proj = lambda pts: [w.along(x, y) for x, y in pts]  # noqa: E731
@@ -431,19 +439,19 @@ def step(conn, plan: dict, now: int, cows: list[dict], interval: int) -> dict | 
         _, back = _frame(*plan["origin"])
         # The target/rear calculation already reserves zone + BACK_MARGIN_M along the moving line. This guard
         # adds polygon membership/path safety, not a second clearance requirement in a different direction.
+        # On shared ground nothing above kept room between a cow and the ground about to go (OW-20 F4). Not for ever: a
+        # lane is so narrow that cows standing on it can always be near its edge.
+        roomy = arrived is not None and now - (plan["moved_at"] or plan["begin"]) < SHARED_MARGIN_WAIT_S
         if _contains(plan["destination"], cows, trend, now, interval, to, back,
-                     previous=plan["opened_rings"]):
+                     margin=SHARED_MARGIN_M if roomy else 0, previous=plan["opened_rings"]):
             return {"final": True}
         plan["reason"] = "Waiting for every cow to be safely inside the new paddock before the final fence."
+        _stalled(conn, plan, now)
         return None
     plan["view"]["line_next"] = _across(plan, target) if target > plan["back_m"] else None
     if target - plan["back_m"] < MIN_STEP_M:
-        since = plan["moved_at"] or plan["begin"]
         plan["reason"] = "Waiting for the back of the herd to walk on."
-        if now - since > STALL_S:
-            alerts.raise_alert(conn, "move_waiting", f"Move to {plan['name']}: the back of the herd hasn't moved on "
-                               f"for {STALL_S // 3600} h. Have a look, or finish the move by hand.", t=now)
-            plan["guide_alert"] = True  # moves.advance leaves it open until the next step
+        _stalled(conn, plan, now)
         return None
     rings = _cut(plan, target)
     if rings is None:
@@ -454,6 +462,13 @@ def step(conn, plan: dict, now: int, cows: list[dict], interval: int) -> dict | 
         plan["reason"] = "Waiting: the next fence would leave a cow or her predicted position outside."
         return None
     return {"rings": rings, "back_m": target, "zone_width_m": zone}  # moves._guide records them once sent
+
+
+def _stalled(conn, plan: dict, now: int):
+    if now - (plan["moved_at"] or plan["begin"]) > STALL_S:
+        alerts.raise_alert(conn, "move_waiting", f"Move to {plan['name']}: the back of the herd hasn't moved on "
+                           f"for {STALL_S // 3600} h. Have a look, or finish the move by hand.", t=now)
+        plan["guide_alert"] = True  # moves.advance leaves it open until the next step
 
 
 def quiet_again(conn, plan: dict, now: int, cows: list[dict], interval: int) -> bool:
@@ -469,12 +484,15 @@ def quiet_again(conn, plan: dict, now: int, cows: list[dict], interval: int) -> 
     if not all(area.covers(Point(to((c["lon"], c["lat"])))) for c in cows):
         return False
     ids = [c["id"] for c in cows]
-    # Pulses by the guide's own hold rule, over one report: 30 cows inside a fence have a few in any two hours, and
-    # counting those over RETRY_S kept the live demo waiting (2026-12-22).
+    if sum(c["fence_running"] == plan["open"] for c in cows) < math.ceil(2 / 3 * len(cows)):
+        return False  # some may still run a smaller fence from before it gave up (OW-20 F5)
+    # No escape in the whole wait. Pulses over SETTLED_REPORTS reports: 30 cows inside a fence have a few in any two
+    # hours, and counting those kept the live demo waiting (2026-12-22); one report alone let a herd pulsed three times
+    # in every report pass as settled (OW-20 F5).
     n = conn.execute("SELECT count(*) FILTER (WHERE name='ESCAPE') AS out, "
                      "count(*) FILTER (WHERE name='PULSE' AND time>%s) AS pulses "
                      "FROM event WHERE time>%s AND collar_id = ANY(%s)",
-                     (when(now - interval), when(now - RETRY_S), ids)).fetchone()
+                     (when(now - SETTLED_REPORTS * interval), when(max(since, now - wait)), ids)).fetchone()
     return not n["out"] and n["pulses"] <= PULSE_HOLD
 
 

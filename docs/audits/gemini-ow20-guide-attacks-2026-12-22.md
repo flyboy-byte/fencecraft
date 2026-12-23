@@ -76,8 +76,8 @@
 ## Triage (filled in by the owner or his agent)
 | Finding | Status | Where it went / why |
 |---|---|---|
-| F1 | open | |
-| F2 | open | |
-| F3 | open | |
-| F4 | open | |
-| F5 | open | |
+| F1 | done 2026-12-23 | the way starts at the cows still to go and ends in the middle of the new ground |
+| F2 | done 2026-12-23 | an escape counts for the whole wait. No cap on retries: the wait grows to 24 h and an alert is raised, while a cap would leave the herd stuck again |
+| F3 | done 2026-12-23 | the alert clears and late or silent cows show again |
+| F4 | done 2026-12-23 | 5 m of room kept on shared ground |
+| F5 | done 2026-12-23 | three reports of pulses, and two thirds of the collars on the opened fence |

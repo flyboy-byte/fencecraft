@@ -114,13 +114,18 @@ def test_a_guided_move_that_gave_up_tries_again_once_the_herd_settles(app):
     assert look(gave_up + 7300, lat=34.2)["mode"] == "open"  # cows outside the opened fence
     burst = [feed.event(1000 + k % 3, gave_up + 7500 + k, 3, 20 + k) for k in range(4)]
     assert look(gave_up + 7600, burst)["mode"] == "open"  # four pulses in one report: let them settle
-    plan = look(gave_up + 8200)  # the same four, over a report ago: an ordinary day inside a fence
+    assert look(gave_up + 8200)["mode"] == "open"  # still within three reports
+    plan = look(gave_up + 9400)  # the same four, longer ago: an ordinary day inside a fence
+    assert all(r["cleared"] for r in _move_alerts(app))  # "guiding stopped" isn't true any more
     assert plan["mode"] == "guide" and plan["stage"] == "guiding"
-    plan = look(gave_up + 8900)
+    plan = look(gave_up + 10000)
     assert plan["mode"] == "guide"  # the old escape doesn't end it again
-    plan = look(gave_up + 10300, [feed.event(1001, gave_up + 10200, 1, 40)])  # over two reports since any step
+    plan = look(gave_up + 11300, [feed.event(1001, gave_up + 11200, 1, 40)])  # over two reports since any step
     assert plan["mode"] == "open" and plan["give_ups"] == 2
     assert look(plan["gave_up_at"] + 3 * 3600)["mode"] == "open"  # the second wait is twice as long
+    again = plan["gave_up_at"]
+    look(again + 9000, [feed.event(1001, again + 8900, 1, 41)])  # an escape during the longer wait
+    assert look(again + 4 * 3600 + 100)["mode"] == "open"  # counts for all of it, not only the last 2 h
 
 
 def test_guided_stall_alert_is_one_open_row(app):

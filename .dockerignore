@@ -2,13 +2,10 @@
 **
 !pyproject.toml
 !tools/opcodec/*.py
-!sim/opsim/*.py
-!sim/opsim/ui.html
-!server/engine/*.py
-!server/engine/*.sql
+!sim/opsim/**
+!server/engine/**
 !base/agent/*.py
 !app/web/**
-!firmware/CMakeLists.txt
-!firmware/common/**
-!firmware/sim/**
+!firmware/**
+firmware/build
 **/__pycache__

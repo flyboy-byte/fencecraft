@@ -28,3 +28,16 @@ jobs:
           python -m venv .venv
           .venv/bin/pip install -q -e '.[dev]'
           .venv/bin/pytest -q -m "not db and not native and not browser"
+
+  # The install a rancher follows (docs/first-ranch.md). It was broken for weeks because nothing built the images (2026-12-23).
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [ubuntu-latest, ubuntu-24.04-arm]  # a server, and the Raspberry Pi's kind of processor
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fresh install with a simulated ranch
+        run: tools/install_check.sh

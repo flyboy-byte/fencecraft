@@ -553,7 +553,9 @@ def create_app(settings: Settings) -> FastAPI:
             trained = training.status(conn)
             land = marks.land(conn)
             fit_days = chute.fit_days(conn)
-        return {"ranch_time": now, "collars": collars, "fence": fence, "marks": marked, "barriers": barriers, "paddocks": saved, "lanes": lanes, "move": move, "strip": strip, "rotation": rot,
+            # For the setup checklist: does anything reach a phone? A private simulated ranch has no phones.
+            to_phone = None if isinstance(d, SandboxDatabase) else alerts.phones(conn, settings)
+        return {"phone_alerts": to_phone, "ranch_time": now, "collars": collars, "fence": fence, "marks": marked, "barriers": barriers, "paddocks": saved, "lanes": lanes, "move": move, "strip": strip, "rotation": rot,
                 "training": trained, "groups": herd_groups, "fit_check_days": fit_days,
                 "land": land, "alerts_open": n_alerts,
                 "report_interval_min": cfg["settings"]["report_interval_min"] if cfg else Config(1).report_interval_min,
