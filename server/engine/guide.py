@@ -61,8 +61,9 @@ MIN_STEP_M = 10.0
 STALL_S = 6 * 3600
 SETTLED_REPORTS = 3  # no more than PULSE_HOLD pulses in this many reports before guiding again
 RETRY_S, RETRY_MAX_S = 2 * 3600, 24 * 3600  # settle this long after giving up before guiding again (PROPOSED, Claude)
-SHARED_MARGIN_M = 5.0   # room between a cow on shared ground and the ground the final fence takes away (GPS error)
-SHARED_MARGIN_WAIT_S = 3600  # how long to hold out for that room
+SHARED_MARGIN_M = 2.0   # room between a cow on shared ground and the ground the final fence takes away. 5 m missed
+                        # chances to finish on a 40 m lane, and one herd in six then didn't (2026-12-23)
+SHARED_MARGIN_WAIT_S = 1200  # how long to hold out for that room
 SHARED_MIN_M2 = 100.0  # overlap of the old and new paddock that counts as shared ground, not a drawn edge
 PULSE_HOLD = 3
 PULSE_GIVE_UP = 8  # this many in one report, or any escape: open the way again and finish as an ordinary move
@@ -209,9 +210,10 @@ def setup(opened: list, destination: list, herd: list[dict], waters: list[dict] 
         own = dest.difference(_poly(current, to))
         if dest.area - own.area > SHARED_MIN_M2 and own.area > SHARED_MIN_M2:
             fresh = own
-    # A lane can split the new ground in two. Its middle is then on the lane: a fair goal, unlike a point in one half.
+    # When a lane splits the new ground in two its middle is on the lane. Aiming there took twice as long as aiming at a
+    # point in the new ground (6 herds, 2026-12-23): cows linger on the lane.
     middle = fresh.centroid
-    goal = middle if (dest if fresh is not dest else fresh).covers(middle) else fresh.representative_point()
+    goal = middle if fresh.covers(middle) else fresh.representative_point()
     pts = _walk(area, (hx, hy), (goal.x, goal.y))
     w = Way(pts)
     proj = lambda pts: [w.along(x, y) for x, y in pts]  # noqa: E731
