@@ -44,9 +44,9 @@ widths (30 m) of a fence. The bench numbers say how much that choice costs on ea
 | 1 + 1 | Wio Tracker L1, Heltec T096 | 60 | **In hand 2026-12-23** (owner) |
 | 1 | **INA219 current sensor breakout** (0.1 Ω shunt; the INA226 is the same idea at 4× finer steps) | ~10 | Logs battery current from the base Pi over I2C, `tools/ina219_log.py`. Counts mA and adds up mAh over hours or days |
 | (1) | Nordic Power Profiler Kit II (PPK2), optional | ~97 | Only if a trace needs the shape of a burst or a reliable sleep reading; see below |
-| 2 | 3.7 V LiPo, ~2000 mAh, 2-pin 1.25 mm plug | ~20 | One per board. **Check the polarity against each board's silkscreen first;** cheap packs are often reversed, and the two boards may differ |
-| 1 | 2-pin 1.25 mm pigtails (pack) | ~7 | Battery-to-INA219 and Fluke jumpers without cutting a pack |
-| 2 | Clear plastic food boxes + a 1-gallon water jug | ~5 | Boards on a post in the rain; the jug stands in for a cow's neck beside the antenna |
+| 2 | 3.7 V LiPo, ~2000 mAh. **Plugs differ:** Wio 1.0 mm 2-pin JST (Seeed datasheet; newer batches include a cable to 2 mm), T096 1.25 mm 2-pin | ~20 | One per board. **Check the polarity against each board's silkscreen first;** cheap packs are often reversed, and the two boards may differ |
+| 1 | 2-pin pigtails, 1.0 mm and 1.25 mm (packs) | ~7 | Battery-to-INA219 and Fluke jumpers without cutting a pack |
+| 2 | Printed radio box (`hardware/collar/mockup`) or clear food boxes + a 1-gallon water jug | ~5 | Boards on a post in the rain; the jug stands in for a cow's neck beside the antenna |
 
 **Core total ~$100** with the INA219 (~$195 with a PPK2).
 

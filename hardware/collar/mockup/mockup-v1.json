@@ -65,7 +65,7 @@
   {
    "command": "solid.extrude",
    "params": {
-    "distance": 34.5,
+    "distance": 31.5,
     "operation": "cut",
     "name": "Cavity",
     "targets": [
@@ -77,8 +77,230 @@
    "command": "sketch.create",
    "params": {
     "plane": "XY",
+    "offset": 38.5,
+    "name": "S3 Corner slope 1"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -35.0,
+     -68.0
+    ],
+    "p1": [
+     35.0,
+     68.0
+    ],
+    "radius": 6.5
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 0.5,
+    "operation": "cut",
+    "name": "Corner slope 1",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 39.0,
+    "name": "S4 Corner slope 2"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -35.0,
+     -68.0
+    ],
+    "p1": [
+     35.0,
+     68.0
+    ],
+    "radius": 7.5
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 0.5,
+    "operation": "cut",
+    "name": "Corner slope 2",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 39.5,
+    "name": "S5 Corner slope 3"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -35.0,
+     -68.0
+    ],
+    "p1": [
+     35.0,
+     68.0
+    ],
+    "radius": 8.5
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 0.5,
+    "operation": "cut",
+    "name": "Corner slope 3",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 40.0,
+    "name": "S6 Corner slope 4"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -35.0,
+     -68.0
+    ],
+    "p1": [
+     35.0,
+     68.0
+    ],
+    "radius": 9.5
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 0.5,
+    "operation": "cut",
+    "name": "Corner slope 4",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 40.5,
+    "name": "S7 Corner slope 5"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -35.0,
+     -68.0
+    ],
+    "p1": [
+     35.0,
+     68.0
+    ],
+    "radius": 10.5
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 0.5,
+    "operation": "cut",
+    "name": "Corner slope 5",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 41.0,
+    "name": "S8 Corner slope 6"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -35.0,
+     -68.0
+    ],
+    "p1": [
+     35.0,
+     68.0
+    ],
+    "radius": 11.5
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 0.5,
+    "operation": "cut",
+    "name": "Corner slope 6",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
     "offset": 41.5,
-    "name": "S3 Seal bore"
+    "name": "S9 Seal bore"
    }
   },
   {
@@ -115,7 +337,7 @@
    "params": {
     "plane": "XY",
     "offset": 46.9,
-    "name": "S4 Mouth"
+    "name": "S10 Mouth"
    }
   },
   {
@@ -152,7 +374,7 @@
    "params": {
     "plane": "XY",
     "offset": 54.0,
-    "name": "S5 Lid"
+    "name": "S11 Lid"
    }
   },
   {
@@ -187,7 +409,7 @@
    "params": {
     "plane": "XY",
     "offset": 41.2,
-    "name": "S6 Plug lip"
+    "name": "S12 Plug lip"
    }
   },
   {
@@ -238,7 +460,7 @@
    "params": {
     "plane": "XY",
     "offset": 42.4,
-    "name": "S7 Plug behind the cord"
+    "name": "S13 Plug behind the cord"
    }
   },
   {
@@ -289,7 +511,7 @@
    "params": {
     "plane": "XY",
     "offset": 46.4,
-    "name": "S8 Plug top"
+    "name": "S14 Plug top"
    }
   },
   {
@@ -858,6 +1080,24 @@
    }
   },
   {
+   "command": "solid.box",
+   "params": {
+    "center": [
+     31.5,
+     15.0,
+     9.5
+    ],
+    "length": 9,
+    "width": 6,
+    "height": 7.0,
+    "operation": "join",
+    "name": "Lead boss foot +1",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
    "command": "solid.cylinder",
    "params": {
     "base": [
@@ -902,6 +1142,24 @@
    }
   },
   {
+   "command": "solid.box",
+   "params": {
+    "center": [
+     -31.5,
+     15.0,
+     9.5
+    ],
+    "length": 9,
+    "width": 6,
+    "height": 7.0,
+    "operation": "join",
+    "name": "Lead boss foot -1",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
    "command": "solid.cylinder",
    "params": {
     "base": [
@@ -920,24 +1178,6 @@
     "name": "Lead hole -1",
     "targets": [
      "Base"
-    ]
-   }
-  },
-  {
-   "command": "solid.box",
-   "params": {
-    "center": [
-     0.0,
-     0.0,
-     57.5
-    ],
-    "length": 66.5,
-    "width": 66.5,
-    "height": 3.0,
-    "operation": "cut",
-    "name": "Panel pocket",
-    "targets": [
-     "Lid"
     ]
    }
   },
@@ -1155,16 +1395,14 @@
     "center": [
      -16.450000000000003,
      -7.2,
-     38.35
+     41.35
     ],
     "length": 16.3,
     "width": 3.5999999999999996,
-    "height": 8.5,
-    "operation": "join",
-    "name": "J2 header",
-    "targets": [
-     "BoardProxy"
-    ]
+    "height": 2.5,
+    "operation": "new",
+    "name": "J2Header block",
+    "body_name": "J2Header"
    }
   },
   {

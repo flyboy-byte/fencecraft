@@ -66,7 +66,7 @@ seen their budget). The stepped shape study (`gen_collar_full.py --step`) lowers
 T2 ends at y = 47); T2 sets the rest. Halter's pods-and-bridge look is under a design patent (USD1089882S, per OpenCollar's notes): don't copy it.
 
 ## Next, in order (cheap first)
-1. **Print the dummy box: [mockup/](mockup/README.md)** (2026-12-23), the small seal test piece first. It replaces `cad/top-unit-v0` and `-v1` for any fit test.
+1. **Print the radio box, then the dummy collar: [mockup/](mockup/README.md)** (2026-12-23). It replaces `cad/top-unit-v0` and `-v1` for any fit test.
 2. Measure and weigh the Wio (in hand 2026-12-23) and put its real size in the mock-up.
 3. Add the board's mounts and the cell cradle once the board is measured; draw the counterweight cover.
 4. Ask OpenPasture whether a Starling on their common standard interests them (public communication: owner).
@@ -75,6 +75,6 @@ T2 ends at y = 47); T2 sets the rest. Halter's pods-and-bridge look is under a d
 | Doc | What |
 |---|---|
 | [bom.py](bom.py) | the BOM, sourced line by line |
-| [mockup/](mockup/README.md) | the printable dummy: seal, screws, vent, strap clamps, stand-in parts, test sheet |
+| [mockup/](mockup/README.md) | the printable radio box and dummy collar: seal, screws, vent, strap clamps, stand-in parts, test sheet |
 | `cad/` | the top-unit concept |
 | [../../firmware/gateway/README.md](../../firmware/gateway/README.md) | the base: an off-the-shelf gateway |

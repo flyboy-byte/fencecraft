@@ -1,6 +1,6 @@
 """Inert mock-up of the v1 top unit: the closure, fit and service test the audits asked for (Codex F1/F2, 2026-12-11).
 
-    python gen_mockup.py            # writes mockup-v1.json and coupon.json (SolidCraft command files), prints expected volumes
+    python gen_mockup.py            # writes mockup-v1.json and radio-box.json (SolidCraft command files), prints expected volumes
     python gen_mockup.py --build    # also runs them in SolidCraft: collisions, .sc, .step and print/*.stl (needs solidcraft-cli)
 
 Nothing electrical goes in it. PROPOSED (Claude, 2026-12-23): a plug lid with a 3 mm cord round its edge, held by six M3 screws
@@ -14,6 +14,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+import numpy as np
 from shapely.geometry import box
 
 HERE = Path(__file__).parent
@@ -24,6 +25,7 @@ GAP, GROOVE_D, GROOVE_W = 0.2, 2.05, 4.0    # lid plug to bore, a side; cord gla
 BORE_R = 11.5                               # corner radius at the seal: a 3 mm cord needs a gentle bend
 Z_LIP, Z_G0, Z_G1, Z_LEAD, Z_SCREW = 41.2, 42.4, 46.4, 46.9, 50.0
 LEAD = 0.3                                  # the mouth is this much wider above the seal, so the cord misses the screw holes
+SLOPE = 3.0                                 # height over which the inside corners close in, below the seal
 BACK = 1.5                                  # plastic behind the gland
 
 
@@ -65,14 +67,20 @@ class Build:
 
 
 def closure(b, hx, hy, screws, z_floor, tag="", z_bottom=0.0):
-    """Base with a sealed mouth and its plug lid, for the full unit and for the coupon. Returns expected volumes."""
+    """Base with a sealed mouth and its plug lid, for the full unit and for the small radio box. Returns expected volumes."""
     ix, iy = hx - WALL, hy - WALL
     base, lid = "Base" + tag, "Lid" + tag
     b.slab(base, hx, hy, RC, z_bottom, HB)
-    b.slab(f"Cavity{tag}", ix, iy, RC - WALL, z_floor, Z_LIP + 0.3, "cut", body=base)
+    b.slab(f"Cavity{tag}", ix, iy, RC - WALL, z_floor, Z_LIP + 0.3 - SLOPE, "cut", body=base)
+    steps, v_steps = 6, 0.0  # the corners close in gradually to the seal's gentler bend: no ledge for a home printer to droop
+    for k in range(steps):
+        r = RC - WALL + (BORE_R - RC + WALL) * (k + 1) / steps
+        z = Z_LIP + 0.3 - SLOPE + SLOPE * k / steps
+        b.slab(f"Corner slope {k + 1}{tag}", ix, iy, r, round(z, 3), round(z + SLOPE / steps, 3), "cut", body=base)
+        v_steps += rr(ix, iy, r).area * SLOPE / steps
     b.slab(f"Seal bore{tag}", ix, iy, BORE_R, Z_LIP + 0.3, Z_LEAD, "cut", body=base)
     b.slab(f"Mouth{tag}", ix + LEAD, iy + LEAD, BORE_R + LEAD, Z_LEAD, HB, "cut", body=base)
-    v_base = (rr(hx, hy, RC).area * (HB - z_bottom) - rr(ix, iy, RC - WALL).area * (Z_LIP + 0.3 - z_floor)
+    v_base = (rr(hx, hy, RC).area * (HB - z_bottom) - rr(ix, iy, RC - WALL).area * (Z_LIP + 0.3 - SLOPE - z_floor) - v_steps
               - rr(ix, iy, BORE_R).area * (Z_LEAD - Z_LIP - 0.3) - rr(ix + LEAD, iy + LEAD, BORE_R + LEAD).area * (HB - Z_LEAD))
     px, py, pr = ix - GAP, iy - GAP, BORE_R - GAP
     inner = (px - GROOVE_D - BACK, py - GROOVE_D - BACK, pr - GROOVE_D - BACK)
@@ -106,8 +114,9 @@ def full():
     b.cyl("Vent hole M6", [15, 71.5, 34], [0, -1, 0], 6.4, 5, "cut", "Base")
     for s in (1, -1):
         b.cyl(f"Lead boss {s:+d}", [s * 36, 15, 14], [-s, 0, 0], 11, 9, "join", "Base")
+        b.box(f"Lead boss foot {s:+d}", sorted((s * 36, s * 27)), (12, 18), (FLOOR - 1, 13), "join", "Base")  # or it prints in mid-air
         b.cyl(f"Lead hole {s:+d}", [s * 39, 15, 14], [-s, 0, 0], 5, 13, "cut", "Base")
-    b.box("Panel pocket", (-33.25, 33.25), (-33.25, 33.25), (HB + 2, HB + LID + 1), "cut", "Lid")
+    # No panel pocket: face down on the bed it would be a 66 mm bridge, and the panel's wiring isn't settled. Tape a panel on.
     b.box("Pry slot", (-6, 6), (-72, -68.8), (HB - 1, HB + 1.5), "cut", "Lid")
     for s in (1, -1):
         n = f"ClampBar{'A' if s > 0 else 'B'}"
@@ -121,7 +130,7 @@ def full():
     b.box("Board C6B", (-24, -12.4), (-58.1, -26.1), (z + 4.5, z + 24.5), "join", "BoardProxy")
     # Where the parts really are (board/stimulus_b.kicad_pcb): nothing over 6 mm but the bench header J2, 5 mm clear at the corners.
     b.box("Board top parts", (-28, 28), (-60, 0.5), (z + 26.1, z + 32.1), "join", "BoardProxy")
-    b.box("J2 header", (-24.6, -8.3), (-9, -5.4), (z + 26.1, z + 34.6), "join", "BoardProxy")
+    b.box("J2Header", (-24.6, -8.3), (-9, -5.4), (z + 32.1, z + 34.6), "new")  # not printed: the board stand-in prints flat on its top without it
     b.box("T2Proxy", (-22.5, 22.5), (3, 48), (z, z + 45), "new")
     b.box("T2 pocket for weight", (-20.5, 20.5), (5, 46), (z + 2, z + 46), "cut", "T2Proxy")
     b.cyl("CellA", [20, -67, 16.3], [0, 1, 0], 18.4, 65, "new")
@@ -130,15 +139,47 @@ def full():
     return b
 
 
-def coupon():
+def radio():
+    """The first print (owner, 2026-12-23): a small box with the same seal, for the Wio or the T096 on a bench or a fence post.
+    Battery on the floor, board on a tray above it, LoRa antenna out of the end, GPS antenna under the lid."""
     b = Build()
-    closure(b, 27, 27, (0,), 32.0, " C", z_bottom=29.0)  # 3 mm floor, just deep enough for a paper towel
-    b.cyl("Test port", [0, 28, 37], [0, -1, 0], 6.4, 5, "cut", "Base C")
+    closure(b, 36.5, 38.5, (-18, 18), 14.0, " R", z_bottom=11.0)
+    for sx in (1, -1):
+        for sy in (1, -1):
+            b.box(f"Tray post {sx:+d}{sy:+d}", sorted((sx * 34.1, sx * 27)), sorted((sy * 36.1, sy * 29)), (13, 33), "join", "Base R")
+        b.box(f"Ear {sx:+d}", sorted((sx * 35, sx * 49)), (-11, 11), (11, 15), "join", "Base R")
+        for y in (-6, 6):
+            b.cyl(f"Ear hole {sx:+d} {y}", [sx * 43, y, 10], [0, 0, 1], 5, 6, "cut", "Base R")
+    b.cyl("Antenna hole (RP-SMA bulkhead)", [-13, 40, 25], [0, -1, 0], 6.6, 6, "cut", "Base R")
+    b.cyl("Vent hole M6 R", [13, 40, 25], [0, -1, 0], 6.4, 6, "cut", "Base R")
+    b.slab("Tray", 33, 35, 12, 33, 35)
+    b.box("Cable slot", (-14, 14), (27, 36), (32, 36), "cut", "Tray")
+    for x in (-29, -15, 11, 25):  # cable ties: outside a board 52 mm wide, or outside one 25 mm wide
+        for y in (-20, -2, 16):
+            b.box(f"Tie slot {x} {y}", (x, x + 4), (y, y + 2), (32, 36), "cut", "Tray")
+    b.box("WioRadio", (-25.4, 25.4), (-31, 21), (36, 51), "new")          # 50.8 x 52 from Seeed's drawing; 15 tall is a guess
+    b.cyl("CellRadio", [-32.5, -17, 23.5], [1, 0, 0], 18.4, 65, "new")   # a bare 18650, or a pouch up to 65 x 40 x 18
     return b
 
 
 PRINT = {"mockup-v1": {"base": ["Base"], "lid": ["Lid"], "clamp-bars": ["ClampBarA", "ClampBarB"], "stand-in-board": ["BoardProxy"],
-                       "stand-in-t2": ["T2Proxy"]}, "coupon": {"coupon-base": ["Base C"], "coupon-lid": ["Lid C"]}}
+                       "stand-in-t2": ["T2Proxy"]}, "radio-box": {"radio-base": ["Base R"], "radio-lid": ["Lid R"], "radio-tray": ["Tray"]}}
+
+
+FLIP = ("lid", "radio-lid", "stand-in-board")  # printed upside down: their flat face is on top
+
+
+def lay_on_bed(path, flip):
+    """Turn a part the way it prints and put it on z = 0, centred, so the slicer needs nothing done to it."""
+    raw = path.read_bytes()
+    n = int.from_bytes(raw[80:84], "little")
+    tri = np.frombuffer(raw[84:], dtype=np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]), count=n).copy()
+    if flip:  # half a turn about X: a rotation, so the surface keeps its right side out
+        tri["v"] *= (1, -1, -1)
+        tri["n"] *= (1, -1, -1)
+    lo, hi = tri["v"].reshape(-1, 3).min(0), tri["v"].reshape(-1, 3).max(0)
+    tri["v"] -= ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2])
+    path.write_bytes(raw[:84] + tri.tobytes())
 
 
 def build(name):
@@ -154,6 +195,14 @@ def build(name):
                         "--out", str(HERE / f"{name}.step")], input=json.dumps(script), text=True, capture_output=True)
     if r.returncode:
         sys.exit(r.stderr[-1500:])
+    if name == "radio-box":  # nothing may show outside the rounded corners (the tray posts did, 2026-12-23)
+        raw = (HERE / "print" / "radio-base.stl").read_bytes()
+        v = np.frombuffer(raw[84:], dtype=np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]))["v"].reshape(-1, 3)
+        above = v[v[:, 2] > 15.01]
+        out_by = np.hypot(np.maximum(np.abs(above[:, 0]) - 28.5, 0), np.maximum(np.abs(above[:, 1]) - 30.5, 0)).max() - RC
+        assert out_by < 0.05, f"something sticks {out_by:.2f} mm out of the radio box"
+    for part in PRINT[name]:
+        lay_on_bed(HERE / "print" / f"{part}.stl", part in FLIP)
     results = json.loads(out.read_text())
     results = results if isinstance(results, list) else results["results"]
     clash = [(i["a"], i["b"], round(i["volume_mm3"], 2)) for x in results for i in ((x.get("result") or x).get("interferences") or [])]
@@ -164,7 +213,7 @@ def build(name):
 
 
 if __name__ == "__main__":
-    for name, b in (("mockup-v1", full()), ("coupon", coupon())):
+    for name, b in (("mockup-v1", full()), ("radio-box", radio())):
         (HERE / f"{name}.json").write_text(json.dumps({"about": __doc__.split("\n")[0], "commands": b.cmds}, indent=1))
         print(name, len(b.cmds), "commands")
     print(f"cord area {math.pi * CORD**2 / 4:.2f} mm2 in a gland of {GROOVE_W * (GROOVE_D + GAP):.2f} ({math.pi * CORD**2 / 4 / GROOVE_W / (GROOVE_D + GAP):.0%} full)")

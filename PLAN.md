@@ -69,8 +69,8 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
    sim says N·Ae 40-60 may do (`hardware/stimulus/docs/t2-core-2026-12-10.md`), so the stolen part is bigger than needed. Test sheet written
    2026-12-12: `hardware/stimulus/docs/t2-energiser-reference.md` (Fluke-only ratio, core and output; leakage needs the LCR meter).
    Quotes, if the owner says go: maker spec `hardware/stimulus/docs/t2-spec.md`, Alibaba step by step and one message per kind of maker `hardware/stimulus/docs/t2-rfq.md` ([Tianwang](hardware/stimulus/audit/t2-quotes/tianwang-ee57.md) supplied TW-G-EE57 data, owner sent follow-up 2026-12-19, ratings and quote pending).
-4. **Dummy collar box: drawn 2026-12-23, ready to print** ([hardware/collar/mockup](hardware/collar/mockup/README.md), PROPOSED Claude). Plug lid with a 3 mm cord, six side screws, vent, wire exits, strap clamps, stand-in
-   parts, same 75 × 141 × 58 mm. Print the small seal test piece first, then the box; seven tests in its README. Drawing it found that the restyled case with 14 mm corners can't hold its parts, and
+4. **Radio box, then dummy collar box: drawn 2026-12-23, ready to print on the owner's Ender 3 S1 Pro in HT-PLA Pro** ([hardware/collar/mockup](hardware/collar/mockup/README.md), PROPOSED Claude). Plug lid with a 3 mm cord, six side screws, vent, wire exits, strap clamps, stand-in
+   parts, same 75 × 141 × 58 mm. The radio box comes first (owner's idea): same seal, less cord, and it houses the Wio or T096 for GPS and range day. Tests in its README. Drawing it found that the restyled case with 14 mm corners can't hold its parts, and
    that the pulse board's J1 opens into the transformer (use J2 on v1). Still open before the lid is final: the solar input. The panel gives 7.3 V open, ~8.2 V in the cold, and the Wio takes 5 V
    (OW-15): never connect them directly; ways to join them are job OW-48.
 
