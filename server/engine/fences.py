@@ -13,7 +13,7 @@ from opcodec import (DG_CONFIG, DG_FENCE, MAX_EXCL, MAX_VERTS, MT_CONFIG, MT_FEN
                      FenceSpec)
 
 from . import marks
-from .db import get_meta, ranch_now
+from .db import get_meta, ranch_now, set_meta
 from .ingest import CONFIG_RETRY_KEY
 
 MAX_FRAMES = 64       # what the base radio holds for one download (BaseRadio::kMaxGroupFrames)
@@ -226,6 +226,23 @@ def promote(conn, version: int):
                  "(SELECT id FROM collar WHERE group_id IS NOT NULL)")
 
 
+# After a restore (deploy/restore.sh, OW-37) the newest fence on record is as old as the backup, and the herd may have moved
+# since. Sending it would leave cows outside their fence, where a collar gives no cue. So the engine sends collars nothing
+# and no move runs by itself until the owner sends the herd a fence. Meanwhile the base goes on with what it already had.
+RESTORED_KEY = "restored"   # {"at": when, "fence": held?, "config": number to skip?}
+RESTORED_SKIP = 1000        # fence and setting numbers used after the backup are unknown: start well past them
+
+
+def held(conn) -> dict | None:
+    plan = get_meta(conn, RESTORED_KEY)
+    return plan if plan and plan.get("fence") else None
+
+
+def refuse_held(conn):
+    if held(conn):
+        raise Invalid(["this ranch was restored from a backup: first send the herd the fence it is in now"])
+
+
 def _free_version(conn, last: int, now: int) -> int:
     """The next 16-bit fence number nothing still depends on (F20, Codex #62): not a collar's own or group fence, not
     one a collar says it is running, not one waiting to switch on, not the herd's current one."""
@@ -272,7 +289,10 @@ def create(conn, inclusion, exclusions, zone_w: float, active_from: int | None, 
     if not now - MAX_LEAD_S <= active_from <= now + MAX_LEAD_S:
         raise Invalid(["the start time must be within 30 days"])
     last = conn.execute("SELECT version FROM fence ORDER BY seq DESC LIMIT 1").fetchone()
-    version = _free_version(conn, last["version"] if last else 0, now)
+    restored = held(conn)
+    if restored and collars is not None:
+        refuse_held(conn)
+    version = _free_version(conn, (last["version"] if last else 0) + (RESTORED_SKIP if restored else 0), now)
     placed = positions(conn)
     if collars is not None:
         collars = sorted(set(collars))
@@ -307,6 +327,8 @@ def create(conn, inclusion, exclusions, zone_w: float, active_from: int | None, 
                      "(SELECT id FROM collar WHERE group_id IS NOT NULL)")
     else:
         assign(conn, version, collars, now)
+    if restored:  # the owner has said where the herd is: carry on as usual
+        set_meta(conn, RESTORED_KEY, {**restored, "fence": False})
     return {"version": version, "warnings": warnings, "active_from": active_from}
 
 
@@ -355,6 +377,10 @@ def set_config(conn, settings: dict, private: bool = False) -> int:
     conn.execute("SELECT pg_advisory_xact_lock(%s)", (0x4F52,))
     last = conn.execute("SELECT version FROM config ORDER BY seq DESC LIMIT 1").fetchone()
     version = last["version"] % 65535 + 1 if last else 2  # collars start on 1, the built-in defaults
+    restored = get_meta(conn, RESTORED_KEY) or {}
+    if restored.get("config"):
+        version = (version + RESTORED_SKIP) % 65535 + 1
+        set_meta(conn, RESTORED_KEY, {**restored, "config": False})
     cfg = Config(version, **{**settings, "training": int(settings["training"])})
     if not 0 <= cfg.ttl_q <= 255:
         raise Invalid(["ttl_q must be 0-255"])

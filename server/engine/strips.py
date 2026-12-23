@@ -132,6 +132,7 @@ def _send(conn, plan: dict, now: int, accept: bool) -> dict:
 
 def start(conn, body: StripIn) -> dict:
     moves.lock(conn)
+    fences.refuse_held(conn)
     if moves.running(conn):
         raise fences.Invalid(["a move is under way: finish or cancel it first"])
     saved = paddocks.get(conn, body.paddock_id)

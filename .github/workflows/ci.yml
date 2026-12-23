@@ -41,3 +41,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fresh install with a simulated ranch
         run: tools/install_check.sh
+
+  # The server dies and is rebuilt from last night's backup; no collar may go back to the older fence (OW-37).
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Destroy a simulated ranch's server and restore it
+        run: tools/restore_check.sh

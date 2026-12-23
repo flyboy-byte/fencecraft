@@ -93,6 +93,7 @@ def _pending_collars(conn, plan: dict, roster: list[dict]) -> list[dict]:
 
 def start(conn) -> dict:
     moves.lock(conn)
+    fences.refuse_held(conn)
     if active(conn):
         return status(conn)
     move = moves.running(conn) or {}

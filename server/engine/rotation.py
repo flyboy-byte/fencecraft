@@ -115,6 +115,7 @@ def status(conn) -> dict | None:
 
 def start(conn, body: RotationIn) -> dict:
     moves.lock(conn)
+    fences.refuse_held(conn)
     known = {r["id"] for r in conn.execute("SELECT id FROM paddock WHERE NOT archived").fetchall()}
     if any(s.paddock_id not in known for s in body.steps):
         raise HTTPException(404, "a paddock in the plan is missing or archived")

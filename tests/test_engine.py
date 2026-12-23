@@ -1203,3 +1203,32 @@ def test_drawn_fence_names_only_positions_needing_review(app):
     assert 760 < rows[1001]["distance_m"] < 800
     assert (result["inside"], result["outside"], result["uncertain"]) == (2, 2, 1)
     assert not app.get("/api/fences", headers=h).json()
+
+
+def test_after_a_restore_collars_keep_their_fence_until_the_owner_sends_one(app):
+    """OW-37: the fence on record is as old as the backup. Sending it would leave a moved herd outside its fence, uncued."""
+    from engine.db import set_meta
+    h, feed = login(app), Feed(app)
+    feed.send(feed.status(1000, T0))
+    old = app.post("/api/fences", json={"inclusion": square(), "accept_warnings": True}, headers=h).json()["version"]
+    pad = app.post("/api/paddocks", json={"name": "New", "inclusion": square(d=0.0035)}, headers=h).json()["id"]
+    app.post("/api/config", json={"audio_scale_s": 10, "level": 1, "training": False, "report_interval_min": 5, "fix_interval_min": 5}, headers=h)
+    with app.app.state.db.connection() as conn:
+        set_meta(conn, fences.RESTORED_KEY, {"at": 5, "fence": True, "config": True})
+        setting = fences.current_config(conn)["version"]
+    assert app.get("/api/agent/downlinks", headers=AGENT).status_code == 503  # the base keeps the list it has
+    assert app.get("/api/state", headers=h).json()["restored"] == 5
+    for path, body in (("move", {"paddock_id": pad, "accept_warnings": True}), ("training/start", {}),
+                       ("strip", {"paddock_id": pad, "heading": "N", "step_m": 50, "every_h": 24, "accept_warnings": True})):
+        r = app.post(f"/api/{path}", json=body, headers=h)
+        assert r.status_code == 422 and "restored from a backup" in r.text, (path, r.text)
+    app.app.state.run_jobs(app.app.state.db)
+    feed.send(feed.status(1000, T0 + 600, fence=old + 1))  # on a fence sent after the backup
+    new = app.post(f"/api/paddocks/{pad}/send", json={"accept_warnings": True}, headers=h).json()["version"]
+    assert new > old + 900  # a number no collar can already hold with another shape
+    got = app.get("/api/agent/downlinks", headers=AGENT).json()
+    assert [i["tag"] for i in got["items"] if i["group"] == DG_FENCE] == [new]
+    assert app.get("/api/state", headers=h).json()["restored"] is None
+    assert app.post("/api/config", json={"audio_scale_s": 10, "level": 1, "training": False, "report_interval_min": 10,
+                                         "fix_interval_min": 5}, headers=h).json()["version"] > setting + 900
+    assert app.post("/api/fences", json={"inclusion": square(), "accept_warnings": True}, headers=h).json()["version"] == new + 1

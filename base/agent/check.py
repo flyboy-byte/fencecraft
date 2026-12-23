@@ -106,6 +106,8 @@ async def engine(url: str, token: str, transport=None) -> list[tuple[bool, str]]
         if r.status_code == 200:
             n = len({i["collar"] for i in r.json().get("items", [])})
             return out + [(True, f"Token accepted. {n} collar{'' if n == 1 else 's'} with something waiting to be sent.")]
+        if r.status_code == 503:
+            return out + [(True, "Token accepted. The ranch was restored from a backup and is waiting for its owner to send the herd a fence.")]
         why = {401: "The engine refused the token. Copy OP_AGENT_TOKEN from the engine's .env, with no spaces or quotes.",
                403: "The token is for another base station. Check OP_EXTRA_BASES on the engine."}
         return out + [(False, why.get(r.status_code, f"The engine answered {r.status_code} to the token."))]

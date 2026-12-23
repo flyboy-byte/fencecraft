@@ -112,4 +112,17 @@ fence round the herd, then the **training week** (Herd tab), sound only at first
 | "Fence not on every collar" | Normal for 1-2 report intervals (10-20 min). After that, look for the collar's last contact |
 | Lost the app password | It is in `deploy/.env` on the server |
 
-**Backups:** `deploy/backup.sh /some/folder` every night, and copy them off the machine. **Updates:** `git pull`, then the same `up -d --build`.
+## If the server dies
+**Before:** run `deploy/backup.sh /some/folder` every night and copy the files off the machine. Copy `deploy/.env` once too, somewhere private: it holds the passwords.
+
+**After,** on the new machine, from `fencecraft/deploy`:
+1. Clone as in part 1 and put the old `.env` back. (No copy? Run `./make-env.sh`, then give the base the new `OP_AGENT_TOKEN`.)
+2. `./restore.sh /some/folder/openpasture-....dump`
+3. If the server's address changed, change `OP_ENGINE_URL` on the base.
+4. Open the app. It asks **Where is the herd now?** Under Fence, send the herd the paddock it is in **today**, not the one in the backup.
+5. Check groups and the collar settings: they are as they were at the backup.
+
+Collars go on fencing the whole time. Until step 4 the engine sends them nothing and no move or rotation runs, because the backup's fence may be one the herd has left, and a cow outside her
+fence gets no warning. Anything that happened between the backup and the crash is lost, except what the base hadn't sent yet. Tried with a simulated herd: `tools/restore_check.sh`.
+
+**Updates:** `git pull`, then the same `up -d --build`.

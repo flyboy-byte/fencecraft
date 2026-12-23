@@ -295,6 +295,10 @@ const app = {
         () => openSetup(this), h("div", {class: "bar"}, h("i", {style: `flex:${setup.done};background:var(--accent)`}),
           h("i", {style: `flex:${setup.steps.length - setup.done}`})));
     }
+    if (this.state.restored) {
+      head = main("Restored from a backup", "Where is the herd now?", "Collars keep the fence they have. Nothing new is sent and no move runs until you send the herd a fence.",
+        () => this.setTab("fence"));
+    }
     // The fence is still reaching collars while the herd sits in a paddock: say so as a chip.
     const delivering = !walking && home && (readiness?.remaining || readiness?.pending);
     const chip = (cls, text, onclick) => h("button", {class: cls, onclick}, text);

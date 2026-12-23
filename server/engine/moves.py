@@ -306,6 +306,7 @@ def history(conn, since: int) -> list[dict]:
 def start(conn, body: MoveIn) -> dict:
     """Send the opened fence. Returns the move, or {"needs_confirmation": warnings}."""
     lock(conn)
+    fences.refuse_held(conn)
     if running(conn):
         raise HTTPException(409, "finish or cancel the current move first")
     if body.report_min or body.lag_report_min:

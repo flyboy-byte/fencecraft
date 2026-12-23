@@ -179,6 +179,7 @@ and gives a cow left behind her own closing fence instead of waiting for her. No
 |---|---|
 | Cancel before it starts | everyone gets the old fence again (as a new version) |
 | Cancel after | everyone keeps the fence they have (opened, or the guided move's latest) |
+| Restored from a backup | collars keep the fence they have; nothing is sent and no move, strip, rotation or training runs until the owner sends the herd a fence |
 | A guided move gave up (an escape, or a run of pulses) | the opened fence goes back; once the herd has been settled for 2 h it guides again by itself, waiting twice as long after each further try, up to 24 h |
 | Close now | everyone gets the new paddock at once; anyone outside gets no cues until she walks in |
 | A different fence is sent | the move stops |

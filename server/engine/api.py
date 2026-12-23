@@ -151,10 +151,11 @@ def create_app(settings: Settings) -> FastAPI:
         db.upgrade_behind()
         purge = time.monotonic() >= state["research_prune_at"]
         with db.connection() as conn:
-            moves.advance(conn)
-            strips.advance(conn)
-            rotation.advance(conn)
-            training.advance(conn)
+            if not fences.held(conn):  # restored from a backup: nothing moves by itself until the owner sends a fence
+                moves.advance(conn)
+                strips.advance(conn)
+                rotation.advance(conn)
+                training.advance(conn)
             alerts.tick(conn, settings, time.time(), station_ids=stations.tokens if stations.routes else None,
                         routes=stations.routes)
             if settings.public:
@@ -384,8 +385,11 @@ def create_app(settings: Settings) -> FastAPI:
             state["rev"] += 1
         return {"acked": acked}
 
-    def downlink_state(d: Database, station: str) -> str:
+    def downlink_state(d: Database, station: str) -> str | None:
+        """What the base should be sending, or None to leave it with what it has (fences.held: after a restore)."""
         with d.connection() as conn:
+            if fences.held(conn):
+                return None
             return json.dumps({"type": "downlinks", **stations.downlinks(station, fences.desired_downlinks(conn))}, sort_keys=True)
 
     # The same state as the WebSocket, for a base that polls: a cellular modem's HTTP client can't hold a socket open,
@@ -393,6 +397,8 @@ def create_app(settings: Settings) -> FastAPI:
     @app.get("/api/agent/downlinks")
     def agent_downlinks(request: Request, station: str = Depends(agent), d: Database = Depends(db)):
         text = downlink_state(d, station)
+        if text is None:  # a polling base keeps its list on any error
+            raise HTTPException(503, "restored from a backup: waiting for the owner to send the herd a fence")
         tag = '"' + hashlib.sha256(text.encode()).hexdigest()[:32] + '"'
         if request.headers.get("if-none-match") == tag:
             return Response(status_code=304, headers={"ETag": tag})
@@ -416,7 +422,7 @@ def create_app(settings: Settings) -> FastAPI:
                 if state["rev"] != rev or time.monotonic() - at > 10:  # the clock alone can change the answer
                     rev, at = state["rev"], time.monotonic()
                     text = await asyncio.to_thread(current)
-                    if text != sent:
+                    if text is not None and text != sent:
                         await ws.send_text(text)
                         sent = text
                 await asyncio.sleep(1)
@@ -554,8 +560,9 @@ def create_app(settings: Settings) -> FastAPI:
             land = marks.land(conn)
             fit_days = chute.fit_days(conn)
             # For the setup checklist: does anything reach a phone? A private simulated ranch has no phones.
+            restored = fences.held(conn)
             to_phone = None if isinstance(d, SandboxDatabase) else alerts.phones(conn, settings)
-        return {"phone_alerts": to_phone, "ranch_time": now, "collars": collars, "fence": fence, "marks": marked, "barriers": barriers, "paddocks": saved, "lanes": lanes, "move": move, "strip": strip, "rotation": rot,
+        return {"restored": restored and restored["at"], "phone_alerts": to_phone, "ranch_time": now, "collars": collars, "fence": fence, "marks": marked, "barriers": barriers, "paddocks": saved, "lanes": lanes, "move": move, "strip": strip, "rotation": rot,
                 "training": trained, "groups": herd_groups, "fit_check_days": fit_days,
                 "land": land, "alerts_open": n_alerts,
                 "report_interval_min": cfg["settings"]["report_interval_min"] if cfg else Config(1).report_interval_min,
