@@ -41,7 +41,7 @@ widths (30 m) of a fence. The bench numbers say how much that choice costs on ea
 ## What to buy
 | Qty | Item | ~$ | Why |
 |---|---|---|---|
-| 1 + 1 | Wio Tracker L1, Heltec T096 | 60 | **Ordered 2026-12-15** (owner) |
+| 1 + 1 | Wio Tracker L1, Heltec T096 | 60 | **In hand 2026-12-23** (owner) |
 | 1 | **INA219 current sensor breakout** (0.1 Ω shunt; the INA226 is the same idea at 4× finer steps) | ~10 | Logs battery current from the base Pi over I2C, `tools/ina219_log.py`. Counts mA and adds up mAh over hours or days |
 | (1) | Nordic Power Profiler Kit II (PPK2), optional | ~97 | Only if a trace needs the shape of a burst or a reliable sleep reading; see below |
 | 2 | 3.7 V LiPo, ~2000 mAh, 2-pin 1.25 mm plug | ~20 | One per board. **Check the polarity against each board's silkscreen first;** cheap packs are often reversed, and the two boards may differ |

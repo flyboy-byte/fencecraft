@@ -3,6 +3,7 @@ fault. It changes nothing: the radio gets a ping (or, if it was never set up, "i
 from __future__ import annotations
 
 import asyncio
+import grp
 import os
 import re
 import time
@@ -39,8 +40,13 @@ async def radio(url: str, wait_s: float = 3.0) -> tuple[bool, str]:
     try:
         link = await open_link(url)
     except PermissionError:
-        return False, (f"Not allowed to open {url}. Add this user to the port's group (sudo usermod -aG dialout $USER, then log in "
-                       "again), or set OP_SERIAL_GID with Docker.")
+        try:
+            gid = os.stat(url).st_gid  # dialout on Debian and a Pi, uucp on Arch
+            group = grp.getgrgid(gid).gr_name
+        except (OSError, KeyError):
+            gid, group = 20, "dialout"
+        return False, (f"Not allowed to open {url}. Add this user to the port's group (sudo usermod -aG {group} $USER, then log in "
+                       f"again), or set OP_SERIAL_GID={gid} with Docker.")
     except Exception as e:  # termios.error is not an OSError
         return False, f"Can't open the radio at {url}: {e}"
     if url.startswith("udp://"):

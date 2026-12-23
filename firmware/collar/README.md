@@ -1,7 +1,7 @@
 # The collar on a real board
 
 The collar core (`firmware/common`, the same code the host tests and the simulator run) built for the Seeed Wio Tracker
-L1 under Zephyr (#51, #101; ROADMAP Phase 2). Built 2026-12-04; **never run on hardware** (no board bought, #104) and
+L1 under Zephyr (#51, #101; ROADMAP Phase 2). Built 2026-12-04; **never run on hardware** (a Wio and a T096 are in hand since 2026-12-23) and
 not yet run in Renode.
 
 ## Build it

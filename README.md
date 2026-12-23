@@ -56,7 +56,7 @@ What actually runs, versus what is only designed. Feature by feature: [app/docs/
 | 🚧 | **Hybrid pulse stage** | A research prototype, separate from v1: a kV trigger coil breaks the hair and the store delivers, no output transformer. Both boards routed clean; not ordered ([hardware/hybrid](hardware/hybrid/README.md)) |
 | 🚧 | **Whole-collar design** | Drawn in CAD and rendered (picture below): top unit with a solar lid and two cells, strap loop, electrodes, counterweight. Sizes are estimates; **nothing is built** |
 | 🚧 | **Phone collar app** | An Android app that runs the collar firmware or logs GPS on a phone ([app/android](app/android/)); released, not yet installed on a phone |
-| ❌ | **Collar hardware** | Board chosen (Seeed Wio Tracker L1). A Wio and a Heltec T096 were ordered 2026-12-15 to measure GPS current and radio range; the firmware builds for both |
+| ❌ | **Collar hardware** | Board chosen (Seeed Wio Tracker L1). A Wio and a Heltec T096 are in hand (2026-12-23), not tested yet: GPS current and radio range come first; the firmware builds for both |
 | ❌ | **Bench, field or animal tests** | None |
 
 <p align="center">
