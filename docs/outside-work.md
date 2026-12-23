@@ -100,7 +100,7 @@ Touches: `docs/research/` or `docs/audits/`, a new file each. Fit: ChatGPT, Gemi
 | **OW-12** | M | web | **FCC import and test-lab rules** for our boards, and what changing the antenna does | `docs/business/business-and-regulation-scope.md` §1, `docs/audits/gemini-direction-and-gaps-2026-12-22.md` F6 | dated official sources, and one page of questions for a test lab |
 | **OW-44** | M | web | **Grazing records a conservation office will accept** (NRCS, EQIP) | `server/engine/paddocks.py` (`record`), the grazing CSV in the app | the official forms linked, each field matched to what we have, and what is missing |
 | **OW-17** | S | none | **The vet's one page:** fit, snagging, skin checks, when to stop | `SPEC.md` §7, `firmware/docs/collar-fit-scope.md`, `docs/research/collar-fit/README.md` | one printable page that separates planned hardware from tested features and leaves the answers to the vet. No trial instructions |
-| **OW-49** | M | web, CAD viewer | **Would this case print and seal?** Walls, seal groove, screw bosses, strap slot, for nylon powder printing | `hardware/collar/README.md`, `hardware/collar/cad/top-unit-v1.step` | a marked list against a print service's published limits, worst first. No CAD changes |
+| **OW-49** | M | web, CAD viewer | **Would this case print and seal?** Attack the plug lid: cord squeeze at real print tolerances, long walls bowing between screws, nylon powder limits | `hardware/collar/mockup/README.md`, `mockup-v1.step` beside it | a marked list against a print service's published limits and a seal maker's groove guide, worst first. Is a flat gasket really ruled out? No CAD changes |
 
 ## Private: security
 | Job | Size | Needs | What | Start at | Done when |

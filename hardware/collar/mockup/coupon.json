@@ -1,0 +1,485 @@
+{
+ "about": "Inert mock-up of the v1 top unit: the closure, fit and service test the audits asked for (Codex F1/F2, 2026-12-11).",
+ "commands": [
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 29.0,
+    "name": "S1 Base C"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -27,
+     -27
+    ],
+    "p1": [
+     27,
+     27
+    ],
+    "radius": 8.0
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 25.0,
+    "operation": "new",
+    "name": "Base C block",
+    "body_name": "Base C"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 32.0,
+    "name": "S2 Cavity C"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -24.5,
+     -24.5
+    ],
+    "p1": [
+     24.5,
+     24.5
+    ],
+    "radius": 5.5
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 9.5,
+    "operation": "cut",
+    "name": "Cavity C",
+    "targets": [
+     "Base C"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 41.5,
+    "name": "S3 Seal bore C"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -24.5,
+     -24.5
+    ],
+    "p1": [
+     24.5,
+     24.5
+    ],
+    "radius": 11.5
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 5.4,
+    "operation": "cut",
+    "name": "Seal bore C",
+    "targets": [
+     "Base C"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 46.9,
+    "name": "S4 Mouth C"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -24.8,
+     -24.8
+    ],
+    "p1": [
+     24.8,
+     24.8
+    ],
+    "radius": 11.8
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 7.1,
+    "operation": "cut",
+    "name": "Mouth C",
+    "targets": [
+     "Base C"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 54.0,
+    "name": "S5 Lid C"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -27,
+     -27
+    ],
+    "p1": [
+     27,
+     27
+    ],
+    "radius": 8.0
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 4.0,
+    "operation": "new",
+    "name": "Lid C block",
+    "body_name": "Lid C"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 41.2,
+    "name": "S6 Plug lip C"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -24.3,
+     -24.3
+    ],
+    "p1": [
+     24.3,
+     24.3
+    ],
+    "radius": 11.3
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -20.75,
+     -20.75
+    ],
+    "p1": [
+     20.75,
+     20.75
+    ],
+    "radius": 7.75
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 1.2,
+    "operation": "join",
+    "name": "Plug lip C",
+    "targets": [
+     "Lid C"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 42.4,
+    "name": "S7 Plug behind the cord C"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -22.25,
+     -22.25
+    ],
+    "p1": [
+     22.25,
+     22.25
+    ],
+    "radius": 9.25
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -20.75,
+     -20.75
+    ],
+    "p1": [
+     20.75,
+     20.75
+    ],
+    "radius": 7.75
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 4.0,
+    "operation": "join",
+    "name": "Plug behind the cord C",
+    "targets": [
+     "Lid C"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 46.4,
+    "name": "S8 Plug top C"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -24.3,
+     -24.3
+    ],
+    "p1": [
+     24.3,
+     24.3
+    ],
+    "radius": 11.3
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -20.75,
+     -20.75
+    ],
+    "p1": [
+     20.75,
+     20.75
+    ],
+    "radius": 7.75
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 7.6,
+    "operation": "join",
+    "name": "Plug top C",
+    "targets": [
+     "Lid C"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "center": [
+     19.325,
+     0.0,
+     50.0
+    ],
+    "length": 3.8500000000000014,
+    "width": 11.0,
+    "height": 8.0,
+    "operation": "join",
+    "name": "Insert pad C +x y0",
+    "targets": [
+     "Lid C"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     25.3,
+     0,
+     50.0
+    ],
+    "axis": [
+     -1,
+     0,
+     0
+    ],
+    "diameter": 4.0,
+    "height": 7.0,
+    "operation": "cut",
+    "name": "Insert hole C +x y0",
+    "targets": [
+     "Lid C"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     28,
+     0,
+     50.0
+    ],
+    "axis": [
+     -1,
+     0,
+     0
+    ],
+    "diameter": 3.4,
+    "height": 4.5,
+    "operation": "cut",
+    "name": "Screw hole C +x y0",
+    "targets": [
+     "Base C"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "center": [
+     -19.325,
+     0.0,
+     50.0
+    ],
+    "length": 3.8500000000000014,
+    "width": 11.0,
+    "height": 8.0,
+    "operation": "join",
+    "name": "Insert pad C -x y0",
+    "targets": [
+     "Lid C"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -25.3,
+     0,
+     50.0
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "diameter": 4.0,
+    "height": 7.0,
+    "operation": "cut",
+    "name": "Insert hole C -x y0",
+    "targets": [
+     "Lid C"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -28,
+     0,
+     50.0
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "diameter": 3.4,
+    "height": 4.5,
+    "operation": "cut",
+    "name": "Screw hole C -x y0",
+    "targets": [
+     "Base C"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0,
+     28,
+     37
+    ],
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "diameter": 6.4,
+    "height": 5,
+    "operation": "cut",
+    "name": "Test port",
+    "targets": [
+     "Base C"
+    ]
+   }
+  }
+ ]
+}

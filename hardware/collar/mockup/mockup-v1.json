@@ -1,0 +1,1261 @@
+{
+ "about": "Inert mock-up of the v1 top unit: the closure, fit and service test the audits asked for (Codex F1/F2, 2026-12-11).",
+ "commands": [
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 0.0,
+    "name": "S1 Base"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -37.5,
+     -70.5
+    ],
+    "p1": [
+     37.5,
+     70.5
+    ],
+    "radius": 8.0
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 54.0,
+    "operation": "new",
+    "name": "Base block",
+    "body_name": "Base"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 7.0,
+    "name": "S2 Cavity"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -35.0,
+     -68.0
+    ],
+    "p1": [
+     35.0,
+     68.0
+    ],
+    "radius": 5.5
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 34.5,
+    "operation": "cut",
+    "name": "Cavity",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 41.5,
+    "name": "S3 Seal bore"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -35.0,
+     -68.0
+    ],
+    "p1": [
+     35.0,
+     68.0
+    ],
+    "radius": 11.5
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 5.4,
+    "operation": "cut",
+    "name": "Seal bore",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 46.9,
+    "name": "S4 Mouth"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -35.3,
+     -68.3
+    ],
+    "p1": [
+     35.3,
+     68.3
+    ],
+    "radius": 11.8
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 7.1,
+    "operation": "cut",
+    "name": "Mouth",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 54.0,
+    "name": "S5 Lid"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -37.5,
+     -70.5
+    ],
+    "p1": [
+     37.5,
+     70.5
+    ],
+    "radius": 8.0
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 4.0,
+    "operation": "new",
+    "name": "Lid block",
+    "body_name": "Lid"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 41.2,
+    "name": "S6 Plug lip"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -34.8,
+     -67.8
+    ],
+    "p1": [
+     34.8,
+     67.8
+    ],
+    "radius": 11.3
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -31.25,
+     -64.25
+    ],
+    "p1": [
+     31.25,
+     64.25
+    ],
+    "radius": 7.75
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 1.2,
+    "operation": "join",
+    "name": "Plug lip",
+    "targets": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 42.4,
+    "name": "S7 Plug behind the cord"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -32.75,
+     -65.75
+    ],
+    "p1": [
+     32.75,
+     65.75
+    ],
+    "radius": 9.25
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -31.25,
+     -64.25
+    ],
+    "p1": [
+     31.25,
+     64.25
+    ],
+    "radius": 7.75
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 4.0,
+    "operation": "join",
+    "name": "Plug behind the cord",
+    "targets": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 46.4,
+    "name": "S8 Plug top"
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -34.8,
+     -67.8
+    ],
+    "p1": [
+     34.8,
+     67.8
+    ],
+    "radius": 11.3
+   }
+  },
+  {
+   "command": "sketch.rectangle.rounded",
+   "params": {
+    "p0": [
+     -31.25,
+     -64.25
+    ],
+    "p1": [
+     31.25,
+     64.25
+    ],
+    "radius": 7.75
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 7.6,
+    "operation": "join",
+    "name": "Plug top",
+    "targets": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "center": [
+     29.825,
+     -45.0,
+     50.0
+    ],
+    "length": 3.8500000000000014,
+    "width": 11.0,
+    "height": 8.0,
+    "operation": "join",
+    "name": "Insert pad +x y-45",
+    "targets": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     35.8,
+     -45,
+     50.0
+    ],
+    "axis": [
+     -1,
+     0,
+     0
+    ],
+    "diameter": 4.0,
+    "height": 7.0,
+    "operation": "cut",
+    "name": "Insert hole +x y-45",
+    "targets": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     38.5,
+     -45,
+     50.0
+    ],
+    "axis": [
+     -1,
+     0,
+     0
+    ],
+    "diameter": 3.4,
+    "height": 4.5,
+    "operation": "cut",
+    "name": "Screw hole +x y-45",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "center": [
+     29.825,
+     0.0,
+     50.0
+    ],
+    "length": 3.8500000000000014,
+    "width": 11.0,
+    "height": 8.0,
+    "operation": "join",
+    "name": "Insert pad +x y0",
+    "targets": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     35.8,
+     0,
+     50.0
+    ],
+    "axis": [
+     -1,
+     0,
+     0
+    ],
+    "diameter": 4.0,
+    "height": 7.0,
+    "operation": "cut",
+    "name": "Insert hole +x y0",
+    "targets": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     38.5,
+     0,
+     50.0
+    ],
+    "axis": [
+     -1,
+     0,
+     0
+    ],
+    "diameter": 3.4,
+    "height": 4.5,
+    "operation": "cut",
+    "name": "Screw hole +x y0",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "center": [
+     29.825,
+     45.0,
+     50.0
+    ],
+    "length": 3.8500000000000014,
+    "width": 11.0,
+    "height": 8.0,
+    "operation": "join",
+    "name": "Insert pad +x y45",
+    "targets": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     35.8,
+     45,
+     50.0
+    ],
+    "axis": [
+     -1,
+     0,
+     0
+    ],
+    "diameter": 4.0,
+    "height": 7.0,
+    "operation": "cut",
+    "name": "Insert hole +x y45",
+    "targets": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     38.5,
+     45,
+     50.0
+    ],
+    "axis": [
+     -1,
+     0,
+     0
+    ],
+    "diameter": 3.4,
+    "height": 4.5,
+    "operation": "cut",
+    "name": "Screw hole +x y45",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "center": [
+     -29.825,
+     -45.0,
+     50.0
+    ],
+    "length": 3.8500000000000014,
+    "width": 11.0,
+    "height": 8.0,
+    "operation": "join",
+    "name": "Insert pad -x y-45",
+    "targets": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -35.8,
+     -45,
+     50.0
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "diameter": 4.0,
+    "height": 7.0,
+    "operation": "cut",
+    "name": "Insert hole -x y-45",
+    "targets": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -38.5,
+     -45,
+     50.0
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "diameter": 3.4,
+    "height": 4.5,
+    "operation": "cut",
+    "name": "Screw hole -x y-45",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "center": [
+     -29.825,
+     0.0,
+     50.0
+    ],
+    "length": 3.8500000000000014,
+    "width": 11.0,
+    "height": 8.0,
+    "operation": "join",
+    "name": "Insert pad -x y0",
+    "targets": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -35.8,
+     0,
+     50.0
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "diameter": 4.0,
+    "height": 7.0,
+    "operation": "cut",
+    "name": "Insert hole -x y0",
+    "targets": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -38.5,
+     0,
+     50.0
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "diameter": 3.4,
+    "height": 4.5,
+    "operation": "cut",
+    "name": "Screw hole -x y0",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "center": [
+     -29.825,
+     45.0,
+     50.0
+    ],
+    "length": 3.8500000000000014,
+    "width": 11.0,
+    "height": 8.0,
+    "operation": "join",
+    "name": "Insert pad -x y45",
+    "targets": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -35.8,
+     45,
+     50.0
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "diameter": 4.0,
+    "height": 7.0,
+    "operation": "cut",
+    "name": "Insert hole -x y45",
+    "targets": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -38.5,
+     45,
+     50.0
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "diameter": 3.4,
+    "height": 4.5,
+    "operation": "cut",
+    "name": "Screw hole -x y45",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "center": [
+     0.0,
+     0.0,
+     1.75
+    ],
+    "length": 78,
+    "width": 46.0,
+    "height": 5.5,
+    "operation": "cut",
+    "name": "Strap channel",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -30,
+     -28,
+     -1
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "diameter": 4.0,
+    "height": 6.5,
+    "operation": "cut",
+    "name": "Clamp insert -30 -28",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -30,
+     28,
+     -1
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "diameter": 4.0,
+    "height": 6.5,
+    "operation": "cut",
+    "name": "Clamp insert -30 28",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     30,
+     -28,
+     -1
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "diameter": 4.0,
+    "height": 6.5,
+    "operation": "cut",
+    "name": "Clamp insert 30 -28",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     30,
+     28,
+     -1
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "diameter": 4.0,
+    "height": 6.5,
+    "operation": "cut",
+    "name": "Clamp insert 30 28",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     15,
+     71.5,
+     34
+    ],
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "diameter": 6.4,
+    "height": 5,
+    "operation": "cut",
+    "name": "Vent hole M6",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     36,
+     15,
+     14
+    ],
+    "axis": [
+     -1,
+     0,
+     0
+    ],
+    "diameter": 11,
+    "height": 9,
+    "operation": "join",
+    "name": "Lead boss +1",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     39,
+     15,
+     14
+    ],
+    "axis": [
+     -1,
+     0,
+     0
+    ],
+    "diameter": 5,
+    "height": 13,
+    "operation": "cut",
+    "name": "Lead hole +1",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -36,
+     15,
+     14
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "diameter": 11,
+    "height": 9,
+    "operation": "join",
+    "name": "Lead boss -1",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -39,
+     15,
+     14
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "diameter": 5,
+    "height": 13,
+    "operation": "cut",
+    "name": "Lead hole -1",
+    "targets": [
+     "Base"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "center": [
+     0.0,
+     0.0,
+     57.5
+    ],
+    "length": 66.5,
+    "width": 66.5,
+    "height": 3.0,
+    "operation": "cut",
+    "name": "Panel pocket",
+    "targets": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "center": [
+     0.0,
+     -70.4,
+     54.25
+    ],
+    "length": 12,
+    "width": 3.200000000000003,
+    "height": 2.5,
+    "operation": "cut",
+    "name": "Pry slot",
+    "targets": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "center": [
+     30.0,
+     0.0,
+     -1.5
+    ],
+    "length": 10,
+    "width": 66,
+    "height": 3,
+    "operation": "new",
+    "name": "ClampBarA block",
+    "body_name": "ClampBarA"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     30,
+     -28,
+     -4
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "diameter": 3.4,
+    "height": 5,
+    "operation": "cut",
+    "name": "ClampBarA hole -28",
+    "targets": [
+     "ClampBarA"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     30,
+     28,
+     -4
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "diameter": 3.4,
+    "height": 5,
+    "operation": "cut",
+    "name": "ClampBarA hole 28",
+    "targets": [
+     "ClampBarA"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "center": [
+     -30.0,
+     0.0,
+     -1.5
+    ],
+    "length": 10,
+    "width": 66,
+    "height": 3,
+    "operation": "new",
+    "name": "ClampBarB block",
+    "body_name": "ClampBarB"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -30,
+     -28,
+     -4
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "diameter": 3.4,
+    "height": 5,
+    "operation": "cut",
+    "name": "ClampBarB hole -28",
+    "targets": [
+     "ClampBarB"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -30,
+     28,
+     -4
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "diameter": 3.4,
+    "height": 5,
+    "operation": "cut",
+    "name": "ClampBarB hole 28",
+    "targets": [
+     "ClampBarB"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "center": [
+     0.0,
+     -31.5,
+     33.3
+    ],
+    "length": 60,
+    "width": 68.0,
+    "height": 1.6000000000000014,
+    "operation": "new",
+    "name": "BoardProxy block",
+    "body_name": "BoardProxy"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "center": [
+     2.5500000000000003,
+     -42.1,
+     20.25
+    ],
+    "length": 15.5,
+    "width": 32.0,
+    "height": 24.5,
+    "operation": "join",
+    "name": "Board C6",
+    "targets": [
+     "BoardProxy"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "center": [
+     -18.2,
+     -42.1,
+     22.5
+    ],
+    "length": 11.6,
+    "width": 32.0,
+    "height": 20.0,
+    "operation": "join",
+    "name": "Board C6B",
+    "targets": [
+     "BoardProxy"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "center": [
+     0.0,
+     -29.75,
+     37.1
+    ],
+    "length": 56,
+    "width": 60.5,
+    "height": 6.0,
+    "operation": "join",
+    "name": "Board top parts",
+    "targets": [
+     "BoardProxy"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "center": [
+     -16.450000000000003,
+     -7.2,
+     38.35
+    ],
+    "length": 16.3,
+    "width": 3.5999999999999996,
+    "height": 8.5,
+    "operation": "join",
+    "name": "J2 header",
+    "targets": [
+     "BoardProxy"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "center": [
+     0.0,
+     25.5,
+     30.5
+    ],
+    "length": 45.0,
+    "width": 45,
+    "height": 45.0,
+    "operation": "new",
+    "name": "T2Proxy block",
+    "body_name": "T2Proxy"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "center": [
+     0.0,
+     25.5,
+     32.0
+    ],
+    "length": 41.0,
+    "width": 41,
+    "height": 44.0,
+    "operation": "cut",
+    "name": "T2 pocket for weight",
+    "targets": [
+     "T2Proxy"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     20,
+     -67,
+     16.3
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "diameter": 18.4,
+    "height": 65,
+    "operation": "new",
+    "name": "CellA block",
+    "body_name": "CellA"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -32.5,
+     57.7,
+     16.3
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "diameter": 18.4,
+    "height": 65,
+    "operation": "new",
+    "name": "CellB block",
+    "body_name": "CellB"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "center": [
+     0.0,
+     -33.0,
+     48.1
+    ],
+    "length": 55.0,
+    "width": 55.0,
+    "height": 8.0,
+    "operation": "new",
+    "name": "WioEnvelope block",
+    "body_name": "WioEnvelope"
+   }
+  }
+ ]
+}

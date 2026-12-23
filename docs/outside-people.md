@@ -39,7 +39,7 @@ Start with PLAN's "Collar power" paragraph. Keep the pulse board out of it. Late
 | **High-voltage or pulse-power engineer** | Insulation, stored energy, single faults, what happens if the switch fails on | v1's bench numbers exist; **always before an animal wears a pulse** | a few hours; not quoted |
 | Transformer maker | T2, wound and insulation-tested | the owner's energiser is measured (#137) | not quoted; job OW-28 finds a range |
 | Repair shop, school or makerspace with a scope and a high-voltage probe | The real pulse shape. The owner dropped this test on 2026-12-09; listed in case borrowed gear changes that | he wants it back, and v1 fires into a dummy load | often free |
-| 3D-print service | The dummy collar in nylon | the solar input is settled; job OW-49 has read the CAD | not quoted |
+| 3D-print service | The dummy collar in nylon | the seal test piece has passed; job OW-49 has read the CAD | not quoted |
 | FCC test lab | Pre-scan, then approval | the collar board is chosen | $3,000-15,000 full, $2,000-8,000 modular, per a sourcing blog (`docs/research/regulatory-and-ip.md`) |
 | Patent attorney; agricultural attorney; insurance broker | Freedom to operate; fence law and terms; liability | the pulse works and someone outside friends would get a collar | not quoted |
 

@@ -38,7 +38,7 @@ CAD: `cad/top-unit-v0.sc` (SolidCraft, parametric: `L`, `W`, `Hb`, `wall`, `rc`,
 ## Whole collar, 2026-12-11 (concept, PROPOSED Claude)
 The v1 top unit (#128) worn: strap loop, Monil-style electrode bars on the strap's inner face, curved steel counterweight
 under the throat, a buckle, and a stand-in neck. The housing was restyled the same day (owner: the plain box looked bad): 14 mm
-plan corners, a lid inset 2 mm, rounded lid edge, three-dot mark. Same 75 x 141 x 58 mm and same internals; it is still a
+plan corners, a lid inset 2 mm, rounded lid edge, three-dot mark. Same 75 x 141 x 58 mm. **The internals don't fit it** (2026-12-23): with 14 mm corners the end cell and the pulse board each stick over 2 mm into the wall. It is still a
 large slab, and size is the bigger lever than styling. `cad/collar-v1-full.sc` / `.step` (collar only), `cad/collar-v1-full.json`
 (adds the neck, for the worn picture), generator `cad/gen_collar_full.py`. Pictures in `renders/`: `collar-v1-iso`,
 `-unit`, `-worn`, `-inside` (see-through).
@@ -66,8 +66,8 @@ seen their budget). The stepped shape study (`gen_collar_full.py --step`) lowers
 T2 ends at y = 47); T2 sets the rest. Halter's pods-and-bridge look is under a design patent (USD1089882S, per OpenCollar's notes): don't copy it.
 
 ## Next, in order (cheap first)
-1. Buy one Wio L1 Lite ($28.90) when the owner says: measure the board, weigh it, confirm the solar fix. (Purchase: owner.)
-2. Print the base and lid (any printer; PETG/ASA for a fit test) and check the strap channel on a real strap.
+1. **Print the dummy box: [mockup/](mockup/README.md)** (2026-12-23), the small seal test piece first. It replaces `cad/top-unit-v0` and `-v1` for any fit test.
+2. Measure and weigh the Wio (in hand 2026-12-23) and put its real size in the mock-up.
 3. Add the board's mounts and the cell cradle once the board is measured; draw the counterweight cover.
 4. Ask OpenPasture whether a Starling on their common standard interests them (public communication: owner).
 
@@ -75,5 +75,6 @@ T2 ends at y = 47); T2 sets the rest. Halter's pods-and-bridge look is under a d
 | Doc | What |
 |---|---|
 | [bom.py](bom.py) | the BOM, sourced line by line |
+| [mockup/](mockup/README.md) | the printable dummy: seal, screws, vent, strap clamps, stand-in parts, test sheet |
 | `cad/` | the top-unit concept |
 | [../../firmware/gateway/README.md](../../firmware/gateway/README.md) | the base: an off-the-shelf gateway |

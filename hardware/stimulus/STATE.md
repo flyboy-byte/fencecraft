@@ -47,6 +47,7 @@ back here with the date and why. Exit conditions PROPOSED (Claude): stage 3 = fa
 - Time is fine, board orders are not (2026-12-10): reason longer, order once.
 
 ## Open
+- **J1 can't be used in the collar as laid out** (mock-up, 2026-12-23): it opens toward T2, 0.5 mm away. v1: wire the Wio to J2 (same six signals, faces up). Next letter: J1 facing up or on another edge.
 - **T1 winding capacitance** (pre-mortem PM-3): 40 pF in sim never reaches 312 V; only a board shows it.
 - CP2 HIT sim still 0.5 Ω (NOTE). (`pinmap.csv` has HIT and the Wio pads since A4, 2026-12-11.)
 - Wio pads (02, 29, 09, 10) INFERRED from Seeed's drawing: verify on a Wio in hand.
