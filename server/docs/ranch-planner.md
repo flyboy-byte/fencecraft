@@ -19,10 +19,15 @@ valid trial radius. Limit hubs to 10% of the pasture and keep the full circle in
 With the trough near a corner the wedges get too narrow and the preview says so.
 Orange means no marked water beyond the warning zone plus 2.5 m on the rounded collar shape.
 This planner check does not change manually drawn fences or rotation policy.
-The phone can also try a straight shared water lane across dry strips. This is common ground in every
-saved paddock, not a temporary move lane. Try a half-width of the zone plus 5 m and at most 10% of the
-pasture (proposed defaults). Reject disconnected lanes, holes in the lane and invalid transitions.
-Blue ground stays open. Exclusive acres and optional head-days per acre omit this shared ground.
+
+**Try a shared lane to water** is off by default. With this option, each saved paddock includes the same
+blue rectangle. It reaches the inner edges of the two end strips and extends farther only to give the
+trough at least half a lane width of clearance. The whole rectangle must fit inside the usable ground,
+clear of keep-outs, and take up at most 10% of the pasture. If it cannot fit, the planner skips that
+option. The original strips have equal area, but their exclusive acres can differ. The acreage and
+head-days per acre for each stay exclude the blue ground. Existing paddocks and temporary move lanes
+are unchanged.
+
 These are geometry and grazing load figures, not a forage estimate. Ranking prefers fewer dry stays,
 then less ground near boundaries, fewer warnings and fewer shared acres.
 
@@ -99,19 +104,62 @@ From `tools/ranch_moves.py` on the 2026-12-16 pull. Simulated cows, collar-repor
 ## Next for Codex (PROPOSED, Claude, 2026-12-21)
 The planner is Codex's (owner, 2026-12-21). In order of what a rancher gets from it; each stands alone.
 
-0. **First: cows stuck on the water lane (2026-12-22).** `tools/planner_move_trial.py --loop --after-min 600`, 6 cows, seeds 1-3: in the last two moves of each rotation
-   nearly every cow ended on the lane and took 690-1,390 warnings and 23-38 pulses in 10 h (the whole herd). Same with the guide as it was before that day, so it is the lane: half-width
-   is the zone plus 5 m, so almost all of it is warning zone. Find the width, or the layout, where they don't; until then the app warns on lane drafts. This takes in piece 4.
+0. **Shared water lane, cue exposure (OW-5).** See [the rotation trial](#water-lane-rotation-trial).
+   A completed move can still leave the herd on shared ground. Follow-up in piece 4.
 1. ~~Battery cost of a layout~~ Merged (#192). GPS is about 99 % of a simulated collar's energy, and it stays on whenever a cow is within 2 warning zones of a line
    (`need_continuous_gnss`, `gnss_mode` 1). So narrow strips and wedges drain collars, and the planner can say so before anyone saves one. Per
    paddock: the share of its area within 2 zones of an edge (`area.buffer(-2 * zone)`), shown as a plain label such as "hard on batteries"; rank on it after
    dry stays. `docs/research/collar-energy/geometry.py` has the arithmetic. Show a comparison between drafts, not days of battery: the currents aren't measured (#139).
 2. ~~Any outline in the offline trial~~ Merged (#193). The preview exports the saved perimeter and holes for the offline comparison below.
-3. ~~Every step of a rotation, guided~~ Merged (#195); it found the guide had nothing to close on a shared lane. Fixed 2026-12-22 and 23: 7 of 9 herds complete the rotation (seeds 1-9; 4 and 9 stall on the second move). Judge changes on whole rotations: short single moves pointed the wrong way. Was: `tools/planner_move_trial.py` runs one move on one synthetic layout. Run a whole draft paddock by paddock,
+3. ~~Every step of a rotation, guided~~ Merged (#195); it found the guide had nothing to close on a shared lane. With the 2026-12-22 and 23 guide fixes and the original narrow lane, 7 of 9 herds completed the rotation (seeds 1-9; 4 and 9 stall on the second move). Judge changes on whole rotations: short single moves pointed the wrong way. Was: `tools/planner_move_trial.py` runs one move on one synthetic layout. Run a whole draft paddock by paddock,
    including the return to the first, and report the step that was slowest or fell back.
 4. **"Finished" but on the lane.** #190 found 4, 6 and 4 of 6 cows still on shared ground when a move finished. Measure how long until they graze ground
    that is only the new paddock's, with and without a water lane, before proposing any rule.
 5. **Gates and real fences in the route:** when the next paddock lies across a physical fence, name the gate to open, or say there is none.
+
+## Water lane rotation trial
+
+**PROPOSED (Codex)** Use the warning width plus 55 m on each side of the centre line.
+With a 15 m zone this leaves 110 m between the two warning zones instead of 10 m.
+The 890 × 490 m trial outline allows a width of about 147 m under the 10% cap when the lane spans
+only the middle third. The trial uses 140 m. This tests length and width together.
+
+**RAN** Compare `e81e943` with this change using a disposable PostGIS server and the host firmware simulator.
+
+```sh
+python tools/planner_move_trial.py --loop --cows 6 --after-min 600 --seeds 1 2 3 4 5 6 7 8 9
+```
+
+Each seed keeps one herd through west → middle → east → west. Each leg includes ten hours from the
+request, even if the engine finishes early. An unfinished leg stops that run. Count full rotations
+only where both versions completed. Shared ground is the intersection of the departing and arriving
+paddocks at each ten-hour check. A cow can appear at each of the three checks.
+
+**RAN** All nine herds completed the shorter, wider layout. The original stopped on the second leg
+for seeds 4 and 9. Neither layout fell back to open mode. The table counts warnings / pulses for
+the entire six-cow herd over three ten-hour legs. The two stalled runs have no comparable total.
+
+| Seed | Original 40 m lane | Shorter 140 m lane |
+|---|---:|---:|
+| 1 | 2081 / 68 | 67 / 5 |
+| 2 | 1725 / 41 | 66 / 4 |
+| 3 | 794 / 39 | 59 / 7 |
+| 4 | stalled at 2 | 24 / 3 |
+| 5 | 2641 / 75 | 80 / 5 |
+| 6 | 2420 / 88 | 67 / 5 |
+| 7 | 2155 / 57 | 38 / 3 |
+| 8 | 2039 / 68 | 40 / 3 |
+| 9 | stalled at 2 | 38 / 3 |
+| Same seven completed seeds | 13,855 / 436 | 417 / 32 |
+
+**RAN** Warnings fell 97% and pulses fell 93% on the matched rotations. Cows still lingered on
+the lane. Of 126 cow observations at the ends of those legs, 87 were on shared ground before
+and 117 after. Counting each cow once per leg, we saw 63 of 126 reach exclusive destination
+ground at least once before the change and 69 after, sampled once a minute. Neither measure establishes grazing.
+Across all nine new runs, all 54 cows were on the lane at the end of the second leg.
+
+**UNCHECKED** The trial does not establish an optimal width, grazing on exclusive ground or results
+on real cattle. A wider lane also puts more ground in the shared count.
 
 ## Compare layouts offline
 
