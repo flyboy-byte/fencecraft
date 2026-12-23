@@ -36,7 +36,7 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
   for an LTE base; the final remote board stays open. **Next: the owner checks the LTE band at the pasture, then buys one**
   ([bench plan](base/docs/lilygo-bench.md)). The work to carry on while the boards ship
   (owner: "the board ideas and research are valid and very important"). An ESP32 base with LTE is in `firmware/base_esp32/`.
-- **Hardware is active (#133).** Pulse board v1 **ordered 2026-12-15** (JLCPCB, 5 assembled, $228.38 paid; LCSC loose parts WM2612150302, $31.09). Placement approved 2026-12-21, in production. LCSC parts shipped 2026-12-16; no shipping notice for the boards, the Wio or the T096 as of 2026-12-22.
+- **Hardware is active (#133).** Pulse board v1 **ordered 2026-12-15** (JLCPCB, 5 assembled, $228.38 paid; LCSC loose parts WM2612150302, $31.09). Placement approved 2026-12-21, in production. 2026-12-23: bare boards made and past JLC's electrical test, assembly at setup, JLC's estimate to finish 2026-12-24 05:00 (their page's time). LCSC parts reached Hong Kong airport 2026-12-21, USPS for the last leg. No shipping notice for the Wio or the T096.
 - **Pulse board v1** (collar size, file letter B): released to `hardware/stimulus/fab/B/` at `d5a124e` (PR #117's fixes, then the logo on the back silkscreen), **ordered 2026-12-15**.
   Manufacturing data checked; an experimental bench build; full voltage unproven until T1's winding capacitance is
   measured on a real board. Readiness table: `hardware/stimulus/docs/readiness-v1.md`. Room state: `hardware/stimulus/STATE.md`.
