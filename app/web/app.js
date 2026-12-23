@@ -1,4 +1,4 @@
-import { KINDS, api, fenceReadiness, h, icon, kind, sandboxPage, session, setDayOne, setLoggedOut, toast, when } from "./ui.js";
+import { KINDS, api, fenceReadiness, h, icon, insideCount, kind, sandboxPage, session, setDayOne, setLoggedOut, toast, when } from "./ui.js";
 import { openSandboxSettings } from "./sandbox-settings.js";
 import { RanchMap } from "./map.js";
 import { FenceTab } from "./fence.js";
@@ -250,13 +250,12 @@ const app = {
     if (area.hidden) return;
     const {collars, ranch_time: now, report_interval_min: interval, fence, alerts_open: alerts} = this.state;
     const counts = {out: 0, attention: 0, quiet: 0};
-    let total = 0;
     for (const collar of collars) {
-      if (collar.retired) continue;
-      total++;
+      if (collar.retired || collar.spare) continue;
       const status = kind(collar, now, interval);
       if (Object.hasOwn(counts, status)) counts[status]++;
     }
+    const known = insideCount(collars, now, interval);
     // One headline: the move under way, else where the herd is and what's next, else the fence.
     const main = (eyebrow, title, sub, onclick, bar = null) => h("button", {class: "brief-main", onclick,
       "aria-label": `${eyebrow}: ${title}`},
@@ -304,7 +303,8 @@ const app = {
       counts.out && chip("bad", `${counts.out} outside`, () => this.openHerd("out")),
       counts.attention && chip("check", plural(counts.attention, "collar to check", "collars to check"), () => this.openHerd("attention")),
       counts.quiet && chip("quiet", `${counts.quiet} not heard`, () => this.openHerd("quiet")),
-      !counts.out && !counts.attention && !counts.quiet && total > 0 && chip("ok", `All ${total} inside`, () => this.setTab("herd")),
+      known.waiting > 0 && chip("quiet", `${known.waiting} not located yet`, () => this.setTab("herd")),
+      known.total > 0 && known.inside === known.total && chip("ok", `All ${known.total} inside`, () => this.setTab("herd")),
       delivering && chip("warn", readiness.label, () => this.openDelivery(readiness.delivery.version)),
       setup?.fenced && chip("quiet", `Set up: ${setup.next.label}`, () => openSetup(this)),
       alerts > 0 && chip("warn", plural(alerts, "alert", "alerts"), () => this.setTab("alerts")),

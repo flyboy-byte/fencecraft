@@ -198,7 +198,17 @@ export function kind(c, now, interval) {
   if (c.state === 5 && !(c.flags & FLAG.gps)) return "gps";
   if (c.state === 5 && !c.fence_running) return "nofence";  // a new collar: its first fence is on the way
   if (c.state === 5) return "attention";
+  // Heard, but no status or no position yet (a collar's first minutes): nothing says where she is (#203).
+  if (c.last_status === null || c.lat === null) return c.lat === null ? "gps" : "nofence";
   return "ok";
+}
+
+// "Inside" only for cows the ranch really knows about: not spares, not cows taken off the fence, not a collar still
+// waiting for its first position or fence (#203: the map said "All 30 inside" with 23 never located).
+export function insideCount(collars, now, interval) {
+  const kinds = collars.filter((c) => !c.retired && !c.spare).map((c) => kind(c, now, interval)).filter((k) => k !== "off");
+  return { total: kinds.length, inside: kinds.filter((k) => k === "ok" || k === "cued").length,
+    waiting: kinds.filter((k) => k === "gps" || k === "nofence").length };
 }
 // The firmware's own cut-offs (limits.hpp): no pulses under BATT_PULSE_MIN; after a low-battery stop, back at BATT_BACK.
 const BATT_PULSE_MIN = 15, BATT_BACK = 13;

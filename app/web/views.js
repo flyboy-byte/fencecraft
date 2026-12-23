@@ -1,5 +1,5 @@
 // The alerts, herd and "more" tabs, and the animal sheet over the map.
-import { ALERT_TITLES, FLAG, KINDS, LEARNED_HELP, ago, api, attentionReason, choose, downloadRanchFile, h, icon, kind, fenceModeLabel, offFenceStatus, pulseAvailability, sandboxPage, toast, viewOnly, when, whenExact } from "./ui.js";
+import { ALERT_TITLES, FLAG, KINDS, LEARNED_HELP, ago, api, attentionReason, insideCount, choose, downloadRanchFile, h, icon, kind, fenceModeLabel, offFenceStatus, pulseAvailability, sandboxPage, toast, viewOnly, when, whenExact } from "./ui.js";
 import { bars } from "./chart.js";
 import { weeklyReport } from "./report.js";
 import { moveFenceLabel, movePositionLabel, moveSummary, needsMoveCheck } from "./move.js";
@@ -26,7 +26,8 @@ function summaryCard(app, animals, from) {
   const low = animals.filter((a) => a.batt_min !== null && a.batt_min < 20);
   const collars = app.state.collars.filter((c) => !c.retired && !c.spare);
   const count = (k) => collars.filter((c) => kind(c, now, app.state.report_interval_min) === k).length;
-  const out = count("out"), quiet = count("quiet");
+  const out = count("out"), quiet = count("quiet"), known = insideCount(collars, now, app.state.report_interval_min);
+  const all = known.total > 0 && known.inside === known.total;
   const cow = (a, extra) => h("button", { class: "link", onclick: () => app.show(a.id) }, `${a.name}${extra}`);
   const line = (text, ...kids) => h("div", {}, text, ...kids);
   const fence = app.state.fence;
@@ -41,8 +42,9 @@ function summaryCard(app, animals, from) {
     low.length > 0 && h("div", { class: "digest-row" }, h("span", { class: "muted" }, "Battery under 20 %"),
       h("div", { class: "chips" }, low.slice(0, 8).map((a) => h("button", { onclick: () => app.show(a.id) },
         a.name, h("span", { class: "n" }, `${a.batt_min} %`))))),
-    h("div", { class: `digest-now ${out ? "bad" : quiet ? "warn" : "ok"}` },
-      h("span", {}, out || quiet ? `Now ${out} outside, ${quiet} not heard` : `Now all ${collars.length} inside and heard`),
+    h("div", { class: `digest-now ${out ? "bad" : all ? "ok" : "warn"}` },
+      h("span", {}, out || quiet ? `Now ${out} outside, ${quiet} not heard` : all ? `Now all ${known.total} inside and heard`
+        : `Now ${known.inside} of ${known.total} known to be inside`),
       fence?.current ? h("span", { class: "muted" }, `Fence: ${fence.current.name ?? fence.current.version}`) : ""));
 }
 

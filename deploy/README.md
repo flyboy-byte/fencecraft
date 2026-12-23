@@ -35,8 +35,8 @@ One Compose file: database, engine, and optionally a TLS proxy, a push server an
 ```sh
 cd deploy
 ./make-env.sh                                  # random secrets into .env (kept out of git)
-docker compose --profile sim up -d --build     # engine + database + a simulated ranch
-docker compose ps
+docker compose -p practice --profile sim up -d --build     # engine + database + a simulated ranch, kept apart from a real one
+docker compose -p practice ps
 curl -s http://127.0.0.1:8790/healthz
 grep OP_PASSWORD .env                          # the app's password
 ```
@@ -55,7 +55,7 @@ Phone alerts: set `OP_NTFY_URL` in `.env` to an ntfy topic (add `--profile ntfy`
 
 ## On a server with Docker (not the flyboybyte VPS, which uses [vps/](vps/README.md))
 1. Check Docker, memory and disk on the box, and that ports 8790/8791 are free.
-2. Clone the repo (it is public), `./make-env.sh`, `docker compose --profile sim up -d --build`.
+2. Clone the repo (it is public), `./make-env.sh`, `docker compose -p practice --profile sim up -d --build` (use `-p practice` every time: every copy on one machine shares the default database).
 3. DNS name, nginx site, certificate.
 4. Nightly `./backup.sh /some/folder` from a timer; copy the dumps off the box.
 
@@ -66,7 +66,7 @@ Only the base agent runs there: `compose.pi.yml` (it connects outward, so Starli
 | | |
 |---|---|
 | Logs | `docker compose logs -f engine` |
-| Update | `git pull && docker compose --profile sim up -d --build` |
+| Update | `git pull && docker compose up -d --build` |
 | Backup / restore | `./backup.sh` / `docker compose exec -T db pg_restore -U op -d openpasture --clean < file.dump` (live restore not exercised) |
 | Stop the sim | `docker compose --profile sim stop sim sim-agent` |
 | Start the sim ranch over | stop it, then remove the `sim` volume; also empty the database, or old fences and counters remain |

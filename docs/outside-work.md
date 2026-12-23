@@ -1,6 +1,6 @@
 # Outside work: jobs to pick up
 
-2026-12-23. 42 jobs for AI models and contributors. The owner: "find all areas we can delegate outside work, not just codex", and "throw more eggs inside it".
+2026-12-23. 41 jobs for AI models and contributors. The owner: "find all areas we can delegate outside work, not just codex", and "throw more eggs inside it".
 Vets, ranchers, engineers and paid help: [outside-people.md](outside-people.md). What is next overall: [PLAN.md](../PLAN.md).
 
 **The goal these serve** (owner, 2026-12-23): when the hardware arrives, plug it in and it works, with "minor debugging only".
@@ -19,10 +19,10 @@ firmware built on your machine (`CONTRIBUTING.md`).
 ### Start here
 | Order | Job | Why now | Fit |
 |---|---|---|---|
-| 1 | **OW-5** | 24-46 pulses for 6 cows in 10 h, and the planner offers these layouts today | Codex |
-| 2 | **OW-29** | every commercial app has logins; ours has one password | Codex, a second task |
-| 3 | **OW-33** | a stranger following the guide is the best test of "it just works" | Gemini or Claude, with Docker |
-| 4 | **OW-35** | the boards could arrive any day | any model with the repo |
+| 1 | **OW-35** | the Wio and T096 are on the desk, waiting for a first power-up | any model with the repo |
+| 2 | **OW-5**, piece 0 | 24-46 pulses for 6 cows in 10 h, and the planner offers these layouts today | Codex |
+| 3 | **OW-29** | every commercial app has logins; ours has one password | Codex, a second task |
+| 4 | **OW-37** | nobody has ever restored a ranch from its backup | Codex or Claude, with Docker |
 | 5 | **OW-27** | the cost and the design both leave these parts out | ChatGPT or Gemini |
 
 ## A · Alerts and the herd (server)
@@ -61,7 +61,6 @@ Touches: `deploy/`, `base/`, `firmware/base_host/`, `tools/install_check.sh`. Fi
 
 | Job | Size | Needs | What | Start at | Done when |
 |---|---|---|---|---|---|
-| **OW-33** | S | Docker, a clean machine | **Follow the setup guide as a stranger,** part 1, then use the app for an hour as the rancher | `docs/first-ranch.md` | every unclear or wrong step, fixed in the same PR |
 | **OW-36** | M | Python | **Rehearse pairing without boards.** Run the pairing tool against a pretend board that speaks the real firmware's words, faults included | `tools/bench_pair.py`, `firmware/base_l1/src/main.cpp` (`provision_loop`), `firmware/collar/src/main.cpp` | every message in the firmware is handled or shown; a cable pulled halfway leaves no doubt about the board's state |
 | **OW-37** | M | Docker | **Lose the server, get the ranch back.** Backup, a new machine, restore, base reconnects | `deploy/backup.sh`, `deploy/README.md`, `docs/first-ranch.md` | fences, records and alerts survive and no collar is sent an older fence; the steps written into the guide |
 | **OW-38** | M | Docker | **Update without losing anything:** install an older version, use it, then follow the update steps | `docs/first-ranch.md` (Updates), `tests/test_upgrade.py`, `tools/install_check.sh` | checked from the first installable version (`e13861b`) to today, and made part of the GitHub check if it stays under 10 minutes |
@@ -171,6 +170,7 @@ Add a row in the right track with the next free number (OW-50 up), in the same P
 | OW-8 How loud (Gemini) | PROPOSED: 90-96 dB at the ear; a small sealed speaker rather than a piezo. Sources still to be opened: OW-21 | #196 |
 | OW-11 First-100 cost (Gemini) | ~$128-154 a collar, over 90 % of it guessed; T2 $8-20 is the widest single guess | #199 |
 | OW-15 Solar input (Gemini) | The panel gives 7.3 V open and ~8.2 V in the cold; Seeed says 5 V at most. It can't go straight to the Wio | #202 |
+| OW-33 Follow the setup guide as a stranger (Codex) | "A separate copy" for practice shared the real ranch's database; the map said "All 30 inside" before any cow was located. Both fixed | #203 |
 | OW-20 Guide attack (Gemini) | Five faults in rules written the day before, all real, all fixed 2026-12-23 | #201 |
 | OW-14 Cold read (Gemini) | Right picture; the docs disagreed on whether v1 was ordered. Fixed | #200 |
 
