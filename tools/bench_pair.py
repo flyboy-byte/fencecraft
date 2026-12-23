@@ -31,8 +31,8 @@ def inspect_board(port):
 
 def provision(port, info, args, prompt):
     collar = args.role == "collar"
-    target = "wio_tracker_l1" if collar else "heltec_mesh_node_t096"
-    if (info["role"], info["target"], info["state"]) != (args.role, target, "ready"):
+    targets = ("wio_tracker_l1",) if collar else ("wio_tracker_l1", "heltec_mesh_node_t096")  # either makes a base radio
+    if (info["role"], info["state"]) != (args.role, "ready") or info["target"] not in targets:
         raise ValueError("unexpected firmware or device already in use")
     if info["failed"] & (0x87 if collar else 0x81):
         raise ValueError("radio, flash or required GPS checks failed")

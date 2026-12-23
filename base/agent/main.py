@@ -3,6 +3,8 @@
     op-base-agent --radio /dev/ttyACM0 --engine https://ranch.example.com
     op-base-agent --radio tcp://127.0.0.1:7700 --engine http://127.0.0.1:8000     # the simulator
 
+    op-base-agent --check       # is this base ready? Says what to fix (stop the running agent first)
+
 The token comes from OP_AGENT_TOKEN. Every connection goes outward, so it works behind Starlink or LTE. It keeps
 running with the radio unplugged or the internet down and catches up afterwards.
 """
@@ -142,7 +144,11 @@ def main(argv=None):
     ap.add_argument("--engine", default=env("OP_ENGINE_URL", "http://127.0.0.1:8000"))
     ap.add_argument("--db", default=env("OP_AGENT_DB", "base-agent.db"))
     ap.add_argument("--token", default=env("OP_AGENT_TOKEN"), help="prefer the OP_AGENT_TOKEN variable")
+    ap.add_argument("--check", action="store_true", help="test the radio and the way to the engine, say what to fix, and stop")
     a = ap.parse_args(argv)
+    if a.check:
+        from .check import run
+        raise SystemExit(asyncio.run(run(a.radio, a.engine, a.token)))
     if not a.token:
         ap.error("set OP_AGENT_TOKEN")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
