@@ -64,6 +64,7 @@ export class RanchMap {
     this.map.addControl(locate, "top-right");
     // Where the phone is, once the rancher has tapped locate: the cow page says how far and which way she is.
     this.me = null;
+    this.goToMe = () => locate.trigger();
     locate.on("geolocate", (e) => { this.me = { lat: e.coords.latitude, lon: e.coords.longitude, t: Date.now() }; });
     this.map.addControl(new maplibregl.ScaleControl(), "bottom-left");
     this.onAnimal = onAnimal;

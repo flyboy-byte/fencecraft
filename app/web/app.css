@@ -101,6 +101,11 @@ header:has(#demo:not([hidden])) :is(#summary, #clock, .pill.ok) { display: none;
 /* ---- dialogs ---- */
 dialog { border: 0; border-radius: var(--r-lg); background: var(--card); color: inherit; box-shadow: var(--shadow-float); }
 dialog.choose { width: min(92vw, 420px); padding: 16px; }
+.setup-steps { list-style: none; margin: 10px 0 14px; padding: 0; max-height: 62vh; overflow: auto; }
+.setup-steps li { border-top: 1px solid var(--line); }
+.setup-steps summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.setup-steps li.done b { color: var(--muted); font-weight: 500; }
+.setup-steps p { margin: 0 0 10px; } .setup-steps button { min-height: 44px; margin: 0 8px 12px 0; }
 dialog.choose .list { max-height: 60vh; overflow: auto; margin: 8px 0 12px; }
 dialog.import { width: min(94vw, 520px); }
 /* A long list scrolls inside the dialog; the title, date and buttons stay on screen (#141). */

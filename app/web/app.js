@@ -7,6 +7,7 @@ import { markTitle } from "./marks.js";
 import { Playback } from "./playback.js";
 import { alertsView, animalSheet, herdView, savedHerd, moreView, showShock } from "./views.js";
 import { paddockChip, paddockSheet } from "./paddock.js";
+import { openSetup, setupProgress } from "./setup.js";
 
 const $ = (id) => document.getElementById(id);
 const REFRESH_MS = 5000;
@@ -288,6 +289,13 @@ const app = {
     } else {
       head = main("Fence", "No fence set", "Draw one on the Fence tab", () => this.setTab("fence"));
     }
+    // A new ranch: the way from a plugged-in base to a fenced herd leads until there is one, then shrinks to a chip.
+    const setup = walking ? null : setupProgress(this.state);
+    if (setup && !setup.fenced) {
+      head = main(`Set up your ranch · ${setup.done} of ${setup.steps.length} done`, `Next: ${setup.next.label}`, setup.next.help,
+        () => openSetup(this), h("div", {class: "bar"}, h("i", {style: `flex:${setup.done};background:var(--accent)`}),
+          h("i", {style: `flex:${setup.steps.length - setup.done}`})));
+    }
     // The fence is still reaching collars while the herd sits in a paddock: say so as a chip.
     const delivering = !walking && home && (readiness?.remaining || readiness?.pending);
     const chip = (cls, text, onclick) => h("button", {class: cls, onclick}, text);
@@ -298,6 +306,7 @@ const app = {
       counts.quiet && chip("quiet", `${counts.quiet} not heard`, () => this.openHerd("quiet")),
       !counts.out && !counts.attention && !counts.quiet && total > 0 && chip("ok", `All ${total} inside`, () => this.setTab("herd")),
       delivering && chip("warn", readiness.label, () => this.openDelivery(readiness.delivery.version)),
+      setup?.fenced && chip("quiet", `Set up: ${setup.next.label}`, () => openSetup(this)),
       alerts > 0 && chip("warn", plural(alerts, "alert", "alerts"), () => this.setTab("alerts")),
     ].filter(Boolean);
     const focused = area.contains(document.activeElement);
