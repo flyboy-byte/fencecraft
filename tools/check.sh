@@ -41,8 +41,9 @@ code=0
 for pid in "${pids[@]}"; do wait "$pid" || code=$?; done
 for f in "$logs"/*; do echo "$(basename "$f"): $(tail -1 "$f")"; done
 grep -hE '^(FAILED|ERROR) ' "$logs"/* | cut -c1-200 || true  # the names, since the logs are removed on exit (2026-12-12)
-if grep -qE "^(FAILED|ERROR) " "$logs"/*; then  # and the evidence, for the last failed check only
-  rm -rf runs/last-failed-check && mkdir -p runs && cp -r "$logs" runs/last-failed-check && echo "logs kept: $PWD/runs/last-failed-check"
+if grep -qE "^(FAILED|ERROR) " "$logs"/*; then  # and the evidence
+  mkdir -p "runs/failed-checks/$commit"
+  cp -r "$logs/." "runs/failed-checks/$commit/"
 fi
 
 .venv/bin/python - "$logs" "$commit" "$dirty" "$code" "$fw" "$out" "$board" <<'PY'

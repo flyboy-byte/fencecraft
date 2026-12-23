@@ -26,6 +26,11 @@ code=0
 PYTHONPATH=$tree/server:$tree/sim:$tree/base:$tree/tools tools/check.sh || code=$?
 mkdir -p "$repo/runs/receipts"
 cp "runs/receipts/$commit.json" "$repo/runs/receipts/" 2>/dev/null || true
+if [ "$code" != 0 ] && [ -d "runs/failed-checks/$commit" ]; then  # this worktree is about to go: keep the logs
+  mkdir -p "$repo/runs/failed-checks/$commit"
+  cp -r "runs/failed-checks/$commit/." "$repo/runs/failed-checks/$commit/"
+  echo "logs kept: $repo/runs/failed-checks/$commit"
+fi
 [ "$code" = 0 ] || { echo "check failed: nothing deployed" >&2; exit "$code"; }
 rm .venv  # push.sh refuses any untracked file
 if [ "$note" = --check-only ]; then

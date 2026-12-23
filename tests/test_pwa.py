@@ -45,6 +45,9 @@ def phone_page(fresh_db, tmp_path):
                 browser = pw.chromium.launch(executable_path=chromium, args=["--enable-unsafe-swiftshader"])
                 page = browser.new_page(viewport={"width": 390, "height": 850})
                 page.add_init_script('localStorage.setItem("seen-help", "1"); localStorage.setItem("background", "none")')
+                # The default 5 s is too short when three test groups share a busy computer: opening a new ranch missed it
+                # 6 times in 40 (2026-12-23). A check that passes doesn't wait any longer for this.
+                playwright.expect.set_options(timeout=30_000)
                 yield playwright, page, url
         finally:
             if engine.poll() is None:
