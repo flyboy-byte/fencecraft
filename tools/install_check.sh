@@ -2,12 +2,21 @@
 # Install Fencecraft the way docs/first-ranch.md says, from a clean copy of HEAD, with a simulated ranch in place of the
 # hardware. Passes when the app logs in and collars report through the base. Its own containers, ports and volumes,
 # removed at the end; never touches an existing install. ~3 min after the first build. Needs Docker.
+# CHECK_HANDOFF=1 also switches twice between isolated projects in one browser.
+# Requires Python Playwright and its Chromium installation for that leg.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 port=${PORT:-8891}
-tmp=$(mktemp -d); name=fcinstall$$
+# Compose gives exported variables precedence over the disposable .env.
+unset COMPOSE_PROFILES OP_PASSWORD OP_AGENT_TOKEN OP_SECRET OP_DB_PASSWORD OP_PUBLIC OP_LOCAL_PORT SIM_COWS SIM_PLAN
+tmp=$(mktemp -d); name=fcinstall$(python3 -c 'import secrets; print(secrets.token_hex(6))')
 dc() { docker compose -p "$name" -f "$tmp/deploy/compose.yml" --env-file "$tmp/deploy/.env" --profile sim "$@"; }
-trap 'dc down -v >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
+cleanup() {
+  dc down -v >/dev/null 2>&1 || true
+  docker compose -p "$name-own" -f "$tmp/deploy/compose.yml" --env-file "$tmp/deploy/.env" down -v >/dev/null 2>&1 || true
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
 git archive HEAD | tar -x -C "$tmp"
 "$tmp/deploy/make-env.sh" >/dev/null
 sed -i "s/^OP_LOCAL_PORT=.*/OP_LOCAL_PORT=$port/; s/^SIM_COWS=.*/SIM_COWS=5/" "$tmp/deploy/.env"
@@ -36,3 +45,8 @@ while time.time() < end:
 sys.exit(f"install FAILED: base {s and s['base']}, collars {s and len(s['collars'])}")
 PY
 dc run --rm --no-deps sim-agent op-base-agent --check 2>/dev/null
+
+# CI supplies Playwright on x86. Keep the Docker-only smoke test usable on a Pi.
+if [[ ${CHECK_HANDOFF:-0} == 1 ]]; then
+  python3 "$tmp/tools/install_handoff.py" "$tmp" "$name" "$port"
+fi

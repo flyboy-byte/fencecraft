@@ -83,7 +83,7 @@ def test_phone_replaced_collar_history_opens_current_record_without_bring_back(p
     playwright, page, url = phone_page
     assert page.request.post(url + '/api/login', data={'password': 'ranch-password'}).ok
     feed = Feed(None)
-    messages = [feed.status(cid, T0) for cid in (1000, 1001, 2000)]
+    messages = [feed.status(cid, T0) for cid in (1000, 1001, 2000, 2001)]
     ingested = page.request.post(url + '/api/agent/ingest',
         headers={'Authorization': 'Bearer agent-token'},
         data={'store_id': 'spare-ui', 'stats': {'radio_connected': True},
@@ -91,6 +91,8 @@ def test_phone_replaced_collar_history_opens_current_record_without_bring_back(p
     assert ingested.ok
     for cid, body in [(1000, {'name': 'Daisy'}), (1001, {'name': 'Rose', 'retired': True})]:
         assert page.request.post(url + f'/api/collars/{cid}', data=body).ok
+    # A powered shelf spare remains in the state alongside the retired and replacement collars.
+    assert page.request.post(url + '/api/collars/2001', data={'spare': True}).ok
     assert page.request.post(url + '/api/collars/1000/replace', data={'spare_id': 2000}).ok
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))

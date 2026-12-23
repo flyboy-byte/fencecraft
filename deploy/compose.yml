@@ -1,6 +1,6 @@
 # The whole ranch backend on one machine. See deploy/README.md.
 #   docker compose up -d --build                      engine + database
-#   docker compose --profile sim up -d --build        plus a simulated ranch (sim + base agent)
+#   docker compose -p practice --profile sim up -d --build        plus a simulated ranch (sim + base agent)
 # Settings and secrets come from deploy/.env (make it with ./make-env.sh).
 name: openpasture
 

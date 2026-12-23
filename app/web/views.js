@@ -1,5 +1,5 @@
 // The alerts, herd and "more" tabs, and the animal sheet over the map.
-import { ALERT_TITLES, FLAG, KINDS, LEARNED_HELP, ago, api, attentionReason, insideCount, choose, downloadRanchFile, h, icon, kind, fenceModeLabel, offFenceStatus, pulseAvailability, sandboxPage, toast, viewOnly, when, whenExact } from "./ui.js";
+import { ALERT_TITLES, FLAG, KINDS, LEARNED_HELP, ago, api, attentionReason, activeAnimal, hasRecentPosition, insideCount, choose, downloadRanchFile, h, icon, kind, fenceModeLabel, offFenceStatus, pulseAvailability, sandboxPage, toast, viewOnly, when, whenExact } from "./ui.js";
 import { bars } from "./chart.js";
 import { weeklyReport } from "./report.js";
 import { moveFenceLabel, movePositionLabel, moveSummary, needsMoveCheck } from "./move.js";
@@ -24,7 +24,7 @@ function summaryCard(app, animals, from) {
   const sum = (k) => animals.reduce((n, a) => n + a[k], 0);
   const pulsed = animals.filter((a) => a.pulses > 0).sort((a, b) => b.pulses - a.pulses);
   const low = animals.filter((a) => a.batt_min !== null && a.batt_min < 20);
-  const collars = app.state.collars.filter((c) => !c.retired && !c.spare);
+  const collars = app.state.collars.filter(activeAnimal);
   const count = (k) => collars.filter((c) => kind(c, now, app.state.report_interval_min) === k).length;
   const out = count("out"), quiet = count("quiet"), known = insideCount(collars, now, app.state.report_interval_min);
   const all = known.total > 0 && known.inside === known.total;
@@ -43,7 +43,7 @@ function summaryCard(app, animals, from) {
       h("div", { class: "chips" }, low.slice(0, 8).map((a) => h("button", { onclick: () => app.show(a.id) },
         a.name, h("span", { class: "n" }, `${a.batt_min} %`))))),
     h("div", { class: `digest-now ${out ? "bad" : all ? "ok" : "warn"}` },
-      h("span", {}, out || quiet ? `Now ${out} outside, ${quiet} not heard` : all ? `Now all ${known.total} inside and heard`
+      h("span", {}, !known.total ? "No animals on fence" : out || quiet ? `Now ${out} outside, ${quiet} not heard` : all ? `Now all ${known.total} inside and heard`
         : `Now ${known.inside} of ${known.total} known to be inside`),
       fence?.current ? h("span", { class: "muted" }, `Fence: ${fence.current.name ?? fence.current.version}`) : ""));
 }
@@ -349,10 +349,6 @@ export function collarCheck(app) {
   dialog.showModal();
 }
 
-function hasRecentPosition(c, now, interval) {
-  return c.last_fix != null && now - c.last_fix <= 180 * (interval || 10);
-}
-
 function positionLabel(c, now, interval) {
   if (c.last_fix == null) return "No position received";
   const age = ago(c.last_fix, now);
@@ -420,12 +416,12 @@ export function needsBatteryCheck(c) {
 export function herdView(app, simulationCard = null) {
   const batteryRound = app.herdFilter === "battery";
   const { collars, ranch_time: now, report_interval_min: interval, fence } = app.state;
-  const order = { out: 0, attention: 1, quiet: 2, gps: 3, nofence: 3, cued: 4, ok: 5, off: 6 };
+  const order = { out: 0, attention: 1, quiet: 2, gps: 3, nofence: 3, status: 3, stale: 3, unknown: 3, cued: 4, ok: 5, off: 6 };
   const move = currentMove(app.state);
   const moveChecks = new Set(move?.cows.filter((cow) => needsMoveCheck(move, cow)).map((cow) => cow.id));
   const showChecks = Boolean(app.moveFilter && move && move.stage !== "opening");
   const showTools = !showChecks && !batteryRound;
-  const rows = collars.filter((c) => !c.retired && !c.spare)
+  const rows = collars.filter(activeAnimal)
     .map((c) => ({ ...c, k: kind(c, now, interval) }))
     .filter((c) => app.herdFilter === "position" ? !hasRecentPosition(c, now, interval)
       : batteryRound ? needsBatteryCheck(c) : !app.herdFilter || c.k === app.herdFilter)
@@ -437,13 +433,13 @@ export function herdView(app, simulationCard = null) {
   const behind = (c) => fence?.current && c.fence_running !== (c.own_fence ?? fence.current.version);
   const retired = collars.filter((c) => c.retired);
   const spares = collars.filter((c) => !c.retired && c.spare);
-  const live = collars.filter((c) => !c.retired && !c.spare);
+  const live = collars.filter(activeAnimal);
   const lowCount = live.filter(needsBatteryCheck).length;
   const overdue = live.filter((c) => !hasRecentPosition(c, now, interval)).length;
   const kinds = live.reduce((m, c) => { const k = kind(c, now, interval); m[k] = (m[k] ?? 0) + 1; return m; }, {});
   const chip = (on, label, n, onclick, color) => h("button", { class: on ? "on" : "", onclick },
     color && h("span", { class: "dot", style: `background:${color}` }), label, h("span", { class: "n" }, n));
-  const statusChips = ["out", "attention", "quiet", "cued", "gps", "nofence", "off", "ok"].filter((k) => kinds[k])
+  const statusChips = ["out", "attention", "quiet", "cued", "gps", "nofence", "status", "stale", "unknown", "off", "ok"].filter((k) => kinds[k])
     .map((k) => chip(app.herdFilter === k, KINDS[k].label, kinds[k], () => app.openHerd(app.herdFilter === k ? "" : k), KINDS[k].color));
   const learnChips = Object.entries(LEARN).map(([key, [label, color]]) => [key, label, color,
     live.filter((c) => c.learning?.status === key).length]).filter(([, , , n]) => n > 0)
@@ -754,13 +750,14 @@ export async function animalSheet(app, id) {
   shockMarks(app);
   const span = app.trackDay ? `on ${dayName(app.trackDay)}` : `last ${TRACKS.find(([v]) => v === hours)?.[1] ?? `${hours} h`}`;
   const k = kind(c, c.ranch_time, app.state.report_interval_min);
+  const mode = ["gps", "nofence", "status", "stale", "unknown"].includes(k) ? KINDS[k].label : fenceModeLabel(c);
   const attention = attentionReason(c, c.ranch_time, app.state.report_interval_min);
   const tile = (v, label) => h("div", { class: "tile" }, h("b", {}, String(v)), h("span", {}, label));
   app.sheet.replaceChildren(...[
     h("div", { class: "sheet-head" },
       h("span", { class: "lead status", style: `--c:${KINDS[k].color}` }),
       h("div", { class: "who" }, h("h2", {}, c.name),
-        h("div", { class: "muted" }, `${k === "quiet" ? "Last known: " : ""}${fenceModeLabel(c)} · heard ${
+        h("div", { class: "muted" }, `${k === "quiet" ? "Last known: " : ""}${mode} · heard ${
           ago(c.last_rx, c.ranch_time)}`),
         attention && h("div", { class: "warn" }, `Check collar: ${attention}`)),
       !viewOnly() && h("button", { class: "ghost", onclick: async () => {
@@ -1160,7 +1157,7 @@ const fitDue = (c, now, days) => c.fit_checked == null || now - c.fit_checked >=
 
 function chuteCard(app) {
   const now = app.state.ranch_time, days = app.state.fit_check_days ?? 30;
-  const animals = app.state.collars.filter((c) => !c.retired && !c.spare);
+  const animals = app.state.collars.filter(activeAnimal);
   if (!animals.length) return null;
   const due = animals.filter((c) => fitDue(c, now, days));
   return h("div", { class: "card" },

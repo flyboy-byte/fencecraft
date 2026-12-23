@@ -77,12 +77,33 @@ test("a low battery says what the collar has stopped doing", () => {
 
 test("#203: a collar never located is waiting, not OK, and never counted as inside", () => {
   const T = 1_800_000_000, now = T + 60;
-  const cow = (over) => ({ last_rx: T, last_status: T, state: 0, flags: 3, fence_running: 4, lat: 34, lon: -104, batt: 80, ...over });
+  const cow = (over) => ({ last_rx: T, last_status: T, last_fix: T, state: 0, flags: 3, fence_running: 4, lat: 34, lon: -104, batt: 80, ...over });
   const first = cow({ last_status: null, lat: null, lon: null, fence_running: null, flags: 0, batt: null });
-  assert.equal(kind(first, now, 10), "gps");
-  assert.equal(kind(cow({ last_status: null, fence_running: null }), now, 10), "nofence");
+  assert.equal(kind(first, now, 10), "status");
+  assert.equal(kind(cow({ fence_running: null }), now, 10), "nofence");
   assert.equal(kind(cow({}), now, 10), "ok");
   assert.deepEqual(insideCount([cow({}), first, cow({ spare: true }), cow({ retired: true }), cow({ fence_off_at: T })], now, 10),
     { total: 2, inside: 1, waiting: 1 });
   assert.deepEqual(insideCount([cow({}), cow({ state: 5, flags: 67, batt: 8 })], now, 10), { total: 2, inside: 1, waiting: 0 }); // flat: not fenced
+});
+
+test("Fresh radio contact alone cannot confirm containment", () => {
+  const good = { ...heard, last_status: T, last_fix: T, lat: 34, lon: -104, flags: 3 };
+  const old = T - 1800;
+  for (const [change, label] of [
+    [{ last_status: null }, "status"],
+    [{ last_fix: old, last_status: old }, "stale"],
+    [{ last_fix: T - 1 }, "stale"],
+    [{ flags: 2 }, "gps"],
+    [{ flags: 1 }, "unknown"],
+    [{ fence_running: 0 }, "nofence"],
+    [{ state: 1, last_fix: old }, "cued"],
+  ]) {
+    const c = { ...good, ...change };
+    assert.equal(kind(c, now, 10), label);
+    assert.deepEqual(insideCount([good, c], now, 10), { total: 2, inside: 1, waiting: 1 });
+  }
+  assert.equal(kind({ ...good, state: 3, last_fix: null }, now, 10), "out");
+  assert.equal(insideCount([{ ...good, spare: true }], now, 10).total, 0);
+  assert.match(pulseAvailability(heard, now, 10)[1], /first status/);
 });
