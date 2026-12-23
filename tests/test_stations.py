@@ -32,6 +32,7 @@ def test_transport_isolation(monkeypatch):
     monkeypatch.setattr(api, "ingest", send)
     desired = dict(blobs={"a": [1], "b": [2]}, items=[dict(collar=1, blob="a"), dict(collar=2, blob="b")])
     monkeypatch.setattr(api.fences, "desired_downlinks", lambda _: desired)
+    monkeypatch.setattr(api.fences, "held", lambda _: None)  # not a ranch just restored from a backup
     url = "/api/agent/ingest"
     batch = dict(store_id="same", items=[dict(seq=7, msg=dict(kind="uplink", collar=2))])
     north = auth(NORTH["token"])

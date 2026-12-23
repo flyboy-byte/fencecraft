@@ -85,7 +85,6 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
    service; what they would not give up; time to a working replacement; who fixes it). Write-ups in `docs/interviews/`.
 8. **App polish, screen by screen** (390 and 412 px): cow sheet, Move herd and private-ranch start walked 2026-12-21. Still to walk: Alerts, More, Ranch, the planner.
 ## Open, smaller
-- **RAN** On `da15abe`, `pytest -q tests/test_stations.py::test_transport_isolation` fails with `KeyError: blobs`. Check the mock database’s restore hold before asserting normal downlinks.
 - `tests/test_e2e.py::test_sim_agent_engine` failed once in the full check (2026-12-21, machine busy with another build), passed alone and on the rerun. Job OW-26.
 - **Board prep from Codex's handoff (#181, 2026-12-21):** `docs/audits/codex-claude-board-handoff-2026-12-20.md`. Done in software:
   a collar takes `provision` only when blank and waiting at boot, with refusal tests for the pairing tool (F1); each build variant has

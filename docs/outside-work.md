@@ -170,7 +170,7 @@ Add a row in the right track with the next free number (OW-50 up), in the same P
 | OW-11 First-100 cost (Gemini) | ~$128-154 a collar, over 90 % of it guessed; T2 $8-20 is the widest single guess | #199 |
 | OW-15 Solar input (Gemini) | The panel gives 7.3 V open and ~8.2 V in the cold; Seeed says 5 V at most. It can't go straight to the Wio | #202 |
 | OW-37 Lose the server, restore the ranch (Claude) | A restore would have sent every collar the backup's old fence. Now nothing is sent until the owner says where the herd is. Attack it: `server/engine/fences.py` (`held`) | `tools/restore_check.sh` |
-| OW-33 Follow the setup guide as a stranger (Codex) | "A separate copy" for practice shared the real ranch's database; the map said "All 30 inside" before any cow was located. Both fixed | #203 |
+| OW-33 Follow the setup guide as a stranger (Codex) | "A separate copy" for practice shared the real ranch's database; the map said "All 30 inside" before any cow was located. Both fixed. Its follow-up: an old position no longer counts as inside, setup can't leave blank passwords, and switching from practice to a real ranch is rehearsed on GitHub | #203, #204 |
 | OW-20 Guide attack (Gemini) | Five faults in rules written the day before, all real, all fixed 2026-12-23 | #201 |
 | OW-14 Cold read (Gemini) | Right picture; the docs disagreed on whether v1 was ordered. Fixed | #200 |
 
