@@ -2,9 +2,13 @@
 # Install Fencecraft the way docs/first-ranch.md says, from a clean copy of HEAD, with a simulated ranch in place of the
 # hardware. Passes when the app logs in and collars report through the base. Its own containers, ports and volumes,
 # removed at the end; never touches an existing install. ~3 min after the first build. Needs Docker.
+# CHECK_HANDOFF=1 also switches twice between isolated projects in one browser.
+# Requires Python Playwright and its Chromium installation for that leg.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 port=${PORT:-8891}
+# Compose gives exported variables precedence over the disposable .env.
+unset COMPOSE_PROFILES OP_PASSWORD OP_AGENT_TOKEN OP_SECRET OP_DB_PASSWORD OP_PUBLIC OP_LOCAL_PORT SIM_COWS SIM_PLAN
 tmp=$(mktemp -d); name=fcinstall$(python3 -c 'import secrets; print(secrets.token_hex(6))')
 dc() { docker compose -p "$name" -f "$tmp/deploy/compose.yml" --env-file "$tmp/deploy/.env" --profile sim "$@"; }
 cleanup() {

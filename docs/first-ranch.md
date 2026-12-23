@@ -128,4 +128,4 @@ fence round the herd, then the **training week** (Herd tab), sound only at first
 Collars go on fencing the whole time. Until step 4 the engine sends them nothing and no move or rotation runs, because the backup's fence may be one the herd has left, and a cow outside her
 fence gets no warning. Anything that happened between the backup and the crash is lost, except what the base hadn't sent yet. Tried with a simulated herd: `tools/restore_check.sh`.
 
-**Updates:** `git pull`, then the same `up -d --build`.
+**Updates:** Follow the [real ranch update steps](../deploy/README.md#looking-after-it).

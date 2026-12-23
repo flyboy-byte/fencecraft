@@ -30,6 +30,10 @@ Live at demo.fencecraft.flyboybyte.com (VPS, native). Compose checked on a lapto
 Setting up a real ranch: follow [docs/first-ranch.md](../docs/first-ranch.md). This page is the reference.
 
 One Compose file: database, engine, and optionally a TLS proxy, a push server and a simulated ranch.
+To rehearse switching between practice and an empty ranch, run `CHECK_HANDOFF=1 tools/install_check.sh`
+from the repository root with Python Playwright and Chromium installed (`python3 -m playwright install chromium`).
+It builds HEAD and removes its two disposable projects and volumes at the end.
+
 **Checked 2026-12-23** from a clean copy on a laptop, on Docker's own network: `tools/install_check.sh`, also run on GitHub (server and ARM). Not tried: a real Pi, the caddy profile.
 
 ```sh
