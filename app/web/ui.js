@@ -184,6 +184,20 @@ export function ago(t, now) {
 export const STATES = ["Inside, quiet", "Hearing a warning", "Pulse", "Escaped", "Outside new fence", "Safe mode"];
 export const FLAG = { gps: 1, inside: 2, training: 4, stimFault: 8, pending: 16, charging: 32, lowBatt: 64, pulseSpent: 128, offUnsaved: 256 };
 
+export function hasRecentPosition(c, now, interval) {
+  return c.last_fix != null && now - c.last_fix <= 180 * (interval || 10);
+}
+
+// A radio event can refresh last_rx without updating either the position or the fence.
+function containmentGap(c, now, interval) {
+  if (!c.last_status) return "status";
+  if (!c.fence_running) return "nofence";
+  if (c.lat == null || c.lon == null || !(c.flags & FLAG.gps)) return "gps";
+  if (!hasRecentPosition(c, now, interval) || c.last_fix !== c.last_status) return "stale";
+  if (!(c.flags & FLAG.inside)) return "unknown";
+  return null;
+}
+
 // How an animal should stand out. Order matters: the worst thing wins.
 export function kind(c, now, interval) {
   if (c.retired) return "quiet";
@@ -198,17 +212,23 @@ export function kind(c, now, interval) {
   if (c.state === 5 && !(c.flags & FLAG.gps)) return "gps";
   if (c.state === 5 && !c.fence_running) return "nofence";  // a new collar: its first fence is on the way
   if (c.state === 5) return "attention";
-  // Heard, but no status or no position yet (a collar's first minutes): nothing says where she is (#203).
-  if (c.last_status === null || c.lat === null) return c.lat === null ? "gps" : "nofence";
-  return "ok";
+  return containmentGap(c, now, interval) ?? "ok";
 }
 
-// "Inside" only for cows the ranch really knows about: not spares, not cows taken off the fence, not a collar still
-// waiting for its first position or fence (#203: the map said "All 30 inside" with 23 never located).
+export const activeAnimal = (c) => !c.retired && !c.spare;
+
 export function insideCount(collars, now, interval) {
-  const kinds = collars.filter((c) => !c.retired && !c.spare).map((c) => kind(c, now, interval)).filter((k) => k !== "off");
-  return { total: kinds.length, inside: kinds.filter((k) => k === "ok" || k === "cued").length,
-    waiting: kinds.filter((k) => k === "gps" || k === "nofence").length };
+  let total = 0, inside = 0, waiting = 0;
+  for (const c of collars) {
+    if (!activeAnimal(c)) continue;
+    const k = kind(c, now, interval);
+    if (k === "off") continue;
+    total++;
+    // A warning or pulse still takes priority on the cow card, even without a recent fix.
+    if (k === "ok" || (k === "cued" && !containmentGap(c, now, interval))) inside++;
+    else if (!["out", "attention", "quiet"].includes(k)) waiting++;
+  }
+  return { total, inside, waiting };
 }
 // The firmware's own cut-offs (limits.hpp): no pulses under BATT_PULSE_MIN; after a low-battery stop, back at BATT_BACK.
 const BATT_PULSE_MIN = 15, BATT_BACK = 13;
@@ -222,7 +242,8 @@ export function attentionReason(c, now, interval) {
 }
 // Whether her collar could pulse right now, from what it last reported (F11). Returns [state, why, what to do].
 export function pulseAvailability(c, now, interval) {
-  if (!c.last_status || now - c.last_status > Math.max(35, 3 * interval + 5) * 60)
+  if (!c.last_status) return ["Unknown", "waiting for first status", "Check the base and her collar."];
+  if (now - c.last_status > Math.max(35, 3 * interval + 5) * 60)
     return ["Unknown", `no status since ${ago(c.last_status, now)}`, "Check the base and her collar."];
   if (offFenceStatus(c) === "off") return ["Off", "off fence", "Back on when she returns."];
   if (c.fence_off_at != null && !c.fence_running) {
@@ -272,6 +293,9 @@ export const KINDS = {
   ok: { label: "OK", color: "#1e8f4e" }, cued: { label: "Cued", color: "#e0a100" },
   out: { label: "Outside", color: "#d63b2f" }, attention: { label: "Check collar", color: "#8a4fd3" },
   quiet: { label: "Not heard", color: "#7d847f" }, gps: { label: "Waiting for GPS", color: "#6b8fb3" },
+  status: { label: "Waiting for first status", color: "#6b8fb3" },
+  stale: { label: "Position out of date", color: "#6b8fb3" },
+  unknown: { label: "Inside unconfirmed", color: "#6b8fb3" },
   nofence: { label: "Waiting for fence", color: "#6b8fb3" },
   off: { label: "Off fence", color: "#a8a29a" },
 };

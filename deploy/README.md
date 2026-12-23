@@ -34,12 +34,16 @@ One Compose file: database, engine, and optionally a TLS proxy, a push server an
 
 ```sh
 cd deploy
+# Requires Python 3 on the host.
 ./make-env.sh                                  # random secrets into .env (kept out of git)
 docker compose -p practice --profile sim up -d --build     # engine + database + a simulated ranch, kept apart from a real one
-docker compose -p practice ps
+docker compose -p practice --profile sim ps
 curl -s http://127.0.0.1:8790/healthz
 grep OP_PASSWORD .env                          # the app's password
 ```
+Stop practice with `docker compose -p practice --profile sim down` before starting your own server on the same port.
+This keeps practice data for next time. The following proxy and alert commands are for your own server.
+
 The engine listens on `127.0.0.1:8790` only. Put TLS in front of it:
 
 | The machine | Do |
@@ -55,7 +59,7 @@ Phone alerts: set `OP_NTFY_URL` in `.env` to an ntfy topic (add `--profile ntfy`
 
 ## On a server with Docker (not the flyboybyte VPS, which uses [vps/](vps/README.md))
 1. Check Docker, memory and disk on the box, and that ports 8790/8791 are free.
-2. Clone the repo (it is public), `./make-env.sh`, `docker compose -p practice --profile sim up -d --build` (use `-p practice` every time: every copy on one machine shares the default database).
+2. Clone the repo, enter `deploy`, run `./make-env.sh` with Python 3 installed, then `docker compose up -d --build`.
 3. DNS name, nginx site, certificate.
 4. Nightly `./backup.sh /some/folder` from a timer; copy the dumps off the box.
 
@@ -63,13 +67,17 @@ Phone alerts: set `OP_NTFY_URL` in `.env` to an ntfy topic (add `--profile ntfy`
 Only the base agent runs there: `compose.pi.yml` (it connects outward, so Starlink and LTE work).
 
 ## Looking after it
+
+Run these from `deploy`. For your own ranch keep any profiles you enabled. For example, with Caddy use
+`git pull && docker compose --profile caddy up -d --build`. Never add the sim profile to a working ranch.
+
 | | |
 |---|---|
 | Logs | `docker compose logs -f engine` |
-| Update | `git pull && docker compose up -d --build` |
+| Update your own ranch | `git pull && docker compose up -d --build` |
 | Backup / restore | `./backup.sh FOLDER` / `./restore.sh FILE.dump`, steps in [first-ranch.md](../docs/first-ranch.md#if-the-server-dies); keep a private copy of `.env` too |
-| Stop the sim | `docker compose --profile sim stop sim sim-agent` |
-| Start the sim ranch over | stop it, then remove the `sim` volume; also empty the database, or old fences and counters remain |
+| Update practice | `git pull && docker compose -p practice --profile sim up -d --build` |
+| Stop practice and keep its data | `docker compose -p practice --profile sim down` |
 
 Each backup uses a unique private temporary file and takes its final `.dump` name only after the dump succeeds, so
 runs in the same second do not overwrite each other. `pytest tests/test_backup_snapshots.py` exercises a synthetic

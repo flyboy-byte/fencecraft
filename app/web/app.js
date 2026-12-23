@@ -1,4 +1,4 @@
-import { KINDS, api, fenceReadiness, h, icon, insideCount, kind, sandboxPage, session, setDayOne, setLoggedOut, toast, when } from "./ui.js";
+import { KINDS, api, fenceReadiness, h, icon, activeAnimal, insideCount, kind, sandboxPage, session, setDayOne, setLoggedOut, toast, when } from "./ui.js";
 import { openSandboxSettings } from "./sandbox-settings.js";
 import { RanchMap } from "./map.js";
 import { FenceTab } from "./fence.js";
@@ -161,7 +161,7 @@ const app = {
     const s = this.state;
     if (!s || this.playback?.active) return; // playback owns the map
     const groupColor = new Map((s.groups ?? []).map((g) => [g.id, g.color]));
-    const animals = s.collars.filter((c) => !c.retired && !c.spare)  // a shelf spare is not a cow (audit #123 F1)
+    const animals = s.collars.filter(activeAnimal)  // a shelf spare is not a cow (audit #123 F1)
       .map((c) => ({ ...c, color: KINDS[kind(c, s.ranch_time, s.report_interval_min)].color,
         groupColor: groupColor.get(c.group_id) }));
     const groupOf = new Map(s.collars.map((c) => [c.id, c.group_id]));
@@ -236,7 +236,7 @@ const app = {
     };
     $("base").textContent = text;
     $("base").className = `pill ${cls}`;
-    $("summary").textContent = `${s.collars.filter((x) => !x.retired).length} head`;
+    $("summary").textContent = `${s.collars.filter(activeAnimal).length} head`;
     $("clock").textContent = when(s.ranch_time);
     $("badge").textContent = s.alerts_open;
     $("badge").hidden = !s.alerts_open;

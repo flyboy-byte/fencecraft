@@ -6,7 +6,7 @@ One path, in order. Written 2026-12-23. **What has been tried:** part 1 runs fro
 > [!WARNING]
 > No collar has been on an animal. Part 5 is for later: read `SPEC.md` §7 first, and keep the herd inside a physical fence.
 
-For part 1 alone, use a computer with Git, Docker with Compose v2 and curl. You can try the app without any boards.
+For part 1 alone, use a computer with Git, Python 3, Docker with Compose v2 and curl. You can try the app without any boards.
 For the later steps you also need a Raspberry Pi 4 (or any Linux box) at the ranch, one board for the base radio
 (Wio Tracker L1 or Heltec T096) and a Wio Tracker L1 for each collar.
 
@@ -18,6 +18,9 @@ On the server, run these commands in a terminal. Stay in `fencecraft/deploy` for
 git clone https://github.com/flyboy-byte/fencecraft && cd fencecraft/deploy
 ./make-env.sh
 ```
+
+If setup fails, stop here. Install any missing tools and retry `./make-env.sh`. If an older version left
+a blank password on a brand-new install, move that unused `.env` aside first. Keep an existing ranch’s credentials.
 
 Keep `.env` private. It holds the app password and the credentials the base and database use.
 
