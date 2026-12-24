@@ -26,7 +26,7 @@ firmware built on your machine (`CONTRIBUTING.md`).
 | Engine | fences, guided moves, alerts, logins, backup and restore; live on the demo | real collars, a year of real data | OW-30, 31, 32 |
 | Planner | drafts paddocks with water, finds how many fit, runs the rotation | herds stay on shared lanes; gates | OW-50, 51, 52, 25 |
 | App | every screen on a phone, no app store | no rancher has used it | OW-13, 41, 42, 45, 53 |
-| Pulse board and case | v1 being assembled; case drawn, printing paused by the owner | everything electrical | OW-46, 28, 49 |
+| Pulse board and case | v1 being assembled; case drawn, first box about to be printed by the owner | everything electrical | OW-46, 28, 49 |
 
 All cattle results are from simulated cows.
 
