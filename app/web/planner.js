@@ -93,7 +93,7 @@ export function planPasture(tab, saved) {
   const pasture = h("select", {style: "max-width:100%"}, saved.map(p => h("option", {value: p.id}, p.name)));
   const input = value => h("input", {type: "number", value, min: 1, max: 365, required: true, style: "width:5em"});
   const days = input(4), rest = input(28);
-  const lanes = h("input", {type: "checkbox", checked: true});
+  const lanes = h("input", {type: "checkbox"});
   const head = h("input", {type: "number", min: 1, max: 100000, placeholder: "Optional", style: "width:7em"});
   const prefix = h("input", {type: "text", maxLength: 50, placeholder: "Pasture name", style: "width:10em"});
   const setup = tab.grazingSetup;
@@ -216,8 +216,8 @@ export function planPasture(tab, saved) {
               h("span", {}, cell.edge_pct + "%" + (draft.dry.includes(i + 1) ? " · missing water" : ""))))));
         }
         if (draft.lane_width_m) {
-          results.append(h("p", {class: "warn"}, "Narrow water lane: in our simulator cows lingered on it and got many warnings and pulses. "
-            + "Pick a layout without a lane if one fits."));
+          results.append(h("p", {class: "warn"}, "Cows can stay on the shared lane after a move finishes. "
+            + "Check that they reach the new grazing ground. Choose a layout without a lane if possible."));
         }
         if (draft.shared) {
           const shape = draft.hub ? draft.hub.radius_m + " m radius hub" : draft.lane_width_m + " m wide lane";
