@@ -135,6 +135,7 @@ class Grazing:
         self.sustained = [None] * n
         self.streak = np.zeros(n, dtype=int)
         self.samples = self.shared = self.grazing = 0
+        self.days = []  # per 24 h after completion: [cow samples, on shared ground, feeding on it, feeding on new ground]
 
     def sample(self, elapsed, here, there, herd):
         # Same feeding condition as Herd._body. A cue can interrupt GRAZE.
@@ -143,6 +144,10 @@ class Grazing:
         self.samples += 1
         self.shared += int((here & there).sum())
         self.grazing += int(grazing.sum())
+        day = elapsed // 86400
+        while len(self.days) <= day:
+            self.days.append([0, 0, 0, 0])
+        self.days[day] = [a + int(b) for a, b in zip(self.days[day], (len(here), (here & there).sum(), (here & there & feeding).sum(), grazing.sum()))]
         self.streak = np.where(grazing, self.streak + 1, 0)
         for i in np.flatnonzero(grazing):
             if self.first[i] is None:
@@ -152,7 +157,7 @@ class Grazing:
 
     def report(self):
         return dict(samples=self.samples, shared_cow_samples=self.shared,
-                    grazing_cow_samples=self.grazing, first_s=self.first, tenth_consecutive_s=self.sustained)
+                    grazing_cow_samples=self.grazing, days=self.days, first_s=self.first, tenth_consecutive_s=self.sustained)
 
 
 def _leg(runner, api, advance, source, target, version, target_id, after_s):

@@ -240,6 +240,6 @@ def test_destination_grazing_counts_only_uninterrupted_exclusive_samples():
         herd.stop_left[3] = int(minute == 1)
         herd.away_left[3] = int(minute == 2)
         stats.sample(60 * minute, here, there, herd)
-    assert stats.report() == dict(samples=13, shared_cow_samples=13, grazing_cow_samples=24,
+    assert stats.report() == dict(samples=13, shared_cow_samples=13, grazing_cow_samples=24, days=[[65, 13, 13, 24]],
                                   first_s=[0, None, None, 0, None],
                                   tenth_consecutive_s=[540, None, None, 720, None])

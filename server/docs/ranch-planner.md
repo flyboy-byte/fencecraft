@@ -197,6 +197,25 @@ every cow, even those never observed feeding there. The median
 delay covers only cows seen feeding there. Shared occupancy and exclusive feeding use all post-completion
 cow samples. Audio and pulse totals cover the entire matched rotations, including the moves.
 
+### What it found (48 rotations, run by Codex, analysed by Claude, 2026-12-24)
+
+**RAN** Seeds 1-12, 6 and 20 cows, ten hours a move. One simulated rotation each; no real cattle.
+
+| Layout, cows | Whole rotations finished | Move finished | Cows that ever fed on new ground after it | for ten samples running | Time spent feeding there |
+|---|---|---|---|---|---|
+| Lane, 6 | 12 of 12 | 12, 12, 12 | 66, 2, 31 of 72 | 25, 0, 12 | 4 %, 0 %, 1 % |
+| Lane, 20 | 10 of 12 | 12, 10, 10 | 180 of 240, 11 of 200, 116 of 200 | 60, 0, 64 | 4 %, 0 %, 3 % |
+| Trough in each strip, 6 | 0 of 12 | 6 of 12, 1 of 6, - | 28 of 36, 6 of 6 | 25, 5 | 35 %, 6 % |
+| Trough in each strip, 20 | 0 of 12 | 2 of 12, 0 of 2 | 26 of 40 | 25 | 43 % |
+
+(Numbers separated by commas are moves one, two and three.)
+
+- **With the lane a move finishes and the herd stays on it:** 90-100 % of the time after finishing. A move is "finished" when every cow is inside the new paddock, and the lane is part of the new paddock.
+- **Without it most moves don't finish in ten hours:** the herd stays at its own trough in the old paddock, and the guide only closes in behind cows that walk. Those that did move grazed the new ground.
+- **The control could not have finished a rotation here:** the third move goes from the east strip to the west, which don't touch, and the engine asks for a lane. Compare moves one and two.
+- **"Finished" says where the cows are allowed to be, not what they are eating.** Don't read it as a grazing record.
+- **UNCHECKED:** a real stay is days, not ten hours.
+
 ## Compare layouts offline
 
 In Preview layouts open Offline simulator and download the JSON. It includes private ranch locations and names.
