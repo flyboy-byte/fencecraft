@@ -78,6 +78,7 @@ void Collar::boot(CollarHal* hal, const CollarIdentity& id) {
   gnss_on_ = true;
   gnss_on_since_ = now;
   last_motion_ms_ = now;
+  still_reported_ = false;
   last_safe_ = SAFE_GPS_BAD;  // no GPS_LOST alert just for booting
   gps_bad_ = true;             // until the first good fix
   gps_bad_since_ = now;
@@ -707,7 +708,14 @@ void Collar::rest_gnss_after_fix(uint64_t now) {
 uint64_t Collar::wake() {
   uint64_t now = hal_->now_ms();
   const bool moved = hal_->imu_moved();
-  if (moved) last_motion_ms_ = now;
+  if (moved) {
+    last_motion_ms_ = now;
+    still_reported_ = false;
+  } else if (id_.watch_for_drop && !still_reported_ && now - last_motion_ms_ >= limits::DROP_STILL_MIN * 60000u) {
+    // One report per quiet interval. No inference from GPS and no change to containment.
+    queue_event(EV_COLLAR_OFF, limits::DROP_STILL_MIN, now);
+    still_reported_ = true;
+  }
   track_activity(now, moved);
   handle_gnss(now);
   now = hal_->now_ms();  // a fix may have arrived during this wake

@@ -99,6 +99,34 @@ def sandbox_ranch(fresh_db, tmp_path, fence: dict):
             boss.close()
 
 
+def test_dropped_collar_reaches_ranch_once_while_other_cows_rest(fresh_db, tmp_path):
+    with sandbox_ranch(fresh_db, tmp_path, {"plan": "static"}) as ranch:
+        runner, session = ranch.runner, ranch.session
+        session.sync(60, False)
+        runner.drill("collar_off", 0)
+        dropped = runner.now()
+        resting = 0
+        delivered = None
+        for minute in range(1, 71):
+            for _ in range(60):
+                runner.step(session.steps)
+                session.steps += 1
+                resting += int(runner.herd.lying()[1:].sum())
+            session.sync(60, False)
+            alerts = [a for a in ranch.ask("GET", "alerts") if a["type"] == "collar_off"]
+            if minute < 30:
+                assert not alerts
+            if alerts and delivered is None:
+                delivered = runner.now() - dropped
+        assert resting > 0
+        assert delivered is not None and 1800 <= delivered <= 2400, delivered
+        assert [a["collar_id"] for a in alerts] == [runner.ids[0]]
+        assert "no collar motion" in alerts[0]["message"] and not alerts[0]["cleared"]
+        events = [e for e in ranch.ask("GET", "events?limit=200") if e["name"] == "COLLAR_OFF"]
+        assert [(e["collar_id"], e["value"]) for e in events] == [(runner.ids[0], 30)]
+        print(f"Drop to alert {delivered}s, fitted cows lying for {resting} cow-seconds")
+
+
 def test_the_collars_follow_a_herd_move(fresh_db, tmp_path):
     # With the sim's own daily rotation switched on and fast, to show that it waits while a visitor's move runs.
     with sandbox_ranch(fresh_db, tmp_path, {"plan": "strip", "move_days": 0.05, "edits_per_week": 0.0}) as ranch:

@@ -454,6 +454,7 @@ void opsim_collar_init(void* h, uint32_t idx, uint32_t collar_id, uint8_t specie
   id.species = species;
   id.cap_nf = cap_nf;
   id.vmax_mv = uint32_t(w.P.v_max * 1000);
+  id.watch_for_drop = true;  // simulated IMU, no access to the drill or attachment state
   id.motion_mode = uint8_t(w.P.motion_mode);
   id.gnss_mode = uint8_t(w.P.gnss_mode);
   id.track_window_ms = uint32_t(w.P.track_window_s * 1000);

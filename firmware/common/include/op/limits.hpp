@@ -41,6 +41,7 @@ constexpr float TRACK_DOPPLER_FRACTION = 0.5f;
 // (PROPOSED, Claude, 2026-12-07). 10 fixes average 0.07 m/s noise to ~0.02, so a standing cow passes ~1 % of the time
 // and a cow creeping out at 0.1 m/s nearly always.
 constexpr float TRACK_NOW_MPS = 0.05f;
+constexpr uint8_t DROP_STILL_MIN = 30;  // proposed simulator alert, independent of the cue loop
 constexpr uint32_t MOTION_QUIET_MS = 3000;  // accelerometer still this long = stopped
 
 // Escape and return.

@@ -34,6 +34,8 @@ struct CollarIdentity {
   // she is lying or standing still outside the warning zone: a fix every STILL_FIX_MS, and at once when she moves. Trusts
   // the accelerometer: before a cow wears it, a sensor stuck on "still" must be caught.
   uint8_t gnss_mode = 0;
+  // Simulator trial only. A board without a tested motion sensor must leave this disabled.
+  bool watch_for_drop = false;
 };
 
 // O33 (2026-12-05): the firmware build, sent as the BOOT event's value so the ranch can see which collars run which
@@ -149,6 +151,7 @@ class Collar {
   bool fix_taken_ = false;  // a fix was taken this wake; rest_gnss_after_fix decides about the receiver
   uint64_t gnss_on_since_ = 0, next_fix_at_ = 0, last_good_fix_ms_ = 0, last_motion_ms_ = 0;
   // gnss_mode 2: share of recent seconds with movement (about the last 30 s), and the second being counted.
+  bool still_reported_ = false;
   float activity_ = 1.0f;
   bool moved_this_s_ = false;
   uint8_t moving_run_ = 0;  // seconds in a row with movement

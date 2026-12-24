@@ -20,7 +20,7 @@ SF_STIM_FAULT = 8
 KINDS = {
     "escape": ("Animal escaped", 5), "escape_at_line": ("Cues stopped at the line", 4),
     "outside_fence": ("Outside the new fence", 4),
-    "stim_fault": ("Pulse board fault", 4), "misfire": ("Pulse misfire", 3), "collar_off": ("Collar off", 4),
+    "stim_fault": ("Pulse board fault", 4), "misfire": ("Pulse misfire", 3), "collar_off": ("Check collar fit", 4),
     "overtemp": ("Collar too hot", 3), "low_battery": ("Low battery", 3), "gps_lost": ("No GPS", 2),
     "many_pulses": ("Many pulses today", 4), "collar_silent": ("Collar not heard", 3),
     "base_offline": ("Base station offline", 5), "base_dropped": ("Base dropped old reports", 3), "radio_offline": ("Base radio unplugged", 5),
@@ -152,7 +152,8 @@ def on_event(conn, collar: int, t: int, e):
               "OUTSIDE_ON_ACTIVATION": ("outside_fence", f"{n} was outside when the fence switched on (not cued)"),
               "FAULT": ("stim_fault", f"{n}: pulse board fault {e.value}; its pulse is off"),
               "MISFIRE": ("misfire", f"{n}: a pulse did not fire properly"),
-              "COLLAR_OFF": ("collar_off", f"{n}: collar off or strap broken"),
+              "COLLAR_OFF": ("collar_off", f"{n}: no collar motion for {e.value} min. Check the animal and strap."
+                             if e.value else f"{n}: collar off or strap broken"),
               "OVERTEMP": ("overtemp", f"{n}: collar at {e.value} C"),
               "LOW_BATT": ("low_battery", f"{n}: battery {e.value} %"),
               # Firmware 3 (#111): through the moving line of a guided move, held by its outer ring. Not an escape:
