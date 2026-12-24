@@ -52,7 +52,7 @@ If it keeps failing, run `docker compose ps` and `docker compose logs --tail=50 
 For practice, replace `docker compose` in both commands with `docker compose -p practice --profile sim`.
 
 On the server itself, open **http://127.0.0.1:8790/** in a browser. The health check address only shows server status.
-On a phone or another computer, use the HTTPS address below. Enter just the value after `OP_PASSWORD=` in `.env`.
+On a phone or another computer, use the HTTPS address below. For the owner, leave Username blank and enter the value after `OP_PASSWORD=` in `.env`.
 
 - **Empty ranch.** Expect **Base offline** and **0 head**. **Set up your ranch** shows the next step. You can start
   mapping now. Under **Fence → + Draw a paddock**, name it, tap the corners on the map and choose **Save paddock**.
@@ -61,6 +61,23 @@ On a phone or another computer, use the HTTPS address below. Enter just the valu
   **Fence → Which collars?** before relying on the map summary. When finished, close the practice app and run
   `docker compose -p practice --profile sim down`. This keeps the practice data separate. Start your own ranch
   with the first `up` command above, repeat the health check and reopen the app.
+
+### Give someone their own login
+
+On a private ranch, sign in as the owner. Open **More → Manage logins**. Give each person a unique
+username and a separate password of at least 15 characters. Share it privately. No email is needed.
+
+| Access | What they can do |
+|---|---|
+| Viewer | Read the ranch, including locations, animal notes and data exports. |
+| Hand | Viewer access plus animal records, fit checks, paddock notes and grass readings, alert acknowledgments and moving the herd between adjoining saved paddocks. |
+| Owner | Everything, including drawing lanes, changing collar settings or fence participation, phone subscriptions, training and logins. |
+
+Choose **Remove** to end that login on every device at the next server request. To replace a password
+or change access, remove and recreate the login. **Log out everywhere** ends existing sessions for
+everyone. Data someone already viewed or downloaded cannot be recalled. Named logins do not save
+the offline ranch snapshot. Keep backups private. When restoring an older backup, keep remote access
+closed until you have logged out all devices and reviewed the restored logins for former staff.
 
 ### Connect a phone or another computer
 

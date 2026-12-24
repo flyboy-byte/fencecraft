@@ -480,6 +480,10 @@ const app = {
 // log out. Storage can be missing or full: then the app just waits for data as before.
 const LAST_KEY = `fencecraft-last-${sandboxPage ? "mine" : "ranch"}`;
 function saveLast(state, at) {
+  if (!sandboxPage && !session.public && !session.owner) {
+    try { localStorage.removeItem(LAST_KEY); } catch { /* private mode */ }
+    return;
+  }
   try { localStorage.setItem(LAST_KEY, JSON.stringify({ at, state })); } catch { /* private mode or full */ }
 }
 function loadLast() {
@@ -644,11 +648,15 @@ function showLogin() {
   clearInterval(app.timer);
   app.timer = null;
   $("app").hidden = true;
+  if (!sandboxPage) {
+    try { localStorage.removeItem(LAST_KEY); } catch { /* private mode */ }
+    document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+  }
   $("login").hidden = false;
 }
 
 async function whoAmI() {
-  try { Object.assign(session, await api("me")); } catch { /* an older engine: owner-only */ }
+  try { Object.assign(session, {role: null, username: null}, await api("me")); } catch { /* an older engine: owner-only */ }
   $("demo").hidden = sandboxPage || !(session.public && !session.owner);
   $("make-ranch").hidden = !session.sandbox;
   $("help-draw").hidden = session.sandbox;
@@ -708,11 +716,12 @@ $("login").addEventListener("submit", async (e) => {
   e.preventDefault();
   $("login-error").textContent = "";
   try {
-    await api("login", { password: $("password").value });
+    await api("login", { username: $("username").value.trim(), password: $("password").value });
     $("password").value = "";
-    start();
+    if (app.map) location.reload();  // discard drafts and controls left by a previous role
+    else start();
   } catch (err) {
-    $("login-error").textContent = err.status === 401 ? "Wrong password" : err.message;
+    $("login-error").textContent = err.status === 401 ? "Check the username and password" : err.message;
   }
 });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && app.timer) app.refresh(); });

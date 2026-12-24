@@ -1,5 +1,5 @@
 // The alerts, herd and "more" tabs, and the animal sheet over the map.
-import { ALERT_TITLES, FLAG, KINDS, LEARNED_HELP, ago, api, attentionReason, activeAnimal, hasRecentPosition, insideCount, choose, downloadRanchFile, h, icon, kind, fenceModeLabel, offFenceStatus, pulseAvailability, sandboxPage, toast, viewOnly, when, whenExact } from "./ui.js";
+import { ALERT_TITLES, FLAG, KINDS, LEARNED_HELP, ago, api, attentionReason, activeAnimal, hasRecentPosition, insideCount, choose, downloadRanchFile, h, icon, kind, fenceModeLabel, offFenceStatus, pulseAvailability, sandboxPage, toast, session, canManage, viewOnly, when, whenExact } from "./ui.js";
 import { bars } from "./chart.js";
 import { weeklyReport } from "./report.js";
 import { moveFenceLabel, movePositionLabel, moveSummary, needsMoveCheck } from "./move.js";
@@ -118,7 +118,7 @@ function trainingCard(app) {
   if (!tr || tr.state !== "running") {
     const last = tr && h("p", { class: "muted small" }, `${tr.state === "done" ? "Last training finished" : "Last training stopped"} `
       + `${when(tr.ended)}: ${tr.heard} of ${tr.total} heard the sound, ${tr.felt} felt a pulse.`);
-    if (viewOnly()) return last ? h("section", { class: "card" }, h("div", { class: "eyebrow" }, "Training week"), last) : null;
+    if (!canManage()) return last ? h("section", { class: "card" }, h("div", { class: "eyebrow" }, "Training week"), last) : null;
     return h("section", { class: "card training" },
       h("div", { class: "row", style: "margin:0" }, h("div", { class: "grow" }, h("div", { class: "eyebrow" }, "New herd?"),
         h("h2", { class: "card-title" }, "Training week")),
@@ -144,7 +144,7 @@ function trainingCard(app) {
     h("div", { class: "row", style: "margin:0" }, h("div", { class: "grow" },
       h("div", { class: "eyebrow" }, tr.delivery_pending ? "Training" : `Training · day ${day} of 7`),
       h("h2", { class: "card-title" }, tr.delivery_pending ? "Waiting for collars" : ph.name[0].toUpperCase() + ph.name.slice(1))),
-    !viewOnly() && h("button", { class: "small ghost bad", disabled: controlsLocked, onclick: go("training/stop", "Stop training? The previous training setting will be sent again.") }, "Stop")),
+    canManage() && h("button", { class: "small ghost bad", disabled: controlsLocked, onclick: go("training/stop", "Stop training? The previous training setting will be sent again.") }, "Stop")),
     h("ol", { class: "phases" }, tr.phases.map((p, i) => h("li", { class: i < tr.phase ? "done" : i === tr.phase ? "now" : "" },
       h("span", {}, p.name), h("small", {}, `${p.days} d`)))),
     tr.delivery_pending ? [
@@ -182,7 +182,7 @@ function groupsCard(app) {
   const fenceName = (v) => (app.state.fence?.own ?? []).find((f) => f.version === v)?.name;
   return h("div", { class: "card" },
     h("div", { class: "row", style: "margin:0" }, h("b", { class: "grow" }, "Groups"),
-      !viewOnly() && h("button", { onclick: async () => {
+      canManage() && h("button", { onclick: async () => {
         const name = prompt("Name for the group (e.g. Heifers, Sick pen)");
         if (!name?.trim()) return;
         try {
@@ -196,12 +196,12 @@ function groupsCard(app) {
       h("span", { class: "dot", style: `background:${g.color}` }),
       h("span", { class: "grow" }, h("b", {}, g.name), h("span", { class: "muted" },
         ` · ${g.count} animal${g.count === 1 ? "" : "s"} · ${g.fence_version ? fenceName(g.fence_version) ?? `fence ${g.fence_version}` : "on the herd fence"}`)),
-      !viewOnly() && h("button", { onclick: () => {
+      canManage() && h("button", { onclick: () => {
         app.groupEdit = { id: g.id, name: g.name,
           chosen: new Set(app.state.collars.filter((c) => c.group_id === g.id).map((c) => c.id)) };
         app.refresh(true);
       } }, "Animals"),
-      !viewOnly() && h("button", { onclick: async () => {
+      canManage() && h("button", { onclick: async () => {
         if (!confirm(`Delete ${g.name}? Its animals go back on the herd fence.`)) return;
         try { await api(`groups/${g.id}`, undefined, "DELETE"); app.refresh(true); } catch (e) { toast(e.message); }
       } }, "Delete"))),
@@ -564,7 +564,7 @@ function spareCard(app, c) {
       h("div", { class: "grow" }, h("b", {}, c.spare ? "Spare on the shelf" : "Blank collar"),
         h("div", { class: "muted" }, c.spare ? "Kept off fence and out of the herd until you put it on a cow with Swap collar."
           : "On the shelf, not on a cow? Mark it as a spare so it stays quiet and out of the herd.")),
-      !viewOnly() && h("button", { onclick: set(!c.spare) }, c.spare ? "Not a spare" : "Mark as spare")));
+      canManage() && h("button", { onclick: set(!c.spare) }, c.spare ? "Not a spare" : "Mark as spare")));
 }
 
 function offFenceCard(app, c) {
@@ -586,7 +586,7 @@ function offFenceCard(app, c) {
           going_on: `Waiting for her collar to run her fence (sent ${when(c.fence_on_at)}).`,
           on: "Trailer, barn or vet? Take her off first so her collar stays quiet.",
         }[st])),
-      !viewOnly() && h("button", { onclick: set(!off) }, off ? "Back on" : "Off fence")));
+      canManage() && h("button", { onclick: set(!off) }, off ? "Back on" : "Off fence")));
 }
 
 // Sandbox only (E4): what this collar is really doing, straight from the simulator, next to what the app heard over
@@ -817,9 +817,9 @@ export async function animalSheet(app, id) {
     c.earlier_collars?.length > 0 && h("div", { class: "row" }, h("span", { class: "grow muted" },
       `Earlier collar${c.earlier_collars.length > 1 ? "s" : ""}: ${c.earlier_collars.map((x) => `#${x.id}`).join(", ")}`),
     h("button", { onclick: () => app.show(c.earlier_collars[0].id) }, "Its history")),
-    !viewOnly() && !c.replaced_by && sparePicker(app, c, id),
+    canManage() && !c.replaced_by && sparePicker(app, c, id),
     c.retired && !c.replaced_by && h("p", { class: "muted" }, leftLabel(c)),
-    !viewOnly() && !c.replaced_by && h("button", { onclick: async () => {
+    canManage() && !c.replaced_by && h("button", { onclick: async () => {
       let body = { retired: false };
       if (!c.retired) {
         const left = await retireDialog(c, app.state.ranch_time);
@@ -944,7 +944,7 @@ export async function moreView(app) {
   // Which alerts reach the phone. Every alert is still listed in the app; welfare ones can't be switched off.
   const alertForm = h("div", { class: "card prefs" },
     ...pushes.map((p) => h("label", { class: "field" }, p.locked ? `${p.title} (always)` : p.title,
-      h("input", { type: "checkbox", checked: p.pushed, disabled: p.locked || viewOnly(), onchange: async () => {
+      h("input", { type: "checkbox", checked: p.pushed, disabled: p.locked || !canManage(), onchange: async () => {
         const off = [...alertForm.querySelectorAll("input")].map((box, i) => [box, pushes[i]])
           .filter(([box, q]) => !box.checked && !q.locked).map(([, q]) => q.type);
         try { await api("alerts/settings", { off }); toast("Saved"); } catch (e) { toast(e.message); }
@@ -1031,7 +1031,10 @@ export async function moreView(app) {
     h("div", { class: "muted note" }, "Distance is point to point between reports, so it reads low."),
     h("h2", {}, "Collar health"), health.error  // F19: a failed read is never an empty, healthy-looking list
       ? h("div", { class: "card muted" }, `Couldn't check collar health (${health.error}).`) : healthTable(app, health),
-    !viewOnly() && h("h2", {}, "Collar settings"), !viewOnly() && form,
+    canManage() && h("h2", {}, "Collar settings"), canManage() && form,
+    session.owner && !session.public && !sandboxPage && h("div", { class: "card" },
+      h("h2", {}, "Ranch access"), h("button", {onclick: manageMembers}, "Manage logins")),
+    session.role && !sandboxPage && h("p", {class: "muted"}, `Signed in as ${session.username} · ${session.role}`),
     h("h2", {}, "Phone alerts"), phonePushCard(app), alertForm,
     h("h2", {}, "Take your data"),
     h("div", { class: "row" }, h("button", { onclick: () => showSupport(app) }, "Review support summary")),
@@ -1055,12 +1058,12 @@ export async function moreView(app) {
       exportLink("export/fences.geojson", "Fences (GeoJSON)"),
       exportLink("export/grazing.csv", "Grazing record: every stay in every paddock (CSV)"),
       exportLink("export/herd.csv", "Herd list: every animal's record, and why any left (CSV)")),
-    !viewOnly() && h("div", { class: "row" }, h("button", { onclick: () => importHerd(app) }, "Import a herd list (CSV)")),
+    canManage() && h("div", { class: "row" }, h("button", { onclick: () => importHerd(app) }, "Import a herd list (CSV)")),
     !sandboxPage && h("div", { class: "row" }, h("button", { onclick: async () => {
       try { localStorage.removeItem("fencecraft-last-ranch"); } catch { /* nothing kept */ }
       await api("logout", {}); location.reload(); } },
       "Log out"),
-    h("button", { class: "ghost bad", onclick: async () => {
+    session.owner && h("button", { class: "ghost bad", onclick: async () => {
       if (!confirm("Log out on every device, this one too? Use it if a phone with the ranch on it is lost. The password logs in again.")) return;
       try { localStorage.removeItem("fencecraft-last-ranch"); } catch { /* nothing kept */ }
       try { await api("logout/everywhere", {}); } catch (e) { toast(e.message); return; }
@@ -1166,7 +1169,7 @@ function chuteCard(app) {
     h("div", { class: due.length ? "warn" : "muted" }, due.length
       ? `${due.length} of ${animals.length} due: not checked in the last ${days} days`
       : `All ${animals.length} checked in the last ${days} days`),
-    !viewOnly() && h("div", { class: "row muted", style: "margin-bottom:0" }, "Check every",
+    canManage() && h("div", { class: "row muted", style: "margin-bottom:0" }, "Check every",
       h("input", { type: "number", min: 1, max: 365, value: days, style: "width:4.5em", "aria-label": "Days between fit checks",
         onchange: async (e) => {
           try { await api("chute/settings", { fit_check_days: +e.target.value }); toast("Saved"); app.refresh(true); }
@@ -1244,7 +1247,7 @@ function phonePushCard(app) {
   const card = h("div", { class: "card" }, h("div", { class: "muted" }, "Checking this phone…"));
   const say = (...parts) => card.replaceChildren(...parts.filter(Boolean));
   if (sandboxPage) { say(h("div", { class: "muted" }, "Phone alerts work on your own ranch, not in this practice ranch.")); return card; }
-  if (viewOnly()) { say(h("div", { class: "muted" }, "The ranch owner can turn on alerts for their phone here.")); return card; }
+  if (!canManage()) { say(h("div", { class: "muted" }, "The ranch owner can turn on alerts for their phone here.")); return card; }
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
     const ios = /iPhone|iPad/.test(navigator.userAgent);
     say(h("div", { class: "muted" }, ios ? "On an iPhone, add Fencecraft to the Home Screen first (Share → Add to Home Screen), "
@@ -1333,4 +1336,53 @@ export function savedHerd(state, at, initial = "") {
   return h("section", {id: "saved-herd"}, h("h2", {}, "Last known herd"),
     h("p", {class: "muted"}, "Saved " + new Date(at).toLocaleString() + ". Read only. Positions may be out of date."),
     search, results);
+}
+
+// Private installation only. Keep the password outside the refreshing More panel.
+async function manageMembers() {
+  const dialog = h("dialog", { class: "choose", "aria-label": "Ranch logins" });
+  const message = h("p", { role: "status" });
+  const list = h("div", { class: "list" });
+  const submit = h("button", { class: "primary" }, "Add login");
+  const form = h("form", { onsubmit: async (e) => {
+    e.preventDefault();
+    submit.disabled = true;
+    try {
+      const added = await api("members", Object.fromEntries(new FormData(form)));
+      form.reset();
+      list.append(row(added));
+      message.textContent = `Added ${added.username}.`;
+    } catch (err) { message.textContent = err.message; }
+    finally { submit.disabled = false; }
+  } },
+  h("label", { class: "field" }, "Username", h("input", { name: "username", required: true,
+    autocomplete: "off", maxlength: 40, pattern: "[A-Za-z0-9][A-Za-z0-9_.\\-]{0,39}", autocapitalize: "none" })),
+  h("label", { class: "field" }, "Access", h("select", { name: "role" },
+    h("option", {value: "viewer"}, "Viewer"), h("option", {value: "hand"}, "Hand"))),
+  h("label", { class: "field" }, "New password", h("input", { name: "password", type: "password",
+    autocomplete: "new-password", minlength: 15, maxlength: 200, required: true })),
+  h("p", {class: "muted"}, "Use at least 15 characters. Give the password to this person privately."), submit);
+
+  function row(person) {
+    const item = h("div", {class: "row"}, h("span", {class: "grow", style: "overflow-wrap:anywhere"},
+      `${person.username} · ${person.role}`), h("button", {class: "small ghost bad", onclick: async () => {
+        if (!confirm(`Remove ${person.username} and sign them out on all devices?`)) return;
+        try {
+          await api(`members/${person.id}`, undefined, "DELETE");
+          item.remove();
+          message.textContent = `Removed ${person.username}.`;
+        } catch (err) { message.textContent = err.message; }
+      }}, "Remove"));
+    return item;
+  }
+
+  dialog.append(h("h2", {}, "Ranch logins"),
+    h("p", {}, "Viewers can read and export ranch data. Hands can also record checks, update records, acknowledge alerts and move the herd between adjoining saved paddocks."),
+    list, form, message, h("button", {onclick: () => dialog.close()}, "Close"));
+  dialog.onclose = () => dialog.remove();
+  document.body.append(dialog);
+  dialog.showModal();
+  submit.disabled = true;
+  try { list.replaceChildren(...(await api("members")).map(row)); submit.disabled = false; }
+  catch (err) { message.textContent = err.message; }
 }

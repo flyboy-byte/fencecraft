@@ -1,6 +1,6 @@
 // The paddock page (2026-12-01, owner: "nail down paddocks way more"): opens over the map from a paddock's name chip
 // or the Fence tab's list. Size, where it is in the rotation, every stay, notes, and what you can do with it.
-import { api, downloadRanchFile, h, paddockSize, sandboxPage, toast, viewOnly, when } from "./ui.js";
+import { api, downloadRanchFile, h, paddockSize, sandboxPage, toast, canManage, viewOnly, when } from "./ui.js";
 
 const D = 86400;
 const days = (s) => s < D ? `${Math.max(1, Math.round(s / 3600))} h` : `${Math.round(s / D)} d`;
@@ -35,7 +35,7 @@ function laneRows(app, p) {
   return [h("h2", {}, "Lanes"), h("ul", { class: "plain" }, mine.map((l) => {
     const other = l.from_id === p.id ? l.to_id : l.from_id;
     return h("li", { class: "row" }, h("span", { class: "grow" }, `To ${names.get(other) ?? "a paddock"}`),
-      !viewOnly() && h("button", { class: "small ghost bad", onclick: async () => {
+      canManage() && h("button", { class: "small ghost bad", onclick: async () => {
         if (!confirm(`Delete the lane between ${p.name} and ${names.get(other)}? A rotation step between them will wait for a new one.`)) return;
         try { await api(`lanes/${l.from_id}/${l.to_id}`, undefined, "DELETE"); toast("Lane deleted"); await app.refresh(true); paddockSheet(app, p.id); }
         catch (e) { toast(e.message); }
@@ -79,16 +79,16 @@ export async function paddockSheet(app, id) {
     !viewOnly() && !p.archived && h("div", { class: "actions" },
       p.status !== "herd" && act("Move herd here", () => { app.openPaddock(null); app.setTab("fence"); fence.herdMove.start(p); },
         true),
-      act("Strip graze", () => { app.openPaddock(null); app.setTab("fence"); fence.stripDraft = { paddock: p, heading: "N",
+      canManage() && act("Strip graze", () => { app.openPaddock(null); app.setTab("fence"); fence.stripDraft = { paddock: p, heading: "N",
         step: 50, every: 24 }; app.refresh(true); }),
-      (app.state.groups ?? []).length > 0 && act("Put a group here", () => fence.putGroup(p)),
-      act("Split in two", () => {
+      canManage() && (app.state.groups ?? []).length > 0 && act("Put a group here", () => fence.putGroup(p)),
+      canManage() && act("Split in two", () => {
         app.splitting = { id: p.id, name: p.name, pts: [] };
         app.sheet.replaceChildren(h("div", { class: "row", style: "margin:0" },
           h("b", { class: "grow" }, `Split ${p.name}: tap two points on the line to cut along (it runs right across)`),
           h("button", { onclick: () => { app.splitting = null; app.map.note(null); paddockSheet(app, p.id); } }, "Cancel")));
       }),
-      act("Edit shape", () => { app.openPaddock(null); app.setTab("fence");
+      canManage() && act("Edit shape", () => { app.openPaddock(null); app.setTab("fence");
         fence.start(structuredClone(p.rings), p.zone_width_m, { mode: "paddock", paddock: p, name: p.name }); })),
     moving && h("div", { class: "muted" }, "A move is under way: new moves wait until it ends."),
     ...(!p.archived ? laneRows(app, p) : []),
@@ -188,7 +188,7 @@ function heightRows(app, p, id) {
   else rows.push(h("div", { class: "list" }, list.map((x) => h("div", { class: "item" },
     h("span", { class: "title" }, inches(x.height_cm), x.residual_cm != null && h("span", { class: "muted" }, ` · ${inches(x.residual_cm)} left`)),
     h("span", { class: "sub" }, [when(x.measured_at), x.notes].filter(Boolean).join(" · ")),
-    !viewOnly() && !p.archived && h("span", { class: "end" }, h("button", { class: "ghost", "aria-label": "Delete this reading",
+    canManage() && !p.archived && h("span", { class: "end" }, h("button", { class: "ghost", "aria-label": "Delete this reading",
       onclick: async () => {
         if (!confirm(`Delete the ${inches(x.height_cm)} reading?`)) return;
         try { await api(`paddocks/${id}/heights/${x.id}`, undefined, "DELETE"); paddockSheet(app, id); } catch (e) { toast(e.message); }

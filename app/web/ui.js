@@ -25,7 +25,8 @@ export let onLoggedOut = () => {};
 // From /api/me: on a public demo a 401 means "owner only", not "your login ran out".
 export const sandboxPage = location.pathname === "/mine";
 export const session = { public: false, owner: false, edits: 0, sandbox: false };
-export const viewOnly = () => session.public && session.sandbox && !session.owner && !sandboxPage;
+export const viewOnly = () => !sandboxPage && (session.role === "viewer" || (session.public && session.sandbox && !session.owner));
+export const canManage = () => !viewOnly() && (sandboxPage || !session.role);
 export const setLoggedOut = (f) => { onLoggedOut = f; };
 
 function ranchRequest(path, opts = {}) {

@@ -161,6 +161,6 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
 
 ## Later
 Wrapping fence v8, road sides, urgent alerts, more cow-model work (all wait for a real GPS track) · Android app
-packaging · shared ranch logins · offline herd data · collar event queue rewrites ~1 KB of
+packaging · offline herd data · collar event queue rewrites ~1 KB of
 flash twice per event (`firmware/common/src/collar.cpp`, append records instead) · **delete old database dumps holding
 visitor IPs by 2026-12-30.**

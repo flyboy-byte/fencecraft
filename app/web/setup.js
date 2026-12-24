@@ -1,6 +1,6 @@
 // The first hours of a real ranch, from a plugged-in base to a fenced herd. Every step is worked out from what the
 // ranch reports, never ticked by hand, so a step that comes undone (a radio unplugged) shows as not done again.
-import { h, sandboxPage, viewOnly } from "./ui.js";
+import { h, sandboxPage, canManage } from "./ui.js";
 
 const HIDE = "fencecraft-setup-hidden";
 
@@ -37,7 +37,7 @@ const hidden = () => { try { return localStorage.getItem(HIDE) === "1"; } catch 
 
 // What the map card should say, or null once everything is done, on the demo, and in a simulated ranch.
 export function setupProgress(s) {
-  if (!s || sandboxPage || viewOnly() || hidden()) return null;
+  if (!s || sandboxPage || !canManage() || hidden()) return null;
   const steps = setupSteps(s), done = steps.filter((x) => x.done).length;
   return done === steps.length ? null : { steps, done, next: steps.find((x) => !x.done), fenced: steps.find((x) => x.key === "fence").done };
 }

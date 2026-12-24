@@ -1,6 +1,6 @@
 // Move herd: walk the herd from the paddock it is in to a saved one (decision #90), drawing a lane only when the two
 // don't touch, then watch it go (server/engine/moves.py does the moving).
-import { ago, api, h, paddockSize, sandboxPage, toast, viewOnly, when } from "./ui.js";
+import { ago, api, h, paddockSize, sandboxPage, toast, canManage, viewOnly, when } from "./ui.js";
 
 // Negative: at that hour of the ranch's clock (A7: ranchers move at first light or in the evening cool).
 const STARTS = [[0, "Earliest scheduled time"], [-6, "at 6 AM"], [-18, "at 6 PM"], [7200, "in 2 hours"],
@@ -208,6 +208,7 @@ export class MoveHerd {
 
   // A tap on the map adds a corner to the lane.
   tap(point) {
+    if (!canManage()) { toast("Only the owner can draw a lane"); return true; }
     const d = this.draft;
     if (d.selected) { d.selected = null; this.redraw(); return true; }
     if (!d.lane.length && d.check?.ok) { toast("These paddocks touch: no lane needed"); return true; }
@@ -311,6 +312,7 @@ export class MoveHerd {
       h("select", { onchange: (e) => { change(Number(e.target.value)); e.target.blur(); this.changed(); } },
         options.map(([v, text]) => h("option", { value: v, selected: v === value }, text))));
     const step = !check ? "Checking the way there…"
+      : this.needsLane && !canManage() ? "Ask the ranch owner to move through a lane."
       : this.needsLane && lane.length < 3 ? h("b", {}, `${d.paddock.name} doesn't touch the herd's paddock. Tap the map `
         + "at each corner of a lane joining them; it must overlap both.")
       : lane.length ? "The lane (orange): drag corners to move them, small dots add one."

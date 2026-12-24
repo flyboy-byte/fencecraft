@@ -12,6 +12,7 @@ Deploy: [../deploy/README.md](../deploy/README.md) (`deploy/vps/ship.sh` for the
 ## Pieces
 | Piece | What |
 |---|---|
+| `engine/members.py` | Private ranch [logins](../docs/first-ranch.md#give-someone-their-own-login). Each request checks a hashed random session against the member row. Passwords use individual salts and [PBKDF2-HMAC-SHA256](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#pbkdf2). |
 | `engine/api.py` | every HTTP route |
 | `engine/ingest.py` | collar reports and events in |
 | `engine/fences.py`, `limits.py` | fence checks and delivery |
