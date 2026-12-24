@@ -184,6 +184,7 @@ def test_planner_loop_carries_versions_and_times_the_return():
 
 @pytest.mark.parametrize("failure", [
     dict(outcome="source not ready"),
+    dict(outcome="refused", reason=["the lane doesn't reach both paddocks"]),
     dict(outcome="running", mode_at_end="open", final_active=0),
     dict(outcome="complete", final_active=5, checkpoints={"engine_complete": {"elapsed_s": 60}}),
 ])

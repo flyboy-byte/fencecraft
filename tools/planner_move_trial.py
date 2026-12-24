@@ -57,6 +57,10 @@ def transfer(client, session, seed, before_s, after_s, loop=False, separate_wate
 
     def api(path, body=None):
         response = client.request("GET" if body is None else "POST", "/api/" + path, headers=MINE, json=body)
+        if path == "move" and body is not None and response.status_code == 422:
+            errors = response.json().get("errors")
+            if errors and isinstance(errors, list) and all(isinstance(e, str) for e in errors):
+                return {"refused": errors}
         response.raise_for_status()
         return response.json()
 
@@ -165,6 +169,8 @@ def _leg(runner, api, advance, source, target, version, target_id, after_s):
     if active != n or start["source_only"] + start["shared"] != n:
         return dict(result, outcome="source not ready")
     move = api("move", dict(paddock_id=target_id, mode="guide", accept_warnings=True))
+    if "refused" in move:
+        return dict(result, outcome="refused", reason=move["refused"])
     if "open" not in move:
         raise ValueError(move)
     result["guide_span_m"] = move["dest_m"] - move["start_m"]

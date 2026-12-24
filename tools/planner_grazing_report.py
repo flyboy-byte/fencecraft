@@ -21,6 +21,10 @@ def report(records, cows):
     for layout in (LANE, STRIPS):
         group = [runs[layout, seed] for seed in seeds]
         print(layout, "stops (seed, step)", [(r["seed"], r["stopped_step"]) for r in group if r["stopped_step"]])
+        for run in group:
+            for leg in run["legs"]:
+                if leg["outcome"] == "refused":
+                    print("refused", run["seed"], leg["step"], leg["reason"])
         summarize("all", group, cows)
         if paired:
             summarize("matched", [runs[layout, seed] for seed in paired], cows)
