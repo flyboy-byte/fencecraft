@@ -33,7 +33,7 @@ All cattle results are from simulated cows.
 ### Start here
 | Order | Job | Why now | Fit |
 |---|---|---|---|
-| 1 | **OW-50** | with a shared water lane, herds spend 65-76 % of a four-day stay on the lane (simulated). The planner now ranks lanes last; nobody has fixed them | Codex |
+| 1 | **OW-50** | with a shared water lane, herds spend 63-76 % of a four-day stay on the lane (simulated). The planner now ranks lanes last; nobody has fixed them | Codex |
 | 2 | **OW-9** | how long does a real cow's neck stay still? The dropped-collar alert and the GPS rest both hang on it | any agent with web and Python |
 | 3 | **OW-30** | a rancher's first welfare question: who hasn't been to water | any agent with Docker |
 | 4 | **OW-27** | the cost and the design both leave these parts out | ChatGPT or Gemini |
@@ -53,7 +53,7 @@ Touches: `server/engine/planner.py`, `guide.py`, `moves.py`, `app/web/planner.js
 
 | Job | Size | Needs | What | Start at | Done when |
 |---|---|---|---|---|---|
-| **OW-50** | L | Docker, simulator | **Get the herd off the water lane, or drop lanes.** Try one idea at a time: close the lane between drinks, a gate at the trough, a lane only as wide as the walk, or none. Measured 2026-12-24: 65 % of the time on the lane with twenty cows, 76 % with six | `server/docs/ranch-planner.md`, "Destination grazing after a move"; raw runs in `docs/research/planner-stays/` | feeding on new ground near the no-lane figure (34 % of the time) on seeds 1-12 at 6 and 20 cows, warnings and pulses no worse, no cow kept from water; or a case for removing lanes |
+| **OW-50** | L | Docker, simulator | **Get the herd off the water lane, or drop lanes.** Try one idea at a time: close the lane between drinks, a gate at the trough, a lane only as wide as the walk, or none. Measured 2026-12-24: 63 % of the time on the lane with twenty cows, 76 % with six | `server/docs/ranch-planner.md`, "Destination grazing after a move"; raw runs in `docs/research/planner-stays/` | feeding on new ground near the no-lane figure (34 % of the time) on seeds 1-12 at 6 and 20 cows, warnings and pulses no worse, no cow kept from water; or a case for removing lanes |
 | **OW-51** | L | Docker, simulator | **Gates and real fences in the route:** when the next paddock lies across a physical fence, name the gate to open, or say there is none (was OW-5 piece 5) | `server/engine/planner.py` (`crossing_lines`), `server/engine/moves.py` | a rotation across a drawn fence names its gate before it starts; one without a gate is refused, in words |
 | **OW-52** | S | Docker, browser | **How many paddocks fit?** "Find the most that fits" tries one count at a time. Show the options at once: count, days of rest, acres each | `app/web/planner.js` (`findFit`), `server/engine/planner.py` | one tap gives the choices for a small, a long and an L-shaped pasture; time for each request stated |
 | **OW-25** | M | Docker, simulator | **Why warnings climb in a small paddock:** the demo went from ~0.6 to ~2.5 an hour per cow in 4.3 ha. Use a simulated copy | `tools/ranch_diag.py`, `sim/ranches/live.toml` | size, grass and battery varied one at a time on the same seeds, and which one does it |
@@ -185,7 +185,7 @@ Add a row in the right track with the next free number (OW-54 up), in the same P
 | OW-38 Update a ranch in use (Codex) | From the first installable version to today: herd, fence and history kept. Runs on GitHub. It didn't cross a database change | #210 |
 | OW-35, OW-36 First power-up and pairing (Codex) | A fault finder for the Wio and T096, and pairing rehearsed with a pulled cable: a lost reply is recorded as "unknown", never as paired | #208, #211 |
 | OW-18 After the base reconnects (Codex) | An escape and return replayed late raise no false alarm | #214 |
-| OW-5 piece 4, do herds leave the lane? (Codex, then Claude) | No. Herds spent 65-76 % of four-day stays on it and fed on new ground 9-15 % of the time, against 34 % with a trough in each paddock. Now OW-50; piece 5 is OW-51 | #207, `server/docs/ranch-planner.md` |
+| OW-5 piece 4, do herds leave the lane? (Codex, then Claude) | No. Herds spent 63-76 % of four-day stays on it and fed on new ground 9-16 % of the time, against 34-35 % with a trough in each paddock. Now OW-50; piece 5 is OW-51 | #207, `server/docs/ranch-planner.md` |
 | OW-5 piece 0, cows pulsed on the water lane (Codex) | A 140 m lane instead of 40: warnings down 97 %, pulses 93 %, every herd finishes. They still linger there: now OW-50 | #205 |
 | OW-37 Lose the server, restore the ranch (Claude) | A restore would have sent every collar the backup's old fence. Now nothing is sent until the owner says where the herd is. Attack it: `server/engine/fences.py` (`held`) | `tools/restore_check.sh` |
 | OW-33 Follow the setup guide as a stranger (Codex) | "A separate copy" for practice shared the real ranch's database; the map said "All 30 inside" before any cow was located. Both fixed. Its follow-up: an old position no longer counts as inside, setup can't leave blank passwords, and switching from practice to a real ranch is rehearsed on GitHub | #203, #204 |

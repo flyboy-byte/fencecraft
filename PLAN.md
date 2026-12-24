@@ -115,7 +115,7 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
      settled for 2 h, doubling each time to 24 h (PROPOSED, Claude). And with a shared water lane the guide had nothing to close (Codex #195). After Gemini's
      attack (OW-20, five faults fixed 2026-12-23), most simulated herds finished a water-lane rotation. Since #205 (a 140 m lane, 2026-12-23) all 15 runs tried do, with
      97 % fewer warnings and 93 % fewer pulses. Still open: herds stay on the lane, for four days too
-     (OW-50: 65-76 % of the time, 2026-12-24). The planner now ranks lane layouts last; a trough in each paddock works.
+     (OW-50: 63-76 % of the time, 2026-12-24). The planner now ranks lane layouts last; a trough in each paddock works.
   4. Live warnings per cow-hour rose from ~0.6 to ~2.5 in the 4.3 ha north-east paddock. Cause not checked (grass, size, battery). Job OW-25.
 - Base, before one is trusted at a remote site: a frozen Pi agent now restarts itself (#212, tried on a computer); the Pi's own hardware watchdog still has to be set up and tried. The ESP32 base now recovers from hours
   with no engine contact and notices a quiet radio (2026-12-16, host tests only, never on a board). Full list: `base/docs/base-options.md`. The Zephyr host (`firmware/base_host/`)

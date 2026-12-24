@@ -215,22 +215,21 @@ cow samples. Audio and pulse totals cover the entire matched rotations, includin
 - **The control could not have finished a rotation here:** the third move goes from the east strip to the west, which don't touch, and the engine asks for a lane. Compare moves one and two.
 - **"Finished" says where the cows are allowed to be, not what they are eating.** Don't read it as a grazing record.
 
-**Four-day stays (RAN by Claude, 2026-12-24, part done).** Same two layouts, `--after-min 5760`. Finished so far: six cows, seeds 1-3 of
-both; twenty cows, seeds 1-2 of both. Seed 3 at twenty cows is still running.
+**Four-day stays (RAN by Claude, 2026-12-24).** Same two layouts, `--after-min 5760`. Six and twenty cows, seeds 1-3 of both.
 
 | Layout, cows | Moves finished | Hours to finish | Time on the lane, day 1 to 4 | Time feeding on new ground, day 1 to 4 |
 |---|---|---|---|---|
 | Lane, 6 | 9 of 9 | 0.5-6.5 | 82, 74, 78, 69 % | 8, 9, 9, 12 % |
-| Lane, 20 | 6 of 6 | 1.1-31.0 | 87, 58, 55, 60 % | 7, 19, 18, 16 % |
+| Lane, 20 | 9 of 9 | 0.9-31.0 | 88, 54, 54, 52 % | 6, 20, 19, 18 % |
 | Trough in each strip, 6 | 6 of 6 | 8.6-23.5 | none | 33, 32, 37, 33 % |
-| Trough in each strip, 20 | 4 of 4 | 11.2-23.4 | none | 34, 33, 35, 35 % |
+| Trough in each strip, 20 | 6 of 6 | 11.2-29.8 | none | 36, 33, 36, 37 % |
 
 (The third move of the separate-trough runs was refused, as above: those strips don't touch.)
 
-- **Days help a little, and don't fix the lane.** Six cows spend 76 % of the stay on it and twenty 65 %. They feed on the new ground 9 % and 15 % of
-  the time, against 34 % with a trough in each paddock.
-- Twenty cows with the lane also took 11,440 warnings and 560 pulses over six moves; with separate troughs, 2,130 and 107 over four.
-- **Without a lane every move finished, within a day.** The ten-hour runs above stopped too soon to see it.
+- **Days help a little, and don't fix the lane.** Six cows spend 76 % of the stay on it and twenty 63 %. They feed on the new ground 9 % and 16 % of
+  the time, against 34 % and 35 % with a trough in each paddock.
+- Twenty cows with the lane also took 17,723 warnings and 902 pulses over nine moves; with separate troughs, 2,932 and 141 over six.
+- **Without a lane every move finished, within 30 hours.** The ten-hour runs above stopped too soon to see it.
 - So the planner ranks a lane layout after any other that has water in every stay, and says why. A trough in each paddock is the better plan.
 - Simulated cows only, few seeds, and the two layouts also differ in number of troughs.
 - Raw output: `docs/research/planner-stays/`. More seeds: `docs/background-runs.md` run 1.
