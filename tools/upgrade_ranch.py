@@ -42,6 +42,8 @@ def snapshot():
                 fence={k: fence[k] for k in ("version", "paddock_id", "rings", "active_from", "zone_width_m")})
 
 
+if sys.argv[1:] not in (["old"], ["new"]):
+    raise SystemExit("Run tools/upgrade_check.sh in a disposable project")
 call("login", {"password": os.environ["OP_PASSWORD"]})
 if sys.argv[1] == "old":
     report(1, 0)

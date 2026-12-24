@@ -87,3 +87,17 @@ Each backup uses a unique private temporary file and takes its final `.dump` nam
 runs in the same second do not overwrite each other. `pytest tests/test_backup_snapshots.py` exercises a synthetic
 ranch dump and restore into an empty disposable database with matching PostgreSQL clients, checks retained animal
 notes and fence/paddock links, and verifies failure cleanup. The whole loss and restore, with collars reporting: `tools/restore_check.sh`. (These are for Compose; the VPS has its own backups, [vps/README.md](vps/README.md).)
+
+### Rehearse an update
+
+Run `tools/upgrade_check.sh` from the repository root with Docker Compose v2 and Git history
+back to `e13861b`. It builds that revision and HEAD in separate temporary directories, keeping
+the same Compose project, database volume and generated credentials. Only the database and
+engine run. A synthetic base reports through the agent endpoint and an owner saves a paddock,
+sends its fence and records a cow. The check compares the animal, track, active fence geometry,
+version and paddock link across the engine replacement, then appends another report.
+It uses disposable image names and removes the test volume at exit.
+
+**RAN 2026-12-24** From `e13861b` to `8bd40a9` in 4 min 42 s locally. The two revisions shared
+a schema. This exercises an in-place application update. Keep the schema migration tests in
+`tests/test_upgrade.py` and the separate backup and restore rehearsal.
