@@ -1,6 +1,6 @@
 // Move herd: walk the herd from the paddock it is in to a saved one (decision #90), drawing a lane only when the two
 // don't touch, then watch it go (server/engine/moves.py does the moving).
-import { ago, api, h, paddockSize, sandboxPage, toast, canManage, viewOnly, when } from "./ui.js";
+import { ago, api, distance, h, paddockSize, sandboxPage, toast, canManage, viewOnly, when } from "./ui.js";
 
 // Negative: at that hour of the ranch's clock (A7: ranchers move at first light or in the evening cool).
 const STARTS = [[0, "Earliest scheduled time"], [-6, "at 6 AM"], [-18, "at 6 PM"], [7200, "in 2 hours"],
@@ -134,7 +134,7 @@ export class MoveHerd {
         onclick: () => { this.allCollars = true; this.tab.render(); } }, `Show all ${ordered.length}`)),
       sandboxPage && !opening && plan.mode === "guide" && plan.view && h("details", { class: "muted" },
         h("summary", {}, "Guided move details"),
-        h("p", {}, `Back of the fence moved ${Math.round(plan.back_m - plan.start_m)} m in ${plan.steps} steps.`),
+        h("p", {}, `Back of the fence moved ${distance(plan.back_m - plan.start_m)} in ${plan.steps} steps.`),
         h("p", {}, "On the map, arrows show where each cow could be when the next fence reaches her. The solid purple line is the current back line.")),
       !viewOnly() && h("details", { class: "move-recovery", open: this.recoveryOpen,
         ontoggle: (e) => { this.recoveryOpen = e.target.open; } },

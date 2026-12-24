@@ -240,6 +240,7 @@ def test_phone_archived_paddock_records_open_from_more(phone_page, width):
     page.goto(url)
     playwright.expect(page.locator("#summary")).to_have_text("0 head")
     page.locator('[data-tab="more"]').click()
+    page.get_by_text("Reports and downloads", exact=True).click()
     page.get_by_role("button", name="Archived paddock records", exact=True).click()
     dialog = page.get_by_role("dialog", name="Archived paddock records")
     playwright.expect(dialog).to_be_visible()
@@ -335,7 +336,7 @@ def test_planner_recovers_from_name_collision_without_starting_rotation(phone_pa
     playwright.expect(comparison.locator("strong")).to_have_count(5)
     rest.fill("28")
     dialog.get_by_text("Preview layouts").click()
-    playwright.expect(dialog.get_by_text("no 140 m wide lane", exact=False).first).to_be_visible()
+    playwright.expect(dialog.get_by_text("no 460 ft wide lane", exact=False).first).to_be_visible()
     playwright.expect(comparison.locator("strong")).to_have_count(3)
     dialog.get_by_text("View by paddock", exact=False).first.click()
     playwright.expect(dialog.get_by_text("Spring 8", exact=True).first).to_be_visible()
@@ -347,3 +348,24 @@ def test_planner_recovers_from_name_collision_without_starting_rotation(phone_pa
     assert len(state["paddocks"]) == 10
     assert not state["rotation"] and not state["fence"]
     assert not errors
+
+
+def test_planner_finds_the_most_paddocks_that_fit(phone_page):
+    """A small pasture can't be cut into the eight paddocks the form starts with; one tap finds how many it can."""
+    playwright, page, url = phone_page
+    page.set_viewport_size({"width": 390, "height": 850})
+    assert page.request.post(url + "/api/login", data={"password": "ranch-password"}).ok
+    small = [[-107.0, 34.0], [-106.9968, 34.0], [-106.9968, 34.0036], [-107.0, 34.0036]]
+    assert page.request.post(url + "/api/paddocks", data={"name": "Trap", "inclusion": small}).ok
+    assert page.request.post(url + "/api/marks", data={"kind": "water", "lon": -106.9996, "lat": 34.0018}).ok
+    page.goto(url)
+    playwright.expect(page.locator("#summary")).to_have_text("0 head")
+    page.locator('[data-tab="fence"]').click()
+    page.get_by_role("button", name="Plan grazing from a pasture").click(timeout=6000)
+    dialog = page.get_by_role("dialog", name="Plan grazing")
+    dialog.locator("select").select_option(label="Trap")
+    dialog.get_by_text("Preview layouts").click()
+    dialog.get_by_role("button", name="Find the most that fits").click()
+    playwright.expect(dialog.get_by_text("is the most that fits here", exact=False)).to_be_visible()
+    assert int(dialog.get_by_label("Minimum rest days").input_value()) < 28
+    playwright.expect(dialog.get_by_role("button", name="Save paddocks and review rotation").first).to_be_visible()

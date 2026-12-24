@@ -14,8 +14,8 @@ def report(records, cows):
     seeds = sorted({seed for _, seed in runs})
     if set(runs) != {(layout, seed) for layout in (LANE, STRIPS) for seed in seeds}:
         raise ValueError("missing control or lane run")
-    if any(r["planned_steps"] != 3 or r["after_s"] != 36000 or r["before_s"] != 1800 for r in runs.values()):
-        raise ValueError("expected three 600-minute legs after 30 minutes on the source")
+    if any(r["planned_steps"] != 3 or r["before_s"] != 1800 for r in runs.values()) or len({r["after_s"] for r in runs.values()}) != 1:
+        raise ValueError("expected three legs of one length after 30 minutes on the source")
     paired = [seed for seed in seeds if all(runs[layout, seed]["outcome"] == "complete" for layout in (LANE, STRIPS))]
     print(f"{cows} cows, seeds {seeds}, completed both {paired}")
     for layout in (LANE, STRIPS):
@@ -52,6 +52,10 @@ def summarize(label, group, cows):
               "sustained", len(sustained), "shared %", percent("shared_cow_samples"),
               "feeding %", percent("grazing_cow_samples"),
               "median follow-up min", median(s["samples"] - 1 for s in samples))
+        for day in range(max(len(s.get("days", [])) for s in samples)):  # each day: cow samples, on shared, fed there, fed on new
+            got = [s["days"][day] for s in samples if len(s["days"]) > day]
+            n, shared, _, fed = (sum(d[i] for d in got) for i in range(4))
+            print("  day", day + 1, "shared %", round(100 * shared / n, 1), "feeding on new %", round(100 * fed / n, 1))
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-import { api, h, toast } from "./ui.js";
+import { api, distance, h, toast } from "./ui.js";
 
 import { canMark } from "./marks.js";
 import { importPaddocks } from "./paddock.js";
@@ -62,7 +62,7 @@ function edgeComparison(drafts) {
   const section = h("section", {"aria-label": "Compare GPS demand"},
     h("h3", {}, "GPS and battery use"),
     h("p", {}, "More ground near a fence can keep GPS on longer. Bars show the share of paddock area within "
-      + (2 * drafts[0].zone) + " m of a fence or keep-out, averaged across stays. Actual use depends on where cattle spend time."));
+      + distance(2 * drafts[0].zone) + " of a fence or keep-out, averaged across stays. Actual use depends on where cattle spend time."));
   for (const draft of drafts) {
     const label = draft.label + (draft.dry.length ? " · missing water" : "");
     section.append(h("div", {style: "margin-bottom:12px"},
@@ -123,7 +123,7 @@ export function planPasture(tab, saved) {
   const form = h("form", {}, h("h2", {}, "Plan grazing"),
     h("h3", {}, "1 · Check the map"),
     h("label", {}, "Pasture ", pasture),
-    h("p", {}, "Across this ranch · " + water + " water marks · " + (state.barriers ?? []).length + " physical fence lines"),
+    h("p", {}, "Across this ranch · " + water + (water === 1 ? " water mark · " : " water marks · ") + (state.barriers ?? []).length + " physical fence lines"),
     h("p", {class: water ? "muted" : "warn"}, water
       ? "Preview checks water inside this pasture. Check gates and the route to each trough yourself."
       : "Mark a trough before saving a layout. You can still preview dry areas."),
@@ -147,8 +147,25 @@ export function planPasture(tab, saved) {
   }
   dialog.oncancel = e => { if (busy) e.preventDefault(); };
   form.oninput = () => { update(); results.replaceChildren(); error.textContent = ""; };
-  form.onsubmit = async e => {
-    e.preventDefault();
+  // Fewer, bigger paddocks until a layout has water in every one: the default asks a small pasture for eight.
+  async function findFit(from) {
+    const wanted = +rest.value;
+    lock(true);
+    try {
+      for (let n = from; n > 1; n--) {
+        const r = await api("paddocks/" + pasture.value + "/plan", {days: +days.value, rest: (n - 1) * +days.value, lanes: lanes.checked});
+        if (!r.drafts.some(d => !d.dry.length)) continue;
+        rest.value = (n - 1) * +days.value;
+        lock(false);
+        update();
+        return preview(wanted);
+      }
+      error.textContent = "Even two paddocks don't fit with water in each. Mark another trough, or use the pasture whole.";
+    } catch (err) { error.textContent = err.message; }
+    finally { lock(false); }
+  }
+  form.onsubmit = e => { e.preventDefault(); return preview(0); };
+  async function preview(found) {
     if (busy) return;
     results.replaceChildren();
     error.textContent = "";
@@ -172,9 +189,14 @@ export function planPasture(tab, saved) {
     try {
       const response = await api(url, args);
       const ready = response.drafts.filter(d => !d.dry.length).length;
-      const review = h("h3", {tabIndex: -1}, "3 · Review layouts");
-      results.append(review, h("p", {}, ready + " of " + response.drafts.length
-        + " layouts have water in every stay. Check warnings, gates and shared ground before saving."));
+      const review = h("h3", {tabIndex: -1}, "3 · Review layouts"), stays = Math.ceil(args.rest / args.days) + 1;
+      results.append(review, h("p", {}, found
+        ? `${stays} paddocks is the most that fits here with water in each: ${args.rest} days of rest instead of ${found}. For more rest, mark another trough or plan longer stays.`
+        : ready ? ready + " of " + response.drafts.length + " layouts have water in every stay. Check warnings, gates and shared ground before saving."
+        : `${stays} paddocks don't fit this pasture with water in each one.`));
+      if (!ready && !found && stays > 2) {
+        results.append(h("button", {type: "button", class: "primary", onclick: () => findFit(stays - 1)}, "Find the most that fits"));
+      }
       if (response.save_problem) results.append(h("p", {class: "warn", role: "alert"}, response.save_problem));
       if (response.drafts.length) {
         const cells = response.drafts[0].cells;
@@ -182,7 +204,7 @@ export function planPasture(tab, saved) {
       }
       if (response.drafts.length) results.append(h("p", {class: "muted"}, "North is up. Blue dots show water. Saving adds paddocks and keeps the original. No fence is sent."));
       if (response.drafts.length && response.drafts.every(d => Number.isFinite(d.edge_pct))) {
-        results.append(edgeComparison(response.drafts));
+        if (ready) results.append(edgeComparison(response.drafts));
       }
       if (ready) {
         results.append(h("details", {}, h("summary", {}, "Offline simulator"),
@@ -216,18 +238,18 @@ export function planPasture(tab, saved) {
               h("span", {}, cell.edge_pct + "%" + (draft.dry.includes(i + 1) ? " · missing water" : ""))))));
         }
         if (draft.lane_width_m) {
-          results.append(h("p", {class: "warn"}, "Cows can stay on the shared lane after a move finishes. "
-            + "Check that they reach the new grazing ground. Choose a layout without a lane if possible."));
+          results.append(h("p", {class: "warn"}, "Cows can stay on the shared lane: in our simulator herds spent most of a four-day stay there and hardly "
+            + "grazed the new paddock. A trough in each paddock works better."));
         }
         if (draft.shared) {
-          const shape = draft.hub ? draft.hub.radius_m + " m radius hub" : draft.lane_width_m + " m wide lane";
+          const shape = draft.hub ? distance(draft.hub.radius_m) + " radius hub" : distance(draft.lane_width_m) + " wide lane";
           results.append(h("p", {class: "muted"}, "Blue area · " + shape + " · " + draft.shared_acres
             + " shared acres stay open every day. Check fences and gates before saving."));
         }
         for (const note of draft.warnings) results.append(h("p", {class: "warn"}, note));
         if (response.save_problem && !draft.dry.length) continue;
         results.append(draft.dry.length
-          ? h("p", {class: "warn"}, "No water clear of the warning zone plus 2.5 m in paddocks " + draft.dry.join(", ") + ". Check water marks, or try the layout around the water.")
+          ? h("p", {class: "warn"}, "No water clear of the warning zone in paddocks " + draft.dry.join(", ") + ". Check water marks, or try the layout around the water.")
           : h("button", {class: "primary", onclick: () => save(draft)}, "Save paddocks and review rotation"));
       }
       for (const problem of response.problems) results.append(h("p", {class: "warn"}, problem));
@@ -235,7 +257,7 @@ export function planPasture(tab, saved) {
       review.scrollIntoView({block: "start"});
     } catch (err) { error.textContent = err.message; }
     finally { lock(false); }
-  };
+  }
   dialog.append(form, error, results);
   dialog.onclose = () => dialog.remove();
   document.body.append(dialog);

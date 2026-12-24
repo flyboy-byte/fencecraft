@@ -3,12 +3,13 @@
 For people and AI agents. The repo is public and GPL-3.0-or-later: what you push is published under that licence.
 Reviewing rather than changing code? See [docs/audits/README.md](docs/audits/README.md).
 
-## Five ways to help
+## Six ways to help
 | You have | Do this |
 |---|---|
 | Ten minutes and a phone | Try the [demo](https://demo.fencecraft.flyboybyte.com), then **Help → Tell us what you think**. If you run cattle, this is worth more than code |
-| An hour and Docker | Follow [docs/first-ranch.md](docs/first-ranch.md) part 1 and fix whatever tripped you up (job OW-33) |
+| An hour and Docker | Follow [docs/first-ranch.md](docs/first-ranch.md) part 1 and fix whatever tripped you up |
 | Code | Pick a job from [docs/outside-work.md](docs/outside-work.md): each has a size, what it needs, where to start and what "done" means |
+| A computer you can leave running | [docs/background-runs.md](docs/background-runs.md): tests to copy, paste and leave overnight. The result is worth a pull request even when nothing breaks |
 | An AI agent with spare capacity | The same page has a prompt to paste. Different tracks can run side by side |
 | A trade: vet, radio, high voltage, tack, telemetry | [docs/outside-people.md](docs/outside-people.md) says what we'd ask you |
 

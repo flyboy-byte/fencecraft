@@ -187,7 +187,7 @@ and gives a cow left behind her own closing fence instead of waiting for her. No
 Removing a used paddock archives it: it leaves the active map and planning lists, while its sent fences and grazing
 record remain. **More → Grazing record (CSV)** includes archived paddocks. An unused draft is deleted. Stop or finish
 any running move, strip or rotation that references it before removal. Archiving does not change a fence already sent.
-Open **More → Archived paddock records** for retained details and per-paddock exports; archived shapes and notes cannot be edited.
+Open **More → Reports and downloads → Archived paddock records** for retained details and per-paddock exports; archived shapes and notes cannot be edited.
 
 **Import from a file** (Fence tab, under Paddocks; #141): a Google Earth KML or KMZ, or a GeoJSON file. Every polygon
 in it is checked like a drawn paddock; a hole becomes a keep-out (8 at most). An outline with more than 64 corners is

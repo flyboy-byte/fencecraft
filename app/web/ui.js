@@ -53,10 +53,10 @@ export async function api(path, body, method = body === undefined ? "GET" : "POS
   let r, data;
   try {
     r = await ranchRequest(path, opts);
-    data = await r.json().catch((error) => {
+    data = speakFeet(await r.json().catch((error) => {
       if (read?.signal.aborted) throw error;
       return null;
-    });
+    }));
   } catch (error) {
     if (read?.signal.aborted) throw new Error("Ranch data took too long to load");
     throw error;
@@ -147,6 +147,27 @@ export const whenAxis = (t) => dayOne !== null ? `Day ${ranchDay(t)} ${new Date(
   { timeZone: RANCH_ZONE, hour: "numeric" })}` : new Date(t * 1000).toLocaleString([], { weekday: "short", hour: "2-digit" });
 
 // A paddock's size as a grazier says it: acres, then feet of fence for a small one and miles for a big one.
+// Ranchers here measure in feet and miles (paddocks were already in acres): metres stay inside the engine.
+export const miles = (m) => `${(m / 1609.344).toFixed(m < 16093 ? 1 : 0)} mi`;
+export function distance(m) {
+  const feet = m * 3.280839895;
+  if (feet >= 2640) return miles(m);
+  return `${(feet < 100 ? Math.round(feet) : Math.round(feet / 10) * 10).toLocaleString("en-US")} ft`;
+}
+
+// The engine writes its checks, warnings and alerts in metres. They are turned into feet once, as they arrive.
+export const inFeet = (text) => text.replace(/(\d[\d,]*(?:\.\d+)?) m\b(?![²\w/])/g, (_, n) => distance(+n.replaceAll(",", "")));
+const SPOKEN = new Set(["message", "detail", "errors", "warnings", "problems", "save_problem", "reason"]);
+export function speakFeet(data) {
+  if (!data || typeof data !== "object") return data;
+  for (const [k, v] of Object.entries(data)) {
+    if (SPOKEN.has(k) && typeof v === "string") data[k] = inFeet(v);
+    else if (SPOKEN.has(k) && Array.isArray(v)) data[k] = v.map((x) => typeof x === "string" ? inFeet(x) : speakFeet(x));
+    else if (v && typeof v === "object") speakFeet(v);
+  }
+  return data;
+}
+
 export function paddockSize(size) {
   if (!size) return null;
   const acres = size.area_m2 / 4046.8564224;

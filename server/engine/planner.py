@@ -240,8 +240,9 @@ def preview(row, body, water, audio, land):
 
 
 def _rank(draft):
-    return len(draft["dry"]), draft["edge_pct"], len(draft["warnings"]), draft.get("shared_acres", 0)
-
+    # A shared lane last among those with water: in four-day simulated stays herds lived on the lane and barely grazed the
+    # new paddock (OW-5 piece 4, 2026-12-24).
+    return len(draft["dry"]), "lane_width_m" in draft, draft["edge_pct"], len(draft["warnings"]), draft.get("shared_acres", 0)
 
 
 def crossing_lines(row, barriers):

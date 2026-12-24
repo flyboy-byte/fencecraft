@@ -83,7 +83,7 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
    stays out of the repo (it holds real locations).
 7. **Ranchers see the demo:** 3-5 walked through `docs/business/rancher-walkthrough.md` (add: buy outright or pay for
    service; what they would not give up; time to a working replacement; who fixes it). Write-ups in `docs/interviews/`.
-8. **App polish, screen by screen** (390 and 412 px): cow sheet, Move herd and private-ranch start walked 2026-12-21. Still to walk: Alerts, More, Ranch, the planner.
+8. **App polish, screen by screen** (390 and 412 px): cow sheet, Move herd and private-ranch start walked 2026-12-21; Alerts, More, Herd and the planner 2026-12-24. Rest: OW-13.
 ## Open, smaller
 - `tests/test_e2e.py::test_sim_agent_engine` failed once in the full check (2026-12-21, machine busy with another build), passed alone and on the rerun. Job OW-26.
 - **Board prep from Codex's handoff (#181, 2026-12-21):** `docs/audits/codex-claude-board-handoff-2026-12-20.md`. Done in software:
@@ -114,7 +114,8 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
   0. **Two stalled moves fixed (2026-12-22).** The demo waited from 2026-12-20 15:48 behind one escape: after giving up nothing guided again. Now it does once the herd has been
      settled for 2 h, doubling each time to 24 h (PROPOSED, Claude). And with a shared water lane the guide had nothing to close (Codex #195). After Gemini's
      attack (OW-20, five faults fixed 2026-12-23), most simulated herds finished a water-lane rotation. Since #205 (a 140 m lane, 2026-12-23) all 15 runs tried do, with
-     97 % fewer warnings and 93 % fewer pulses. Still open: a move can finish with the whole herd standing on the lane (OW-5 piece 4).
+     97 % fewer warnings and 93 % fewer pulses. Still open: herds stay on the lane, for four days too
+     (OW-50: 65-76 % of the time, 2026-12-24). The planner now ranks lane layouts last; a trough in each paddock works.
   4. Live warnings per cow-hour rose from ~0.6 to ~2.5 in the 4.3 ha north-east paddock. Cause not checked (grass, size, battery). Job OW-25.
 - Base, before one is trusted at a remote site: a frozen Pi agent now restarts itself (#212, tried on a computer); the Pi's own hardware watchdog still has to be set up and tried. The ESP32 base now recovers from hours
   with no engine contact and notices a quiet radio (2026-12-16, host tests only, never on a board). Full list: `base/docs/base-options.md`. The Zephyr host (`firmware/base_host/`)

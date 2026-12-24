@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 globalThis.location = { pathname: "/" };
-const { attentionReason, insideCount, kind, offFenceStatus, fenceModeLabel, pulseAvailability, setDayOne, when } = await import("../../app/web/ui.js");
+const { attentionReason, insideCount, kind, offFenceStatus, fenceModeLabel, pulseAvailability, setDayOne, speakFeet, when } = await import("../../app/web/ui.js");
 
 const T = 1_780_000_800;  // 2026-05-28 20:40 UTC = 2:40 PM Mountain
 const now = T + 60, heard = { last_rx: T, state: 0, flags: 1, fence_running: 5 };
@@ -106,4 +106,13 @@ test("Fresh radio contact alone cannot confirm containment", () => {
   assert.equal(kind({ ...good, state: 3, last_fix: null }, now, 10), "out");
   assert.equal(insideCount([{ ...good, spare: true }], now, 10).total, 0);
   assert.match(pulseAvailability(heard, now, 10)[1], /first status/);
+});
+
+test("engine messages are said in feet, and only the messages", () => {
+  const got = speakFeet({ warnings: ["it pinches to under 35 m: 10 min, 100 m² left"], name: "35 m trap",
+    check: { errors: ["stayed within 1,000 m for 8 h"] }, fence: { step_m: 50 } });
+  assert.equal(got.warnings[0], "it pinches to under 110 ft: 10 min, 100 m² left");
+  assert.equal(got.check.errors[0], "stayed within 0.6 mi for 8 h");
+  assert.equal(got.name, "35 m trap");
+  assert.equal(got.fence.step_m, 50);
 });

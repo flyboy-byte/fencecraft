@@ -1,6 +1,6 @@
 # Outside work: jobs to pick up
 
-2026-12-24. 33 jobs for AI models and contributors. The owner: "find all areas we can delegate outside work, not just codex", and "throw more eggs inside it".
+2026-12-24. 36 jobs for AI models and contributors. The owner: "find all areas we can delegate outside work, not just codex", and "throw more eggs inside it".
 Vets, ranchers, engineers and paid help: [outside-people.md](outside-people.md). What is next overall: [PLAN.md](../PLAN.md).
 
 **The goal these serve** (owner, 2026-12-23): when the hardware arrives, plug it in and it works, with "minor debugging only".
@@ -16,14 +16,28 @@ Vets, ranchers, engineers and paid help: [outside-people.md](outside-people.md).
 **Size:** S about an hour of agent work, M an afternoon, L several sittings (split it, one PR per piece). Sizes are guesses. **Needs:** "none" means the repo alone. "Simulator" means the
 firmware built on your machine (`CONTRIBUTING.md`).
 
+**No time to write code?** Leave a computer running: [background-runs.md](background-runs.md).
+
+### Where each part stands
+| Part | Works today | Not proven | Jobs |
+|---|---|---|---|
+| Collar firmware | the rules run in the simulator and build for two real boards | never run on a board | OW-19, 7, 34, 47 |
+| Base | Raspberry Pi agent, tried on computers; a Pi-free version in an emulator | no radio on air, no real Pi | OW-39, 40, 2, 6, 24 |
+| Engine | fences, guided moves, alerts, logins, backup and restore; live on the demo | real collars, a year of real data | OW-30, 31, 32 |
+| Planner | drafts paddocks with water, finds how many fit, runs the rotation | herds stay on shared lanes; gates | OW-50, 51, 52, 25 |
+| App | every screen on a phone, no app store | no rancher has used it | OW-13, 41, 42, 45, 53 |
+| Pulse board and case | v1 being assembled; case drawn, printing paused by the owner | everything electrical | OW-46, 28, 49 |
+
+All cattle results are from simulated cows.
+
 ### Start here
 | Order | Job | Why now | Fit |
 |---|---|---|---|
-| 1 | **OW-5**, piece 4 | a move can say "finished" with the whole herd still on the shared lane. **Claimed: #207, trials running** | Codex |
+| 1 | **OW-50** | with a shared water lane, herds spend 65-76 % of a four-day stay on the lane (simulated). The planner now ranks lanes last; nobody has fixed them | Codex |
 | 2 | **OW-9** | how long does a real cow's neck stay still? The dropped-collar alert and the GPS rest both hang on it | any agent with web and Python |
 | 3 | **OW-30** | a rancher's first welfare question: who hasn't been to water | any agent with Docker |
 | 4 | **OW-27** | the cost and the design both leave these parts out | ChatGPT or Gemini |
-| 5 | **OW-13** | nobody but its builders has walked Alerts, More and the planner on a phone | a model that can drive a browser |
+| 5 | **OW-13** | Claude walked it 2026-12-24 and fixed the worst; a fresh pair of eyes is still wanted | a model that can drive a browser |
 
 ## A · Alerts and the herd (server)
 Touches: `server/engine/alerts.py`, `api.py`, `schema.sql`. Fit: Codex, or any agent that can run Docker.
@@ -39,7 +53,9 @@ Touches: `server/engine/planner.py`, `guide.py`, `moves.py`, `app/web/planner.js
 
 | Job | Size | Needs | What | Start at | Done when |
 |---|---|---|---|---|---|
-| **OW-5** | L | Docker, simulator | **Finished, but still on the lane** (piece 4), then gates and real fences in the route (piece 5), one PR each. Piece 0 is done (#205) | `server/docs/ranch-planner.md`, "Next for Codex" | for piece 4: how long until cows graze ground only the new paddock has, with and without a lane, on seeds 1-12 and with 20 cows; then a proposal, or a reason not to |
+| **OW-50** | L | Docker, simulator | **Get the herd off the water lane, or drop lanes.** Try one idea at a time: close the lane between drinks, a gate at the trough, a lane only as wide as the walk, or none. Measured 2026-12-24: 65 % of the time on the lane with twenty cows, 76 % with six | `server/docs/ranch-planner.md`, "Destination grazing after a move"; raw runs in `docs/research/planner-stays/` | feeding on new ground near the no-lane figure (34 % of the time) on seeds 1-12 at 6 and 20 cows, warnings and pulses no worse, no cow kept from water; or a case for removing lanes |
+| **OW-51** | L | Docker, simulator | **Gates and real fences in the route:** when the next paddock lies across a physical fence, name the gate to open, or say there is none (was OW-5 piece 5) | `server/engine/planner.py` (`crossing_lines`), `server/engine/moves.py` | a rotation across a drawn fence names its gate before it starts; one without a gate is refused, in words |
+| **OW-52** | S | Docker, browser | **How many paddocks fit?** "Find the most that fits" tries one count at a time. Show the options at once: count, days of rest, acres each | `app/web/planner.js` (`findFit`), `server/engine/planner.py` | one tap gives the choices for a small, a long and an L-shaped pasture; time for each request stated |
 | **OW-25** | M | Docker, simulator | **Why warnings climb in a small paddock:** the demo went from ~0.6 to ~2.5 an hour per cow in 4.3 ha. Use a simulated copy | `tools/ranch_diag.py`, `sim/ranches/live.toml` | size, grass and battery varied one at a time on the same seeds, and which one does it |
 
 ## C · Collar firmware
@@ -62,14 +78,15 @@ Touches: `deploy/`, `base/`, `firmware/base_host/`, `tools/install_check.sh`. Fi
 | **OW-2** | S | none | **The rest of the base failure table:** storage full or corrupt, SIM data cap, clock lost after a reboot offline, and a column for the Pi-free base | `docs/audits/gemini-direction-and-gaps-2026-12-22.md` F5, `base/docs/base-options.md` | each new cell backed by a run or `file:line` |
 | **OW-6** | L | Zephyr | **HTTPS for the Pi-free base** | `firmware/base_host/README.md` | a wrong certificate is refused on native_sim, and the RAK5010 build still fits (RAM is at 70 % before this) |
 | **OW-24** | L | Docker | **First proof for a collar with no base:** a cellular client on a computer against a throwaway ranch | `base/docs/direct-lte.md`, "First proof", step 1 | that step's checks pass. No modem, nothing on the live service |
-| **OW-26** | S | C++, Docker | **A test that failed once:** `tests/test_e2e.py::test_sim_agent_engine`, on a busy machine | `tests/test_e2e.py` | the cause found and fixed, or how many runs under load without it. A rerun that passes is not an answer |
+| **OW-26** | S | C++, Docker | **A test that failed once:** `tests/test_e2e.py::test_sim_agent_engine`, on a busy machine. Lead (INFERRED, 2026-12-24): it passed in 190 s at load 13, and each wait inside gives up at 240 s of real time | `tests/test_e2e.py` (`wait_for`) | the cause found and fixed, or how many runs under load without it. A rerun that passes is not an answer |
 
 ## E · The app, as a rancher sees it
 Touches: `app/web/` (not `planner.js`), `docs/`. Fit: a model that can drive a browser; a technical writer.
 
 | Job | Size | Needs | What | Start at | Done when |
 |---|---|---|---|---|---|
-| **OW-13** | M | Docker, browser | **Walk Alerts, More, Ranch and the planner** at 390 and 412 px, having read nothing | `tools/local-ranch.sh up 10` | screenshots, and the first five things that confuse, worst first |
+| **OW-13** | M | Docker, browser | **A stranger's walk** at 390 and 412 px, having read nothing. Claude did Alerts, More, Herd and the planner on 2026-12-24 (phone alerts first, feet and miles, 40 px buttons, long lists folded). Not walked: strip grazing, groups, training week, chute day, logins, and any screen with a real alert open | `tools/local-ranch.sh up 10` | screenshots, and the first five things that confuse, worst first |
+| **OW-53** | S | Docker, browser | **Metric units, for ranchers who want them.** The app now says feet and miles; the engine keeps metres. Add a ranch setting | `app/web/ui.js` (`distance`, `miles`, `inFeet`), `server/engine/alerts.py` (`in_feet`) | one setting changes the app, phone alerts and the weekly report; no sentence mixes units, square metres included |
 | **OW-41** | M | Docker, browser | **Gloves, sunlight, one hand:** button size, contrast, text size, and what a screen reader says | `app/web/app.css`, `app/web/ui.js` | a measured list (sizes in px, contrast ratios) and fixes for the worst ten |
 | **OW-42** | M | Docker, browser | **A rancher's one-page guide:** move the herd, a cow is out, a collar is quiet, swap a spare. No jargon, with pictures | `docs/manual.md`, the demo | one printable page someone outside the project can follow; every step tried in the app |
 | **OW-43** | M | Android SDK | **Package the app for Android,** unsigned | `deploy/docs/demo-operations.md`, `tools/twa-assetlinks.py` | an unsigned build that opens the app full screen, and the exact steps left for the owner. No store account, no signing key |
@@ -133,7 +150,7 @@ Run what you can. For each problem give file:line, how to reproduce it, and the 
 Claude checks the claims a decision rests on, fixes small gaps, merges, runs the full check and ships. Something you found that needs the owner goes to him as a question.
 
 ## Suggest a job
-Add a row in the right track with the next free number (OW-50 up), in the same PR as your work or on its own. It needs a starting file and a "done when" that someone else could judge.
+Add a row in the right track with the next free number (OW-54 up), in the same PR as your work or on its own. It needs a starting file and a "done when" that someone else could judge.
 
 ## Where Claude is the wrong one to trust alone
 | Blind spot | What it has already cost | Who covers it |
@@ -168,7 +185,8 @@ Add a row in the right track with the next free number (OW-50 up), in the same P
 | OW-38 Update a ranch in use (Codex) | From the first installable version to today: herd, fence and history kept. Runs on GitHub. It didn't cross a database change | #210 |
 | OW-35, OW-36 First power-up and pairing (Codex) | A fault finder for the Wio and T096, and pairing rehearsed with a pulled cable: a lost reply is recorded as "unknown", never as paired | #208, #211 |
 | OW-18 After the base reconnects (Codex) | An escape and return replayed late raise no false alarm | #214 |
-| OW-5 piece 0, cows pulsed on the water lane (Codex) | A 140 m lane instead of 40: warnings down 97 %, pulses 93 %, every herd finishes. They still linger there: piece 4 | #205 |
+| OW-5 piece 4, do herds leave the lane? (Codex, then Claude) | No. Herds spent 65-76 % of four-day stays on it and fed on new ground 9-15 % of the time, against 34 % with a trough in each paddock. Now OW-50; piece 5 is OW-51 | #207, `server/docs/ranch-planner.md` |
+| OW-5 piece 0, cows pulsed on the water lane (Codex) | A 140 m lane instead of 40: warnings down 97 %, pulses 93 %, every herd finishes. They still linger there: now OW-50 | #205 |
 | OW-37 Lose the server, restore the ranch (Claude) | A restore would have sent every collar the backup's old fence. Now nothing is sent until the owner says where the herd is. Attack it: `server/engine/fences.py` (`held`) | `tools/restore_check.sh` |
 | OW-33 Follow the setup guide as a stranger (Codex) | "A separate copy" for practice shared the real ranch's database; the map said "All 30 inside" before any cow was located. Both fixed. Its follow-up: an old position no longer counts as inside, setup can't leave blank passwords, and switching from practice to a real ranch is rehearsed on GitHub | #203, #204 |
 | OW-20 Guide attack (Gemini) | Five faults in rules written the day before, all real, all fixed 2026-12-23 | #201 |

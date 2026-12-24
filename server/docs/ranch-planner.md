@@ -113,9 +113,9 @@ The planner is Codex's (owner, 2026-12-21). In order of what a rancher gets from
 2. ~~Any outline in the offline trial~~ Merged (#193). The preview exports the saved perimeter and holes for the offline comparison below.
 3. ~~Every step of a rotation, guided~~ Merged (#195); it found the guide had nothing to close on a shared lane. With the 2026-12-22 and 23 guide fixes and the original narrow lane, 7 of 9 herds completed the rotation (seeds 1-9; 4 and 9 stall on the second move). Judge changes on whole rotations: short single moves pointed the wrong way. Was: `tools/planner_move_trial.py` runs one move on one synthetic layout. Run a whole draft paddock by paddock,
    including the return to the first, and report the step that was slowest or fell back.
-4. **"Finished" but on the lane.** #190 found 4, 6 and 4 of 6 cows still on shared ground when a move finished. Measure how long until they graze ground
-   that is only the new paddock's, with and without a water lane, before proposing any rule.
-5. **Gates and real fences in the route:** when the next paddock lies across a physical fence, name the gate to open, or say there is none.
+4. ~~"Finished" but on the lane~~ Measured (#207, then four-day runs): herds stay on the lane for the whole stay. See "Destination grazing after a move".
+   What to do about it is job OW-50.
+5. **Gates and real fences in the route (job OW-51):** when the next paddock lies across a physical fence, name the gate to open, or say there is none.
 
 ## Water lane rotation trial
 
@@ -214,7 +214,26 @@ cow samples. Audio and pulse totals cover the entire matched rotations, includin
 - **Without it most moves don't finish in ten hours:** the herd stays at its own trough in the old paddock, and the guide only closes in behind cows that walk. Those that did move grazed the new ground.
 - **The control could not have finished a rotation here:** the third move goes from the east strip to the west, which don't touch, and the engine asks for a lane. Compare moves one and two.
 - **"Finished" says where the cows are allowed to be, not what they are eating.** Don't read it as a grazing record.
-- **UNCHECKED:** a real stay is days, not ten hours.
+
+**Four-day stays (RAN by Claude, 2026-12-24, part done).** Same two layouts, `--after-min 5760`. Finished so far: six cows, seeds 1-3 of
+both; twenty cows, seeds 1-2 of both. Seed 3 at twenty cows is still running.
+
+| Layout, cows | Moves finished | Hours to finish | Time on the lane, day 1 to 4 | Time feeding on new ground, day 1 to 4 |
+|---|---|---|---|---|
+| Lane, 6 | 9 of 9 | 0.5-6.5 | 82, 74, 78, 69 % | 8, 9, 9, 12 % |
+| Lane, 20 | 6 of 6 | 1.1-31.0 | 87, 58, 55, 60 % | 7, 19, 18, 16 % |
+| Trough in each strip, 6 | 6 of 6 | 8.6-23.5 | none | 33, 32, 37, 33 % |
+| Trough in each strip, 20 | 4 of 4 | 11.2-23.4 | none | 34, 33, 35, 35 % |
+
+(The third move of the separate-trough runs was refused, as above: those strips don't touch.)
+
+- **Days help a little, and don't fix the lane.** Six cows spend 76 % of the stay on it and twenty 65 %. They feed on the new ground 9 % and 15 % of
+  the time, against 34 % with a trough in each paddock.
+- Twenty cows with the lane also took 11,440 warnings and 560 pulses over six moves; with separate troughs, 2,130 and 107 over four.
+- **Without a lane every move finished, within a day.** The ten-hour runs above stopped too soon to see it.
+- So the planner ranks a lane layout after any other that has water in every stay, and says why. A trough in each paddock is the better plan.
+- Simulated cows only, few seeds, and the two layouts also differ in number of troughs.
+- Raw output: `docs/research/planner-stays/`. More seeds: `docs/background-runs.md` run 1.
 
 ## Compare layouts offline
 

@@ -126,3 +126,9 @@ def test_the_vapid_key_is_a_p256_key_whose_public_half_matches():
     key = ec.generate_private_key(ec.SECP256R1())
     jwt = webpush._jwt(key, "https://push.example", "https://github.com/flyboy-byte/fencecraft", 1_000_000)
     assert len(jwt.split(".")) == 3 and base64.urlsafe_b64decode(jwt.split(".")[0] + "==")
+
+
+def test_phone_alerts_say_feet_like_the_app():
+    from engine.alerts import in_feet
+    assert in_feet("Daisy has stayed within 12 m for 8 h") == "Daisy has stayed within 39 ft for 8 h"
+    assert in_feet("35 m past the line, 10 min ago, 1,000 m away") == "110 ft past the line, 10 min ago, 0.6 mi away"

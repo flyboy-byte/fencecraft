@@ -1,5 +1,5 @@
 // The alerts, herd and "more" tabs, and the animal sheet over the map.
-import { ALERT_TITLES, FLAG, KINDS, LEARNED_HELP, ago, api, attentionReason, activeAnimal, hasRecentPosition, insideCount, choose, downloadRanchFile, h, icon, kind, fenceModeLabel, offFenceStatus, pulseAvailability, sandboxPage, toast, session, canManage, viewOnly, when, whenExact } from "./ui.js";
+import { ALERT_TITLES, FLAG, KINDS, LEARNED_HELP, ago, distance, miles, api, attentionReason, activeAnimal, hasRecentPosition, insideCount, choose, downloadRanchFile, h, icon, kind, fenceModeLabel, offFenceStatus, pulseAvailability, sandboxPage, toast, session, canManage, viewOnly, when, whenExact } from "./ui.js";
 import { bars } from "./chart.js";
 import { weeklyReport } from "./report.js";
 import { moveFenceLabel, movePositionLabel, moveSummary, needsMoveCheck } from "./move.js";
@@ -35,7 +35,7 @@ function summaryCard(app, animals, from) {
   return h("section", { class: "card digest" },
     h("div", { class: "eyebrow" }, `Since you last looked · ${ago(from, now).replace(/ ago$/, "")}`),
     h("div", { class: "tiles" }, tile(sum("warnings"), "warnings"), tile(sum("pulses"), "pulses"),
-      tile(sum("escapes"), "escapes"), tile((sum("distance_m") / 1000 / Math.max(collars.length, 1)).toFixed(1), "km / cow")),
+      tile(sum("escapes"), "escapes"), tile((sum("distance_m") / 1609.344 / Math.max(collars.length, 1)).toFixed(1), "mi / cow")),
     pulsed.length > 0 && h("div", { class: "digest-row" }, h("span", { class: "muted" }, "Pulsed most"),
       h("div", { class: "chips" }, pulsed.slice(0, 8).map((a) => h("button", { onclick: () => app.show(a.id) },
         a.name, h("span", { class: "n" }, `×${a.pulses}`))))),
@@ -461,11 +461,10 @@ export function herdView(app, simulationCard = null) {
       : h("span", { class: "lead status", style: `--c:${KINDS[c.k].color}` }),
     h("span", { class: "title" }, c.name, c.tag && h("span", { class: "muted" }, ` · ${c.tag}`),
       group && h("span", { class: "group", style: `--g:${group.color}` }, group.name)),
-    h("span", { class: "sub" }, [battery(c), ago(c.last_rx, now),
-      !hasRecentPosition(c, now, interval) && positionLabel(c, now, interval),
-      c.pulses_24h ? `${c.pulses_24h} pulse${c.pulses_24h === 1 ? "" : "s"} today` : c.warnings_24h ? `${c.warnings_24h} warnings today` : "",
+    h("span", { class: "sub" }, [battery(c), !hasRecentPosition(c, now, interval) && positionLabel(c, now, interval),
+      c.pulses_24h ? `${c.pulses_24h} pulse${c.pulses_24h === 1 ? "" : "s"} today` : c.warnings_24h ? `${c.warnings_24h} warning${c.warnings_24h === 1 ? "" : "s"} today` : "",
       c.learning?.status === "learning" ? "still learning" : "", behind(c) && "old fence",
-      moveChecks.has(c.id) && "move needs a check",
+      moveChecks.has(c.id) && "move needs a check", ago(c.last_rx, now),
       // Sandbox only: what the simulated cow is really doing (#99). Not something a collar can know.
       app.movement?.cows?.[c.id] && `sim: ${app.movement.cows[c.id][0].replaceAll("_", " ")}`]
       .filter(Boolean).join(" · ")),
@@ -599,14 +598,14 @@ const FAULT_NAMES = { gps_off: "GPS blocked", pulse_fault: "pulse board broken",
 export function collarTruth(truth, id) {
   const t = truth?.collars?.[id];
   if (!t) return null;
-  const line = t.margin_m >= 0 ? `${t.margin_m} m inside its line` : `${-t.margin_m} m past its line`;
+  const line = t.margin_m >= 0 ? `${distance(t.margin_m)} inside its line` : `${distance(-t.margin_m)} past its line`;
   return h("div", { class: "card" },
     h("b", {}, "Inside the collar right now"),
     h("div", { class: "muted" }, "Straight from the simulator. The app only knows what the collar last reported."),
     h("div", {}, [t.on_cow ? null : "Off her cow, lying in the grass",
       `${CUE_NAMES[t.state] ?? "–"}${t.sound && t.state !== 1 ? ", sounding" : ""}`, `battery ${t.battery} %`,
       t.gps ? "GPS on" : "GPS asleep", t.fence ? `fence ${t.fence}, ${line}` : "no fence",
-      `${t.base_m} m from the base${truth.base_off ? " (base unplugged)" : ""}`,
+      `${distance(t.base_m)} from the base${truth.base_off ? " (base unplugged)" : ""}`,
       `${t.warnings} warnings, ${t.pulses} pulses since the collar started`,
       ...t.faults.map((f) => `fault: ${FAULT_NAMES[f] ?? f}`)].filter(Boolean).join(" · ")),
     t.power && h("div", {}, `Cell totals: ${t.power.used_mah} mAh used · ${t.power.solar_mah} mAh solar`
@@ -669,8 +668,7 @@ function dayCharts(app, id, days) {
     app.map.thenFence(null);
     animalSheet(app, id);
   };
-  const km = (m) => (m / 1000).toFixed(m < 10000 ? 2 : 1);
-  const walked = (m) => m === null ? "not enough positions to tell distance" : `${km(m)} km walked`;
+  const walked = (m) => m === null ? "not enough positions to tell distance" : `${miles(m)} walked`;
   const picked = days.findIndex((d) => d.t === app.trackDay);
   return h("div", { class: "card" },
     h("b", {}, "Last 14 days"),
@@ -678,11 +676,11 @@ function dayCharts(app, id, days) {
       tip: [`${d.warnings} warnings, ${d.pulses} pulses`, walked(d.m)] })),
     { label: "Warnings per day, pulses in red", format: dayName, onpick: pick, picked }),
     h("div", { class: "muted" }, "Warnings per day; a red dot counts that day's pulses. Fewer dots as warnings go on = learning."),
-    bars(days.map((d) => ({ t: d.t, v: d.m === null ? 0 : +(d.m / 1000).toFixed(2),
+    bars(days.map((d) => ({ t: d.t, v: d.m === null ? 0 : +(d.m / 1609.344).toFixed(2),
       tip: [walked(d.m), `${d.fixes} positions`] })),
-    { label: "Kilometres walked per day", format: dayName, onpick: pick, picked }),
+    { label: "Miles walked per day", format: dayName, onpick: pick, picked }),
     h("div", { class: "muted" }, app.trackDay ? `Showing ${dayName(app.trackDay)} on the map; tap it again for the usual track.`
-      : "Kilometres walked per day (straight lines between positions; a day with too few positions shows none). "
+      : "Miles walked per day (straight lines between positions; a day with too few positions shows none). "
         + "Tap a day to see its track."));
 }
 
@@ -725,7 +723,7 @@ function recordCard(app, c) {
   return form;
 }
 
-// "320 m NE of you" (A13): from the phone's position, if the rancher has tapped locate in the last 10 minutes.
+// "1,050 ft NE of you" (A13): from the phone's position, if the rancher has tapped locate in the last 10 minutes.
 function fromMe(app, c) {
   const me = app.map.me;
   if (!me || Date.now() - me.t > 600000 || c.lat === null) return null;
@@ -733,7 +731,7 @@ function fromMe(app, c) {
   const dx = (c.lon - me.lon) * k, dy = (c.lat - me.lat) * 111320;
   const m = Math.hypot(dx, dy);
   const dir = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(((Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360) / 45) % 8];
-  return h("div", {}, h("b", {}, m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`),
+  return h("div", {}, h("b", {}, distance(m)),
     ` ${dir} of you`, h("span", { class: "muted" }, " (her last position)"));
 }
 
@@ -873,23 +871,24 @@ function healthTable(app, hl) {
   const score = (c) => (c.last_rx && now - c.last_rx < 3600 ? 0 : 1000) + (c.days_left !== null ? 500 / c.days_left : 0)
     + (c.batt !== null ? 100 - c.batt : 50) + (c.snr !== null && c.snr < -5 ? 30 : 0);
   const rows = [...hl.collars].sort((a, b) => score(b) - score(a));
-  const trend = (c) => c.per_day === null ? "–" : `${c.per_day > 0 ? "+" : ""}${c.per_day.toFixed(1)} %/d`;
-  const left = (c) => (c.days_left === null ? (c.per_day === null ? "–" : "holding") : `${Math.round(c.days_left)} d`)
+  const trend = (c) => c.per_day === null ? "" : `${c.per_day > 0 ? "+" : ""}${c.per_day.toFixed(1)} % a day`;
+  const left = (c) => (c.days_left === null ? (c.per_day === null ? "too soon" : "holding") : `${Math.round(c.days_left)} days left`)
     + (c.stale_since != null ? ` (as of ${ago(c.stale_since, now)})` : "");
-  const signal = (c) => c.rssi === null ? "–" : `${c.rssi} dBm${c.snr !== null && c.snr < -5 ? " weak" : ""}`;
+  // As a word. "Weak" is the old test (under -5 dB SNR); "fair" is within about 15 dB of the receiver's limit at SF9, 500 kHz.
+  const signal = (c) => c.rssi === null ? "" : c.snr !== null && c.snr < -5 ? "weak signal" : c.rssi < -105 ? "fair signal" : "good signal";
   const tone = (c) => c.days_left !== null && c.days_left < 14 ? "bad" : c.days_left !== null && c.days_left < 30 ? "warn"
     : c.per_day === null ? "" : "ok";
-  const shown = app.healthAll ? rows : rows.slice(0, 8);
+  const shown = app.healthAll ? rows : rows.slice(0, 5);
   return h("div", {},
     h("div", { class: "list" }, shown.map((c) => h("button", { class: "item", onclick: () => app.show(c.id) },
       h("span", { class: "lead status", style: `--c:var(--${tone(c) || "quiet"})` }),
       h("span", { class: "title" }, c.name, h("span", { class: "muted" }, ` · ${battery(c)}`)),
-      h("span", { class: "sub" }, [trend(c), signal(c), `heard ${ago(c.last_rx, now)}`].join(" · ")),
+      h("span", { class: "sub" }, [trend(c), signal(c), `heard ${ago(c.last_rx, now)}`].filter(Boolean).join(" · ")),
       h("span", { class: "end" }, h("span", { class: `tag ${tone(c)}` }, left(c))))),
-    rows.length > 8 && !app.healthAll && h("button", { class: "item more", onclick: () => { app.healthAll = true; app.refresh(true); } },
+    rows.length > 5 && !app.healthAll && h("button", { class: "item more", onclick: () => { app.healthAll = true; app.refresh(true); } },
       `Show all ${rows.length}`)),
-    h("div", { class: "muted note" }, "Worst first. Trend: battery change per day over the last 3 days (solar charging "
-      + "included); the tag is days until empty at that rate. Needs a full day of reports."));
+    h("div", { class: "muted note" }, "Worst first. The tag says how long the battery lasts at the rate of the last 3 days, solar "
+      + "included. It needs a full day of reports."));
 }
 
 // Build from a short list of typed fields. Never copy a raw snapshot, station ID or error message.
@@ -934,6 +933,14 @@ export function showSupport(app) {
   dialog.onclose = () => dialog.remove();
   document.body.append(dialog);
   dialog.showModal();
+}
+
+// A part of More that opens when asked for, and stays open when the screen redraws.
+function fold(app, title, ...body) {
+  app.moreOpen ??= new Set();
+  return h("details", { class: "fold", open: app.moreOpen.has(title),
+    ontoggle: (e) => { if (e.target.open) app.moreOpen.add(title); else app.moreOpen.delete(title); } },
+  h("summary", {}, h("h2", {}, title), icon("chev", "chev")), ...body);
 }
 
 export async function moreView(app) {
@@ -1009,6 +1016,8 @@ export async function moreView(app) {
     } }, label))));
   return [
     drills,
+    // First: a ranch whose alerts reach nobody is the one that needs them (it was 2,900 px down, 2026-12-24).
+    h("h2", {}, "Phone alerts"), phonePushCard(app),
     h("div", { class: "section-head" }, h("h1", {}, "History"),
       h("div", { class: "seg", role: "group", "aria-label": "Time range" },
         ...[[24, "1 day"], [96, "4 days"], [336, "2 weeks"]].map(([v, t]) =>
@@ -1024,19 +1033,16 @@ export async function moreView(app) {
       .map((t) => h("th", {}, t)))),
     h("tbody", {}, (app.byAnimalAll ? animals : animals.slice(0, 10)).map((a) => h("tr", { onclick: () => app.show(a.id) }, h("td", {}, a.name),
       h("td", {}, String(a.warnings)), h("td", {}, String(a.pulses)), h("td", {}, String(a.escapes)),
-      h("td", {}, `${(a.distance_m / 1000).toFixed(1)} km`),
+      h("td", {}, miles(a.distance_m)),
       h("td", {}, a.batt_min === null ? "–" : `${a.batt_min} %`))))),
       animals.length > 10 && !app.byAnimalAll && h("button", { class: "ghost more-collars",
         onclick: () => { app.byAnimalAll = true; app.refresh(true); } }, `Show all ${animals.length}`)),
     h("div", { class: "muted note" }, "Distance is point to point between reports, so it reads low."),
     h("h2", {}, "Collar health"), health.error  // F19: a failed read is never an empty, healthy-looking list
       ? h("div", { class: "card muted" }, `Couldn't check collar health (${health.error}).`) : healthTable(app, health),
-    canManage() && h("h2", {}, "Collar settings"), canManage() && form,
-    session.owner && !session.public && !sandboxPage && h("div", { class: "card" },
-      h("h2", {}, "Ranch access"), h("button", {onclick: manageMembers}, "Manage logins")),
-    session.role && !sandboxPage && h("p", {class: "muted"}, `Signed in as ${session.username} · ${session.role}`),
-    h("h2", {}, "Phone alerts"), phonePushCard(app), alertForm,
-    h("h2", {}, "Take your data"),
+    canManage() && fold(app, "Collar settings", form),
+    fold(app, `Which alerts buzz phones · ${pushes.filter((p) => p.pushed).length} of ${pushes.length}`, alertForm),
+    fold(app, "Reports and downloads",
     h("div", { class: "row" }, h("button", { onclick: () => showSupport(app) }, "Review support summary")),
     h("div", { class: "row" }, h("button", { onclick: () => weeklyReport(app).catch((e) => toast(e.message)) },
       "Weekly report (print or PDF)")),
@@ -1057,7 +1063,10 @@ export async function moreView(app) {
       exportLink("export/events.csv", "Events, a year (CSV)"),
       exportLink("export/fences.geojson", "Fences (GeoJSON)"),
       exportLink("export/grazing.csv", "Grazing record: every stay in every paddock (CSV)"),
-      exportLink("export/herd.csv", "Herd list: every animal's record, and why any left (CSV)")),
+      exportLink("export/herd.csv", "Herd list: every animal's record, and why any left (CSV)"))),
+    session.owner && !session.public && !sandboxPage && h("div", { class: "card" },
+      h("div", { class: "row", style: "margin:0" }, h("b", { class: "grow" }, "Ranch access"), h("button", {onclick: manageMembers}, "Manage logins"))),
+    session.role && !sandboxPage && h("p", {class: "muted"}, `Signed in as ${session.username} · ${session.role}`),
     canManage() && h("div", { class: "row" }, h("button", { onclick: () => importHerd(app) }, "Import a herd list (CSV)")),
     !sandboxPage && h("div", { class: "row" }, h("button", { onclick: async () => {
       try { localStorage.removeItem("fencecraft-last-ranch"); } catch { /* nothing kept */ }

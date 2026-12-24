@@ -1,6 +1,6 @@
 // The fence tab: the paddock the herd is in, the saved paddocks (#90) and moving the herd between them; marks; and,
 // tucked away, sending a fence straight to the collars. Drawing is shared: a paddock is checked by the same rules.
-import { ago, api, choose, fenceReadiness, h, icon, paddockSize, toast, canManage, viewOnly, when, whenDate } from "./ui.js";
+import { ago, api, choose, distance, fenceReadiness, h, icon, paddockSize, toast, canManage, viewOnly, when, whenDate } from "./ui.js";
 import { Marks } from "./marks.js";
 import { planPasture, reviewPanel, rotationReview } from "./planner.js";
 import { MoveHerd } from "./move.js";
@@ -253,21 +253,21 @@ export class FenceTab {
         h("p", { class: "muted small" }, "The herd gets the first strip now, reaching just past where they are; the "
           + "front then steps forward on a schedule until the whole paddock is open. Nothing closes behind them."),
         seg("Front moves", "heading", Object.keys(HEAD).map((k) => [k, k])),
-        seg("Each step", "step", [[25, "25 m"], [50, "50 m"], [100, "100 m"], [200, "200 m"]]),
+        seg("Each step", "step", [25, 50, 100, 200].map((m) => [m, distance(m)])),
         seg("Every", "every", [[6, "6 h"], [12, "12 h"], [24, "1 d"], [48, "2 d"], [72, "3 d"]]),
-        h("p", { class: "summary" }, `${d.step} m to the ${HEAD[d.heading]}, every ${d.every < 24 ? `${d.every} hours`
+        h("p", { class: "summary" }, `${distance(d.step)} to the ${HEAD[d.heading]}, every ${d.every < 24 ? `${d.every} hours`
           : d.every === 24 ? "day" : `${d.every / 24} days`}`),
         h("div", { class: "row" },
           h("button", { class: "primary grow", onclick: () => this.startStrip(false) }, "Start strip grazing"),
           h("button", { onclick: () => { this.stripDraft = null; this.app.refresh(true); } }, "Cancel")));
     }
     if (!st || (st.state === "stopped" && st.reason === "Stopped by hand.")) return null;
-    const open = `${Math.round(st.depth_m)} of ${Math.round(st.length_m)} m open`;
+    const open = `${distance(st.depth_m)} of ${distance(st.length_m)} open`;
     return h("div", { class: "card" },
       h("b", {}, `Strip grazing ${st.name}`),
       h("div", {}, st.state === "running" ? `Strip ${st.n} · ${open} · next step ${when(st.next_at)}`
         : st.state === "complete" ? `Finished: the whole paddock is open (${st.n} strips).` : st.reason),
-      st.state === "running" && h("div", { class: "muted" }, `The front moves ${st.step_m} m ${HEAD[st.heading]} every `
+      st.state === "running" && h("div", { class: "muted" }, `The front moves ${distance(st.step_m)} ${HEAD[st.heading]} every `
         + `${st.every_s / 3600} h.`),
       st.state === "running" && canManage() && h("button", { onclick: async () => {
         if (!confirm("Stop strip grazing? The herd keeps the strip it has.")) return;
@@ -660,7 +660,7 @@ export class FenceTab {
         return h("div", {class: "row"},
           h("div", {class: "grow"}, h("b", {}, name),
             h("div", {class: "small"}, reasons[x.reason],
-              x.distance_m != null && " · " + x.distance_m + " m from line",
+              x.distance_m != null && " · " + distance(x.distance_m) + " from line",
               x.fix != null && " · " + ago(x.fix, now))),
           locate && h("button", {class: "small", "aria-label": "Locate " + name,
             onclick: () => this.app.map.reveal([c.lon, c.lat], 0, 17)}, "Map"));

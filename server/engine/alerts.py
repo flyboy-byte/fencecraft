@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import logging
 import math
+import re
 
 import httpx
 
@@ -86,6 +87,14 @@ def not_moving(conn, now: int):
                         "herd moved. Check on her", cid, now)
         elif m > 2 * STILL_M:
             clear(conn, "not_moving", cid)
+
+
+def in_feet(text: str) -> str:
+    """The phone reads feet and miles, like the app (app/web/ui.js inFeet); the ranch keeps metres."""
+    def say(m):
+        feet = float(m[1].replace(",", "")) * 3.280839895
+        return f"{feet / 5280:.1f} mi" if feet >= 2640 else f"{round(feet) if feet < 100 else round(feet / 10) * 10:,} ft"
+    return re.sub(r"(\d[\d,]*(?:\.\d+)?) m\b(?![²\w/])", say, text)
 
 
 def raise_alert(conn, kind: str, message: str, collar: int | None = None, t: int | None = None) -> bool:
@@ -423,13 +432,13 @@ def send_pending(db, settings, client: httpx.Client | None = None, push_client: 
             ok = False
             if settings.ntfy_url:
                 try:
-                    http.post(settings.ntfy_url, content=message.encode(),
+                    http.post(settings.ntfy_url, content=in_feet(message).encode(),
                               headers={**headers, "Title": title, "Priority": str(priority)}).raise_for_status()
                     ok = True
                 except httpx.HTTPError as e:
                     log.warning("ntfy: %s", e)
             if subscribed:
-                out = webpush.deliver(db, settings, {"title": title, "body": message[:1500], "tag": f"alert-{ids[0]}",
+                out = webpush.deliver(db, settings, {"title": title, "body": in_feet(message)[:1500], "tag": f"alert-{ids[0]}",
                                                      "url": "./#alerts"},
                                       urgency="high" if priority >= 5 else "normal", http=push_client)
                 ok = ok or out["sent"] > 0

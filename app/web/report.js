@@ -67,7 +67,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:4px 6px;t
 <h1>Ranch report: the week to ${esc(when(now))}</h1>
 <div class="muted">Fencecraft · ${collars.length} collared animal${collars.length === 1 ? "" : "s"} · fence ${esc(fence?.name ?? fence?.version ?? "none")}</div>
 <h2>The week</h2><div class="tiles"><div><b>${sum("warnings")}</b>warnings</div><div><b>${sum("pulses")}</b>pulses</div>
-<div><b>${sum("escapes")}</b>escapes</div><div><b>${(sum("distance_m") / 1000 / Math.max(collars.length, 1) / Math.max(1, days.filter((d) => d.heard).length)).toFixed(1)} km</b>walked a cow a day</div>
+<div><b>${sum("escapes")}</b>escapes</div><div><b>${(sum("distance_m") / 1609.344 / Math.max(collars.length, 1) / Math.max(1, days.filter((d) => d.heard).length)).toFixed(1)} mi</b>walked a cow a day</div>
 <div><b>${raised.length}</b>alerts</div></div>
 <h2>Day by day</h2><table>${row(["Day", "Warnings", "Pulses", "Escapes"], "th")}${days.map((d) =>
     row([esc(when(d.t).replace(/,? \d+:\d+.*$/, "")), d.warnings, d.pulses, d.escapes])).join("")}</table>

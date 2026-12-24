@@ -66,7 +66,7 @@ export class RanchMap {
     this.me = null;
     this.goToMe = () => locate.trigger();
     locate.on("geolocate", (e) => { this.me = { lat: e.coords.latitude, lon: e.coords.longitude, t: Date.now() }; });
-    this.map.addControl(new maplibregl.ScaleControl(), "bottom-left");
+    this.map.addControl(new maplibregl.ScaleControl({ unit: "imperial" }), "bottom-left");
     this.onAnimal = onAnimal;
     this.onTap = onTap;
     this.onShock = onShock;
