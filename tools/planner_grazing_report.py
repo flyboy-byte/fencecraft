@@ -21,22 +21,33 @@ def report(records, cows):
     for layout in (LANE, STRIPS):
         group = [runs[layout, seed] for seed in seeds]
         print(layout, "stops (seed, step)", [(r["seed"], r["stopped_step"]) for r in group if r["stopped_step"]])
-        legs = [leg for seed in paired for leg in runs[layout, seed]["legs"]]
-        print("matched warnings/pulses", sum(leg["audio"] for leg in legs), sum(leg["pulses"] for leg in legs))
-        for step in (1, 2, 3):
-            samples = [leg["post_completion"] for leg in legs if leg["step"] == step]
-            if not samples:
-                continue
-            total = cows * sum(s["samples"] for s in samples)
-            first = [t for s in samples for t in s["first_s"] if t is not None]
-            sustained = [t for s in samples for t in s["tenth_consecutive_s"] if t is not None]
-            def percent(key):
-                return round(100 * sum(s[key] for s in samples) / total, 1)
+        summarize("all", group, cows)
+        if paired:
+            summarize("matched", [runs[layout, seed] for seed in paired], cows)
 
-            print(step, "cow-legs", cows * len(samples), "first", len(first),
-                  "median min among observed", median(first) / 60 if first else "none",
-                  "sustained", len(sustained), "shared %", percent("shared_cow_samples"),
-                  "feeding %", percent("grazing_cow_samples"))
+
+def summarize(label, group, cows):
+    legs = [leg for run in group for leg in run["legs"]]
+    print(label, "warnings/pulses", sum(leg.get("audio", 0) for leg in legs),
+          sum(leg.get("pulses", 0) for leg in legs))
+    for step in (1, 2, 3):
+        attempted = [leg for leg in legs if leg["step"] == step]
+        samples = [leg["post_completion"] for leg in attempted if "engine_complete" in leg.get("checkpoints", {})]
+        print(step, "planned", len(group), "reached", len(attempted), "finished", len(samples))
+        if not samples:
+            continue
+        total = cows * sum(s["samples"] for s in samples)
+        first = [t for s in samples for t in s["first_s"] if t is not None]
+        sustained = [t for s in samples for t in s["tenth_consecutive_s"] if t is not None]
+
+        def percent(key):
+            return round(100 * sum(s[key] for s in samples) / total, 1)
+
+        print("cow-legs", cows * len(samples), "first", len(first),
+              "median min among observed", median(first) / 60 if first else "none",
+              "sustained", len(sustained), "shared %", percent("shared_cow_samples"),
+              "feeding %", percent("grazing_cow_samples"),
+              "median follow-up min", median(s["samples"] - 1 for s in samples))
 
 
 if __name__ == "__main__":

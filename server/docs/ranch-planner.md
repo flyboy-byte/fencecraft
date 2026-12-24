@@ -191,8 +191,9 @@ First and tenth consecutive qualifying samples are separate times. Ten samples s
 and do not prove uninterrupted intake. A null means unobserved before the deadline. A later finish
 leaves less observation time.
 
-Report stopped rotations before comparing the same seeds that completed both layouts. Each step's
-denominator includes every cow in those pairs, even those never observed feeding there. The median
+Report each layout on all seeds and separately on seeds that completed both rotations. Show planned,
+reached and finished legs separately. Only a finished leg starts the clock. Its denominator includes
+every cow, even those never observed feeding there. The median
 delay covers only cows seen feeding there. Shared occupancy and exclusive feeding use all post-completion
 cow samples. Audio and pulse totals cover the entire matched rotations, including the moves.
 
