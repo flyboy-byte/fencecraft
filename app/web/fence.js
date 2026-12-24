@@ -1,6 +1,6 @@
 // The fence tab: the paddock the herd is in, the saved paddocks (#90) and moving the herd between them; marks; and,
 // tucked away, sending a fence straight to the collars. Drawing is shared: a paddock is checked by the same rules.
-import { ago, api, choose, fenceReadiness, h, icon, paddockSize, toast, viewOnly, when, whenDate } from "./ui.js";
+import { ago, api, choose, fenceReadiness, h, icon, paddockSize, toast, canManage, viewOnly, when, whenDate } from "./ui.js";
 import { Marks } from "./marks.js";
 import { planPasture, reviewPanel, rotationReview } from "./planner.js";
 import { MoveHerd } from "./move.js";
@@ -269,7 +269,7 @@ export class FenceTab {
         : st.state === "complete" ? `Finished: the whole paddock is open (${st.n} strips).` : st.reason),
       st.state === "running" && h("div", { class: "muted" }, `The front moves ${st.step_m} m ${HEAD[st.heading]} every `
         + `${st.every_s / 3600} h.`),
-      st.state === "running" && !viewOnly() && h("button", { onclick: async () => {
+      st.state === "running" && canManage() && h("button", { onclick: async () => {
         if (!confirm("Stop strip grazing? The herd keeps the strip it has.")) return;
         await api("strip/stop", {}); this.app.refresh(true);
       } }, "Stop"));
@@ -349,7 +349,7 @@ export class FenceTab {
       this.render();
     };
     if (!st || st.state === "stopped") {
-      return saved.length >= 2 && !viewOnly() && h("div", { class: "card" },
+      return saved.length >= 2 && canManage() && h("div", { class: "card" },
         h("div", { class: "row", style: "margin:0" }, h("b", { class: "grow" }, "Rotation plan"),
           h("button", { onclick: edit }, "Plan a rotation")),
         h("div", { class: "muted" }, "Set days in each paddock and the herd is moved on for you."));
@@ -359,8 +359,8 @@ export class FenceTab {
       h("div", { class: "row", style: "margin:0" },
         h("div", { class: "grow" }, h("div", { class: `eyebrow${st.state === "paused" ? " warn" : ""}` }, head),
           h("h2", {}, `${st.steps.length} paddocks${st.loop ? ", looping" : ""}`)),
-        !viewOnly() && h("button", { class: "small", onclick: edit }, st.state === "running" ? "Change" : "Plan again"),
-        !viewOnly() && st.state === "running" && h("button", { class: "small ghost bad", onclick: async () => {
+        canManage() && h("button", { class: "small", onclick: edit }, st.state === "running" ? "Change" : "Plan again"),
+        canManage() && st.state === "running" && h("button", { class: "small ghost bad", onclick: async () => {
           if (!confirm("Stop the rotation? The herd stays where it is.")) return;
           await api("rotation/stop", {}); this.app.refresh(true); } }, "Stop")),
       st.reason && h("div", { class: "checks" }, h("li", { class: "warn" }, st.reason)),
@@ -474,27 +474,27 @@ export class FenceTab {
           own.delivery.running} running it`)),
         h("div", { class: "row" },
           h("button", { onclick: () => this.openDelivery(d.version) }, "Which collars?"),
-          !viewOnly() && !home && current && !this.herdMove.running && h("button", { onclick: () =>
+          canManage() && !home && current && !this.herdMove.running && h("button", { onclick: () =>
             this.saveCurrent(current) }, "Save as paddock")),
         this.deliveryVersion === d.version && this.deliveryDetails(status)));
     }
     out.push(this.stripCard());
     out.push(this.rotationCard());
-    if (!viewOnly() && !this.rotationDraft && !this.marks.adding && this.app.state.rotation?.state !== "running") {
+    if (canManage() && !this.rotationDraft && !this.marks.adding && this.app.state.rotation?.state !== "running") {
       out.push(h("button", {disabled: this.app.snapshotStale, onclick: () => planPasture(this, saved)}, "Plan grazing from a pasture"));
     }
     out.push(h("h2", {}, "Paddocks"));
     if (saved.length) {
       const rest = saved[0].rest_ready_d;
       out.push(h("div", { class: "row muted", style: "margin-top:0" }, "Ready after",
-        h("input", { type: "number", min: 1, max: 365, value: rest, style: "width:4.5em", disabled: viewOnly(),
+        h("input", { type: "number", min: 1, max: 365, value: rest, style: "width:4.5em", disabled: !canManage(),
           onchange: async (e) => {
             try { await api("paddock-rest", { rest_ready_d: +e.target.value }); toast("Rest target saved"); this.app.refresh(true); }
             catch (err) { toast(err.message); }
           } }), "days rested"));
     }
     const others = saved.filter((p) => !p.herd_here);
-    if (!saved.length) out.push(h("p", { class: "muted" }, viewOnly() ? "No saved paddocks." :
+    if (!saved.length) out.push(h("p", { class: "muted" }, !canManage() ? "No saved paddocks." :
       "No saved paddocks yet. Draw the paddocks you graze, once; then move the herd between them."));
     else {
       const COLORS = { herd: "#17663a", ready: "#2f9e5c", resting: "#d08a1e", never: "#6b8fb3" };
@@ -511,15 +511,15 @@ export class FenceTab {
           !p.herd_here && h("button", { class: "primary",
             disabled: Boolean(this.herdMove.running) || !current || this.app.sandboxWaiting(),
             onclick: () => this.herdMove.start(p) }, "Move herd here"),
-          (this.app.state.groups ?? []).length > 0 && h("button", { onclick: () => this.putGroup(p) }, "Put a group here"),
-          h("button", { disabled: Boolean(this.herdMove.running), onclick: () => {
+          canManage() && (this.app.state.groups ?? []).length > 0 && h("button", { onclick: () => this.putGroup(p) }, "Put a group here"),
+          canManage() && h("button", { disabled: Boolean(this.herdMove.running), onclick: () => {
             this.stripDraft = { paddock: p, heading: "N", step: 50, every: 24 };
             this.app.refresh(true);
           } }, "Strip graze"),
-          h("button", { "aria-label": `Edit ${p.name}`, onclick: () =>
+          canManage() && h("button", { "aria-label": `Edit ${p.name}`, onclick: () =>
             this.start(structuredClone(p.rings), p.zone_width_m, { mode: "paddock", paddock: p, name: p.name }) }, "Edit"))))));
     }
-    if (!viewOnly()) {
+    if (canManage()) {
       out.push(h("div", { class: "row" }, h("button", { class: saved.length ? "grow" : "primary grow",
         onclick: () => this.start([[]], null, { mode: "paddock" }) }, "+ Draw a paddock"),
         h("button", { class: "grow", onclick: () => importPaddocks(this.app) }, "Import from a file")));
@@ -527,15 +527,15 @@ export class FenceTab {
         "Draw another paddock to move the herd to."));
     }
     out.push(this.marks.card());
-    if (!viewOnly() || f) out.push(h("details", { class: "advanced", open: this.advancedOpen,
+    if (canManage() || f) out.push(h("details", { class: "advanced", open: this.advancedOpen,
       ontoggle: (e) => {
         this.advancedOpen = e.target.open;
         if (e.target.open && f && this.pastFor !== f.delivery.version) this.loadPast(f.delivery.version);
       } },
       h("summary", {}, "Advanced: send a fence straight to the collars"),
-      !viewOnly() && h("p", { class: "muted" }, "This replaces the herd's fence. Cows outside the new line get no cues "
+      canManage() && h("p", { class: "muted" }, "This replaces the herd's fence. Cows outside the new line get no cues "
         + "until they walk in. To walk them somewhere new, save it as a paddock and use Move herd."),
-      !viewOnly() && h("div", { class: "row" },
+      canManage() && h("div", { class: "row" },
         current && h("button", { class: "grow", onclick: () =>
           this.start(structuredClone(current.rings), current.zone_width_m) }, "Edit the herd's fence"),
         h("button", { class: "grow", onclick: () => this.start([[]]) }, "Draw a fence to send")),
@@ -607,7 +607,7 @@ export class FenceTab {
       this.pastList = h("ul", { class: "plain" }, list.map((f) => h("li", { class: "row" },
         h("span", { class: "grow" },
           `${f.version}. ${f.name || "fence"} · ${when(f.active_from)}${f.herd ? "" : " · some animals"}`),
-        !viewOnly() && h("button", { onclick: () => this.start(structuredClone(f.rings), f.zone_width_m) }, "Reuse"))));
+        canManage() && h("button", { onclick: () => this.start(structuredClone(f.rings), f.zone_width_m) }, "Reuse"))));
     } catch (error) {
       if (this.pastFor !== version) return;
       this.pastList = h("div", {class: "row"},

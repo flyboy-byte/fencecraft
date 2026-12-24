@@ -23,6 +23,7 @@ from starlette.concurrency import run_in_threadpool
 
 from opcodec import Config
 
+from . import members
 from . import alerts, chute, fences, groups, herd, importer, swap, learning, marks, moves, paddocks, planner, research, rotation, sandbox, strips, training, webpush
 from .config import Settings
 from .db import VISITOR_FENCED, Database, RanchMissing, SandboxDatabase, get_meta, ranch_now, set_meta
@@ -42,6 +43,7 @@ CSP = (f"default-src 'self'; img-src 'self' data: blob: {TILES}; "
 
 
 class Login(BaseModel):
+    username: str = Field(default="", max_length=40)
     password: str = Field(max_length=200)
 
 
@@ -235,12 +237,24 @@ def create_app(settings: Settings) -> FastAPI:
         token = bearer(request.headers) or request.cookies.get(COOKIE, "")
         return bool(token) and valid(token)
 
+    def member(request: Request):
+        if settings.public:
+            return None
+        if not hasattr(request.state, "member"):
+            digest = members.token_hash(bearer(request.headers) or request.cookies.get(COOKIE, ""))
+            request.state.member = members.lookup(db(request), digest) if digest else None
+        return request.state.member
+
     def owner(request: Request):
+        if member(request):
+            raise HTTPException(403, "Only the ranch owner can do this")
         if not is_owner(request):
             raise HTTPException(401, "log in")
 
     def viewer(request: Request):
-        """Watching the ranch: the owner, or anyone on a public demo."""
+        """Private ranch members may read. Demos keep their existing visitor rules."""
+        if member(request):
+            return
         if settings.public and not is_owner(request):
             visitors.seen(request)
             return
@@ -289,6 +303,13 @@ def create_app(settings: Settings) -> FastAPI:
             if settings.public and settings.sandbox and not is_owner(request):
                 raise HTTPException(403, "the live ranch is view only")
             editor(request)
+
+    def ranch_hand(request: Request, d=Depends(ranch_db)):
+        if isinstance(d, Database):
+            account = member(request)
+            if account and account["role"] == "hand":
+                return
+        ranch_editor(request, d)
 
     def ranch_owner(request: Request, d=Depends(ranch_db)):
         if isinstance(d, Database):
@@ -341,16 +362,26 @@ def create_app(settings: Settings) -> FastAPI:
     def login(body: Login, request: Request, response: Response):
         if not login_attempts.take(Visitors.ip(request), 10):
             raise HTTPException(429, "too many tries: wait a minute", headers={"Retry-After": "60"})
-        if not hmac.compare_digest(body.password.encode(), settings.password.encode()):
+        expires = int(time.time()) + settings.session_days * 86400
+        token = None
+        if body.username:
+            if not settings.public:
+                token = members.login(db(request), body.username, body.password, expires)
+        elif hmac.compare_digest(body.password.encode(), settings.password.encode()):
+            token = sign(expires)
+        if not token:
             raise HTTPException(401, "wrong password")
-        token = sign(int(time.time()) + settings.session_days * 86400)
         # SameSite=Strict keeps other sites from acting with this cookie; Secure whenever the page came over TLS.
         response.set_cookie(COOKIE, token, max_age=settings.session_days * 86400, httponly=True, samesite="strict",
                             secure=request.url.scheme == "https")
         return {"token": token}
 
     @app.post("/api/logout")
-    def logout(response: Response):
+    def logout(request: Request, response: Response):
+        digest = members.token_hash(bearer(request.headers) or request.cookies.get(COOKIE, ""))
+        if digest:
+            with db(request).connection() as conn:
+                conn.execute("DELETE FROM public.member_session WHERE digest=%s", (digest,))
         response.delete_cookie(COOKIE)
         return {"ok": True}
 
@@ -358,6 +389,7 @@ def create_app(settings: Settings) -> FastAPI:
     def logout_everywhere(response: Response, d: Database = Depends(db)):
         """O8: every owner session on every device ends, this one too; the password logs in again."""
         with d.connection() as conn:
+            conn.execute("DELETE FROM public.member_session")
             epoch = conn.execute(
                 "INSERT INTO meta (key, value) VALUES (%s, '1'::jsonb) ON CONFLICT (key) DO UPDATE "
                 "SET value=to_jsonb((meta.value::text)::bigint + 1) "
@@ -443,7 +475,30 @@ def create_app(settings: Settings) -> FastAPI:
     # ---- the ranch app ----
     app_api = [Depends(ranch_viewer)]
     edit_api = [Depends(ranch_editor)]
+    hand_api = [Depends(ranch_hand)]
     owner_api = [Depends(owner)]
+
+    def member_admin(request: Request):
+        if settings.public or request.headers.get("X-Ranch", "live") != "live":
+            raise HTTPException(404, "Private ranch only")
+        owner(request)
+        return db(request)
+
+    @app.get("/api/members")
+    def list_members(d=Depends(member_admin)):
+        with d.connection() as conn:
+            return conn.execute("SELECT id, username, role FROM public.ranch_member ORDER BY username").fetchall()
+
+    @app.post("/api/members", status_code=201)
+    def add_member(body: members.NewMember, d=Depends(member_admin)):
+        return members.create(d, body, settings.password)
+
+    @app.delete("/api/members/{mid}", status_code=204)
+    def remove_member(mid: int, d=Depends(member_admin)):
+        with d.connection() as conn:
+            if not conn.execute("DELETE FROM public.ranch_member WHERE id=%s RETURNING id", (mid,)).fetchone():
+                raise HTTPException(404, "No such login")
+        return Response(status_code=204)
 
     @app.get("/api/me")
     def me(request: Request):
@@ -452,6 +507,8 @@ def create_app(settings: Settings) -> FastAPI:
             identity["sandbox"] = True
             if settings.demo_research:
                 identity["demo_research"] = True
+        if account := member(request):
+            identity.update(account)
         return identity
 
     @app.get("/api/operations/sandbox", dependencies=[Depends(owner), Depends(sandbox_enabled)])
@@ -689,7 +746,7 @@ def create_app(settings: Settings) -> FastAPI:
             state["rev"] += 1
         return out
 
-    @app.post("/api/fit-checks", status_code=201, dependencies=edit_api)
+    @app.post("/api/fit-checks", status_code=201, dependencies=hand_api)
     def fit_checks(body: chute.FitIn, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
             out = chute.record_fit(conn, body)
@@ -708,7 +765,7 @@ def create_app(settings: Settings) -> FastAPI:
         with d.connection() as conn:
             return chute.heights(conn, paddock_id)
 
-    @app.post("/api/paddocks/{paddock_id}/heights", status_code=201, dependencies=edit_api)
+    @app.post("/api/paddocks/{paddock_id}/heights", status_code=201, dependencies=hand_api)
     def add_paddock_height(paddock_id: int, body: chute.HeightIn, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
             out = chute.add_height(conn, paddock_id, body)
@@ -813,7 +870,7 @@ def create_app(settings: Settings) -> FastAPI:
             state["rev"] += 1
         return out
 
-    @app.post("/api/paddocks/{paddock_id}/notes", dependencies=edit_api)
+    @app.post("/api/paddocks/{paddock_id}/notes", dependencies=hand_api)
     def paddock_notes(paddock_id: int, body: paddocks.NotesIn, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
             out = paddocks.set_notes(conn, paddock_id, body.notes)
@@ -904,8 +961,11 @@ def create_app(settings: Settings) -> FastAPI:
             state["rev"] += 1
         return out
 
-    @app.post("/api/move", status_code=201, dependencies=edit_api)
-    def new_move(body: moves.MoveIn, d: Database | SandboxDatabase = Depends(ranch_db)):
+    @app.post("/api/move", status_code=201, dependencies=hand_api)
+    def new_move(body: moves.MoveIn, request: Request, d: Database | SandboxDatabase = Depends(ranch_db)):
+        if isinstance(d, Database) and member(request) and (
+                not body.paddock_id or body.inclusion or body.exclusions or body.zone_width_m is not None or body.lane):
+            raise HTTPException(403, "A hand can move the herd between saved paddocks without drawing a lane")
         # Trials stay in the sandbox (owner, 2026-12-04, PLAN A3): v7 has not passed its gate and the move-time
         # report rate waits on battery and mesh evidence (#108).
         if not isinstance(d, SandboxDatabase) and (body.guide_version != 6 or body.report_min or body.lag_report_min):
@@ -972,11 +1032,11 @@ def create_app(settings: Settings) -> FastAPI:
     def stop_strip(d: Database | SandboxDatabase = Depends(ranch_db)):
         return change_move(d, strips.stop) or {}
 
-    @app.post("/api/move/close", dependencies=edit_api)
+    @app.post("/api/move/close", dependencies=hand_api)
     def close_move(d: Database | SandboxDatabase = Depends(ranch_db)):
         return change_move(d, moves.close_now)
 
-    @app.post("/api/move/cancel", dependencies=edit_api)
+    @app.post("/api/move/cancel", dependencies=hand_api)
     def cancel_move(d: Database | SandboxDatabase = Depends(ranch_db)):
         return change_move(d, moves.cancel)
 
@@ -1046,8 +1106,10 @@ def create_app(settings: Settings) -> FastAPI:
             state["rev"] += 1
         return out
 
-    @app.post("/api/collars/{cid}", dependencies=edit_api)
+    @app.post("/api/collars/{cid}", dependencies=hand_api)
     def set_collar(cid: int, body: CollarIn, request: Request, d: Database | SandboxDatabase = Depends(ranch_db)):
+        if isinstance(d, Database) and member(request) and (body.spare is not None or body.off_fence is not None):
+            raise HTTPException(403, "Only the ranch owner can change fence participation")
         if body.retired is not None and isinstance(d, Database) and not is_owner(request):
             raise HTTPException(403, "Only the owner can retire a collar")
         with d.connection() as conn:
@@ -1210,7 +1272,7 @@ def create_app(settings: Settings) -> FastAPI:
                 raise HTTPException(422, str(e)) from e
         return alert_settings(d)
 
-    @app.post("/api/alerts/{aid}/ack", dependencies=edit_api)
+    @app.post("/api/alerts/{aid}/ack", dependencies=hand_api)
     def ack(aid: int, d: Database | SandboxDatabase = Depends(ranch_db)):
         with d.connection() as conn:
             if not conn.execute("UPDATE alert SET acked_at=coalesce(acked_at, now()), cleared_at=CASE WHEN type = ANY(%s) "

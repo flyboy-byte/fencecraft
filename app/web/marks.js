@@ -9,7 +9,7 @@ export const MARK_KINDS = {
 };
 export const markTitle = (m) => m.name || MARK_KINDS[m.kind].label;
 // On the live ranch only the owner changes marks; a sandbox belongs to its browser.
-export const canMark = () => sandboxPage || session.owner || !session.public;
+export const canMark = () => sandboxPage || session.owner || (!session.public && !session.role);
 
 // A square badge with a white drawing, 24 px on screen (drawn at twice that).
 export function markIcon(kind) {
