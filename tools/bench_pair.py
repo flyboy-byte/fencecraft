@@ -2,6 +2,7 @@
 import argparse
 import getpass
 import json
+import os
 import re
 import sys
 import time
@@ -10,13 +11,31 @@ from datetime import datetime, timezone
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 
+# Never print arbitrary serial data. The collar console can echo the secret.
+REFUSALS = {
+    b"error: not waiting to be paired (already provisioned or still starting)": "already paired or still starting",
+    b"error: provision <collar id> <net hex> <base id> <32 hex key>": "collar rejected the identity format",
+    b"error: provision <net hex> <base id> <ranch key 32 hex>": "base rejected the identity format",
+}
+
+
+class Refused(ValueError):
+    """Firmware explicitly declined the write before accessing flash."""
+
+
 def exchange(port, command, pattern):
-    port.write(command + b"\r")
+    line_out = command + b"\r"
+    if port.write(line_out) != len(line_out):
+        raise OSError("incomplete serial write")
     deadline = time.monotonic() + 5
     while time.monotonic() < deadline:
         line = port.readline(256).strip()
+        if line in REFUSALS:
+            raise Refused("board refused command: " + REFUSALS[line])
+        if line == b"error: identity readback failed":
+            raise ValueError("identity readback failed")
         if line.startswith(b"error:"):
-            raise ValueError("board refused command, inspect manually")
+            raise ValueError("unrecognized board error")
         if re.fullmatch(pattern, line):
             return line.decode("ascii")
     raise ValueError("no confirmation, inspect board before retrying")
@@ -60,8 +79,19 @@ def provision(port, info, args, prompt):
                                       usb_serial=getattr(port, "serial_number", None),
                                       utc=datetime.now(timezone.utc).isoformat(), outcome=state)) + "\n")
             log.flush()
+            os.fsync(log.fileno())
+
         record("attempt")
-        exchange(port, prefix.encode() + key.hex().encode(), ack)
+        try:
+            exchange(port, prefix.encode() + key.hex().encode(), ack)
+        except Refused:
+            record("refused")
+            raise
+        except (OSError, ValueError) as exc:
+            record("unknown")
+            reason = "serial connection interrupted" if isinstance(exc, OSError) else str(exc)
+            check = "collar status" if collar else "binary base agent connection"
+            raise ValueError(f"{reason}. Identity unknown. Check {check} before retrying.") from None
         record("flash_readback_ok")
 
 
