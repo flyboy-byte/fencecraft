@@ -3,8 +3,30 @@
 Status: **PROPOSED** (Claude). Research and gap list only. Tags: **DOC** = vendor/paper/patent text, **REP** = second-hand, **INF** = Claude's reasoning,
 **CODE** = read from this repo today. Several sources were read as search excerpts only; the row says so when it matters.
 
-## 1. What the repo has now
-- **CODE:** `EV_COLLAR_OFF = 7` is defined in `proto.hpp`; `server/engine/alerts.py` turns it into "collar off or strap broken". **Nothing in `firmware/common` ever emits it** (grep for COLLAR_OFF finds only the enum and the server alert). `features.md` lists "collar-off / strap-broken detection" as a target.
+## Simulator trial (2026-12-24, PROPOSED Codex, OW-22)
+
+The simulated collar watches the motion sensor. After 30 minutes without a movement it queues
+`EV_COLLAR_OFF` once, with the quiet duration in minutes in the value byte. Movement rearms
+the detector. Boot starts a fresh observation window. This is an inspection request. An immobile
+animal or stuck sensor can look the same, and a dropped collar that moves can evade it.
+The existing event queue retries delivery. Radio outages can delay the alert. Acknowledging the
+alert is a manual step and does not establish that the animal is fenced.
+
+The threshold is an initial simulation assumption. The model gives a lying animal a 2% chance of
+movement each one-second step before other effects (`sim/opsim/cattle/herd.py`, `_senses`).
+Real neck motion and sensor failures need measuring before enabling this on hardware.
+Both board builds leave `watch_for_drop` off. The drill only changes sensor inputs, never emits the event.
+Cue rules are unchanged.
+
+**RAN** `pytest -s tests/test_herd_move_sim.py -k dropped_collar` with the rebuilt host library.
+The sandbox reported one alert at the 31-minute sync after a drop at startup. The other five cows
+spent 2,046 cow-seconds lying down in the 70-minute run. None generated a collar-off alert.
+The test stops at the ranch API. It does not test a notification on a phone.
+
+**INFERRED (Claude, 2026-12-24)** Longer simulated runs can't say how often this cries wolf. At the model's 2 % a second, a lying cow is still for 30 minutes by chance about once in 10^16 tries, so three quiet
+days prove only the formula. The number that matters is how long a real cow's neck stays still, from a real accelerometer (OW-9 has a data set to open). Until then both boards stay off.
+
+## 1. What the boards have now
 - **DOC (repo):** `hardware-architecture.md` requires a breakaway link in the strap and recommends one pod on top with chain electrodes hanging under the neck; `SPEC.md` says to do daily skin and fit checks early on, with wool on sheep.
 - There is no fit model: no neck size range per species, no strap sizing, no sensor that tells the collar whether it is on, loose or rotated.
 
@@ -29,7 +51,7 @@ Status: **PROPOSED** (Claude). Research and gap list only. Tags: **DOC** = vendo
 | Strap-break switch / conductive loop | Not found for livestock in this pass | Would show a broken strap only | Not found; INF only |
 
 ## 4. Failure cases to design for (INF unless marked)
-1. **Dropped inside the fence.** The collar keeps reporting a still position inside; no alert; the animal is now unfenced. No firmware path raises COLLAR_OFF (CODE).
+1. **Dropped inside the fence.** The collar keeps reporting a still position inside; no alert; the animal is now unfenced. Neither physical board enables the simulated motion check.
 2. **Dropped outside.** The collar sees an outside, stationary position and may log ESCAPED; the alert text would blame the animal, not the strap.
 3. **Rotated, with electrodes off the skin and solar panel facing down.** Pulses fire but may not be felt; the animal does not learn; the repo's limits (2 pulses per event, 20 per day) then wear down while nothing is learned. The V_CAP-drop check cannot tell this from good contact (see the pulse-stage scope, gap 4).
 4. **Too loose for a small animal** (Nofence's own example). Same as 3.

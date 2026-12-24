@@ -1,6 +1,6 @@
 # Outside work: jobs to pick up
 
-2026-12-24. 34 jobs for AI models and contributors. The owner: "find all areas we can delegate outside work, not just codex", and "throw more eggs inside it".
+2026-12-24. 33 jobs for AI models and contributors. The owner: "find all areas we can delegate outside work, not just codex", and "throw more eggs inside it".
 Vets, ranchers, engineers and paid help: [outside-people.md](outside-people.md). What is next overall: [PLAN.md](../PLAN.md).
 
 **The goal these serve** (owner, 2026-12-23): when the hardware arrives, plug it in and it works, with "minor debugging only".
@@ -20,7 +20,7 @@ firmware built on your machine (`CONTRIBUTING.md`).
 | Order | Job | Why now | Fit |
 |---|---|---|---|
 | 1 | **OW-5**, piece 4 | a move can say "finished" with the whole herd still on the shared lane. **Claimed: #207, trials running** | Codex |
-| 2 | **OW-22** | a dropped collar looks like a resting cow. **Claimed: #209, three-day trial running** | Codex |
+| 2 | **OW-9** | how long does a real cow's neck stay still? The dropped-collar alert and the GPS rest both hang on it | any agent with web and Python |
 | 3 | **OW-30** | a rancher's first welfare question: who hasn't been to water | any agent with Docker |
 | 4 | **OW-27** | the cost and the design both leave these parts out | ChatGPT or Gemini |
 | 5 | **OW-13** | nobody but its builders has walked Alerts, More and the planner on a phone | a model that can drive a browser |
@@ -47,7 +47,6 @@ Touches: `firmware/common/`, `firmware/collar/`. Fit: Codex, or an embedded cont
 
 | Job | Size | Needs | What | Start at | Done when |
 |---|---|---|---|---|---|
-| **OW-22** | M | C++, simulator | **Notice a dropped collar.** The app can show "collar off or strap broken"; no firmware sends it | `firmware/docs/collar-fit-scope.md`, `EV_COLLAR_OFF` in `firmware/common/include/op/proto.hpp`, the `collar_off` drill in `sim/opsim/run.py` | the drill raises the alert, how long that takes, and false alarms from resting cows over several simulated days. Off by default if it needs a sensor the board lacks |
 | **OW-19** | M | C++, simulator | **Make the GPS rest mode safe to consider** (`gnss_mode` 2): notice a motion sensor stuck on "still", and wake in time for a trotting cow. Stays off | `firmware/common/src/collar.cpp` (`still`, `handle_gnss`), `docs/audits/gemini-direction-and-gaps-2026-12-22.md` F1, F2 | tests for a dead sensor and a 3 m/s wake at 10 m and 15 m zones; the saving that is left |
 | **OW-7** | M | C++ | **Stop rewriting ~1 KB of flash twice per event:** append, and notice a failed write | `firmware/common/src/collar.cpp` (`save_events`) | no event lost across a power cut at any write; flash written per event, before and after |
 | **OW-34** | L | Zephyr, Renode | **Run the real collar image on an emulated board.** Renode runs nRF52840 programs without the hardware | `firmware/collar/README.md` ("Not done yet"), `tools/build_collar.sh` | the Wio image boots, answers `identify` and `provision`, and restarts with its identity; or exactly what the emulator lacks |
@@ -164,6 +163,7 @@ Add a row in the right track with the next free number (OW-50 up), in the same P
 | OW-11 First-100 cost (Gemini) | ~$128-154 a collar, over 90 % of it guessed; T2 $8-20 is the widest single guess | #199 |
 | OW-15 Solar input (Gemini) | The panel gives 7.3 V open and ~8.2 V in the cold; Seeed says 5 V at most. It can't go straight to the Wio | #202 |
 | OW-29 Separate logins (Codex) | Owner, hand, viewer. Removing someone signs them out everywhere. Claude then tried every route as each kind of user; that check now guards new routes | #213, `tests/test_auth_inputs.py` |
+| OW-22 Notice a dropped collar (Codex) | In the simulator, 30 minutes with no motion sends one "check the animal and strap" alert. Off on real boards until a real neck has been measured (OW-9) | #209 |
 | OW-23 A frozen Pi base (Codex) | It restarts itself after 60 s and keeps its records; no restart for a lost network. The Pi's own hardware watchdog is written down, not tried | #212 |
 | OW-38 Update a ranch in use (Codex) | From the first installable version to today: herd, fence and history kept. Runs on GitHub. It didn't cross a database change | #210 |
 | OW-35, OW-36 First power-up and pairing (Codex) | A fault finder for the Wio and T096, and pairing rehearsed with a pulled cable: a lost reply is recorded as "unknown", never as paired | #208, #211 |

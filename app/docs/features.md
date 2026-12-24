@@ -34,7 +34,7 @@ The owner wants the full feature set commercial vendors offer, not just fencing 
 | 🚧 | Distance per day | Point to point between reports, so it reads low; across a gap nothing is counted, and a day with no covered stretch says so | |
 | ❌ | Time resting, grazing, walking **[collar IMU + GPS]** | The protocol has an ACTIVITY message; nothing sends it | OW-32 (from positions) |
 | ✅ | Lost or stationary too long | "Not heard", and "Hasn't moved" (still 8 h while the herd moved) | |
-| ❌ | Collar off or strap broken | The app has the alert; the firmware never raises it | OW-22 |
+| 🚧 | Collar off or strap broken | Works in the simulator (30 min without motion); off on the boards until measured on a real cow | OW-9 |
 
 ## 3. Grazing management
 | | Feature | Where it stands | Plan |

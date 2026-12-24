@@ -996,8 +996,8 @@ export async function moreView(app) {
     + "stays off (safe mode) until the collar is reset."], ["muddy_panel", "Cover one solar panel in mud (3 days)", "Her battery trend turns down "
     + "in More → Collar health; at low battery she goes to safe mode."], ["failing_battery", "Start one battery failing",
     "It leaks a little more each day. Over a few ranch days her battery trend sinks, then a low battery alert."], ["collar_off", "Break one collar strap",
-    "The collar drops in the grass and she walks on without it. Its dot stops moving; after about 8 ranch hours "
-    + "a 'Hasn't moved' alert."], ["refit", "Put the dropped collar back on", "She's on her fence again from her next report."],
+    "The collar stays in the grass. After 30 ranch minutes without motion, the simulated collar sends a check-fit alert "
+    + "when the radio can reach the base. Check the animal too."], ["refit", "Put the dropped collar back on", "She's on her fence again from her next report."],
     ["dead", "Kill one collar", "It stops for good: no more reports, no sound. After a few missed reports it "
     + "shows late, then a 'No report' alert. On her page, Try a collar drill → Fit a spare collar, then "
     + "Put a spare collar on her."]];
