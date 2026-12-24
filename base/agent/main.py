@@ -118,11 +118,19 @@ class Runner:
             await asyncio.sleep(30)
             self.agent.retry_full()
 
-    async def run(self):
+    async def heartbeat(self, fd):
+        # A missing engine or unplugged radio is normal. Only the local loop has to run.
+        while True:
+            os.write(fd, b".")
+            await asyncio.sleep(10)
+
+    async def run(self, heartbeat_fd=None):
         stop = asyncio.Event()
         for s in (signal.SIGINT, signal.SIGTERM):
             asyncio.get_running_loop().add_signal_handler(s, stop.set)
         tasks = [asyncio.create_task(f()) for f in (self.radio, self.upload, self.downlinks, self.retries)]
+        if heartbeat_fd is not None:
+            tasks.append(asyncio.create_task(self.heartbeat(heartbeat_fd)))
         stopper = asyncio.create_task(stop.wait())
         done, _ = await asyncio.wait(tasks + [stopper], return_when=asyncio.FIRST_COMPLETED)
         for t in tasks + [stopper]:
@@ -137,7 +145,7 @@ class Runner:
                 raise RuntimeError("a base agent task ended")
 
 
-def main(argv=None):
+def main(argv=None, *, heartbeat_fd=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     env = os.environ.get
     ap.add_argument("--radio", default=env("OP_RADIO", "/dev/ttyACM0"), help="serial port, tcp://host:port (simulator) or udp://0.0.0.0:1700 (a LoRa gateway)")
@@ -153,7 +161,7 @@ def main(argv=None):
         ap.error("set OP_AGENT_TOKEN")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
-    asyncio.run(Runner(a).run())
+    asyncio.run(Runner(a).run(heartbeat_fd))
 
 
 if __name__ == "__main__":

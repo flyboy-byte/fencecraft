@@ -56,7 +56,7 @@ For the alternative with no ranch base, see [direct LTE collar migration and com
 |---|---|---|---|
 | Internet drops | reports kept on disk | reports kept in flash, about a day of routine reports at 100 collars | cut it for a day, then count every event |
 | Power cut | kept on disk; SD wear and corruption untested | written to survive a cut at any write (host tests) | pull power 50 times under load |
-| Software hangs | Docker restarts a crash, not a hang; no watchdog set up | watchdog 60 s, stuck request 5 min | force a hang |
+| Software hangs | [Pi agent supervisor](../README.md#a-pi-agent-that-stops-responding) watches the event loop. Host watchdog unverified | watchdog 60 s, stuck request 5 min | force a hang |
 | Modem stops answering | depends on the router | reset pin, retried for good | weak signal, SIM pulled, tower lost |
 | Connected, but the engine is unreachable | retries | Wi-Fi falls back to LTE; modem reset at 30 min, restart at 6 h | block the engine's address |
 | Supply dips while the modem transmits | Pi supply limits | vendor asks for 5 V, 2 A peak | lowest battery, longest cable |
