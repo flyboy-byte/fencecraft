@@ -1,5 +1,7 @@
 # Pair the first two radios
 
+If a board fails to start or pair, use the [first power-up fault finder](bench-faults.md).
+
 On Linux install the project and `python -m pip install pyserial`. Build from a clean checkout (no uncommitted changes):
 
 ```sh
