@@ -212,6 +212,7 @@ def test_planner_loop_carries_versions_and_times_the_return():
 
 @pytest.mark.parametrize("failure", [
     dict(outcome="source not ready"),
+    dict(outcome="refused", reason=["the lane doesn't reach both paddocks"]),
     dict(outcome="running", mode_at_end="open", final_active=0),
     dict(outcome="complete", final_active=5, checkpoints={"engine_complete": {"elapsed_s": 60}}),
 ])
@@ -222,3 +223,23 @@ def test_planner_loop_stops_at_unfinished_transfer(failure):
     assert result["outcome"] == "incomplete" and result["stopped_step"] == 1
     assert len(result["legs"]) == 1
     assert result["fallback_steps"] == ([1] if failure.get("mode_at_end") == "open" else [])
+
+
+def test_destination_grazing_counts_only_uninterrupted_exclusive_samples():
+    from types import SimpleNamespace
+
+    from opsim.cattle import GRAZE, WALK
+    from tools.planner_move_trial import Grazing
+
+    herd = SimpleNamespace(activity=np.array([GRAZE, GRAZE, WALK, GRAZE, GRAZE]),
+                           stop_left=np.zeros(5), away_left=np.zeros(5))
+    here = np.array([False, True, False, False, False])
+    there = np.array([True, True, True, True, False])
+    stats = Grazing(5)
+    for minute in range(13):
+        herd.stop_left[3] = int(minute == 1)
+        herd.away_left[3] = int(minute == 2)
+        stats.sample(60 * minute, here, there, herd)
+    assert stats.report() == dict(samples=13, shared_cow_samples=13, grazing_cow_samples=24,
+                                  first_s=[0, None, None, 0, None],
+                                  tenth_consecutive_s=[540, None, None, 720, None])

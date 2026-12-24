@@ -165,6 +165,38 @@ every cow was on the lane in all six.
 **UNCHECKED** The trial does not establish an optimal width, grazing on exclusive ground or results
 on real cattle. A wider lane also puts more ground in the shared count.
 
+## Destination grazing after a move
+
+**OW-5 piece 4, 2026-12-24.** Compare the same west-to-east strips, first with one central trough
+and the 140 m lane, then with a trough in each strip and no lane. The planner skips adding lanes
+when every strip has water. This compares two working water layouts. It cannot isolate lane geometry
+from the number and location of troughs.
+
+With the host firmware built and OP_TEST_DB set to a disposable PostGIS server, run from the repo root in Bash.
+
+```bash
+set -e
+out=$(mktemp -d)
+for n in 6 20; do
+    python tools/planner_move_trial.py --loop --cows "$n" --after-min 600 --seeds {1..12} > "$out/$n-lane.jsonl"
+    python tools/planner_move_trial.py --loop --cows "$n" --after-min 600 --seeds {1..12} --separate-water > "$out/$n-separate.jsonl"
+done
+cat "$out"/*.jsonl | python tools/planner_grazing_report.py
+```
+
+At the first sync reporting engine completion, start each cow's clock at zero. At that sync and
+every minute through minute 600 **from the move request**, count a cow only if inside the destination,
+outside the source and in the simulator's feeding state (GRAZE without a stop or escape response).
+First and tenth consecutive qualifying samples are separate times. Ten samples span nine minutes
+and do not prove uninterrupted intake. A null means unobserved before the deadline. A later finish
+leaves less observation time.
+
+Report each layout on all seeds and separately on seeds that completed both rotations. Show planned,
+reached and finished legs separately. Only a finished leg starts the clock. Its denominator includes
+every cow, even those never observed feeding there. The median
+delay covers only cows seen feeding there. Shared occupancy and exclusive feeding use all post-completion
+cow samples. Audio and pulse totals cover the entire matched rotations, including the moves.
+
 ## Compare layouts offline
 
 In Preview layouts open Offline simulator and download the JSON. It includes private ranch locations and names.

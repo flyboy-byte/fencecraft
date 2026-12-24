@@ -19,6 +19,9 @@ One JSON line per seed. Times are seconds after the request, sampled at engine s
 Check mode_at_end for fallback and outcome for unfinished moves. Ground counts are simulated
 positions, independent of engine reports. Animals in both paddocks have access to the water lane.
 observed_on_target_only is the number seen on exclusive destination ground at least once.
+With --separate-water each strip has its own trough and there is no shared lane.
+post_completion records per-cow seconds from observed completion to first and tenth
+consecutive exclusive grazing samples (null if unseen). Counts include time zero.
 Neither a position nor a completed move establishes grazing, welfare or real-world performance.
 """
 from __future__ import annotations
@@ -27,28 +30,37 @@ import argparse
 import json
 import os
 
+import numpy as np
 from shapely import Polygon, contains_xy
 
 from engine.sandbox_runner import COW_LIMIT
+from opsim.cattle import GRAZE
+
 if __package__:
     from .herd_move_trial import MINE, SYNC_S, _one_db, trial_ranch
 else:
     from herd_move_trial import MINE, SYNC_S, _one_db, trial_ranch
 
 
-def trial(db_url, work, *, seed, cows, before_s, after_s, loop=False):
+def trial(db_url, work, *, seed, cows, before_s, after_s, loop=False, separate_water=False):
     width = 900 if loop else 600
     pasture = dict(width=width, height=500, water=[width / 2, 250], more_water=[])
+    if separate_water:
+        pasture.update(water=[150, 250], more_water=[[x, 250] for x in range(450, width, 300)])
     with trial_ranch(db_url, work, seed, cows, before_s, after_s * (3 if loop else 1), pasture) as (client, session):
-        return transfer(client, session, seed, before_s, after_s, loop)
+        return transfer(client, session, seed, before_s, after_s, loop, separate_water)
 
 
-def transfer(client, session, seed, before_s, after_s, loop=False):
+def transfer(client, session, seed, before_s, after_s, loop=False, separate_water=False):
     runner = session.runner
     land, herd = runner.pasture, runner.herd
 
     def api(path, body=None):
         response = client.request("GET" if body is None else "POST", "/api/" + path, headers=MINE, json=body)
+        if path == "move" and body is not None and response.status_code == 422:
+            errors = response.json().get("errors")
+            if errors and isinstance(errors, list) and all(isinstance(e, str) for e in errors):
+                return {"refused": errors}
         response.raise_for_status()
         return response.json()
 
@@ -68,9 +80,10 @@ def transfer(client, session, seed, before_s, after_s, loop=False):
     boundary = [land.to_lonlat(x, y) for x, y in [(5, 5), (land.width - 5, 5), (land.width - 5, 495), (5, 495)]]
     pid = api("paddocks", dict(name="Trial", inclusion=boundary))["id"]
     url = f"paddocks/{pid}/plan"
-    args = dict(days=4, rest=8 if loop else 4, lanes=True)
+    args = dict(days=4, rest=8 if loop else 4, lanes=not separate_water)
     options = api(url, args)
-    draft = next((d for d in options["drafts"] if d["label"] == "West to east with water lane" and not d["dry"]), None)
+    label = "West to east" if separate_water else "West to east with water lane"
+    draft = next((d for d in options["drafts"] if d["label"] == label and not d["dry"]), None)
     if draft is None:
         raise ValueError(options["problems"])
     saved = api(url, dict(**args, approve=draft["key"]))
@@ -114,6 +127,34 @@ def _loop(total, version, cows, run_leg):
                 stopped_step=stopped, outcome="incomplete" if stopped else "complete")
 
 
+class Grazing:
+    """One sample per sync starting at observed engine completion (time zero)."""
+
+    def __init__(self, n):
+        self.first = [None] * n
+        self.sustained = [None] * n
+        self.streak = np.zeros(n, dtype=int)
+        self.samples = self.shared = self.grazing = 0
+
+    def sample(self, elapsed, here, there, herd):
+        # Same feeding condition as Herd._body. A cue can interrupt GRAZE.
+        feeding = (herd.activity == GRAZE) & (herd.stop_left <= 0) & (herd.away_left <= 0)
+        grazing = there & ~here & feeding
+        self.samples += 1
+        self.shared += int((here & there).sum())
+        self.grazing += int(grazing.sum())
+        self.streak = np.where(grazing, self.streak + 1, 0)
+        for i in np.flatnonzero(grazing):
+            if self.first[i] is None:
+                self.first[i] = elapsed
+            if self.streak[i] == 10 and self.sustained[i] is None:
+                self.sustained[i] = elapsed
+
+    def report(self):
+        return dict(samples=self.samples, shared_cow_samples=self.shared,
+                    grazing_cow_samples=self.grazing, first_s=self.first, tenth_consecutive_s=self.sustained)
+
+
 def _leg(runner, api, advance, source, target, version, target_id, after_s):
     herd, sim = runner.herd, runner.sim
 
@@ -128,11 +169,14 @@ def _leg(runner, api, advance, source, target, version, target_id, after_s):
     if active != n or start["source_only"] + start["shared"] != n:
         return dict(result, outcome="source not ready")
     move = api("move", dict(paddock_id=target_id, mode="guide", accept_warnings=True))
+    if "refused" in move:
+        return dict(result, outcome="refused", reason=move["refused"])
     if "open" not in move:
         raise ValueError(move)
     result["guide_span_m"] = move["dest_m"] - move["start_m"]
     opened = move["open"]  # the engine reuses its open field for subsequent guide steps
     checkpoints = {}
+    grazing = Grazing(n)
     visited = contains_xy(target, herd.x, herd.y) & ~contains_xy(source, herd.x, herd.y)
     cues, pulses = int(sim.out["audio_cues"].sum()), runner.metrics.pulses
     for elapsed in range(SYNC_S, after_s + 1, SYNC_S):
@@ -147,7 +191,10 @@ def _leg(runner, api, advance, source, target, version, target_id, after_s):
                               ("engine_complete", move["state"] == "complete")):
             if reached and name not in checkpoints:
                 checkpoints[name] = dict(elapsed_s=elapsed, final_active=running, **counts(here, there))
-    return dict(result, outcome=move["state"], dest_version=dest, mode_at_end=move["mode"], reason=move["reason"],
+        if "engine_complete" in checkpoints:
+            grazing.sample(elapsed - checkpoints["engine_complete"]["elapsed_s"], here, there, herd)
+    return dict(result, post_completion=grazing.report(),
+                outcome=move["state"], dest_version=dest, mode_at_end=move["mode"], reason=move["reason"],
                 checkpoints=checkpoints, observed_on_target_only=int(visited.sum()), sample_s=SYNC_S,
                 end=counts(here, there), final_active=running, steps=move.get("steps"),
                 audio=int(sim.out["audio_cues"].sum()) - cues, pulses=int(runner.metrics.pulses - pulses))
@@ -155,6 +202,7 @@ def _leg(runner, api, advance, source, target, version, target_id, after_s):
 
 def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--separate-water", action="store_true", help="one trough per strip without a shared lane")
     cli.add_argument("--loop", action="store_true", help="run three stays and return to the first")
     cli.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3])
     cli.add_argument("--cows", type=int, default=6)
@@ -169,7 +217,7 @@ def main(argv=None):
     if any(not 0 <= seed < 2**32 for seed in args.seeds):
         cli.error("seeds must be unsigned 32-bit integers")
     for seed in args.seeds:
-        job = dict(work=None, loop=args.loop, seed=seed, cows=args.cows,
+        job = dict(work=None, loop=args.loop, separate_water=args.separate_water, seed=seed, cows=args.cows,
                    before_s=60 * args.before_min, after_s=60 * args.after_min)
         print(json.dumps(_one_db(admin, job, trial)), flush=True)
 
