@@ -77,3 +77,19 @@ CREATE TABLE IF NOT EXISTS public.demo_usage (
     count bigint NOT NULL DEFAULT 0,
     PRIMARY KEY (day, preset, action)
 );
+
+-- Local accounts belong to the private installation. Sandboxes never get copies.
+CREATE TABLE IF NOT EXISTS public.ranch_member (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    username text UNIQUE NOT NULL,
+    role text NOT NULL CHECK (role IN ('hand', 'viewer')),
+    salt bytea NOT NULL,
+    password_hash bytea NOT NULL,
+    iterations integer NOT NULL
+);
+CREATE TABLE IF NOT EXISTS public.member_session (
+    digest bytea PRIMARY KEY,
+    member_id bigint NOT NULL REFERENCES public.ranch_member(id) ON DELETE CASCADE,
+    expires_at timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS member_session_member ON public.member_session (member_id);

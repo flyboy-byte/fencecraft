@@ -100,3 +100,75 @@ def test_failed_logout_commit_keeps_the_committed_session_epoch(fresh_db, monkey
         monkeypatch.setattr(app.state.db, "connection", failed_commit)
         assert client.post("/api/logout/everywhere", headers=headers).status_code == 503
         assert client.get("/api/me", headers=headers).json()["owner"] is True
+
+
+@pytest.fixture
+def private(fresh_db):
+    app = create_app(Settings(db=fresh_db, password="test-owner-password", agent_token="test-agent-token", tick_s=3600))
+    with TestClient(app) as client:
+        yield client
+
+
+def sign_in(client, username="", password="test-owner-password"):
+    credentials = {"password": password}
+    if username:
+        credentials["username"] = username
+    reply = client.post("/api/login", json=credentials)
+    assert reply.status_code == 200, reply.text
+    return {"Authorization": "Bearer " + reply.json()["token"]}
+
+
+@pytest.mark.parametrize("role", ["hand", "viewer"])
+def test_private_ranch_permissions_and_removal(private, role):
+    from engine.alerts import raise_alert
+
+    c = private
+    owner = sign_in(c)
+    member = dict(username="River", password="river-password-123", role=role)
+    row = c.post("/api/members", headers=owner, json=member).json()
+    assert row == {"id": row["id"], "username": "river", "role": role}
+    assert c.get("/api/members", headers=owner).json() == [row]
+    assert c.post("/api/members", headers=owner, json=member).status_code == 409
+    assert c.post("/api/members", headers=owner, json=member | {"role": "owner"}).status_code == 422
+    with c.app.state.db.connection() as conn:
+        conn.execute("INSERT INTO collar(id, name) VALUES (10, 'Daisy')")
+        raise_alert(conn, "collar_off", "Check Daisy", 10, int(time.time()))
+    aid = c.get("/api/alerts", headers=owner).json()[0]["id"]
+    def paddock(name, x):
+        ring = [[x, 34], [x + 0.003, 34], [x + 0.003, 34.003], [x, 34.003]]
+        return c.post("/api/paddocks", headers=owner, json=dict(name=name, inclusion=ring)).json()["id"]
+    first, second = paddock("West", -106.9), paddock("East", -106.897)
+    assert c.post(f"/api/paddocks/{first}/send", headers=owner, json={"accept_warnings": True}).status_code == 200
+    assert c.post("/api/login", json={"username": "river", "password": "test-owner-password"}).status_code == 401
+    token = sign_in(c, "river", member["password"])
+    sign_in(c, "River", member["password"])  # second device, cookie only
+    assert c.get("/api/me").json()["role"] == role
+    assert c.get("/api/state", headers=token).status_code == 200
+    assert c.get("/api/members").status_code == 403
+    assert c.delete(f"/api/members/{row['id']}").status_code == 403
+    for path, body in [("members", member), ("config", {}), ("logout/everywhere", {}), ("training/start", {}),
+                       ("collars/10", {"off_fence": True}), ("collars/10", {"retired": True}),
+                       ("collars/10", {"spare": True}), ("move", {"inclusion": [[1, 2]]}),
+                       ("fences", {}), ("alerts/settings", {})]:
+        assert c.post("/api/" + path, json=body, headers=token).status_code == 403, path
+    for path, body in [("collars/10", {"notes": "hoof check"}), (f"alerts/{aid}/ack", {}),
+                       ("move", {"paddock_id": second, "accept_warnings": True})]:
+        reply = c.post("/api/" + path, json=body)
+        assert reply.status_code in ((200, 201) if role == "hand" else (403,)), (path, reply.text)
+    assert c.delete(f"/api/members/{row['id']}", headers=owner).status_code == 204
+    assert c.get("/api/state").status_code == 401
+    assert c.post("/api/members", headers=owner, json=member).status_code == 201
+    assert c.get("/api/state", headers=token).status_code == 401
+
+
+def test_member_logout_and_owner_global_revocation(private):
+    owner = sign_in(private)
+    credentials = dict(username="alex", password="private-passphrase", role="viewer")
+    assert private.post("/api/members", json=credentials).status_code == 201
+    token = sign_in(private, "alex", credentials["password"])
+    assert private.post("/api/logout").status_code == 200
+    assert private.get("/api/state", headers=token).status_code == 401
+    token = sign_in(private, "alex", credentials["password"])
+    assert private.post("/api/logout/everywhere", headers=owner).status_code == 200
+    for headers in (token, owner):
+        assert private.get("/api/state", headers=headers).status_code == 401
