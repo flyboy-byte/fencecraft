@@ -56,3 +56,35 @@ other keeps reporting while the phone names the missing station.
 Keep assignments fixed. A mismatched batch is refused in full (403), including early events. Restore
 the correct agent credentials and mapping to drain queued reports. Never discard the store or reset
 counters to move a collar. This does not support roaming, automatic failover or live reassignment.
+
+## A Pi agent that stops responding
+
+`deploy/compose.pi.yml` starts `python -m base_agent.watchdog`. Its child runs the normal agent.
+Every 10 seconds the asyncio loop writes one byte to a private pipe. After 60 seconds without a
+heartbeat the parent kills that worker and exits. Docker's `unless-stopped` policy starts a fresh
+container process on the same `/data` volume. A worker crash also exits the parent. A normal
+Compose stop forwards the termination signal. The one-off `op-base-agent --check` bypasses the supervisor.
+
+If the engine or radio is unreachable, the local loop can still run and buffer reports. A single
+stuck network operation with a responsive loop will not trip this check. Inspect the logs for
+`Base event loop stalled` before investigating power, storage delays and CPU starvation. Keep the
+data volume. The base needs its saved radio counters and queued reports after a restart.
+
+Run `tools/base_watchdog_check.sh` on a Linux Docker host. It uses an isolated Compose project,
+no network and no physical radio. It waits 75 seconds offline, stops just the worker with SIGSTOP
+and checks one Docker restart with the same store ID. It removes that project's test data at exit.
+
+### If the Pi itself freezes
+
+The container cannot recover a frozen host. Check `ls -l /dev/watchdog*`,
+`systemctl show --property=RuntimeWatchdogUSec` and the boot journal for the hardware watchdog.
+A device node alone does not establish that the timer is running. No host settings are changed by Compose.
+
+On a spare Pi with local console access, back up the boot configuration first. Check for an existing
+watchdog manager. When using systemd, set `RuntimeWatchdogSec` under `[Manager]` in a
+`/etc/systemd/system.conf.d/` drop-in to a timeout the device supports. Reboot on the bench and
+verify the effective timeout and boot logs before considering bootloader coverage. A watchdog
+that expires during startup can repeatedly reset the Pi. Keep a way to revert the SD card offline.
+Follow [systemd's watchdog settings](https://www.freedesktop.org/software/systemd/man/latest/systemd-system.conf.html#RuntimeWatchdogSec=)
+and the [Raspberry Pi boot guidance](https://www.raspberrypi.com/documentation/computers/config_txt.html#kernel_watchdog_timeout)
+for the actual model and OS. A supervised host reset and recovery on a real Pi are still unverified.

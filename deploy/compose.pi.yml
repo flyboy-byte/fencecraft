@@ -5,6 +5,7 @@ services:
   agent:
     build: { context: .., dockerfile: deploy/Dockerfile, target: agent }
     image: openpasture-agent
+    command: [python, -m, base_agent.watchdog]
     restart: unless-stopped
     logging:
       driver: json-file
