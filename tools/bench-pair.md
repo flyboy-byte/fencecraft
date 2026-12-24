@@ -31,7 +31,17 @@ Defaults are net 4f50 and base 1. Record the build revision alongside the logs. 
 needs inspection against BoardHal::Part. The tool blocks radio and flash faults on both boards, plus
 GNSS and GNSS power faults on the collar. Provisioning ends access to the manual GPS bench commands.
 
-An attempt alone means the result is unknown. Check the collar's `status` or the base's binary agent
-connection after reboot before retrying. A readback verifies storage only. Confirm a report from the
-expected collar in the engine and check the time of last contact before marking the pair operational.
+## If pairing stops
+
+Read the last complete JSON line in the record. The tool writes and syncs an `attempt` before sending
+the identity. It sends at most once per invocation. Keep the record even if the USB cable came out.
+
+| Last outcome | Next action |
+| --- | --- |
+| `attempt` alone, damaged record or `unknown` | Stop. The board might already have written flash. Check the collar's `status` or the base's binary agent connection after reboot. A readback error, short write or missing reply cannot establish that the board is blank. |
+| `refused` | The firmware declined this command before writing flash. Check the reported format or whether the collar was already paired or still starting. |
+| `flash_readback_ok` | The board confirmed storage. Verify the expected collar and fresh contact in the engine before marking the pair operational. |
+
 A paired base speaks binary. Stop using this tool on it. Never reset counters to reuse an identity.
+`python -m pytest -q tests/test_bench_pair.py` rehearses both conversations with simulated serial peers,
+including a disconnect after storage. It does not test a physical USB connection.
