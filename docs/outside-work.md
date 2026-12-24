@@ -20,7 +20,7 @@ firmware built on your machine (`CONTRIBUTING.md`).
 | Order | Job | Why now | Fit |
 |---|---|---|---|
 | 1 | **OW-35** | the Wio and T096 are on the desk, waiting for a first power-up | any model with the repo |
-| 2 | **OW-5**, piece 0 | 24-46 pulses for 6 cows in 10 h, and the planner offers these layouts today | Codex |
+| 2 | **OW-5**, piece 4 | a move can say "finished" with the whole herd still on the shared lane, not grazing | Codex |
 | 3 | **OW-29** | every commercial app has logins; ours has one password | Codex, a second task |
 | 4 | **OW-38** | updating a ranch has never been tried either | Codex or Claude, with Docker |
 | 5 | **OW-27** | the cost and the design both leave these parts out | ChatGPT or Gemini |
@@ -41,7 +41,7 @@ Touches: `server/engine/planner.py`, `guide.py`, `moves.py`, `app/web/planner.js
 
 | Job | Size | Needs | What | Start at | Done when |
 |---|---|---|---|---|---|
-| **OW-5** | L | Docker, simulator | **Cows stuck on the shared water lane** (piece 0), then pieces 4 and 5, one PR each | `server/docs/ranch-planner.md`, "Next for Codex" | for piece 0: whole rotations on seeds 1-9 with far fewer warnings and pulses, or lane layouts withdrawn |
+| **OW-5** | L | Docker, simulator | **Finished, but still on the lane** (piece 4), then gates and real fences in the route (piece 5), one PR each. Piece 0 is done (#205) | `server/docs/ranch-planner.md`, "Next for Codex" | for piece 4: how long until cows graze ground only the new paddock has, with and without a lane, on seeds 1-12 and with 20 cows; then a proposal, or a reason not to |
 | **OW-25** | M | Docker, simulator | **Why warnings climb in a small paddock:** the demo went from ~0.6 to ~2.5 an hour per cow in 4.3 ha. Use a simulated copy | `tools/ranch_diag.py`, `sim/ranches/live.toml` | size, grass and battery varied one at a time on the same seeds, and which one does it |
 
 ## C · Collar firmware
@@ -169,6 +169,7 @@ Add a row in the right track with the next free number (OW-50 up), in the same P
 | OW-8 How loud (Gemini) | PROPOSED: 90-96 dB at the ear; a small sealed speaker rather than a piezo. Sources still to be opened: OW-21 | #196 |
 | OW-11 First-100 cost (Gemini) | ~$128-154 a collar, over 90 % of it guessed; T2 $8-20 is the widest single guess | #199 |
 | OW-15 Solar input (Gemini) | The panel gives 7.3 V open and ~8.2 V in the cold; Seeed says 5 V at most. It can't go straight to the Wio | #202 |
+| OW-5 piece 0, cows pulsed on the water lane (Codex) | A 140 m lane instead of 40: warnings down 97 %, pulses 93 %, every herd finishes. They still linger there: piece 4 | #205 |
 | OW-37 Lose the server, restore the ranch (Claude) | A restore would have sent every collar the backup's old fence. Now nothing is sent until the owner says where the herd is. Attack it: `server/engine/fences.py` (`held`) | `tools/restore_check.sh` |
 | OW-33 Follow the setup guide as a stranger (Codex) | "A separate copy" for practice shared the real ranch's database; the map said "All 30 inside" before any cow was located. Both fixed. Its follow-up: an old position no longer counts as inside, setup can't leave blank passwords, and switching from practice to a real ranch is rehearsed on GitHub | #203, #204 |
 | OW-20 Guide attack (Gemini) | Five faults in rules written the day before, all real, all fixed 2026-12-23 | #201 |

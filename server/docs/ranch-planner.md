@@ -158,6 +158,10 @@ and 117 after. Counting each cow once per leg, we saw 63 of 126 reach exclusive 
 ground at least once before the change and 69 after, sampled once a minute. Neither measure establishes grazing.
 Across all nine new runs, all 54 cows were on the lane at the end of the second leg.
 
+**RAN (Claude, 2026-12-23)** Independent rerun of the same command. Seeds 1, 4 and 9 matched the table exactly. Six runs not tried before (seeds 10-12 with 6 cows, seeds 1-3 with 20 cows): the new lane completed
+all six, with 35-75 warnings and 0-3 pulses for 6 cows and 234-314 and 17-20 for 20. The original completed two of the six, with 1,881 / 54 (6 cows) and 4,322 / 134 (20 cows). At the end of the second leg
+every cow was on the lane in all six.
+
 **UNCHECKED** The trial does not establish an optimal width, grazing on exclusive ground or results
 on real cattle. A wider lane also puts more ground in the shared count.
 
