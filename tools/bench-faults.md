@@ -15,14 +15,14 @@ Keep the board label, image hash, exact symptom and time since boot. Keep keys a
    `python tools/bench_pair.py /dev/ttyACM0` (115200, no role argument). Check role and target against the label.
    A paired base speaks binary. Go to the radio check below. A running collar answers `status` but reports
    `busy` to `identify`. If a previously paired board shows `ready`, stop and check storage before writing anything.
-   See `tools/bench_pair.py:82`, `firmware/collar/src/main.cpp:263` and `:377`, `firmware/base_l1/src/main.cpp:155`.
+   See `tools/bench_pair.py` (`main`), `firmware/collar/src/main.cpp:263` and `:377`, `firmware/base_l1/src/main.cpp:155`.
 
 ## Decode every set bit
 
 The tool prints decimal `failed`. The console uses hex. For example, 130 = 0x82 means GNSS **and** storage.
 Each bit records a fault since boot. Zero does not prove reception, an antenna connection or a valid sensor reading.
 Pairing blocks any bit in 0x87 on a collar and 0x81 on a base. Inspect the rest before continuing.
-See `tools/bench_pair.py:27` and `:37`, `firmware/collar/src/board_hal.hpp:77`.
+See `tools/bench_pair.py` (`inspect_board`, `provision`), `firmware/collar/src/board_hal.hpp:77`.
 Line numbers in the table refer to [board_hal.cpp](../firmware/collar/src/board_hal.cpp).
 
 | Decimal / hex | Fault | What to check next | Source |

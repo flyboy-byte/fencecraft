@@ -154,7 +154,7 @@ Independent rancher walkthroughs remain outstanding in the reviewed plan (`PLAN.
 
 | Finding | Status | Where it went / why |
 |---|---|---|
-| F1 Physical readiness | open | |
-| F2 Destination grazing | open | |
-| F3 Detached collar | open | |
-| F4 Deployment and upgrades | open | |
+| F1 Physical readiness | taken | PLAN "Next" 1-3, in that order. Wio and T096 are in hand; the fault finder (#208) and pairing rehearsal (#211) are merged |
+| F2 Destination grazing | taken | OW-5 piece 4, #207 measuring now |
+| F3 Detached collar | taken | OW-22, #209 in trial; the frozen base is done (#212) |
+| F4 Deployment and upgrades | done | #210 upgrade, #213 logins with an every-route check. Rancher walkthroughs stay with the owner |

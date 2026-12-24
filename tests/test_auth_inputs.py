@@ -1,4 +1,5 @@
 """Malformed client credentials must fail authentication without raising a server error."""
+import re
 import time
 
 import pytest
@@ -172,3 +173,52 @@ def test_member_logout_and_owner_global_revocation(private):
     assert private.post("/api/logout/everywhere", headers=owner).status_code == 200
     for headers in (token, owner):
         assert private.get("/api/state", headers=headers).status_code == 401
+
+
+# Every route that changes something, and who besides the owner may call it. A new route is refused to hands and viewers
+# until someone adds it here on purpose (independent check of #213, 2026-12-24).
+READS = {"/api/paddocks/validate", "/api/lanes/validate", "/api/fences/validate", "/api/move/preview"}  # change nothing
+HAND = {"/api/fit-checks", "/api/paddocks/{paddock_id}/heights", "/api/paddocks/{paddock_id}/notes", "/api/move",
+        "/api/move/close", "/api/move/cancel", "/api/collars/{cid}", "/api/alerts/{aid}/ack"}
+BODY = {"/api/move": {"paddock_id": 999},  # a hand may only name a saved paddock
+        "/api/push/subscriptions": {"endpoint": "https://push.example.com/x", "keys": {"p256dh": "A" * 87, "auth": "A" * 22}}}
+OWNER_READS = {"/api/members", "/api/push", "/api/feedback", "/api/visitors", "/api/research/observations", "/api/research/usage"}
+
+
+def test_every_route_refuses_hands_and_viewers_unless_listed(private):
+    c = private
+    owner, tokens = sign_in(c), {}
+    for role in ("viewer", "hand", "removed"):
+        row = c.post("/api/members", headers=owner, json=dict(username=role, password=f"{role}-password-123",
+                                                               role="viewer" if role == "viewer" else "hand")).json()
+        tokens[role] = sign_in(c, role, f"{role}-password-123")
+        if role == "removed":
+            c.delete(f"/api/members/{row['id']}", headers=owner)
+    c.cookies.clear()
+
+    def routes(rs):
+        for r in rs:
+            if getattr(r, "path", "").startswith("/api/") and getattr(r, "methods", None):
+                yield r.path, r.methods - {"HEAD", "OPTIONS"}
+            yield from routes(getattr(getattr(r, "original_router", None), "routes", []))
+
+    seen, wrong = 0, []
+    for path, methods in routes(c.app.routes):
+        if path in ("/api/login", "/api/logout") or path.startswith(("/api/agent/", "/api/sandbox")):
+            continue  # signing in and out; the base's own token; practice ranches (off on a private ranch)
+        url = path.replace("{a}", "1").replace("{b}", "2")
+        url = re.sub(r"\{\w+\}", "999", url)
+        for method in methods:
+            seen += 1
+            for role, token in [*tokens.items(), ("nobody", {})]:
+                got = c.request(method, url, headers=token, json=None if method in ("GET", "DELETE") else BODY.get(path, {})).status_code
+                if method == "GET":
+                    allowed = role in ("viewer", "hand") and path not in OWNER_READS and not path.startswith("/api/operations")
+                else:
+                    allowed = (role in ("viewer", "hand") and path in READS) or (role == "hand" and path in HAND and method == "POST")
+                if path == "/api/me":
+                    continue  # says who you are, to anyone
+                if allowed == (got in (401, 403)) or (not allowed and got not in (401, 403, 404)):
+                    wrong.append((role, method, path, got))
+    assert seen > 60, seen
+    assert not wrong, wrong

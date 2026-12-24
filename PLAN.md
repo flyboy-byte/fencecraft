@@ -1,6 +1,6 @@
 # PLAN: where Fencecraft stands
 
-**Updated 2026-12-23.** The one state file (#114): what is true now and what is next. Done work leaves this file; it is
+**Updated 2026-12-24.** The one state file (#114): what is true now and what is next. Done work leaves this file; it is
 in git and [docs/history/](docs/history/) (the full plan up to today: [plan-to-2026-12-11.md](docs/history/plan-to-2026-12-11.md)).
 Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP.md](ROADMAP.md).
 
@@ -116,7 +116,7 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
      attack (OW-20, five faults fixed 2026-12-23), most simulated herds finished a water-lane rotation. Since #205 (a 140 m lane, 2026-12-23) all 15 runs tried do, with
      97 % fewer warnings and 93 % fewer pulses. Still open: a move can finish with the whole herd standing on the lane (OW-5 piece 4).
   4. Live warnings per cow-hour rose from ~0.6 to ~2.5 in the 4.3 ha north-east paddock. Cause not checked (grass, size, battery). Job OW-25.
-- Base, before one is trusted at a remote site: the Pi needs a hardware watchdog (job OW-23). The ESP32 base now recovers from hours
+- Base, before one is trusted at a remote site: a frozen Pi agent now restarts itself (#212, tried on a computer); the Pi's own hardware watchdog still has to be set up and tried. The ESP32 base now recovers from hours
   with no engine contact and notices a quiet radio (2026-12-16, host tests only, never on a board). Full list: `base/docs/base-options.md`. The Zephyr host (`firmware/base_host/`)
   still lacks HTTPS; it now restarts itself on a hang and takes its APN on the console (2026-12-21, native_sim only).
 - Solar vs GPS (#122, `docs/research/collar-energy/`, calculated, not measured): within 3 zones of a fence the receiver runs

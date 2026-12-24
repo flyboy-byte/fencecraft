@@ -77,7 +77,8 @@ The owner wants the full feature set commercial vendors offer, not just fencing 
 | ✅ | Public demo with explainer and feedback form | demo.fencecraft.flyboybyte.com; view only since 2026-11-30 | |
 | ✅ | **Sandbox: your own ranch per browser** (#64-#67, #82) | Live at `/mine`: presets, full app, speed, fast-forward, all settings; 4 run at once, others queue; fault drills ("Break something"), the collar inspector and the simulator on the map; not load tested | A10 |
 | 🚧 | Herd movement view (what the modelled cows are doing) | Sandbox only; the map still shows collar reports | |
-| ❌ | Multiple users and roles; accounts and several real ranches | One admin password | OW-29 |
+| ✅ | Separate logins: owner, hand, viewer | Made and removed by the owner on a private ranch ([first-ranch.md](../../docs/first-ranch.md#give-someone-their-own-login)); no email | |
+| ❌ | Several real ranches in one account | One server, one ranch | |
 | ✅ | Works with poor signal | Opens offline with the last herd seen and its age; the map pictures need a signal the first time | |
 | ✅ | Setting up a new ranch | A checklist worked out from what the ranch reports; `op-base-agent --check`; [first-ranch.md](../../docs/first-ranch.md) | |
 | 🚧 | Android app (TWA) | Web app installs; Android association prepared; no package or signing | A8 |

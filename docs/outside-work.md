@@ -1,6 +1,6 @@
 # Outside work: jobs to pick up
 
-2026-12-23. 40 jobs for AI models and contributors. The owner: "find all areas we can delegate outside work, not just codex", and "throw more eggs inside it".
+2026-12-24. 34 jobs for AI models and contributors. The owner: "find all areas we can delegate outside work, not just codex", and "throw more eggs inside it".
 Vets, ranchers, engineers and paid help: [outside-people.md](outside-people.md). What is next overall: [PLAN.md](../PLAN.md).
 
 **The goal these serve** (owner, 2026-12-23): when the hardware arrives, plug it in and it works, with "minor debugging only".
@@ -19,22 +19,20 @@ firmware built on your machine (`CONTRIBUTING.md`).
 ### Start here
 | Order | Job | Why now | Fit |
 |---|---|---|---|
-| 1 | **OW-35** | the Wio and T096 are on the desk, waiting for a first power-up | any model with the repo |
-| 2 | **OW-5**, piece 4 | a move can say "finished" with the whole herd still on the shared lane, not grazing | Codex |
-| 3 | **OW-29** | every commercial app has logins; ours has one password | Codex, a second task |
-| 4 | **OW-38** | updating a ranch has never been tried either | Codex or Claude, with Docker |
-| 5 | **OW-27** | the cost and the design both leave these parts out | ChatGPT or Gemini |
+| 1 | **OW-5**, piece 4 | a move can say "finished" with the whole herd still on the shared lane. **Claimed: #207, trials running** | Codex |
+| 2 | **OW-22** | a dropped collar looks like a resting cow. **Claimed: #209, three-day trial running** | Codex |
+| 3 | **OW-30** | a rancher's first welfare question: who hasn't been to water | any agent with Docker |
+| 4 | **OW-27** | the cost and the design both leave these parts out | ChatGPT or Gemini |
+| 5 | **OW-13** | nobody but its builders has walked Alerts, More and the planner on a phone | a model that can drive a browser |
 
 ## A · Alerts and the herd (server)
 Touches: `server/engine/alerts.py`, `api.py`, `schema.sql`. Fit: Codex, or any agent that can run Docker.
 
 | Job | Size | Needs | What | Start at | Done when |
 |---|---|---|---|---|---|
-| **OW-29** | L | Docker | **More than one login.** Owner (everything), hand (move the herd, records, alerts), viewer (look only). Each person has their own password, made and removed by the owner | `server/engine/api.py` (`login`, `owner`, `ranch_editor`), `schema.sql`, `app/web/views.js` (More) | tests for what each role can't do; removing someone signs them out; a ranch with only `OP_PASSWORD` works as today. No email, no outside accounts |
 | **OW-30** | M | Docker, simulator | **Who hasn't been to water.** Work it out from reports near a water mark; show it on her page, alert after a time the owner sets | `server/engine/marks.py`, `alerts.py`, `api.py` (`collars/{cid}/days`) | right against where the simulated cows truly were, with the miss rate at a 10-minute report; says "not known" across a gap |
 | **OW-31** | M | Docker, simulator | **Two welfare alerts:** a cow pressed at a line again and again; one far from the herd for hours | `server/engine/alerts.py`, `server/docs/engine.md` | caught in simulation, and false alarms a day for 30 cows over a week |
 | **OW-32** | M | Docker, simulator | **Hours grazing, resting and walking,** from positions alone | `server/engine/api.py`, `sim/docs/cow-model.md` | error against the simulator's true activity, by class; shown as an estimate, or a clear "10-minute reports can't tell" |
-| **OW-18** | S | Docker | **What a rancher sees after the base reconnects.** Queue an escape and return in an outage, restart the base, replay after a newer status, retry a lost reply | `tests/test_base_upload_recovery.py`, `tests/test_ingest_freshness.py`, `server/engine/alerts.py` | one regression test with made-up times: event order, duplicates, current alert, last contact. Report a mismatch; no new alert rule |
 
 ## B · Planner and herd moves
 Touches: `server/engine/planner.py`, `guide.py`, `moves.py`, `app/web/planner.js`. Fit: Codex (owner, 2026-12-21).
@@ -53,7 +51,6 @@ Touches: `firmware/common/`, `firmware/collar/`. Fit: Codex, or an embedded cont
 | **OW-19** | M | C++, simulator | **Make the GPS rest mode safe to consider** (`gnss_mode` 2): notice a motion sensor stuck on "still", and wake in time for a trotting cow. Stays off | `firmware/common/src/collar.cpp` (`still`, `handle_gnss`), `docs/audits/gemini-direction-and-gaps-2026-12-22.md` F1, F2 | tests for a dead sensor and a 3 m/s wake at 10 m and 15 m zones; the saving that is left |
 | **OW-7** | M | C++ | **Stop rewriting ~1 KB of flash twice per event:** append, and notice a failed write | `firmware/common/src/collar.cpp` (`save_events`) | no event lost across a power cut at any write; flash written per event, before and after |
 | **OW-34** | L | Zephyr, Renode | **Run the real collar image on an emulated board.** Renode runs nRF52840 programs without the hardware | `firmware/collar/README.md` ("Not done yet"), `tools/build_collar.sh` | the Wio image boots, answers `identify` and `provision`, and restarts with its identity; or exactly what the emulator lacks |
-| **OW-35** | M | none | **First-board fault finder:** what you see, what it means, what to try, for the Wio and the T096. For the day the boards arrive | `firmware/collar/src/board_hal.hpp` (`Part`: each failed-part number), `board_hal.cpp`, `tools/bench-pair.md` | a page that covers every failed-part bit, no USB port, no GPS fix, no radio reply and a boot loop, each traced to `file:line` |
 | **OW-47** | M | C++ | **Try to break the pulse limits.** Make the core pulse too often, too hard, or with no warning first, using any sequence of inputs | `SPEC.md` §7, `firmware/common/include/op/limits.hpp`, `firmware/common/src/stim.cpp`, `cue.cpp` | a failing test, or a description of what millions of random sequences covered. Report only; the limits are the owner's |
 
 ## D · Install and base
@@ -61,11 +58,8 @@ Touches: `deploy/`, `base/`, `firmware/base_host/`, `tools/install_check.sh`. Fi
 
 | Job | Size | Needs | What | Start at | Done when |
 |---|---|---|---|---|---|
-| **OW-36** | M | Python | **Rehearse pairing without boards.** Run the pairing tool against a pretend board that speaks the real firmware's words, faults included | `tools/bench_pair.py`, `firmware/base_l1/src/main.cpp` (`provision_loop`), `firmware/collar/src/main.cpp` | every message in the firmware is handled or shown; a cable pulled halfway leaves no doubt about the board's state |
-| **OW-38** | M | Docker | **Update without losing anything:** install an older version, use it, then follow the update steps | `docs/first-ranch.md` (Updates), `tests/test_upgrade.py`, `tools/install_check.sh` | checked from the first installable version (`e13861b`) to today, and made part of the GitHub check if it stays under 10 minutes |
 | **OW-39** | S | Docker | **The https option has never been tried** (`--profile caddy`) | `deploy/compose.yml`, `docs/first-ranch.md` part 1 | log in, live updates and the base's connection work over https with a local test certificate; the guide corrected |
 | **OW-40** | M | Docker | **Is a Pi 4 big enough?** 300 collars and a year of reports, with memory and processor held to a Pi's | `tools/loadgen.py`, `server/docs/backend-engine.md` §4 | each target met or missed, the slowest screen named. Say plainly that a limited PC is not a Pi |
-| **OW-23** | M | Docker | **A hang on the Pi base restarts it.** Docker restarts a crash, not a hang | `base/docs/base-options.md` (failure table), `base/agent/main.py` | a hung agent recovers, a healthy one with no internet is left alone; the Pi's own watchdog written down |
 | **OW-2** | S | none | **The rest of the base failure table:** storage full or corrupt, SIM data cap, clock lost after a reboot offline, and a column for the Pi-free base | `docs/audits/gemini-direction-and-gaps-2026-12-22.md` F5, `base/docs/base-options.md` | each new cell backed by a run or `file:line` |
 | **OW-6** | L | Zephyr | **HTTPS for the Pi-free base** | `firmware/base_host/README.md` | a wrong certificate is refused on native_sim, and the RAK5010 build still fits (RAM is at 70 % before this) |
 | **OW-24** | L | Docker | **First proof for a collar with no base:** a cellular client on a computer against a throwaway ranch | `base/docs/direct-lte.md`, "First proof", step 1 | that step's checks pass. No modem, nothing on the live service |
@@ -169,6 +163,11 @@ Add a row in the right track with the next free number (OW-50 up), in the same P
 | OW-8 How loud (Gemini) | PROPOSED: 90-96 dB at the ear; a small sealed speaker rather than a piezo. Sources still to be opened: OW-21 | #196 |
 | OW-11 First-100 cost (Gemini) | ~$128-154 a collar, over 90 % of it guessed; T2 $8-20 is the widest single guess | #199 |
 | OW-15 Solar input (Gemini) | The panel gives 7.3 V open and ~8.2 V in the cold; Seeed says 5 V at most. It can't go straight to the Wio | #202 |
+| OW-29 Separate logins (Codex) | Owner, hand, viewer. Removing someone signs them out everywhere. Claude then tried every route as each kind of user; that check now guards new routes | #213, `tests/test_auth_inputs.py` |
+| OW-23 A frozen Pi base (Codex) | It restarts itself after 60 s and keeps its records; no restart for a lost network. The Pi's own hardware watchdog is written down, not tried | #212 |
+| OW-38 Update a ranch in use (Codex) | From the first installable version to today: herd, fence and history kept. Runs on GitHub. It didn't cross a database change | #210 |
+| OW-35, OW-36 First power-up and pairing (Codex) | A fault finder for the Wio and T096, and pairing rehearsed with a pulled cable: a lost reply is recorded as "unknown", never as paired | #208, #211 |
+| OW-18 After the base reconnects (Codex) | An escape and return replayed late raise no false alarm | #214 |
 | OW-5 piece 0, cows pulsed on the water lane (Codex) | A 140 m lane instead of 40: warnings down 97 %, pulses 93 %, every herd finishes. They still linger there: piece 4 | #205 |
 | OW-37 Lose the server, restore the ranch (Claude) | A restore would have sent every collar the backup's old fence. Now nothing is sent until the owner says where the herd is. Attack it: `server/engine/fences.py` (`held`) | `tools/restore_check.sh` |
 | OW-33 Follow the setup guide as a stranger (Codex) | "A separate copy" for practice shared the real ranch's database; the map said "All 30 inside" before any cow was located. Both fixed. Its follow-up: an old position no longer counts as inside, setup can't leave blank passwords, and switching from practice to a real ranch is rehearsed on GitHub | #203, #204 |
