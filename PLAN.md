@@ -57,7 +57,7 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
 1. **Pulse board v1: in production; on arrival, bring-up** (`hardware/stimulus/docs/bringup-v1.md`), driven by a Wio running the collar firmware built with
    `FC_PULSE_BOARD=y` (console `vcap`, `charge`, `pulse`, `ilock`, `hold`, `run`, `fire`, `stop`; never run on a board). Read `hardware/stimulus/docs/handling-v1.md`
    first. How it got here: `hardware/stimulus/STATE.md`, `ORDERS.md`.
-2. **First board running (2026-12-25): the Heltec T096 runs our base radio firmware (`a8d78be`), answers as itself and reports no failed parts.** Not paired; radio on air untested. Next: the Wio.
+2. **First board running (2026-12-25): the Heltec T096 runs our base radio firmware (source `547493f`; its label wrongly says `a8d78be`), answers as itself and reports no failed parts.** Not paired; radio on air untested. Next: the Wio.
    **Wio tracker, no pulse (settles comms, #136): boards in hand 2026-12-23.** One Wio L1 (collar) and one Heltec T096
    (base radio on USB, `FC_BOARD=heltec_mesh_node_t096 tools/build_collar.sh base`; or a second Wio) for GPS,
    current and range (SF9 vs SF8). Order list: `hardware/collar/bom.py`. Check the Wio pads (HIT, VCAP, ARM, FIRE)
