@@ -276,10 +276,19 @@ void console_thread(void*, void*, void*) {
         else if (w.acquired) std::printf("gps first fix %u ms after on, %u sats, hdop %u.%03u\n",
             unsigned(w.first - w.start), unsigned(w.sats), unsigned(w.hdop / 1000), unsigned(w.hdop % 1000));
         else std::printf("gps on %u s, no fix yet\n", unsigned((g_hal.now_ms() - w.start) / 1000));
+      } else if (!std::strcmp(arg, "log")) {
+        // time since `gps on`, fix, latitude and longitude x 1e7, satellites, HDOP x 100
+        fc::TrackLog::Row r;
+        size_t i = 0;
+        for (; g_hal.track_row(i, r); ++i)
+          std::printf("%u,%u,%d,%d,%u,%u\n", unsigned(r.t_ms), unsigned(r.valid), int(r.lat_e7), int(r.lon_e7),
+                      unsigned(r.sats), unsigned(r.hdop_centi));
+        std::printf("gps log end %u rows\n", unsigned(i));
       } else if (std::sscanf(line, "%*s %7s", arg) != 1 || (std::strcmp(arg, "on") && std::strcmp(arg, "off"))) {
-        std::printf("error: gps [on|off]\n");
+        std::printf("error: gps [on|off|log]\n");
       } else {
         g_hal.gnss_power(arg[1] == 'n');
+        g_hal.track_begin(arg[1] == 'n');
         std::printf("gps %s\n", arg);
       }
     } else if (!std::strcmp(cmd, "provision")) {

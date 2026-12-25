@@ -12,6 +12,7 @@
 // - no solar voltage sense: solar_mv() reports 5000 while the charger says it is charging, as the simulator does.
 #pragma once
 #include "fix_window.hpp"
+#include "track_log.hpp"
 #include <zephyr/device.h>
 #include <zephyr/drivers/lora.h>
 #include <zephyr/drivers/pwm.h>
@@ -72,6 +73,8 @@ class BoardHal final : public op::CollarHal, public op::RadioHal, public op::Sti
   // Called from driver callbacks (other contexts)
   void on_rx(const uint8_t* data, uint16_t size, int16_t rssi, int8_t snr);
   FixWindow fix_window() const;
+  void track_begin(bool on);  // bench walk log, before provisioning only
+  bool track_row(size_t i, TrackLog::Row& out) const;
 
   // Bits of failed_
   enum Part : uint32_t { P_LORA = 1, P_GNSS = 2, P_GNSS_PM = 4, P_BUZZER = 8, P_VBATT = 16, P_CHARGER = 32,

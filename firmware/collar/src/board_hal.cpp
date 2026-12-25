@@ -67,6 +67,7 @@ K_MSGQ_DEFINE(g_rxq, sizeof(RxFrame), 8, 4);
 struct k_spinlock g_fix_lock;
 struct gnss_data g_fix;
 FixWindow g_window;
+TrackLog g_track;
 
 void gnss_cb(const struct device*, const struct gnss_data* d) {
   const uint64_t at = k_uptime_get();
@@ -74,6 +75,8 @@ void gnss_cb(const struct device*, const struct gnss_data* d) {
   const bool accepted = g_window.receive(at, d->info.fix_status != GNSS_FIX_STATUS_NO_FIX,
                                          d->info.satellites_cnt, d->info.hdop);
   if (accepted) g_fix = *d;
+  if (accepted) g_track.add(at, d->info.fix_status != GNSS_FIX_STATUS_NO_FIX, int32_t(d->nav_data.latitude / 100),
+                            int32_t(d->nav_data.longitude / 100), d->info.satellites_cnt, d->info.hdop);
   k_spin_unlock(&g_fix_lock, k);
   if (accepted) k_sem_give(&g_wake);
 }
@@ -177,6 +180,19 @@ void BoardHal::gnss_power(bool on) {
     failed_ |= P_GNSS_PM;  // it stays powered: costs battery, never a missed fix
     LOG_WRN("gnss power control: %d (left on)", rc);
   }
+}
+
+void BoardHal::track_begin(bool on) {
+  k_spinlock_key_t k = k_spin_lock(&g_fix_lock);
+  g_track.begin(on, uint64_t(k_uptime_get()));
+  k_spin_unlock(&g_fix_lock, k);
+}
+
+bool BoardHal::track_row(size_t i, TrackLog::Row& out) const {
+  k_spinlock_key_t k = k_spin_lock(&g_fix_lock);
+  const bool ok = g_track.get(i, out);
+  k_spin_unlock(&g_fix_lock, k);
+  return ok;
 }
 
 bool BoardHal::gnss_poll(op::GnssFix& fix) {

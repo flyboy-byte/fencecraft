@@ -24,6 +24,9 @@ status                                                             # fence, stat
 ```
 Until it is provisioned it stays off the air.
 
+**GPS walk (before provisioning, no LoRa antenna needed):** battery in, then USB. `gps on`, unplug USB, walk, plug USB back in **with the battery still in**, `gps log`. It keeps one row
+every 5 s for the newest 2 h 50 min, in RAM: losing power loses it. The rows are real positions: keep them out of the repo.
+
 ## Measure its power first (2026-12-12)
 The battery budget rests on the GPS receiver's current, and the only figures are Seeed's ~41 mA for the L76K and a
 25 mA assumption (`docs/research/collar-energy/`). On the first Wio, before provisioning:
