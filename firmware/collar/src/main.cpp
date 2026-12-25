@@ -262,6 +262,13 @@ void console_thread(void*, void*, void*) {
     if (std::sscanf(line, "%15s", cmd) != 1) continue;
     if (!std::strcmp(cmd, "identify")) {
       std::printf("fc1 collar %s %s %x\n", CONFIG_BOARD, g_pair_ready ? "ready" : "busy", unsigned(g_hal.failed_parts()));
+    } else if (!std::strcmp(cmd, "loader")) {
+      // Blank boards only: back to the USB drive for the next image, as a double-tap on reset does (0x57, Adafruit UF2).
+      if (g_running || !g_pair_ready) {
+        std::printf("error: loader only before provisioning\n");
+        continue;
+      }
+      sys_reboot(0x57);
     } else if (!std::strcmp(cmd, "status")) {
       status();
     } else if (!std::strcmp(cmd, "gps")) {

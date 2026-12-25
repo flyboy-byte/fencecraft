@@ -7,3 +7,8 @@
 		buzzer0 = &pwm_led0;
 	};
 };
+
+/* Text and frames for the agent are dropped once this buffer is full; the default is 128 bytes (2026-12-25). */
+&board_cdc_acm_uart {
+	tx-fifo-size = <2048>;
+};
