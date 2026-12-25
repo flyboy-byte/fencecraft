@@ -70,10 +70,14 @@ else cc="$GNUARMEMB_TOOLCHAIN_PATH/bin/arm-none-eabi-gcc"; fi
 pristine=auto
 was=$(sed -n 's/^CMAKE_C_COMPILER:[A-Z]*=//p' "$top/$OUT/CMakeCache.txt" 2>/dev/null || true)  # none yet in a new build folder
 [ -z "$was" ] || [ "$(readlink -f "$was")" = "$(readlink -f "$cc")" ] || pristine=always
-(cd "$top" && west build -p $pristine -b "$BOARD" ../../firmware/$APP -d $OUT -- \
+# Absolute: from a linked runs/zephyr, ../../firmware is another checkout's source, under this one's label (2026-12-25).
+src="$PWD/firmware/$APP"
+was=$(sed -n 's/^APPLICATION_SOURCE_DIR:[A-Z]*=//p' "$top/$OUT/CMakeCache.txt" 2>/dev/null || true)
+[ -z "$was" ] || [ "$was" = "$src" ] || pristine=always
+(cd "$top" && west build -p $pristine -b "$BOARD" "$src" -d $OUT -- \
     -DCONFIG_FC_LORA_SF=$SF -DCONFIG_FC_LORA_BW_KHZ=$BW \
     $([ "$APP" = collar ] && echo "-DCONFIG_FC_PULSE_BOARD=$PULSE") \
-    $([ "$UART" = y ] && echo "-DEXTRA_DTC_OVERLAY_FILE=$PWD/../../firmware/base_l1/boards/$AGENT_OVERLAY") \
+    $([ "$UART" = y ] && echo "-DEXTRA_DTC_OVERLAY_FILE=${src%/*}/base_l1/boards/$AGENT_OVERLAY") \
   ) > "$top/$OUT.log" 2>&1 \
   || { tail -30 "$top/$OUT.log"; exit 1; }
 if grep -E "firmware/(collar|base_l1|common)/[^ ]*:[0-9]+:[0-9]+: (warning|error)" "$top/$OUT.log"; then
