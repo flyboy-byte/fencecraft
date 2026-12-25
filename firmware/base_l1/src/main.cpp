@@ -103,7 +103,7 @@ bool hex_bytes(const char* s, uint8_t* out, size_t n) {
       usb_write(reinterpret_cast<const uint8_t*>(reply), std::strlen(reply));
       continue;
     }
-    if (!std::strcmp(line, "loader")) sys_reboot(0x57);  // back to the USB drive for the next image (Adafruit UF2)
+    if (!std::strcmp(line, "loader")) g_hal.reboot_to_loader();  // back to the USB drive for the next image (Adafruit UF2)
     if (std::strncmp(line, "provision ", 10) != 0) continue;
     // No sscanf with %lu on minimal libc: split by hand.
     char* p = line + 10;

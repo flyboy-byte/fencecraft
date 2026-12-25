@@ -5,6 +5,7 @@
 #include <zephyr/drivers/adc.h>
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/drivers/gnss.h>
+#include <soc.h>
 #include <zephyr/drivers/sensor.h>
 #include <zephyr/drivers/flash.h>
 #include <zephyr/logging/log.h>
@@ -179,6 +180,13 @@ void BoardHal::gnss_power(bool on) {
     gnss_supply(true);  // the rail only: the window still follows what the core asked for
     failed_ |= P_GNSS_PM;  // it stays powered: costs battery, never a missed fix
     LOG_WRN("gnss power control: %d (left on)", rc);
+  }
+}
+
+void BoardHal::reboot_to_loader() {
+  NRF_POWER->GPREGRET = 0x57;  // the loader reads this; sys_reboot()'s argument is ignored on Nordic parts
+  NVIC_SystemReset();
+  for (;;) {
   }
 }
 

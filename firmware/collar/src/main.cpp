@@ -268,7 +268,7 @@ void console_thread(void*, void*, void*) {
         std::printf("error: loader only before provisioning\n");
         continue;
       }
-      sys_reboot(0x57);
+      g_hal.reboot_to_loader();
     } else if (!std::strcmp(cmd, "status")) {
       status();
     } else if (!std::strcmp(cmd, "gps")) {

@@ -72,6 +72,7 @@ class BoardHal final : public op::CollarHal, public op::RadioHal, public op::Sti
 
   // Called from driver callbacks (other contexts)
   void on_rx(const uint8_t* data, uint16_t size, int16_t rssi, int8_t snr);
+  [[noreturn]] void reboot_to_loader();  // the Adafruit UF2 loader's USB drive, as a double-tap on reset
   FixWindow fix_window() const;
   void track_begin(bool on);  // bench walk log, before provisioning only
   bool track_row(size_t i, TrackLog::Row& out) const;
