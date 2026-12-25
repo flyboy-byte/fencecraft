@@ -22,7 +22,7 @@ firmware built on your machine (`CONTRIBUTING.md`).
 | Part | Works today | Not proven | Jobs |
 |---|---|---|---|
 | Collar firmware | the rules run in the simulator and build for two real boards | never run on a board | OW-19, 7, 34, 47 |
-| Base | Raspberry Pi agent, tried on computers; a Pi-free version in an emulator | no radio on air, no real Pi | OW-39, 40, 2, 6, 24 |
+| Base | Raspberry Pi agent, tried on computers; a Pi-free version in an emulator | radio firmware starts on a real T096 (2026-12-25); nothing on air, no real Pi | OW-39, 40, 2, 6, 24 |
 | Engine | fences, guided moves, alerts, logins, backup and restore; live on the demo | real collars, a year of real data | OW-30, 31, 32 |
 | Planner | drafts paddocks with water, finds how many fit, runs the rotation | herds stay on shared lanes; gates | OW-50, 51, 52, 25 |
 | App | every screen on a phone, no app store | no rancher has used it | OW-13, 41, 42, 45, 53 |

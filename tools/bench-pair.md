@@ -11,7 +11,8 @@ FC_BOARD=heltec_mesh_node_t096 tools/build_collar.sh base      # T096 base radio
 
 Each build puts a labelled copy in `runs/images/` (`fencecraft-collar-wio_tracker_l1-<commit>.uf2`,
 `fencecraft-base-heltec_mesh_node_t096-<commit>.uf2`) with a `.json` beside it: radio settings and base link read
-back from the build, flash and RAM use, SHA-256. A name ending `-dirty` was built with uncommitted changes: rebuild
+back from the build, flash and RAM use, SHA-256. To load a board, double-tap its reset button: a USB drive appears (`HT-n5262G` on the T096). Copy `CURRENT.UF2` off it first to keep the maker's firmware. No drive on Linux
+after a system update? Restart the computer. A name ending `-dirty` was built with uncommitted changes: rebuild
 before it goes on a board. Write the SHA-256's first 8 characters on tape on each board. Flash each UF2 manually
 to the matching boot drive.
 Use one trusted device at a time. The reported target identifies firmware, not the physical board.
@@ -22,11 +23,13 @@ the derived key to the collar and never saves either key. Use a new key for a ne
 
 ```sh
 mkdir -p runs/bench
-python tools/bench_pair.py /dev/ttyACM0
+ls /dev/serial/by-id/          # pick the board: ours show as usb-Zephyr_Project_...
+PORT=/dev/serial/by-id/the-name-you-saw   # not /dev/ttyACM0: a phone on USB can take that number
+python tools/bench_pair.py "$PORT"
 # With the T096 connected
-python tools/bench_pair.py /dev/ttyACM0 --role base --record runs/bench/base1.jsonl
+python tools/bench_pair.py "$PORT" --role base --record runs/bench/base1.jsonl
 # Switch to the Wio. Finish GPS current and restart tests first.
-python tools/bench_pair.py /dev/ttyACM0 --role collar --collar 1001 --gps-done --record runs/bench/1001.jsonl
+python tools/bench_pair.py "$PORT" --role collar --collar 1001 --gps-done --record runs/bench/1001.jsonl
 ```
 
 Defaults are net 4f50 and base 1. Record the build revision alongside the logs. A nonzero failed mask

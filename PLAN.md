@@ -24,7 +24,7 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
   `docs/research/smaller-power-and-packaging-2026-12-12.md` (a low-power receiver makes one cell plausible).
   Cellular base, manufacturing, OpenCollar reuse: `docs/research/base-manufacturing-opencollar-2026-12-12.md`. Biggest
   lever is the 1 J ceiling (#113): Halter caps at 0.45 J; v1's 0.25 / 0.5 / 1.0 J levels on real cows would answer it.
-- **Boards in hand (owner, 2026-12-23), not powered with our firmware yet:** a Wio Tracker L1 and a Heltec Mesh Node T096 (nRF52840 + SX1262 + GNSS; US 902-928 MHz SKU). The L1 runs our builds as they are; the base radio and a bench-only collar (no buzzer) also build for the T096 (`FC_BOARD=heltec_mesh_node_t096 tools/build_collar.sh [base]`, own board file checked against Heltec's schematic, not on a board). A Wio collar with a T096 base runs our own range check with one of each.
+- **Boards in hand (owner, 2026-12-23), the T096 powered with our firmware 2026-12-25, the Wio not yet:** a Wio Tracker L1 and a Heltec Mesh Node T096 (nRF52840 + SX1262 + GNSS; US 902-928 MHz SKU). The L1 runs our builds as they are; the base radio and a bench-only collar (no buzzer) also build for the T096 (`FC_BOARD=heltec_mesh_node_t096 tools/build_collar.sh [base]`, own board file checked against Heltec's schematic, not on a board). A Wio collar with a T096 base runs our own range check with one of each.
 - **Standalone base (2026-12-13):** the base agent in portable C++ for a base with no Pi (`firmware/base_agent/`):
   outbox in flash that survives power cuts, store-then-ACK, engine sync by polling (new `GET /api/agent/downlinks`).
   Two chips, PROPOSED (Claude); owner 2026-12-13: "build what u lean to". The Wio L1 radio board on a UART (`FC_AGENT_UART=y`) plus a
@@ -57,7 +57,8 @@ inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not
 1. **Pulse board v1: in production; on arrival, bring-up** (`hardware/stimulus/docs/bringup-v1.md`), driven by a Wio running the collar firmware built with
    `FC_PULSE_BOARD=y` (console `vcap`, `charge`, `pulse`, `ilock`, `hold`, `run`, `fire`, `stop`; never run on a board). Read `hardware/stimulus/docs/handling-v1.md`
    first. How it got here: `hardware/stimulus/STATE.md`, `ORDERS.md`.
-2. **Wio tracker, no pulse (settles comms, #136): ready to test, boards in hand 2026-12-23.** One Wio L1 (collar) and one Heltec T096
+2. **First board running (2026-12-25): the Heltec T096 runs our base radio firmware (`a8d78be`), answers as itself and reports no failed parts.** Not paired; radio on air untested. Next: the Wio.
+   **Wio tracker, no pulse (settles comms, #136): boards in hand 2026-12-23.** One Wio L1 (collar) and one Heltec T096
    (base radio on USB, `FC_BOARD=heltec_mesh_node_t096 tools/build_collar.sh base`; or a second Wio) for GPS,
    current and range (SF9 vs SF8). Order list: `hardware/collar/bom.py`. Check the Wio pads (HIT, VCAP, ARM, FIRE)
    in hand against `hardware/stimulus/pinmap.csv` (INFERRED there). First thing on the bench: its GPS current (`firmware/collar/README.md`, `gps on|off`, `gps`). Side-by-side plan for the two boards, with an INA219 logger (the sensor and test batteries are not ordered): `docs/research/collar-energy/bench-and-range-plan.md`. At the same spots, log LTE signal at collar height (phone locked to LTE).

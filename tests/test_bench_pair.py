@@ -1,6 +1,6 @@
 import json
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -175,3 +175,13 @@ def test_pairing_conversation(tmp_path, role, fault, expected):
     assert outcomes(args) == ["attempt", expected]
     for secret in (KEY, "298fdc7da62c81ab4e54c67d6bffe73e"):
         assert secret not in message + args.record.read_text()
+
+
+def test_a_lost_first_reply_is_asked_again():
+    """The T096's first line after plugging in went unanswered (2026-12-25); only `identify`, which writes nothing, is repeated."""
+    port = Mock()
+    port.write.side_effect = len
+    port.readline.side_effect = lambda _: b"fc1 base heltec_mesh_node_t096 ready 0" if port.write.call_count > 1 else b""
+    with patch("tools.bench_pair.time.monotonic", side_effect=range(100)):
+        assert inspect_board(port)["failed"] == 0
+    assert [c.args[0] for c in port.write.call_args_list] == [b"identify\r"] * 2

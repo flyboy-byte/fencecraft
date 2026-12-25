@@ -93,7 +93,7 @@ When you finish part 1, run `cd ..` to return to the repository root for the rad
 Build, flash and pair on a desk: [tools/bench-pair.md](../tools/bench-pair.md). In short:
 1. Make one ranch key and keep it in a password manager: `python3 -c "import secrets; print(secrets.token_hex(16))"`. Every radio on the ranch uses it.
 2. Base radio: `tools/build_collar.sh base` for a Wio, or with `FC_BOARD=heltec_mesh_node_t096` in front for a T096. Copy the file on, then
-   `python tools/bench_pair.py /dev/ttyACM0 --role base --record runs/bench/base1.jsonl`
+   `python tools/bench_pair.py /dev/serial/by-id/the-name-you-saw --role base --record runs/bench/base1.jsonl`
 3. Each collar: `tools/build_collar.sh`, then `--role collar --collar 1001`, the next `1002`, and so on. Write the number on the collar.
 
 ## 3. The base at the ranch (about 20 minutes)

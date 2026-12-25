@@ -12,7 +12,7 @@ Keep the board label, image hash, exact symptom and time since boot. Keep keys a
    UART base build before reflashing. If neither appears, record the host USB events and stop.
    See `firmware/collar/README.md:11`, `firmware/base_l1/src/main.cpp:39`, `tools/build_collar.sh:22`.
 2. **Port exists, no text.** Close other serial clients. Only on a fresh board, substitute its port in
-   `python tools/bench_pair.py /dev/ttyACM0` (115200, no role argument). Check role and target against the label.
+   `python tools/bench_pair.py /dev/serial/by-id/the-name-you-saw` (115200, no role argument). Check role and target against the label.
    A paired base speaks binary. Go to the radio check below. A running collar answers `status` but reports
    `busy` to `identify`. If a previously paired board shows `ready`, stop and check storage before writing anything.
    See `tools/bench_pair.py` (`main`), `firmware/collar/src/main.cpp:263` and `:377`, `firmware/base_l1/src/main.cpp:155`.

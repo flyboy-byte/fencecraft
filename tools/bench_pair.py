@@ -23,11 +23,15 @@ class Refused(ValueError):
     """Firmware explicitly declined the write before accessing flash."""
 
 
-def exchange(port, command, pattern):
+class NoReply(ValueError):
+    pass
+
+
+def exchange(port, command, pattern, wait_s=5):
     line_out = command + b"\r"
     if port.write(line_out) != len(line_out):
         raise OSError("incomplete serial write")
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + wait_s
     while time.monotonic() < deadline:
         line = port.readline(256).strip()
         if line in REFUSALS:
@@ -38,12 +42,16 @@ def exchange(port, command, pattern):
             raise ValueError("unrecognized board error")
         if re.fullmatch(pattern, line):
             return line.decode("ascii")
-    raise ValueError("no confirmation, inspect board before retrying")
+    raise NoReply("no confirmation, inspect board before retrying")
 
 
 def inspect_board(port):
+    ask = b"identify", rb"fc1 (collar|base) [a-z0-9_]+ (ready|busy) [0-9a-f]+"
     port.reset_input_buffer()
-    reply = exchange(port, b"identify", rb"fc1 (collar|base) [a-z0-9_]+ (ready|busy) [0-9a-f]+")
+    try:
+        reply = exchange(port, *ask, wait_s=2)
+    except NoReply:  # the first line after plugging in can be lost (T096, 2026-12-25). Asking changes nothing: ask again
+        reply = exchange(port, *ask)
     _, role, target, state, failed = reply.split()
     return dict(role=role, target=target, state=state, failed=int(failed, 16))
 
