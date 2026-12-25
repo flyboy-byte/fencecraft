@@ -8,3 +8,8 @@
 		buzzer0 = &pwm_led0;
 	};
 };
+
+/* The console drops text once this buffer is full; the default 128 bytes lost rows of `gps log` (2026-12-25). */
+&board_cdc_acm_uart {
+	tx-fifo-size = <2048>;
+};

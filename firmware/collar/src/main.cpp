@@ -280,9 +280,11 @@ void console_thread(void*, void*, void*) {
         // time since `gps on`, fix, latitude and longitude x 1e7, satellites, HDOP x 100
         fc::TrackLog::Row r;
         size_t i = 0;
-        for (; g_hal.track_row(i, r); ++i)
+        for (; g_hal.track_row(i, r); ++i) {
           std::printf("%u,%u,%d,%d,%u,%u\n", unsigned(r.t_ms), unsigned(r.valid), int(r.lat_e7), int(r.lon_e7),
                       unsigned(r.sats), unsigned(r.hdop_centi));
+          k_msleep(5);  // the USB buffer drops what doesn't fit: let it empty
+        }
         std::printf("gps log end %u rows\n", unsigned(i));
       } else if (std::sscanf(line, "%*s %7s", arg) != 1 || (std::strcmp(arg, "on") && std::strcmp(arg, "off"))) {
         std::printf("error: gps [on|off|log]\n");
