@@ -427,6 +427,8 @@ void console_thread(void*, void*, void*) {
         else if (w.acquired) std::printf("gps first fix %u ms after on, %u sats, hdop %u.%03u\n",
             unsigned(w.first - w.start), unsigned(w.sats), unsigned(w.hdop / 1000), unsigned(w.hdop % 1000));
         else std::printf("gps on %u s, no fix yet\n", unsigned((g_hal.now_ms() - w.start) / 1000));
+      } else if (!std::strcmp(arg, "wire")) {
+        std::printf("gps wire: %u level changes in 1.5 s (0 = the module is silent)\n", unsigned(g_hal.gnss_wire_edges(1500)));
       } else if (!std::strcmp(arg, "log")) {
         // time since `gps on`, fix, latitude and longitude x 1e7, satellites, HDOP x 100
         fc::TrackLog::Row r;
@@ -440,7 +442,7 @@ void console_thread(void*, void*, void*) {
       } else if (g_ping) {
         std::printf("error: ping is using the gps\n");
       } else if (std::sscanf(line, "%*s %7s", arg) != 1 || (std::strcmp(arg, "on") && std::strcmp(arg, "off"))) {
-        std::printf("error: gps [on|off|log]\n");
+        std::printf("error: gps [on|off|log|wire]\n");
       } else {
         g_hal.gnss_power(arg[1] == 'n');
         g_hal.track_begin(arg[1] == 'n');

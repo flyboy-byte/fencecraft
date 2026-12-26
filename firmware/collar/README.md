@@ -30,6 +30,9 @@ board's position about every 5 s and logs what it hears from the other board; `p
 read it back. Positions go out unencrypted. `tools/walk_dashboard.py <port>` shows it live;
 `tools/bench_walk.py <port> pull` saves a board's own logs. Both write to `runs/`.
 
+**GPS looks dead?** `gps wire` counts activity on the module's data pin. The Wio logs no rows at all until its GPS has the
+time from a satellite (Zephyr's driver drops lines with a blank time); the T096 logs empty rows meanwhile.
+
 **GPS walk (before provisioning, no LoRa antenna needed):** battery in, then USB. `gps on`, unplug USB, walk, plug USB back in **with the battery still in**, `gps log`. It keeps one row
 every 5 s for the newest 2 h 50 min, in RAM: losing power loses it. The rows are real positions: keep them out of the repo.
 

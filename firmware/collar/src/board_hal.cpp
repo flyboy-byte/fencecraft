@@ -202,6 +202,20 @@ void BoardHal::reboot_to_loader() {
   }
 }
 
+uint32_t BoardHal::gnss_wire_edges(uint32_t ms) const {
+  // The pin the GPS module's UART receives on, from the peripheral itself, so any board works.
+  const uint32_t psel = NRF_UARTE0->PSEL.RXD;
+  if (psel & 0x80000000u) return 0;
+  NRF_GPIO_Type* const p = (psel & 0x20) ? NRF_P1 : NRF_P0;
+  const uint32_t bit = 1u << (psel & 0x1F);
+  uint32_t edges = 0, was = p->IN & bit;
+  for (const uint64_t end = uint64_t(k_uptime_get()) + ms; uint64_t(k_uptime_get()) < end;) {
+    const uint32_t is = p->IN & bit;
+    if (is != was) ++edges, was = is;
+  }
+  return edges;
+}
+
 uint32_t BoardHal::device_id() const { return NRF_FICR->DEVICEID[0]; }
 
 void BoardHal::track_begin(bool on) {

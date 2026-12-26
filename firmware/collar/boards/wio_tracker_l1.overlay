@@ -6,7 +6,7 @@
 / {
 	zephyr,user {
 		/* The GPS module's own supply: v4.5.0's NMEA driver doesn't switch it, gnss_power() does.
-		 * Driven both ways, as Meshtastic does on this board: open drain gave no data on the first Wio (2026-12-25). */
+		 * Driven both ways, as Meshtastic does on this board; seen talking on a Wio 2026-12-25 (`gps wire`). */
 		gnss-enable-gpios = <&gpio1 9 GPIO_ACTIVE_HIGH>;
 		/* The module's reset, pulsed once at start as Zephyr's newer board file does */
 		gnss-reset-gpios = <&gpio1 6 GPIO_ACTIVE_HIGH>;

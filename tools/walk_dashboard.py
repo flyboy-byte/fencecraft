@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HEAD = "wall_time,kind,t_ms,seq,fix,lat_e7,lon_e7,sats,rssi_dbm,snr_db,other_heard,other_rssi_dbm"
-COMMANDS = {"ping on", "ping off", "ping log", "gps", "gps log", "identify", "status"}
+COMMANDS = {"ping on", "ping off", "ping log", "gps", "gps log", "gps wire", "identify", "status"}
 KINDS = {"tx", "rx", "txfail"}
 rows, state, lock = [], {"connected": False, "replay": False, "file": ""}, threading.Lock()
 talk = threading.Lock()   # one command at a time
@@ -71,7 +71,7 @@ def ask(cmd):
             port.write(cmd.encode() + b"\r")
         except OSError:
             return "error: the board went away"
-        end = time.time() + (90 if cmd.endswith("log") else 1.5)
+        end = time.time() + (90 if cmd.endswith("log") else 3 if cmd == "gps wire" else 1.5)
         while time.time() < end and not (got and f"{cmd} end" in got[-1]):
             time.sleep(0.05)
         reply = None
