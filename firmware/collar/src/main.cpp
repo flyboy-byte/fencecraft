@@ -78,7 +78,6 @@ struct StoredIdentity {
 
 fc::BoardHal g_hal;
 op::Collar g_collar;
-K_SEM_DEFINE(g_provisioned, 0, 1);
 volatile bool g_running = false;
 volatile bool g_pair_ready = false;
 
@@ -251,6 +250,108 @@ void bench_thread(void*, void*, void*) {
 K_THREAD_DEFINE(g_bench_tid, 2048, bench_thread, nullptr, nullptr, nullptr, 6, 0, 0);
 #endif
 
+// Bench radio walk (`ping on`): two blank boards send each other their GPS position about every 5 s and log what they
+// hear, in RAM like `gps log`. It TRANSMITS: LoRa antenna on first. Not the fence protocol: positions go out unencrypted.
+struct __attribute__((packed)) PingFrame {
+  uint32_t magic, id, seq, t_ms;
+  int32_t lat_e7, lon_e7;
+  uint8_t fix, sats;
+  uint16_t heard;       // frames the sender has heard from the other board
+  int16_t heard_rssi;   // and how strong the last one was: the other direction of the link
+};
+static_assert(sizeof(PingFrame) <= op::kMaxFrame);
+constexpr uint32_t kPingMagic = 0x31504346;  // "FCP1"
+struct PingRow {
+  uint32_t t_ms, seq;
+  int32_t lat_e7, lon_e7;  // where the sender was
+  int16_t rssi, heard_rssi;
+  uint16_t heard;
+  int8_t snr;
+  uint8_t fix, sats;
+};
+constexpr size_t kPingRows = 2048;
+PingRow g_ping_rows[kPingRows];
+size_t g_ping_count = 0;  // all rows ever; the newest kPingRows are kept
+K_MUTEX_DEFINE(g_ping_lock);
+K_SEM_DEFINE(g_ping_start, 0, 1);
+volatile bool g_ping = false;
+
+void print_ping(const char* tag, const PingRow& r) {
+  std::printf("%s,%u,%u,%u,%d,%d,%u,%d,%d,%u,%d\n", tag, unsigned(r.t_ms), unsigned(r.seq), unsigned(r.fix),
+              int(r.lat_e7), int(r.lon_e7), unsigned(r.sats), int(r.rssi), int(r.snr), unsigned(r.heard),
+              int(r.heard_rssi));
+}
+
+void ping_loop() {  // on the main thread, which is otherwise idle until provisioning
+  const uint64_t start = g_hal.now_ms();
+  uint64_t next = start + 1000;
+  uint32_t seq = 0;
+  uint16_t heard = 0;
+  int16_t heard_rssi = 0;
+  op::GnssFix fix{};
+  g_hal.gnss_power(true);
+  g_hal.track_begin(true);
+  k_mutex_lock(&g_ping_lock, K_FOREVER);
+  g_ping_count = 0;
+  k_mutex_unlock(&g_ping_lock);
+  g_hal.listen_always();
+  while (g_ping) {
+    const uint64_t now = g_hal.now_ms();
+    op::GnssFix f;
+    if (g_hal.gnss_poll(f)) fix = f;
+    const bool fresh = fix.valid && now - fix.at_ms < 5000;
+    if (now >= next) {
+      const PingFrame p{kPingMagic, g_hal.device_id(), seq, uint32_t(now - start), fresh ? fix.lat_e7 : 0,
+                        fresh ? fix.lon_e7 : 0, uint8_t(fresh), fix.sats, heard, heard_rssi};
+      const bool sent = g_hal.send(reinterpret_cast<const uint8_t*>(&p), sizeof(p));
+      g_hal.listen_always();
+      print_ping(sent ? "tx" : "txfail", {p.t_ms, p.seq, p.lat_e7, p.lon_e7, 0, heard_rssi, heard, 0, p.fix, p.sats});
+      ++seq;
+      next = now + 4000 + g_hal.rand32() % 2000;  // spread out, so the two don't keep talking over each other
+    }
+    uint8_t buf[op::kMaxFrame];
+    op::RxMeta m;
+    while (int n = g_hal.recv(buf, sizeof(buf), m)) {
+      PingFrame p;
+      if (n != int(sizeof(p))) continue;
+      std::memcpy(&p, buf, sizeof(p));
+      if (p.magic != kPingMagic || p.id == g_hal.device_id()) continue;
+      ++heard;
+      heard_rssi = m.rssi_dbm;
+      const PingRow r{uint32_t(now - start), p.seq, p.lat_e7, p.lon_e7, m.rssi_dbm, p.heard_rssi, p.heard,
+                      int8_t(m.snr_db_x4 / 4), p.fix, p.sats};
+      k_mutex_lock(&g_ping_lock, K_FOREVER);
+      g_ping_rows[g_ping_count++ % kPingRows] = r;
+      k_mutex_unlock(&g_ping_lock);
+      print_ping("rx", r);
+    }
+    g_hal.service();
+    g_hal.sleep_until(g_hal.now_ms() + 20);
+  }
+  while (g_hal.busy()) k_msleep(5);
+  g_hal.listen_after_tx(0, 0);
+  g_hal.service();  // receiver off
+  g_hal.gnss_power(false);
+  g_hal.track_begin(false);
+}
+
+void ping_log() {
+  size_t i = 0, sent = 0;
+  for (;; ++i) {
+    PingRow r;
+    k_mutex_lock(&g_ping_lock, K_FOREVER);
+    if (i == 0 && g_ping_count > kPingRows) i = g_ping_count - kPingRows;
+    const bool more = i < g_ping_count;
+    if (more) r = g_ping_rows[i % kPingRows];
+    k_mutex_unlock(&g_ping_lock);
+    if (!more) break;
+    print_ping("log", r);
+    ++sent;
+    k_msleep(5);  // as `gps log`
+  }
+  std::printf("ping log end %u rows\n", unsigned(sent));
+}
+
 void console_thread(void*, void*, void*) {
   console_getline_init();
   for (;;) {
@@ -271,6 +372,25 @@ void console_thread(void*, void*, void*) {
       g_hal.reboot_to_loader();
     } else if (!std::strcmp(cmd, "status")) {
       status();
+    } else if (!std::strcmp(cmd, "ping")) {
+      char arg[8] = {0};
+      std::sscanf(line, "%*s %7s", arg);
+      if (!std::strcmp(arg, "log")) {
+        ping_log();
+      } else if (g_running || !g_pair_ready) {
+        std::printf("error: ping only before provisioning\n");
+      } else if (!std::strcmp(arg, "on")) {
+        if (!g_ping) {
+          g_ping = true;
+          k_sem_give(&g_ping_start);
+        }
+        std::printf("ping on: transmitting\n");
+      } else if (!std::strcmp(arg, "off")) {
+        g_ping = false;
+        std::printf("ping off\n");
+      } else {
+        std::printf("error: ping on|off|log\n");
+      }
     } else if (!std::strcmp(cmd, "gps")) {
       // Power bench (collar-energy README): the GPS receiver on or off by hand, to read its current with a meter in the
       // battery lead. Only before provisioning, so it never fights the collar's own schedule.
@@ -293,6 +413,8 @@ void console_thread(void*, void*, void*) {
           k_msleep(5);  // the USB buffer drops what doesn't fit: let it empty
         }
         std::printf("gps log end %u rows\n", unsigned(i));
+      } else if (g_ping) {
+        std::printf("error: ping is using the gps\n");
       } else if (std::sscanf(line, "%*s %7s", arg) != 1 || (std::strcmp(arg, "on") && std::strcmp(arg, "off"))) {
         std::printf("error: gps [on|off|log]\n");
       } else {
@@ -395,7 +517,10 @@ int main() {
   if (!g_hal.nv_load(kNvIdentity, reinterpret_cast<uint8_t*>(&s), sizeof(s)) || s.magic != kIdentityMagic) {
     LOG_INF("not provisioned: off the air until `provision` on the USB console");
     g_pair_ready = true;
-    k_sem_take(&g_provisioned, K_FOREVER);  // provisioning restarts the collar, so this never returns
+    for (;;) {  // provisioning restarts the collar, so this never ends
+      k_sem_take(&g_ping_start, K_FOREVER);
+      ping_loop();
+    }
   }
   op::CollarIdentity id;
   id.id = s.id;

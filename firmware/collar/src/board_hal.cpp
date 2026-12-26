@@ -190,6 +190,8 @@ void BoardHal::reboot_to_loader() {
   }
 }
 
+uint32_t BoardHal::device_id() const { return NRF_FICR->DEVICEID[0]; }
+
 void BoardHal::track_begin(bool on) {
   k_spinlock_key_t k = k_spin_lock(&g_fix_lock);
   g_track.begin(on, uint64_t(k_uptime_get()));
