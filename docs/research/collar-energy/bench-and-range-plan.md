@@ -103,6 +103,10 @@ board keeps its hot start and where sleeping stops paying. The Wio's firmware sw
 - Still in a box outdoors, 17:31-20:16, 21-35 satellites, a reading about every 5 s over the radio: distance from the
   median position 2.3 m median, 4.8 m at 95 %, 5.4 m at 99 %, 5.7 m at worst; largest step between readings 1.0 m. It
   drifts slowly and doesn't jump. The first 30 minutes alone showed only 3.4 m at worst, so short runs flatter it.
+- **Run time, GPS always on:** 23 h 25 min from first battery packet on a 3000 mAh (11.1 Wh) cell, then unplugged by
+  the owner, **not run flat**, so a lower bound: average draw under about 128 mA if it was full and all usable (not
+  checked). A send about every 5 s, the receiver always listening. No restart; overnight 6,193 of 6,413 packets heard,
+  longest silence 20 s. The board sends no battery level in `ping`, so how much was left is unknown.
 - Walking beside the owner's phone: 1.8 m median apart, 7.4 m at worst (31 moments); 3.5 m median with 8 satellites or
   fewer, 0.8 m with more. Two receivers compared with each other, not with a surveyed point.
 - Not covered: trees, buildings, a collar on an animal, a duty-cycled GPS, the Wio's receiver.
