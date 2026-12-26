@@ -26,6 +26,7 @@ const struct pwm_dt_spec kBuzzer = PWM_DT_SPEC_GET(DT_ALIAS(buzzer0));
 const struct gpio_dt_spec kGnssEnable = GPIO_DT_SPEC_GET(DT_PATH(zephyr_user), gnss_enable_gpios);
 // A rail the GNSS switch hangs off, if the board has one (the T096's Vext): switched with it.
 const struct gpio_dt_spec kGnssRail = GPIO_DT_SPEC_GET_OR(DT_PATH(zephyr_user), gnss_rail_gpios, {});
+const struct gpio_dt_spec kGnssReset = GPIO_DT_SPEC_GET_OR(DT_PATH(zephyr_user), gnss_reset_gpios, {});
 // A board without a charger status line (the base on a Heltec T096) reads as not charging.
 const struct gpio_dt_spec kCharging = GPIO_DT_SPEC_GET_OR(DT_PATH(zephyr_user), charging_gpios, {});
 
@@ -114,6 +115,17 @@ int BoardHal::init() {
   if (!gpio_is_ready_dt(&kGnssEnable) || gpio_pin_configure_dt(&kGnssEnable, GPIO_OUTPUT_INACTIVE) ||
       (kGnssRail.port && (!gpio_is_ready_dt(&kGnssRail) || gpio_pin_configure_dt(&kGnssRail, GPIO_OUTPUT_INACTIVE))))
     fail(P_GNSS_PM, -ENODEV, "gnss power switch");
+  if (kGnssReset.port && !(failed_ & P_GNSS_PM)) {
+    if (!gpio_is_ready_dt(&kGnssReset) || gpio_pin_configure_dt(&kGnssReset, GPIO_OUTPUT_INACTIVE)) {
+      fail(P_GNSS, -ENODEV, "gnss reset pin");
+    } else {
+      gpio_pin_set_dt(&kGnssEnable, 1);
+      gpio_pin_set_dt(&kGnssReset, 1);
+      k_msleep(100);
+      gpio_pin_set_dt(&kGnssReset, 0);
+      k_msleep(10);
+    }
+  }
   gnss_power(false);  // the core turns it on when it wants a fix
   if (!pwm_is_ready_dt(&kBuzzer)) fail(P_BUZZER, -ENODEV, "buzzer not ready");
   if (!device_is_ready(kVbatt)) fail(P_VBATT, -ENODEV, "battery sense not ready");
