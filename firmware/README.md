@@ -26,7 +26,7 @@ The simulator loads `firmware/build/sim/libopsim.so` (built by the same command)
 | `base_host/` | the second chip of a two-chip base (Zephyr): runs `base_agent` beside a `base_l1` radio board on a UART ([base_host/README.md](base_host/README.md)) |
 | `base_esp32/` | the base agent on a LILYGO ESP32-S3 with LTE and Wi-Fi, beside a T096 radio (ESP-IDF, PlatformIO); bench target, never run on a board ([README](base_esp32/README.md)) |
 | `web/` | the core as WebAssembly for the phone page "Walk the fence" ([web/README.md](web/README.md)) |
-| `collar/` | the core on the real board (Wio Tracker L1, Zephyr): `tools/build_collar.sh` ([README](collar/README.md)); built, not yet run on hardware or Renode |
+| `collar/` | the core on the real board (Wio Tracker L1, Zephyr): `tools/build_collar.sh` ([README](collar/README.md)); GPS and radio run on a Wio and a T096 (2026-12-25), the fence rules not yet |
 
 ## Talks to
 - **Sim room:** `libopsim` runs this core on every simulated cow.
@@ -34,7 +34,7 @@ The simulator loads `firmware/build/sim/libopsim.so` (built by the same command)
 - **Hardware room:** drives the pulse board.
 
 ## State (2026-12-04)
-Core built and tested on the host; runs in the sim. Board layer built for the Wio Tracker L1 under Zephyr (#51 chosen 2026-12-04): the image builds (140 KB of 788 KB flash, 57 KB of 256 KB RAM, no heap; Zephyr SDK 1.0 GCC 14 + picolibc, 2026-12-13) with no warnings in our code; never run on hardware or in Renode. Nothing measured on hardware. Phase 2 ([ROADMAP](../ROADMAP.md)).
+Core built and tested on the host; runs in the sim. Board layer built for the Wio Tracker L1 under Zephyr (#51 chosen 2026-12-04): the image builds (140 KB of 788 KB flash, 57 KB of 256 KB RAM, no heap; Zephyr SDK 1.0 GCC 14 + picolibc, 2026-12-13) with no warnings in our code; GPS and radio run on hardware since 2026-12-25, the fence rules not yet; not run in Renode. Nothing measured on hardware. Phase 2 ([ROADMAP](../ROADMAP.md)).
 
 ## Docs in this room
 | Doc | What |

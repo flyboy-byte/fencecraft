@@ -1,7 +1,7 @@
 /*
  * Pins Zephyr v4.5.0's drivers don't cover for this board, taken from Zephyr's newer board file for the same board
  * (boards/seeed/wio_tracker_l1/wio_tracker_l1.dts on main, 2026-12-04). board_hal.cpp drives and reads them itself.
- * Unverified on hardware: no board in hand (#104).
+ * GPS pins work on a Wio (2026-12-25); the charger and pulse pads are unverified (#104).
  */
 / {
 	zephyr,user {

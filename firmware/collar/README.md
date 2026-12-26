@@ -1,7 +1,7 @@
 # The collar on a real board
 
 The collar core (`firmware/common`, the same code the host tests and the simulator run) built for the Seeed Wio Tracker
-L1 under Zephyr (#51, #101; ROADMAP Phase 2). Built 2026-12-04; **never run on hardware** (a Wio and a T096 are in hand since 2026-12-23) and
+L1 under Zephyr (#51, #101; ROADMAP Phase 2). Built 2026-12-04; **GPS and radio run on a Wio and a T096 since 2026-12-25; the fence rules have not run on a board** and
 not yet run in Renode.
 
 ## Build it
@@ -72,3 +72,11 @@ The battery budget rests on the GPS receiver's current, and the only figures are
 ## Not done yet
 Renode (the real binary on a simulated nRF52840, E6), the radio channel plan and hopping, power
 measurements, and anything on real hardware.
+
+## What the first boards taught us (2026-12-25)
+- **USB text gets dropped** once its buffer is full (128 bytes by default): `gps log` lost 6 of 9 rows. Now 2048 bytes, and long logs are paced.
+- **A "dead" GPS may only be waiting:** Zephyr's driver drops lines with a blank time, so the Wio shows nothing until it hears a satellite. `gps wire` tells the two apart.
+- **`sys_reboot(0x57)` does not reach the UF2 loader** on Nordic parts: the flag has to be written to `GPREGRET`. `loader` does, so only the first load needs the reset button.
+- **Check the image, not only its label:** builds through a linked `runs/zephyr` used another checkout's source. `tools/build_collar.sh` now passes its own path.
+- **GPS drifts, it doesn't jump,** and gets better in its first minutes outside; a short still test flatters it. Numbers: `docs/research/collar-energy/bench-and-range-plan.md` B.
+- **Signal strength reads 0 dBm on the T096 with the boards side by side** and normal further away *(inferred: overload up close)*.

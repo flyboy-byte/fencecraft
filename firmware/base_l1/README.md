@@ -21,7 +21,7 @@ op-base-agent --radio /dev/ttyACM0 --engine https://ranch.example.com
 |---|---|
 | `src/main.cpp` | radio always listening; answers in the collar's window; USB is the agent's binary link; text provisioning once |
 | Board build | `tools/build_collar.sh base`; `FC_BOARD=heltec_mesh_node_t096` builds it for a Heltec T096 (board file in `firmware/boards/heltec`, pins checked against Heltec's datasheet and schematic, not on a board; its amplifier adds ~14 dB, so the SX1262 is set to 6 for ~20 dBm out; rated -20 to 70 C, so a winter post needs a check); `FC_AGENT_UART=y` puts the agent link on a UART (Wio: Grove pins; T096: header P1.03 TX, P1.05 RX) for a two-chip base ([../base_host](../base_host/README.md)) |
-| On a board | **Never run.** No board in hand |
+| On a board | Starts on a T096 and answers `identify` with no failed parts (2026-12-25). Not paired, no fence traffic yet |
 
 **Known limits.** One channel, like any single-radio base. USB has no wake signal, so the loop polls it every 5 ms
 (a base is mains or solar-powered; fine). No log on USB (it would corrupt the agent's stream).

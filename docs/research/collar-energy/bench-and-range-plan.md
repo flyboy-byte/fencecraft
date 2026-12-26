@@ -12,7 +12,7 @@
 | GNSS antenna | active patch, in the box | LDS antenna on the board; IPEX if a resistor is moved |
 | Battery / solar in | JST 1.0 mm (Seeed datasheet) / 5 V max | SH 1.25 mm / solar connector, input limit not published |
 | Screen | none on the Lite | 0.96" TFT: must be off for every power test |
-| Our firmware | builds (Zephyr), never run | builds as base radio and as a bench-only collar (no buzzer), never run |
+| Our firmware | runs: GPS and radio (2026-12-25) | builds as base radio and as a bench-only collar (no buzzer); both start, and the collar build passed a walk (2026-12-25) |
 | Price | $28.90 (Seeed) | $30.90 (Heltec store) |
 
 On paper the two receivers draw about the same, so neither is the ~7.5 mA receiver that closes the solar gap in
@@ -65,7 +65,7 @@ Later, not for this test: a P123 panel ($14) plus the 5.1 V clamp for the solar 
 the still-gate.
 
 ## One firmware for a fair comparison
-Our firmware builds for both boards but has never run on either, and the T096 collar build is bench only. **Stock
+Our firmware runs on both boards (GPS and radio, 2026-12-25), and the T096 collar build is bench only. **Stock
 Meshtastic runs on both** (both are sold as Meshtastic nodes), so the first comparison runs on Meshtastic, set the same on both: screen off, Bluetooth off, same position interval, same radio
 settings. GPS current is read as the difference, board with GPS on minus the same board with GPS off, so Meshtastic's
 own overhead cancels. Meshtastic's Range Test module logs every packet with RSSI, SNR and position to a CSV. The

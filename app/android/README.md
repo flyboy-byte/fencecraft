@@ -3,7 +3,7 @@
 The collar firmware on an Android phone, all day in the background: you carry the phone, it behaves as the collar would.
 Same C++ core as the board build and the walk page (`firmware/common` + `firmware/web/wasm_collar.cpp`, built with the
 NDK), the phone's own GPS, the firmware's own buzzer tones, a vibration for a pulse. Built 2026-12-11 (owner asked: run
-the firmware against real GPS without having to sit with the walk page). **Not yet run on a phone.**
+the firmware against real GPS without having to sit with the walk page). Walked on the owner's phone 2026-12-25: 209 positions over 4 minutes, 7 tones and 1 pulse (a vibration) logged.
 
 Two modes since 0.3.0 (owner, 2026-12-11), switched at the top; only one runs at a time:
 - **Collar:** the firmware on a fence you set (below).
