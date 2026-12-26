@@ -99,6 +99,14 @@ board keeps its hot start and where sleeping stops paying. The Wio's firmware sw
 (`gnss_power`); whether its backup pin stays powered is unknown until this test.
 
 ## B. Accuracy and duty cycle
+**First measurements, T096, GPS always on (2026-12-25, one site, positions kept private):**
+- Still in a box outdoors, 17:31-20:16, 21-35 satellites, a reading about every 5 s over the radio: distance from the
+  median position 2.3 m median, 4.8 m at 95 %, 5.4 m at 99 %, 5.7 m at worst; largest step between readings 1.0 m. It
+  drifts slowly and doesn't jump. The first 30 minutes alone showed only 3.4 m at worst, so short runs flatter it.
+- Walking beside the owner's phone: 1.8 m median apart, 7.4 m at worst (31 moments); 3.5 m median with 8 satellites or
+  fewer, 0.8 m with more. Two receivers compared with each other, not with a surveyed point.
+- Not covered: trees, buildings, a collar on an animal, a duty-cycled GPS, the Wio's receiver.
+
 - **24 h side by side** on the same post, both boards logging positions every second: 95 % error radius for each (this
   sets the zone width) and gaps in fixes. Same sky, same day, so the difference is the boards.
 - **Duty cycle, calculated:** `options.py` reruns today's schedule, 1 s warm wakes, the still-gate (40 % still,
