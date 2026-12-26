@@ -25,8 +25,10 @@ status                                                             # fence, stat
 Until it is provisioned it stays off the air.
 
 **Radio walk (two blank boards, LoRa antenna on both: this transmits):** `ping on` starts the GPS and its log, sends the
-board's position about every 5 s and logs what it hears from the other board; `ping off` stops; `ping log` and `gps log`
-read it back. Positions go out unencrypted. `tools/bench_walk.py <port> start|pull` runs it and saves to `runs/`.
+board's position about every 5 s and logs what it hears from the other board; `ping wait`
+(kept through a power loss) stays silent until it hears the other board, then does the same; `ping off` stops; `ping log` and `gps log`
+read it back. Positions go out unencrypted. `tools/walk_dashboard.py <port>` shows it live;
+`tools/bench_walk.py <port> pull` saves a board's own logs. Both write to `runs/`.
 
 **GPS walk (before provisioning, no LoRa antenna needed):** battery in, then USB. `gps on`, unplug USB, walk, plug USB back in **with the battery still in**, `gps log`. It keeps one row
 every 5 s for the newest 2 h 50 min, in RAM: losing power loses it. The rows are real positions: keep them out of the repo.

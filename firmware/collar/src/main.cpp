@@ -275,6 +275,14 @@ size_t g_ping_count = 0;  // all rows ever; the newest kPingRows are kept
 K_MUTEX_DEFINE(g_ping_lock);
 K_SEM_DEFINE(g_ping_start, 0, 1);
 volatile bool g_ping = false;
+// `ping wait`: log GPS and listen, silent until the other board is heard. Kept in flash until `ping off`, so a board
+// walking on its battery still joins in after losing power.
+volatile bool g_ping_wait = false;
+constexpr uint8_t kNvPingWait = 0x22;
+void save_ping_wait(bool on) {
+  const uint8_t v = on;
+  g_hal.nv_save(kNvPingWait, &v, 1);
+}
 
 void print_ping(const char* tag, const PingRow& r) {
   std::printf("%s,%u,%u,%u,%d,%d,%u,%d,%d,%u,%d\n", tag, unsigned(r.t_ms), unsigned(r.seq), unsigned(r.fix),
@@ -286,6 +294,7 @@ void ping_loop() {  // on the main thread, which is otherwise idle until provisi
   const uint64_t start = g_hal.now_ms();
   uint64_t next = start + 1000;
   uint32_t seq = 0;
+  bool talking = !g_ping_wait;
   uint16_t heard = 0;
   int16_t heard_rssi = 0;
   op::GnssFix fix{};
@@ -300,7 +309,7 @@ void ping_loop() {  // on the main thread, which is otherwise idle until provisi
     op::GnssFix f;
     if (g_hal.gnss_poll(f)) fix = f;
     const bool fresh = fix.valid && now - fix.at_ms < 5000;
-    if (now >= next) {
+    if (talking && now >= next) {
       const PingFrame p{kPingMagic, g_hal.device_id(), seq, uint32_t(now - start), fresh ? fix.lat_e7 : 0,
                         fresh ? fix.lon_e7 : 0, uint8_t(fresh), fix.sats, heard, heard_rssi};
       const bool sent = g_hal.send(reinterpret_cast<const uint8_t*>(&p), sizeof(p));
@@ -317,6 +326,10 @@ void ping_loop() {  // on the main thread, which is otherwise idle until provisi
       std::memcpy(&p, buf, sizeof(p));
       if (p.magic != kPingMagic || p.id == g_hal.device_id()) continue;
       ++heard;
+      if (!talking) {
+        talking = true;
+        next = now + 1000 + g_hal.rand32() % 1000;
+      }
       heard_rssi = m.rssi_dbm;
       const PingRow r{uint32_t(now - start), p.seq, p.lat_e7, p.lon_e7, m.rssi_dbm, p.heard_rssi, p.heard,
                       int8_t(m.snr_db_x4 / 4), p.fix, p.sats};
@@ -379,17 +392,28 @@ void console_thread(void*, void*, void*) {
         ping_log();
       } else if (g_running || !g_pair_ready) {
         std::printf("error: ping only before provisioning\n");
+      } else if (!std::strcmp(arg, "wait")) {
+        if (g_ping) {
+          std::printf("error: ping off first\n");
+          continue;
+        }
+        save_ping_wait(true);
+        g_ping_wait = g_ping = true;
+        k_sem_give(&g_ping_start);
+        std::printf("ping wait: silent until the other board is heard\n");
       } else if (!std::strcmp(arg, "on")) {
         if (!g_ping) {
+          g_ping_wait = false;
           g_ping = true;
           k_sem_give(&g_ping_start);
         }
         std::printf("ping on: transmitting\n");
       } else if (!std::strcmp(arg, "off")) {
         g_ping = false;
+        save_ping_wait(false);
         std::printf("ping off\n");
       } else {
-        std::printf("error: ping on|off|log\n");
+        std::printf("error: ping on|wait|off|log\n");
       }
     } else if (!std::strcmp(cmd, "gps")) {
       // Power bench (collar-energy README): the GPS receiver on or off by hand, to read its current with a meter in the
@@ -517,6 +541,11 @@ int main() {
   if (!g_hal.nv_load(kNvIdentity, reinterpret_cast<uint8_t*>(&s), sizeof(s)) || s.magic != kIdentityMagic) {
     LOG_INF("not provisioned: off the air until `provision` on the USB console");
     g_pair_ready = true;
+    uint8_t wait = 0;
+    if (g_hal.nv_load(kNvPingWait, &wait, 1) && wait == 1) {
+      g_ping_wait = g_ping = true;
+      k_sem_give(&g_ping_start);
+    }
     for (;;) {  // provisioning restarts the collar, so this never ends
       k_sem_take(&g_ping_start, K_FOREVER);
       ping_loop();
