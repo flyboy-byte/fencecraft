@@ -53,10 +53,10 @@ object DayReport {
             // 3. Accuracy of the kept fixes against the zone and the pulse threshold.
             val acc = kept.map { it.getDouble("accuracyM") }
             val p95 = q(acc, 0.95)
-            f += Report.Finding("Fix accuracy", "median ±%.0f m, 95 %% within ±%.0f m".format(q(acc, 0.5), p95),
-                "${pct(acc.count { it <= PULSE_ACC_M } / acc.size.toDouble())} good enough to pulse (≤ 5 m). " +
-                    if (p95 > ZONE_M) "The worst 5 %% are wider than a 10 m zone: tones from noise near the line.".format()
-                    else "Within a 10 m zone.",
+            f += Report.Finding("Fix accuracy", "median ±${ft(q(acc, 0.5))}, 95 % within ±${ft(p95)}",
+                "${pct(acc.count { it <= PULSE_ACC_M } / acc.size.toDouble())} good enough to pulse (16 ft or better). " +
+                    if (p95 > ZONE_M) "The worst 5 % are wider than a 33 ft zone: tones from noise near the line."
+                    else "Within a 33 ft zone.",
                 "limits.hpp PULSE_HDOP_MAX; ZONE_MIN_DM, the default 10 m zone",
                 if (p95 > ZONE_M) Report.Level.WATCH else Report.Level.OK)
         }

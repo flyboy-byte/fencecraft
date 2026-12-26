@@ -49,8 +49,8 @@ class MainActivity : Activity() {
     private lateinit var setup: LinearLayout
     private lateinit var main: Button
     private lateinit var reportBox: LinearLayout
-    private lateinit var squareM: EditText
-    private lateinit var zoneM: EditText
+    private lateinit var squareFt: EditText
+    private lateinit var zoneFt: EditText
     private lateinit var collarPanel: LinearLayout
     private lateinit var logPanel: LinearLayout
     private lateinit var logStatus: TextView
@@ -108,9 +108,9 @@ class MainActivity : Activity() {
         page.addView(why)
 
         setup = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; background = round(card, 14); setPadding(dp(12), dp(10), dp(12), dp(12)) }
-        squareM = number(Prefs.squareM(this))
-        zoneM = number(Prefs.zoneM(this).toFloat())
-        setup.addView(hrow(field("Square side, m", squareM), field("Warning zone, m", zoneM)))
+        squareFt = number((Prefs.squareM(this) * FT_PER_M).toFloat())
+        zoneFt = number((Prefs.zoneM(this) * FT_PER_M).toFloat())
+        setup.addView(hrow(field("Square side, ft", squareFt), field("Warning zone, ft", zoneFt)))
         setup.addView(hrow(small("Square around me") { makeSquare() }, small("Mark corner here") { markCorner() }))
         setup.addView(hrow(small("Undo corner") { setCorners(Prefs.corners(this).dropLast(1), Prefs.cornersFrom(this)) },
             small("Clear") { setCorners(emptyList(), "unknown") }))
@@ -126,7 +126,14 @@ class MainActivity : Activity() {
         page.addView(reportBox, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(12) })
         }
 
-        setContentView(ScrollView(this).apply { setBackgroundColor(bg); addView(outer) })
+        val scroll = ScrollView(this).apply { setBackgroundColor(bg); addView(outer) }
+        // Android 15 draws apps under the status and navigation bars: keep the page, and the keyboard's space, clear of them.
+        @Suppress("DEPRECATION")
+        scroll.setOnApplyWindowInsetsListener { v, i ->
+            v.setPadding(i.systemWindowInsetLeft, i.systemWindowInsetTop, i.systemWindowInsetRight, i.systemWindowInsetBottom)
+            i
+        }
+        setContentView(scroll)
 
         val need = mutableListOf(Manifest.permission.ACCESS_FINE_LOCATION)
         if (Build.VERSION.SDK_INT >= 33) need += Manifest.permission.POST_NOTIFICATIONS
@@ -178,7 +185,8 @@ class MainActivity : Activity() {
 
     private fun makeSquare() {
         val f = fix ?: return toast("Waiting for GPS")
-        val side = squareM.text.toString().toFloatOrNull()?.takeIf { it >= 10 } ?: return toast("Square side: 10 m or more")
+        val side = squareFt.text.toString().toFloatOrNull()?.let { (it / FT_PER_M).toFloat() }?.takeIf { it >= 10 }
+            ?: return toast("Square side: 33 ft or more")
         Prefs.setSquareM(this, side)
         val h = side / 2.0
         val mLat = 1 / 111195.0
@@ -193,14 +201,15 @@ class MainActivity : Activity() {
             val c = Prefs.corners(this)
             setCorners(c + (f.latitude to f.longitude), if (c.isEmpty() || Prefs.cornersFrom(this) == "gps") "gps" else "mixed")
         }
-        if (f.accuracy > 10) AlertDialog.Builder(this).setMessage("GPS is only good to ±%.0f m here. Mark anyway?".format(f.accuracy))
+        if (f.accuracy > 10) AlertDialog.Builder(this).setMessage("GPS is only good to ±${ft(f.accuracy.toDouble())} here. Mark anyway?")
             .setPositiveButton("Mark") { _, _ -> add() }.setNegativeButton("Cancel", null).show()
         else add()
     }
 
     private fun start() {
         if (Prefs.corners(this).size < 3) return toast("Set a fence first: 3 corners or more")
-        val z = zoneM.text.toString().toFloatOrNull()?.takeIf { it in 5f..50f } ?: return toast("Warning zone: 5 to 50 m")
+        val z = zoneFt.text.toString().toFloatOrNull()?.let { (it / FT_PER_M).toFloat() }?.takeIf { it in 5f..50f }
+            ?: return toast("Warning zone: 17 to 164 ft")
         Prefs.setZoneM(this, z)
         stopSetupGps()
         CollarService.start(this)
@@ -238,7 +247,7 @@ class MainActivity : Activity() {
         logStatus = text("", 15f, Color.WHITE)
         box.addView(logStatus)
         box.addView(text("Carry the phone through a normal day. Every 5 min (or every minute) it asks the GPS for up to 20 s and keeps a " +
-            "fix good to 25 m; a miss is logged with why (indoors, too rough, GPS off). No fence, no tones. Mark a note " +
+            "fix good to 82 ft; a miss is logged with why (indoors, too rough, GPS off). No fence, no tones. Mark a note " +
             "when something changes (went inside, truck, airplane mode).", 13f, muted).apply { setPadding(0, dp(10), 0, 0) })
         addView(box, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(12) })
         logMain = Button(this@MainActivity).apply {
@@ -341,7 +350,7 @@ class MainActivity : Activity() {
         setup.visibility = if (running) View.GONE else View.VISIBLE
         main.text = if (running) "Stop" else "Start collar"
         main.background = round(if (running) Color.rgb(150, 40, 34) else green, 14)
-        val acc = f?.let { if (it.hasAccuracy()) "±%.0f m".format(it.accuracy) else "?" }
+        val acc = f?.let { if (it.hasAccuracy()) "±" + ft(it.accuracy.toDouble()) else "?" }
         if (!running || r == null) {
             val n = fence.corners.size
             chip("not running", Color.rgb(70, 80, 74))
@@ -353,7 +362,7 @@ class MainActivity : Activity() {
         }
         reportBox.visibility = View.GONE
         chip(r.state, FenceView.colour(r.state))
-        tile(0, r.marginM?.let { "%.0f m".format(kotlin.math.abs(it)) } ?: "–", if ((r.marginM ?: 0f) >= 0) "inside" else "outside")
+        tile(0, r.marginM?.let { ft(kotlin.math.abs(it).toDouble()) } ?: "–", if ((r.marginM ?: 0f) >= 0) "inside" else "outside")
         tile(1, if (live.gpsOn) acc ?: "…" else "off", if (live.gpsOn) "GPS" else "GPS asleep")
         tile(2, "${r.audioCues}", "Tones")
         tile(3, "${r.pulses}", "Pulses")

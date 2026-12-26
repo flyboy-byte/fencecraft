@@ -186,7 +186,7 @@ class CollarService : Service() {
 
     private fun notify(r: NativeCollar.Reading) {
         lastNote = nowMs().toLong()
-        val m = r.marginM?.let { if (it >= 0) "%.0f m inside".format(it) else "%.0f m outside".format(-it) } ?: "no fix yet"
+        val m = r.marginM?.let { if (it >= 0) ft(it.toDouble()) + " inside" else ft(-it.toDouble()) + " outside" } ?: "no fix yet"
         getSystemService(NotificationManager::class.java)
             .notify(1, note(r.state.replaceFirstChar { it.uppercase() }, "$m · ${r.audioCues} tones · ${r.pulses} pulses"))
     }

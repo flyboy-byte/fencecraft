@@ -41,7 +41,7 @@ project, not the product.
 |---|---|
 | `app/src/main/cpp/` | CMake build of the core + the JNI bridge (`jni_collar.cpp`, the `wf_*` calls) |
 | `CollarService.kt` | Foreground service: firmware thread, GPS, tone, vibration, log, notification |
-| `MainActivity.kt`, `FenceView.kt` | The one screen: fence setup, live state, track drawn in metres (no map tiles) |
+| `MainActivity.kt`, `FenceView.kt` | The one screen: fence setup, live state, track drawn to scale (no map tiles); shown in feet, logged in metres |
 | `NativeCollar.kt` | The JNI surface and the phone-accuracy → HDOP/satellite mapping (the same as `collar.js`) |
 | `Report.kt` | The run's findings, each tied to the project file it checks |
 | `WalkLog.kt`, `Tone.kt`, `Prefs.kt` | Log as JSON lines, exported as a walk; square-wave buzzer; saved fence and mode |

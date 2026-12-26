@@ -9,7 +9,7 @@ import android.view.View
 import kotlin.math.cos
 import kotlin.math.max
 
-// The fence and the walked track on a plain field, north up, in metres (no map tiles: nothing to download, little to
+// The fence and the walked track on a plain field, north up, to scale (no map tiles: nothing to download, little to
 // draw). Track dots take the collar's state colour, as on the walk page.
 class FenceView(ctx: Context) : View(ctx) {
     var corners: List<Pair<Double, Double>> = emptyList()
@@ -23,13 +23,13 @@ class FenceView(ctx: Context) : View(ctx) {
 
     override fun onDraw(c: Canvas) {
         c.drawColor(Color.rgb(28, 40, 32))
-        val pts = corners + listOfNotNull(me)
+        val pts = corners + listOfNotNull(me) + track.map { it.first to it.second }  // a walk outside the fence still fits
         if (pts.isEmpty()) {
             c.drawText("No fence yet", 30f, 50f, text)
             return
         }
-        val lat0 = pts.map { it.first }.average()
-        val lon0 = pts.map { it.second }.average()
+        val lat0 = (pts.minOf { it.first } + pts.maxOf { it.first }) / 2
+        val lon0 = (pts.minOf { it.second } + pts.maxOf { it.second }) / 2
         val ky = 111195.0
         val kx = 111195.0 * cos(Math.toRadians(lat0))
         fun xy(lat: Double, lon: Double) = ((lon - lon0) * kx) to ((lat - lat0) * ky)
@@ -57,7 +57,7 @@ class FenceView(ctx: Context) : View(ctx) {
             dot.color = Color.rgb(66, 133, 244)
             c.drawCircle(sx(x), sy(y), 14f, dot)
         }
-        c.drawText("%.0f m across".format(span), 20f, height - 20f, text)
+        c.drawText(ft(span) + " across", 20f, height - 20f, text)
     }
 
     companion object {

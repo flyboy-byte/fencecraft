@@ -51,7 +51,8 @@ object Report {
         f += Finding("Collar GPS on", pct(onFrac) + " of the time · $wakes wakes (%.1f /h)".format(wakes / hours),
             "At this pattern all day, a collar's GPS uses ≈%.0f mAh/day; the budget assumes %.0f.".format(mah, BUDGET_GPS_MAH),
             "firmware/docs/battery-estimate.md, tools/battery_budget.py",
-            if (mah > BUDGET_GPS_MAH * 1.5) Level.FLAG else if (mah > BUDGET_GPS_MAH) Level.WATCH else Level.OK)
+            if (hours < 0.5) Level.INFO  // minutes near a line say nothing about a day
+            else if (mah > BUDGET_GPS_MAH * 1.5) Level.FLAG else if (mah > BUDGET_GPS_MAH) Level.WATCH else Level.OK)
 
         // 2. Fix quality against the firmware's thresholds (collar.js mapping: HDOP ≈ accuracy / 2.5).
         val fixes = of("fix")
@@ -59,8 +60,8 @@ object Report {
             val acc = fixes.map { it.getDouble("accuracy") }.sorted()
             val good = acc.count { it <= 5.0 } / acc.size.toDouble()
             val bad = acc.count { it > 12.5 } / acc.size.toDouble()
-            f += Finding("Fix quality", "${fixes.size} fixes · median ±%.1f m".format(acc[acc.size / 2]),
-                "${pct(good)} good enough to pulse (≤ 5 m), ${pct(bad)} counted as a bad fix (> 12.5 m).",
+            f += Finding("Fix quality", "${fixes.size} fixes · median ±" + ft(acc[acc.size / 2]),
+                "${pct(good)} good enough to pulse (16 ft or better), ${pct(bad)} counted as a bad fix (over 41 ft).",
                 "limits.hpp PULSE_HDOP_MAX / PULSE_SATS_MIN", if (bad > 0.1) Level.WATCH else Level.OK)
         }
 
@@ -70,9 +71,9 @@ object Report {
             "Stand or sit still for 3 minutes in one spot (phone outdoors) to measure it.", "ZONE_MIN_DM (5 m), zone width", Level.INFO)
         else {
             val (n, c50, c95) = scatter
-            f += Finding("GPS noise standing still", "half within %.1f m, 95 %% within %.1f m (%d fixes)".format(c50, c95, n),
-                if (c95 > zone) "Wider than your %.0f m zone: a cow standing at the zone's edge would get tones from noise alone.".format(zone)
-                else "Inside your %.0f m zone: noise alone won't start tones at the line.".format(zone),
+            f += Finding("GPS noise standing still", "half within ${ft(c50)}, 95 % within ${ft(c95)} ($n fixes)",
+                if (c95 > zone) "Wider than your ${ft(zone)} zone: a cow standing at the zone's edge would get tones from noise alone."
+                else "Smaller than your ${ft(zone)} zone.",
                 "limits.hpp ZONE_MIN_DM (5 m), the default 10 m zone", if (c95 > zone) Level.FLAG else Level.OK)
         }
 
@@ -86,7 +87,7 @@ object Report {
             if (d > 15 && d / dt > 8) jumps++
         }
         f += Finding("GPS jumps", "$jumps",
-            if (jumps == 0) "No fix jumped more than 15 m in a second." else "Fixes jumped > 15 m in ~1 s: the firmware's heading must not read these as a cow running out.",
+            if (jumps == 0) "No fix jumped more than 49 ft in a second." else "Fixes jumped over 49 ft in about a second: the firmware's heading must not read these as a cow running out.",
             "geofence / heading filter (firmware/common)", if (jumps > 0) Level.WATCH else Level.OK)
 
         // 5. Time blind: safe state means no tone, no pulse.

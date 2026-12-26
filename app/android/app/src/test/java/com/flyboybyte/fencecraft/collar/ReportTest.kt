@@ -51,4 +51,9 @@ class ReportTest {
         assertEquals(Report.Level.FLAG, Report.compute(run(1.0))!!.findings.first { it.title == "GPS noise standing still" }.level)
         println(res.findings.joinToString("\n") { "${it.level} ${it.title}: ${it.value} — ${it.meaning}" })
     }
+
+    @Test fun aFewMinutesDoNotFlagTheBattery() {
+        val short = run(10.0).filter { !it.has("t") || it.getLong("t") <= t0 + 361_000 }
+        assertEquals(Report.Level.INFO, Report.compute(short)!!.findings.first { it.title == "Collar GPS on" }.level)
+    }
 }
