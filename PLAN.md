@@ -36,7 +36,7 @@ Decisions: [docs/decisions.md](docs/decisions.md). The order of phases: [ROADMAP
   for an LTE base; the final remote board stays open. **Next: the owner checks the LTE band at the pasture, then buys one**
   ([bench plan](base/docs/lilygo-bench.md)). The work to carry on while the boards ship
   (owner: "the board ideas and research are valid and very important"). An ESP32 base with LTE is in `firmware/base_esp32/`.
-- **Hardware is active (#133).** Pulse board v1 **ordered 2026-12-15** (JLCPCB, 5 assembled, $228.38 paid; LCSC loose parts WM2612150302, $31.09). Placement approved 2026-12-21, in production. 2026-12-23: bare boards made and past JLC's electrical test, assembly at setup, JLC's estimate to finish 2026-12-24 05:00 (their page's time). LCSC parts reached Hong Kong airport 2026-12-21, USPS for the last leg. The Wio and T096 are here.
+- **Hardware is active (#133). The pulse boards are here** (owner, 2027-01-01): v1, JLCPCB, 5 assembled, ordered 2026-12-15 ($228.38), with the LCSC loose parts ($31.09). Not inspected or powered yet. The Wio and T096 are here too.
 - **Pulse board v1** (collar size, file letter B): released to `hardware/stimulus/fab/B/` at `d5a124e` (PR #117's fixes, then the logo on the back silkscreen), **ordered 2026-12-15**.
   Manufacturing data checked; an experimental bench build; full voltage unproven until T1's winding capacitance is
   measured on a real board. Readiness table: `hardware/stimulus/docs/readiness-v1.md`. Room state: `hardware/stimulus/STATE.md`.
@@ -54,7 +54,7 @@ Ordered by #142 (depth in the physical product; GNSS/power and packaging first).
 Outside check (ChatGPT, 2026-12-12; owner: "these seem pretty accurate"): critical = pulse stage validation, GNSS power, T2 sourcing;
 high = enclosure, LoRa range, manufacturing cost; low = more app features. Same order as #142. Claude adds the 25 kV insulation
 inside T2 (`hardware/stimulus/CANDIDATE.md` blocker 3) as its own pass/fail, not part of the enclosure.
-1. **Pulse board v1: in production; on arrival, bring-up** (`hardware/stimulus/docs/bringup-v1.md`), driven by a Wio running the collar firmware built with
+1. **Pulse board v1: arrived; next, hand-solder C6, C6B (back), J2, J3 on one board, then bring-up** (`hardware/stimulus/docs/bringup-v1.md`), driven by a Wio running the collar firmware built with
    `FC_PULSE_BOARD=y` (console `vcap`, `charge`, `pulse`, `ilock`, `hold`, `run`, `fire`, `stop`; never run on a board). Read `hardware/stimulus/docs/handling-v1.md`
    first. How it got here: `hardware/stimulus/STATE.md`, `ORDERS.md`.
 2. **First field test passed (2026-12-25): the T096 on battery sent its GPS position to a Wio on the laptop over our own radio code (`ping`, a bench test, not the fence protocol).** Both boards run our collar firmware and report no failed parts. On a 4-minute walk beside the owner's phone running the Android collar app: 42 of 42 packets heard (weakest -92 dBm), T096 and phone positions a median 6 ft apart, 24 ft at worst (31 matched moments). Then 2 h 45 min still, in a box outdoors: 1,914 of 1,980 packets heard, position a median 8 ft from its middle, 95 % within 16 ft, 19 ft at worst, no jumps (`docs/research/collar-energy/bench-and-range-plan.md` B). Not shown yet: the Wio's own GPS fix (its module talks, no fix indoors), maximum range, pairing. Next with just these two boards, while the pulse board ships (PROPOSED, Claude, 2026-12-25; owner said log them):

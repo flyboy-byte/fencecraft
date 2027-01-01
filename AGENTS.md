@@ -10,7 +10,7 @@ Code paths still say open-pasture.
   Zephyr, GPS and radio field-tested on both 2026-12-25, the fence rules not yet run on a board),
   base agent (Pi; a Pi-free Zephyr version runs in native_sim), engine, ranch app, a simulated ranch running all of it: https://demo.fencecraft.flyboybyte.com (`/mine` = private).
 - **Hardware is active, none built.** The pulse board is the go/no-go and the dominant priority:
-  v1 ordered 2026-12-15, not built yet. No rancher has tried it.
+  v1 boards arrived (noted 2027-01-01), not hand-soldered or powered yet. No rancher has tried it.
 
 ## Read, in this order
 1. `PLAN.md`: where things stand and what is next. The only state file.
